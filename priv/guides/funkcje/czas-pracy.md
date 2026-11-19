@@ -56,7 +56,7 @@ Czasośledź dobrze działa na telefonie, zresztą tak samo jak inne funkcje. We
 
 Plany i limity: [cennik](/cennik).
 
-Zobacz też: [Ewidencja godzin: PDF i podpis](/pomoc/ewidencja-godzin) · [Faktura za godziny pracy](/poradnik/fakturowanie-za-godziny-czas-pracy) · [Rentowność projektu w małej firmie](/poradnik/rentownosc-projektu-firma-uslugowa)
+Zobacz też: [Ewidencja godzin: PDF i podpis](/pomoc/ewidencja-godzin) · [Faktura za godziny pracy](/poradnik/fakturowanie-za-godziny-czas-pracy) · [Rentowność projektu w małej firmie](/poradnik/rentownosc-projektu-firma-uslugowa) · [Projekty](/funkcje/projekty) · [Urlopy](/funkcje/urlopy)
 
 ## Najczęstsze pytania
 

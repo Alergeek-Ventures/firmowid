@@ -50,7 +50,7 @@ Zaufałem, bo wiem, jak bezpiecznie zbudowany jest Firmowid, i znam koncepcję M
 
 Pełna lista: [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp). Plany: [cennik](/cennik).
 
-Zobacz też: [Analiza: ile zostaje w firmie](/funkcje/analiza) · [KSeF, bank, czas projektów i ChatGPT w jednym programie](/poradnik/faktury-ksef-chatgpt-claude-mcp)
+Zobacz też: [Analiza: ile zostaje w firmie](/funkcje/analiza) · [KSeF, bank, czas projektów i ChatGPT w jednym programie](/poradnik/faktury-ksef-chatgpt-claude-mcp) · [Asystent w programie](/funkcje/asystent)
 
 ## Najczęstsze pytania
 

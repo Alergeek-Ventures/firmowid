@@ -53,7 +53,7 @@ Klient za granicą dostaje e-mail i link, z którego wygodnie pobierze PDF. W Po
 
 Plany i limity: [cennik](/cennik).
 
-Zobacz też: [Pobieranie faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef) · [Pierwsza faktura w KSeF krok po kroku](/poradnik/pierwsza-faktura-ksef) · [Faktura dla firmy z UE w KSeF](/poradnik/faktura-dla-firmy-z-ue-ksef) · [Tryb offline w KSeF](/poradnik/tryb-offline-ksef)
+Zobacz też: [Pobieranie faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef) · [Pierwsza faktura w KSeF krok po kroku](/poradnik/pierwsza-faktura-ksef) · [Faktura dla firmy z UE w KSeF](/poradnik/faktura-dla-firmy-z-ue-ksef) · [Tryb offline w KSeF](/poradnik/tryb-offline-ksef) · [Asystent](/funkcje/asystent)
 
 ## Najczęstsze pytania
 

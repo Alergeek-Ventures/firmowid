@@ -60,7 +60,7 @@ Wynagrodzenie to godziny razy stawka. Paski, listy płac i deklaracje ZUS zostaj
 
 Stan na 18.11.2026, strony producentów: [Fakturownia](https://fakturownia.pl/wielu-uzytkownikow), [inFakt](https://www.infakt.pl/blog/nowosc-zapros-wspolpracownikow-do-konta-infakt/), [wFirma](https://pomoc.wfirma.pl/-panel-epracownik-poznaj-lepiej-te-funkcjonalnosc), [Calamari](https://help.calamari.io/en/articles/58537-user-roles-in-calamari), [Kadromierz](https://kadromierz.pl/cennik/).
 
-Zobacz też: [Czas pracy w projektach](/funkcje/czas-pracy) · [Urlopy](/funkcje/urlopy) · [Delegacje](/funkcje/delegacje)
+Zobacz też: [Czas pracy w projektach](/funkcje/czas-pracy) · [Urlopy](/funkcje/urlopy) · [Delegacje](/funkcje/delegacje) · [Projekty](/funkcje/projekty)
 
 ## Najczęstsze pytania
 

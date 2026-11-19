@@ -55,7 +55,7 @@ Komentarz wewnętrzny jest dla biura księgowego, bo sama faktura bywa mało inf
 
 Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturownia.pl/import-wydatkow-z-ksef), [wFirma](https://pomoc.wfirma.pl/-import-faktur-zakupu-z-ksef-w-systemie-wfirma-pl), [inFakt](https://www.infakt.pl/infakt-plus/), [Faktura.pl](https://faktura.pl/cennik/), [Fakturoza](https://fakturoza.pl). Komentarza wewnętrznego dla biura księgowego i kopiowania danych do przelewu nie opisuje żaden z nich.
 
-Zobacz też: [Pobieranie faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef) · [Paczka dokumentów dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego) · [Bank i dopasowanie przelewów](/funkcje/bank)
+Zobacz też: [Pobieranie faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef) · [Paczka dokumentów dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego) · [Bank i dopasowanie przelewów](/funkcje/bank) · [Asystent](/funkcje/asystent)
 
 ## Najczęstsze pytania
 
