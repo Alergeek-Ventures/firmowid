@@ -11867,6 +11867,7 @@ msgstr ""
 msgid "Questions for the assistant"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/settings/utilities/navigation.ex
 #, elixir-autogen, elixir-format
 msgid "REST API"
