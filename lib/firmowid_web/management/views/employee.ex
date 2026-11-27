@@ -81,6 +81,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
         |> assign(:projects_filter_date, selected_date)
         |> assign(:projects_view, Navigation.parse_employee_projects_view(params["widok"]))
         |> assign(:page_title, user.member.display_name)
+        |> assign_tab_equipment()
       end
 
     {:noreply, socket}
@@ -199,8 +200,8 @@ defmodule FirmowidWeb.Management.Views.Employee do
      |> LiveToast.put_toast(:success, gettext("Email address copied"))}
   end
 
-  # Month and tab patches keep the open issue modal and the loaded equipment;
-  # only another employee's profile resets them.
+  # Month and tab patches keep the open issue modal; only another employee's
+  # profile resets it. Held equipment loads on the equipment tab and on archiving.
   defp assign_employee(%{assigns: %{employee: %{id: id}}} = socket, %{id: id} = user), do: assign(socket, :employee, user)
 
   defp assign_employee(socket, user) do
@@ -208,8 +209,12 @@ defmodule FirmowidWeb.Management.Views.Employee do
     |> assign(:employee, user)
     |> assign(:issuing?, false)
     |> assign(:confirming_archive?, false)
-    |> assign_held_equipment()
+    |> assign(:held_equipment, [])
   end
+
+  defp assign_tab_equipment(%{assigns: %{live_action: :equipment}} = socket), do: assign_held_equipment(socket)
+
+  defp assign_tab_equipment(socket), do: socket
 
   # What the employee holds: the equipment tab lists it and archiving reminds to collect it.
   defp assign_held_equipment(socket) do

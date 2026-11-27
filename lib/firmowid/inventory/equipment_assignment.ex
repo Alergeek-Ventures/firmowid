@@ -29,6 +29,11 @@ defmodule Firmowid.Inventory.EquipmentAssignment do
     end
 
     identity_wheres_to_sql one_open_per_equipment: "returned_on IS NULL"
+
+    custom_indexes do
+      index [:member_id]
+      index [:equipment_id]
+    end
   end
 
   actions do
@@ -60,9 +65,10 @@ defmodule Firmowid.Inventory.EquipmentAssignment do
       description "Issue available equipment to a member of the organization."
       accept [:equipment_id, :member_id, :issued_on, :issue_note]
 
-      validate Firmowid.Core.Validations.MemberInOrganization
-      validate Firmowid.Inventory.Validations.MemberActive
-      validate Firmowid.Inventory.Validations.EquipmentAvailable
+      # These query the database, so they run on submit, not on every form change.
+      validate Firmowid.Core.Validations.MemberInOrganization, before_action?: true
+      validate Firmowid.Inventory.Validations.MemberActive, before_action?: true
+      validate Firmowid.Inventory.Validations.EquipmentAvailable, before_action?: true
 
       validate compare(:issued_on, less_than_or_equal_to: &Firmowid.LocalDate.today/0),
         message: gettext_noop("cannot be in the future")

@@ -33,7 +33,7 @@ defmodule Firmowid.Repo.Migrations.AddInventory do
 
     create table(:equipment_assignments, primary_key: false) do
       add :id, :uuid, null: false, default: fragment("uuid_generate_v7()"), primary_key: true
-      add :issued_on, :date, null: false, default: fragment("CURRENT_DATE")
+      add :issued_on, :date, null: false
       add :issue_note, :text
       add :returned_on, :date
       add :return_note, :text
@@ -79,9 +79,17 @@ defmodule Firmowid.Repo.Migrations.AddInventory do
              name: "equipment_assignments_one_open_per_equipment_index",
              where: "(returned_on IS NULL)"
            )
+
+    create index(:equipment_assignments, [:organization_id, :member_id])
+
+    create index(:equipment_assignments, [:organization_id, :equipment_id])
   end
 
   def down do
+    drop_if_exists index(:equipment_assignments, [:organization_id, :equipment_id])
+
+    drop_if_exists index(:equipment_assignments, [:organization_id, :member_id])
+
     drop constraint(:equipment_assignments, "equipment_assignments_member_id_fkey")
 
     drop constraint(:equipment_assignments, "equipment_assignments_equipment_id_fkey")

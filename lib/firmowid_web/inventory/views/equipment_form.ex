@@ -33,7 +33,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentForm do
         {:ok, push_navigate(socket, to: Navigation.list_path())}
 
       # The id in the address is not a UUID.
-      {:error, _error} ->
+      {:error, %Ash.Error.Invalid{}} ->
         {:ok, push_navigate(socket, to: Navigation.list_path())}
 
       {:ok, equipment} ->

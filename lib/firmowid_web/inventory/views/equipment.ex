@@ -24,7 +24,7 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
         {:ok, push_navigate(socket, to: Navigation.list_path())}
 
       # The id in the address is not a UUID.
-      {:error, _error} ->
+      {:error, %Ash.Error.Invalid{}} ->
         {:ok, push_navigate(socket, to: Navigation.list_path())}
 
       {:ok, equipment} ->
@@ -37,20 +37,36 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
   end
 
   @impl true
-  def handle_event("open_issue", _params, socket), do: {:noreply, assign(socket, :issuing?, true)}
+  # The equipment is reloaded on click, as another admin may have issued it since the page opened.
+  def handle_event("open_issue", _params, socket) do
+    socket = reload_equipment(socket)
+
+    if socket.assigns.equipment.current_assignment,
+      do: {:noreply, LiveToast.put_toast(socket, :info, gettext("The equipment has already been issued."))},
+      else: {:noreply, assign(socket, :issuing?, true)}
+  end
 
   def handle_event("close_issue", _params, socket), do: {:noreply, assign(socket, :issuing?, false)}
 
+  # The equipment is reloaded on click, as another admin may have recorded the return since the page opened.
   def handle_event("open_return", _params, socket) do
-    form =
-      AshPhoenix.Form.for_update(socket.assigns.equipment.current_assignment, :return,
-        scope: socket.assigns.ash_scope,
-        domain: Inventory,
-        as: "return",
-        params: %{"returned_on" => Date.to_iso8601(Firmowid.LocalDate.today())}
-      )
+    socket = reload_equipment(socket)
 
-    {:noreply, assign(socket, :return_form, form)}
+    case socket.assigns.equipment.current_assignment do
+      nil ->
+        {:noreply, LiveToast.put_toast(socket, :info, gettext("The return has already been recorded."))}
+
+      assignment ->
+        form =
+          AshPhoenix.Form.for_update(assignment, :return,
+            scope: socket.assigns.ash_scope,
+            domain: Inventory,
+            as: "return",
+            params: %{"returned_on" => Date.to_iso8601(Firmowid.LocalDate.today())}
+          )
+
+        {:noreply, assign(socket, :return_form, form)}
+    end
   end
 
   def handle_event("close_return", _params, socket), do: {:noreply, assign(socket, :return_form, nil)}
