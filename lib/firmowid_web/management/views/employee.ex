@@ -112,7 +112,8 @@ defmodule FirmowidWeb.Management.Views.Employee do
     {:noreply, socket}
   end
 
-  def handle_event("open_issue", _params, socket), do: {:noreply, assign(socket, :issuing?, true)}
+  def handle_event("open_issue", _params, socket),
+    do: {:noreply, assign(socket, :issuing?, is_nil(socket.assigns.employee.member.archived_at))}
 
   def handle_event("close_issue", _params, socket), do: {:noreply, assign(socket, :issuing?, false)}
 

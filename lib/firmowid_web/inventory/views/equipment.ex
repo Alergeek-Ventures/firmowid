@@ -192,7 +192,7 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
         >
           <thead class="text-grey-500 max-md:hidden">
             <tr>
-              <th scope="col" class="py-2 pe-4 text-start font-normal">{gettext("Employee")}</th>
+              <th scope="col" class="px-4 py-2 text-start font-normal">{gettext("Employee")}</th>
               <th scope="col" class="py-2 pe-4 text-start font-normal">
                 {pgettext("equipment", "Issued")}
               </th>

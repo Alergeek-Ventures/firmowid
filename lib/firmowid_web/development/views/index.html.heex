@@ -431,10 +431,10 @@
               Panel admina:
               <.link
                 kind="unstyled"
-                navigate={~p"/zarzadzanie/sprzet"}
+                navigate={FirmowidWeb.Inventory.Utilities.Navigation.list_path()}
                 class="text-teal-600 hover:underline"
               >
-                /zarzadzanie/sprzet
+                {FirmowidWeb.Inventory.Utilities.Navigation.list_path()}
               </.link>
               — pracownik widzi swój sprzęt w /ustawienia/sprzet.
             </p>

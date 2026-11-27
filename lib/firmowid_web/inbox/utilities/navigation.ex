@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
 
   alias Firmowid.Core.UserRole
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
+  alias FirmowidWeb.Inventory.Utilities.Navigation, as: InventoryNavigation
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
@@ -148,7 +149,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         layer: :company,
         label: pgettext("sidebar", "Equipment"),
         icon: "laptop",
-        path: ~p"/zarzadzanie/sprzet",
+        path: InventoryNavigation.list_path(),
         roles: [:admin]
       },
       %{

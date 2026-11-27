@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Inventory.Components.IssueModal do
   alias Firmowid.Core
   alias Firmowid.Inventory
   alias Firmowid.Inventory.EquipmentAssignment
+  alias Firmowid.PolishSort
 
   @impl true
   def update(assigns, socket) do
@@ -72,7 +73,7 @@ defmodule FirmowidWeb.Inventory.Components.IssueModal do
     %{status: :active}
     |> Core.list_users!(scope: scope, load: [member: [:display_name]])
     |> Enum.map(&{&1.member.display_name, &1.member.id})
-    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.sort_by(&PolishSort.key(elem(&1, 0)))
   end
 
   @impl true
