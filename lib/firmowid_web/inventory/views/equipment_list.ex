@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
 
   import FirmowidUI.Components.Link
   import FirmowidWeb.Inventory.Components.Equipment
+  import FirmowidWeb.Management.Components.ListToolbar, only: [scope_switch: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Inventory
@@ -36,7 +37,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-12">
+    <div class="flex w-full flex-col px-4 py-6 md:px-10 md:pt-8 md:pb-12">
       <header class="flex items-end justify-between gap-4">
         <h1 class="text-3xl/[1.3] font-bold text-grey-900">{pgettext("sidebar", "Equipment")}</h1>
         <.page_actions>
@@ -49,17 +50,20 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         </.page_actions>
       </header>
 
-      <.filter_pills :if={not @zero_state?}>
-        <:pill patch={Navigation.list_path()} active={is_nil(@status)}>
-          {pgettext("equipment filter", "All")}
-        </:pill>
-        <:pill patch={Navigation.list_path(:available)} active={@status == :available}>
-          {pgettext("equipment filter", "Available")}
-        </:pill>
-        <:pill patch={Navigation.list_path(:issued)} active={@status == :issued}>
-          {pgettext("equipment filter", "Issued")}
-        </:pill>
-      </.filter_pills>
+      <%!-- 24px around the toolbar, as between the title, the toolbar and the list. --%>
+      <div class="sticky top-0 z-10 flex bg-grey-100 py-6 max-md:static max-md:z-auto">
+        <.scope_switch label={gettext("Equipment scope")}>
+          <:option patch={Navigation.list_path()} active={is_nil(@status)}>
+            {pgettext("equipment filter", "All")}
+          </:option>
+          <:option patch={Navigation.list_path(:available)} active={@status == :available}>
+            {pgettext("equipment filter", "Available")}
+          </:option>
+          <:option patch={Navigation.list_path(:issued)} active={@status == :issued}>
+            {pgettext("equipment filter", "Issued")}
+          </:option>
+        </.scope_switch>
+      </div>
 
       <.empty_state
         :if={@equipment == []}

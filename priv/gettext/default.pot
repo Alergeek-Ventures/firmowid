@@ -5929,6 +5929,11 @@ msgstr ""
 msgid "Equipment held now"
 msgstr ""
 
+#: lib/firmowid_web/inventory/views/equipment_list.ex
+#, elixir-autogen, elixir-format
+msgid "Equipment scope"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Error"
