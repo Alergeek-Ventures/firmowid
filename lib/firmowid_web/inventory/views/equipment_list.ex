@@ -84,7 +84,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       >
         <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
           <p>{gettext("Name")}</p>
-          <p class="max-md:hidden">{gettext("Kind")}</p>
+          <p class="max-md:hidden">{gettext("Category")}</p>
           <p class="max-md:hidden">{gettext("Serial number")}</p>
           <p class="max-md:hidden">{gettext("Status")}</p>
           <p class="max-md:hidden">{gettext("Held by")}</p>

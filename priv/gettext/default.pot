@@ -2684,6 +2684,8 @@ msgid "Categories help you understand how this income affects your budget."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/inventory/views/equipment_form.ex
+#: lib/firmowid_web/inventory/views/equipment_list.ex
 #, elixir-autogen, elixir-format
 msgid "Category"
 msgstr ""
@@ -8265,12 +8267,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice settlement"
-msgid "Kind"
-msgstr ""
-
-#: lib/firmowid_web/inventory/views/equipment_form.ex
-#: lib/firmowid_web/inventory/views/equipment_list.ex
-#, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr ""
 

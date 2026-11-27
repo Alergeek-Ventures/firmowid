@@ -114,7 +114,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentForm do
           />
 
           <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:kind].id}>
-            {gettext("Kind")}
+            {gettext("Category")}
           </label>
           <.input
             type="select"
