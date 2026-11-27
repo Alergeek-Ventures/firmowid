@@ -84,14 +84,15 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       <div
         :if={@equipment != []}
         id="equipment-list"
-        class="grid grid-cols-[minmax(0,1fr)_8rem_12rem_8rem_minmax(0,16rem)_min-content] gap-x-6 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_min-content]"
+        class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
         <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
           <p>{gettext("Name")}</p>
-          <p class="max-md:hidden">{gettext("Category")}</p>
-          <p class="max-md:hidden">{gettext("Serial number")}</p>
-          <p class="max-md:hidden">{gettext("Status")}</p>
+          <p class="max-lg:hidden">{gettext("Category")}</p>
+          <p class="max-xl:hidden">{gettext("Serial number")}</p>
+          <p class="max-lg:hidden">{gettext("Status")}</p>
           <p class="max-md:hidden">{gettext("Held by")}</p>
+          <p class="max-md:hidden">{pgettext("equipment", "Issue date")}</p>
           <span />
         </div>
 
@@ -109,17 +110,21 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
               <.holder :if={equipment.current_assignment} assignment={equipment.current_assignment} />
             </div>
           </div>
-          <p class="text-sm/[1.35] text-grey-700 max-md:hidden">{kind_label(equipment.kind)}</p>
-          <p class="truncate text-sm/[1.35] text-grey-700 max-md:hidden">
+          <p class="text-sm/[1.35] text-grey-700 max-lg:hidden">{kind_label(equipment.kind)}</p>
+          <p class="truncate text-sm/[1.35] text-grey-700 max-xl:hidden">
             {equipment.serial_number || "–"}
           </p>
-          <div class="max-md:hidden"><.status_badge assignment={equipment.current_assignment} /></div>
-          <div class="min-w-0 truncate max-md:hidden">
-            <.holder :if={equipment.current_assignment} assignment={equipment.current_assignment} />
-            <span :if={is_nil(equipment.current_assignment)} class="text-sm/[1.35] text-grey-700">
-              –
-            </span>
-          </div>
+          <div class="max-lg:hidden"><.status_badge assignment={equipment.current_assignment} /></div>
+          <p class="min-w-0 truncate text-sm/[1.35] text-grey-900 max-md:hidden">
+            {if equipment.current_assignment,
+              do: equipment.current_assignment.member.display_name,
+              else: "–"}
+          </p>
+          <p class="text-sm/[1.35] text-grey-700 tabular-nums max-md:hidden">
+            {if equipment.current_assignment,
+              do: format_date(equipment.current_assignment.issued_on),
+              else: "–"}
+          </p>
           <Lucideicons.chevron_right class="size-4 shrink-0 text-black" />
         </.link>
       </div>

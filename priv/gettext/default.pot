@@ -7837,6 +7837,7 @@ msgid "Issue date"
 msgstr ""
 
 #: lib/firmowid_web/inventory/components/issue_modal.ex
+#: lib/firmowid_web/inventory/views/equipment_list.ex
 #, elixir-autogen, elixir-format
 msgctxt "equipment"
 msgid "Issue date"
