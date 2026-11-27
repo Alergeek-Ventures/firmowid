@@ -96,15 +96,20 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           <span />
         </div>
 
-        <.link
+        <div
           :for={equipment <- @equipment}
           :key={equipment.id}
-          kind="unstyled"
-          navigate={Navigation.equipment_path(equipment.id)}
-          class="col-span-full grid grid-cols-subgrid items-center rounded-sm bg-white px-4 text-grey-900 hover:bg-grey-50 max-md:py-3 md:h-[57px]"
+          class="col-span-full grid grid-cols-subgrid items-center rounded-sm bg-white px-4 text-grey-900 max-md:py-3 md:h-[57px]"
         >
           <div class="min-w-0">
-            <p class="truncate text-base/[1.35]">{equipment.name}</p>
+            <.link
+              kind="unstyled"
+              navigate={Navigation.equipment_path(equipment.id)}
+              class="block truncate text-base/[1.35] hover:underline"
+              title={equipment.name}
+            >
+              {equipment.name}
+            </.link>
             <div class="mt-1 flex flex-wrap items-center gap-2 md:hidden">
               <.status_badge assignment={equipment.current_assignment} />
               <.holder :if={equipment.current_assignment} assignment={equipment.current_assignment} />
@@ -125,8 +130,15 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
               do: format_date(equipment.current_assignment.issued_on),
               else: "–"}
           </p>
-          <Lucideicons.chevron_right class="size-4 shrink-0 text-black" />
-        </.link>
+          <.link
+            kind="unstyled"
+            navigate={Navigation.equipment_path(equipment.id)}
+            class="flex items-center"
+            aria-label={gettext("Open equipment %{name}", name: equipment.name)}
+          >
+            <Lucideicons.chevron_right class="size-4 shrink-0 text-black" />
+          </.link>
+        </div>
       </div>
     </div>
     """

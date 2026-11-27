@@ -10005,6 +10005,11 @@ msgstr ""
 msgid "Open counterparty %{name}"
 msgstr ""
 
+#: lib/firmowid_web/inventory/views/equipment_list.ex
+#, elixir-autogen, elixir-format
+msgid "Open equipment %{name}"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Open in KSeF"
