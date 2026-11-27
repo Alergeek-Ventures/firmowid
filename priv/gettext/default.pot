@@ -7885,6 +7885,12 @@ msgctxt "equipment"
 msgid "Issued"
 msgstr ""
 
+#: lib/firmowid_web/inventory/components/equipment.ex
+#, elixir-autogen, elixir-format
+msgctxt "equipment status"
+msgid "Issued"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Issued %{date} · sync in progress"
@@ -12779,6 +12785,7 @@ msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/delegations/components/delegations_list.ex
+#: lib/firmowid_web/inventory/views/equipment_list.ex
 #: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/settings/components/company_tab.ex

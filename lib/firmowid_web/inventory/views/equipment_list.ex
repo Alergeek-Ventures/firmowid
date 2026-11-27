@@ -80,12 +80,13 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       <div
         :if={@equipment != []}
         id="equipment-list"
-        class="grid grid-cols-[minmax(0,1fr)_8rem_12rem_minmax(0,16rem)_min-content] gap-x-6 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_min-content]"
+        class="grid grid-cols-[minmax(0,1fr)_8rem_12rem_8rem_minmax(0,16rem)_min-content] gap-x-6 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
         <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
           <p>{gettext("Name")}</p>
           <p class="max-md:hidden">{gettext("Kind")}</p>
           <p class="max-md:hidden">{gettext("Serial number")}</p>
+          <p class="max-md:hidden">{gettext("Status")}</p>
           <p class="max-md:hidden">{gettext("Held by")}</p>
           <span />
         </div>
@@ -99,14 +100,21 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         >
           <div class="min-w-0">
             <p class="truncate text-base/[1.35]">{equipment.name}</p>
-            <div class="mt-1 md:hidden"><.holder assignment={equipment.current_assignment} /></div>
+            <div class="mt-1 flex flex-wrap items-center gap-2 md:hidden">
+              <.status_badge assignment={equipment.current_assignment} />
+              <.holder :if={equipment.current_assignment} assignment={equipment.current_assignment} />
+            </div>
           </div>
           <p class="text-sm/[1.35] text-grey-700 max-md:hidden">{kind_label(equipment.kind)}</p>
           <p class="truncate text-sm/[1.35] text-grey-700 max-md:hidden">
             {equipment.serial_number || "–"}
           </p>
+          <div class="max-md:hidden"><.status_badge assignment={equipment.current_assignment} /></div>
           <div class="min-w-0 truncate max-md:hidden">
-            <.holder assignment={equipment.current_assignment} />
+            <.holder :if={equipment.current_assignment} assignment={equipment.current_assignment} />
+            <span :if={is_nil(equipment.current_assignment)} class="text-sm/[1.35] text-grey-700">
+              –
+            </span>
           </div>
           <Lucideicons.chevron_right class="size-4 shrink-0 text-black" />
         </.link>

@@ -22,6 +22,22 @@ defmodule FirmowidWeb.Inventory.Components.Equipment do
   def format_date(nil), do: nil
   def format_date(date), do: TimeFormatter.format_date(date)
 
+  @doc "Renders whether the equipment is available or issued, given its open assignment."
+  @spec status_badge(map()) :: Rendered.t()
+  attr :assignment, :any, required: true, doc: "the open assignment, or nil"
+
+  def status_badge(%{assignment: nil} = assigns) do
+    ~H"""
+    <.badge tone="success">{pgettext("equipment status", "Available")}</.badge>
+    """
+  end
+
+  def status_badge(assigns) do
+    ~H"""
+    <.badge>{pgettext("equipment status", "Issued")}</.badge>
+    """
+  end
+
   @doc "Renders who holds the equipment and since when, or that it is available."
   @spec holder(map()) :: Rendered.t()
   attr :assignment, :any, required: true, doc: "the open assignment with its member, or nil"
