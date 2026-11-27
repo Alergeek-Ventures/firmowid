@@ -131,7 +131,7 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 md:px-10">
+    <div class="mx-auto my-4 flex w-full max-w-7xl flex-col gap-8">
       <.back navigate={Navigation.list_path()} class="justify-self-start" />
 
       <header class="flex flex-wrap items-start justify-between gap-4">

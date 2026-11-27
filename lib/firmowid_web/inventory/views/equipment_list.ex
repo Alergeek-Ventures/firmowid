@@ -14,7 +14,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, :page_title, pgettext("sidebar", "Equipment"))}
+    {:ok, assign(socket, page_title: pgettext("sidebar", "Equipment"), no_padding: true)}
   end
 
   @impl true
