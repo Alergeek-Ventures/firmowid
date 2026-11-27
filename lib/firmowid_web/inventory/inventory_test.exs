@@ -28,7 +28,7 @@ defmodule FirmowidWeb.Inventory.InventoryTest do
 
     [laptop] = Inventory.list_equipment!(%{}, scope: scope)
 
-    view |> element("button", "Issue to an employee") |> render_click()
+    view |> element("button[phx-click='open_issue']") |> render_click()
 
     view
     |> form("#issue-equipment-form",
@@ -37,7 +37,7 @@ defmodule FirmowidWeb.Inventory.InventoryTest do
     |> render_submit()
 
     assert render(view) =~ "z ładowarką"
-    refute has_element?(view, "button", "Issue to an employee")
+    refute has_element?(view, "button[phx-click='open_issue']")
 
     # Another admin's stale form cannot issue the same laptop twice.
     assert {:error, _error} =
@@ -45,14 +45,14 @@ defmodule FirmowidWeb.Inventory.InventoryTest do
                scope: scope
              )
 
-    view |> element("button", "Record the return") |> render_click()
+    view |> element("button[phx-click='open_return']") |> render_click()
 
     view
     |> form("#return-equipment-form", return: %{return_note: "rysa na klapie"})
     |> render_submit()
 
     assert render(view) =~ "rysa na klapie"
-    assert has_element?(view, "button", "Issue to an employee")
+    assert has_element?(view, "button[phx-click='open_issue']")
 
     assert [%{returned_on: %Date{}}] =
              Inventory.list_equipment_assignments!(%{equipment_id: laptop.id}, scope: scope)

@@ -209,7 +209,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{admin.id}")
 
     lv
-    |> element("button[phx-click='archive_employee']")
+    |> element("button[phx-click='request_archive']")
     |> render_click()
 
     assert render(lv) =~ "Nie możesz zarchiwizować własnego konta."
@@ -223,7 +223,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{second_admin.id}")
 
     lv
-    |> element("button[phx-click='archive_employee']")
+    |> element("button[phx-click='request_archive']")
     |> render_click()
 
     assert {:ok, _archive_lv, archive_html} = live(conn, ~p"/zarzadzanie/pracownicy/archiwum")

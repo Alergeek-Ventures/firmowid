@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Inventory.Components.Equipment do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.TimeFormatter
   alias FirmowidWeb.Inventory.Utilities.Navigation
   alias Phoenix.LiveView.Rendered
 
@@ -19,7 +20,7 @@ defmodule FirmowidWeb.Inventory.Components.Equipment do
   @doc "Formats a date of the inventory, such as 12.03.2026."
   @spec format_date(Date.t() | nil) :: String.t() | nil
   def format_date(nil), do: nil
-  def format_date(date), do: Calendar.strftime(date, "%d.%m.%Y")
+  def format_date(date), do: TimeFormatter.format_date(date)
 
   @doc "Renders who holds the equipment and since when, or that it is available."
   @spec holder(map()) :: Rendered.t()

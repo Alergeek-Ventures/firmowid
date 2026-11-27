@@ -92,11 +92,7 @@
             type="button"
             variant="ghost"
             size="small"
-            phx-click={
-              if @held_equipment == [],
-                do: "archive_employee",
-                else: show_modal("archive-employee-modal")
-            }
+            phx-click="request_archive"
           >
             <.icon name="hero-archive-box-mini" class="size-5" /> {pgettext(
               "archive action",
@@ -266,9 +262,10 @@
   />
 
   <.modal
-    :if={@held_equipment != []}
+    :if={@confirming_archive?}
     id="archive-employee-modal"
-    on_cancel={hide_modal("archive-employee-modal")}
+    show
+    on_cancel={JS.push("cancel_archive")}
     class="max-w-lg"
   >
     <:header>
@@ -287,7 +284,7 @@
           type="button"
           variant="tertiary"
           size="small"
-          phx-click={hide_modal("archive-employee-modal")}
+          phx-click="cancel_archive"
         >
           {gettext("Cancel")}
         </.button>
@@ -295,7 +292,7 @@
           type="button"
           variant="secondary"
           size="small"
-          phx-click={hide_modal("archive-employee-modal") |> JS.push("archive_employee")}
+          phx-click="archive_employee"
         >
           {gettext("Archive anyway")}
         </.button>

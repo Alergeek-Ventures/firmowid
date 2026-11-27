@@ -77,6 +77,9 @@ defmodule Firmowid.Inventory.EquipmentAssignment do
 
       validate compare(:returned_on, greater_than_or_equal_to: :issued_on),
         message: gettext_noop("cannot be earlier than the issue date")
+
+      validate compare(:returned_on, less_than_or_equal_to: &Firmowid.LocalDate.today/0),
+        message: gettext_noop("cannot be in the future")
     end
   end
 

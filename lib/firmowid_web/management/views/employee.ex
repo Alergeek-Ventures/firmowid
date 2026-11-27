@@ -115,7 +115,20 @@ defmodule FirmowidWeb.Management.Views.Employee do
 
   def handle_event("close_issue", _params, socket), do: {:noreply, assign(socket, :issuing?, false)}
 
+  # The equipment is reloaded on click, as it may have been issued or returned since the page opened.
+  def handle_event("request_archive", params, socket) do
+    socket = assign_held_equipment(socket)
+
+    if socket.assigns.held_equipment == [],
+      do: handle_event("archive_employee", params, socket),
+      else: {:noreply, assign(socket, :confirming_archive?, true)}
+  end
+
+  def handle_event("cancel_archive", _params, socket), do: {:noreply, assign(socket, :confirming_archive?, false)}
+
   def handle_event("archive_employee", _params, socket) do
+    socket = assign(socket, :confirming_archive?, false)
+
     case Core.archive_member(socket.assigns.employee.member, scope: socket.assigns.ash_scope) do
       {:ok, _member} ->
         {:noreply, assign_reloaded_employee(socket)}
@@ -194,6 +207,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
     socket
     |> assign(:employee, user)
     |> assign(:issuing?, false)
+    |> assign(:confirming_archive?, false)
     |> assign_held_equipment()
   end
 
