@@ -3813,6 +3813,11 @@ msgstr ""
 msgid "Correction %{number}"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Correction %{number} after a Stripe refund"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Correction confirmed by KSeF"
@@ -12437,6 +12442,16 @@ msgstr ""
 msgid "Stripe is disconnected."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Stripe payment of %{amount} without an invoice"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Stripe refund of %{amount} without a correction"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "NIP status"
@@ -16225,16 +16240,19 @@ msgctxt "document filter"
 msgid "contract"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: Firmowid did not issue it"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: Stripe does not say which lines went back without a credit note"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: the credit note has lines the invoice does not have"
@@ -16715,6 +16733,7 @@ msgstr ""
 msgid "no correction: the payment has no invoice"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "no invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand"
@@ -16842,6 +16861,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "refund"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "refunded %{amount} on %{date}"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/utilities/leave_presentation.ex
@@ -16979,6 +17003,7 @@ msgstr ""
 msgid "the Privacy Policy"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "the correction could not be issued, correct the invoice by hand"
@@ -16989,6 +17014,7 @@ msgstr ""
 msgid "the invoice being corrected is not saved in Firmowid"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "the invoice could not be issued, issue it by hand"

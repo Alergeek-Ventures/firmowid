@@ -6,8 +6,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   Uses policy-scoped domain reads for integration alerts, counterparty EU VAT
   numbers that the periodic check rejected, company details that contradict the
   registers, team approvals, personal signatures and settlements, overdue
-  invoices, expected payments that have not arrived and sales invoices the KSeF
-  import skipped; usage above the billing plan comes from
+  invoices, expected payments that have not arrived, sales invoices the KSeF
+  import skipped and what the Stripe integration left to the company; usage above the billing plan comes from
   `Firmowid.Billing.PlanLimits`. Each item links to the page
   where it is dealt with; pending leave requests also offer inline decisions.
   Items for information only (`:info`) ask nothing of the company and link
@@ -81,7 +81,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       when role in [:admin, :accountant] do
     attention_items(scope, organization) ++
       overdue_invoice_items(scope, today) ++
-      late_expected_payment_items(scope, today) ++ skipped_ksef_invoice_items(scope)
+      late_expected_payment_items(scope, today) ++
+      skipped_ksef_invoice_items(scope) ++ stripe_items(scope, today)
   end
 
   def items(:me, %{actor: %{member: %{id: member_id}}} = scope, _organization, today) do
@@ -682,6 +683,116 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       }
     end)
   end
+
+  # Every unresolved Stripe problem is listed; a thousand is more than a company leaves open.
+  @stripe_problems_limit 1000
+
+  # The Stripe payments without an invoice and refunds without a correction, and for a week each
+  # correction the integration issued, to look over; each stays until the company puts it aside.
+  defp stripe_items(scope, today) do
+    payments =
+      Invoicing.list_stripe_payments!(
+        scope: scope,
+        query: [filter: [status: [in: [:untaxed, :failed]]]],
+        page: [limit: @stripe_problems_limit]
+      ).results
+
+    refunds =
+      Invoicing.list_stripe_refunds!(
+        scope: scope,
+        query: [filter: [status: [in: [:manual, :failed]]]],
+        load: [stripe_payment: [:sales_invoice]],
+        page: [limit: @stripe_problems_limit]
+      ).results
+
+    # A corrected refund is written last when its correction is issued, so `updated_at` is when
+    # the integration corrected it.
+    corrections =
+      Invoicing.list_stripe_refunds!(
+        scope: scope,
+        query: [
+          filter: [
+            status: :corrected,
+            updated_at: [greater_than: DateTime.new!(Date.add(today, -7), ~T[00:00:00])]
+          ]
+        ],
+        load: [stripe_payment: [:sales_invoice]],
+        page: [limit: 50]
+      ).results
+
+    Enum.map(payments, &stripe_payment_item/1) ++
+      Enum.map(refunds ++ corrections, &stripe_refund_item/1)
+  end
+
+  defp stripe_payment_item(payment) do
+    %{
+      id: "stripe-payment-#{payment.id}-#{payment.status}",
+      tier: :personal,
+      icon: "credit-card",
+      title: gettext("Stripe payment of %{amount} without an invoice", amount: stripe_amount(payment)),
+      context: stripe_payment_problem(payment.status),
+      person: nil,
+      action: gettext("Review"),
+      href: SettingsNavigation.integration_path(:stripe)
+    }
+  end
+
+  defp stripe_payment_problem(:untaxed),
+    do: gettext("no invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand")
+
+  defp stripe_payment_problem(:failed), do: gettext("the invoice could not be issued, issue it by hand")
+
+  defp stripe_refund_item(%{status: :corrected} = refund) do
+    %{
+      id: "stripe-correction-#{refund.id}",
+      tier: :personal,
+      icon: "credit-card",
+      title:
+        gettext("Correction %{number} after a Stripe refund",
+          number: refund.sales_invoice.invoice_number
+        ),
+      context:
+        gettext("refunded %{amount} on %{date}",
+          amount: stripe_amount(refund),
+          date: Calendar.strftime(refund.refunded_at, "%d.%m.%Y")
+        ),
+      person: stripe_buyer(refund.stripe_payment),
+      action: gettext("Review"),
+      href: InvoicingNavigation.sales_invoice_show_path(refund.sales_invoice)
+    }
+  end
+
+  defp stripe_refund_item(refund) do
+    %{
+      id: "stripe-refund-#{refund.id}-#{refund.status}",
+      tier: :personal,
+      icon: "credit-card",
+      title: gettext("Stripe refund of %{amount} without a correction", amount: stripe_amount(refund)),
+      context: stripe_refund_problem(refund),
+      person: stripe_buyer(refund.stripe_payment),
+      action: gettext("Review"),
+      href: SettingsNavigation.integration_path(:stripe)
+    }
+  end
+
+  defp stripe_refund_problem(%{status: :failed}),
+    do: gettext("the correction could not be issued, correct the invoice by hand")
+
+  defp stripe_refund_problem(%{manual_reason: :no_invoice}),
+    do: gettext("correct the invoice by hand: Firmowid did not issue it")
+
+  defp stripe_refund_problem(%{manual_reason: :no_credit_note}),
+    do: gettext("correct the invoice by hand: Stripe does not say which lines went back without a credit note")
+
+  defp stripe_refund_problem(%{manual_reason: :credit_note_lines}),
+    do: gettext("correct the invoice by hand: the credit note has lines the invoice does not have")
+
+  # The row's `:amount` belongs to overdue invoices, with their days late, so the title names it.
+  defp stripe_amount(record),
+    do: record.currency |> Money.new(record.amount) |> Money.to_string!(minimum_grouping_digits: 1)
+
+  defp stripe_buyer(%{sales_invoice: %{buyer_display_name: name}}), do: short_legal_forms(name)
+  defp stripe_buyer(_payment), do: nil
 
   @doc """
   Income and costs of `today`'s whole month, the same totals the analysis
