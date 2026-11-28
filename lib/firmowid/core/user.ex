@@ -563,7 +563,8 @@ defmodule Firmowid.Core.User do
                       :delegation_notifier,
                       :hours_record_change_notifier,
                       :employment_contract_notifier,
-                      :plan_limits
+                      :plan_limits,
+                      :stripe_invoicing
                     ]}
     end
 

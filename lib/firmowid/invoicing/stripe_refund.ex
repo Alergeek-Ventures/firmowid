@@ -18,7 +18,8 @@ defmodule Firmowid.Invoicing.StripeRefund do
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshOban]
+    extensions: [AshOban],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   alias AshOban.Checks.AshObanInteraction
   alias Firmowid.Checks.ActorRole
@@ -98,6 +99,11 @@ defmodule Firmowid.Invoicing.StripeRefund do
       change CorrectInvoice
     end
 
+    update :mark_notified do
+      description "Remember that the company's admins were told about a refund without its correction."
+      change set_attribute(:notified_at, &DateTime.utc_now/0)
+    end
+
     update :fail do
       description "Mark a refund whose correction failed after the last attempt."
       require_atomic? false
@@ -119,7 +125,10 @@ defmodule Firmowid.Invoicing.StripeRefund do
       authorize_if always()
     end
 
-    bypass [{SystemActorRole, roles: [:stripe_invoicing]}, action([:record, :read])] do
+    bypass [
+      {SystemActorRole, roles: [:stripe_invoicing]},
+      action([:record, :read, :mark_notified])
+    ] do
       authorize_if always()
     end
 
@@ -182,6 +191,12 @@ defmodule Firmowid.Invoicing.StripeRefund do
     attribute :error, :string do
       public? true
       description "Why the correction failed."
+    end
+
+    attribute :notified_at, :utc_datetime do
+      public? true
+
+      description "When the admins were told about a refund without its correction (see `StripeConnection :notify_problems`)."
     end
 
     Resource.firmowid_timestamps()

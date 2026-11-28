@@ -9,6 +9,9 @@ defmodule Firmowid.Invoicing.StripeConnection do
   live key (`rk_live_`); development and tests also take a test key (`rk_test_`), which then
   works exactly like a live one.
 
+  Every hour `:notify_problems` e-mails the admins the payments and refunds the integration left
+  to them since the last e-mail (`Changes.NotifyProblems`).
+
   Every five minutes `:fetch_payments` reads the `payment_intent.succeeded` and
   `charge.refunded` events since the last check. It records each payment as a
   `Firmowid.Invoicing.StripePayment`, which issues its invoice, and each refund of a recorded
@@ -27,6 +30,7 @@ defmodule Firmowid.Invoicing.StripeConnection do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.StripeConnection.Changes.FetchPayments
+  alias Firmowid.Invoicing.StripeConnection.Changes.NotifyProblems
   alias Firmowid.Invoicing.StripeConnection.Changes.VerifyKey
   alias Firmowid.Invoicing.Validations.KsefConnected
   alias Firmowid.Resource
@@ -70,6 +74,24 @@ defmodule Firmowid.Invoicing.StripeConnection do
 
         worker_module_name Firmowid.Invoicing.StripeConnection.Worker.FetchPayments
         scheduler_module_name Firmowid.Invoicing.StripeConnection.Scheduler.FetchPayments
+      end
+
+      trigger :notify_problems do
+        action :notify_problems
+        read_action :read_global
+
+        where expr(
+                exists(stripe_payments, status in [:untaxed, :failed] and is_nil(notified_at)) or
+                  exists(stripe_refunds, status in [:manual, :failed] and is_nil(notified_at))
+              )
+
+        # One e-mail an hour at most, with whatever came up in it.
+        scheduler_cron "0 * * * *"
+        max_attempts 3
+        queue :invoicing
+
+        worker_module_name Firmowid.Invoicing.StripeConnection.Worker.NotifyProblems
+        scheduler_module_name Firmowid.Invoicing.StripeConnection.Scheduler.NotifyProblems
       end
     end
   end
@@ -115,6 +137,12 @@ defmodule Firmowid.Invoicing.StripeConnection do
       description "Record the payments and refunds Stripe reported since the last check."
       require_atomic? false
       change FetchPayments
+    end
+
+    update :notify_problems do
+      description "Tell the admins about the payments and refunds left to them since the last e-mail."
+      require_atomic? false
+      change NotifyProblems
     end
 
     destroy :disconnect do
@@ -170,6 +198,16 @@ defmodule Firmowid.Invoicing.StripeConnection do
   relationships do
     belongs_to :organization, Firmowid.Core.Organization do
       allow_nil? false
+    end
+
+    has_many :stripe_payments, Firmowid.Invoicing.StripePayment do
+      source_attribute :organization_id
+      destination_attribute :organization_id
+    end
+
+    has_many :stripe_refunds, Firmowid.Invoicing.StripeRefund do
+      source_attribute :organization_id
+      destination_attribute :organization_id
     end
   end
 
