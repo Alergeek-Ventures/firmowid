@@ -534,7 +534,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       Invoicing.list_sales_invoices!(
         %{overdue_on: today, kind: :vat, submission: :confirmed},
         scope: scope,
-        load: [:effective_due_date, :effective_amount, :buyer_display_name_label]
+        load: [:effective_due_date, :effective_amount_due, :buyer_display_name_label]
       )
 
     costs =
@@ -558,6 +558,10 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
     )
   end
 
+  # A sales invoice's buyer owes its amount due, which its charges and deductions adjust.
+  defp overdue_amount(invoice, :sales), do: invoice.effective_amount_due
+  defp overdue_amount(invoice, :cost), do: invoice.effective_amount
+
   defp overdue_invoice_item(invoice, side, today) do
     %{
       id: "overdue-#{side}-#{invoice.id}",
@@ -567,7 +571,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       days_late: Date.diff(today, invoice.effective_due_date),
       icon: "file-chart-column",
       title: overdue_invoice_title(invoice, side),
-      amount: Money.to_string!(Money.abs(invoice.effective_amount), minimum_grouping_digits: 1),
+      amount: Money.to_string!(Money.abs(overdue_amount(invoice, side)), minimum_grouping_digits: 1),
       context: gettext("due %{date}", date: Calendar.strftime(invoice.effective_due_date, "%d.%m.%Y")),
       person: invoice |> counterparty_name(side) |> short_legal_forms(),
       action: gettext("Review"),

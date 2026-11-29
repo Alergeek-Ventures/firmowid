@@ -40,7 +40,7 @@ defmodule Firmowid.Invoicing.Changes.ExpectPayment do
     with {:ok, loaded} <-
            Ash.load(
              invoice,
-             [:is_paid_on_issue, :payment_date, :amount, :buyer_display_name_label],
+             [:is_paid_on_issue, :payment_date, :amount_due, :buyer_display_name_label],
              opts
            ),
          {:ok, _expected} <- create_expected(loaded, opts) do
@@ -54,7 +54,7 @@ defmodule Firmowid.Invoicing.Changes.ExpectPayment do
     Finances.create_expected_transaction(
       %{
         date: invoice.payment_date,
-        amount: invoice.amount,
+        amount: invoice.amount_due,
         description: invoice.invoice_number,
         counterparty_name: invoice.buyer_display_name_label,
         sales_invoice_ids: [invoice.id]

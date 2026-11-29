@@ -4,7 +4,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   It reads the elements `InvoiceRenderer` writes. A document the sales invoice cannot
   represent is rejected with `{:error, {:unsupported, reason}}`: invoice kinds other than
-  VAT and KOR, charges or deductions or a partial payment changing the amount due, a sale period or per-line
+  VAT and KOR, a correction with charges or deductions, a partial payment, a sale period or per-line
   sale dates instead of one sale date, gross-only lines, VAT rates
   outside `VatRate`, and corrections listing only differences instead of the state
   before and after.
@@ -96,7 +96,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     doc = SweetXml.parse(xml, namespace_conformant: true, dtd: :none)
 
     with {:ok, kind} <- invoice_kind(text(doc, "/Faktura/Fa/RodzajFaktury")),
-         :ok <- no_settlement(doc),
+         {:ok, settlement_entries} <- settlement_entries(doc, kind),
          :ok <- single_sale_date(doc),
          :ok <- no_partial_payment(doc),
          :ok <- supported_annotations(doc),
@@ -138,7 +138,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          corrected_lines: corrected_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
-         sales_invoice_items: items
+         sales_invoice_items: items,
+         settlement_entries: settlement_entries
        })}
     end
   rescue
@@ -147,12 +148,74 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     :exit, reason -> {:error, {:exit, reason}}
   end
 
-  # Charges and deductions (Rozliczenie) change the amount due, which Firmowid always takes from the lines.
-  defp no_settlement(doc) do
+  # Charges and deductions (Rozliczenie) change only what the buyer pays. A correction's P_15 is the
+  # change it makes, so what its settlement would apply to is unclear, and it is not imported.
+  defp settlement_entries(doc, kind) do
     case xpath(doc, tns(~x"/Faktura/Fa/Rozliczenie"o)) do
-      nil -> :ok
-      _settlement -> {:error, {:unsupported, "charges or deductions (Rozliczenie)"}}
+      nil ->
+        {:ok, []}
+
+      _settlement when kind == :kor ->
+        {:error, {:unsupported, "correction with charges or deductions (Rozliczenie)"}}
+
+      settlement ->
+        entries =
+          settlement_rows(settlement, "Obciazenia", :charge) ++
+            settlement_rows(settlement, "Odliczenia", :deduction)
+
+        with :ok <- valid_settlement_rows(entries),
+             :ok <- settlement_adds_up(settlement, doc, entries) do
+          {:ok,
+           entries
+           |> Enum.with_index()
+           |> Enum.map(fn {entry, index} -> Map.put(entry, :index, index) end)}
+        end
     end
+  end
+
+  defp settlement_rows(settlement, element, kind) do
+    settlement
+    |> xpath(tns(sigil_x("./#{element}", ~c"l")))
+    |> Enum.map(&%{kind: kind, amount: decimal(text(&1, "./Kwota")), reason: text(&1, "./Powod")})
+  end
+
+  defp valid_settlement_rows(entries) do
+    if Enum.all?(entries, &(positive_amount?(&1.amount) and is_binary(&1.reason))),
+      do: :ok,
+      else: {:error, {:unsupported, "charge or deduction without a positive amount or a reason"}}
+  end
+
+  defp positive_amount?(nil), do: false
+  defp positive_amount?(amount), do: Decimal.gt?(amount, 0)
+
+  # The sums and the amount due, when the document states them, must follow from its entries.
+  defp settlement_adds_up(settlement, doc, entries) do
+    charges = settlement_sum(entries, :charge)
+    deductions = settlement_sum(entries, :deduction)
+
+    due =
+      Decimal.sub(Decimal.add(Decimal.new(text(doc, "/Faktura/Fa/P_15")), charges), deductions)
+
+    stated = [
+      {text(settlement, "./SumaObciazen"), charges},
+      {text(settlement, "./SumaOdliczen"), deductions},
+      {text(settlement, "./DoZaplaty"), due},
+      {text(settlement, "./DoRozliczenia"), Decimal.negate(due)}
+    ]
+
+    if Enum.all?(stated, fn {value, expected} ->
+         is_nil(value) or Decimal.equal?(Decimal.new(value), expected)
+       end),
+       do: :ok,
+       else: {:error, {:unsupported, "charges or deductions (Rozliczenie) that do not add up"}}
+  end
+
+  defp settlement_sum(entries, kind) do
+    for(
+      %{kind: ^kind, amount: amount} <- entries,
+      reduce: Decimal.new(0),
+      do: (sum -> Decimal.add(sum, amount))
+    )
   end
 
   # Firmowid keeps one buyer country for both the tax ID and the address, and derives the tax ID

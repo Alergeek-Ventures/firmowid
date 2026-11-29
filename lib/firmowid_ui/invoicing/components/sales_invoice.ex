@@ -593,7 +593,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             <span>Wartość zamówienia z VAT:</span>
             <span>{@sales_invoice.amount}</span>
           </div>
-          <div class="flex items-center justify-between">
+          <div
+            :if={settlement_entries(@sales_invoice) == []}
+            class="flex items-center justify-between"
+          >
             <span>
               {if @sales_invoice.is_paid_on_issue == true,
                 do: "Otrzymana zapłata:",
@@ -603,7 +606,15 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
               {@sales_invoice.amount}
             </span>
           </div>
+          <div
+            :if={settlement_entries(@sales_invoice) != []}
+            class="flex items-center justify-between"
+          >
+            <span>Wartość brutto:</span>
+            <span>{@sales_invoice.amount}</span>
+          </div>
         <% end %>
+        <.settlement sales_invoice={@sales_invoice} foreign?={false} />
       <% end %>
       <%= if @sales_invoice.invoice_type == :foreign do %>
         <div class="flex items-center justify-between">
@@ -619,7 +630,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           <span>Wartość zamówienia z VAT / Order value incl. VAT:</span>
           <span>{@sales_invoice.amount}</span>
         </div>
-        <div class="flex items-center justify-between font-bold">
+        <div
+          :if={settlement_entries(@sales_invoice) == []}
+          class="flex items-center justify-between font-bold"
+        >
           <span>
             {if @sales_invoice.is_paid_on_issue == true,
               do: "Otrzymana zapłata / Amount received:",
@@ -629,9 +643,62 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             {@sales_invoice.amount}
           </span>
         </div>
+        <div :if={settlement_entries(@sales_invoice) != []} class="flex items-center justify-between">
+          <span>Wartość brutto / Gross total:</span>
+          <span>{@sales_invoice.amount}</span>
+        </div>
+        <.settlement sales_invoice={@sales_invoice} foreign?={true} />
       <% end %>
     </div>
     """
+  end
+
+  attr :sales_invoice, :map, required: true
+  attr :foreign?, :boolean, required: true
+
+  # Charges and deductions (FA(3) Rozliczenie) after the gross total, and what the buyer pays.
+  defp settlement(assigns) do
+    assigns = assign(assigns, :entries, settlement_entries(assigns.sales_invoice))
+
+    ~H"""
+    <%= if @entries != [] do %>
+      <div :for={entry <- @entries} class="flex items-center justify-between gap-2">
+        <span>
+          {settlement_label(entry.kind, @foreign?)}: {entry.reason}
+        </span>
+        <span class="shrink-0">
+          {if entry.kind == :charge, do: "+", else: "−"}{Money.new(
+            @sales_invoice.currency,
+            entry.amount
+          )}
+        </span>
+      </div>
+      <div class="flex items-center justify-between font-bold">
+        <span class="font-normal">
+          {amount_due_label(@sales_invoice.amount_due, @foreign?)}
+        </span>
+        <span class="text-sm/tight">{Money.abs(@sales_invoice.amount_due)}</span>
+      </div>
+    <% end %>
+    """
+  end
+
+  # A document assembled before saving (the creator's preview) has no settlement loaded.
+  defp settlement_entries(%{settlement_entries: entries}) when is_list(entries), do: entries
+  defp settlement_entries(_invoice), do: []
+
+  defp settlement_label(:charge, false), do: "Obciążenie"
+  defp settlement_label(:deduction, false), do: "Odliczenie"
+  defp settlement_label(:charge, true), do: "Obciążenie / Charge"
+  defp settlement_label(:deduction, true), do: "Odliczenie / Deduction"
+
+  defp amount_due_label(amount_due, foreign?) do
+    case {Money.negative?(amount_due), foreign?} do
+      {false, false} -> "Razem do zapłaty:"
+      {true, false} -> "Nadpłata do rozliczenia:"
+      {false, true} -> "Razem do zapłaty / Total:"
+      {true, true} -> "Nadpłata do rozliczenia / Overpayment to settle:"
+    end
   end
 
   attr :sales_invoice, :map, required: true

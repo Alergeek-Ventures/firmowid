@@ -84,7 +84,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       :gt ->
         Invoicing.list_sales_invoices!(
           %{reconciliation: :pending, kind: :vat, submission: :confirmed},
-          load: [:effective_amount, :buyer_display_name_label, sales_invoice_items: [:name]],
+          load: [:effective_amount_due, :buyer_display_name_label, sales_invoice_items: [:name]],
           scope: scope
         )
 
@@ -134,7 +134,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def match_sales_invoices(scope) do
     %{kind: :vat, reconciliation: :pending, submission: :confirmed, date_field: :due_date}
     |> Invoicing.list_sales_invoices!(
-      load: [:buyer_display_name_label, :effective_amount],
+      load: [:buyer_display_name_label, :effective_amount_due],
       scope: scope
     )
     |> match_invoices(

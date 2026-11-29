@@ -10,7 +10,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilderTest do
       invoice_number: "FV/1/2026",
       due_date: ~D[2026-09-01],
       seller_display_name: "Acme <sp. z o.o.>",
-      amount: Money.new(:PLN, "12300.00"),
+      amount_due: Money.new(:PLN, "12300.00"),
       ksef_invoice_kind: :vat,
       is_paid_on_issue: false,
       is_correction: false,

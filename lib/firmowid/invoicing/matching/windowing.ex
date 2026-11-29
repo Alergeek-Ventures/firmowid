@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   alias Firmowid.Currencies.Converter, as: Currencies
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.RateDate
   alias Firmowid.Invoicing.SalesInvoice
 
@@ -43,7 +44,9 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   defp on_invoice_side?(SalesInvoice, transaction), do: Decimal.gt?(Money.to_decimal(transaction.amount), 0)
 
   defp within_amount_window?(invoice, transaction) do
-    invoice_amount = pln_amount(invoice.effective_amount, invoice.issue_date)
+    invoice_amount =
+      invoice |> ParametrizedResult.invoice_amount() |> pln_amount(invoice.issue_date)
+
     transaction_amount = pln_amount(transaction.amount, transaction.booking_date)
 
     Decimal.gte?(transaction_amount, Decimal.mult(invoice_amount, Decimal.new("0.9"))) and

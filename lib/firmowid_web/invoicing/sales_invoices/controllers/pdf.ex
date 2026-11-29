@@ -16,6 +16,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
   @item_calcs [:net_value, :vat_value, :gross_value]
   @pdf_loads [
     :amount,
+    :amount_due,
+    :settlement_entries,
     :is_paid_on_issue,
     :payment_date,
     :internal_note,

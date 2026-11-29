@@ -379,7 +379,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
         invoice_number: "FV/2025/01/01",
         sales_invoice_items: [item],
         gross_value: gross_value,
-        effective_amount: Money.new!("PLN", gross_value)
+        effective_amount_due: Money.new!("PLN", gross_value)
       }
 
       transaction = %Transaction{
