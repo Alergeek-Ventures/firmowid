@@ -352,19 +352,23 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  # FA(3) leaves the unit (Jednostka) as free text: "dni", "tygodnie", "miesiące" and their forms.
+  # FA(3) leaves the unit (Jednostka) as free text. Only plain days, weeks and months are
+  # counted; working days or any other unit would give a wrong date, so it stays unsupported.
+  @term_units %{
+    day: ~w(d d. dz. dzień dzien dni dnia),
+    week: ~w(tydz. tydzień tydzien tygodnie tygodni tygodnia tyg tyg.),
+    month: ~w(m-c m-ce m-cy mc mies mies. miesiąc miesiac miesiące miesiace miesięcy miesiecy miesiąca miesiaca)
+  }
+
   defp described_term(nil, _unit), do: nil
   defp described_term(_count, nil), do: nil
 
   defp described_term(count, unit) do
-    count = String.to_integer(count)
+    unit = unit |> String.trim() |> String.downcase()
 
-    case String.downcase(unit) do
-      "d" <> _days -> [day: count]
-      "ty" <> _weeks -> [week: count]
-      "mies" <> _months -> [month: count]
-      "m-c" <> _months -> [month: count]
-      _unit -> nil
+    case Enum.find(@term_units, fn {_shift, names} -> unit in names end) do
+      {shift, _names} -> [{shift, String.to_integer(count)}]
+      nil -> nil
     end
   end
 
