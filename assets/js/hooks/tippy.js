@@ -1,5 +1,31 @@
 import tippy from "tippy.js";
 
+// The first tooltip waits for its delay so a passing pointer opens nothing;
+// while one is open, or shortly after it closed, the next opens at once and
+// without animation, so moving along a row of controls reads them off.
+const WARM_MS = 400;
+const SHOW_MS = 150;
+const HIDE_MS = 100;
+let warmUntil = 0;
+
+const warmProps = { delay: 0, duration: 0 };
+
+const anyOpen = () => document.querySelector("[data-tippy-root] > .tippy-box[data-state='visible']") !== null;
+
+const motionProps = {
+  duration: [SHOW_MS, HIDE_MS],
+  onCreate(instance) {
+    instance.coldProps = { delay: instance.props.delay, duration: instance.props.duration };
+  },
+  onTrigger(instance) {
+    const warm = anyOpen() || performance.now() < warmUntil;
+    instance.setProps(warm ? warmProps : instance.coldProps);
+  },
+  onHide() {
+    warmUntil = performance.now() + WARM_MS;
+  }
+};
+
 function truncateTarget(el) {
   const selector = el.dataset.tippyTruncateSelector;
 
@@ -18,7 +44,7 @@ function mountTippy(el, { onlyWhenTruncated = false } = {}) {
   }
 
   // focusin keeps tooltips on wrappers visible when a nested control gets keyboard focus.
-  tippy(el, { arrow: false, trigger: "mouseenter focusin" });
+  tippy(el, { arrow: false, trigger: "mouseenter focusin", ...motionProps });
 }
 
 function truncatedHook() {

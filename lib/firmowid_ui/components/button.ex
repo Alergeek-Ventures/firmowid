@@ -100,7 +100,7 @@ defmodule FirmowidUI.Components.Button do
 
   defp button_classes(assigns) do
     [
-      "phx-click-loading:cursor-default phx-click-loading:opacity-75 phx-submit-loading:opacity-75 inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none disabled:pointer-events-none disabled:cursor-default",
+      "phx-click-loading:cursor-default phx-click-loading:opacity-75 phx-submit-loading:opacity-75 inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none active:scale-97 disabled:pointer-events-none disabled:cursor-default",
       ButtonStyles.size_classes(assigns.size),
       ButtonStyles.variant_classes(assigns.variant, assigns.accent),
       assigns.class
@@ -115,7 +115,7 @@ defmodule FirmowidUI.Components.Button do
 
   defp label_classes(assigns) do
     [
-      "phx-click-loading:cursor-default phx-click-loading:opacity-75 inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none",
+      "phx-click-loading:cursor-default phx-click-loading:opacity-75 inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none active:scale-97",
       ButtonStyles.size_classes(assigns.size),
       ButtonStyles.variant_classes(assigns.variant, assigns.accent),
       assigns.class

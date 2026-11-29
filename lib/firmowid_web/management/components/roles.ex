@@ -102,7 +102,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
           phx-value-id={@invite.id}
           aria-label={gettext("Delete invitation")}
         >
-          <Lucideicons.trash_2 class="text-grey-500 transition-all hover:text-grey-700" />
+          <Lucideicons.trash_2 class="text-grey-500 transition-colors hover:text-grey-700" />
         </.button>
       </div>
     </div>

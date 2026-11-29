@@ -367,12 +367,108 @@ Shadows belong to those cards and to overlays that float above the page.
 ## Motion
 
 Motion is short and only confirms what the user just did: something opened,
-appeared or changed. Nothing loops or moves on its own, and every animation
-stops under `prefers-reduced-motion` (`motion-reduce:transition-none`,
-`motion-reduce:animate-none!`, and the hooks skip it).
+appeared or changed. The rules below follow Emil Kowalski's timing, easing and
+polish rules for interfaces that feel native; the inventory after them lists
+what the app animates today.
 
+### When to move
+- **Every animation has a job**: feedback on a press, where something came from
+  or went, or a change of state. Nothing moves for decoration, and nothing loops
+  or moves on its own except signs of work or life: loading spinners, the
+  placeholder shimmer and pulse, typing dots, the running session's dot and the
+  "just added" ping.
+- **Frequency decides motion.** What a user does dozens of times a day (moving
+  through the inbox queue, selecting rows, switching tabs, filters and periods,
+  typing) changes at once, or with a colour change only.
+- **Keyboard actions get no motion.** Arrow-key navigation and shortcuts
+  change state at once; motion would make them feel delayed.
+
+### Easing
+- **Never `ease-in`.** Starting slow makes the app feel laggy exactly while the
+  user watches. `theme.css` removes the `ease-in` utility.
+- **`ease-out`** for everything that enters, leaves or answers a press;
+  **`ease-in-out`** only for something already on screen that moves or
+  resizes (an accordion, the sidebar collapsing, the layer switch's pill).
+- Both are strong curves set in `theme.css`: `ease-out` is
+  `cubic-bezier(0.23, 1, 0.32, 1)`, `ease-in-out` is
+  `cubic-bezier(0.77, 0, 0.175, 1)`, and a bare `transition` uses `ease-out`.
+  Write the utility, not a raw `cubic-bezier` (keyframe tokens and JS keep theirs).
+
+### Duration
+- **At most 300ms** for anything that answers the user, matched to its size:
+  colour changes and presses 100–150ms; tooltips 150ms in and 100ms out;
+  dropdowns, menus and popovers 150ms in and 100–150ms out; modals 200ms in
+  and 150ms out; sheets and panels sliding or resizing 200–300ms. Exits are
+  shorter than entrances.
+- The spinner turns once every 750ms (`animate-spin`, set in `theme.css`); a
+  faster loader makes the same wait feel shorter.
+- **Tooltips**: the first waits 300ms (`tooltip/1`), so a pointer passing over
+  controls opens nothing. While one is open, and for 400ms after it closes, the
+  next opens at once and without animation (the `Tippy` hook).
+- **Exceptions** are rare moments, not standard UI, and never block the next
+  action: the onboarding stamp, highlighter, the way back turning in
+  (`swap-in`, from 60%) and the company card's slow pending ring (2.8s a
+  turn), the paper plane after an invoice is sent (which accelerates away, the
+  one `ease-in`), the changed number, and a new inbox item's arrival highlight.
+
+### Physics
+- **Nothing grows from nothing.** An element that scales in starts at 95%
+  (`starting:scale-95`) together with opacity 0, never from `scale-0` or `scale-50`.
+  A bar that shows a value may grow from zero along its axis (`scale-x-0`, the
+  first review's chart), since its length is the information.
+- **Buttons give under the finger**: every button primitive (`button`,
+  `Link.link kind="button"`, `icon_button`, `status_button`) shrinks to 97%
+  while pressed (`active:scale-97`). A class that names its own transition
+  properties on a button keeps `scale` in the list.
+- **Popovers and dropdowns scale from their trigger** (`origin-top`,
+  `origin-top-right`, `origin-bottom`); modals stay centred and scale from
+  their centre.
+- **A crossfade that reads as two things** (digits, a label swapping text)
+  gets a 2px blur on the arriving state, so the two merge into one change, as
+  in the changed number.
+
+### Interruption
+- Anything the user can reverse midway (open and close, toggles, a swipe)
+  uses CSS transitions, which retarget from where they are. Keyframes restart
+  from zero, so keep them for one-shot entrances.
+- **The inbox swipe** (`.SwipeRows` in `FirmowidWeb.Inbox.Views.Index`) follows
+  one finger and ignores the others, resists past the open and closed ends,
+  settles by a flick faster than 0.11px/ms or by passing halfway, and a new
+  touch catches the row where it is, mid-slide.
+- During a drag, set `transform` on the dragged element only; never update a
+  CSS variable on a parent, which recalculates every child's styles.
+
+### Performance
+- Animate `transform` (`translate`, `scale`, `rotate`) and `opacity`; colour
+  and shadow changes are fine. Name the properties (`transition-[opacity,scale]`,
+  `transition-colors`); never `transition-all`.
+- Size properties (`width`, `grid-template-rows`, padding) animate only where an
+  element really resizes in place and a transform would distort its content:
+  the sidebar collapse, the search field widening, accordions, sticky headers.
+
+### Edge cases
+- **Hover is for a mouse.** `shared.css` redefines Tailwind's `hover:` (with
+  `group-hover:` and `peer-hover:`) as `(hover: hover) and (pointer: fine)`, so
+  a tap never leaves a hover style stuck. Raw `:hover` CSS goes inside the same
+  media query.
+- **Reduced motion cuts travel, not fades.** Under `prefers-reduced-motion`, a
+  base rule in `shared.css` limits every transition to colour, opacity and
+  shadow: movement, scaling and resizing snap, while fades still show the
+  change. Keyframe animations need `motion-safe:` (or `motion-reduce:animate-none`),
+  and hooks check the preference themselves. Bouncing typing dots pulse
+  instead (`motion-reduce:animate-pulse`); a spinner may keep turning in place,
+  since it is the only sign that work goes on.
+- **Toasts pause while the tab is hidden** (and while hovered or focused), so
+  one never runs out unseen (`assets/patches/live_toast.patch`).
+
+### Checking motion
+Play new motion at 2–5× slow motion (DevTools, Animations panel) to see its
+curve and origin, and look at it again the next day before calling it done.
+
+### Inventory
 - **Colour change** (100ms): hover and press states of buttons and of every
   navigation row (sidebar links, layer switch, collapse button, account menu items).
+- **Press** (100ms): button primitives scale to 97% while held.
 - **Dropdown entrance** (in `dropdown_panel_styles/0` and the menu; the session
   edit popover uses `dropdown_styles/0` in `FirmowidWeb.Timetracker.Components.Session`): 150ms ease-out, scale 95% to
   100% and opacity 0 to 1 through `@starting-style` (`starting:`), so it plays
@@ -381,9 +477,14 @@ stops under `prefers-reduced-motion` (`motion-reduce:transition-none`,
   mode and workplace lists, the session edit popover and the sidebar's account
   menu (`origin-bottom`, it unfolds upwards from the account button).
 - **Dropdown exit** (`account_menu_out/0` in `FirmowidWeb.Inbox.Components.Sidebar`):
-  100ms ease-in, the entrance reversed (opacity 1 to 0, scale 100% to 95%),
+  100ms ease-out, the entrance reversed (opacity 1 to 0, scale 100% to 95%),
   played by `JS.hide`/`JS.toggle` before the element is hidden. Only the
-  account menu closes this way; the other dropdowns close without animation.
+  account menu closes this way; the older `CoreComponents.dropdown/1` scales in
+  from its top right corner and fades out in 150ms, and the other dropdowns
+  close without animation.
+- **Modal** (`show_modal/2`, `hide_modal/2` in `CoreComponents`): the scrim
+  fades in over 200ms while the panel scales from 95% from its centre; closing,
+  both only fade, in 150ms.
 - **Period picker** (air-datepicker, in `assets/css/shared.css`): the same
   entrance and exit, scaling from the corner at its trigger, through the
   library's `-active-` class; its cells, arrows and "Ten rok" change colour in
@@ -509,11 +610,11 @@ writing markup by hand; a hand-rolled copy of one of them is drift.
 | Scope of a list | `segmented_control` | Pills, one active (for example active and archived). |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
 | Search | `search_field` | Grey field with a leading magnifier (`search_icon`, the Figma lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. |
-| Supplementary hint | `tooltip` | Tippy with one delay; never the only place for essential information. |
+| Supplementary hint | `tooltip` | Tippy: the first waits 300ms, the next opens at once (see Motion); never the only place for essential information. |
 | One self-contained record | `card` + `card_header` | The flat-by-default exception; never nested. |
 
 ### Buttons
-Warm and tactile: flat fills, no gradients, quick 100ms colour transitions.
+Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and a press that shrinks the button to 97%.
 - **Shape:** 4px corners and fixed heights. Big buttons are 36px tall (10px side padding, 16px medium text, 20px icon); small buttons are 30px tall (8px side padding, 14px medium text, 16px icon). Icon and text sit 6px apart.
 - **Primary (directional):** a solid rust fill for cost-side actions and a solid teal fill for sales-side actions, with white text. Hover and active step to the deeper shades.
 - **Secondary (directional):** a pastel tint with deepest-shade text (rust or teal), or a grey tint for neutral.
@@ -544,7 +645,7 @@ expression of the Two Sides of the Ledger Rule.
 - **Text:** the icon, the message (14/1.35) and a 20px close button with a 16px cross in the text's colour; one line, 12px by 16px padding, at least 52px tall. For news with nothing to do, such as files being processed.
 - **Text and action:** the same line with an action in place of the close button. Actions are small text links (Geist Medium 14/18, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error): "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports.
 - **Title and text:** 16px padding, at least 76px tall; the title in Geist Medium 14/18, 4px above the message, and the close button at the top right.
-- **When:** offer Undo only when there is something to undo. A toast stays 6 seconds; one that reports a removal stays 10.
+- **When:** offer Undo only when there is something to undo. A toast stays 6 seconds; one that reports a removal stays 10. The time stops while the toast is hovered or focused and while the tab is hidden.
 
 ### Inputs / Fields
 - **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background (grey-50 for selects), 4px radius, 16px text set tight, 6px by 12px padding, about 34px tall. Placeholders and selects showing their prompt use pale grey text.

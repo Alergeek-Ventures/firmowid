@@ -169,7 +169,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
       <%!-- Figma "Ikona / check": a tick narrower than Lucide's. --%>
       <svg
         :if={@state == :done}
-        class="size-4 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none starting:scale-50 starting:opacity-0"
+        class="size-4 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none starting:scale-95 starting:opacity-0"
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"

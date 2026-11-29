@@ -796,20 +796,28 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           // the left and stays open on its "Put aside" action (the queue's
           // `item_row/1`) past halfway. One row is open at a time; a tap on it,
           // another swipe, scrolling or a closed sheet (`inbox:close-swipe`)
-          // slides it back. Vertical swipes scroll the page as usual.
+          // slides it back. Vertical swipes scroll the page as usual. A flick
+          // decides by its direction, however short; the row follows one
+          // finger only, resists past its ends, and a new touch catches it
+          // where it is, mid-slide.
           const OPEN = 88
           const SLOP = 8
+          // px/ms: a release faster than this is a flick.
+          const FLICK = 0.11
           const PHONE = "(max-width: 47.99rem)"
           const SNAP = "transform 250ms cubic-bezier(0.23, 1, 0.32, 1)"
           const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          // Past the open or closed end the row follows a fifth of the finger.
+          const resist = (x) => (x > 0 ? x / 5 : x < -OPEN ? -OPEN + (x + OPEN) / 5 : x)
+          const offsetOf = (row) => new DOMMatrixReadOnly(getComputedStyle(row).transform).m41
 
           export default {
             mounted() {
               this.listeners = [
                 [this.el, "touchstart", (e) => this.start(e), { passive: true }],
                 [this.el, "touchmove", (e) => this.move(e), { passive: false }],
-                [this.el, "touchend", () => this.end()],
-                [this.el, "touchcancel", () => this.end()],
+                [this.el, "touchend", (e) => this.end(e)],
+                [this.el, "touchcancel", (e) => this.end(e)],
                 [this.el, "click", (e) => this.click(e), true],
                 [this.el, "inbox:close-swipe", () => this.close()],
                 // An open sheet locks the page; the row stays open behind it.
@@ -825,17 +833,34 @@ defmodule FirmowidWeb.Inbox.Views.Index do
               if (this.open && (!this.open.isConnected || !this.open.style.transform)) this.open = null
             },
             start(e) {
-              if (!window.matchMedia(PHONE).matches || e.touches.length !== 1) return
+              if (this.drag || !window.matchMedia(PHONE).matches || e.touches.length !== 1) return
               const row = e.target.closest("article[data-swipe]")
               if (this.open && this.open !== row) this.close()
               if (!row || e.target.closest("[data-swipe-action]")) return
               const touch = e.touches[0]
-              this.drag = { row, x: touch.clientX, y: touch.clientY, dx: 0, axis: null, base: row === this.open ? -OPEN : 0 }
+              const base = offsetOf(row)
+              // Caught mid-slide: hold it where the finger found it.
+              if (base !== 0 && base !== -OPEN) {
+                row.style.transition = "none"
+                row.style.transform = `translateX(${base}px)`
+              }
+              this.drag = {
+                row,
+                id: touch.identifier,
+                x: touch.clientX,
+                y: touch.clientY,
+                dx: 0,
+                axis: null,
+                base,
+                last: { x: touch.clientX, t: e.timeStamp },
+                velocity: 0
+              }
             },
             move(e) {
               const drag = this.drag
               if (!drag) return
-              const touch = e.touches[0]
+              const touch = Array.from(e.touches).find((t) => t.identifier === drag.id)
+              if (!touch) return
               const dx = touch.clientX - drag.x
               const dy = touch.clientY - drag.y
               if (!drag.axis) {
@@ -844,18 +869,31 @@ defmodule FirmowidWeb.Inbox.Views.Index do
               }
               if (drag.axis !== "x") return
               e.preventDefault()
+              const dt = e.timeStamp - drag.last.t
+              if (dt > 0) drag.velocity = (touch.clientX - drag.last.x) / dt
+              drag.last = { x: touch.clientX, t: e.timeStamp }
               drag.dx = dx
               drag.row.style.transition = "none"
-              drag.row.style.transform = `translateX(${Math.min(0, Math.max(-OPEN, drag.base + dx))}px)`
+              drag.row.style.transform = `translateX(${resist(drag.base + dx)}px)`
             },
-            end() {
+            end(e) {
               const drag = this.drag
+              if (!drag) return
+              // Another finger lifting leaves the drag to the one that started it.
+              if (Array.from(e.touches).some((t) => t.identifier === drag.id)) return
               this.drag = null
-              if (!drag || drag.axis !== "x") return
+              if (drag.axis !== "x") {
+                // A touch that caught the row mid-slide and did not swipe lets it settle.
+                if (drag.base !== 0 && drag.base !== -OPEN) this.set(drag.row, drag.base < -OPEN / 2)
+                return
+              }
               // The tap that ends a swipe opens nothing.
               this.swiped = true
               setTimeout(() => { this.swiped = false }, 300)
-              this.set(drag.row, drag.base + drag.dx < -OPEN / 2)
+              // A finger resting before the lift is no flick.
+              const fresh = e.timeStamp - drag.last.t < 100
+              const flick = fresh && Math.abs(drag.velocity) > FLICK
+              this.set(drag.row, flick ? drag.velocity < 0 : drag.base + drag.dx < -OPEN / 2)
             },
             click(e) {
               if (this.swiped || (this.open && !e.target.closest("[data-swipe-action]"))) {

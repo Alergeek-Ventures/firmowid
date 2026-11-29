@@ -70,7 +70,7 @@
         :for={project <- worked_projects}
         id={"hours-record-project-#{project.id}"}
         class={[
-          "flex flex-col border-b border-grey-100 transition-colors duration-250 ease-out-quint motion-reduce:transition-none",
+          "flex flex-col border-b border-grey-100 transition-colors duration-250 ease-out motion-reduce:transition-none",
           project.expanded && "bg-grey-50"
         ]}
       >
@@ -94,7 +94,7 @@
           </span>
           <Lucideicons.chevron_down
             class={[
-              "size-5 shrink-0 transition-transform duration-250 ease-out-quint motion-reduce:transition-none",
+              "size-5 shrink-0 transition-transform duration-250 ease-out motion-reduce:transition-none",
               project.expanded && "rotate-180"
             ]}
             aria-hidden="true"
@@ -105,7 +105,7 @@
         row grows from 0fr to 1fr while the content is clipped. --%>
         <div
           class={[
-            "grid transition-[grid-template-rows,opacity] duration-250 ease-out-quint motion-reduce:transition-none",
+            "grid transition-[grid-template-rows,opacity] duration-250 ease-in-out motion-reduce:transition-none",
             if(project.expanded,
               do: "grid-rows-[1fr] opacity-100",
               else: "grid-rows-[0fr] opacity-0"
@@ -168,14 +168,14 @@
             count: length(idle_projects)
           )}
           <Lucideicons.chevron_down
-            class="size-4 shrink-0 transition-transform duration-250 ease-out-quint group-data-open/idle:rotate-180 motion-reduce:transition-none"
+            class="size-4 shrink-0 transition-transform duration-250 ease-out group-data-open/idle:rotate-180 motion-reduce:transition-none"
             aria-hidden="true"
           />
         </.button>
         <div
           id="hours-record-idle-projects-list"
           inert
-          class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-250 ease-out-quint group-data-open/idle:grid-rows-[1fr] group-data-open/idle:opacity-100 motion-reduce:transition-none"
+          class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-250 ease-in-out group-data-open/idle:grid-rows-[1fr] group-data-open/idle:opacity-100 motion-reduce:transition-none"
         >
           <ul class="min-h-0 overflow-hidden">
             <li

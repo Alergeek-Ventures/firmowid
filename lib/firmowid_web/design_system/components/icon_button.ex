@@ -34,7 +34,7 @@ defmodule FirmowidWeb.DesignSystem.Components.IconButton do
       aria-label={@label}
       title={@native_title && @label}
       class={[
-        "inline-flex shrink-0 cursor-pointer items-center justify-center border transition duration-100 ease-out select-none disabled:pointer-events-none disabled:opacity-50 phx-click-loading:opacity-75",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center border transition duration-100 ease-out select-none active:scale-97 disabled:pointer-events-none disabled:opacity-50 phx-click-loading:opacity-75",
         icon_button_size_styles(@size),
         icon_button_variant_styles(@variant),
         @class

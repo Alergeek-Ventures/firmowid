@@ -61,9 +61,9 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
         ]}>
           {Issuance.heading(@issuance)}
           <span :if={@issuance.phase == :submitting} class="inline-flex gap-1" aria-hidden="true">
-            <span class="size-1.5 animate-bounce rounded-full bg-grey-400 [animation-delay:-0.3s]"></span>
-            <span class="size-1.5 animate-bounce rounded-full bg-grey-400 [animation-delay:-0.15s]"></span>
-            <span class="size-1.5 animate-bounce rounded-full bg-grey-400"></span>
+            <span class="size-1.5 rounded-full bg-grey-400 [animation-delay:-0.3s] motion-safe:animate-bounce motion-reduce:animate-pulse"></span>
+            <span class="size-1.5 rounded-full bg-grey-400 [animation-delay:-0.15s] motion-safe:animate-bounce motion-reduce:animate-pulse"></span>
+            <span class="size-1.5 rounded-full bg-grey-400 motion-safe:animate-bounce motion-reduce:animate-pulse"></span>
           </span>
         </h1>
         <.button

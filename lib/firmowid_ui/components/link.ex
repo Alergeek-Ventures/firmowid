@@ -126,7 +126,7 @@ defmodule FirmowidUI.Components.Link do
 
   defp link_classes(%{kind: "button", size: size, variant: variant, accent: accent}) do
     [
-      "inline-flex items-center justify-center whitespace-nowrap select-none border transition duration-100 ease-out cursor-pointer disabled:pointer-events-none disabled:cursor-default phx-click-loading:opacity-75 phx-click-loading:cursor-default",
+      "inline-flex items-center justify-center whitespace-nowrap select-none border transition duration-100 ease-out cursor-pointer active:scale-97 disabled:pointer-events-none disabled:cursor-default phx-click-loading:opacity-75 phx-click-loading:cursor-default",
       ButtonStyles.size_classes(size),
       ButtonStyles.variant_classes(variant || "primary", accent)
     ]

@@ -512,7 +512,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         :for={column <- @columns}
         class={
           [
-            "py-2 transition-all duration-500",
+            "py-2 transition-[opacity,background-color,color] duration-200 ease-out",
             mobile_cell_styles(column),
             column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
             column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
@@ -699,7 +699,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           data-tippy-content={gettext("This document has just been added!")}
           class="absolute top-[-10px] right-[-4px] flex size-3"
         >
-          <span class="absolute inline-flex size-full animate-ping rounded-full bg-teal-800 opacity-75"></span>
+          <span class="absolute inline-flex size-full rounded-full bg-teal-800 opacity-75 motion-safe:animate-ping"></span>
           <span class="relative inline-flex size-3 rounded-full bg-teal-800"></span>
         </span>
       <% end %>
@@ -728,7 +728,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       <%!-- The label and the undo button share the status width evenly. --%>
       <div
         id={"#{@invoicing_entry.id}-label"}
-        class="flex h-6 flex-1 flex-row items-center justify-center rounded-md bg-moss-200 p-2 text-moss-700 transition-all duration-500"
+        class="flex h-6 flex-1 flex-row items-center justify-center rounded-md bg-moss-200 p-2 text-moss-700 transition-[opacity,background-color,color] duration-200 ease-out"
       >
         <.icon
           name={
@@ -756,7 +756,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           end
         }
         icon="hero-arrow-uturn-left-micro"
-        class="flex-1 transition-all duration-500"
+        class="flex-1 transition-[opacity,background-color,color,scale] duration-200 ease-out"
       />
     </div>
     """
@@ -820,7 +820,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       data-tippy-content={@match_tooltip}
       class="flex w-32 flex-row gap-2 overflow-hidden"
     >
-      <div class="flex h-6 w-full items-center justify-between rounded-md bg-moss-200 px-2 text-caps-sm font-medium text-moss-700 uppercase transition-all duration-500">
+      <div class="flex h-6 w-full items-center justify-between rounded-md bg-moss-200 px-2 text-caps-sm font-medium text-moss-700 uppercase transition-[opacity,background-color,color] duration-200 ease-out">
         {gettext("Complete")}
         <.icon name="hero-check-micro" class="size-4" />
       </div>
@@ -869,7 +869,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       <div
         id={"#{@invoicing_entry.id}-label"}
         class={[
-          "flex h-6 flex-row items-center justify-center rounded-md p-2 transition-all duration-500",
+          "flex h-6 flex-row items-center justify-center rounded-md p-2 transition-[opacity,background-color,color] duration-200 ease-out",
           @can_write_invoicing && "w-10",
           !@can_write_invoicing && "w-full",
           case @invoicing_entry do
@@ -904,7 +904,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           end
         }
         label={gettext("Skip")}
-        class="text-caps-sm! font-semibold transition-all duration-500"
+        class="text-caps-sm! font-semibold transition-[opacity,background-color,color,scale] duration-200 ease-out"
       />
     </div>
     """
@@ -1155,15 +1155,15 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         |> JS.toggle_class("opacity-50", to: "##{@group.id}-row")
         |> JS.toggle(
           to: "[data-group-transactions='#{@group.id}']",
-          in: {"ease-out duration-300", "opacity-0", "opacity-100"},
-          out: {"ease-in duration-200", "opacity-100", "opacity-0"}
+          in: {"ease-out duration-200", "opacity-0", "opacity-100"},
+          out: {"ease-out duration-150", "opacity-100", "opacity-0"}
         )
       }
     >
       <td
         :for={column <- @columns}
         class={[
-          "bg-white py-2 transition-all duration-500",
+          "bg-white py-2 transition-[opacity,background-color,color] duration-200 ease-out",
           mobile_cell_styles(column),
           column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
           column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
@@ -1213,7 +1213,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         <td
           :for={column <- @columns}
           class={[
-            "bg-white py-2 transition-all duration-500",
+            "bg-white py-2 transition-[opacity,background-color,color] duration-200 ease-out",
             mobile_cell_styles(column),
             column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
             column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
@@ -1293,7 +1293,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           <div
             id={"#{@group.id}-label"}
             class={[
-              "flex h-6 flex-row items-center justify-center rounded-md bg-moss-200 p-2 text-xs text-moss-700 transition-all duration-500",
+              "flex h-6 flex-row items-center justify-center rounded-md bg-moss-200 p-2 text-xs text-moss-700 transition-[opacity,background-color,color] duration-200 ease-out",
               @can_write_invoicing && "w-20",
               !@can_write_invoicing && "w-full"
             ]}
@@ -1309,12 +1309,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               )
             }
             icon="hero-arrow-uturn-left-micro"
-            class="transition-all duration-500"
+            class="transition-[opacity,background-color,color,scale] duration-200 ease-out"
           />
         </div>
       <% true -> %>
         <div class="flex w-32 flex-row gap-2 overflow-hidden">
-          <div class="flex h-6 w-10 flex-row items-center justify-center rounded-md bg-brick-200 p-2 text-xs text-brick-700 transition-all duration-500">
+          <div class="flex h-6 w-10 flex-row items-center justify-center rounded-md bg-brick-200 p-2 text-xs text-brick-700 transition-[opacity,background-color,color] duration-200 ease-out">
             <.icon name="hero-credit-card-mini" class="size-4" />
           </div>
           <.status_button
@@ -1326,7 +1326,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               )
             }
             label={gettext("Skip")}
-            class="transition-all duration-500"
+            class="transition-[opacity,background-color,color,scale] duration-200 ease-out"
           />
         </div>
     <% end %>
