@@ -15,6 +15,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
+  alias Firmowid.Invoicing.SkippedKsefSalesInvoice
   alias Firmowid.Ksef
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -515,7 +516,7 @@ defmodule Firmowid.Invoicing do
       define :reset_wizard_state_bank_account, action: :reset_bank_account
     end
 
-    resource Firmowid.Invoicing.SkippedKsefSalesInvoice do
+    resource SkippedKsefSalesInvoice do
       define :list_skipped_ksef_sales_invoices, action: :list
       define :record_skipped_ksef_sales_invoice, action: :record
     end
@@ -531,8 +532,6 @@ defmodule Firmowid.Invoicing do
     authorize :by_default
     require_actor? true
   end
-
-  # ── Orchestration functions ──────────────────────────────────────────
 
   @doc """
   Disconnects a transaction from every linked sales and cost invoice atomically.
@@ -617,8 +616,6 @@ defmodule Firmowid.Invoicing do
     end)
   end
 
-  # ── Cost invoice orchestration ──────────────────────────────────────
-
   @doc """
   Returns the most recent KSeF permanent storage date across the organization's cost
   or sales invoices, or `nil` if none exist.
@@ -634,6 +631,25 @@ defmodule Firmowid.Invoicing do
         resource,
         {:last_date, :max, field: :ksef_permanent_storage_date},
         scope: scope
+      )
+
+    date
+  end
+
+  # ── Orchestration functions ──────────────────────────────────────────
+  @doc """
+  Returns the KSeF permanent storage date of the organization's oldest sales invoice an
+  import skipped and no later import recorded, or `nil` if there is none.
+  """
+  @spec oldest_skipped_ksef_sales_invoice_date(Ash.UUID.t()) :: NaiveDateTime.t() | nil
+  def oldest_skipped_ksef_sales_invoice_date(org_id) do
+    actor = %SystemActor{org_id: org_id, role: :sales_invoice_processor}
+
+    %{first_date: date} =
+      Ash.aggregate!(
+        SkippedKsefSalesInvoice,
+        {:first_date, :min, field: :ksef_permanent_storage_date},
+        scope: %Scope{actor: actor, tenant: org_id}
       )
 
     date
@@ -723,9 +739,9 @@ defmodule Firmowid.Invoicing do
     end
   end
 
-  def hydrate_invoice_with_fa3_blob(invoice), do: invoice
+  # ── Cost invoice orchestration ──────────────────────────────────────
 
-  # ── Logo, currency and numbering ────────────────────────────────────
+  def hydrate_invoice_with_fa3_blob(invoice), do: invoice
 
   @doc """
   Returns the organization's logo URL for the given organization ID.
@@ -828,6 +844,8 @@ defmodule Firmowid.Invoicing do
         [{:monthly, nil}, {:monthly, "A"}, {:yearly, nil}] ++
           initials_sequences ++ existing_monthly_sequences
       )
+
+    # ── Logo, currency and numbering ────────────────────────────────────
 
     Numbering.next_numbers(available_numbers, date, sequences)
   end
