@@ -1,6 +1,7 @@
 defmodule Firmowid.Invoicing.Services.CostInvoiceBasePdf.Ksef do
   @moduledoc """
-  Generates the base PDF for KSeF-backed cost invoices.
+  Generates the base PDF for cost invoices stored as FA(3) XML, with the KSeF QR code when the
+  invoice has a KSeF number.
   """
 
   alias Firmowid.Invoicing
@@ -70,6 +71,8 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceBasePdf.Ksef do
     )
   end
 
+  defp qrcode_data_uri(%CostInvoice{ksef_number: nil}, _ash_scope), do: {:ok, nil}
+
   defp qrcode_data_uri(invoice, ash_scope) do
     png_binary =
       invoice
@@ -91,7 +94,8 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceBasePdf.Ksef do
     sanitized_html =
       String.replace(transformed_html, ~r/<link[^>]*fonts\.googleapis\.com[^>]*\/?>/, "")
 
-    qr_overlay = qr_code_overlay(qrcode_data_uri, invoice.ksef_number)
+    qr_overlay =
+      if qrcode_data_uri, do: qr_code_overlay(qrcode_data_uri, invoice.ksef_number), else: ""
 
     String.replace(sanitized_html, "<body>", "<body>#{@padding_style}#{qr_overlay}", global: false)
   end
