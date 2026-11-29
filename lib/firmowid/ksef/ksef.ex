@@ -249,11 +249,15 @@ defmodule Firmowid.Ksef do
   @spec fetch_invoices(DateTime.t(), Scope.t()) :: :ok | {:error, term()}
   def fetch_invoices(date_from, scope), do: enqueue_fetches(fn _resource -> date_from end, scope)
 
+  @skipped_refetch_days 90
+
   @doc """
   Enqueues fetches of cost and sales invoices stored in KSeF since the latest imported
   one of each kind, or from the last 60 days when none was imported yet. Sales invoices
   are fetched from the oldest one a previous import skipped when that is earlier, so an
-  invoice whose cause was fixed is imported by the next fetch.
+  invoice whose cause was fixed is imported by the next fetch. That goes back at most
+  #{@skipped_refetch_days} days: KSeF refuses an export spanning more than 100 days, which
+  would also stop newer invoices.
   """
   @spec fetch_new_invoices(Scope.t()) :: :ok | {:error, term()}
   def fetch_new_invoices(scope) do
@@ -271,8 +275,14 @@ defmodule Firmowid.Ksef do
     )
   end
 
-  defp oldest_skipped(SalesInvoice, organization_id),
-    do: Invoicing.oldest_skipped_ksef_sales_invoice_date(organization_id)
+  defp oldest_skipped(SalesInvoice, organization_id) do
+    limit = NaiveDateTime.shift(NaiveDateTime.utc_now(), day: -@skipped_refetch_days)
+
+    case Invoicing.oldest_skipped_ksef_sales_invoice_date(organization_id) do
+      nil -> nil
+      date -> Enum.max([date, limit], NaiveDateTime)
+    end
+  end
 
   defp oldest_skipped(CostInvoice, _organization_id), do: nil
 

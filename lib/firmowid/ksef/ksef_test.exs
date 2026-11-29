@@ -8,6 +8,8 @@ defmodule Firmowid.KsefTest do
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.Workers.FetchWorker
+  alias Firmowid.Repo
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -68,7 +70,7 @@ defmodule Firmowid.KsefTest do
              ~r"/invoice/6161525811/15-01-2026/P1JKi8CTY08T-poVeR4JrOh9PIKEMAtgjSzm_q99-ak$"
   end
 
-  test "the next fetch of sales invoices starts at the oldest one an import skipped" do
+  test "the next fetch of sales invoices starts at the oldest one an import skipped, at most 90 days back" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
 
@@ -77,28 +79,50 @@ defmodule Firmowid.KsefTest do
       tenant: organization_id
     }
 
-    Firmowid.Invoicing.record_skipped_ksef_sales_invoice!(
-      %{
-        ksef_number: "1111111111-20261001-ABCDEF-ABCDEF-AB",
-        invoice_number: "FV/10/2026",
-        issue_date: ~D[2026-10-01],
-        gross_total: Decimal.new("123.00"),
-        currency: "PLN",
-        reason: "charges or deductions (Rozliczenie)",
-        ksef_permanent_storage_date: ~N[2026-10-01 09:00:00]
-      },
-      scope: scope
-    )
+    skipped_at = NaiveDateTime.shift(NaiveDateTime.utc_now(:second), day: -30)
+    record_skipped_sales_invoice!("1111111111-20261001-ABCDEF-ABCDEF-AB", skipped_at, scope)
 
     Oban.Testing.with_testing_mode(:manual, fn ->
       assert :ok = Ksef.fetch_new_invoices(%Scope{actor: admin, tenant: organization_id})
 
       assert_enqueued(
-        worker: Firmowid.Ksef.Workers.FetchWorker,
-        args: %{"subject_type" => "Subject1", "date_from" => "2026-10-01T09:00:00Z"}
+        worker: FetchWorker,
+        args: %{"subject_type" => "Subject1", "date_from" => iso8601(skipped_at)}
       )
     end)
+
+    # KSeF refuses an export spanning more than 100 days, which would also stop newer invoices.
+    long_ago = NaiveDateTime.shift(NaiveDateTime.utc_now(:second), day: -200)
+    record_skipped_sales_invoice!("1111111111-20260501-ABCDEF-ABCDEF-AB", long_ago, scope)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      Repo.delete_all(Oban.Job, oban_jobs: true)
+      assert :ok = Ksef.fetch_new_invoices(%Scope{actor: admin, tenant: organization_id})
+
+      assert [%{args: %{"date_from" => date_from}}] =
+               all_enqueued(worker: FetchWorker, args: %{"subject_type" => "Subject1"})
+
+      {:ok, date_from, 0} = DateTime.from_iso8601(date_from)
+      assert DateTime.diff(DateTime.utc_now(), date_from, :day) == 90
+    end)
   end
+
+  defp record_skipped_sales_invoice!(ksef_number, stored_at, scope) do
+    Firmowid.Invoicing.record_skipped_ksef_sales_invoice!(
+      %{
+        ksef_number: ksef_number,
+        invoice_number: "FV/#{ksef_number}",
+        issue_date: NaiveDateTime.to_date(stored_at),
+        gross_total: Decimal.new("123.00"),
+        currency: "PLN",
+        reason: "charges or deductions (Rozliczenie)",
+        ksef_permanent_storage_date: stored_at
+      },
+      scope: scope
+    )
+  end
+
+  defp iso8601(naive), do: naive |> DateTime.from_naive!("Etc/UTC") |> DateTime.to_iso8601()
 
   test "a KSeF session actor reaches only its own organization's credential" do
     organization_id = admin_fixture().member.organization_id
