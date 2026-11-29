@@ -622,6 +622,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   # the shorter ones.
   defp short_legal_forms(nil), do: nil
 
+  # sobelow_skip ["DOS.Regex"]
+  # Patterns are built from the literal legal forms below, not user input.
   defp short_legal_forms(name) do
     Enum.reduce(
       [

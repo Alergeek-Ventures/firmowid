@@ -358,6 +358,8 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
   defp ksef_status_badge_styles(:not_connected), do: "text-sm/snug text-grey-500"
 
+  # sobelow_skip ["DOS.Regex"]
+  # Patterns come from the @legal_form_abbreviations literals, not user input.
   defp short_org_name(name) do
     Enum.reduce(@legal_form_abbreviations, name, fn {full, short}, acc ->
       String.replace(acc, Regex.compile!(full, "iu"), short)
