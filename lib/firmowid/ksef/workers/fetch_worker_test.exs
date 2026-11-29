@@ -526,6 +526,11 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       {"KSEF-PARTPAID-#{suffix}", sales_invoice_xml("PAID/#{suffix}", partially_paid: true)},
       # Priced in gross (P_9B, P_11A without net amounts), with the VAT taken out of the gross
       # total, and a payment term of 14 days described instead of dated.
+      # Working days cannot be counted without a calendar, so such a term stays unsupported.
+      {"KSEF-WORKDAYS-#{suffix}",
+       sales_invoice_xml("ROBOCZE/#{suffix}",
+         term: "<TerminOpis><Ilosc>14</Ilosc><Jednostka>dni roboczych</Jednostka></TerminOpis>"
+       )},
       {"KSEF-GROSS-#{suffix}",
        sales_invoice_xml("BRUTTO/#{suffix}",
          rows:
@@ -571,6 +576,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                   "KSEF-PARTPAID-#{suffix}",
                   "KSEF-EURVAT-#{suffix}",
                   "KSEF-SETTLEMENT-OFF-#{suffix}",
+                  "KSEF-WORKDAYS-#{suffix}",
                   "KSEF-TIE-#{suffix}",
                   "KSEF-PARTIAL-#{suffix}",
                   "KSEF-ROUNDING-#{suffix}",
