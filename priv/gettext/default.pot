@@ -1094,6 +1094,11 @@ msgstr ""
 msgid "Add a bank account manually"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Add a charge or deduction"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #, elixir-autogen, elixir-format
 msgid "Add a counterparty"
@@ -2767,7 +2772,24 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
+msgid "Charge %{number}: kind"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
 msgid "Charge %{number}: reason"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Charges"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Charges and deductions"
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
@@ -4767,7 +4789,18 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
+msgid "Deduction %{number}: kind"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
 msgid "Deduction %{number}: reason"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Deductions"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -5623,6 +5656,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Enter a name"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Enter a reason"
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/validate_settlement_entries.ex
@@ -8019,6 +8057,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Keys your own programs, such as an online store, use to call Firmowid"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Kind"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/primitives.ex
@@ -11960,12 +12004,6 @@ msgstr ""
 
 #: lib/firmowid_web/admin/views/settlement.ex
 #, elixir-autogen, elixir-format
-msgid "Settlement"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
-#, elixir-autogen, elixir-format
-msgctxt "sales invoice settlement"
 msgid "Settlement"
 msgstr ""
 

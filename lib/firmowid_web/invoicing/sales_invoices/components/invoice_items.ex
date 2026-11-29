@@ -875,6 +875,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                 </.button>
               </div>
             </div>
+
+            <.settlement_entries
+              :if={@settlement_field}
+              items_form={@items_form}
+              field={@settlement_field}
+              number={@number.items + 1}
+              entries?={@settlement.entries?}
+              show_vat={@show_vat}
+            />
           </div>
         </div>
       </div>
@@ -895,30 +904,50 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
             {Money.to_string!(@summary.vat_value, currency_symbol: "")}
           </p>
           <p class="text-right">{@items_form[:currency].value}</p>
+        <% end %>
 
-          <p class="text-left text-sm/snug text-grey-600">{gettext("Gross total")}</p>
-          <p class="text-right text-2xl/tight font-medium">
-            {Money.to_string!(@summary.gross_value, currency_symbol: "")}
-          </p>
-          <p class="text-right">{@items_form[:currency].value}</p>
-        <% else %>
+        <p class="text-left text-sm/snug text-grey-600">
+          {if @unit_vat?, do: gettext("Gross total"), else: pgettext("sales invoice items", "Total")}
+        </p>
+        <p class={["text-right", not @settlement.entries? && "text-2xl/tight font-medium"]}>
+          {Money.to_string!(@summary.gross_value, currency_symbol: "")}
+        </p>
+        <p class="text-right">{@items_form[:currency].value}</p>
+
+        <%= if @settlement.entries? do %>
+          <%= if @settlement.charges do %>
+            <p class="text-left text-sm/snug text-grey-600">
+              {pgettext("sales invoice settlement", "Charges")}
+            </p>
+            <p class="text-right">
+              +{Money.to_string!(Money.new(@currency, @settlement.charges), currency_symbol: "")}
+            </p>
+            <p class="text-right">{@items_form[:currency].value}</p>
+          <% end %>
+
+          <%= if @settlement.deductions do %>
+            <p class="text-left text-sm/snug text-grey-600">
+              {pgettext("sales invoice settlement", "Deductions")}
+            </p>
+            <p class="text-right">
+              −{Money.to_string!(Money.new(@currency, @settlement.deductions), currency_symbol: "")}
+            </p>
+            <p class="text-right">{@items_form[:currency].value}</p>
+          <% end %>
+
           <p class="text-left text-sm/snug text-grey-600">
-            {pgettext("sales invoice items", "Total")}
+            {if Decimal.negative?(@settlement.amount_due),
+              do: pgettext("sales invoice settlement", "Overpayment to settle"),
+              else: pgettext("sales invoice settlement", "Amount due")}
           </p>
-          <p class="text-right text-2xl/tight font-medium">
-            {Money.to_string!(@summary.gross_value, currency_symbol: "")}
+          <p id="settlement-amount-due" class="text-right text-2xl/tight font-medium">
+            {Money.to_string!(Money.new(@currency, Decimal.abs(@settlement.amount_due)),
+              currency_symbol: ""
+            )}
           </p>
           <p class="text-right">{@items_form[:currency].value}</p>
         <% end %>
       </div>
-
-      <.settlement
-        :if={@settlement_field}
-        items_form={@items_form}
-        field={@settlement_field}
-        number={@number.items + 1}
-        settlement={@settlement}
-      />
     </div>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".ItemSuggestions">
@@ -1075,131 +1104,112 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   attr :items_form, Phoenix.HTML.Form, required: true
   attr :field, :atom, required: true
   attr :number, :integer, required: true
-  attr :settlement, :map, required: true
+  attr :entries?, :boolean, required: true
+  attr :show_vat, :boolean, required: true
 
-  # Charges and deductions (FA(3) Rozliczenie) under the totals, in rows of the items' style,
-  # and what the buyer pays once there is one.
-  defp settlement(assigns) do
+  # Charges and deductions (FA(3) Rozliczenie) as rows of the items' grid: the reason in the
+  # names' column, the kind across the quantity's and the next one, the amount in the net prices'.
+  defp settlement_entries(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :amount_column,
+        if(assigns.show_vat, do: "col-start-6", else: "col-start-5")
+      )
+
     ~H"""
-    <div class="mt-12 grid grid-cols-[2.25rem_max-content_minmax(0,1fr)] items-baseline gap-y-3">
-      <.rubric_label number={@number} class="col-span-full">
-        {pgettext("sales invoice settlement", "Settlement")}
-      </.rubric_label>
-
-      <%!-- The first column is as wide as the items' drag handles, so the reasons share their left edge. --%>
-      <div class="col-span-full -me-8 grid grid-cols-[1.75rem_1fr_min-content_min-content] gap-x-2">
-        <div
-          :if={@settlement.entries?}
-          class="col-start-2 -col-end-2 mb-1 grid grid-cols-subgrid py-1 text-sm/snug text-grey-600"
-        >
-          <p>{pgettext("sales invoice settlement", "Reason")}</p>
-          <p>{pgettext("sales invoice settlement", "Amount")}</p>
-        </div>
-
-        <div id="settlement_entries" class="col-span-full grid grid-cols-subgrid gap-y-2">
-          <.inputs_for :let={entry} field={@items_form[@field]}>
-            <% charge? = to_string(entry[:kind].value) == "charge" %>
-            <% labels = settlement_entry_labels(charge?, entry.index + 1) %>
-            <div class="col-span-full grid grid-cols-subgrid items-center">
-              <input type="hidden" name={entry[:kind].name} value={entry[:kind].value} />
-              <%!-- The sign in the handles' column tells a charge from a deduction. --%>
-              <span
-                class="text-center text-lg/none text-grey-700"
-                title={labels.kind}
-                aria-hidden="true"
-              >
-                {if charge?, do: "+", else: "−"}
-              </span>
-              <.input
-                field={entry[:reason]}
-                list={"settlement-reasons-#{entry[:kind].value}"}
-                placeholder={labels.kind}
-                aria-label={labels.reason}
-                phx-debounce
-                class="w-full"
-                input_class={[if(invalid_field?(entry[:reason]), do: "border-brick-700")]}
-                show_error={false}
-              />
-              <div class="flex w-30 flex-row items-center gap-1">
-                <.input
-                  field={entry[:amount]}
-                  type="number"
-                  aria-label={labels.amount}
-                  phx-debounce
-                  step=".01"
-                  min="0"
-                  placeholder="0,00"
-                  class="w-30"
-                  input_class={[
-                    "text-center",
-                    if(invalid_field?(entry[:amount]), do: "border-brick-700")
-                  ]}
-                  show_error={false}
-                />
-                <p class="text-sm text-grey-500">{@items_form[:currency].value}</p>
-              </div>
-              <.button
-                type="button"
-                phx-click="remove_settlement_entry"
-                phx-value-path={entry.name}
-                variant="unstyled"
-                aria-label={labels.remove}
-                class="ml-1 cursor-pointer text-grey-300 transition-colors duration-200 ease-out hover:text-grey-700"
-              >
-                <Lucideicons.x class="size-4" />
-              </.button>
-            </div>
-          </.inputs_for>
-        </div>
-
-        <%!-- The reasons are printed on the invoice, which is in Polish. --%>
-        <datalist id="settlement-reasons-charge"><option value="Kaucja" /></datalist>
-        <datalist id="settlement-reasons-deduction"><option value="Zaliczka" /></datalist>
-
-        <div class={["col-start-2 -col-end-2 flex flex-row gap-2", @settlement.entries? && "mt-3"]}>
-          <.button
-            type="button"
-            phx-click="add_settlement_entry"
-            phx-value-kind="charge"
-            size="small"
-            variant="tertiary"
-          >
-            <Lucideicons.plus /> {pgettext("sales invoice settlement", "Charge")}
-          </.button>
-          <.button
-            type="button"
-            phx-click="add_settlement_entry"
-            phx-value-kind="deduction"
-            size="small"
-            variant="tertiary"
-          >
-            <Lucideicons.plus /> {pgettext("sales invoice settlement", "Deduction")}
-          </.button>
-        </div>
-      </div>
-    </div>
+    <.rubric_label number={@number} class="col-span-full mt-12">
+      {pgettext("sales invoice settlement", "Charges and deductions")}
+    </.rubric_label>
 
     <div
-      :if={@settlement.entries?}
-      id="settlement-amount-due"
-      class="mt-10 ml-auto grid w-72 min-w-min grid-cols-[1fr_repeat(2,min-content)] items-center gap-2 border-t border-grey-200 pt-4 leading-snug whitespace-nowrap"
+      :if={@entries?}
+      class="col-span-full mt-3 mb-1 grid grid-cols-subgrid py-1 text-sm/snug text-grey-600"
     >
-      <p class="text-left text-sm/snug text-grey-600">
-        {if Decimal.negative?(@settlement.amount_due),
-          do: pgettext("sales invoice settlement", "Overpayment to settle"),
-          else: pgettext("sales invoice settlement", "Amount due")}
-      </p>
-      <p class="text-right text-2xl/tight font-medium">
-        {Money.to_string!(Money.abs(@settlement.amount_due_money), currency_symbol: "")}
-      </p>
-      <p class="text-right">{@items_form[:currency].value}</p>
+      <p class="col-start-2">{pgettext("sales invoice settlement", "Reason")}</p>
+      <p class="col-span-2 col-start-3">{pgettext("sales invoice settlement", "Kind")}</p>
+      <p class={@amount_column}>{pgettext("sales invoice settlement", "Amount")}</p>
     </div>
+
+    <div id="settlement_entries" class="col-span-full grid grid-cols-subgrid gap-y-2">
+      <.inputs_for :let={entry} field={@items_form[@field]}>
+        <% labels =
+          settlement_entry_labels(to_string(entry[:kind].value) == "charge", entry.index + 1) %>
+        <div class="col-span-full grid grid-cols-subgrid items-center">
+          <.input
+            field={entry[:reason]}
+            list={"settlement-reasons-#{entry[:kind].value}"}
+            placeholder={gettext("Enter a reason")}
+            aria-label={labels.reason}
+            phx-debounce
+            class="col-start-2 w-full"
+            input_class={[if(invalid_field?(entry[:reason]), do: "border-brick-700")]}
+            show_error={false}
+          />
+          <div class="col-span-2 col-start-3">
+            <.input
+              field={entry[:kind]}
+              type="select"
+              options={[
+                {pgettext("sales invoice settlement", "Charge"), "charge"},
+                {pgettext("sales invoice settlement", "Deduction"), "deduction"}
+              ]}
+              aria-label={labels.kind}
+              container_class="w-full"
+            />
+          </div>
+          <div class={["flex w-30 flex-row items-center gap-1", @amount_column]}>
+            <.input
+              field={entry[:amount]}
+              type="number"
+              aria-label={labels.amount}
+              phx-debounce
+              step=".01"
+              min="0"
+              placeholder="0,00"
+              class="w-30"
+              input_class={[
+                "text-center",
+                if(invalid_field?(entry[:amount]), do: "border-brick-700")
+              ]}
+              show_error={false}
+            />
+            <p class="text-sm text-grey-500">{@items_form[:currency].value}</p>
+          </div>
+          <.button
+            type="button"
+            phx-click="remove_settlement_entry"
+            phx-value-path={entry.name}
+            variant="unstyled"
+            aria-label={labels.remove}
+            class="-col-end-1 ml-1 cursor-pointer text-grey-300 transition-colors duration-200 ease-out hover:text-grey-700"
+          >
+            <Lucideicons.x class="size-4" />
+          </.button>
+        </div>
+      </.inputs_for>
+    </div>
+
+    <%!-- The reasons are printed on the invoice, which is in Polish. --%>
+    <datalist id="settlement-reasons-charge"><option value="Kaucja" /></datalist>
+    <datalist id="settlement-reasons-deduction"><option value="Zaliczka" /></datalist>
+
+    <.button
+      type="button"
+      phx-click="add_settlement_entry"
+      phx-value-kind="charge"
+      class="col-span-1 col-start-2 mt-3"
+      size="small"
+      variant="tertiary"
+    >
+      <Lucideicons.plus /> {gettext("Add a charge or deduction")}
+    </.button>
     """
   end
 
   defp settlement_entry_labels(true, number) do
     %{
-      kind: pgettext("sales invoice settlement", "Charge"),
+      kind: gettext("Charge %{number}: kind", number: number),
       reason: gettext("Charge %{number}: reason", number: number),
       amount: gettext("Charge %{number}: amount", number: number),
       remove: gettext("Remove charge")
@@ -1208,7 +1218,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
   defp settlement_entry_labels(false, number) do
     %{
-      kind: pgettext("sales invoice settlement", "Deduction"),
+      kind: gettext("Deduction %{number}: kind", number: number),
       reason: gettext("Deduction %{number}: reason", number: number),
       amount: gettext("Deduction %{number}: amount", number: number),
       remove: gettext("Remove deduction")
@@ -1216,7 +1226,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   end
 
   # What the buyer pays: the gross total rounded like the invoice's, plus the charges and minus
-  # the deductions typed so far.
+  # the deductions typed so far. A kind's sum is nil without an entry of that kind.
   defp settlement(_source, nil, _summary), do: %{entries?: false}
 
   defp settlement(%AshPhoenix.Form{} = source, field, summary) do
@@ -1226,17 +1236,26 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
          parse_decimal(AshPhoenix.Form.value(form, :amount)) || Decimal.new(0)}
       end)
 
-    amount_due =
-      Enum.reduce(entries, Decimal.round(summary.gross_value.amount, 2), fn
-        {"charge", amount}, total -> Decimal.add(total, amount)
-        {_deduction, amount}, total -> Decimal.sub(total, amount)
-      end)
+    charges = settlement_sum(entries, "charge")
+    deductions = settlement_sum(entries, "deduction")
 
     %{
       entries?: entries != [],
-      amount_due: amount_due,
-      amount_due_money: Money.new(summary.gross_value.currency, amount_due)
+      charges: charges,
+      deductions: deductions,
+      amount_due:
+        summary.gross_value.amount
+        |> Decimal.round(2)
+        |> Decimal.add(charges || 0)
+        |> Decimal.sub(deductions || 0)
     }
+  end
+
+  defp settlement_sum(entries, kind) do
+    case for({^kind, amount} <- entries, do: amount) do
+      [] -> nil
+      amounts -> Enum.reduce(amounts, &Decimal.add/2)
+    end
   end
 
   attr :suggestion, :map, required: true
