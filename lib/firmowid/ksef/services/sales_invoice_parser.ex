@@ -5,9 +5,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   It reads the elements `InvoiceRenderer` writes. A document the sales invoice cannot
   represent is rejected with `{:error, {:unsupported, reason}}`: invoice kinds other than
   VAT and KOR, a correction with charges or deductions, a partial payment, a sale period or per-line
-  sale dates instead of one sale date, gross-only lines, VAT rates
+  sale dates instead of one sale date, a gross-priced line with a discount, VAT rates
   outside `VatRate`, and corrections listing only differences instead of the state
-  before and after.
+  before and after. A line priced in gross gets the net unit price that reproduces it, and a
+  descriptive payment term counts from the issue date.
 
   It also reports the document's gross total (`P_15`, for a correction the change it
   makes), its VAT per rate group with any PLN conversion and, for a correction, the
@@ -124,7 +125,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          currency: text(doc, "/Faktura/Fa/KodWaluty"),
          issue_date: issue_date,
          sale_date: date(text(doc, "/Faktura/Fa/P_6")) || issue_date,
-         due_date: date(text(doc, "/Faktura/Fa/Platnosc/TerminPlatnosci/Termin")) || issue_date,
+         due_date: due_date(doc, issue_date),
          payment_method: payment_method,
          seller_account_number: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/NrRB"),
          seller_account_swift: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/SWIFT"),
@@ -313,11 +314,57 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       length(xpath(doc, tns(~x"#{terms}"l))) > 1 ->
         {:error, {:unsupported, "several payment terms"}}
 
-      xpath(doc, tns(~x"#{terms}/TerminOpis"o)) && is_nil(text(doc, "#{terms}/Termin")) ->
-        {:error, {:unsupported, "descriptive payment term (TerminOpis)"}}
+      text(doc, "#{terms}/Termin") ->
+        :ok
+
+      xpath(doc, tns(~x"#{terms}/TerminOpis"o)) &&
+          is_nil(
+            described_term(
+              text(doc, "#{terms}/TerminOpis/Ilosc"),
+              text(doc, "#{terms}/TerminOpis/Jednostka")
+            )
+          ) ->
+        {:error, {:unsupported, "descriptive payment term in #{inspect(text(doc, "#{terms}/TerminOpis/Jednostka"))}"}}
 
       true ->
         :ok
+    end
+  end
+
+  # A descriptive term (TerminOpis) counts from an event the document only names, such as the
+  # delivery; the issue date is the usual start, so the term counts from it.
+  defp due_date(doc, issue_date) do
+    terms = "/Faktura/Fa/Platnosc/TerminPlatnosci"
+
+    cond do
+      due_date = date(text(doc, "#{terms}/Termin")) ->
+        due_date
+
+      shift =
+          described_term(
+            text(doc, "#{terms}/TerminOpis/Ilosc"),
+            text(doc, "#{terms}/TerminOpis/Jednostka")
+          ) ->
+        Date.shift(issue_date, shift)
+
+      true ->
+        issue_date
+    end
+  end
+
+  # FA(3) leaves the unit (Jednostka) as free text: "dni", "tygodnie", "miesiące" and their forms.
+  defp described_term(nil, _unit), do: nil
+  defp described_term(_count, nil), do: nil
+
+  defp described_term(count, unit) do
+    count = String.to_integer(count)
+
+    case String.downcase(unit) do
+      "d" <> _days -> [day: count]
+      "ty" <> _weeks -> [week: count]
+      "mies" <> _months -> [month: count]
+      "m-c" <> _months -> [month: count]
+      _unit -> nil
     end
   end
 
@@ -526,11 +573,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       net =
         if row.net_value,
           do: Decimal.new(row.net_value),
-          else:
-            Decimal.sub(
-              Decimal.mult(Decimal.new(row.unit_price), quantity),
-              decimal(row.discount) || Decimal.new(0)
-            )
+          else: line_net_value(unit_price(row, quantity), row.discount, quantity)
 
       %{net: net, vat_rate: row.vat_rate}
     end
@@ -579,8 +622,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   defp line_price_error(row, price) do
     cond do
-      is_nil(row.unit_price) and is_nil(row.net_value) ->
-        {:error, {:unsupported, "line without a net price"}}
+      error = gross_line_error(row) ->
+        error
 
       is_nil(price) ->
         {:error, {:unsupported, "line net value not divisible by its quantity"}}
@@ -592,6 +635,22 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         nil
     end
   end
+
+  defp gross_line_error(%{unit_price: nil, net_value: nil} = row) do
+    cond do
+      is_nil(row.gross_value) ->
+        {:error, {:unsupported, "line without a price"}}
+
+      # FA(3) takes a gross line's discount off its gross unit price (P_9B), not the net one.
+      not is_nil(row.discount) ->
+        {:error, {:unsupported, "gross-priced line with a discount (P_10)"}}
+
+      true ->
+        nil
+    end
+  end
+
+  defp gross_line_error(_row), do: nil
 
   defp line_amounts_error(row, net) do
     cond do
@@ -626,6 +685,22 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # Without P_9A, derive the price only when P_11 plus P_10 divides exactly by the quantity.
   defp unit_price(%{unit_price: unit_price}, _quantity) when not is_nil(unit_price), do: Decimal.new(unit_price)
+
+  # A line priced in gross (P_9B and P_11A, no net) gets the net unit price Firmowid stores,
+  # to 8 decimal places; the checks of the line's gross and the document's totals then decide
+  # whether it reproduces the document.
+  defp unit_price(%{net_value: nil, gross_value: gross, discount: nil, vat_rate: rate}, quantity)
+       when not is_nil(gross) do
+    if Decimal.eq?(quantity, 0) or not VatRate.valid?(rate) do
+      nil
+    else
+      gross
+      |> Decimal.new()
+      |> Decimal.div(Decimal.add(1, Decimal.div(VatRate.to_numeric(rate), 100)))
+      |> Decimal.div(quantity)
+      |> Decimal.round(8)
+    end
+  end
 
   defp unit_price(%{net_value: nil}, _quantity), do: nil
 
