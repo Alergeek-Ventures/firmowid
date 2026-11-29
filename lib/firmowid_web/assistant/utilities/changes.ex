@@ -235,7 +235,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
            result(
              Invoicing.get_sales_invoice(id,
                scope: scope,
-               load: [sales_invoice_items: [], counterparty: [:display_label]]
+               load: [
+                 sales_invoice_items: [],
+                 settlement_entries: [],
+                 counterparty: [:display_label]
+               ]
              )
            ),
          {:ok, revised} <-

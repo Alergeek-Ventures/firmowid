@@ -69,7 +69,9 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
         invoice ->
           Ash.load!(
             invoice,
-            @invoice_aggs ++ @invoice_calcs ++ [sales_invoice_items: @item_calcs],
+            @invoice_aggs ++
+              @invoice_calcs ++
+              [:settlement_entries, :amount_due, sales_invoice_items: @item_calcs],
             tenant_opts
           )
       end
@@ -82,11 +84,33 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
       invoice: xml_escape(invoice),
       reference_invoice: if(reference_invoice, do: xml_escape(reference_invoice)),
       vat_summary: add_vat_pln(vat_summary, currency_rate, invoice, reference_invoice),
-      currency_rate: currency_rate
+      currency_rate: currency_rate,
+      settlement: settlement(invoice)
     ]
 
     do_render(assigns)
   end
+
+  # FA(3) Rozliczenie: the charges and deductions in their order, their sums, and what the buyer
+  # pays (DoZaplaty) or, when the deductions exceed the total, the overpayment to settle
+  # (DoRozliczenia). A correction states none of its own.
+  defp settlement(%{ksef_invoice_kind: :kor}), do: nil
+  defp settlement(%{settlement_entries: []}), do: nil
+
+  defp settlement(%{settlement_entries: entries, amount_due: amount_due}) do
+    charges = Enum.filter(entries, &(&1.kind == :charge))
+    deductions = Enum.filter(entries, &(&1.kind == :deduction))
+
+    %{
+      charges: Enum.map(charges, &%{amount: &1.amount, reason: xml_escape(&1.reason)}),
+      charges_sum: sum_amounts(charges),
+      deductions: Enum.map(deductions, &%{amount: &1.amount, reason: xml_escape(&1.reason)}),
+      deductions_sum: sum_amounts(deductions),
+      amount_due: amount_due.amount
+    }
+  end
+
+  defp sum_amounts(entries), do: Enum.reduce(entries, Decimal.new(0), &Decimal.add(&1.amount, &2))
 
   defp renderer_opts(invoice, opts) do
     cond do

@@ -166,7 +166,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     item_calcs = [:net_value, :vat_value, :gross_value]
 
     case SalesInvoice.by_id(invoice_id,
-           load: [:counterparty, sales_invoice_items: item_calcs],
+           load: [:counterparty, :settlement_entries, sales_invoice_items: item_calcs],
            scope: scope
          ) do
       {:error, _} ->
@@ -296,6 +296,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       internal_note: base_invoice.internal_note,
       vat_exemption_type: base_invoice.vat_exemption_type,
       vat_exemption_basis: base_invoice.vat_exemption_basis,
+      settlement_entries: Enum.map(base_invoice.settlement_entries, &Map.take(&1, [:kind, :amount, :reason])),
       items: items
     }
 
@@ -491,7 +492,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         ),
       "vat_exemption_type" => draft.vat_exemption_type || organization.vat_exemption_type,
       "vat_exemption_basis" => draft.vat_exemption_basis || organization.vat_exemption_basis,
-      "items" => initial_item_params(draft.items || [])
+      "items" => initial_item_params(draft.items || []),
+      "settlement_entries" =>
+        Enum.map(draft.settlement_entries, fn entry ->
+          %{"kind" => entry.kind, "amount" => entry.amount, "reason" => entry.reason}
+        end)
     }
 
     ash_form = AshPhoenix.Form.validate(ash_form, initial_params)
@@ -776,6 +781,24 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     {:noreply, assign(socket, :items_form, form)}
   end
 
+  def handle_event("add_settlement_entry", %{"kind" => kind}, socket) when kind in ["charge", "deduction"] do
+    form =
+      socket.assigns.items_form.source
+      |> AshPhoenix.Form.add_form(:settlement_entries, params: %{"kind" => kind})
+      |> to_form()
+
+    {:noreply, assign(socket, :items_form, form)}
+  end
+
+  def handle_event("remove_settlement_entry", %{"path" => path}, socket) do
+    form =
+      socket.assigns.items_form.source
+      |> AshPhoenix.Form.remove_form(path)
+      |> to_form()
+
+    {:noreply, assign(socket, :items_form, form)}
+  end
+
   def handle_event("set_price_input_mode", %{"index" => index, "mode" => mode}, socket) do
     item_price_input_modes =
       PriceInput.put_price_input_mode(socket.assigns.item_price_input_modes, index, mode)
@@ -861,7 +884,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
     base_invoice =
       SalesInvoice.by_id!(invoice_id,
-        load: [:counterparty, :sales_invoice_items],
+        load: [:counterparty, :sales_invoice_items, :settlement_entries],
         scope: scope
       )
 

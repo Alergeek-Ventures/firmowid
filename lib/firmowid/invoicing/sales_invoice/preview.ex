@@ -2,10 +2,12 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
   @moduledoc "Assembles an unsaved document from its validated invoice changeset using resource calculations."
 
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
 
   @totals [:net_value, :vat_value, :gross_value]
   @invoice_calculations [
     :amount,
+    :amount_due,
     :buyer_id_type,
     :buyer_display_name_label,
     :is_draft,
@@ -55,6 +57,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     invoice
     |> Map.take(@review_fields)
     |> Map.put(:items, items_snapshot(invoice))
+    |> Map.put(:settlement_entries, settlement_snapshot(invoice))
     |> Map.put(:reference_invoice, reference_snapshot(invoice.reference_invoice))
   end
 
@@ -69,9 +72,14 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
           {field, Enum.reduce(items, Decimal.new(0), &Decimal.add(Map.fetch!(&1, field), &2))}
         end)
 
+      entries = settlement_entries(changeset, invoice)
+
       invoice =
         invoice
         |> Map.merge(totals)
+        |> Map.put(:settlement_entries, entries)
+        |> Map.put(:settlement_charges, settlement_sum(entries, :charge))
+        |> Map.put(:settlement_deductions, settlement_sum(entries, :deduction))
         |> Map.put(:organization_id, opts[:tenant])
         |> Map.put(:sales_invoice_items, items)
         |> Map.put(:reference_invoice, reference)
@@ -99,6 +107,43 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
       invoice.sales_invoice_items,
       &Map.take(&1, [:index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu])
     )
+  end
+
+  # Decimals compare by value: a saved 50.00 is the reviewed 50.
+  defp settlement_snapshot(invoice) do
+    Enum.map(invoice.settlement_entries, fn entry ->
+      entry
+      |> Map.take([:index, :kind, :amount, :reason])
+      |> Map.update!(:amount, &Decimal.normalize/1)
+    end)
+  end
+
+  # Given entries are already prepared by `Changes.PrepareSettlementEntries`. Without them a
+  # draft keeps its saved entries, and a new invoice or a correction has none.
+  defp settlement_entries(changeset, invoice) do
+    case Ash.Changeset.fetch_argument(changeset, :settlement_entries) do
+      {:ok, entries} when is_list(entries) ->
+        Enum.map(entries, fn entry ->
+          struct(SalesInvoiceSettlementEntry,
+            index: entry.index,
+            kind: entry.kind |> to_string() |> String.to_existing_atom(),
+            amount: Decimal.new(to_string(entry.amount)),
+            reason: entry.reason |> to_string() |> String.trim()
+          )
+        end)
+
+      _unchanged ->
+        case invoice.settlement_entries do
+          entries when is_list(entries) -> entries
+          %Ash.NotLoaded{} -> []
+        end
+    end
+  end
+
+  defp settlement_sum(entries, kind) do
+    entries
+    |> Enum.filter(&(&1.kind == kind))
+    |> Enum.reduce(Decimal.new(0), &Decimal.add(&1.amount, &2))
   end
 
   defp items(changeset, invoice, opts) do
