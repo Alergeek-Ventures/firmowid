@@ -68,6 +68,38 @@ defmodule Firmowid.KsefTest do
              ~r"/invoice/6161525811/15-01-2026/P1JKi8CTY08T-poVeR4JrOh9PIKEMAtgjSzm_q99-ak$"
   end
 
+  test "the next fetch of sales invoices starts at the oldest one an import skipped" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+
+    scope = %Scope{
+      actor: %SystemActor{org_id: organization_id, role: :sales_invoice_processor},
+      tenant: organization_id
+    }
+
+    Firmowid.Invoicing.record_skipped_ksef_sales_invoice!(
+      %{
+        ksef_number: "1111111111-20261001-ABCDEF-ABCDEF-AB",
+        invoice_number: "FV/10/2026",
+        issue_date: ~D[2026-10-01],
+        gross_total: Decimal.new("123.00"),
+        currency: "PLN",
+        reason: "charges or deductions (Rozliczenie)",
+        ksef_permanent_storage_date: ~N[2026-10-01 09:00:00]
+      },
+      scope: scope
+    )
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert :ok = Ksef.fetch_new_invoices(%Scope{actor: admin, tenant: organization_id})
+
+      assert_enqueued(
+        worker: Firmowid.Ksef.Workers.FetchWorker,
+        args: %{"subject_type" => "Subject1", "date_from" => "2026-10-01T09:00:00Z"}
+      )
+    end)
+  end
+
   test "a KSeF session actor reaches only its own organization's credential" do
     organization_id = admin_fixture().member.organization_id
     other_organization_id = admin_fixture().member.organization_id

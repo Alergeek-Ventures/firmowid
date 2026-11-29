@@ -251,13 +251,18 @@ defmodule Firmowid.Ksef do
 
   @doc """
   Enqueues fetches of cost and sales invoices stored in KSeF since the latest imported
-  one of each kind, or from the last 60 days when none was imported yet.
+  one of each kind, or from the last 60 days when none was imported yet. Sales invoices
+  are fetched from the oldest one a previous import skipped when that is earlier, so an
+  invoice whose cause was fixed is imported by the next fetch.
   """
   @spec fetch_new_invoices(Scope.t()) :: :ok | {:error, term()}
   def fetch_new_invoices(scope) do
     enqueue_fetches(
       fn resource ->
-        case Invoicing.last_ksef_permanent_storage_date(resource, scope.tenant) do
+        resource
+        |> Invoicing.last_ksef_permanent_storage_date(scope.tenant)
+        |> earliest(oldest_skipped(resource, scope.tenant))
+        |> case do
           nil -> DateTime.shift(DateTime.utc_now(), day: -60)
           date -> DateTime.from_naive!(date, "Etc/UTC")
         end
@@ -265,6 +270,15 @@ defmodule Firmowid.Ksef do
       scope
     )
   end
+
+  defp oldest_skipped(SalesInvoice, organization_id),
+    do: Invoicing.oldest_skipped_ksef_sales_invoice_date(organization_id)
+
+  defp oldest_skipped(CostInvoice, _organization_id), do: nil
+
+  defp earliest(nil, date), do: date
+  defp earliest(date, nil), do: date
+  defp earliest(date, other), do: Enum.min([date, other], NaiveDateTime)
 
   defp enqueue_fetches(date_from, scope) do
     Enum.reduce_while([CostInvoice, SalesInvoice], :ok, fn resource, :ok ->
