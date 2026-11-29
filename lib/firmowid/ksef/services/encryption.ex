@@ -17,6 +17,9 @@ defmodule Firmowid.Ksef.Services.Encryption do
   Used for encrypting invoice XML before sending to KSeF.
   """
   @spec encrypt_aes256_cbc(binary(), binary(), binary()) :: binary()
+  # sobelow_skip ["Crypto.WeakCipher"]
+  # The KSeF API prescribes AES-256-CBC with PKCS#7 for invoice payloads; the
+  # cipher is not ours to choose.
   def encrypt_aes256_cbc(data, key, iv) do
     data
     |> pad_pkcs7()
@@ -25,6 +28,9 @@ defmodule Firmowid.Ksef.Services.Encryption do
 
   @doc "Decrypts AES-256-CBC encrypted data and removes PKCS#7 padding."
   @spec decrypt_aes256_cbc(binary(), binary(), binary()) :: binary()
+  # sobelow_skip ["Crypto.WeakCipher"]
+  # KSeF encrypts export packages with AES-256-CBC; callers check each part's
+  # SHA-256 hash from the KSeF API before using the plaintext.
   def decrypt_aes256_cbc(encrypted_data, key, iv) do
     :aes_256_cbc
     |> :crypto.crypto_one_time(key, iv, encrypted_data, encrypt: false)

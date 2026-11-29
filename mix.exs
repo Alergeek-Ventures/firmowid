@@ -143,9 +143,10 @@ defmodule Firmowid.MixProject do
       {:ecto_dev_logger, "~> 0.14"},
       {:nx, "~> 0.13.1"},
       {:mdex, "~> 0.7"},
+      # Fork for socket-scoped `# sobelow_skip ["Config.CSWH"]` comments, not in an upstream release yet.
       {:sobelow,
        github: "Alergeek-Ventures/sobelow",
-       ref: "cd2f76c5eb59b7efd1ff024e7c8d0a12cc02bff3",
+       ref: "0e29ba41822cf6c18d1f7961458cc361cac75bc7",
        only: [:dev, :test],
        runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},

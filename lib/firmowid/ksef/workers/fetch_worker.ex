@@ -255,6 +255,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     |> Enum.to_list()
   end
 
+  # sobelow_skip ["DOS.Zip"]
+  # The archive is a KSeF export package: downloaded from the parts KSeF lists,
+  # decrypted with our own key and checked against KSeF's part hashes.
   defp unzip_package!(zip_binary) when is_binary(zip_binary) do
     case :zip.unzip(zip_binary, [:memory]) do
       {:ok, files} ->
