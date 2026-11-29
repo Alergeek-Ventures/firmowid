@@ -129,21 +129,23 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
     assert %Credential{status: :working} = Ksef.get_credential!(scope: scope)
   end
 
-  test "removes authenticating credentials when the private key password is wrong on final attempt",
+  test "removes authenticating credentials at once when the private key password is wrong",
        %{
          scope: scope,
          credentials: credentials
        } do
     assert {:ok, %Credential{status: :authenticating}} =
-             Credential.authenticate_with_uploaded_certificate(
-               credentials.certificate,
-               credentials.private_key,
-               "incorrect",
-               scope: scope
-             )
+             Oban.Testing.with_testing_mode(:manual, fn ->
+               Credential.authenticate_with_uploaded_certificate(
+                 credentials.certificate,
+                 credentials.private_key,
+                 "incorrect",
+                 scope: scope
+               )
+             end)
 
-    assert {:error, :invalid_private_key} =
-             perform_job(SessionWorker, %{"organization_id" => scope.tenant}, attempt: 3)
+    assert {:cancel, :invalid_private_key} =
+             perform_job(SessionWorker, %{"organization_id" => scope.tenant})
 
     assert Credential.get_internal!(scope: scope) == nil
     assert Ksef.get_credential!(scope: scope) == nil
