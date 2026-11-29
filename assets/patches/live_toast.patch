@@ -6,6 +6,9 @@ that appeared under the finger from ever leaving.
 Patch source and all shipped JS entrypoints. Drop stale upstream source-map
 references so asset builds map the patched JS rather than the original source.
 Remove this patch when an upstream release includes these fixes.
+npm's postinstall applies it. When deps/live_toast carries an earlier version
+of this patch, as in a deps cache copied from before a change to it,
+postinstall fetches the package again before applying this one.
 
 diff --git a/deps/live_toast/assets/js/live_toast/live_toast.ts b/deps/live_toast/assets/js/live_toast/live_toast.ts
 --- a/deps/live_toast/assets/js/live_toast/live_toast.ts
