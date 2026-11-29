@@ -38,7 +38,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       :invoice_identifier
     ],
     sales_invoices: [
-      :amount,
+      :effective_amount_due,
       :buyer_display_name_label,
       :issue_date,
       :invoice_number,

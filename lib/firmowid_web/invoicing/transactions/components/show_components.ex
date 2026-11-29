@@ -472,7 +472,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       navigate: Navigation.sales_invoice_show_path(invoice, return_to),
       type_label: gettext("Sales invoice"),
       number: present(invoice.invoice_number),
-      amount: invoice.amount,
+      amount: invoice.effective_amount_due,
       badge_variant: nil,
       metadata: [
         {gettext("On the invoice"), first_sales_item_name(invoice)},

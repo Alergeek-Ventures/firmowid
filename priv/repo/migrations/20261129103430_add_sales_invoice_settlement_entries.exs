@@ -41,9 +41,17 @@ defmodule Firmowid.Repo.Migrations.AddSalesInvoiceSettlementEntries do
           ),
           null: false
     end
+
+    create index(:sales_invoice_settlement_entries, [:organization_id, :sales_invoice_id, :kind])
   end
 
   def down do
+    drop_if_exists index(:sales_invoice_settlement_entries, [
+                     :organization_id,
+                     :sales_invoice_id,
+                     :kind
+                   ])
+
     drop constraint(
            :sales_invoice_settlement_entries,
            "sales_invoice_settlement_entries_sales_invoice_id_fkey"
