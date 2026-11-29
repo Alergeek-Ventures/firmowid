@@ -1529,11 +1529,23 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                 end
               )
 
+    # The charges and deductions belong to the invoice they settle: a correction carries none,
+    # so after one the buyer pays its gross total adjusted by the original's settlement.
     calculate :effective_amount_due,
               Money,
               expr(
                 if exists(latest_correction, true) do
-                  ^ref([:latest_correction], :amount_due)
+                  composite_type(
+                    %{
+                      currency: ^ref([:latest_correction], :currency),
+                      amount:
+                        if(is_nil(^ref([:latest_correction], :rounded_gross_value)),
+                          do: 0,
+                          else: ^ref([:latest_correction], :rounded_gross_value)
+                        ) + settlement_charges - settlement_deductions
+                    },
+                    Money
+                  )
                 else
                   amount_due
                 end
