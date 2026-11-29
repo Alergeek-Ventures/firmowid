@@ -20,7 +20,7 @@ defmodule Firmowid.Invoicing.Services.CostInvoicePdf do
   """
   @spec generate(CostInvoice.t(), keyword()) :: {:ok, binary()} | {:error, term()}
   def generate(%CostInvoice{} = invoice, opts) do
-    invoice = Ash.load!(invoice, [:internal_note], scope: Keyword.fetch!(opts, :scope))
+    invoice = Ash.load!(invoice, [:internal_note, :blob], scope: Keyword.fetch!(opts, :scope))
     include_internal_note = Keyword.get(opts, :include_internal_note, true)
 
     with {:ok, base_pdf} <- generate_base_pdf(invoice, opts),
@@ -40,6 +40,13 @@ defmodule Firmowid.Invoicing.Services.CostInvoicePdf do
 
   defp generate_base_pdf(%CostInvoice{ksef_number: ksef_number} = invoice, opts) when not is_nil(ksef_number),
     do: Ksef.generate(invoice, opts)
+
+  # An FA(3) XML document without a KSeF number gets the same stylesheet, without the KSeF QR code.
+  defp generate_base_pdf(%CostInvoice{blob: %{blob_path: path}} = invoice, opts) when is_binary(path) do
+    if String.ends_with?(path, ".xml"),
+      do: Ksef.generate(invoice, opts),
+      else: Blob.generate(invoice, opts)
+  end
 
   defp generate_base_pdf(%CostInvoice{} = invoice, opts), do: Blob.generate(invoice, opts)
 end
