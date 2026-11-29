@@ -2,6 +2,7 @@ import { ScrollStyle } from "./scroll_style";
 import { FileUploadDragNDrop } from "./file_upload_drag_n_drop";
 import { FileUploadDragState } from "./file_upload_drag_state";
 import { PDFViewer } from "./pdf_viewer";
+import { FA3Viewer } from "./fa3_viewer";
 import { Tippy, TippyWhenTruncated } from "./tippy";
 import { AirDatepicker } from "./air_datepicker";
 import { Timer } from "./timer";
@@ -30,6 +31,7 @@ export const Hooks = {
   FileUploadDragNDrop,
   FileUploadDragState,
   PDFViewer,
+  FA3Viewer,
   Tippy,
   TippyWhenTruncated,
   AirDatepicker,
