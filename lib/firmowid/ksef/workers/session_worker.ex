@@ -59,6 +59,12 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
 
         {:cancel, :invalid_credential_status}
 
+      # The stored key or its password cannot be read: retrying cannot help, and the user
+      # learns about it from the deleted credential, so fail at once instead of reporting it.
+      {:error, reason} when reason in [:invalid_private_key, :invalid_certificate_credentials] ->
+        delete_failed_credential(scope, :invalid_credentials)
+        {:cancel, reason}
+
       {:error, reason} = error ->
         maybe_unauthenticate(scope, reason, job)
         error
@@ -260,22 +266,19 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
 
   defp maybe_unauthenticate(scope, reason, job) do
     if final_attempt?(job) and terminal_auth_failure?(reason) do
-      if credential = Credential.get_internal!(scope: scope) do
-        Credential.delete_failed!(credential, credential_failure_reason(reason), scope: scope)
-      end
+      delete_failed_credential(scope, :authentication_failed)
     end
   end
 
-  defp credential_failure_reason(reason) when reason in [:invalid_private_key, :invalid_certificate_credentials],
-    do: :invalid_credentials
-
-  defp credential_failure_reason(_reason), do: :authentication_failed
+  defp delete_failed_credential(scope, reason) do
+    if credential = Credential.get_internal!(scope: scope) do
+      Credential.delete_failed!(credential, reason, scope: scope)
+    end
+  end
 
   defp terminal_auth_failure?(:refresh_token_expired), do: true
   defp terminal_auth_failure?(:unauthorized), do: true
   defp terminal_auth_failure?(:forbidden), do: true
-  defp terminal_auth_failure?(:invalid_private_key), do: true
-  defp terminal_auth_failure?(:invalid_certificate_credentials), do: true
   defp terminal_auth_failure?({:authentication_failed, _message}), do: true
   defp terminal_auth_failure?(_reason), do: false
 end
