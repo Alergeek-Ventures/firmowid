@@ -78,7 +78,7 @@
           id="employees-list-header"
           class={
             [
-              "sticky z-1 col-span-full grid grid-cols-subgrid items-center bg-grey-100 px-4 transition-all duration-75 max-md:static",
+              "sticky z-1 col-span-full grid grid-cols-subgrid items-center bg-grey-100 px-4 transition-[padding,border-width,border-color] duration-75 max-md:static",
               # An empty archive keeps the heading's room, so the empty state stays in place.
               (@live_action == :archive and @employees == []) && "invisible",
               # below the sticky toolbar: a row of big (h-9) buttons with py-6 around it
@@ -272,7 +272,7 @@
                         name: employee.user.member.name || to_string(employee.user.email)
                       )
                     }
-                    class="flex w-full cursor-pointer rounded-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-teal-700 active:scale-95"
+                    class="flex w-full cursor-pointer rounded-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-teal-700 active:scale-97"
                   >
                     <.role_badge role={employee.user.member.role} neutral>
                       <.figma_icon name="chevron_down" class="size-4 text-black" />

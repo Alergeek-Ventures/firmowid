@@ -254,7 +254,7 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
         <div class="flex items-start gap-2">
           <Lucideicons.circle_check_big
             :if={@ready?}
-            class="size-5 shrink-0 text-moss-700 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none starting:scale-50 starting:opacity-0"
+            class="size-5 shrink-0 text-moss-700 transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none starting:scale-95 starting:opacity-0"
             aria-hidden="true"
           />
           <.file_icon :if={!@ready?} />

@@ -57,7 +57,7 @@
         id="projects-list-header"
         class={
           [
-            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-all duration-75 max-md:static",
+            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-[padding,border-width,border-color] duration-75 max-md:static",
             # An empty list keeps the heading's room, so the empty state stays in place.
             @projects == [] && "invisible"
           ]

@@ -381,7 +381,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         </span>
         <Lucideicons.history
           class={[
-            "ml-1 size-11 shrink-0 self-center transition-transform duration-500 ease-out motion-reduce:transition-none",
+            "ml-1 size-11 shrink-0 self-center transition-transform duration-300 ease-out motion-reduce:transition-none",
             @showing_put_aside && "-rotate-360"
           ]}
           aria-hidden="true"
@@ -469,11 +469,11 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
       }
     >
       <div class="relative w-full max-md:min-w-0 max-md:flex-1">
-        <FirmowidWeb.DesignSystem.Components.Fields.search_icon class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-grey-900 transition-all duration-200 ease-out group-focus-within/search:left-1.5 group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:left-1.5 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none max-md:hidden" />
+        <FirmowidWeb.DesignSystem.Components.Fields.search_icon class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-grey-900 transition-[left,width,height,color] duration-200 ease-out group-focus-within/search:left-1.5 group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:left-1.5 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none max-md:hidden" />
         <%!-- On phones the Figma set's magnifier, 24px, a step smaller and lighter once open. --%>
         <.figma_icon
           name="search"
-          class="pointer-events-none absolute top-1/2 left-3 size-6 -translate-y-1/2 text-grey-900 transition-all duration-200 ease-out group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none md:hidden"
+          class="pointer-events-none absolute top-1/2 left-3 size-6 -translate-y-1/2 text-grey-900 transition-[left,width,height,color] duration-200 ease-out group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none md:hidden"
         />
         <input
           id={@id}
@@ -711,9 +711,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
       to: "#item-#{id}-sheet-panel",
       time: 300,
       display: "flex",
-      transition:
-        {"transition-transform ease-[cubic-bezier(0.23,1,0.32,1)] duration-300 motion-reduce:transition-none",
-         "translate-y-full", "translate-y-0"}
+      transition: {"transition-transform ease-out duration-300", "translate-y-full", "translate-y-0"}
     )
     |> JS.add_class("overflow-hidden", to: "body")
     |> JS.focus_first(to: "#item-#{id}-sheet-panel")
@@ -725,13 +723,12 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     |> JS.hide(
       to: "#item-#{id}-sheet-bg",
       time: 200,
-      transition: {"transition-opacity ease-in duration-200", "opacity-100", "opacity-0"}
+      transition: {"transition-opacity ease-out duration-200", "opacity-100", "opacity-0"}
     )
     |> JS.hide(
       to: "#item-#{id}-sheet-panel",
       time: 200,
-      transition:
-        {"transition-transform ease-in duration-200 motion-reduce:transition-none", "translate-y-0", "translate-y-full"}
+      transition: {"transition-transform ease-out duration-200", "translate-y-0", "translate-y-full"}
     )
     |> JS.hide(to: "#item-#{id}-sheet", time: 200, transition: {"block", "block", "hidden"})
     |> JS.remove_class("overflow-hidden", to: "body")

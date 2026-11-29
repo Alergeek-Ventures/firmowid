@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
     <aside
       id="app-sidebar"
       class={[
-        "fixed inset-y-0 left-0 z-50 flex w-64 flex-col gap-6 overflow-x-hidden overflow-y-auto bg-black px-3 py-4 text-sm text-white [--focus-ring:var(--color-white)] max-md:w-full max-md:pt-3.5 max-md:ease-out-quint motion-safe:max-md:transition-[translate,visibility] motion-safe:max-md:duration-300 md:ease-out-quint md:in-data-[sidebar=collapsed]:w-14 motion-safe:md:transition-[width] motion-safe:md:duration-250",
+        "fixed inset-y-0 left-0 z-50 flex w-64 flex-col gap-6 overflow-x-hidden overflow-y-auto bg-black px-3 py-4 text-sm text-white [--focus-ring:var(--color-white)] max-md:w-full max-md:pt-3.5 max-md:ease-out motion-safe:max-md:transition-[translate,visibility] motion-safe:max-md:duration-300 md:ease-in-out md:in-data-[sidebar=collapsed]:w-14 motion-safe:md:transition-[width] motion-safe:md:duration-250",
         @closed_on_phone
       ]}
     >
@@ -148,14 +148,14 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
       <%!-- Dissolves in when the layer changes (see SidebarNav's LayerSwitch hook). --%>
       <nav
         data-layer-dissolve
-        class="mt-2 flex flex-col gap-0.5 motion-safe:transition-[margin] motion-safe:duration-250 motion-safe:ease-out-quint md:in-data-[sidebar=collapsed]:mt-0.5"
+        class="mt-2 flex flex-col gap-0.5 motion-safe:transition-[margin] motion-safe:duration-250 motion-safe:ease-in-out md:in-data-[sidebar=collapsed]:mt-0.5"
         aria-label={layer_label(@layer)}
       >
         <%!--
           Collapsed, the header folds away while the taller vertical switch takes
           its room, so the links below land where they were (Figma "Zwinięty").
         --%>
-        <h2 class="h-[19px] overflow-clip px-2 pb-1.5 text-caps-sm/[13px] font-normal whitespace-nowrap text-grey-500 uppercase motion-safe:transition-[height,padding] motion-safe:duration-250 motion-safe:ease-out-quint md:in-data-[sidebar=collapsed]:h-0 md:in-data-[sidebar=collapsed]:pb-0">
+        <h2 class="h-[19px] overflow-clip px-2 pb-1.5 text-caps-sm/[13px] font-normal whitespace-nowrap text-grey-500 uppercase motion-safe:transition-[height,padding] motion-safe:duration-250 motion-safe:ease-in-out md:in-data-[sidebar=collapsed]:h-0 md:in-data-[sidebar=collapsed]:pb-0">
           <span class={label_styles()}>{layer_label(@layer)}</span>
         </h2>
         <.sidebar_link
@@ -164,7 +164,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
           active={@current_id == destination.id}
         />
       </nav>
-      <div class="mt-auto flex flex-col gap-0.5 border-t border-grey-800 pt-11 motion-safe:transition-[padding] motion-safe:duration-250 motion-safe:ease-out-quint md:in-data-[sidebar=collapsed]:pt-3">
+      <div class="mt-auto flex flex-col gap-0.5 border-t border-grey-800 pt-11 motion-safe:transition-[padding] motion-safe:duration-250 motion-safe:ease-in-out md:in-data-[sidebar=collapsed]:pt-3">
         <.button
           id="app-sidebar-support"
           variant="unstyled"
@@ -226,7 +226,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
   # The account menu shrinks and fades out in 100 ms; it opens through
   # `starting:` on the panel itself (DESIGN.md, Motion: Dropdown).
   defp account_menu_out do
-    {"transition-[opacity,scale] duration-100! ease-in! motion-reduce:transition-none", "scale-100 opacity-100",
+    {"transition-[opacity,scale] duration-100! ease-out! motion-reduce:transition-none", "scale-100 opacity-100",
      "scale-95 opacity-0"}
   end
 

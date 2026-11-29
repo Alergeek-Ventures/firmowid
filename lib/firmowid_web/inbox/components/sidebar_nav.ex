@@ -117,7 +117,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
         id="app-sidebar-layers"
         phx-hook=".LayerSwitch"
         data-layer={@layer}
-        class="relative mb-3.5 grid h-8 grid-cols-2 overflow-clip in-data-sidebar-moving:opacity-0 motion-safe:transition-[height,margin,opacity] motion-safe:duration-250 motion-safe:ease-out-quint motion-safe:in-data-sidebar-moving:transition-[height,margin] md:in-data-[sidebar=collapsed]:mb-2.5 md:in-data-[sidebar=collapsed]:h-15.5 md:in-data-[sidebar=collapsed]:grid-cols-1 md:in-data-[sidebar=collapsed]:gap-0.5 md:in-data-[sidebar=collapsed]:overflow-visible md:in-data-[sidebar=collapsed]:rounded-lg md:in-data-[sidebar=collapsed]:bg-grey-900 md:in-data-[sidebar=collapsed]:p-0.5"
+        class="relative mb-3.5 grid h-8 grid-cols-2 overflow-clip in-data-sidebar-moving:opacity-0 motion-safe:transition-[height,margin,opacity] motion-safe:duration-250 motion-safe:ease-in-out motion-safe:in-data-sidebar-moving:transition-[height,margin] md:in-data-[sidebar=collapsed]:mb-2.5 md:in-data-[sidebar=collapsed]:h-15.5 md:in-data-[sidebar=collapsed]:grid-cols-1 md:in-data-[sidebar=collapsed]:gap-0.5 md:in-data-[sidebar=collapsed]:overflow-visible md:in-data-[sidebar=collapsed]:rounded-lg md:in-data-[sidebar=collapsed]:bg-grey-900 md:in-data-[sidebar=collapsed]:p-0.5"
         role="group"
         aria-label={pgettext("sidebar", "Layer")}
       >
@@ -125,7 +125,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
           data-layer-pill
           aria-hidden="true"
           class={[
-            "absolute inset-y-0 left-0 w-1/2 rounded-sm bg-white motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out-quint md:in-data-[sidebar=collapsed]:inset-auto md:in-data-[sidebar=collapsed]:top-0.5 md:in-data-[sidebar=collapsed]:left-0.5 md:in-data-[sidebar=collapsed]:size-7 md:in-data-[sidebar=collapsed]:rounded-md",
+            "absolute inset-y-0 left-0 w-1/2 rounded-sm bg-white motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out md:in-data-[sidebar=collapsed]:inset-auto md:in-data-[sidebar=collapsed]:top-0.5 md:in-data-[sidebar=collapsed]:left-0.5 md:in-data-[sidebar=collapsed]:size-7 md:in-data-[sidebar=collapsed]:rounded-md",
             @layer == :me &&
               "translate-x-full md:in-data-[sidebar=collapsed]:translate-x-0 md:in-data-[sidebar=collapsed]:translate-y-7.5"
           ]}
@@ -287,7 +287,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
       aria-hidden={@count == 0 && "true"}
       class={[
         "flex shrink-0 items-center justify-center overflow-hidden rounded-full leading-none font-semibold tabular-nums motion-safe:transition-[width,margin,opacity,scale] motion-safe:duration-300 motion-safe:ease-out md:in-data-[sidebar=collapsed]:absolute",
-        if(@count > 0, do: @shown, else: "w-0 scale-50 opacity-0"),
+        if(@count > 0, do: @shown, else: "w-0 scale-95 opacity-0"),
         @class
       ]}
     >

@@ -221,14 +221,14 @@ defmodule FirmowidWeb.BankSync.Views.Create do
 
   defp institution_button_styles(nil) do
     [
-      "size-full rounded-sm border-2 border-black/20 bg-white transition-all",
+      "size-full rounded-sm border-2 border-black/20 bg-white transition",
       "hover:border-black hover:bg-white/10 active:bg-white/20"
     ]
   end
 
   defp institution_button_styles(_color_rgb) do
     [
-      "size-full rounded-sm border-2 border-black/20 transition-all",
+      "size-full rounded-sm border-2 border-black/20 transition",
       "hover:border-black hover:opacity-75"
     ]
   end

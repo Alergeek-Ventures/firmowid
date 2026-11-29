@@ -80,9 +80,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
           <h1 class="flex items-baseline gap-1 text-2xl/tight font-medium">
             {gettext("Invoice is being sent")}
             <span class="inline-flex gap-1">
-              <span class="size-1.5 animate-bounce rounded-full bg-grey-400 [animation-delay:-0.3s]"></span>
-              <span class="size-1.5 animate-bounce rounded-full bg-grey-400 [animation-delay:-0.15s]"></span>
-              <span class="size-1.5 animate-bounce rounded-full bg-grey-400"></span>
+              <span class="size-1.5 rounded-full bg-grey-400 [animation-delay:-0.3s] motion-safe:animate-bounce motion-reduce:animate-pulse"></span>
+              <span class="size-1.5 rounded-full bg-grey-400 [animation-delay:-0.15s] motion-safe:animate-bounce motion-reduce:animate-pulse"></span>
+              <span class="size-1.5 rounded-full bg-grey-400 motion-safe:animate-bounce motion-reduce:animate-pulse"></span>
             </span>
           </h1>
         <% SubmissionInfo.submitted?(@submission_info) -> %>

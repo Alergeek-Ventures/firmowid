@@ -284,10 +284,10 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
         phx-click={
           JS.toggle(
             to: "#dropdown_menu_#{@id}",
-            in: {"transition-all duration-75", "opacity-0 scale-95", "opacity-100 scale-100"},
-            out:
-              {"transition-all duration-75", "opacity-100 translate-y-0 sm:scale-100",
-               "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"},
+            in:
+              {"origin-top-right transition-[opacity,scale] duration-150 ease-out",
+               "opacity-0 scale-95", "opacity-100 scale-100"},
+            out: {"transition-opacity duration-150 ease-out", "opacity-100", "opacity-0"},
             display: "flex"
           )
         }
@@ -643,23 +643,21 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
     """
   end
 
+  # Entrance from 95% and transparent, from the element's transform origin;
+  # the exit only fades, shorter than the entrance (DESIGN.md "Motion").
   def show(js \\ %JS{}, selector) do
     JS.show(js,
       to: selector,
-      time: 300,
-      transition:
-        {"transition-all transform ease-out duration-300", "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95",
-         "opacity-100 translate-y-0 sm:scale-100"}
+      time: 200,
+      transition: {"transition-[opacity,scale] ease-out duration-200", "opacity-0 scale-95", "opacity-100 scale-100"}
     )
   end
 
   def hide(js \\ %JS{}, selector) do
     JS.hide(js,
       to: selector,
-      time: 200,
-      transition:
-        {"transition-all transform ease-in duration-200", "opacity-100 translate-y-0 sm:scale-100",
-         "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"}
+      time: 150,
+      transition: {"transition-opacity ease-out duration-150", "opacity-100", "opacity-0"}
     )
   end
 
@@ -668,8 +666,8 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
     |> JS.show(to: "##{id}")
     |> JS.show(
       to: "##{id}-bg",
-      time: 300,
-      transition: {"transition-all transform ease-out duration-300", "opacity-0", "opacity-100"}
+      time: 200,
+      transition: {"transition-opacity ease-out duration-200", "opacity-0", "opacity-100"}
     )
     |> show("##{id}-container")
     |> JS.add_class("overflow-hidden", to: "body")
@@ -680,10 +678,11 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
     js
     |> JS.hide(
       to: "##{id}-bg",
-      transition: {"transition-all transform ease-in duration-200", "opacity-100", "opacity-0"}
+      time: 150,
+      transition: {"transition-opacity ease-out duration-150", "opacity-100", "opacity-0"}
     )
     |> hide("##{id}-container")
-    |> JS.hide(to: "##{id}", transition: {"block", "block", "hidden"})
+    |> JS.hide(to: "##{id}", time: 150, transition: {"block", "block", "hidden"})
     |> JS.remove_class("overflow-hidden", to: "body")
     |> JS.pop_focus()
   end

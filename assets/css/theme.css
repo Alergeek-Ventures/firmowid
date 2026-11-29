@@ -132,8 +132,14 @@
     }
   }
 
-  /* Easing: quick start, soft landing, for panels that slide or resize */
-  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Easing (DESIGN.md "Motion"): strong curves in place of the weak defaults.
+     ease-out (quick start, soft landing) for anything that enters, leaves or
+     answers a press; ease-in-out for things already on screen that move or
+     resize. No ease-in: starting slow makes the app feel laggy. */
+  --ease-in: initial;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --default-transition-timing-function: var(--ease-out);
 
   /* Animations */
   --animate-fade-in: appear 150ms ease-out forwards;
@@ -142,8 +148,10 @@
   --animate-arrive: arrive 3s ease-out;
   --animate-stamp-press: stamp-press 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-marker: marker 650ms cubic-bezier(0.23, 1, 0.32, 1) both;
-  --animate-step-in: step-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-step-in: step-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-drawer-in: drawer-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-swap-in: swap-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  /* A faster loader makes the same wait feel shorter (Tailwind's is 1s). */
+  --animate-spin: spin 750ms linear infinite;
 }

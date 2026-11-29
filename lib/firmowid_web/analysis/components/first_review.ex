@@ -529,7 +529,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         :if={@bin.item}
         id={"analysis-first-review-item-#{@bin.key}-#{@bin.item.confirmed}"}
         class={[
-          "h-full min-w-10 origin-left rounded-sm ring-2 ring-grey-900 transition-[scale] duration-500 ease-out motion-reduce:transition-none starting:scale-x-0",
+          "h-full min-w-10 origin-left rounded-sm ring-2 ring-grey-900 transition-[scale] duration-300 ease-out motion-reduce:transition-none starting:scale-x-0",
           item_styles(@side, @bin.item.confirmed)
         ]}
         style={"width: #{share(@bin.item.amount, @widest)}%"}

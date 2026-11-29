@@ -1,16 +1,68 @@
 LiveToast 0.11.0: let LiveView own server-event listeners and keep flash-leave
-on its element, so destroyed hooks leave no global listeners behind.
+on its element, so destroyed hooks leave no global listeners behind. Pause a
+toast's dismiss timer while the tab is hidden, and on hover only for a mouse:
+on a touch screen :hover sticks where the last tap was, which kept a toast
+that appeared under the finger from ever leaving.
 Patch source and all shipped JS entrypoints. Drop stale upstream source-map
 references so asset builds map the patched JS rather than the original source.
-Remove this patch when an upstream release includes the lifecycle fix.
+Remove this patch when an upstream release includes these fixes.
 
 diff --git a/deps/live_toast/assets/js/live_toast/live_toast.ts b/deps/live_toast/assets/js/live_toast/live_toast.ts
 --- a/deps/live_toast/assets/js/live_toast/live_toast.ts
 +++ b/deps/live_toast/assets/js/live_toast/live_toast.ts
-@@ -446,13 +446,13 @@
+@@ -276,8 +276,14 @@ async function dismissToast(
+   this.pushEventTo(toastGroupTarget(this.el), 'clear', { id: this.el.id })
+ }
+ 
++// On a touch screen :hover sticks where the last tap was, so a toast that
++// appears under the finger would never leave; only a mouse hovers.
++function finePointer(): boolean {
++  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
++}
++
+ function isInteracting(el: HTMLElement) {
+-  return el.matches(':hover') || el.matches(':focus-within')
++  return (finePointer() && el.matches(':hover')) || el.matches(':focus-within')
+ }
+ 
+ function renderRemaining(el: HTMLElement, remaining: number, paused: boolean) {
+@@ -333,8 +339,11 @@ function startDismissTimer(
+     renderRemaining(this.el, remaining, true)
+   }
+ 
++  const pauseOnHover = () => {
++    if (finePointer()) pause()
++  }
+   const resume = () => {
+-    if (timer || isInteracting(this.el)) {
++    if (timer || isInteracting(this.el) || document.hidden) {
+       return
+     }
+ 
+@@ -359,13 +368,17 @@ function startDismissTimer(
+ 
+   const cancel = () => {
+     clearTimers()
+-    this.el.removeEventListener('mouseenter', pause)
++    document.removeEventListener('visibilitychange', onVisibility)
++    this.el.removeEventListener('mouseenter', pauseOnHover)
+     this.el.removeEventListener('focusin', pause)
+     this.el.removeEventListener('mouseleave', resume)
+     this.el.removeEventListener('focusout', resume)
+   }
+ 
+-  this.el.addEventListener('mouseenter', pause)
++  // A toast that runs out while the tab is hidden would never be seen.
++  const onVisibility = () => (document.hidden ? pause() : resume())
++  document.addEventListener('visibilitychange', onVisibility)
++  this.el.addEventListener('mouseenter', pauseOnHover)
+   this.el.addEventListener('focusin', pause)
+   this.el.addEventListener('mouseleave', resume)
+   this.el.addEventListener('focusout', resume)
+@@ -446,13 +459,13 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
          }
        }
-
+ 
 -      window.addEventListener('phx:clear-flash', e => {
 +      this.handleEvent('clear-flash', (detail: { key: string }) => {
          this.pushEvent('lv:clear-flash', {
@@ -18,27 +70,75 @@ diff --git a/deps/live_toast/assets/js/live_toast/live_toast.ts b/deps/live_toas
 +          key: detail.key
          })
        })
-
+ 
 -      window.addEventListener('flash-leave', async event => {
 +      this.el.addEventListener('flash-leave', async event => {
          if (event.target === this.el) {
            // animate this flash sliding out
            doAnimations.bind(this, duration, maxItems, this.el)()
-@@ -466,9 +466,7 @@
+@@ -466,9 +479,7 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
          await dismissToast.bind(this)(duration, maxItems)
        })
-
+ 
 -      window.addEventListener(`phx:${dismissEvent}`, async event => {
 -        const detail = (event as CustomEvent<{ id?: string; uuid?: string }>)
 -          .detail
 +      this.handleEvent(dismissEvent, async (detail: { id?: string; uuid?: string }) => {
          const id = detail.id || `toast-${detail.uuid}`
-
+ 
          if (id === this.el.id) {
 diff --git a/deps/live_toast/priv/static/live_toast.esm.js b/deps/live_toast/priv/static/live_toast.esm.js
 --- a/deps/live_toast/priv/static/live_toast.esm.js
 +++ b/deps/live_toast/priv/static/live_toast.esm.js
-@@ -1008,12 +1008,12 @@
+@@ -886,8 +886,14 @@ async function dismissToast(animationDelayTime, maxItems) {
+   await animateOut.bind(this)();
+   this.pushEventTo(toastGroupTarget(this.el), "clear", { id: this.el.id });
+ }
++// On a touch screen :hover sticks where the last tap was, so a toast that
++// appears under the finger would never leave; only a mouse hovers.
++function finePointer() {
++  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
++}
++
+ function isInteracting(el) {
+-  return el.matches(":hover") || el.matches(":focus-within");
++  return (finePointer() && el.matches(":hover")) || el.matches(":focus-within");
+ }
+ function renderRemaining(el, remaining, paused) {
+   const output = el.querySelector(remainingSelector);
+@@ -927,8 +933,11 @@ function startDismissTimer(duration, animationDelayTime, maxItems) {
+     clearTimers();
+     renderRemaining(this.el, remaining, true);
+   };
++  const pauseOnHover = () => {
++    if (finePointer()) pause();
++  };
+   const resume = () => {
+-    if (timer || isInteracting(this.el)) {
++    if (timer || isInteracting(this.el) || document.hidden) {
+       return;
+     }
+     startedAt = performance.now();
+@@ -948,12 +957,16 @@ function startDismissTimer(duration, animationDelayTime, maxItems) {
+   };
+   const cancel = () => {
+     clearTimers();
+-    this.el.removeEventListener("mouseenter", pause);
++    document.removeEventListener("visibilitychange", onVisibility);
++    this.el.removeEventListener("mouseenter", pauseOnHover);
+     this.el.removeEventListener("focusin", pause);
+     this.el.removeEventListener("mouseleave", resume);
+     this.el.removeEventListener("focusout", resume);
+   };
+-  this.el.addEventListener("mouseenter", pause);
++  // A toast that runs out while the tab is hidden would never be seen.
++  const onVisibility = () => (document.hidden ? pause() : resume());
++  document.addEventListener("visibilitychange", onVisibility);
++  this.el.addEventListener("mouseenter", pauseOnHover);
+   this.el.addEventListener("focusin", pause);
+   this.el.addEventListener("mouseleave", resume);
+   this.el.addEventListener("focusout", resume);
+@@ -1008,12 +1021,12 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
            return;
          }
        }
@@ -54,7 +154,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.esm.js b/deps/live_toast/pri
          if (event.target === this.el) {
            doAnimations.bind(this, duration, maxItems, this.el)();
            await animateOut.bind(this)();
-@@ -1023,8 +1023,7 @@
+@@ -1023,8 +1036,7 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
          event.stopPropagation();
          await dismissToast.bind(this)(duration, maxItems);
        });
@@ -64,7 +164,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.esm.js b/deps/live_toast/pri
          const id = detail.id || `toast-${detail.uuid}`;
          if (id === this.el.id) {
            await dismissToast.bind(this)(duration, maxItems);
-@@ -1059,4 +1058,3 @@
+@@ -1059,4 +1071,3 @@ export {
    addToast,
    createLiveToastHook
  };
@@ -72,7 +172,55 @@ diff --git a/deps/live_toast/priv/static/live_toast.esm.js b/deps/live_toast/pri
 diff --git a/deps/live_toast/priv/static/live_toast.cjs.js b/deps/live_toast/priv/static/live_toast.cjs.js
 --- a/deps/live_toast/priv/static/live_toast.cjs.js
 +++ b/deps/live_toast/priv/static/live_toast.cjs.js
-@@ -1022,12 +1022,12 @@
+@@ -900,8 +900,14 @@ async function dismissToast(animationDelayTime, maxItems) {
+   await animateOut.bind(this)();
+   this.pushEventTo(toastGroupTarget(this.el), "clear", { id: this.el.id });
+ }
++// On a touch screen :hover sticks where the last tap was, so a toast that
++// appears under the finger would never leave; only a mouse hovers.
++function finePointer() {
++  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
++}
++
+ function isInteracting(el) {
+-  return el.matches(":hover") || el.matches(":focus-within");
++  return (finePointer() && el.matches(":hover")) || el.matches(":focus-within");
+ }
+ function renderRemaining(el, remaining, paused) {
+   const output = el.querySelector(remainingSelector);
+@@ -941,8 +947,11 @@ function startDismissTimer(duration, animationDelayTime, maxItems) {
+     clearTimers();
+     renderRemaining(this.el, remaining, true);
+   };
++  const pauseOnHover = () => {
++    if (finePointer()) pause();
++  };
+   const resume = () => {
+-    if (timer || isInteracting(this.el)) {
++    if (timer || isInteracting(this.el) || document.hidden) {
+       return;
+     }
+     startedAt = performance.now();
+@@ -962,12 +971,16 @@ function startDismissTimer(duration, animationDelayTime, maxItems) {
+   };
+   const cancel = () => {
+     clearTimers();
+-    this.el.removeEventListener("mouseenter", pause);
++    document.removeEventListener("visibilitychange", onVisibility);
++    this.el.removeEventListener("mouseenter", pauseOnHover);
+     this.el.removeEventListener("focusin", pause);
+     this.el.removeEventListener("mouseleave", resume);
+     this.el.removeEventListener("focusout", resume);
+   };
+-  this.el.addEventListener("mouseenter", pause);
++  // A toast that runs out while the tab is hidden would never be seen.
++  const onVisibility = () => (document.hidden ? pause() : resume());
++  document.addEventListener("visibilitychange", onVisibility);
++  this.el.addEventListener("mouseenter", pauseOnHover);
+   this.el.addEventListener("focusin", pause);
+   this.el.addEventListener("mouseleave", resume);
+   this.el.addEventListener("focusout", resume);
+@@ -1022,12 +1035,12 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
            return;
          }
        }
@@ -88,7 +236,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.cjs.js b/deps/live_toast/pri
          if (event.target === this.el) {
            doAnimations.bind(this, duration, maxItems, this.el)();
            await animateOut.bind(this)();
-@@ -1037,8 +1037,7 @@
+@@ -1037,8 +1050,7 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
          event.stopPropagation();
          await dismissToast.bind(this)(duration, maxItems);
        });
@@ -98,7 +246,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.cjs.js b/deps/live_toast/pri
          const id = detail.id || `toast-${detail.uuid}`;
          if (id === this.el.id) {
            await dismissToast.bind(this)(duration, maxItems);
-@@ -1069,4 +1068,3 @@
+@@ -1069,4 +1081,3 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
      }
    };
  }
@@ -106,7 +254,55 @@ diff --git a/deps/live_toast/priv/static/live_toast.cjs.js b/deps/live_toast/pri
 diff --git a/deps/live_toast/priv/static/live_toast.js b/deps/live_toast/priv/static/live_toast.js
 --- a/deps/live_toast/priv/static/live_toast.js
 +++ b/deps/live_toast/priv/static/live_toast.js
-@@ -1051,12 +1051,12 @@
+@@ -928,8 +928,14 @@ var LiveMotion = (() => {
+       this.pushEventTo(toastGroupTarget(this.el), "clear", { id: this.el.id });
+     });
+   }
++  // On a touch screen :hover sticks where the last tap was, so a toast that
++  // appears under the finger would never leave; only a mouse hovers.
++  function finePointer() {
++    return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
++  }
++
+   function isInteracting(el) {
+-    return el.matches(":hover") || el.matches(":focus-within");
++    return (finePointer() && el.matches(":hover")) || el.matches(":focus-within");
+   }
+   function renderRemaining(el, remaining, paused) {
+     const output = el.querySelector(remainingSelector);
+@@ -969,8 +975,11 @@ var LiveMotion = (() => {
+       clearTimers();
+       renderRemaining(this.el, remaining, true);
+     };
++    const pauseOnHover = () => {
++      if (finePointer()) pause();
++    };
+     const resume = () => {
+-      if (timer || isInteracting(this.el)) {
++      if (timer || isInteracting(this.el) || document.hidden) {
+         return;
+       }
+       startedAt = performance.now();
+@@ -990,12 +999,16 @@ var LiveMotion = (() => {
+     };
+     const cancel = () => {
+       clearTimers();
+-      this.el.removeEventListener("mouseenter", pause);
++      document.removeEventListener("visibilitychange", onVisibility);
++      this.el.removeEventListener("mouseenter", pauseOnHover);
+       this.el.removeEventListener("focusin", pause);
+       this.el.removeEventListener("mouseleave", resume);
+       this.el.removeEventListener("focusout", resume);
+     };
+-    this.el.addEventListener("mouseenter", pause);
++    // A toast that runs out while the tab is hidden would never be seen.
++    const onVisibility = () => (document.hidden ? pause() : resume());
++    document.addEventListener("visibilitychange", onVisibility);
++    this.el.addEventListener("mouseenter", pauseOnHover);
+     this.el.addEventListener("focusin", pause);
+     this.el.addEventListener("mouseleave", resume);
+     this.el.addEventListener("focusout", resume);
+@@ -1051,12 +1064,12 @@ var LiveMotion = (() => {
              return;
            }
          }
@@ -122,7 +318,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.js b/deps/live_toast/priv/st
            if (event.target === this.el) {
              doAnimations.bind(this, duration, maxItems, this.el)();
              yield animateOut.bind(this)();
-@@ -1066,8 +1066,7 @@
+@@ -1066,8 +1079,7 @@ var LiveMotion = (() => {
            event.stopPropagation();
            yield dismissToast.bind(this)(duration, maxItems);
          }));

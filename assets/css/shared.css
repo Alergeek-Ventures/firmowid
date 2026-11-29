@@ -88,6 +88,35 @@
 @plugin "@tailwindcss/typography";
 @plugin "../heroicons-plugin.js";
 
+/* ── Hover only for a mouse ─────────────────────────────────────────── */
+/* Tailwind's hover: checks (hover: hover) alone; a touch screen that reports
+   it keeps the hover style stuck after a tap. Applies to group-hover and
+   peer-hover too. Raw :hover rules go inside the same media query. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────── */
+/* With prefers-reduced-motion, every transition keeps only colour, opacity and
+   shadow: movement, scaling and resizing snap, while fades stay so a change
+   still reads. In the base layer, so its !important also beats important
+   utilities. Keyframe animations still need motion-safe: or a hook's check. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-property:
+        color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+        opacity, box-shadow !important;
+    }
+  }
+}
+
 /* ── Custom variants for Phoenix LiveView loading states ────────────── */
 @custom-variant phx-click-loading (&:is(.phx-click-loading *, .phx-click-loading&));
 @custom-variant phx-submit-loading (&:is(.phx-submit-loading *, .phx-submit-loading&));
@@ -253,11 +282,11 @@ html {
   border-end-end-radius: var(--adp-cell-border-radius);
 }
 
-/* Motion (DESIGN.md "Motion"): the dropdown exit, 100ms ease-in, scaling down
+/* Motion (DESIGN.md "Motion"): the dropdown exit, 100ms ease-out, scaling down
    to 95% towards its trigger; the entrance below reverses it */
 .air-datepicker {
   --adp-transition-duration: 100ms;
-  --adp-transition-ease: ease-in;
+  --adp-transition-ease: var(--ease-out);
   --adp-transition-offset: 0px;
 }
 
@@ -267,7 +296,6 @@ html {
 
 .air-datepicker.-active- {
   --adp-transition-duration: 150ms;
-  --adp-transition-ease: ease-out;
 }
 
 .air-datepicker.-bottom-left- {
@@ -301,14 +329,7 @@ html {
 .air-datepicker-button {
   transition-property: background-color, color, border-color;
   transition-duration: 100ms;
-  transition-timing-function: ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .air-datepicker,
-  .air-datepicker * {
-    transition: none;
-  }
+  transition-timing-function: var(--ease-out);
 }
 
 /* ── Paper Plane Animation ──────────────────────────────────────────── */

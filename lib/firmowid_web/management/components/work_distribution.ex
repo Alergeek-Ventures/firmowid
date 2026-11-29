@@ -222,7 +222,7 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
           time: 300
         )
       }
-      phx-remove={JS.transition({"ease-in duration-200", "opacity-100", "opacity-0"}, time: 200)}
+      phx-remove={JS.transition({"ease-out duration-150", "opacity-100", "opacity-0"}, time: 150)}
       class="flex flex-col gap-3 border-t border-grey-100 pt-4"
     >
       <div class="flex items-center justify-between gap-4">
