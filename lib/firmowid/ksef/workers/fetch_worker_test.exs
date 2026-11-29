@@ -523,6 +523,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       # A charge (Rozliczenie) makes the amount due differ from P_15; it must add up to DoZaplaty.
       {"KSEF-SETTLEMENT-#{suffix}", sales_invoice_xml("ROZL/#{suffix}", settlement: "143.00")},
       {"KSEF-SETTLEMENT-OFF-#{suffix}", sales_invoice_xml("ROZLOFF/#{suffix}", settlement: "150.00")},
+      # A correction carries no charges: the buyer still pays the original's charge on top.
+      {"KSEF-ROZLKOR-#{suffix}",
+       sales_invoice_xml("ROZLKOR/#{suffix}",
+         kind: "KOR",
+         corrects: "KSEF-SETTLEMENT-#{suffix}",
+         lines: [{"Usługa", "100.00", true}, {"Usługa", "50.00", false}]
+       )},
       {"KSEF-PARTPAID-#{suffix}", sales_invoice_xml("PAID/#{suffix}", partially_paid: true)},
       # Priced in gross (P_9B, P_11A without net amounts), with the VAT taken out of the gross
       # total, and a payment term of 14 days described instead of dated.
@@ -593,6 +600,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         :due_date,
         :issue_date,
         :amount_due,
+        :effective_amount_due,
         :corrected_invoice_id,
         :settlement_entries,
         latest_correction: :invoice_number,
@@ -610,7 +618,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "KOR2/#{suffix}",
                "EUROK/#{suffix}",
                "ROZL/#{suffix}",
-               "BRUTTO/#{suffix}"
+               "BRUTTO/#{suffix}",
+               "ROZLKOR/#{suffix}"
              ])
 
     gross_priced = invoices["BRUTTO/#{suffix}"]
@@ -620,6 +629,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     settled = invoices["ROZL/#{suffix}"]
     assert Decimal.equal?(settled.gross_value, Decimal.new("123.00"))
     assert Money.equal?(settled.amount_due, Money.new(:PLN, "143.00"))
+    # 61.50 after the correction, plus the original's charge of 20.00.
+    assert Money.equal?(settled.effective_amount_due, Money.new(:PLN, "81.50"))
     assert [%{kind: :charge, reason: "Opłata"} = charge] = settled.settlement_entries
     assert Decimal.equal?(charge.amount, Decimal.new("20.00"))
 

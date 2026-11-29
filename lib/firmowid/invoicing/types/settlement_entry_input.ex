@@ -8,7 +8,12 @@ defmodule Firmowid.Invoicing.Types.SettlementEntryInput do
   use Ash.Resource, data_layer: :embedded
 
   actions do
-    defaults [:read, :destroy, create: [:kind, :amount, :reason], update: [:kind, :amount, :reason]]
+    defaults [
+      :read,
+      :destroy,
+      create: [:kind, :amount, :reason],
+      update: [:kind, :amount, :reason]
+    ]
   end
 
   attributes do
