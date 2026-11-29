@@ -349,8 +349,9 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             <div
               id={"invoice-preview-#{@id}"}
               data-fa3-url={@preview_url}
+              data-pdf-url={@pdf_url}
               phx-update="ignore"
-              phx-hook=".FA3Viewer"
+              phx-hook="FA3Viewer"
               class="pointer-events-none size-full"
             >
               <div class="flex w-full items-center justify-center p-8 font-bold">
@@ -359,49 +360,6 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             </div>
           </InvoiceDetails.scalable_invoice_preview>
         </.link>
-
-        <script :type={Phoenix.LiveView.ColocatedHook} name=".FA3Viewer">
-          export default {
-            async mounted() {
-              const templateUrl = "/templates/kseffaktura_fa(3).xsl";
-              const fa3Url = this.el.dataset.fa3Url;
-
-              const [template, fa3Content] = await Promise.all([
-                fetch(templateUrl).then((response) => response.text()),
-                fetch(fa3Url).then((response) => response.text()),
-              ]);
-
-              const fa3Html = this.transformDocument(template, fa3Content);
-              fa3Html.body.style.userSelect = "none";
-              fa3Html.body.style.margin = "0";
-              fa3Html.body.style.padding = "32px";
-              const srcDoc = this.serializeDocument(fa3Html);
-
-              const iframe = document.createElement("iframe");
-              iframe.className = "w-[800px] h-full";
-              iframe.srcdoc = srcDoc;
-              this.el.replaceChildren(iframe);
-
-              iframe.addEventListener("load", () => {
-                this.el.style.height = `${iframe.contentDocument.body.scrollHeight + 32}px`;
-              }, { once: true });
-            },
-
-            serializeDocument(document) {
-              return new XMLSerializer().serializeToString(document);
-            },
-
-            transformDocument(template, content) {
-              const parser = new DOMParser();
-              template = parser.parseFromString(template, "application/xml");
-              content = parser.parseFromString(content, "application/xml");
-
-              const processor = new XSLTProcessor();
-              processor.importStylesheet(template);
-              return processor.transformToDocument(content);
-            },
-          };
-        </script>
         """
 
       :image ->
