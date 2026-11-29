@@ -256,8 +256,11 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   end
 
   # sobelow_skip ["DOS.Zip"]
-  # The archive is a KSeF export package: downloaded from the parts KSeF lists,
-  # decrypted with our own key and checked against KSeF's part hashes.
+  # KSeF builds this archive from the organization's invoices; we decrypt it with
+  # our key and check KSeF's part hashes, so nobody can swap it in transit. Its
+  # unpacked size is not bounded here: KSeF caps exports at 1 GB of compressed
+  # invoices (_metadata.json excluded), and the whole package already sits in
+  # memory before unzipping.
   defp unzip_package!(zip_binary) when is_binary(zip_binary) do
     case :zip.unzip(zip_binary, [:memory]) do
       {:ok, files} ->
