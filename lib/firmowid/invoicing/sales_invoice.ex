@@ -317,7 +317,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                 filter:
                   expr(
                     effective_due_date < ^arg(:overdue_on) and
-                      effective_amount[:amount] > 0 and
+                      effective_amount_due[:amount] > 0 and
                       effective_payment_method == :transfer and
                       skip_invoicing == false and
                       not exists(transactions, true) and
@@ -561,11 +561,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :corrected_lines, {:array, :map}
       argument :ksef_gross_total, :decimal, allow_nil?: false
       argument :ksef_vat, :map, allow_nil?: false
+      argument :settlement_entries, {:array, :map}, default: []
 
       change Changes.LinkCorrectedKsefInvoice
       # The document's own VAT rates are kept, so no reverse-charge normalization here.
       change Changes.PrepareInvoiceItems
       change manage_relationship(:sales_invoice_items, type: :direct_control)
+      change manage_relationship(:settlement_entries, type: :direct_control)
       change {Changes.ValidateCountryCode, field: :buyer_country}
       change Changes.BindInvoiceCounterparty
       # An advance invoice from other software documents a payment received like one issued here.
@@ -1066,7 +1068,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         description: "ID of an original invoice, not a correction."
 
       run {Firmowid.Invoicing.Actions.TransactionSuggestions,
-           load: [:effective_amount, :buyer_display_name_label, :transactions]}
+           load: [:effective_amount_due, :buyer_display_name_label, :transactions]}
     end
 
     action :dispatch_ksef_confirmation do
@@ -1366,6 +1368,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       sort index: :asc
     end
 
+    has_many :settlement_entries, Firmowid.Invoicing.SalesInvoiceSettlementEntry do
+      public? true
+      sort index: :asc
+    end
+
     has_many :email_deliveries, SalesInvoiceEmailDelivery do
       source_attribute :id
       destination_attribute :sales_invoice_id
@@ -1478,6 +1485,38 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   ^ref([:latest_correction], :amount)
                 else
                   amount
+                end
+              )
+
+    # What the buyer pays (FA(3) DoZaplaty): the gross total plus the charges and minus the
+    # deductions of the invoice's settlement. Negative when the deductions exceed the total, which
+    # the document states as an overpayment to settle (DoRozliczenia).
+    calculate :amount_due,
+              Money,
+              expr(
+                if is_nil(currency) do
+                  nil
+                else
+                  composite_type(
+                    %{
+                      currency: currency,
+                      amount:
+                        if(is_nil(gross_value), do: 0, else: rounded_gross_value) +
+                          settlement_charges -
+                          settlement_deductions
+                    },
+                    Money
+                  )
+                end
+              )
+
+    calculate :effective_amount_due,
+              Money,
+              expr(
+                if exists(latest_correction, true) do
+                  ^ref([:latest_correction], :amount_due)
+                else
+                  amount_due
                 end
               )
 
@@ -1605,6 +1644,16 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     sum :net_value, :sales_invoice_items, :net_value
     sum :vat_value, :sales_invoice_items, :vat_value
     sum :gross_value, :sales_invoice_items, :gross_value
+
+    sum :settlement_charges, :settlement_entries, :amount do
+      filter expr(kind == :charge)
+      default 0
+    end
+
+    sum :settlement_deductions, :settlement_entries, :amount do
+      filter expr(kind == :deduction)
+      default 0
+    end
   end
 
   identities do

@@ -81,7 +81,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
       amount_present_in_remittance_information_unstructured:
         amount_present_in_remittance_information_unstructured(
           transaction.remittance_information_unstructured,
-          get_invoice_amount(invoice),
+          invoice_amount(invoice),
           invoice_currency(invoice)
         ),
       invoice_identifier_present_in_remittance_information_unstructured:
@@ -194,7 +194,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
     # 1. Bring both amounts to PLN
     inv_pln =
       invoice
-      |> get_invoice_amount()
+      |> invoice_amount()
       |> Money.to_decimal()
       |> Currencies.normalize_amount_to_pln(
         invoice_currency(invoice),
@@ -229,11 +229,16 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
     rel |> Nx.clip(0.0, 5.0) |> Nx.to_number()
   end
 
-  defp get_invoice_amount(%CostInvoice{} = ci), do: ci.effective_amount
+  @doc """
+  The amount a payment of the invoice transfers: a cost invoice's effective amount, a sales
+  invoice's effective amount due (its gross total adjusted by its charges and deductions).
+  """
+  @spec invoice_amount(CostInvoice.t() | SalesInvoice.t()) :: Money.t()
+  def invoice_amount(%CostInvoice{} = ci), do: ci.effective_amount
 
-  defp get_invoice_amount(%SalesInvoice{} = si), do: si.effective_amount
+  def invoice_amount(%SalesInvoice{} = si), do: si.effective_amount_due
 
-  defp invoice_currency(invoice), do: invoice |> get_invoice_amount() |> Money.to_currency_code() |> Atom.to_string()
+  defp invoice_currency(invoice), do: invoice |> invoice_amount() |> Money.to_currency_code() |> Atom.to_string()
 
   @spec calculate_transaction_side_similarity(String.t() | nil, String.t() | nil) :: float()
 
@@ -276,7 +281,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp calculate_signed_amount_match(invoice, transaction) do
     inv_amount_pln =
       invoice
-      |> get_invoice_amount()
+      |> invoice_amount()
       |> Money.to_decimal()
       |> Currencies.normalize_amount_to_pln(
         invoice_currency(invoice),

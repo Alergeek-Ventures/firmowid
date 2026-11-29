@@ -140,8 +140,10 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
       :vat_value,
       :gross_value,
       :amount,
+      :amount_due,
       :is_paid_on_issue,
       :payment_date,
+      :settlement_entries,
       sales_invoice_items: @item_calcs
     ]
 

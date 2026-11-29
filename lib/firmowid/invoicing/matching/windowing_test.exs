@@ -111,7 +111,7 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
         currency: "PLN",
         sales_invoice_items: [item],
         gross_value: gross_value,
-        effective_amount: Money.new!("PLN", gross_value)
+        effective_amount_due: Money.new!("PLN", gross_value)
       }
 
       transactions = [

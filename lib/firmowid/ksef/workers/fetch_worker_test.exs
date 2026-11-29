@@ -520,8 +520,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
          kind: "KOR",
          lines: [{"A", "100.00", true}, {"A", "10.00", false}]
        )},
-      # A charge (Rozliczenie) makes the amount due differ from P_15.
-      {"KSEF-SETTLEMENT-#{suffix}", sales_invoice_xml("ROZL/#{suffix}", settlement: true)},
+      # A charge (Rozliczenie) makes the amount due differ from P_15; it must add up to DoZaplaty.
+      {"KSEF-SETTLEMENT-#{suffix}", sales_invoice_xml("ROZL/#{suffix}", settlement: "143.00")},
+      {"KSEF-SETTLEMENT-OFF-#{suffix}", sales_invoice_xml("ROZLOFF/#{suffix}", settlement: "150.00")},
       {"KSEF-PARTPAID-#{suffix}", sales_invoice_xml("PAID/#{suffix}", partially_paid: true)},
       # At the NBP test rate of 4.00, 23.00 EUR of VAT is 92.00 PLN, not 99.00.
       {"KSEF-EURVAT-#{suffix}", sales_invoice_xml("EUR/#{suffix}", currency: "EUR", vat_pln: "99.00")},
@@ -556,7 +557,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                 Enum.sort([
                   "KSEF-PARTPAID-#{suffix}",
                   "KSEF-EURVAT-#{suffix}",
-                  "KSEF-SETTLEMENT-#{suffix}",
+                  "KSEF-SETTLEMENT-OFF-#{suffix}",
                   "KSEF-TIE-#{suffix}",
                   "KSEF-PARTIAL-#{suffix}",
                   "KSEF-ROUNDING-#{suffix}",
@@ -570,7 +571,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       SalesInvoice
       |> Ash.Query.load([
         :gross_value,
+        :amount_due,
         :corrected_invoice_id,
+        :settlement_entries,
         latest_correction: :invoice_number,
         sales_invoice_items: [:net_value, :gross_value]
       ])
@@ -584,8 +587,15 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "SUB/#{suffix}",
                "KOR1/#{suffix}",
                "KOR2/#{suffix}",
-               "EUROK/#{suffix}"
+               "EUROK/#{suffix}",
+               "ROZL/#{suffix}"
              ])
+
+    settled = invoices["ROZL/#{suffix}"]
+    assert Decimal.equal?(settled.gross_value, Decimal.new("123.00"))
+    assert Money.equal?(settled.amount_due, Money.new(:PLN, "143.00"))
+    assert [%{kind: :charge, reason: "Opłata"} = charge] = settled.settlement_entries
+    assert Decimal.equal?(charge.amount, Decimal.new("20.00"))
 
     assert Decimal.equal?(invoices["RAB/#{suffix}"].gross_value, Decimal.new("110.70"))
 
@@ -914,7 +924,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         <RodzajFaktury>#{kind}</RodzajFaktury>
         #{if kind == "KOR", do: "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-03-06</DataWystFaKorygowanej><NrFaKorygowanej>X</NrFaKorygowanej>#{corrected}</DaneFaKorygowanej>"}
         #{rows}
-        #{if opts[:settlement], do: "<Rozliczenie><Obciazenia><Kwota>20.00</Kwota><Powod>Opłata</Powod></Obciazenia><SumaObciazen>20.00</SumaObciazen><DoZaplaty>143.00</DoZaplaty></Rozliczenie>"}
+        #{if due = opts[:settlement], do: "<Rozliczenie><Obciazenia><Kwota>20.00</Kwota><Powod>Opłata</Powod></Obciazenia><SumaObciazen>20.00</SumaObciazen><DoZaplaty>#{due}</DoZaplaty></Rozliczenie>"}
         <Platnosc>
           <TerminPlatnosci>
             <Termin>2026-03-20</Termin>

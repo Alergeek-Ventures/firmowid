@@ -32,7 +32,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
            sales_invoice_id,
            Keyword.put(ash_opts, :load, [
              :counterparty,
-             :amount,
+             :amount_due,
              :is_paid_on_issue,
              :is_correction
            ])

@@ -65,6 +65,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
       :net_value,
       :vat_value,
       :amount,
+      :amount_due,
+      :settlement_entries,
       :buyer_display_name_label,
       :is_paid_on_issue,
       :payment_date,

@@ -456,7 +456,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       name: invoice.buyer_display_name_label,
       information: invoice_information(invoice.invoice_number, first_sales_item_name(invoice)),
       date: invoice.issue_date,
-      amount: invoice.effective_amount,
+      amount: invoice.effective_amount_due,
       score: score
     }
   end

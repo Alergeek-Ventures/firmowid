@@ -22,7 +22,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     :vat_value,
     :gross_value,
     :amount,
+    :amount_due,
     :effective_amount,
+    :effective_amount_due,
+    :settlement_entries,
     :is_deletable,
     :buyer_display_name_label,
     transactions: [:amount],
@@ -30,7 +33,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     corrections: [:amount, :email_deliveries, sales_invoice_items: @item_calcs],
     corrected_invoice: :corrections,
     email_deliveries: [],
-    latest_correction: [:amount, sales_invoice_items: @item_calcs]
+    latest_correction: [:amount, :amount_due, sales_invoice_items: @item_calcs]
   ]
 
   @impl true

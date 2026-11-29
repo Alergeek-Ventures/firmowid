@@ -83,6 +83,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :vat_value,
           :gross_value,
           :amount,
+          :amount_due,
           :sale_date,
           :due_date,
           :invoice_type,
@@ -494,7 +495,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             <InvoiceDetails.invoice_amount
               is_cost_invoice={false}
               paid={@invoice.is_paid_on_issue}
-              amount={@latest_invoice_snapshot.amount}
+              amount={@latest_invoice_snapshot.amount_due}
             />
           <% end %>
 

@@ -24,7 +24,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   @doc """
   Builds localized email content for a sales invoice delivery type.
 
-  The invoice must have `:amount`, `:is_paid_on_issue` and `:is_correction` loaded.
+  The invoice must have `:amount_due`, `:is_paid_on_issue` and `:is_correction` loaded.
   """
   @spec build(SalesInvoice.t(), :basic | :reminder | :invoice_correction, String.t(), keyword()) ::
           {String.t(), String.t(), String.t()}
@@ -43,7 +43,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     # leave amounts to the PDF. An invoice paid on issue asks for nothing: no
     # amount due, due date or transfer details.
     paid? = invoice.is_paid_on_issue == true
-    amount = if paid? or invoice.is_correction == true, do: nil, else: invoice.amount
+    amount = if paid? or invoice.is_correction == true, do: nil, else: invoice.amount_due
 
     %{
       lang: lang,
@@ -137,7 +137,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     assigns = %{
       content: content,
       copy: %{
-        amount: "Do zapłaty (brutto)",
+        amount: "Do zapłaty",
         due_date: "Termin płatności",
         button: "Zobacz fakturę",
         transfer: "Dane do przelewu",
@@ -155,7 +155,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     assigns = %{
       content: content,
       copy: %{
-        amount: "Amount due (gross)",
+        amount: "Amount due",
         due_date: "Due date",
         button: "View invoice",
         transfer: "Bank transfer details",
@@ -259,7 +259,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       content.headline,
       content.lead,
       "",
-      content.amount && "Do zapłaty (brutto): #{content.amount}",
+      content.amount && "Do zapłaty: #{content.amount}",
       content.due_date && "Termin płatności: #{content.due_date}",
       content.transfer && "Numer konta: #{content.transfer.account}",
       content.transfer && content.transfer.swift && "SWIFT: #{content.transfer.swift}",
@@ -273,7 +273,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       content.headline,
       content.lead,
       "",
-      content.amount && "Amount due (gross): #{content.amount}",
+      content.amount && "Amount due: #{content.amount}",
       content.due_date && "Due date: #{content.due_date}",
       content.transfer && "IBAN: #{content.transfer.account}",
       content.transfer && content.transfer.swift && "SWIFT: #{content.transfer.swift}",

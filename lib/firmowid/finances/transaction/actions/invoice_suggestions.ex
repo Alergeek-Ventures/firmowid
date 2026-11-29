@@ -43,7 +43,7 @@ defmodule Firmowid.Finances.Transaction.Actions.InvoiceSuggestions do
       counterparty_name: invoice.buyer_display_name_label,
       issue_date: invoice.issue_date,
       due_date: invoice.due_date,
-      effective_amount: invoice.effective_amount,
+      effective_amount: invoice.effective_amount_due,
       score: score
     }
   end

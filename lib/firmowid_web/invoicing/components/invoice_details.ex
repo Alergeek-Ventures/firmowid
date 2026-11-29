@@ -325,7 +325,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
         is_cost_invoice={false}
         lang={@lang}
         paid={@paid?}
-        amount={@invoice.amount}
+        amount={@invoice.amount_due}
       />
     </div>
     """
