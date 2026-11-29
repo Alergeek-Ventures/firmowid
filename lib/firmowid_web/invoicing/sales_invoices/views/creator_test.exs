@@ -902,8 +902,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=2")
 
     refute has_element?(view, "#settlement-amount-due")
-    view |> element("button[phx-value-kind='charge']") |> render_click()
-    view |> element("button[phx-value-kind='deduction']") |> render_click()
+    # Each row starts as a charge; the second one is switched to a deduction below.
+    view |> element("button[phx-click='add_settlement_entry']") |> render_click()
+    view |> element("button[phx-click='add_settlement_entry']") |> render_click()
 
     params = %{
       "form" => %{

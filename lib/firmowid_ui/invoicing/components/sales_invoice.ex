@@ -289,7 +289,19 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   defp items_table(assigns) do
     show_discount? = Enum.any?(assigns.sales_invoice.sales_invoice_items, & &1.discount)
-    assigns = assign(assigns, :show_discount?, show_discount?)
+
+    # The columns between the name and the last one: quantity, unit and unit price, the
+    # discount when shown, and with VAT the rate and the net value (the gross one is last).
+    vat_columns =
+      if assigns.sales_invoice.invoice_type == :poland and assigns.show_vat, do: 2, else: 0
+
+    discount_columns = if show_discount?, do: 1, else: 0
+
+    assigns =
+      assign(assigns,
+        show_discount?: show_discount?,
+        empty_columns: 3 + vat_columns + discount_columns
+      )
 
     ~H"""
     <div>
@@ -394,6 +406,20 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
               <% end %>
             </tr>
           <% end %>
+          <%!-- Charges and deductions (FA(3) Rozliczenie) close the list, signed in its last column. --%>
+          <tr :for={entry <- settlement_entries(@sales_invoice)} class="align-top">
+            <td class="py-1"></td>
+            <td class="max-w-40 py-1">
+              {settlement_label(entry.kind, @sales_invoice.invoice_type == :foreign)}: {entry.reason}
+            </td>
+            <td colspan={@empty_columns} class="py-1"></td>
+            <td class="py-1 text-right whitespace-nowrap">
+              {if entry.kind == :charge, do: "+", else: "−"}{Money.to_string!(
+                Money.new(@sales_invoice.currency, entry.amount),
+                currency_symbol: ""
+              )}
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -614,7 +640,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             <span>{@sales_invoice.amount}</span>
           </div>
         <% end %>
-        <.settlement sales_invoice={@sales_invoice} foreign?={false} />
+        <.amount_due sales_invoice={@sales_invoice} foreign?={false} />
       <% end %>
       <%= if @sales_invoice.invoice_type == :foreign do %>
         <div class="flex items-center justify-between">
@@ -647,7 +673,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           <span>Wartość brutto / Gross total:</span>
           <span>{@sales_invoice.amount}</span>
         </div>
-        <.settlement sales_invoice={@sales_invoice} foreign?={true} />
+        <.amount_due sales_invoice={@sales_invoice} foreign?={true} />
       <% end %>
     </div>
     """
@@ -656,30 +682,18 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :sales_invoice, :map, required: true
   attr :foreign?, :boolean, required: true
 
-  # Charges and deductions (FA(3) Rozliczenie) after the gross total, and what the buyer pays.
-  defp settlement(assigns) do
-    assigns = assign(assigns, :entries, settlement_entries(assigns.sales_invoice))
-
+  # What the buyer pays after the charges and deductions listed with the items.
+  defp amount_due(assigns) do
     ~H"""
-    <%= if @entries != [] do %>
-      <div :for={entry <- @entries} class="flex items-center justify-between gap-2">
-        <span>
-          {settlement_label(entry.kind, @foreign?)}: {entry.reason}
-        </span>
-        <span class="shrink-0">
-          {if entry.kind == :charge, do: "+", else: "−"}{Money.new(
-            @sales_invoice.currency,
-            entry.amount
-          )}
-        </span>
-      </div>
-      <div class="flex items-center justify-between font-bold">
-        <span class="font-normal">
-          {amount_due_label(@sales_invoice.amount_due, @foreign?)}
-        </span>
-        <span class="text-sm/tight">{Money.abs(@sales_invoice.amount_due)}</span>
-      </div>
-    <% end %>
+    <div
+      :if={settlement_entries(@sales_invoice) != []}
+      class="flex items-center justify-between font-bold"
+    >
+      <span class="font-normal">
+        {amount_due_label(@sales_invoice.amount_due, @foreign?)}
+      </span>
+      <span class="text-sm/tight">{Money.abs(@sales_invoice.amount_due)}</span>
+    </div>
     """
   end
 
