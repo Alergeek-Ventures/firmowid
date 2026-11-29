@@ -24,6 +24,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
       reference :organization, on_delete: :delete
       reference :sales_invoice, on_delete: :delete
     end
+
+    custom_indexes do
+      index [:sales_invoice_id, :kind]
+    end
   end
 
   code_interface do
