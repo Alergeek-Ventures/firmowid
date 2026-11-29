@@ -19,6 +19,7 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.StripeConnection.Access
   alias Firmowid.Invoicing.StripePayment.InvoiceInput
   alias Firmowid.LocalDate
   alias Firmowid.Scope
@@ -43,8 +44,9 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
            Core.get_organization(payment.organization_id,
              scope: scope(payment, :sales_invoice_processor)
            ),
+         {:ok, api_key} <- Access.api_key(connection),
          {:ok, input} <-
-           InvoiceInput.build(payment.payment_intent_id, connection.api_key, %{
+           InvoiceInput.build(payment.payment_intent_id, api_key, %{
              invoice_consumers: connection.invoice_consumers,
              is_vat_payer: organization.is_vat_payer
            }) do

@@ -27,6 +27,7 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CorrectionReason
+  alias Firmowid.Invoicing.StripeConnection.Access
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -83,14 +84,13 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
 
   defp plan(refund, %{status: :invoiced} = payment, scope) do
     with {:ok, connection} <-
-           Invoicing.get_stripe_connection(scope: scope, not_found_error?: true) do
-      request = &StripeTerms.request(:get, &1, &2, api_key: connection.api_key)
-
-      with {:ok, refunded} <- refunded(refund, request) do
-        if Decimal.eq?(refunded, payment.amount),
-          do: {:ok, {:correct, :zero, Decimal.new(0)}},
-          else: credit_note(refund, Decimal.sub(payment.amount, refunded), request)
-      end
+           Invoicing.get_stripe_connection(scope: scope, not_found_error?: true),
+         {:ok, api_key} <- Access.api_key(connection),
+         request = &StripeTerms.request(:get, &1, &2, api_key: api_key),
+         {:ok, refunded} <- refunded(refund, request) do
+      if Decimal.eq?(refunded, payment.amount),
+        do: {:ok, {:correct, :zero, Decimal.new(0)}},
+        else: credit_note(refund, Decimal.sub(payment.amount, refunded), request)
     end
   end
 

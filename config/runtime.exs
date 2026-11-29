@@ -90,6 +90,16 @@ case {config_env(), System.get_env("STRIPE_SECRET_KEY"), System.get_env("STRIPE_
     if webhook_secret, do: config(:firmowid, :stripe, webhook_secret: webhook_secret)
 end
 
+# The Firmowid app in Stripe: a company installs it to connect its Stripe account with one click
+# (see `Firmowid.Invoicing.StripeApp`). Stripe exchanges the app's OAuth tokens only for the
+# developer account's full secret key, so it is kept apart from the restricted billing key above
+# and used for nothing else. Without it the Stripe page offers only the restricted key.
+if stripe_app_secret_key = System.get_env("STRIPE_APP_SECRET_KEY") do
+  config :firmowid, :stripe_app,
+    secret_key: stripe_app_secret_key,
+    install_url: System.fetch_env!("STRIPE_APP_INSTALL_URL")
+end
+
 # The organization that sells Firmowid: it issues the advance invoices of Stripe payments.
 # Development and tests default to the seeded organization (config/dev.exs, config/test.exs).
 case {config_env(), System.get_env("BILLING_SELLER_ORGANIZATION_ID")} do

@@ -294,6 +294,7 @@ defmodule FirmowidWeb.Core.Router do
 
     post "/organizacja/przelacz", Organization.Controllers.Switch, :switch
     get "/abonament/powrot", Billing.Controllers.CheckoutReturn, :show
+    get "/ustawienia/integracje/stripe/polacz", Settings.Controllers.StripeApp, :connect
     get "/obrazy/:id/:width", Infrastructure.Controllers.Picture, :show
     get "/logotypy/:domain", Infrastructure.Controllers.CompanyLogo, :show
     get "/kosztowe/:id/pobierz", CostInvoicePdf, :pdf

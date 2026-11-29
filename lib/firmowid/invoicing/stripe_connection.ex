@@ -5,7 +5,9 @@ defmodule Firmowid.Invoicing.StripeConnection do
   The company's Stripe account, whose successful payments Firmowid invoices.
 
   An admin connects it with a restricted Stripe key that only reads (`Changes.VerifyKey` names
-  the permissions), and only while the company is connected to KSeF. Production takes only a
+  the permissions) or by installing the Firmowid app (`Firmowid.Invoicing.StripeApp`, with the
+  same permissions), and only while the company is connected to KSeF. Every read from Stripe
+  takes its key from `Access`, which renews the app's access token. Production takes only a
   live key (`rk_live_`); development and tests also take a test key (`rk_test_`), which then
   works exactly like a live one.
 
@@ -31,8 +33,10 @@ defmodule Firmowid.Invoicing.StripeConnection do
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.StripeConnection.Changes.FetchPayments
   alias Firmowid.Invoicing.StripeConnection.Changes.NotifyProblems
+  alias Firmowid.Invoicing.StripeConnection.Changes.TakeTokens
   alias Firmowid.Invoicing.StripeConnection.Changes.VerifyKey
   alias Firmowid.Invoicing.Validations.KsefConnected
+  alias Firmowid.Ksef.EncryptedBinaryType
   alias Firmowid.Resource
 
   require Resource
@@ -50,7 +54,7 @@ defmodule Firmowid.Invoicing.StripeConnection do
   field_policies do
     private_fields :include
 
-    field_policy :api_key do
+    field_policy [:api_key, :refresh_token] do
       authorize_if AshObanInteraction
       authorize_if {SystemActorRole, roles: [:stripe_invoicing]}
     end
@@ -112,6 +116,7 @@ defmodule Firmowid.Invoicing.StripeConnection do
 
     create :connect do
       description "Connect the company's Stripe account with a restricted key; payments from now on get invoices."
+      primary? true
       accept []
 
       argument :api_key, :string do
@@ -125,6 +130,27 @@ defmodule Firmowid.Invoicing.StripeConnection do
       validate KsefConnected, before_action?: true
       change VerifyKey
       change set_attribute(:events_since, &DateTime.utc_now/0)
+    end
+
+    create :connect_app do
+      description "Connect the company's Stripe account by installing the Firmowid app; payments from now on get invoices."
+      accept []
+
+      argument :code, :string do
+        allow_nil? false
+        sensitive? true
+        description "The one-time code Stripe sends back after the app is installed."
+      end
+
+      validate KsefConnected, before_action?: true
+      change TakeTokens
+      change set_attribute(:events_since, &DateTime.utc_now/0)
+    end
+
+    update :refresh_access do
+      description "Renew the app's access token with the refresh token; Stripe replaces both."
+      require_atomic? false
+      change TakeTokens
     end
 
     update :set_invoice_consumers do
@@ -160,6 +186,14 @@ defmodule Firmowid.Invoicing.StripeConnection do
       authorize_if always()
     end
 
+    # Renewing the app's token, and removing a connection whose app the company uninstalled.
+    bypass [
+      {SystemActorRole, roles: [:stripe_invoicing]},
+      action([:refresh_access, :disconnect])
+    ] do
+      authorize_if always()
+    end
+
     policy always() do
       authorize_if {ActorRole, role: :admin}
     end
@@ -173,10 +207,25 @@ defmodule Firmowid.Invoicing.StripeConnection do
   attributes do
     uuid_v7_primary_key :id
 
-    attribute :api_key, Firmowid.Ksef.EncryptedBinaryType do
+    attribute :api_key, EncryptedBinaryType do
       allow_nil? false
       sensitive? true
-      description "The restricted Stripe key, encrypted."
+      description "The restricted Stripe key, or the app's current access token, encrypted."
+    end
+
+    attribute :refresh_token, EncryptedBinaryType do
+      sensitive? true
+
+      description "The app's refresh token, encrypted; nil for a connection with a restricted key."
+    end
+
+    attribute :api_key_expires_at, :utc_datetime do
+      description "When the app's access token in `api_key` stops working."
+    end
+
+    attribute :stripe_account_id, :string do
+      public? true
+      description "The Stripe account that installed the app."
     end
 
     attribute :invoice_consumers, :boolean do
