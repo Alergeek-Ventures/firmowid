@@ -391,6 +391,8 @@ defmodule Firmowid.Invoicing do
     resource Firmowid.Invoicing.StripeConnection do
       define :get_stripe_connection, action: :current, not_found_error?: false
       define :connect_stripe, action: :connect, args: [:api_key]
+      define :connect_stripe_app, action: :connect_app, args: [:code]
+      define :refresh_stripe_access, action: :refresh_access
 
       define :set_stripe_invoice_consumers,
         action: :set_invoice_consumers,

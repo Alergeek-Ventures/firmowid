@@ -3521,6 +3521,11 @@ msgstr ""
 msgid "Connect with Google"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Connect with Stripe"
+msgstr ""
+
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
@@ -4025,6 +4030,7 @@ msgid "Could not check for conflicts. Try again."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
+#: lib/firmowid_web/settings/controllers/stripe_app.ex
 #, elixir-autogen, elixir-format
 msgid "Could not connect Stripe. Try again."
 msgstr ""
@@ -7155,6 +7161,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "Install the Firmowid plugin there"
+msgstr ""
+
+#: lib/firmowid/invoicing/stripe_connection/changes/take_tokens.ex
+#, elixir-autogen, elixir-format
+msgid "Install the app in live mode, not in a test environment."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -12248,11 +12259,6 @@ msgstr ""
 msgid "Somewhere else"
 msgstr ""
 
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "Soon you will connect Stripe with one click, without creating a key."
-msgstr ""
-
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #, elixir-autogen, elixir-format
 msgid "Sort chronologically"
@@ -12422,6 +12428,16 @@ msgstr ""
 msgid "Street, building and/or flat number, postal code, city"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Stripe asks you to install the Firmowid app with the read permissions listed below and brings you back here. Or connect with a restricted key:"
+msgstr ""
+
+#: lib/firmowid_web/settings/controllers/stripe_app.ex
+#, elixir-autogen, elixir-format
+msgid "Stripe did not install the app. Try again."
+msgstr ""
+
 #: lib/firmowid/invoicing/stripe_connection/changes/verify_key.ex
 #, elixir-autogen, elixir-format
 msgid "Stripe does not know this key. Copy it again from Stripe."
@@ -12433,6 +12449,7 @@ msgid "Stripe has not confirmed the purchase yet"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
+#: lib/firmowid_web/settings/controllers/stripe_app.ex
 #, elixir-autogen, elixir-format
 msgid "Stripe is connected."
 msgstr ""

@@ -17,8 +17,10 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.StripeApp
   alias Firmowid.Invoicing.StripeConnection.Changes.VerifyKey
   alias Firmowid.Ksef
+  alias FirmowidWeb.Settings.Controllers.StripeApp, as: StripeAppController
   alias FirmowidWeb.Settings.Utilities.Navigation
 
   @timezone "Europe/Warsaw"
@@ -108,9 +110,23 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     {activity, payments.more? or refunds.more? or length(payments.results) + length(refunds.results) > limit}
   end
 
-  # The key's own problem (a key that is not restricted, unknown to Stripe or without a
-  # permission) or a missing KSeF connection, in the user's language.
-  defp error_message(%Ash.Error.Invalid{errors: errors}) do
+  # The installation link comes back to this page's callback with a state signed for the admin.
+  defp install_url(scope) do
+    if StripeApp.configured?(),
+      do:
+        StripeApp.install_url(
+          url(~p"/ustawienia/integracje/stripe/polacz"),
+          StripeAppController.state(scope)
+        )
+  end
+
+  @doc """
+  Why Stripe was not connected, in the user's language: the key's or the app installation's own
+  problem (a key that is not restricted, unknown to Stripe or without a permission, a test
+  installation in production) or a missing KSeF connection.
+  """
+  @spec error_message(term()) :: String.t()
+  def error_message(%Ash.Error.Invalid{errors: errors}) do
     Enum.find_value(errors, gettext("Could not connect Stripe. Try again."), fn
       %{field: field, message: message, vars: vars} when field in [:api_key, :base] ->
         translate_error({message, vars})
@@ -120,7 +136,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     end)
   end
 
-  defp error_message(_error), do: gettext("Could not connect Stripe. Try again.")
+  def error_message(_error), do: gettext("Could not connect Stripe. Try again.")
 
   @impl true
   def render(assigns) do
@@ -132,7 +148,13 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         <% @connection -> %>
           <.connected connection={@connection} activity={@activity} more?={@more?} myself={@myself} />
         <% @ksef_connected? -> %>
-          <.key_flow key={@key} error={@error} permissions={@permissions} myself={@myself} />
+          <.key_flow
+            key={@key}
+            error={@error}
+            permissions={@permissions}
+            install_url={install_url(@scope)}
+            myself={@myself}
+          />
           <.payment_flow />
         <% true -> %>
           <div class="flex max-w-xl flex-col gap-4">
@@ -438,6 +460,11 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   attr :key, :string, required: true
   attr :error, :string, default: nil
   attr :permissions, :list, required: true
+
+  attr :install_url, :string,
+    default: nil,
+    doc: "The Firmowid app's installation link, when the app is configured."
+
   attr :myself, :any, required: true
 
   defp key_flow(assigns) do
@@ -448,6 +475,17 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
           "Connect Stripe and every successful payment from then on becomes an invoice issued as paid and sent to KSeF. Payments made before the connection get no invoices."
         )}
       </p>
+
+      <div :if={@install_url} id="stripe-app-flow" class="flex flex-col items-start gap-3">
+        <.link kind="button" variant="special" size="small" external={@install_url}>
+          {gettext("Connect with Stripe")}
+        </.link>
+        <p class="text-sm/snug text-grey-600">
+          {gettext(
+            "Stripe asks you to install the Firmowid app with the read permissions listed below and brings you back here. Or connect with a restricted key:"
+          )}
+        </p>
+      </div>
 
       <ol id="stripe-key-flow" class="space-y-6">
         <.integration_step number={1}>
@@ -498,10 +536,6 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
           </:content>
         </.integration_step>
       </ol>
-
-      <p class="text-sm/snug text-grey-600">
-        {gettext("Soon you will connect Stripe with one click, without creating a key.")}
-      </p>
     </div>
     """
   end

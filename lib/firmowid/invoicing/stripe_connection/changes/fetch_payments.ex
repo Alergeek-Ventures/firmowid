@@ -17,6 +17,7 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
 
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.StripeConnection.Access
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -32,7 +33,9 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
           connection.organization_id
         )
 
-      with {:ok, events} <- events(connection),
+      with {:ok, api_key} <- Access.api_key(connection),
+           connection = %{connection | api_key: api_key},
+           {:ok, events} <- events(connection),
            :ok <- record_payments(events, scope),
            :ok <- record_refunds(events, connection, scope) do
         Ash.Changeset.force_change_attribute(
