@@ -1,10 +1,11 @@
 defmodule Firmowid.Invoicing.Changes.ApplyInvoiceInput do
   @moduledoc "Applies typed document input through the owning invoice action's accepted fields."
   use Ash.Resource.Change
+  use Gettext, backend: Firmowid.Gettext
 
   alias Ash.Resource.Info
 
-  @doc "Casts accepted fields and forwards supplied line items to relationship management."
+  @doc "Casts accepted fields and forwards supplied line items and settlement entries to relationship management."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   @impl true
   def change(changeset, _opts, _context) do
@@ -25,10 +26,32 @@ defmodule Firmowid.Invoicing.Changes.ApplyInvoiceInput do
 
         changeset = Ash.Changeset.change_attributes(changeset, attributes)
 
-        case Map.fetch(input, :sales_invoice_items) do
-          {:ok, items} -> Ash.Changeset.set_argument(changeset, :sales_invoice_items, items)
-          :error -> changeset
-        end
+        changeset =
+          case Map.fetch(input, :sales_invoice_items) do
+            {:ok, items} -> Ash.Changeset.set_argument(changeset, :sales_invoice_items, items)
+            :error -> changeset
+          end
+
+        forward_settlement_entries(changeset, Map.get(input, :settlement_entries))
+    end
+  end
+
+  # A correction (`:correct`) has no settlement entries of its own; refusing them keeps an agent
+  # from believing it changed them.
+  defp forward_settlement_entries(changeset, entries) do
+    cond do
+      Enum.any?(changeset.action.arguments, &(&1.name == :settlement_entries)) and
+          not is_nil(entries) ->
+        Ash.Changeset.set_argument(changeset, :settlement_entries, entries)
+
+      entries in [nil, []] ->
+        changeset
+
+      true ->
+        Ash.Changeset.add_error(changeset,
+          field: :settlement_entries,
+          message: gettext_noop("A correction cannot change the invoice's charges and deductions.")
+        )
     end
   end
 

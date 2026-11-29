@@ -755,6 +755,11 @@ msgstr ""
 msgid "A correction cannot be saved as a draft."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/apply_invoice_input.ex
+#, elixir-autogen, elixir-format
+msgid "A correction cannot change the invoice's charges and deductions."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "A document is missing dates. Complete them to use its details."
@@ -1455,8 +1460,20 @@ msgctxt "entries table column"
 msgid "Amount"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Amount"
+msgstr ""
+
 #: lib/firmowid_web/delegations/utilities/settlement_presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Amount due"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
 msgid "Amount due"
 msgstr ""
 
@@ -1570,6 +1587,11 @@ msgstr ""
 #: lib/firmowid_web/documents/components/documents_section.ex
 #, elixir-autogen, elixir-format
 msgid "An error occurred while uploading the file."
+msgstr ""
+
+#: lib/firmowid/invoicing/validations/validate_settlement_entries.ex
+#, elixir-autogen, elixir-format
+msgid "An invoice can have at most 100 charges and 100 deductions."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
@@ -2732,6 +2754,22 @@ msgstr ""
 msgid "Changing your password:"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Charge"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Charge %{number}: amount"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Charge %{number}: reason"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "ChatGPT and integrations"
@@ -2902,6 +2940,11 @@ msgstr ""
 #: lib/firmowid_ui/ksef/connection.ex
 #, elixir-autogen, elixir-format
 msgid "Choose a certificate and a private key."
+msgstr ""
+
+#: lib/firmowid/invoicing/validations/validate_settlement_entries.ex
+#, elixir-autogen, elixir-format
+msgid "Choose a charge or a deduction."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -4711,6 +4754,22 @@ msgstr ""
 msgid "Declaration received on"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Deduction"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Deduction %{number}: amount"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Deduction %{number}: reason"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Deductions exceed the payout. Tax collection requires an individual payroll calculation."
@@ -5566,6 +5625,11 @@ msgstr ""
 msgid "Enter a name"
 msgstr ""
 
+#: lib/firmowid/invoicing/validations/validate_settlement_entries.ex
+#, elixir-autogen, elixir-format
+msgid "Enter a reason of at most 256 characters."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Enter a valid NIP."
@@ -5574,6 +5638,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/controllers/csv.ex
 #, elixir-autogen, elixir-format
 msgid "Enter a valid month and year for the CSV export."
+msgstr ""
+
+#: lib/firmowid/invoicing/validations/validate_settlement_entries.ex
+#, elixir-autogen, elixir-format
+msgid "Enter an amount greater than zero with at most two decimal places."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/trips.ex
@@ -9906,6 +9975,12 @@ msgstr ""
 msgid "Overlapping sessions"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Overpayment to settle"
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -10788,6 +10863,12 @@ msgstr ""
 msgid "Reason"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Reason"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "Reason: %{reason}"
@@ -10934,6 +11015,16 @@ msgstr ""
 #: lib/firmowid_web/management/views/project_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Remove %{name} from project"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Remove charge"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgid "Remove deduction"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
@@ -11869,6 +11960,12 @@ msgstr ""
 
 #: lib/firmowid_web/admin/views/settlement.ex
 #, elixir-autogen, elixir-format
+msgid "Settlement"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
 msgid "Settlement"
 msgstr ""
 

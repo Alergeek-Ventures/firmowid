@@ -44,6 +44,7 @@
           invoice={@invoice}
           invoice_changeset={@form.source}
           items_field={:sales_invoice_items}
+          settlement_field={if is_nil(@invoice.invoice_number), do: :settlement_entries}
           item_price_input_modes={@item_price_input_modes}
           gross_item_price_inputs={@gross_item_price_inputs}
           focused_item_price_input_index={@focused_item_price_input_index}

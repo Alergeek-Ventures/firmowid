@@ -161,7 +161,8 @@ defmodule Firmowid.Invoicing.WizardState do
         :is_reverse_charge,
         :is_cash_account,
         :vat_exemption_type,
-        :vat_exemption_basis
+        :vat_exemption_basis,
+        :settlement_entries
       ]
 
       argument :items, {:array, :map}
@@ -239,7 +240,8 @@ defmodule Firmowid.Invoicing.WizardState do
         :invoice_note,
         :internal_note,
         :vat_exemption_type,
-        :vat_exemption_basis
+        :vat_exemption_basis,
+        :settlement_entries
       ]
 
       argument :items, {:array, :map}
@@ -346,6 +348,12 @@ defmodule Firmowid.Invoicing.WizardState do
     attribute :is_cash_account, :boolean, public?: true
     attribute :currency, :string, default: "PLN", public?: true
     attribute :seller_account_number, :string, public?: true
+
+    # Charges and deductions of the invoice's settlement (FA(3) Rozliczenie), in their order.
+    attribute :settlement_entries, {:array, Firmowid.Invoicing.Types.SettlementEntryInput},
+      default: [],
+      allow_nil?: false,
+      public?: true
 
     attribute :sale_date, :date, public?: true
     attribute :due_date, :date, public?: true

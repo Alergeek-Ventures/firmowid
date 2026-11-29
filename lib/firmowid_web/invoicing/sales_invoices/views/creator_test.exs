@@ -887,6 +887,82 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
              Invoicing.list_sales_invoices!(scope: scope)
   end
 
+  test "charges and deductions from the items step are saved and set the amount due", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    admin.member.organization_id
+    |> Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{address: "ul. Organizacyjna 1, Warszawa"})
+
+    draft = items_step_draft!(admin)
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=2")
+
+    refute has_element?(view, "#settlement-amount-due")
+    view |> element("button[phx-value-kind='charge']") |> render_click()
+    view |> element("button[phx-value-kind='deduction']") |> render_click()
+
+    params = %{
+      "form" => %{
+        "currency" => "PLN",
+        "items" => %{
+          "0" => %{
+            "index" => "0",
+            "name" => "Wynajem sprzętu",
+            "quantity" => "1",
+            "unit" => "szt.",
+            "unit_price" => "1000",
+            "vat_rate" => "23"
+          }
+        },
+        "settlement_entries" => %{
+          "0" => %{"kind" => "charge", "reason" => "Kaucja", "amount" => "50"},
+          "1" => %{"kind" => "deduction", "reason" => "Zaliczka", "amount" => "200"}
+        }
+      }
+    }
+
+    # 1230.00 gross + 50.00 - 200.00
+    view |> form("#invoice-form", params) |> render_change()
+    assert has_element?(view, "#settlement-amount-due", "1080,00")
+
+    view |> form("#invoice-form", params) |> render_submit()
+
+    view
+    |> form("#invoice-payment-form", %{
+      "form" => %{
+        "sale_date" => "2026-02-01",
+        "due_date" => "2026-02-14",
+        "payment_method" => "cash"
+      }
+    })
+    |> render_submit()
+
+    assert has_element?(view, "#invoice-review", "Obciążenie: Kaucja")
+    assert has_element?(view, "#invoice-review", "Odliczenie: Zaliczka")
+
+    view |> element("#invoice-review button[phx-click='save_as_draft']") |> render_click()
+    assert_redirect(view)
+
+    assert [invoice] =
+             Invoicing.list_sales_invoices!(
+               scope: scope,
+               load: [:settlement_entries, :amount_due]
+             )
+
+    assert [
+             %{index: 0, kind: :charge, reason: "Kaucja"} = charge,
+             %{index: 1, kind: :deduction, reason: "Zaliczka"} = deduction
+           ] = invoice.settlement_entries
+
+    assert Decimal.equal?(charge.amount, 50)
+    assert Decimal.equal?(deduction.amount, 200)
+    assert Money.equal?(invoice.amount_due, Money.new(:PLN, "1080.00"))
+  end
+
   defp scope_for(user), do: %Scope{actor: user, tenant: user.member.organization_id}
 
   defp copied_draft!(admin) do

@@ -237,6 +237,29 @@
 				</FaWiersz>
 			<% end %>
 		<% end %>
+		<%= if @settlement do %>
+			<Rozliczenie>
+				<%= for charge <- @settlement.charges do %>
+					<Obciazenia>
+						<Kwota><%= T.format_decimal(charge.amount) %></Kwota>
+						<Powod><%= charge.reason %></Powod>
+					</Obciazenia>
+				<% end %>
+				<%= if @settlement.charges != [] do %><SumaObciazen><%= T.format_decimal(@settlement.charges_sum) %></SumaObciazen><% end %>
+				<%= for deduction <- @settlement.deductions do %>
+					<Odliczenia>
+						<Kwota><%= T.format_decimal(deduction.amount) %></Kwota>
+						<Powod><%= deduction.reason %></Powod>
+					</Odliczenia>
+				<% end %>
+				<%= if @settlement.deductions != [] do %><SumaOdliczen><%= T.format_decimal(@settlement.deductions_sum) %></SumaOdliczen><% end %>
+				<%= if Decimal.negative?(@settlement.amount_due) do %>
+					<DoRozliczenia><%= T.format_decimal(Decimal.abs(@settlement.amount_due)) %></DoRozliczenia>
+				<% else %>
+					<DoZaplaty><%= T.format_decimal(@settlement.amount_due) %></DoZaplaty>
+				<% end %>
+			</Rozliczenie>
+		<% end %>
 		<Platnosc>
 			<%= if @invoice.is_paid_on_issue do %>
 				<%!-- The payment was received before the invoice: on the date in P_6 for an advance invoice. --%>

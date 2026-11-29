@@ -89,7 +89,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
   # A draft is the complete invoice except for its number; issuance dates it today.
   @draft_fields Keyword.keys(InvoiceInput.subtype_constraints()[:fields]) --
-                  [:sales_invoice_items, :invoice_number, :issue_date, :correction_reason]
+                  [
+                    :sales_invoice_items,
+                    :settlement_entries,
+                    :invoice_number,
+                    :issue_date,
+                    :correction_reason
+                  ]
   # An imported document arrives complete, with the seller and dates the other software issued,
   # and already locked like an invoice KSeF confirmed, so it also brings its denormalized item names.
   @ksef_import_fields (@draft_fields --
@@ -418,6 +424,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       accept @draft_fields
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
+      argument :settlement_entries, {:array, :map}
       argument :confirmation_id, :uuid_v7, public?: false
 
       change Changes.ApplyInvoiceInput
@@ -439,6 +446,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       accept [:invoice_number | @draft_fields]
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
+      argument :settlement_entries, {:array, :map}
       argument :confirmation_id, :uuid_v7
       # Set only by :issue_from_api, which first checks that no invoice has it.
       argument :external_id, :string, public?: false
@@ -587,12 +595,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       accept @draft_fields -- [:skip_invoicing]
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
+      argument :settlement_entries, {:array, :map}
 
       change Changes.ApplyInvoiceInput
       change filter(expr(is_draft and not is_correction))
       pipe_through [:prepare_invoice_body]
 
-      # A null list (agents send one for "unchanged") keeps the saved items.
+      # A null list (agents send one for "unchanged") keeps the saved items, and the saved
+      # settlement entries (see Changes.PrepareSettlementEntries).
       change fn changeset, _context ->
         case Ash.Changeset.fetch_argument(changeset, :sales_invoice_items) do
           {:ok, nil} -> Ash.Changeset.delete_argument(changeset, :sales_invoice_items)
@@ -616,6 +626,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       accept [:invoice_number | @draft_fields -- [:skip_invoicing]]
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
+      argument :settlement_entries, {:array, :map}
       argument :expected_review, :map, public?: false
 
       change get_and_lock_for_update()
@@ -921,7 +932,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                      id,
                      Keyword.merge(opts,
                        not_found_error?: true,
-                       load: [:sales_invoice_items, :reference_invoice, :corrected_invoice]
+                       load: [
+                         :sales_invoice_items,
+                         :settlement_entries,
+                         :reference_invoice,
+                         :corrected_invoice
+                       ]
                      )
                    ) do
               invoice
@@ -1413,6 +1429,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     pipeline :apply_invoice_body do
       change manage_relationship(:sales_invoice_items, type: :direct_control)
+      change Changes.PrepareSettlementEntries
+      validate Validations.ValidateSettlementEntries
+      change manage_relationship(:settlement_entries, type: :direct_control)
       change Changes.SetItemNames
       change {Changes.ValidateCountryCode, field: :buyer_country}
       change Changes.BindInvoiceCounterparty

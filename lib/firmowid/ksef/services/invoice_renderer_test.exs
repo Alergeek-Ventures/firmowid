@@ -15,6 +15,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
 
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
   alias Firmowid.Ksef.Services.InvoiceRenderer
 
   # authorize?: false bypasses policies, actor: %{} satisfies require_actor? true
@@ -170,6 +171,44 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
     assert xml =~ ~r|<P_9A>100\.00</P_9A>\s*<P_10>10\.00</P_10>\s*<P_11>90\.00</P_11>|
     assert xml =~ ~r|<P_9A>0\.3333</P_9A>\s*<P_11>0\.33</P_11>|
     assert xml =~ ~r|<P_13_1>90\.33</P_13_1>\s*<P_14_1>20\.78</P_14_1>|
+    assert :ok = validate_xml(xml, model)
+  end
+
+  test "states charges and deductions in Rozliczenie before the payment", %{
+    model: model,
+    org_id: org_id
+  } do
+    invoice = build_domestic_invoice(org_id: org_id)
+
+    seed_entry = fn index, kind, amount, reason ->
+      Ash.Seed.seed!(SalesInvoiceSettlementEntry, %{
+        sales_invoice_id: invoice.id,
+        organization_id: org_id,
+        index: index,
+        kind: kind,
+        amount: Decimal.new(amount),
+        reason: reason
+      })
+    end
+
+    seed_entry.(0, :charge, "50.00", "Kaucja")
+    seed_entry.(1, :deduction, "20.50", "Zaliczka & rabat")
+
+    xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+    assert xml =~
+             ~r{</FaWiersz>\s*<Rozliczenie>\s*<Obciazenia>\s*<Kwota>50\.00</Kwota>\s*<Powod>Kaucja</Powod>\s*</Obciazenia>\s*<SumaObciazen>50\.00</SumaObciazen>\s*<Odliczenia>\s*<Kwota>20\.50</Kwota>\s*<Powod>Zaliczka &amp; rabat</Powod>\s*</Odliczenia>\s*<SumaOdliczen>20\.50</SumaOdliczen>\s*<DoZaplaty>152\.50</DoZaplaty>\s*</Rozliczenie>\s*<Platnosc>}
+
+    assert :ok = validate_xml(xml, model)
+
+    # Deductions above the total leave an overpayment to settle.
+    seed_entry.(2, :deduction, "300.00", "Zaliczka")
+
+    xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+    assert xml =~
+             ~r{<SumaOdliczen>320\.50</SumaOdliczen>\s*<DoRozliczenia>147\.50</DoRozliczenia>}
+
     assert :ok = validate_xml(xml, model)
   end
 

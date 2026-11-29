@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.Services.CorrectionReason
+  alias Firmowid.Invoicing.Types.SettlementEntryInput
   alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.LocalDate
@@ -100,6 +101,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
                :payment_date,
                :buyer_id_type,
                :reference_invoice,
+               :settlement_entries,
                sales_invoice_items: [:net_value, :vat_value, :gross_value],
                corrections: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
                corrected_invoice: [
@@ -234,7 +236,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
   # Draft → AshPhoenix.Form.for_update with nested items
   defp build_update_form(invoice, scope) do
-    AshPhoenix.Form.for_update(invoice, :revise,
+    invoice
+    |> AshPhoenix.Form.for_update(:revise,
       scope: scope,
       forms: [
         sales_invoice_items: [
@@ -243,9 +246,22 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
           create_action: :create,
           update_action: :update,
           data: invoice.sales_invoice_items || []
+        ],
+        # Typed like the creator's rows; :revise replaces the saved entries with the submitted ones.
+        settlement_entries: [
+          type: :list,
+          resource: SettlementEntryInput,
+          create_action: :create
         ]
       ]
     )
+    |> then(fn form ->
+      Enum.reduce(invoice.settlement_entries, form, fn entry, form ->
+        AshPhoenix.Form.add_form(form, :settlement_entries,
+          params: %{"kind" => entry.kind, "amount" => entry.amount, "reason" => entry.reason}
+        )
+      end)
+    end)
   end
 
   # Issued invoice → AshPhoenix.Form.for_create with :correct
@@ -388,6 +404,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   def handle_event("add_suggested_item", params, socket) do
     ash_form =
       InvoiceItems.add_suggested_item(socket.assigns.form.source, :sales_invoice_items, params)
+
+    {:noreply,
+     socket
+     |> assign_form_with_preview(ash_form)
+     |> push_event("unsaved-changed", %{value: true})}
+  end
+
+  def handle_event("add_settlement_entry", %{"kind" => kind}, socket) when kind in ["charge", "deduction"] do
+    ash_form =
+      AshPhoenix.Form.add_form(socket.assigns.form.source, :settlement_entries, params: %{"kind" => kind})
+
+    {:noreply,
+     socket
+     |> assign_form_with_preview(ash_form)
+     |> push_event("unsaved-changed", %{value: true})}
+  end
+
+  def handle_event("remove_settlement_entry", %{"path" => path}, socket) do
+    ash_form = AshPhoenix.Form.remove_form(socket.assigns.form.source, path)
 
     {:noreply,
      socket
@@ -782,6 +817,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       fields
       |> Keyword.keys()
       |> List.delete(:sales_invoice_items)
+      |> List.delete(:settlement_entries)
       |> Map.new(fn field -> {field, AshPhoenix.Form.value(ash_form, field)} end)
 
     item_fields = Firmowid.Invoicing.Types.InvoiceItemInput.subtype_constraints()[:fields]
@@ -797,7 +833,21 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
         |> Map.put(:index, index)
       end)
 
-    Map.put(input, :sales_invoice_items, items)
+    input = Map.put(input, :sales_invoice_items, items)
+
+    # A correction has no settlement entries of its own (its form has no such nested forms).
+    case ash_form.forms[:settlement_entries] do
+      nil ->
+        input
+
+      entry_forms ->
+        entries =
+          Enum.map(entry_forms, fn form ->
+            Map.new([:kind, :amount, :reason], &{&1, AshPhoenix.Form.value(form, &1)})
+          end)
+
+        Map.put(input, :settlement_entries, entries)
+    end
   end
 
   defp form_value_date(ash_form, field) do

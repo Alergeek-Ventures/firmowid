@@ -61,7 +61,14 @@ defmodule Firmowid.Invoicing.Types.InvoiceInput do
         invoice_note: [type: :string],
         internal_note: [type: :string, constraints: [max_length: 10_000]],
         correction_reason: [type: :string, constraints: [max_length: 256]],
-        sales_invoice_items: [type: {:array, Firmowid.Invoicing.Types.InvoiceItemInput}]
+        sales_invoice_items: [type: {:array, Firmowid.Invoicing.Types.InvoiceItemInput}],
+        settlement_entries: [
+          type: {:array, Firmowid.Invoicing.Types.SettlementEntryInput},
+          description:
+            "Charges and deductions settled on the invoice (FA(3) Rozliczenie), such as a deposit charged " <>
+              "or an advance already paid. They change only the amount due, never the invoice's totals. " <>
+              "Leave null to keep a draft's saved entries."
+        ]
       ]
     ]
 end
