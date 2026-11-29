@@ -524,6 +524,19 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       {"KSEF-SETTLEMENT-#{suffix}", sales_invoice_xml("ROZL/#{suffix}", settlement: "143.00")},
       {"KSEF-SETTLEMENT-OFF-#{suffix}", sales_invoice_xml("ROZLOFF/#{suffix}", settlement: "150.00")},
       {"KSEF-PARTPAID-#{suffix}", sales_invoice_xml("PAID/#{suffix}", partially_paid: true)},
+      # Priced in gross (P_9B, P_11A without net amounts), with the VAT taken out of the gross
+      # total, and a payment term of 14 days described instead of dated.
+      {"KSEF-GROSS-#{suffix}",
+       sales_invoice_xml("BRUTTO/#{suffix}",
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>Usługa</P_7><P_8A>szt.</P_8A><P_8B>2</P_8B>" <>
+             "<P_9B>100.00</P_9B><P_11A>200.00</P_11A><P_12>23</P_12></FaWiersz>",
+         totals: {"162.60", "37.40"},
+         gross_total: "200.00",
+         term:
+           "<TerminOpis><Ilosc>14</Ilosc><Jednostka>dni</Jednostka>" <>
+             "<ZdarzeniePoczatkowe>wystawienie faktury</ZdarzeniePoczatkowe></TerminOpis>"
+       )},
       # At the NBP test rate of 4.00, 23.00 EUR of VAT is 92.00 PLN, not 99.00.
       {"KSEF-EURVAT-#{suffix}", sales_invoice_xml("EUR/#{suffix}", currency: "EUR", vat_pln: "99.00")},
       {"KSEF-EUR-#{suffix}", sales_invoice_xml("EUROK/#{suffix}", currency: "EUR", vat_pln: "92.00")},
@@ -571,6 +584,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       SalesInvoice
       |> Ash.Query.load([
         :gross_value,
+        :due_date,
+        :issue_date,
         :amount_due,
         :corrected_invoice_id,
         :settlement_entries,
@@ -588,8 +603,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "KOR1/#{suffix}",
                "KOR2/#{suffix}",
                "EUROK/#{suffix}",
-               "ROZL/#{suffix}"
+               "ROZL/#{suffix}",
+               "BRUTTO/#{suffix}"
              ])
+
+    gross_priced = invoices["BRUTTO/#{suffix}"]
+    assert Decimal.equal?(Decimal.round(gross_priced.gross_value, 2), Decimal.new("200.00"))
+    assert gross_priced.due_date == Date.add(gross_priced.issue_date, 14)
 
     settled = invoices["ROZL/#{suffix}"]
     assert Decimal.equal?(settled.gross_value, Decimal.new("123.00"))
@@ -841,6 +861,35 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
   defp normalize_line({name, price, net, before?}), do: {name, price, net, nil, before?}
   defp normalize_line(line), do: line
 
+  defp rows_xml(lines) do
+    lines
+    |> Enum.with_index(1)
+    |> Enum.map_join(fn {{name, price, net, discount, before?}, index} ->
+      """
+      <FaWiersz>
+        <NrWierszaFa>#{index}</NrWierszaFa>
+        <P_7>#{name}</P_7>
+        <P_8A>szt.</P_8A>
+        <P_8B>1</P_8B>
+        <P_9A>#{price}</P_9A>
+        #{if discount, do: "<P_10>#{discount}</P_10>"}
+        <P_11>#{net}</P_11>
+        <P_12>23</P_12>
+        #{if before?, do: "<StanPrzed>1</StanPrzed>"}
+      </FaWiersz>
+      """
+    end)
+  end
+
+  # P_14_1 is the 23% group's VAT rounded to the grosz; for a correction, the change between
+  # the rounded groups after and before it.
+  defp group_totals(lines) do
+    {before, after_} =
+      Enum.split_with(lines, fn {_name, _price, _net, _discount, before?} -> before? end)
+
+    {Decimal.sub(group_net(after_), group_net(before)), Decimal.sub(group_vat(after_), group_vat(before))}
+  end
+
   defp sales_invoice_xml(invoice_number, opts) do
     kind = Keyword.get(opts, :kind, "VAT")
     lines = Keyword.get(opts, :lines, [{"Usługa", "100.00", false}])
@@ -849,37 +898,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     # P_14_1 is the 23% group's VAT rounded to the grosz; for a correction, the change between
     # the rounded groups after and before it.
-    vat_total =
-      lines
-      |> Enum.split_with(fn {_name, _price, _net, _discount, before?} -> before? end)
-      |> then(fn {before, after_} -> Decimal.sub(group_vat(after_), group_vat(before)) end)
-
-    net_total =
-      lines
-      |> Enum.split_with(fn {_name, _price, _net, _discount, before?} -> before? end)
-      |> then(fn {before, after_} -> Decimal.sub(group_net(after_), group_net(before)) end)
+    {net_total, vat_total} = Keyword.get_lazy(opts, :totals, fn -> group_totals(lines) end)
 
     # P_15 of a correction is the change it makes.
     gross_total = Keyword.get_lazy(opts, :gross_total, fn -> gross_total(lines) end)
 
     rows =
-      lines
-      |> Enum.with_index(1)
-      |> Enum.map_join(fn {{name, price, net, discount, before?}, index} ->
-        """
-        <FaWiersz>
-          <NrWierszaFa>#{index}</NrWierszaFa>
-          <P_7>#{name}</P_7>
-          <P_8A>szt.</P_8A>
-          <P_8B>1</P_8B>
-          <P_9A>#{price}</P_9A>
-          #{if discount, do: "<P_10>#{discount}</P_10>"}
-          <P_11>#{net}</P_11>
-          <P_12>23</P_12>
-          #{if before?, do: "<StanPrzed>1</StanPrzed>"}
-        </FaWiersz>
-        """
-      end)
+      Keyword.get_lazy(opts, :rows, fn -> rows_xml(lines) end)
 
     corrected =
       case Keyword.fetch(opts, :corrects) do
@@ -927,7 +952,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         #{if due = opts[:settlement], do: "<Rozliczenie><Obciazenia><Kwota>20.00</Kwota><Powod>Opłata</Powod></Obciazenia><SumaObciazen>20.00</SumaObciazen><DoZaplaty>#{due}</DoZaplaty></Rozliczenie>"}
         <Platnosc>
           <TerminPlatnosci>
-            <Termin>2026-03-20</Termin>
+            #{opts[:term] || "<Termin>2026-03-20</Termin>"}
           </TerminPlatnosci>
           #{if opts[:partially_paid], do: "<ZnacznikZaplatyCzesciowej>1</ZnacznikZaplatyCzesciowej><ZaplataCzesciowa><KwotaZaplatyCzesciowej>50.00</KwotaZaplatyCzesciowej><DataZaplatyCzesciowej>2026-03-06</DataZaplatyCzesciowej></ZaplataCzesciowa>"}
           <FormaPlatnosci>6</FormaPlatnosci>
