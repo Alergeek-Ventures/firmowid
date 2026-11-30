@@ -8,16 +8,53 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
   @status_values %{"dostepne" => :available, "wydane" => :issued}
   @status_params %{available: "dostepne", issued: "wydane"}
 
-  @doc "The equipment list, optionally narrowed to the available or the issued equipment."
-  @spec list_path(:available | :issued | nil) :: String.t()
-  def list_path(status \\ nil)
-  def list_path(nil), do: ~p"/zarzadzanie/sprzet"
+  @sort_values %{
+    "nazwa" => :name,
+    "kategoria" => :kind,
+    "numer_seryjny" => :serial_number,
+    "status" => :status,
+    "osoba" => :holder,
+    "data_wydania" => :issued_on
+  }
+  @sort_params Map.new(@sort_values, fn {key, value} -> {value, key} end)
+  @default_sort {:name, :asc}
 
-  def list_path(status), do: ~p"/zarzadzanie/sprzet?#{[filtr: PolishValues.encode_atom(status, @status_params)]}"
+  @type status :: :available | :issued | nil
+  @type sort :: {:name | :kind | :serial_number | :status | :holder | :issued_on, :asc | :desc}
+
+  @doc """
+  The equipment list, optionally narrowed to the available or the issued
+  equipment and sorted by a column; by name, A to Z, when no sort is given.
+  """
+  @spec list_path(status(), sort()) :: String.t()
+  def list_path(status \\ nil, sort \\ @default_sort) do
+    sort_query =
+      case sort do
+        @default_sort ->
+          []
+
+        {column, order} ->
+          [sortuj: @sort_params[column], kolejnosc: PolishValues.encode_sort_order(order)]
+      end
+
+    case Enum.reject([filtr: @status_params[status]] ++ sort_query, &is_nil(elem(&1, 1))) do
+      [] -> ~p"/zarzadzanie/sprzet"
+      query -> ~p"/zarzadzanie/sprzet?#{query}"
+    end
+  end
 
   @doc "Parses the `filtr` query value of the equipment list."
-  @spec parse_status(map()) :: :available | :issued | nil
+  @spec parse_status(map()) :: status()
   def parse_status(params), do: PolishValues.parse_atom(params["filtr"], @status_values)
+
+  @doc "Parses the `sortuj` and `kolejnosc` query values of the equipment list."
+  @spec parse_sort(map()) :: sort()
+  def parse_sort(params) do
+    case PolishValues.parse_atom(params["sortuj"], @sort_values) do
+      nil -> @default_sort
+      column -> {column, PolishValues.parse_sort_order(params["kolejnosc"]) || :asc}
+    end
+  end
 
   @doc "The page that adds equipment."
   @spec new_path() :: String.t()

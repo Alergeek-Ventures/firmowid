@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Inventory
+  alias Firmowid.PolishSort
   alias FirmowidWeb.Inventory.Utilities.Navigation
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
@@ -22,6 +23,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
   def handle_params(params, _uri, socket) do
     scope = socket.assigns.ash_scope
     status = Navigation.parse_status(params)
+    sort = Navigation.parse_sort(params)
     equipment = Inventory.list_equipment!(%{status: status}, scope: scope)
 
     zero_state? =
@@ -30,8 +32,63 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
     {:noreply,
      socket
      |> assign(:status, status)
-     |> assign(:equipment, equipment)
+     |> assign(:sort, sort)
+     |> assign(:equipment, sort_equipment(equipment, sort))
      |> assign(:zero_state?, zero_state?)}
+  end
+
+  # Sorted here rather than in the query: the list is not paginated, and the
+  # category is ordered by its translated name and the holder by a calculation.
+  # Empty values stay last in both orders; ties keep the order by name.
+  defp sort_equipment(equipment, {column, order}) do
+    {filled, empty} =
+      equipment
+      |> Enum.sort_by(&PolishSort.key(&1.name))
+      |> Enum.split_with(&(sort_value(&1, column) != nil))
+
+    Enum.sort_by(filled, &sort_value(&1, column), sorter(column, order)) ++ empty
+  end
+
+  defp sort_value(equipment, :name), do: PolishSort.key(equipment.name)
+  defp sort_value(equipment, :kind), do: PolishSort.key(kind_label(equipment.kind))
+  defp sort_value(%{serial_number: nil}, :serial_number), do: nil
+  defp sort_value(equipment, :serial_number), do: PolishSort.key(equipment.serial_number)
+  defp sort_value(%{current_assignment: nil}, :status), do: 0
+  defp sort_value(_equipment, :status), do: 1
+  defp sort_value(%{current_assignment: nil}, _column), do: nil
+
+  defp sort_value(%{current_assignment: assignment}, :holder), do: PolishSort.key(assignment.member.display_name)
+
+  defp sort_value(%{current_assignment: assignment}, :issued_on), do: assignment.issued_on
+
+  defp sorter(:issued_on, order), do: {order, Date}
+  defp sorter(_column, order), do: order
+
+  attr :column, :atom, required: true
+  attr :sort, :any, required: true
+  attr :status, :atom, required: true
+  attr :class, :string, default: nil
+  slot :inner_block, required: true
+
+  # The column that sorts the list now toggles its order; another starts from A to Z.
+  defp sort_header(assigns) do
+    assigns =
+      assign(assigns,
+        order: if(elem(assigns.sort, 0) == assigns.column, do: elem(assigns.sort, 1)),
+        next_order: if(assigns.sort == {assigns.column, :asc}, do: :desc, else: :asc)
+      )
+
+    ~H"""
+    <.link
+      kind="unstyled"
+      patch={Navigation.list_path(@status, {@column, @next_order})}
+      class={["inline-flex items-center gap-1 justify-self-start hover:text-grey-900", @class]}
+    >
+      {render_slot(@inner_block)}
+      <Lucideicons.arrow_up :if={@order == :asc} class="size-3.5" aria-hidden="true" />
+      <Lucideicons.arrow_down :if={@order == :desc} class="size-3.5" aria-hidden="true" />
+    </.link>
+    """
   end
 
   @impl true
@@ -53,13 +110,13 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       <%!-- 24px around the toolbar, as between the title, the toolbar and the list. --%>
       <div class="sticky top-0 z-10 flex bg-grey-100 py-6 max-md:static max-md:z-auto">
         <.scope_switch label={gettext("Equipment scope")}>
-          <:option patch={Navigation.list_path()} active={is_nil(@status)}>
+          <:option patch={Navigation.list_path(nil, @sort)} active={is_nil(@status)}>
             {pgettext("equipment filter", "All")}
           </:option>
-          <:option patch={Navigation.list_path(:available)} active={@status == :available}>
+          <:option patch={Navigation.list_path(:available, @sort)} active={@status == :available}>
             {pgettext("equipment filter", "Available")}
           </:option>
-          <:option patch={Navigation.list_path(:issued)} active={@status == :issued}>
+          <:option patch={Navigation.list_path(:issued, @sort)} active={@status == :issued}>
             {pgettext("equipment filter", "Issued")}
           </:option>
         </.scope_switch>
@@ -87,12 +144,22 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
         <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
-          <p>{gettext("Name")}</p>
-          <p class="max-lg:hidden">{gettext("Category")}</p>
-          <p class="max-xl:hidden">{gettext("Serial number")}</p>
-          <p class="max-lg:hidden">{gettext("Status")}</p>
-          <p class="max-md:hidden">{gettext("Held by")}</p>
-          <p class="max-md:hidden">{pgettext("equipment", "Issue date")}</p>
+          <.sort_header column={:name} sort={@sort} status={@status}>{gettext("Name")}</.sort_header>
+          <.sort_header column={:kind} sort={@sort} status={@status} class="max-lg:hidden">
+            {gettext("Category")}
+          </.sort_header>
+          <.sort_header column={:serial_number} sort={@sort} status={@status} class="max-xl:hidden">
+            {gettext("Serial number")}
+          </.sort_header>
+          <.sort_header column={:status} sort={@sort} status={@status} class="max-lg:hidden">
+            {gettext("Status")}
+          </.sort_header>
+          <.sort_header column={:holder} sort={@sort} status={@status} class="max-md:hidden">
+            {gettext("Held by")}
+          </.sort_header>
+          <.sort_header column={:issued_on} sort={@sort} status={@status} class="max-md:hidden">
+            {pgettext("equipment", "Issue date")}
+          </.sort_header>
           <span />
         </div>
 
