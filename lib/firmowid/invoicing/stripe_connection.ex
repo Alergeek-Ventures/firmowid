@@ -19,7 +19,9 @@ defmodule Firmowid.Invoicing.StripeConnection do
   `Firmowid.Invoicing.StripePayment`, which issues its invoice, and each refund of a recorded
   payment as a `Firmowid.Invoicing.StripeRefund`, which corrects that invoice. Payments from
   before the connection get no invoice. Disconnecting deletes the key; issued invoices and
-  recorded payments and refunds stay.
+  recorded payments and refunds stay. Disconnecting a connection made with the app also
+  uninstalls the app from the Stripe account; a connection whose app the company uninstalled in
+  Stripe is only removed (`:remove_uninstalled`).
   """
 
   use Ash.Resource,
@@ -34,6 +36,7 @@ defmodule Firmowid.Invoicing.StripeConnection do
   alias Firmowid.Invoicing.StripeConnection.Changes.FetchPayments
   alias Firmowid.Invoicing.StripeConnection.Changes.NotifyProblems
   alias Firmowid.Invoicing.StripeConnection.Changes.TakeTokens
+  alias Firmowid.Invoicing.StripeConnection.Changes.UninstallApp
   alias Firmowid.Invoicing.StripeConnection.Changes.VerifyKey
   alias Firmowid.Invoicing.Validations.KsefConnected
   alias Firmowid.Ksef.EncryptedBinaryType
@@ -172,8 +175,14 @@ defmodule Firmowid.Invoicing.StripeConnection do
     end
 
     destroy :disconnect do
-      description "Disconnect Stripe and delete its key. Issued invoices stay."
+      description "Disconnect Stripe, delete its key and uninstall the Firmowid app. Issued invoices stay."
       primary? true
+      require_atomic? false
+      change UninstallApp
+    end
+
+    destroy :remove_uninstalled do
+      description "Remove the connection after the company uninstalled the Firmowid app in Stripe."
     end
   end
 
@@ -189,7 +198,7 @@ defmodule Firmowid.Invoicing.StripeConnection do
     # Renewing the app's token, and removing a connection whose app the company uninstalled.
     bypass [
       {SystemActorRole, roles: [:stripe_invoicing]},
-      action([:refresh_access, :disconnect])
+      action([:refresh_access, :remove_uninstalled])
     ] do
       authorize_if always()
     end
