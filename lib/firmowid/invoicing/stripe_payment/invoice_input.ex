@@ -17,8 +17,9 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   invoice adds up to what Stripe took.
 
   A buyer with a tax ID, Polish or foreign, is a company; one without is a private person, invoiced
-  only when the company chose so (`:skip` otherwise). A payment intent decides for itself with its
-  `firmowid_invoice` metadata: `issue` or `skip`. The invoice is issued as paid by card on the day
+  only when the company chose so (`:skip` otherwise). A payment decides for itself with the
+  `firmowid_invoice` metadata of its payment intent, Checkout Session or Stripe invoice (the payment
+  intent's wins): `issue` or `skip`, and any other value is an error. The invoice is issued as paid by card on the day
   of the payment. KSeF delivers it to a Polish company; any other buyer gets it by email.
   """
 
@@ -40,8 +41,8 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
            request.("/v1/payment_intents/#{payment_intent_id}", %{
              expand: ["customer", "customer.tax_ids", "latest_charge"]
            }),
-         {:ok, {lines, buyer}} <- source(payment, request),
-         {:ok, invoice?} <- invoice?(payment["metadata"], buyer, settings) do
+         {:ok, {lines, buyer, metadata}} <- source(payment, request),
+         {:ok, invoice?} <- invoice?(metadata, buyer, settings) do
       cond do
         not invoice? ->
           {:ok, :skip}
@@ -55,7 +56,7 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
     end
   end
 
-  # The payment's own `firmowid_invoice` metadata decides; without it, a buyer without a tax ID is
+  # The payment's `firmowid_invoice` metadata decides; without it, a buyer without a tax ID is
   # invoiced only when the company invoices private persons. Another value is not guessed at: an
   # invoice sent to KSeF cannot be taken back.
   defp invoice?(%{"firmowid_invoice" => "issue"}, _buyer, _settings), do: {:ok, true}
@@ -74,12 +75,25 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
            }),
          {:ok, %{"data" => sessions}} <-
            request.("/v1/checkout/sessions", %{payment_intent: payment["id"]}) do
-      case {invoice_payments, sessions} do
-        {[%{"invoice" => invoice} | _rest], _sessions} -> invoice_source(invoice, request)
-        {[], [session | _rest]} -> session_source(session, request)
-        {[], []} -> {:ok, {[payment_line(payment)], payment_buyer(payment)}}
-      end
+      source =
+        case {invoice_payments, sessions} do
+          {[%{"invoice" => invoice} | _rest], _sessions} -> invoice_source(invoice, request)
+          {[], [session | _rest]} -> session_source(session, request)
+          {[], []} -> {:ok, {[payment_line(payment)], payment_buyer(payment)}}
+        end
+
+      with {:ok, {lines, buyer}} <- source,
+           do: {:ok, {lines, buyer, metadata(invoice_payments, sessions, payment)}}
     end
+  end
+
+  # The metadata of the Stripe invoice, the Checkout Session and the payment intent together; the
+  # payment intent's own wins.
+  defp metadata(invoice_payments, sessions, payment) do
+    invoices = invoice_payments |> Enum.take(1) |> Enum.map(& &1["invoice"])
+
+    sources = invoices ++ Enum.take(sessions, 1) ++ [payment]
+    Enum.reduce(sources, %{}, &Map.merge(&2, &1["metadata"] || %{}))
   end
 
   defp invoice_source(invoice, request) do

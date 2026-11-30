@@ -10,8 +10,9 @@ defmodule Firmowid.Invoicing.StripeRefund do
   the payment's invoice is settled and accepted by KSeF, then corrects it (`CorrectInvoice`).
   A correction takes the refund's id. A refund the integration cannot correct by itself, such
   as a partial refund without a Stripe credit note, is marked `:manual` with the reason, and one
-  of a payment that got no invoice because the buyer gave no tax ID is `:skipped`. A refund
-  whose correction still fails after the last attempt is marked failed with the reason.
+  of a payment that got no invoice (a buyer without a tax ID, or its metadata said so) is
+  `:skipped`. A refund whose correction still fails after the last attempt is marked failed with
+  the reason.
   """
 
   use Ash.Resource,

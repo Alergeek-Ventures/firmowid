@@ -246,14 +246,29 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         <p class="text-sm/snug text-grey-600">
           {gettext("The change applies to the next payments. Issued invoices stay as they are.")}
         </p>
-        <p class="text-sm/snug text-grey-600">
-          {gettext(
-            "A single payment decides for itself when its PaymentIntent has %{key} set to %{issue} or %{skip} in its metadata.",
-            key: "firmowid_invoice",
-            issue: "issue",
-            skip: "skip"
-          )}
-        </p>
+        <div id="stripe-invoice-metadata" class="flex flex-col gap-1.5 text-sm/snug text-grey-600">
+          <p>
+            {gettext(
+              "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session or Stripe invoice:",
+              key: "firmowid_invoice"
+            )}
+          </p>
+          <ul class="flex list-disc flex-col gap-1.5 ps-5">
+            <li>
+              <code class="font-mono text-grey-900">issue</code>
+              {gettext("issues the invoice, also to a buyer without a tax ID")}
+            </li>
+            <li>
+              <code class="font-mono text-grey-900">skip</code>
+              {gettext("issues no invoice, also to a company")}
+            </li>
+            <li>
+              {gettext(
+                "Any other value stops the payment with an error, so no invoice reaches KSeF by mistake."
+              )}
+            </li>
+          </ul>
+        </div>
       </form>
 
       <.limits />
@@ -390,7 +405,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   defp payment_outcome(%{payment: %{status: :skipped}} = assigns) do
     ~H"""
-    {gettext("no invoice: the buyer gave no tax ID")}
+    {gettext("no invoice: a buyer without a tax ID or skip in the metadata")}
     """
   end
 
