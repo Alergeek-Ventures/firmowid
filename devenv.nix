@@ -4,14 +4,6 @@ let
   # Owner of the Hex version; the lint job in ci.yml keeps CI and Containerfile.app in sync.
   hex-version = "2.7.0";
 
-  # The pinned nixpkgs ships pnpm 11.27.0, without the 11.28.9 fix for GHSA-xjj6-f33q-929c.
-  # https://github.com/pnpm/pnpm/releases/tag/v11.29.0
-  pnpm = pkgs.pnpm_11.override {
-    version = "11.29.0";
-    hash = "sha256-KRC2QNZQT2gqEbSzvKlmj/gS1B3XojzRWWlExEIU23E=";
-    nodejs-slim = pkgs.nodejs-slim_26;
-  };
-
   # Shared with translations-prepare.yml, which installs Elixir without the whole devenv.
   beamPackages = import ./beam-packages.nix { inherit pkgs; };
 
@@ -105,7 +97,6 @@ in
 {
   packages = with pkgs; [
     nodejs_26
-    pnpm
     accent-cli
     beamPackages.elixir_1_20
     beamPackages.erlang
