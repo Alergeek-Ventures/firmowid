@@ -6,9 +6,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.NipCheck do
 
   Asks the registers (`NipRegistration`) once per buyer NIP, in the background,
   so a slow or unavailable register never holds up the review. Only warns about a
-  register's explicit answer (struck off or deregistered); an unconfirmed NIP gets
-  a neutral note, since a KRS company outside VAT is in no register searchable by
-  NIP. The invoice can always be issued.
+  register's explicit answer (struck off, deregistered or closed); an unconfirmed
+  NIP gets a neutral note, since a register can miss a fresh entry. The invoice
+  can always be issued.
   """
   use FirmowidWeb, :live_component
 
@@ -93,12 +93,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.NipCheck do
   defp text({:closed, %{krs: :struck_off}}),
     do: gettext("KRS shows this company as struck off. Confirm the details with the buyer before you issue the invoice.")
 
+  defp text({:closed, %{gus: :closed}}),
+    do:
+      gettext(
+        "The GUS REGON register shows this business as closed. Confirm the details with the buyer before you issue the invoice."
+      )
+
   defp text({:closed, _registers}),
     do:
       gettext(
         "CEIDG shows this business as deregistered. Confirm the details with the buyer before you issue the invoice."
       )
 
+  defp text({:unconfirmed, %{gus: :absent}}),
+    do:
+      gettext(
+        "No public register lists this NIP: not the VAT white list, CEIDG nor the GUS REGON register. KSeF delivers the invoice to whoever holds the NIP, so make sure the number is right."
+      )
+
+  # Without a GUS key only the VAT white list and CEIDG were asked.
   defp text({:unconfirmed, _registers}),
     do:
       gettext(

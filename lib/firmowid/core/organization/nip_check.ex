@@ -46,11 +46,11 @@ defmodule Firmowid.Core.Organization.NipCheck do
 
   @doc """
   Tells how the company details contradict the registers' last answer about the
-  NIP: the business is struck off or deregistered (`:closed`), or the company is
+  NIP: the business is struck off, deregistered or closed (`:closed`), or the company is
   set as a VAT payer while the white list does not list it as an active one
   (`:not_vat_payer_in_register`), or the other way round (`:vat_payer_in_register`).
   Nil when they agree or the NIP is not checked yet. That no register confirms the
-  NIP (`:unconfirmed`) is no contradiction by itself: KRS cannot be searched by NIP.
+  NIP (`:unconfirmed`) is no contradiction by itself: a register can miss a fresh entry.
   """
   @spec mismatch(Firmowid.Core.Organization.t()) :: mismatch() | nil
   def mismatch(%{nip_status: :closed}), do: :closed

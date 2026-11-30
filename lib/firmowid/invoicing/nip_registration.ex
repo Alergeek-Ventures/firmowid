@@ -4,16 +4,17 @@ defmodule Firmowid.Invoicing.NipRegistration do
   (`Firmowid.Core.NipRegisters`).
 
   The VAT white list (WL2) answers for VAT payers. A NIP outside the VAT register
-  is looked up in KRS, then in CEIDG, which lists sole proprietorships. KRS cannot be
-  searched by NIP: the number comes from the counterparty, or from the white list's
-  search for a NIP it knows from an earlier VAT registration. Without a number, a
-  company or foundation that never registered for VAT is in no register we can ask:
-  such a NIP is `:unconfirmed`, never treated as nonexistent.
+  is looked up in KRS, then in CEIDG, which lists sole proprietorships, then in
+  GUS, which lists every business. KRS cannot be searched by NIP: the number comes
+  from the counterparty, or from the white list's search for a NIP it knows from an
+  earlier VAT registration. A NIP no register confirms is `:unconfirmed`, never
+  treated as nonexistent.
   """
 
   alias Firmowid.Core.Nip
   alias Firmowid.Core.NipRegisters
   alias Firmowid.Core.Services.CeidgApiClient
+  alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.KrsApiClient
   alias Firmowid.Core.Services.VatApiClient
 
@@ -21,9 +22,9 @@ defmodule Firmowid.Invoicing.NipRegistration do
 
   @doc """
   Returns the NIP's status with each register's answer: an `:active` or `:exempt`
-  VAT payer, a business outside VAT (`:no_vat`), one struck off KRS or with only
-  deregistered businesses in CEIDG (`:closed`), or a NIP no register we can ask
-  confirms (`:unconfirmed`). `:unavailable` when a register does not answer or
+  VAT payer, a business outside VAT (`:no_vat`), one struck off KRS, with only
+  deregistered businesses in CEIDG or closed in GUS (`:closed`), or a NIP no
+  register we can ask confirms (`:unconfirmed`). `:unavailable` when a register does not answer or
   CEIDG is not configured. `krs` is the KRS number the counterparty gave, if any.
   """
   @spec check(String.t(), String.t() | nil) :: {status(), NipRegisters.t()} | :unavailable
@@ -57,7 +58,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
       # A KRS entity is no sole proprietorship, so CEIDG has nothing to add.
       if registers.krs in [:entered, :struck_off],
         do: {:ok, registers},
-        else: ceidg(nip, registers)
+        else: ceidg_then_gus(nip, registers)
     end
   end
 
@@ -124,12 +125,39 @@ defmodule Firmowid.Invoicing.NipRegistration do
     end
   end
 
+  defp ceidg_then_gus(nip, registers) do
+    with {:ok, registers} <- ceidg(nip, registers) do
+      if registers.ceidg in [:listed, :deregistered],
+        do: {:ok, registers},
+        else: gus(nip, registers)
+    end
+  end
+
+  # GUS knows the companies and foundations outside VAT that KRS cannot be searched for.
+  defp gus(nip, registers) do
+    case GusApiClient.find_by_nip(nip) do
+      {:ok, nil} ->
+        {:ok, %{registers | gus: :absent}}
+
+      {:ok, entity} ->
+        {:ok, %{registers | gus: if(GusApiClient.closed?(entity), do: :closed, else: :operating)}}
+
+      {:error, :not_configured} ->
+        {:ok, registers}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
   defp status(%{white_list: :active}), do: :active
   defp status(%{white_list: :exempt}), do: :exempt
   defp status(%{krs: :entered}), do: :no_vat
   defp status(%{ceidg: :listed}), do: :no_vat
   defp status(%{krs: :struck_off}), do: :closed
   defp status(%{ceidg: :deregistered}), do: :closed
+  defp status(%{gus: :operating}), do: :no_vat
+  defp status(%{gus: :closed}), do: :closed
   # The white list knows the NIP from an earlier VAT registration, so it exists.
   defp status(%{white_list: :not_registered}), do: :no_vat
   defp status(_registers), do: :unconfirmed

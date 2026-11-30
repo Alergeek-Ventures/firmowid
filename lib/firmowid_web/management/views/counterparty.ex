@@ -468,6 +468,15 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           )
     }
 
+  defp nip_status(%{vat_id_status: :closed, nip_registers: %{gus: :closed}} = counterparty),
+    do: %{
+      registry_status(counterparty, "danger", pgettext("NIP status", "Business closed"))
+      | problem:
+          gettext(
+            "The GUS REGON register shows this business as closed. Before you issue the next invoice, confirm the details with the counterparty."
+          )
+    }
+
   defp nip_status(%{vat_id_status: :closed} = counterparty),
     do: %{
       registry_status(counterparty, "danger", pgettext("NIP status", "Business closed"))
@@ -477,8 +486,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           )
     }
 
-  # No register that can be searched by NIP lists it, which a KRS company outside VAT
-  # never is either, so it is no sign the counterparty does not exist.
+  # No register lists it, GUS included, which knows every business; a register can
+  # still miss a fresh entry, so it is no proof the counterparty does not exist.
   defp nip_status(%{vat_id_status: :unconfirmed} = counterparty),
     do: registry_status(counterparty, "neutral", pgettext("NIP status", "Not confirmed in registers"))
 
@@ -507,7 +516,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     }
 
   # Each register's own answer, so the badge's conclusion can be traced to its source.
-  # KRS and CEIDG are listed when the white list does not confirm a VAT payer.
+  # KRS, CEIDG and GUS are listed when the white list does not confirm a VAT payer.
   defp registers(nil), do: []
 
   defp registers(registers) do
@@ -515,7 +524,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       [
         {gettext("VAT white list"), white_list_answer(registers.white_list)},
         registers.white_list in [:not_registered, :absent] && {"KRS", krs_answer(registers)},
-        registers.ceidg && {"CEIDG", ceidg_answer(registers.ceidg)}
+        registers.ceidg && {"CEIDG", ceidg_answer(registers.ceidg)},
+        registers.gus && {"REGON", gus_answer(registers.gus)}
       ],
       & &1
     )
@@ -548,6 +558,10 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp ceidg_answer(:listed), do: pgettext("CEIDG", "Business not deregistered")
   defp ceidg_answer(:deregistered), do: pgettext("CEIDG", "Business deregistered")
   defp ceidg_answer(:absent), do: pgettext("register", "Not listed")
+
+  defp gus_answer(:operating), do: pgettext("REGON", "Business operating")
+  defp gus_answer(:closed), do: pgettext("REGON", "Business closed")
+  defp gus_answer(:absent), do: pgettext("register", "Not listed")
 
   defp vies_status(%{vat_id_status: :active, vat_id_checked_at: checked_at}),
     do: %{

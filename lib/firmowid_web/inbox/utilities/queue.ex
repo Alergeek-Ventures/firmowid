@@ -343,6 +343,18 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
            date: Calendar.strftime(checked_at, "%d.%m")
          )
 
+  defp vat_id_context(%{
+         vat_id_status: :closed,
+         nip_registers: %{gus: :closed},
+         tax_id: tax_id,
+         vat_id_checked_at: checked_at
+       }),
+       do:
+         gettext("The GUS REGON register showed the business with NIP %{number} as closed on %{date}.",
+           number: tax_id,
+           date: Calendar.strftime(checked_at, "%d.%m")
+         )
+
   defp vat_id_context(%{vat_id_status: :closed, tax_id: tax_id, vat_id_checked_at: checked_at}),
     do:
       gettext("CEIDG showed the business with NIP %{number} as deregistered on %{date}.",
