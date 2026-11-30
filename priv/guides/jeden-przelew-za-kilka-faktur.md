@@ -1,8 +1,8 @@
 ---
 title: "Jeden przelew za kilka faktur: tytuł, raty i rozliczenie"
 description: "Kilka faktur można opłacić jednym przelewem. Od 2027 r. czynni podatnicy VAT wpisują w tytule numery KSeF albo identyfikator zbiorczy, także przy racie."
-published: 2026-11-26
-updated: 2026-11-26
+published: 2026-11-30
+updated: 2026-11-30
 category: bank-i-platnosci
 ---
 
