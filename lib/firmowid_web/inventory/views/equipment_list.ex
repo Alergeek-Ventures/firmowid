@@ -148,8 +148,9 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         </.page_actions>
       </header>
 
-      <%!-- 24px around the toolbar, as between the title, the toolbar and the list. On desktop the
-           category pills take their own row below the scopes and the search. --%>
+      <%!-- 24px around the toolbar, as between the title, the toolbar and the list. As in the
+           counterparties' toolbar, the category pills follow the scopes and wrap with the search
+           to the next row when they do not fit. --%>
       <form
         class="sticky top-0 z-10 flex flex-wrap items-center gap-4 bg-grey-100 py-6 max-md:static max-md:z-auto max-md:gap-3"
         phx-submit="search"
@@ -174,7 +175,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
             {pgettext("equipment filter", "Liquidated")}
           </:option>
         </.scope_switch>
-        <.filter_pills label={nil} class="w-auto shrink-0 md:order-last md:basis-full">
+        <.filter_pills label={nil} class="w-auto shrink-0">
           <:pill
             :for={kind <- Equipment.kinds()}
             patch={list_path(@list_query, kinds: toggle(@kinds, kind))}
@@ -209,10 +210,11 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         id="equipment-list"
         class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
-        <%!-- Sticks below the toolbar's two rows (132px), like the projects list's heading. --%>
+        <%!-- Sticks below the toolbar's two rows (136px), or its one row (84px) from where the
+             closed search fits beside the pills, like the counterparties list's heading. --%>
         <div
           id="equipment-list-header"
-          class="sticky top-33 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-all duration-75 max-md:static"
+          class="sticky top-34 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-all duration-75 max-md:static xl:top-21"
           phx-hook="ScrollStyle"
           data-classes="border-b-4 border-solid border-grey-700/40 pt-3"
           data-scroll-offset="90"
