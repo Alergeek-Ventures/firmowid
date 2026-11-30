@@ -207,6 +207,15 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
             <div class="mt-1 flex flex-wrap items-center gap-2 md:hidden">
               <.status_badge equipment={equipment} />
               <.holder :if={equipment.current_assignment} assignment={equipment.current_assignment} />
+              <span :if={equipment.liquidated_on} class="text-sm/[1.35] text-grey-900">
+                {gettext("on %{date}", date: format_date(equipment.liquidated_on))}
+              </span>
+              <span
+                :if={equipment.liquidation_note}
+                class="min-w-0 basis-full truncate text-sm/[1.35] text-grey-700"
+              >
+                {equipment.liquidation_note}
+              </span>
             </div>
           </div>
           <p class="text-sm/[1.35] text-grey-700 max-lg:hidden">{kind_label(equipment.kind)}</p>
