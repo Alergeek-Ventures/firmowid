@@ -7,9 +7,9 @@ defmodule Firmowid.Invoicing.StripePayment do
 
   `Firmowid.Invoicing.StripeConnection` records it; the `:issue_invoice` trigger then reads it
   from Stripe (`InvoiceInput`) and issues its invoice, which takes the payment's id. A buyer
-  without a tax ID is skipped when the company does not invoice private persons, and a VAT
-  payer's payment with a line Stripe charged no tax on is marked untaxed: Firmowid does not
-  guess a VAT rate. A payment whose invoice still fails after the last attempt is marked failed with the reason, so the
+  without a tax ID is skipped when the company does not invoice private persons, unless the
+  payment's metadata decides otherwise, and a VAT payer's payment with a line Stripe charged no
+  tax on is marked untaxed: Firmowid does not guess a VAT rate. A payment whose invoice still fails after the last attempt is marked failed with the reason, so the
   company sees it instead of an invoice.
   """
 

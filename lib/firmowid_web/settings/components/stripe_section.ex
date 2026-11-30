@@ -233,7 +233,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
             checked={@connection.invoice_consumers}
             label={gettext("Issue an invoice")}
             description={
-              gettext("A private person gets an invoice without a tax ID, like any other buyer")
+              gettext("A private person gets an invoice without a tax ID, sent to their email")
             }
           />
           <.consumers_option
@@ -245,6 +245,14 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         </fieldset>
         <p class="text-sm/snug text-grey-600">
           {gettext("The change applies to the next payments. Issued invoices stay as they are.")}
+        </p>
+        <p class="text-sm/snug text-grey-600">
+          {gettext(
+            "A single payment decides for itself when its PaymentIntent has %{key} set to %{issue} or %{skip} in its metadata.",
+            key: "firmowid_invoice",
+            issue: "issue",
+            skip: "skip"
+          )}
         </p>
       </form>
 

@@ -1,8 +1,8 @@
 defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
   @moduledoc """
   Issues the invoice of a recorded Stripe payment and marks the payment invoiced, skipped when
-  its buyer has no tax ID and the company does not invoice private persons, or untaxed when
-  Stripe charged no tax on a line of a VAT payer's payment.
+  `InvoiceInput` finds it gets no invoice, or untaxed when Stripe charged no tax on a line of a
+  VAT payer's payment.
 
   The payment is read from Stripe with the company's key before the transaction, so a slow
   answer holds no database connection. The invoice is issued in the payment's transaction by the

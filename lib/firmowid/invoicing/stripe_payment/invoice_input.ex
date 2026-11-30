@@ -16,9 +16,10 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   Stripe; a company outside VAT invoices every line `zw`. `Changes.IssueInvoice` checks that the
   invoice adds up to what Stripe took.
 
-  A buyer with a tax ID, Polish or foreign, is a company; one without is a private person, invoiced only when the
-  company chose so (`:skip` otherwise). The invoice is issued as paid by card on the day of the
-  payment, and KSeF delivers it, so no invoice email is sent.
+  A buyer with a tax ID, Polish or foreign, is a company; one without is a private person, invoiced
+  only when the company chose so (`:skip` otherwise). A payment intent decides for itself with its
+  `firmowid_invoice` metadata: `issue` or `skip`. The invoice is issued as paid by card on the day
+  of the payment. KSeF delivers it to a Polish company; any other buyer gets it by email.
   """
 
   alias Firmowid.Billing.StripeTerms
@@ -27,8 +28,8 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
 
   @doc """
   Returns the `:issue` input (without the invoice number) for the payment intent, `:skip` for a
-  buyer without a tax ID when private persons are not invoiced, `:untaxed` for a VAT payer's
-  payment with a line Stripe charged no tax on, or an error.
+  payment that gets no invoice, `:untaxed` for a VAT payer's payment with a line Stripe charged no
+  tax on, or an error.
   """
   @spec build(String.t(), String.t(), %{invoice_consumers: boolean(), is_vat_payer: boolean()}) ::
           {:ok, map() | :skip | :untaxed} | {:error, term()}
@@ -39,9 +40,10 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
            request.("/v1/payment_intents/#{payment_intent_id}", %{
              expand: ["customer", "customer.tax_ids", "latest_charge"]
            }),
-         {:ok, {lines, buyer}} <- source(payment, request) do
+         {:ok, {lines, buyer}} <- source(payment, request),
+         {:ok, invoice?} <- invoice?(payment["metadata"], buyer, settings) do
       cond do
-        buyer.tax_ids == [] and not settings.invoice_consumers ->
+        not invoice? ->
           {:ok, :skip}
 
         settings.is_vat_payer and Enum.any?(lines, &is_nil(&1.tax)) ->
@@ -52,6 +54,17 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
       end
     end
   end
+
+  # The payment's own `firmowid_invoice` metadata decides; without it, a buyer without a tax ID is
+  # invoiced only when the company invoices private persons. Another value is not guessed at: an
+  # invoice sent to KSeF cannot be taken back.
+  defp invoice?(%{"firmowid_invoice" => "issue"}, _buyer, _settings), do: {:ok, true}
+  defp invoice?(%{"firmowid_invoice" => "skip"}, _buyer, _settings), do: {:ok, false}
+
+  defp invoice?(%{"firmowid_invoice" => value}, _buyer, _settings),
+    do: {:error, "the payment's firmowid_invoice metadata is #{inspect(value)}, not issue or skip"}
+
+  defp invoice?(_metadata, buyer, settings), do: {:ok, buyer.tax_ids != [] or settings.invoice_consumers}
 
   defp source(payment, request) do
     with {:ok, %{"data" => invoice_payments}} <-
@@ -214,10 +227,15 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
       buyer_address: address(buyer.address),
       buyer_country: country(buyer),
       buyer_email: buyer.email,
-      should_send_emails: false,
+      should_send_emails: by_email?(buyer),
       sales_invoice_items: items
     }
   end
+
+  # Only a Polish company receives its invoices from KSeF; a private person or a foreign buyer
+  # gets it at the email Stripe has.
+  defp by_email?(%{email: nil}), do: false
+  defp by_email?(buyer), do: buyer.tax_ids == [] or country(buyer) != "PL"
 
   defp company(buyer, tax_id) do
     %{
