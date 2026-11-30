@@ -5,10 +5,10 @@ let
   hex-version = "2.7.0";
 
   # The pinned nixpkgs ships pnpm 11.27.0, without the 11.28.9 fix for GHSA-xjj6-f33q-929c.
-  # https://github.com/pnpm/pnpm/releases/tag/v11.28.13
+  # https://github.com/pnpm/pnpm/releases/tag/v11.29.0
   pnpm = pkgs.pnpm_11.override {
-    version = "11.28.13";
-    hash = "sha256-I7ZZ0kYAP4SpjpUmzOOTdHVLMh0rqXqkCuOJl4pJw/Q=";
+    version = "11.29.0";
+    hash = "sha256-KRC2QNZQT2gqEbSzvKlmj/gS1B3XojzRWWlExEIU23E=";
     nodejs-slim = pkgs.nodejs-slim_26;
   };
 
