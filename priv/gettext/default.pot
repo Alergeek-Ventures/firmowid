@@ -2786,12 +2786,6 @@ msgctxt "sales invoice settlement"
 msgid "Charges"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
-#, elixir-autogen, elixir-format
-msgctxt "sales invoice settlement"
-msgid "Charges and deductions"
-msgstr ""
-
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "ChatGPT and integrations"
@@ -4909,6 +4903,12 @@ msgstr ""
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Departure date"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#, elixir-autogen, elixir-format
+msgctxt "sales invoice settlement"
+msgid "Deposits, advances and other settlements"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
