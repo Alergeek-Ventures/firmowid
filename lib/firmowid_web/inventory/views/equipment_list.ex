@@ -172,7 +172,14 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         id="equipment-list"
         class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
-        <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
+        <%!-- Sticks below the toolbar like the projects list's heading. --%>
+        <div
+          id="equipment-list-header"
+          class="sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-all duration-75 max-md:static"
+          phx-hook="ScrollStyle"
+          data-classes="border-b-4 border-solid border-grey-700/40 pt-3"
+          data-scroll-offset="90"
+        >
           <.sort_header column={:name} sort={@sort} status={@status} search={@search}>
             {gettext("Name")}
           </.sort_header>
