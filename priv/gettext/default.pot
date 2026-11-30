@@ -847,7 +847,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
-msgid "A single payment decides for itself when its PaymentIntent has %{key} set to %{issue} or %{skip} in its metadata."
+msgid "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session or Stripe invoice:"
 msgstr ""
 
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
@@ -1681,6 +1681,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Any MCP-compatible tool"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Any other value stops the payment with an error, so no invoice reaches KSeF by mistake."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/terms_of_service.ex
@@ -16735,6 +16740,16 @@ msgstr ""
 msgid "issued %{date}"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "issues no invoice, also to a company"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "issues the invoice, also to a buyer without a tax ID"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/hero.ex
 #, elixir-autogen, elixir-format
 msgctxt "landing compass"
@@ -16955,7 +16970,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
-msgid "no invoice: the buyer gave no tax ID"
+msgid "no invoice: a buyer without a tax ID or skip in the metadata"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/subscription_tab.ex
