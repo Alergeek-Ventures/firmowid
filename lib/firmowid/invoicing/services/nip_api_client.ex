@@ -1,10 +1,11 @@
 defmodule Firmowid.Invoicing.Services.NipApiClient do
   @moduledoc """
   Looks up a company's name, working address, KRS and REGON numbers in the Polish VAT
-  white list by NIP.
+  white list by NIP, and a business outside VAT in GUS.
   """
 
   alias Firmowid.Core.Nip
+  alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.VatApiClient
 
   @type organization :: %{
@@ -36,7 +37,7 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
   defp fetch_valid_nip(nip, request_options) do
     case VatApiClient.fetch_by_nip(nip, request_options) do
       {:ok, %{"result" => %{"subject" => nil}}} ->
-        {:error, :not_found}
+        fetch_from_gus(nip)
 
       {:ok, %{"result" => %{"subject" => %{} = subject}}} ->
         {:ok,
@@ -50,6 +51,29 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
 
       {:ok, _body} ->
         {:error, "Invalid response format"}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp fetch_from_gus(nip) do
+    case GusApiClient.find_by_nip(nip) do
+      {:ok, nil} ->
+        {:error, :not_found}
+
+      {:ok, entity} ->
+        {:ok,
+         %{
+           name: entity."Nazwa",
+           nip: nip,
+           address: GusApiClient.address(entity),
+           krs: nil,
+           regon: entity."Regon"
+         }}
+
+      {:error, :not_configured} ->
+        {:error, :not_found}
 
       {:error, reason} ->
         {:error, reason}

@@ -1,9 +1,9 @@
 defmodule Firmowid.Core.Services.CompanyRegister do
   @moduledoc """
   Looks companies up in the VAT white list and KRS, then sole proprietorships
-  in CEIDG. Answers are cached per NIP for all organizations and looked up
-  again once stale. Missing NIPs are batched by 30 for MF; KRS and CEIDG calls
-  are sequential.
+  in CEIDG, then any business in GUS. Answers are cached per NIP for all
+  organizations and looked up again once stale. Missing NIPs are batched by 30
+  for MF; KRS, CEIDG and GUS calls are sequential.
   Registry failures are returned to the caller without caching them.
   """
 
@@ -11,6 +11,7 @@ defmodule Firmowid.Core.Services.CompanyRegister do
   alias Firmowid.Core.Nip
   alias Firmowid.Core.RegisteredCompany
   alias Firmowid.Core.Services.CeidgApiClient
+  alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.KrsApiClient
   alias Firmowid.Core.Services.VatApiClient
   alias Firmowid.Scope
@@ -57,6 +58,7 @@ defmodule Firmowid.Core.Services.CompanyRegister do
 
       with {:ok, attrs} <- vat_activity(nip, subject),
            {:ok, attrs} <- ceidg_fallback(attrs),
+           {:ok, attrs} <- gus_fallback(attrs),
            # A refreshed entry drops an activity the registers no longer report.
            attrs = Map.merge(%{pkd: nil, pkd_name: nil}, attrs),
            {:ok, company} <- Core.register_company(attrs, scope: scope) do
@@ -139,6 +141,28 @@ defmodule Firmowid.Core.Services.CompanyRegister do
   defp ceidg_main(%{"kod" => code, "nazwa" => name}), do: %{pkd: format_code(code), pkd_name: name}
 
   defp ceidg_main(nil), do: %{}
+
+  # GUS also knows companies, foundations and associations outside VAT and KRS.
+  defp gus_fallback(%{pkd: _pkd} = attrs), do: {:ok, attrs}
+
+  defp gus_fallback(attrs) do
+    case GusApiClient.find_by_nip(attrs.nip) do
+      {:ok, nil} -> {:ok, attrs}
+      {:ok, entity} -> gus_attrs(attrs, entity)
+      {:error, :not_configured} -> {:ok, attrs}
+      {:error, _reason} = error -> error
+    end
+  end
+
+  defp gus_attrs(attrs, entity) do
+    with {:ok, activity} <- GusApiClient.predominant_activity(entity) do
+      {:ok,
+       attrs
+       |> Map.update(:name, entity."Nazwa", &(&1 || entity."Nazwa"))
+       |> Map.update(:regon, entity."Regon", &(&1 || entity."Regon"))
+       |> Map.merge(activity)}
+    end
+  end
 
   # CEIDG gives "6920Z"; the classification writes "69.20.Z".
   defp format_code(<<division::binary-size(2), group::binary-size(2), class::binary>>),

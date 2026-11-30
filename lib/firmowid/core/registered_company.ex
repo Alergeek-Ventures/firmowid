@@ -41,8 +41,9 @@ defmodule Firmowid.Core.RegisteredCompany do
     action :look_up, :map do
       description """
       Looks up a company by NIP for someone creating an organization: name, address
-      and VAT status from the VAT white list, and the predominant activity (PKD) with
-      the industry it suggests. Returns nil when the white list does not know the NIP.
+      and VAT status from the VAT white list, or from GUS for a business outside VAT,
+      and the predominant activity (PKD) with the industry it suggests. Returns nil
+      when neither knows the NIP.
       """
 
       allow_nil? true
