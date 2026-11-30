@@ -74,7 +74,8 @@ defmodule FirmowidWeb.Inventory.InventoryTest do
     conn = log_in_user(conn, admin)
     {:ok, view, _html} = live(conn, ~p"/zarzadzanie/sprzet/#{laptop.id}")
 
-    assert has_element?(view, "button[phx-click='open_liquidate'][disabled]")
+    view |> element("button[phx-click='open_liquidate']") |> render_click()
+    refute has_element?(view, "#liquidate-equipment-form")
 
     assert {:error, _error} =
              Inventory.liquidate_equipment(laptop, %{liquidated_on: Firmowid.LocalDate.today()}, scope: scope)

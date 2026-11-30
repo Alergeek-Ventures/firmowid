@@ -100,7 +100,12 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
         {:noreply, LiveToast.put_toast(socket, :info, gettext("The equipment has already been liquidated."))}
 
       equipment.current_assignment ->
-        {:noreply, LiveToast.put_toast(socket, :info, gettext("The equipment has already been issued."))}
+        {:noreply,
+         LiveToast.put_toast(
+           socket,
+           :info,
+           gettext("To liquidate the equipment, record its return first.")
+         )}
 
       true ->
         form =
@@ -200,32 +205,23 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
             )}
           </p>
         </div>
-        <div class="flex flex-col gap-2 md:items-end">
-          <div class="flex flex-wrap gap-2">
-            <.link
-              :if={is_nil(@equipment.liquidated_on)}
-              navigate={Navigation.edit_path(@equipment.id)}
-              kind="button"
-              variant="outline"
-            >
-              {gettext("Edit")}
-            </.link>
-            <.button
-              :if={is_nil(@equipment.liquidated_on)}
-              type="button"
-              variant="outline"
-              disabled={!!@equipment.current_assignment}
-              phx-click="open_liquidate"
-            >
-              {gettext("Liquidate")}
-            </.button>
-          </div>
-          <p
-            :if={@equipment.current_assignment}
-            class="max-w-60 text-sm/[1.35] text-grey-500 md:text-end"
+        <div class="flex flex-wrap gap-2">
+          <.link
+            :if={is_nil(@equipment.liquidated_on)}
+            navigate={Navigation.edit_path(@equipment.id)}
+            kind="button"
+            variant="outline"
           >
-            {gettext("To liquidate the equipment, record its return first.")}
-          </p>
+            {gettext("Edit")}
+          </.link>
+          <.button
+            :if={is_nil(@equipment.liquidated_on)}
+            type="button"
+            variant="outline"
+            phx-click="open_liquidate"
+          >
+            {gettext("Liquidate")}
+          </.button>
         </div>
       </header>
 

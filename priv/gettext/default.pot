@@ -13714,6 +13714,7 @@ msgid "The equipment has already been issued."
 msgstr ""
 
 #: lib/firmowid_web/inventory/views/equipment.ex
+#: lib/firmowid_web/inventory/views/equipment_form.ex
 #, elixir-autogen, elixir-format
 msgid "The equipment has already been liquidated."
 msgstr ""
