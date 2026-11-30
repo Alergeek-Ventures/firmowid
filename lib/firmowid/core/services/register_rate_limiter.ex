@@ -1,10 +1,10 @@
 defmodule Firmowid.Core.Services.RegisterRateLimiter do
   @moduledoc """
-  Keeps the request limits of CEIDG and the VAT white list for the whole node.
+  Keeps the request limits of CEIDG, GUS and the VAT white list for the whole node.
   Every process asks here before a request, so parallel sessions, Oban jobs and
   organizations share one budget, as the registers count it per IP address.
 
-  CEIDG requests are spaced evenly: a caller waits for its turn, or is refused
+  CEIDG and GUS requests are spaced evenly: a caller waits for its turn, or is refused
   when the queue is longer than the register's `max_wait_ms`. The white list's daily
   quotas are counted per Warsaw day and refused once used up. The count lives in
   memory: a restart starts it from zero. The app runs on a single node
@@ -12,12 +12,15 @@ defmodule Firmowid.Core.Services.RegisterRateLimiter do
   """
   use GenServer
 
-  @type register :: :ceidg | :mf_search | :mf_status
+  @type register :: :ceidg | :gus | :mf_search | :mf_status
 
   @limits Application.compile_env(:firmowid, :register_rate_limits, %{
             # CEIDG allows 50 requests in 3 minutes and 1000 an hour, and blocks for 3 minutes
             # when exceeded; one request every 3.7 s keeps under both.
             ceidg: %{every_ms: 3_700, max_wait_ms: 30_000},
+            # GUS allows 3 requests a second, 120 a minute and 6000 an hour; one every
+            # 700 ms keeps under all three with room for the hourly session logins.
+            gus: %{every_ms: 700, max_wait_ms: 30_000},
             # The white list allows a day 100 `search` requests of up to 30 NIPs and 50 000 WL2
             # status requests, and may block the IP for search until midnight once exceeded.
             mf_search: %{per_day: 100},

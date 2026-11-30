@@ -2,8 +2,9 @@ defmodule Firmowid.Core.RegisteredCompany.Actions.LookUp do
   @moduledoc """
   Looks up the company a signed-in user is creating an organization for.
 
-  The VAT white list gives the name, the working address and the VAT status; the
-  cached public registers give the predominant activity (PKD), from which the
+  The VAT white list gives the name, the working address and the VAT status, GUS
+  the name and address of a business outside VAT; the cached public registers
+  give the predominant activity (PKD), from which the
   industry is suggested. The activity is only a suggestion, so a register failure
   leaves it out instead of failing the lookup.
   """
@@ -12,9 +13,11 @@ defmodule Firmowid.Core.RegisteredCompany.Actions.LookUp do
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Core.Nip
   alias Firmowid.Core.Services.CompanyRegister
+  alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.VatApiClient
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias Gusex.Types.Podmiot
 
   require Logger
 
@@ -23,20 +26,42 @@ defmodule Firmowid.Core.RegisteredCompany.Actions.LookUp do
     nip = Nip.normalize_digits(input.arguments.nip)
 
     case VatApiClient.fetch_by_nip(nip) do
-      {:ok, %{"result" => %{"subject" => nil}}} -> {:ok, nil}
+      {:ok, %{"result" => %{"subject" => nil}}} -> from_gus(nip)
       {:ok, %{"result" => %{"subject" => subject}}} -> {:ok, company(nip, subject)}
       {:error, _reason} = error -> error
     end
   end
 
+  defp from_gus(nip) do
+    case GusApiClient.find_by_nip(nip) do
+      {:ok, nil} -> {:ok, nil}
+      {:ok, entity} -> {:ok, company(nip, entity)}
+      {:error, :not_configured} -> {:ok, nil}
+      {:error, _reason} = error -> error
+    end
+  end
+
+  defp company(nip, %Podmiot{} = entity) do
+    company(nip, entity."Nazwa", GusApiClient.address(entity), false)
+  end
+
   defp company(nip, subject) do
+    company(
+      nip,
+      subject["name"],
+      subject["workingAddress"] || subject["residenceAddress"],
+      subject["statusVat"] == "Czynny"
+    )
+  end
+
+  defp company(nip, name, address, vat_payer?) do
     activity = activity(nip)
 
     %{
       nip: nip,
-      name: subject["name"],
-      address: subject["workingAddress"] || subject["residenceAddress"],
-      vat_payer?: subject["statusVat"] == "Czynny",
+      name: name,
+      address: address,
+      vat_payer?: vat_payer?,
       pkd: activity[:pkd],
       pkd_name: activity[:pkd_name],
       industry: IndustryTemplate.industry_for_pkd(activity[:pkd])

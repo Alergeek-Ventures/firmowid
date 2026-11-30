@@ -29,6 +29,9 @@ end
 # CEIDG register of sole proprietorships; tests use a stub (config/test.exs).
 if config_env() != :test do
   config :firmowid, :ceidg_api_token, System.get_env("CEIDG_API_TOKEN")
+
+  # GUS BIR register of all businesses; development and production share one key.
+  config :gusex, api_key: System.get_env("GUS_BIR_API_KEY"), environment: :production
 end
 
 # Public URL of this instance: the domain in staging and production, the worktree's
