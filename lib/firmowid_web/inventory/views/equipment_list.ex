@@ -205,10 +205,12 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         </p>
       </.empty_state>
 
+      <%!-- The category, status and dates take their content's width, the serial number and the
+           holder or the reason up to a limit, and the name the rest, but at least 12rem. --%>
       <div
         :if={@equipment != []}
         id="equipment-list"
-        class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
+        class="grid grid-cols-[minmax(12rem,1fr)_max-content_fit-content(14rem)_max-content_fit-content(32rem)_max-content_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(12rem,1fr)_max-content_max-content_fit-content(32rem)_max-content_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_max-content_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
         <%!-- Sticks below the toolbar's two rows (136px), or its one row (84px) from where the
              closed search fits beside the pills, like the counterparties list's heading. --%>
