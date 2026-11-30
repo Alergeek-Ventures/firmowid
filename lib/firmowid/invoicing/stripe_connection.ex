@@ -111,6 +111,14 @@ defmodule Firmowid.Invoicing.StripeConnection do
       get? true
     end
 
+    read :of_stripe_account do
+      description "The connections of a Stripe account in every organization, for Stripe's app events."
+      multitenancy :allow_global
+
+      argument :stripe_account_id, :string, allow_nil?: false
+      filter expr(stripe_account_id == ^arg(:stripe_account_id))
+    end
+
     read :read_global do
       description "Unscoped read for AshOban schedulers — reads across all organizations."
       multitenancy :allow_global

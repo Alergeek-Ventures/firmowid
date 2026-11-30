@@ -127,6 +127,7 @@ defmodule FirmowidWeb.Core.Router do
   # Stripe signs its events instead of sending a session or a CSRF token.
   scope "/", FirmowidWeb do
     post "/webhooks/stripe", Billing.Controllers.StripeWebhook, :create
+    post "/webhooks/stripe/app", Settings.Controllers.StripeAppWebhook, :create
   end
 
   pipeline :agent_discovery_links do

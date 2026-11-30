@@ -144,7 +144,8 @@ defmodule Firmowid.SystemActor do
   - `:stripe_invoicing` — invoices the payments of `org_id`'s connected Stripe account
     (see `Firmowid.Invoicing.StripeConnection`). Reads that connection with its key and
     records its payments and refunds; the invoices and their corrections themselves are issued
-    as `:sales_invoice_processor`.
+    as `:sales_invoice_processor`. Without `org_id` it only finds the connections of a Stripe
+    account that uninstalled the Firmowid app, in any organization (`Firmowid.Invoicing.StripeApp`).
   """
 
   @type role ::
