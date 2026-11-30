@@ -152,7 +152,9 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
       <.card>
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1">
-            <p class="text-sm/[1.35] text-grey-500">{gettext("Held by")}</p>
+            <p :if={@equipment.current_assignment} class="text-sm/[1.35] text-grey-500">
+              {gettext("Held by")}
+            </p>
             <.holder assignment={@equipment.current_assignment} />
             <p
               :if={@equipment.current_assignment && @equipment.current_assignment.issue_note}
