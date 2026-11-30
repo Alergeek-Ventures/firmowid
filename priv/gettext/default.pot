@@ -7711,6 +7711,16 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
+msgid "Issue the invoice"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Issue the invoice of this payment? It goes to KSeF and cannot be taken back."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
 msgid "Issue these invoices by hand"
 msgstr ""
 

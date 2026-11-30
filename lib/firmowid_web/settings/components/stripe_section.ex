@@ -60,6 +60,12 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     {:noreply, assign_connection(socket)}
   end
 
+  def handle_event("request_invoice", %{"id" => id}, socket) do
+    {:ok, payment} = Invoicing.get_stripe_payment(id, scope: socket.assigns.scope)
+    {:ok, _payment} = Invoicing.request_stripe_invoice(payment, scope: socket.assigns.scope)
+    {:noreply, assign_connection(socket)}
+  end
+
   def handle_event("more", _params, socket) do
     {:noreply, socket |> assign(limit: socket.assigns.limit + @page) |> assign_connection()}
   end
@@ -271,7 +277,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
                 amount={payment.currency |> Money.new(payment.amount) |> Money.to_string!()}
                 at={payment.paid_at}
               >
-                <.payment_outcome payment={payment} />
+                <.payment_outcome payment={payment} myself={@myself} />
               </.activity_row>
             <% {:refund, refund, _at} -> %>
               <.activity_row
@@ -358,6 +364,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   end
 
   attr :payment, :map, required: true
+  attr :myself, :any, required: true
 
   defp payment_outcome(%{payment: %{status: :invoiced}} = assigns) do
     ~H"""
@@ -383,7 +390,20 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   defp payment_outcome(%{payment: %{status: :skipped}} = assigns) do
     ~H"""
-    {gettext("no invoice: a buyer without a tax ID or skip in the metadata")}
+    {gettext("no invoice: a buyer without a tax ID or skip in the metadata")} ·
+    <.button
+      type="button"
+      variant="unstyled"
+      phx-click="request_invoice"
+      phx-value-id={@payment.id}
+      phx-target={@myself}
+      data-confirm={
+        gettext("Issue the invoice of this payment? It goes to KSeF and cannot be taken back.")
+      }
+      class="cursor-pointer text-grey-900 underline underline-offset-2"
+    >
+      {gettext("Issue the invoice")}
+    </.button>
     """
   end
 

@@ -8,9 +8,11 @@ defmodule Firmowid.Invoicing.StripePayment do
   `Firmowid.Invoicing.StripeConnection` records it; the `:issue_invoice` trigger then reads it
   from Stripe (`InvoiceInput`) and issues its invoice, which takes the payment's id. A buyer
   without a tax ID is skipped when the company does not invoice private persons, unless the
-  payment's metadata decides otherwise, and a VAT payer's payment with a line Stripe charged no
-  tax on is marked untaxed: Firmowid does not guess a VAT rate. A payment whose invoice still fails after the last attempt is marked failed with the reason, so the
-  company sees it instead of an invoice.
+  payment's metadata decides otherwise; an admin still issues the invoice of a skipped payment
+  when its buyer asks for one later (`:request_invoice`). A VAT payer's payment with a line
+  Stripe charged no tax on is marked untaxed: Firmowid does not guess a VAT rate. A payment whose
+  invoice still fails after the last attempt is marked failed with the reason, so the company
+  sees it instead of an invoice.
   """
 
   use Ash.Resource,
@@ -26,6 +28,7 @@ defmodule Firmowid.Invoicing.StripePayment do
   alias Firmowid.Invoicing.StripePayment.Changes.IssueInvoice
   alias Firmowid.Resource
 
+  require Ash.Query
   require Resource
 
   postgres do
@@ -92,6 +95,28 @@ defmodule Firmowid.Invoicing.StripePayment do
       change IssueInvoice
     end
 
+    update :request_invoice do
+      description "Issue the invoice of a skipped payment after all, because the buyer asked for it."
+      require_atomic? false
+      validate attribute_equals(:status, :skipped)
+      change set_attribute(:invoice_requested_at, &DateTime.utc_now/0)
+      change set_attribute(:status, :pending)
+      change run_oban_trigger(:issue_invoice)
+
+      # A refund recorded while the payment was skipped needed no correction; the invoice needs one.
+      change after_action(fn _changeset, payment, context ->
+               Firmowid.Invoicing.StripeRefund
+               |> Ash.Query.filter(payment_intent_id == ^payment.payment_intent_id and status == :skipped)
+               |> Firmowid.Invoicing.reopen_stripe_refunds!(
+                 actor: context.actor,
+                 tenant: payment.organization_id,
+                 bulk_options: [strategy: [:atomic]]
+               )
+
+               {:ok, payment}
+             end)
+    end
+
     update :mark_notified do
       description "Remember that the company's admins were told about a payment without an invoice."
       change set_attribute(:notified_at, &DateTime.utc_now/0)
@@ -127,6 +152,10 @@ defmodule Firmowid.Invoicing.StripePayment do
     end
 
     policy action_type(:read) do
+      authorize_if {ActorRole, role: :admin}
+    end
+
+    policy action(:request_invoice) do
       authorize_if {ActorRole, role: :admin}
     end
   end
@@ -171,6 +200,12 @@ defmodule Firmowid.Invoicing.StripePayment do
     attribute :error, :string do
       public? true
       description "Why the invoice could not be issued."
+    end
+
+    attribute :invoice_requested_at, :utc_datetime do
+      public? true
+
+      description "When an admin asked for the invoice of a skipped payment; it is then issued whatever the settings and metadata say."
     end
 
     attribute :notified_at, :utc_datetime do
