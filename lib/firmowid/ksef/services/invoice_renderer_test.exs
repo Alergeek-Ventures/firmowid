@@ -174,6 +174,23 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
     assert :ok = validate_xml(xml, model)
   end
 
+  test "a net price the creator derived from a gross price is stated to the grosz", %{
+    model: model,
+    org_id: org_id
+  } do
+    invoice = build_domestic_invoice(org_id: org_id)
+
+    Ash.Seed.update!(hd(invoice.sales_invoice_items), %{
+      unit_price: Decimal.div(Decimal.new("100.00"), Decimal.new("1.08")),
+      vat_rate: "8"
+    })
+
+    xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+    assert xml =~ ~r|<P_9A>92\.59</P_9A>\s*<P_11>92\.59</P_11>|
+    assert :ok = validate_xml(xml, model)
+  end
+
   test "states charges and deductions in Rozliczenie before the payment", %{
     model: model,
     org_id: org_id

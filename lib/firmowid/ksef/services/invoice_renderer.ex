@@ -193,14 +193,27 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
   def format_decimal(value) when is_number(value), do: :erlang.float_to_binary(value / 1, decimals: 2)
 
-  @doc "Formats an FA(3) unit price or line discount with 2 to 8 decimal places."
+  @doc "Formats an FA(3) unit price or line discount with `unit_price_places/1` decimal places."
   @spec format_unit_price(Decimal.t()) :: String.t()
   def format_unit_price(%Decimal{} = value) do
-    precision = value |> Decimal.normalize() |> Decimal.scale() |> max(2) |> min(8)
-
     value
-    |> Decimal.round(precision)
+    |> Decimal.round(unit_price_places(value))
     |> Decimal.to_string(:normal)
+  end
+
+  @doc """
+  Returns how many decimal places an invoice shows for a unit price or line discount.
+
+  A price with at most the 8 places FA(3) allows, like one imported from KSeF, keeps
+  its exact digits. A longer one is a net price the creator derived from a gross price
+  (e.g. 100 / 1.08), and is shown to the grosz like every other amount.
+  """
+  @spec unit_price_places(Decimal.t()) :: 2..8
+  def unit_price_places(%Decimal{} = value) do
+    case value |> Decimal.normalize() |> Decimal.scale() do
+      scale when scale > 8 -> 2
+      scale -> max(scale, 2)
+    end
   end
 
   @doc """

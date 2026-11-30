@@ -427,8 +427,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   end
 
   defp display_unit_price(%Money{amount: amount} = money) do
-    fractional_digits = amount |> Decimal.normalize() |> Decimal.scale() |> max(2) |> min(8)
-    Money.to_string!(money, currency_symbol: "", fractional_digits: fractional_digits)
+    Money.to_string!(money,
+      currency_symbol: "",
+      fractional_digits: InvoiceRenderer.unit_price_places(amount)
+    )
   end
 
   attr :sales_invoice, :map, required: true
