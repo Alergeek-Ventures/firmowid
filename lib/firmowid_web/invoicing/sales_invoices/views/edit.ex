@@ -176,6 +176,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       |> assign(:gross_item_price_inputs, %{})
       |> assign(:focused_item_price_input_index, nil)
       |> assign(:item_suggestions, InvoiceItems.item_suggestions(scope, counterparty_id))
+      |> assign(
+        :settlement_suggestions,
+        InvoiceItems.settlement_suggestions(scope, counterparty_id)
+      )
       |> assign_form_with_preview(ash_form)
       |> assign(:bank_accounts, bank_accounts)
       |> assign(
@@ -414,6 +418,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   def handle_event("add_settlement_entry", %{"kind" => kind}, socket) when kind in ["charge", "deduction"] do
     ash_form =
       AshPhoenix.Form.add_form(socket.assigns.form.source, :settlement_entries, params: %{"kind" => kind})
+
+    {:noreply,
+     socket
+     |> assign_form_with_preview(ash_form)
+     |> push_event("unsaved-changed", %{value: true})}
+  end
+
+  def handle_event("add_suggested_settlement_entry", params, socket) do
+    ash_form =
+      InvoiceItems.add_suggested_settlement_entry(
+        socket.assigns.form.source,
+        :settlement_entries,
+        params
+      )
 
     {:noreply,
      socket

@@ -60,6 +60,71 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     |> then(&AshPhoenix.Form.validate(&1, AshPhoenix.Form.params(&1)))
   end
 
+  @doc """
+  Reads the charges and deductions suggested for an invoice to the counterparty,
+  its own ones first.
+  """
+  @spec settlement_suggestions(Firmowid.Scope.t(), Ash.UUID.t() | nil) :: [map()]
+  def settlement_suggestions(scope, counterparty_id) do
+    Firmowid.Invoicing.ItemSuggestions.InvoicedSettlementEntries.list(scope, counterparty_id)
+  end
+
+  @doc """
+  Adds the charge or deduction of a clicked quick suggestion, from the click's params,
+  in place of the first entry without a reason or an amount, or after the last one.
+  """
+  @spec add_suggested_settlement_entry(AshPhoenix.Form.t(), atom(), map()) :: AshPhoenix.Form.t()
+  def add_suggested_settlement_entry(form, field, click_params) do
+    params = Map.take(click_params, ~w(kind reason amount))
+
+    form.forms
+    |> access_forms(field)
+    |> Enum.find_index(&(blank?(AshPhoenix.Form.value(&1, :reason)) and blank?(AshPhoenix.Form.value(&1, :amount))))
+    |> case do
+      nil ->
+        AshPhoenix.Form.add_form(form, [field], params: params)
+
+      index ->
+        AshPhoenix.Form.update_form(
+          form,
+          [field, index],
+          &AshPhoenix.Form.validate(&1, Map.merge(&1.params, params))
+        )
+    end
+    |> then(&AshPhoenix.Form.validate(&1, AshPhoenix.Form.params(&1)))
+  end
+
+  # The three most likely charges and deductions not on the invoice yet, each with the entry
+  # params its button adds; the amount only of one used on an invoice in its currency.
+  defp quick_settlement_suggestions(suggestions, source, field, currency) do
+    on_invoice =
+      source.forms
+      |> access_forms(field)
+      |> MapSet.new(&{to_string(AshPhoenix.Form.value(&1, :kind)), comparable_name(AshPhoenix.Form.value(&1, :reason))})
+
+    suggestions
+    |> Enum.reject(&MapSet.member?(on_invoice, {to_string(&1.kind), comparable_name(&1.reason)}))
+    |> Enum.take(3)
+    |> Enum.map(fn suggestion ->
+      amount = if suggestion.currency == currency, do: suggestion.amount
+
+      %{
+        kind: suggestion.kind,
+        reason: suggestion.reason,
+        amount: amount,
+        params:
+          Map.reject(
+            %{
+              "kind" => to_string(suggestion.kind),
+              "reason" => suggestion.reason,
+              "amount" => amount && to_string(amount)
+            },
+            fn {_key, value} -> is_nil(value) end
+          )
+      }
+    end)
+  end
+
   defp blank?(value), do: String.trim(to_string(value || "")) == ""
 
   # The three most likely items not on the invoice yet, those with a price in its currency
@@ -345,6 +410,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     doc:
       "items suggested in the item name fields, most likely first: a name, and the quantity, unit and net unit price it fills in"
 
+  attr :settlement_suggestions, :list,
+    default: [],
+    doc: "charges and deductions suggested below them, most likely first: a kind, a reason and the amount it fills in"
+
   slot :rubric,
     doc: "rows put before the currency's, numbered from 1; the content is the row's answer, a single element" do
     attr :label, :string, required: true
@@ -421,6 +490,18 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
       drop_param: drop_param,
       add_param: add_param,
       settlement_field: input_assigns.settlement_field,
+      settlement_suggestions: input_assigns.settlement_suggestions,
+      quick_settlement_suggestions:
+        if(input_assigns.settlement_field,
+          do:
+            quick_settlement_suggestions(
+              input_assigns.settlement_suggestions,
+              source,
+              input_assigns.settlement_field,
+              currency
+            ),
+          else: []
+        ),
       settlement: settlement(source, input_assigns.settlement_field, invoice_summary(items, currency))
     }
 
@@ -883,6 +964,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
               number={@number.items + 1}
               entries?={@settlement.entries?}
               show_vat={@show_vat}
+              suggestions={@settlement_suggestions}
+              quick_suggestions={@quick_settlement_suggestions}
+              currency={@currency}
             />
           </div>
         </div>
@@ -1106,6 +1190,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   attr :number, :integer, required: true
   attr :entries?, :boolean, required: true
   attr :show_vat, :boolean, required: true
+  attr :suggestions, :list, required: true
+  attr :quick_suggestions, :list, required: true
+  attr :currency, :string, required: true
 
   # Charges and deductions (FA(3) Rozliczenie) as rows of the items' grid: the reason in the
   # names' column, the kind across the quantity's and the next one, the amount in the net prices'.
@@ -1119,7 +1206,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
     ~H"""
     <.rubric_label number={@number} class="col-span-full mt-12">
-      {pgettext("sales invoice settlement", "Charges and deductions")}
+      {pgettext("sales invoice settlement", "Deposits, advances and other settlements")}
     </.rubric_label>
 
     <div
@@ -1191,8 +1278,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     </div>
 
     <%!-- The reasons are printed on the invoice, which is in Polish. --%>
-    <datalist id="settlement-reasons-charge"><option value="Kaucja" /></datalist>
-    <datalist id="settlement-reasons-deduction"><option value="Zaliczka" /></datalist>
+    <datalist :for={kind <- [:charge, :deduction]} id={"settlement-reasons-#{kind}"}>
+      <option
+        :for={suggestion <- @suggestions}
+        :if={suggestion.kind == kind}
+        value={suggestion.reason}
+      />
+    </datalist>
 
     <.button
       type="button"
@@ -1204,6 +1296,41 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     >
       <Lucideicons.plus /> {gettext("Add a charge or deduction")}
     </.button>
+
+    <div :if={@quick_suggestions != []} class="col-start-2 -col-end-2 mt-8 flex flex-col gap-3">
+      <p class="text-sm/snug text-grey-600">{gettext("Add in one click")}</p>
+      <div class="grid grid-cols-3 gap-3 @max-3xl:grid-cols-1">
+        <.button
+          :for={suggestion <- @quick_suggestions}
+          type="button"
+          variant="unstyled"
+          phx-click="add_suggested_settlement_entry"
+          phx-value-kind={suggestion.params["kind"]}
+          phx-value-reason={suggestion.params["reason"]}
+          phx-value-amount={suggestion.params["amount"]}
+          class="flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-start transition-colors duration-150 ease-out hover:border-teal-400 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) active:bg-teal-200"
+        >
+          <Lucideicons.plus class="mt-0.5 size-4 shrink-0 text-teal-700" />
+          <span class="flex min-w-0 flex-1 flex-col gap-1.5 self-stretch">
+            <span class="line-clamp-2 text-sm/snug font-medium wrap-anywhere text-grey-900">
+              {suggestion.reason}
+            </span>
+            <span class="mt-auto flex items-baseline justify-between gap-3 text-sm/snug tabular-nums">
+              <span class="text-grey-600">
+                {if suggestion.kind == :charge,
+                  do: pgettext("sales invoice settlement", "Charge"),
+                  else: pgettext("sales invoice settlement", "Deduction")}
+              </span>
+              <span :if={suggestion.amount} class="shrink-0 font-medium text-grey-900">
+                {if suggestion.kind == :charge, do: "+", else: "−"}{Money.to_string!(
+                  Money.new(@currency, suggestion.amount)
+                )}
+              </span>
+            </span>
+          </span>
+        </.button>
+      </div>
+    </div>
     """
   end
 
