@@ -1308,6 +1308,11 @@ msgstr ""
 msgid "Add your first project and assign yourself to it to start tracking time"
 msgstr ""
 
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "Added to the inventory on %{date}"
+msgstr ""
+
 #: lib/firmowid_web/billing/components/plan_notice.ex
 #, elixir-autogen, elixir-format
 msgid "Adding employee contracts is available in the %{plan} plan."
@@ -2684,6 +2689,7 @@ msgid "Categories help you understand how this income affects your budget."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/inventory/components/equipment.ex
 #: lib/firmowid_web/inventory/views/equipment_form.ex
 #: lib/firmowid_web/inventory/views/equipment_list.ex
 #, elixir-autogen, elixir-format
@@ -7836,6 +7842,7 @@ msgstr ""
 msgid "Issue date"
 msgstr ""
 
+#: lib/firmowid_web/inventory/components/equipment.ex
 #: lib/firmowid_web/inventory/components/issue_modal.ex
 #: lib/firmowid_web/inventory/views/equipment_list.ex
 #, elixir-autogen, elixir-format
@@ -8911,6 +8918,7 @@ msgstr ""
 msgid "NIP is required"
 msgstr ""
 
+#: lib/firmowid_web/inventory/components/equipment.ex
 #: lib/firmowid_web/inventory/views/equipment_form.ex
 #: lib/firmowid_web/inventory/views/equipment_list.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
@@ -12234,6 +12242,7 @@ msgctxt "month name in a date"
 msgid "September"
 msgstr ""
 
+#: lib/firmowid_web/inventory/components/equipment.ex
 #: lib/firmowid_web/inventory/views/equipment_form.ex
 #: lib/firmowid_web/inventory/views/equipment_list.ex
 #, elixir-autogen, elixir-format
@@ -16337,7 +16346,7 @@ msgstr ""
 msgid "You have no assigned projects"
 msgstr ""
 
-#: lib/firmowid_web/settings/views/index.ex
+#: lib/firmowid_web/inventory/components/equipment.ex
 #, elixir-autogen, elixir-format
 msgid "You have no company equipment."
 msgstr ""

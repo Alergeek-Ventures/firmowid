@@ -143,6 +143,11 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
               · {gettext("S/N %{serial_number}", serial_number: @equipment.serial_number)}
             </span>
           </p>
+          <p class="text-sm/[1.35] text-grey-500">
+            {gettext("Added to the inventory on %{date}",
+              date: format_date(Firmowid.LocalDate.of(@equipment.inserted_at))
+            )}
+          </p>
         </div>
         <.link navigate={Navigation.edit_path(@equipment.id)} kind="button" variant="outline">
           {gettext("Edit")}
