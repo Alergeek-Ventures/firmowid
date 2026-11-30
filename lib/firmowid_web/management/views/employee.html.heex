@@ -245,7 +245,6 @@
           </div>
           <.held_equipment
             assignments={@held_equipment}
-            link?
             empty_text={gettext("The employee holds no company equipment.")}
           />
         </.card>
@@ -278,7 +277,7 @@
       </p>
     </:header>
     <div class="flex flex-col gap-8">
-      <.held_equipment assignments={@held_equipment} link? empty_text="" />
+      <.held_equipment assignments={@held_equipment} empty_text="" />
       <div class="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
         <.button
           type="button"

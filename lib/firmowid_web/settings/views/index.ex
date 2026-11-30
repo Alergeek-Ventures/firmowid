@@ -9,7 +9,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   import FirmowidWeb.Delegations.Components.DelegationsList
   import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
-  import FirmowidWeb.Inventory.Components.Equipment, only: [held_equipment: 1]
+  import FirmowidWeb.Inventory.Components.Equipment, only: [my_equipment: 1]
   import FirmowidWeb.Settings.Components.AccountTab
   import FirmowidWeb.Settings.Components.CompanyTab
 
@@ -1253,10 +1253,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
         <% :delegations -> %>
           <.delegations_list delegations={@delegations} />
         <% :equipment -> %>
-          <.held_equipment
-            assignments={@held_equipment}
-            empty_text={gettext("You have no company equipment.")}
-          />
+          <.my_equipment assignments={@held_equipment} />
         <% :leaves -> %>
           <.leave_section
             current_org={@current_org}
@@ -1385,8 +1382,8 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
-  # The company pages show white cards on the grey background of the company layer.
-  defp main_class(tab) when tab in [:organization, :ksef, :bank_accounts], do: nil
+  # The company pages and the member's equipment show white cards or rows on the grey background.
+  defp main_class(tab) when tab in [:organization, :ksef, :bank_accounts, :equipment], do: nil
   defp main_class(_tab), do: "bg-white"
 
   defp assign_subscription_preview_if_visible(%{assigns: %{settings_tab: :subscription}} = socket) do
