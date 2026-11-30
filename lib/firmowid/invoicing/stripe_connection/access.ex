@@ -5,8 +5,8 @@ defmodule Firmowid.Invoicing.StripeConnection.Access do
 
   A renewal replaces both tokens, so it is saved at once; the reads run one at a time in the
   `:invoicing` queue, so two renewals never race. A refresh token Stripe no longer takes means
-  the company uninstalled the app: the connection is removed, as a disconnect would, and the
-  company connects again from the Stripe page.
+  the company uninstalled the app: the connection is removed, and the company connects again from
+  the Stripe page.
   """
 
   alias Firmowid.Invoicing
@@ -36,7 +36,7 @@ defmodule Firmowid.Invoicing.StripeConnection.Access do
         {:ok, renewed.api_key}
 
       {:error, error} ->
-        if uninstalled?(error), do: Invoicing.disconnect_stripe(connection, scope: scope)
+        if uninstalled?(error), do: Invoicing.remove_uninstalled_stripe(connection, scope: scope)
         {:error, error}
     end
   end

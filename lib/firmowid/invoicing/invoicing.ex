@@ -399,6 +399,7 @@ defmodule Firmowid.Invoicing do
         args: [:invoice_consumers]
 
       define :disconnect_stripe, action: :disconnect
+      define :remove_uninstalled_stripe, action: :remove_uninstalled
     end
 
     resource Firmowid.Invoicing.StripePayment do
