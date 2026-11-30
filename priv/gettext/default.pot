@@ -3565,11 +3565,6 @@ msgstr ""
 msgid "Connect to KSeF before issuing this invoice."
 msgstr ""
 
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "Connect to Stripe"
-msgstr ""
-
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Connect with %{client}"
@@ -3583,6 +3578,16 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Connect with Stripe"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Connect with a restricted key instead"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Connect with the key"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -12571,11 +12576,6 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Street, building and/or flat number, postal code, city"
-msgstr ""
-
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "Stripe asks you to install the Firmowid app with the read permissions listed below and brings you back here. Or connect with a restricted key:"
 msgstr ""
 
 #: lib/firmowid_web/settings/controllers/stripe_app.ex

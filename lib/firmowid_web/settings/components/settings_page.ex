@@ -32,7 +32,7 @@ defmodule FirmowidWeb.Settings.Components.SettingsPage do
     <section class="mx-auto flex w-full max-w-6xl flex-col gap-8 py-4">
       <.back :if={@back} patch={@back} class="-mb-4 self-start" />
       <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
+        <div class="flex items-start gap-4">
           {render_slot(@icon)}
           <div class="flex flex-col gap-1">
             <h1 class="text-2xl font-semibold text-grey-900">{@title}</h1>
