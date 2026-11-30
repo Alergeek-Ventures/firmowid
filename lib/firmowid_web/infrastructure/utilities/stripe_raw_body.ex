@@ -5,10 +5,10 @@ defmodule FirmowidWeb.Infrastructure.Utilities.StripeRawBody do
   Every other request is read as usual and keeps no copy.
   """
 
-  @doc "Reads the body like `Plug.Conn.read_body/2`, keeping it for `/webhooks/stripe`."
+  @doc "Reads the body like `Plug.Conn.read_body/2`, keeping it for `/webhooks/stripe` and `/webhooks/stripe/app`."
   @spec read_body(Plug.Conn.t(), keyword()) ::
           {:ok, binary(), Plug.Conn.t()} | {:more, binary(), Plug.Conn.t()} | {:error, term()}
-  def read_body(%Plug.Conn{path_info: ["webhooks", "stripe"]} = conn, opts) do
+  def read_body(%Plug.Conn{path_info: ["webhooks", "stripe" | _rest]} = conn, opts) do
     # The JSON parser reads once and reject `:more` as too large, so one read holds the whole body.
     with {:ok, body, conn} <- Plug.Conn.read_body(conn, opts) do
       {:ok, body, Plug.Conn.put_private(conn, :raw_body, body)}

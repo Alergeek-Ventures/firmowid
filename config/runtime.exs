@@ -100,7 +100,9 @@ end
 if stripe_app_secret_key = System.get_env("STRIPE_APP_SECRET_KEY") do
   config :firmowid, :stripe_app,
     secret_key: stripe_app_secret_key,
-    install_url: System.fetch_env!("STRIPE_APP_INSTALL_URL")
+    install_url: System.fetch_env!("STRIPE_APP_INSTALL_URL"),
+    # The signing secret of the Connect webhook endpoint that hears companies uninstall the app.
+    webhook_secret: System.get_env("STRIPE_APP_WEBHOOK_SECRET")
 end
 
 # The organization that sells Firmowid: it issues the advance invoices of Stripe payments.

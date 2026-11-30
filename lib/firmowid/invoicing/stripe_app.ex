@@ -10,10 +10,14 @@ defmodule Firmowid.Invoicing.StripeApp do
   permissions as the restricted key.
 
   Disconnecting uninstalls the app from the company's Stripe account through Stripe's Installs
-  API, again with the developer account's key.
+  API, again with the developer account's key. A company that uninstalls the app in Stripe
+  loses its connection at once: Stripe reports it with `account.application.deauthorized`.
   """
 
   alias Firmowid.Billing.StripeTerms
+  alias Firmowid.Invoicing
+  alias Firmowid.Scope
+  alias Firmowid.SystemActor
 
   # The app (`pl.firmowid`) has one id in live mode and in its managed sandbox.
   @app_id "app_61VqcPpMJsGZ9CKkP41K5t69p1dKr1yS"
@@ -72,5 +76,30 @@ defmodule Firmowid.Invoicing.StripeApp do
     secret_key = Application.fetch_env!(:firmowid, :stripe_app)[:secret_key]
     opts = [api_key: secret_key, api_version: @installs_api_version] ++ opts
     StripeTerms.request(method, path, params, opts)
+  end
+
+  @doc """
+  Removes the connections of a Stripe account that uninstalled the app, in every organization
+  that connected it. An account Firmowid does not know is ignored.
+  """
+  @spec remove_uninstalled(String.t()) :: :ok | {:error, term()}
+  def remove_uninstalled(stripe_account_id) do
+    finder = %SystemActor{org_id: nil, role: :stripe_invoicing}
+
+    with {:ok, connections} <-
+           Invoicing.list_stripe_connections_of_account(stripe_account_id, actor: finder) do
+      Enum.reduce_while(connections, :ok, fn connection, :ok ->
+        scope =
+          Scope.new!(
+            %SystemActor{org_id: connection.organization_id, role: :stripe_invoicing},
+            connection.organization_id
+          )
+
+        case Invoicing.remove_uninstalled_stripe(connection, scope: scope) do
+          :ok -> {:cont, :ok}
+          {:error, error} -> {:halt, {:error, error}}
+        end
+      end)
+    end
   end
 end
