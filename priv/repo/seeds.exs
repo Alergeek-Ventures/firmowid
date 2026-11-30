@@ -9,7 +9,7 @@
 #   seeds/month_m0.exs   — current month: unmatched transactions, KSeF showcase, 1 matched entry
 #   seeds/timetracker.exs — salaries, time tracking sessions, hours records
 #   seeds/delegations.exs — example business trips and settlement expenses
-#   seeds/inventory.exs  — example equipment issued to employees, with a return
+#   seeds/inventory.exs  — example equipment issued to employees, with a return and liquidations
 #   seeds/voidstack.exs  — VoidStack Labs evil org for authorization testing
 #   seeds/cafe.exs       — Kawiarnia Ziarno: small café with 10 months of unclassified data
 #
