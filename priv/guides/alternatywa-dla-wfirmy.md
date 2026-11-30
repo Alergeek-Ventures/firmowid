@@ -1,8 +1,8 @@
 ---
 title: "Alternatywa dla wFirmy: faktury i KSeF bez księgowości"
 description: "wFirma to księgowość online za 60 zł netto miesięcznie. Kto potrzebuje faktur z KSeF, czasu pracy i rentowności projektów, ma też inne programy."
-published: 2026-11-29
-updated: 2026-11-29
+published: 2026-12-04
+updated: 2026-12-04
 category: wybor-programu
 ---
 
@@ -29,6 +29,7 @@ Ceny dotyczą rozliczenia rocznego. Nowe konto ma „30 dni za darmo”. O KSeF 
 | Fakturownia Micro | wysyłka i odbiór | 0 zł, 3 faktury miesięcznie | 11.11.2026 |
 | inFakt | w najtańszym planie | 9,90 zł przy płatności rocznej | 3.11.2026 |
 | Firmowid Darmowy | wysyłka i pobieranie bez limitu | 0 zł | 23.11.2026 |
+| Firmowid Mini | wysyłka i pobieranie bez limitu | 9 zł, rocznie 7 zł | 30.11.2026 |
 | Firmowid Przedsiębiorca | wysyłka i pobieranie bez limitu | 29 zł, rocznie 23 zł | 23.11.2026 |
 
 Ceny netto za miesiąc. Więcej planów za 0 zł jest w tekście [darmowe programy do faktur z KSeF](/poradnik/darmowe-programy-ksef).
@@ -50,7 +51,7 @@ W rozmowach z przedsiębiorcami słyszymy, że wFirmę ludzie odbierają jako mn
 | Czas pracy i projekty | projekty i zadania, ewidencja czasu pracy | tak, w planie Darmowym do 3 projektów |
 | Rentowność projektu | brak informacji w cenniku | tak |
 | Bank | „Płatności i Bank” w pakiecie Księgowość | dopasowanie przelewów, od planu Darmowego |
-| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość | MCP, od planu Przedsiębiorca |
+| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość | MCP, w każdym planie |
 
 Jak liczyć wynik na zleceniu, opisuje tekst [rentowność projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa).
 
@@ -58,7 +59,7 @@ Jak liczyć wynik na zleceniu, opisuje tekst [rentowność projektu w firmie us�
 
 Tak, można mieć KSeF korzystający z obu, a w Firmowidzie analizę i czas pracy. Księgowość zostaje w wFirmie.
 
-Firmowid po połączeniu z KSeF pobiera faktury z ostatnich 60 dni. Potem sprawdza system co 2 godziny. Cennik Firmowida: „Płatne funkcje za darmo do końca przyszłego miesiąca. Bez karty”.
+Firmowid po połączeniu z KSeF pobiera faktury z ostatnich 60 dni. Potem sprawdza system co 2 godziny. Cennik Firmowida: „Płatne plany są darmowe przez pierwsze 60 dni”.
 
 ## Kiedy zostać przy wFirmie?
 
@@ -80,4 +81,4 @@ Firmowid tego nie robi.
 - [iFirma: cennik](https://www.ifirma.pl/cennik/), dostęp 23.11.2026.
 - Fakturownia: cennik fakturownia.pl, stan 11.11.2026; inFakt: cennik infakt.pl, stan 3.11.2026.
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 23.11.2026.
-- [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 23.11.2026.
+- [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 30.11.2026.
