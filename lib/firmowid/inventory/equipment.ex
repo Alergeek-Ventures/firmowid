@@ -64,10 +64,15 @@ defmodule Firmowid.Inventory.Equipment do
     end
 
     read :list do
-      description "List equipment in use by name with its current holder, optionally only the available or the issued, or the liquidated equipment."
+      description "List equipment in use by name with its current holder, optionally only the available or the issued, or the liquidated equipment, of one kind or matching a search."
 
       argument :status, :atom do
         constraints one_of: [:available, :issued, :liquidated]
+      end
+
+      argument :kind, :atom do
+        description "Only equipment of this kind."
+        constraints one_of: @kinds
       end
 
       argument :search, :string do
@@ -90,6 +95,10 @@ defmodule Firmowid.Inventory.Equipment do
 
       prepare build(filter: expr(exists(assignments, is_nil(returned_on)))) do
         where argument_equals(:status, :issued)
+      end
+
+      prepare build(filter: expr(kind == ^arg(:kind))) do
+        where present(:kind)
       end
 
       prepare {Firmowid.Preparations.ParadeDBSearch, columns: ~w(name serial_number)a, argument: :search}

@@ -1,5 +1,5 @@
 defmodule FirmowidWeb.Inventory.Utilities.Navigation do
-  @moduledoc "URL contract of the equipment inventory: the list with its status filter and the pages of each equipment."
+  @moduledoc "URL contract of the equipment inventory: the list with its filters and the pages of each equipment."
 
   use FirmowidWeb, :verified_routes
 
@@ -20,19 +20,36 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
   @sort_params Map.new(@sort_values, fn {key, value} -> {value, key} end)
   @default_sort {:name, :asc}
 
+  @kind_values %{
+    "laptop" => :laptop,
+    "telefon" => :phone,
+    "monitor" => :monitor,
+    "inne" => :other
+  }
+  @kind_params Map.new(@kind_values, fn {key, value} -> {value, key} end)
+
   @type status :: :available | :issued | :liquidated | nil
+  @type kind :: :laptop | :phone | :monitor | :other | nil
   @type sort ::
           {:name | :kind | :serial_number | :status | :holder | :issued_on | :liquidated_on, :asc | :desc}
 
   @doc """
-  The equipment in use, optionally narrowed to the available or the issued,
-  or the liquidated equipment and to a search, sorted by a column; by name,
-  A to Z, when no sort is given.
+  The equipment list, all equipment in use by name from A to Z unless narrowed:
+
+    * `:status` to the available, the issued or the liquidated equipment,
+    * `:kind` to one category,
+    * `:search` to a phrase,
+    * `:sort` orders it by another column.
   """
-  @spec list_path(status(), sort(), String.t()) :: String.t()
-  def list_path(status \\ nil, sort \\ @default_sort, search \\ "") do
+  @spec list_path([
+          {:status, status()} | {:kind, kind()} | {:search, String.t()} | {:sort, sort()}
+        ]) ::
+          String.t()
+  def list_path(opts \\ []) do
+    search = opts[:search]
+
     sort_query =
-      case sort do
+      case Keyword.get(opts, :sort, @default_sort) do
         @default_sort ->
           []
 
@@ -40,7 +57,12 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
           [sortuj: @sort_params[column], kolejnosc: PolishValues.encode_sort_order(order)]
       end
 
-    query = [filtr: @status_params[status], szukaj: if(search != "", do: search)] ++ sort_query
+    query =
+      [
+        filtr: @status_params[opts[:status]],
+        kategoria: @kind_params[opts[:kind]],
+        szukaj: if(search != "", do: search)
+      ] ++ sort_query
 
     case Enum.reject(query, &is_nil(elem(&1, 1))) do
       [] -> ~p"/zarzadzanie/sprzet"
@@ -51,6 +73,10 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
   @doc "Parses the `filtr` query value of the equipment list."
   @spec parse_status(map()) :: status()
   def parse_status(params), do: PolishValues.parse_atom(params["filtr"], @status_values)
+
+  @doc "Parses the `kategoria` query value of the equipment list."
+  @spec parse_kind(map()) :: kind()
+  def parse_kind(params), do: PolishValues.parse_atom(params["kategoria"], @kind_values)
 
   @doc "Parses the `szukaj` query value of the equipment list."
   @spec parse_search(map()) :: String.t()

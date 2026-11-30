@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Inventory
+  alias Firmowid.Inventory.Equipment
   alias Firmowid.PolishSort
   alias FirmowidWeb.Inventory.Utilities.Navigation
 
@@ -28,26 +29,33 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
     status = Navigation.parse_status(params)
     sort = Navigation.parse_sort(params)
     search = Navigation.parse_search(params)
-    equipment = Inventory.list_equipment!(%{status: status, search: search}, scope: scope)
+    kind = Navigation.parse_kind(params)
+
+    equipment =
+      Inventory.list_equipment!(%{status: status, kind: kind, search: search}, scope: scope)
 
     zero_state? =
       equipment == [] and
-        ((is_nil(status) and search == "") or Inventory.list_equipment!(%{}, scope: scope) == [])
+        ((is_nil(status) and is_nil(kind) and search == "") or
+           Inventory.list_equipment!(%{}, scope: scope) == [])
 
     {:noreply,
      socket
      |> assign(:status, status)
-     |> assign(:sort, sort)
+     |> assign(:kind, kind)
      |> assign(:search, search)
+     |> assign(:list_query, status: status, kind: kind, search: search, sort: sort)
      |> assign(:equipment, sort_equipment(equipment, sort))
      |> assign(:zero_state?, zero_state?)}
   end
 
   @impl true
   def handle_event("search", %{"szukaj" => search}, socket) do
-    %{status: status, sort: sort} = socket.assigns
-    {:noreply, push_patch(socket, to: Navigation.list_path(status, sort, String.trim(search)))}
+    {:noreply, push_patch(socket, to: list_path(socket.assigns.list_query, search: String.trim(search)))}
   end
+
+  # The list address with the current filters, search and sort, changed by `changes`.
+  defp list_path(list_query, changes), do: list_query |> Keyword.merge(changes) |> Navigation.list_path()
 
   # Sorted here rather than in the query: the list is not paginated, and the
   # category is ordered by its translated name and the holder by a calculation.
@@ -77,25 +85,37 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
   defp sorter(column, order) when column in [:issued_on, :liquidated_on], do: {order, Date}
   defp sorter(_column, order), do: order
 
+  attr :kind, :atom, required: true
+
+  # Hidden on phones, where the four pills fit in one row only without them.
+  defp kind_icon(assigns) do
+    ~H"""
+    <Lucideicons.laptop :if={@kind == :laptop} class="max-md:hidden" />
+    <Lucideicons.smartphone :if={@kind == :phone} class="max-md:hidden" />
+    <Lucideicons.monitor :if={@kind == :monitor} class="max-md:hidden" />
+    <Lucideicons.package :if={@kind == :other} class="max-md:hidden" />
+    """
+  end
+
   attr :column, :atom, required: true
-  attr :sort, :any, required: true
-  attr :status, :atom, required: true
-  attr :search, :string, required: true
+  attr :list_query, :list, required: true, doc: "the current filters, search and sort"
   attr :class, :string, default: nil
   slot :inner_block, required: true
 
   # The column that sorts the list now toggles its order; another starts from A to Z.
   defp sort_header(assigns) do
+    {column, order} = assigns.list_query[:sort]
+
     assigns =
       assign(assigns,
-        order: if(elem(assigns.sort, 0) == assigns.column, do: elem(assigns.sort, 1)),
-        next_order: if(assigns.sort == {assigns.column, :asc}, do: :desc, else: :asc)
+        order: if(column == assigns.column, do: order),
+        next_order: if({column, order} == {assigns.column, :asc}, do: :desc, else: :asc)
       )
 
     ~H"""
     <.link
       kind="unstyled"
-      patch={Navigation.list_path(@status, {@column, @next_order}, @search)}
+      patch={list_path(@list_query, sort: {@column, @next_order})}
       class={["inline-flex items-center gap-1 justify-self-start hover:text-grey-900", @class]}
     >
       {render_slot(@inner_block)}
@@ -121,31 +141,41 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         </.page_actions>
       </header>
 
-      <%!-- 24px around the toolbar, as between the title, the toolbar and the list. --%>
+      <%!-- 24px around the toolbar, as between the title, the toolbar and the list. On desktop the
+           category pills take their own row below the scopes and the search. --%>
       <form
-        class="sticky top-0 z-10 flex items-center gap-4 bg-grey-100 py-6 max-md:static max-md:z-auto max-md:flex-wrap max-md:gap-3"
+        class="sticky top-0 z-10 flex flex-wrap items-center gap-4 bg-grey-100 py-6 max-md:static max-md:z-auto max-md:gap-3"
         phx-submit="search"
       >
         <.scope_switch label={gettext("Equipment scope")}>
-          <:option patch={Navigation.list_path(nil, @sort, @search)} active={is_nil(@status)}>
+          <:option patch={list_path(@list_query, status: nil)} active={is_nil(@status)}>
             {pgettext("equipment filter", "All in stock")}
           </:option>
           <:option
-            patch={Navigation.list_path(:available, @sort, @search)}
+            patch={list_path(@list_query, status: :available)}
             active={@status == :available}
           >
             {pgettext("equipment filter", "Available")}
           </:option>
-          <:option patch={Navigation.list_path(:issued, @sort, @search)} active={@status == :issued}>
+          <:option patch={list_path(@list_query, status: :issued)} active={@status == :issued}>
             {pgettext("equipment filter", "Issued")}
           </:option>
           <:option
-            patch={Navigation.list_path(:liquidated, @sort, @search)}
+            patch={list_path(@list_query, status: :liquidated)}
             active={@status == :liquidated}
           >
             {pgettext("equipment filter", "Liquidated")}
           </:option>
         </.scope_switch>
+        <.filter_pills label={nil} class="w-auto shrink-0 md:order-last md:basis-full">
+          <:pill
+            :for={kind <- Equipment.kinds()}
+            patch={list_path(@list_query, kind: if(@kind != kind, do: kind))}
+            active={@kind == kind}
+          >
+            <.kind_icon kind={kind} /> {kind_label(kind)}
+          </:pill>
+        </.filter_pills>
         <.expanding_search search={@search} search_label={gettext("Search equipment")} />
       </form>
 
@@ -172,40 +202,34 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         id="equipment-list"
         class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
-        <%!-- Sticks below the toolbar like the projects list's heading. --%>
+        <%!-- Sticks below the toolbar's two rows (132px), like the projects list's heading. --%>
         <div
           id="equipment-list-header"
-          class="sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-all duration-75 max-md:static"
+          class="sticky top-33 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-all duration-75 max-md:static"
           phx-hook="ScrollStyle"
           data-classes="border-b-4 border-solid border-grey-700/40 pt-3"
           data-scroll-offset="90"
         >
-          <.sort_header column={:name} sort={@sort} status={@status} search={@search}>
+          <.sort_header column={:name} list_query={@list_query}>
             {gettext("Name")}
           </.sort_header>
           <.sort_header
             column={:kind}
-            sort={@sort}
-            status={@status}
-            search={@search}
+            list_query={@list_query}
             class="max-lg:hidden"
           >
             {gettext("Category")}
           </.sort_header>
           <.sort_header
             column={:serial_number}
-            sort={@sort}
-            status={@status}
-            search={@search}
+            list_query={@list_query}
             class="max-xl:hidden"
           >
             {gettext("Serial number")}
           </.sort_header>
           <.sort_header
             column={:status}
-            sort={@sort}
-            status={@status}
-            search={@search}
+            list_query={@list_query}
             class="max-lg:hidden"
           >
             {gettext("Status")}
@@ -214,9 +238,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           <.sort_header
             :if={@status != :liquidated}
             column={:holder}
-            sort={@sort}
-            status={@status}
-            search={@search}
+            list_query={@list_query}
             class="max-md:hidden"
           >
             {gettext("Held by")}
@@ -224,9 +246,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           <.sort_header
             :if={@status != :liquidated}
             column={:issued_on}
-            sort={@sort}
-            status={@status}
-            search={@search}
+            list_query={@list_query}
             class="max-md:hidden"
           >
             {pgettext("equipment", "Issue date")}
@@ -235,9 +255,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           <.sort_header
             :if={@status == :liquidated}
             column={:liquidated_on}
-            sort={@sort}
-            status={@status}
-            search={@search}
+            list_query={@list_query}
             class="max-md:hidden"
           >
             {gettext("Liquidation date")}
