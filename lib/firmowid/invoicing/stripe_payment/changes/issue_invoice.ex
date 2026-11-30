@@ -48,7 +48,8 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
          {:ok, input} <-
            InvoiceInput.build(payment.payment_intent_id, api_key, %{
              invoice_consumers: connection.invoice_consumers,
-             is_vat_payer: organization.is_vat_payer
+             is_vat_payer: organization.is_vat_payer,
+             requested?: not is_nil(payment.invoice_requested_at)
            }) do
       Ash.Changeset.put_context(changeset, :invoice_input, input)
     else

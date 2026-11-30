@@ -409,11 +409,14 @@ defmodule Firmowid.Invoicing do
     resource Firmowid.Invoicing.StripePayment do
       define :record_stripe_payment, action: :record
       define :list_stripe_payments, action: :list
+      define :get_stripe_payment, action: :read, get_by: [:id]
+      define :request_stripe_invoice, action: :request_invoice
     end
 
     resource Firmowid.Invoicing.StripeRefund do
       define :record_stripe_refund, action: :record
       define :list_stripe_refunds, action: :list
+      define :reopen_stripe_refunds, action: :reopen
     end
 
     resource Firmowid.Invoicing.SkippedCounterpartySuggestion do

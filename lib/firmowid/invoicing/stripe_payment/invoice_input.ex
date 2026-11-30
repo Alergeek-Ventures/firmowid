@@ -32,7 +32,11 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   payment that gets no invoice, `:untaxed` for a VAT payer's payment with a line Stripe charged no
   tax on, or an error.
   """
-  @spec build(String.t(), String.t(), %{invoice_consumers: boolean(), is_vat_payer: boolean()}) ::
+  @spec build(String.t(), String.t(), %{
+          invoice_consumers: boolean(),
+          is_vat_payer: boolean(),
+          requested?: boolean()
+        }) ::
           {:ok, map() | :skip | :untaxed} | {:error, term()}
   def build(payment_intent_id, api_key, settings) do
     request = &StripeTerms.request(:get, &1, &2, api_key: api_key)
@@ -56,9 +60,11 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
     end
   end
 
-  # The payment's `firmowid_invoice` metadata decides; without it, a buyer without a tax ID is
-  # invoiced only when the company invoices private persons. Another value is not guessed at: an
+  # An invoice an admin asked for is issued. Otherwise the payment's `firmowid_invoice` metadata
+  # decides; without it, a buyer without a tax ID is invoiced only when the company invoices
+  # private persons. Another value is not guessed at: an
   # invoice sent to KSeF cannot be taken back.
+  defp invoice?(_metadata, _buyer, %{requested?: true}), do: {:ok, true}
   defp invoice?(%{"firmowid_invoice" => "issue"}, _buyer, _settings), do: {:ok, true}
   defp invoice?(%{"firmowid_invoice" => "skip"}, _buyer, _settings), do: {:ok, false}
 
