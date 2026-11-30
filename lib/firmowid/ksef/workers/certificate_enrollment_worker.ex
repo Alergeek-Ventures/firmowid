@@ -14,6 +14,10 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
   Certificate refresh flow:
       -> refresh_certificate
       -> poll_certificate_refresh
+
+  Offline certificate flow, for a first request or a renewal (`Firmowid.Ksef.OfflineCertificate`):
+      -> request_offline_certificate
+      -> poll_offline_certificate
   """
 
   use Oban.Worker,
@@ -22,6 +26,7 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
 
   alias Firmowid.ErrorKind
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.OfflineCertificate
   alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Ksef.Workers.SessionWorker
   alias Firmowid.Scope
@@ -49,6 +54,16 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
   @spec enqueue_refresh(Credential.t()) :: {:ok, Oban.Job.t()} | {:error, term()}
   def enqueue_refresh(%Credential{organization_id: organization_id} = credential) do
     enqueue_stage("refresh_certificate", organization_id, refresh_generation(credential))
+  end
+
+  @doc "Enqueues issuing of an Offline certificate bound to the row's current request."
+  @spec enqueue_offline(OfflineCertificate.t()) :: {:ok, Oban.Job.t()} | {:error, term()}
+  def enqueue_offline(%OfflineCertificate{organization_id: organization_id} = offline_certificate) do
+    enqueue_stage(
+      "request_offline_certificate",
+      organization_id,
+      offline_request(offline_certificate)
+    )
   end
 
   @impl Oban.Worker
@@ -118,7 +133,7 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     credential = Credential.get_internal!(scope: scope)
     access_token = decrypt!(args["access_token"])
 
-    case request_certificate(access_token) do
+    case request_certificate(access_token, :authentication) do
       {:ok, %{reference_number: reference_number, private_key: private_key}} ->
         Credential.wait_for_certificate!(credential, scope: scope)
 
@@ -143,7 +158,7 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
         access_token = SessionWorker.get_access_token!(scope.tenant)
 
         with {:ok, %{reference_number: reference_number, private_key: private_key}} <-
-               request_certificate(access_token),
+               request_certificate(access_token, :authentication),
              {:ok, _job} <-
                enqueue_stage(
                  "poll_certificate_refresh",
@@ -233,6 +248,57 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     end
   end
 
+  defp perform_action("request_offline_certificate", args, scope, job) do
+    case requested_offline_certificate(scope, args) do
+      {:ok, offline_certificate} ->
+        with {:ok, access_token} <- SessionWorker.get_access_token(scope.tenant),
+             {:ok, %{reference_number: reference_number, private_key: private_key}} <-
+               request_certificate(access_token, :offline),
+             {:ok, _job} <-
+               enqueue_stage(
+                 "poll_offline_certificate",
+                 scope.tenant,
+                 Map.merge(offline_request(offline_certificate), %{
+                   "reference_number" => reference_number,
+                   "private_key" => encrypt!(private_key)
+                 })
+               ) do
+          :ok
+        else
+          {:error, reason} -> handle_offline_failure(offline_certificate, scope, reason, job)
+        end
+
+      {:error, reason} ->
+        {:cancel, reason}
+    end
+  end
+
+  defp perform_action("poll_offline_certificate", args, scope, job) do
+    case requested_offline_certificate(scope, args) do
+      {:ok, offline_certificate} ->
+        result =
+          with {:ok, access_token} <- SessionWorker.get_access_token(scope.tenant),
+               {:ok, certificate} <-
+                 access_token
+                 |> retrieve_certificate(args["reference_number"])
+                 |> within_poll_limit(job),
+               credentials = certificate_credentials(certificate, decrypt!(args["private_key"])),
+               {:ok, _offline_certificate} <-
+                 OfflineCertificate.store(offline_certificate, credentials, scope: scope) do
+            :ok
+          end
+
+        case result do
+          :ok -> :ok
+          :pending -> {:snooze, @poll_interval_seconds}
+          {:error, reason} -> handle_offline_failure(offline_certificate, scope, reason, job)
+        end
+
+      {:error, reason} ->
+        {:cancel, reason}
+    end
+  end
+
   defp enqueue_stage(action, organization_id, stage_args) do
     stage_args
     |> Map.merge(%{
@@ -243,7 +309,7 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     |> Firmowid.Oban.insert(skip_organization_id: true)
   end
 
-  defp request_certificate(access_token) do
+  defp request_certificate(access_token, type) do
     with {:ok, limits} <- ApiClient.get_certificate_limits(access_token),
          :ok <- validate_limits(limits),
          {:ok, enrollment_data} <- ApiClient.get_certificate_enrollment_data(access_token),
@@ -252,8 +318,9 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
          {:ok, reference_number} <-
            ApiClient.submit_certificate_enrollment(
              access_token,
-             certificate_name(),
-             csr
+             certificate_name(type),
+             csr,
+             type
            ) do
       {:ok, %{reference_number: reference_number, private_key: private_key}}
     end
@@ -343,7 +410,9 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
 
   defp der_utf8_string(value), do: <<0x0C, 0x82, byte_size(value)::16, value::binary>>
 
-  defp certificate_name, do: "Firmowid-#{Date.to_iso8601(Date.utc_today())}"
+  # The name tells the certificates apart in the taxpayer's KSeF certificate list.
+  defp certificate_name(:authentication), do: "Firmowid-#{Date.to_iso8601(Date.utc_today())}"
+  defp certificate_name(:offline), do: "Firmowid-Offline-#{Date.to_iso8601(Date.utc_today())}"
 
   defp encrypt!(value), do: value |> Firmowid.Vault.encrypt!() |> Base.encode64()
 
@@ -400,6 +469,45 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     end
 
     {:error, reason}
+  end
+
+  defp offline_request(%OfflineCertificate{requested_at: requested_at}),
+    do: %{"requested_at" => DateTime.to_iso8601(requested_at)}
+
+  # A job continues only the request it was enqueued for: a disconnect deletes the row,
+  # and a later request or renewal replaces `requested_at`.
+  defp requested_offline_certificate(scope, %{"requested_at" => requested_at}) do
+    case OfflineCertificate.get!(scope: scope) do
+      %OfflineCertificate{requested_at: %DateTime{} = current} = offline_certificate ->
+        if DateTime.to_iso8601(current) == requested_at,
+          do: {:ok, offline_certificate},
+          else: {:error, :stale_offline_certificate_request}
+
+      _no_pending_request ->
+        {:error, :stale_offline_certificate_request}
+    end
+  end
+
+  # A first request that fails leaves no row, so offline mode stays off and can be requested
+  # again. A failed renewal keeps the current certificate; the trigger retries the next day.
+  # The final error is returned so the Oban integration reports it.
+  defp handle_offline_failure(offline_certificate, scope, reason, job) do
+    if retrying?(job) and reason != :certificate_limit_exhausted do
+      {:error, reason}
+    else
+      Logger.error(
+        "KSeF Offline certificate request failed for organization #{scope.tenant}: " <>
+          "operation=offline_certificate error_kind=#{ErrorKind.classify(reason)}"
+      )
+
+      case offline_certificate.certificate do
+        nil -> OfflineCertificate.abandon_request!(offline_certificate, scope: scope)
+        _current -> OfflineCertificate.abandon_renewal!(offline_certificate, scope: scope)
+      end
+
+      # A retry left after an exhausted limit finds the request gone and cancels.
+      {:error, reason}
+    end
   end
 
   defp handle_enrollment_failure(credential, scope, reason, job) do
