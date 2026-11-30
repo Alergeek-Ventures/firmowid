@@ -27,9 +27,11 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
     "inne" => :other
   }
   @kind_params Map.new(@kind_values, fn {key, value} -> {value, key} end)
+  # The order in which the address lists the selected kinds.
+  @kinds [:laptop, :phone, :monitor, :other]
 
   @type status :: :available | :issued | :liquidated | nil
-  @type kind :: :laptop | :phone | :monitor | :other | nil
+  @type kind :: :laptop | :phone | :monitor | :other
   @type sort ::
           {:name | :kind | :serial_number | :status | :holder | :issued_on | :liquidated_on, :asc | :desc}
 
@@ -37,16 +39,17 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
   The equipment list, all equipment in use by name from A to Z unless narrowed:
 
     * `:status` to the available, the issued or the liquidated equipment,
-    * `:kind` to one category,
+    * `:kinds` to some categories,
     * `:search` to a phrase,
     * `:sort` orders it by another column.
   """
   @spec list_path([
-          {:status, status()} | {:kind, kind()} | {:search, String.t()} | {:sort, sort()}
+          {:status, status()} | {:kinds, [kind()]} | {:search, String.t()} | {:sort, sort()}
         ]) ::
           String.t()
   def list_path(opts \\ []) do
     search = opts[:search]
+    kinds = Keyword.get(opts, :kinds, [])
 
     sort_query =
       case Keyword.get(opts, :sort, @default_sort) do
@@ -60,7 +63,10 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
     query =
       [
         filtr: @status_params[opts[:status]],
-        kategoria: @kind_params[opts[:kind]],
+        kategoria:
+          if(kinds != [],
+            do: @kinds |> Enum.filter(&(&1 in kinds)) |> Enum.map_join(",", &@kind_params[&1])
+          ),
         szukaj: if(search != "", do: search)
       ] ++ sort_query
 
@@ -74,9 +80,17 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
   @spec parse_status(map()) :: status()
   def parse_status(params), do: PolishValues.parse_atom(params["filtr"], @status_values)
 
-  @doc "Parses the `kategoria` query value of the equipment list."
-  @spec parse_kind(map()) :: kind()
-  def parse_kind(params), do: PolishValues.parse_atom(params["kategoria"], @kind_values)
+  @doc "Parses the `kategoria` query value of the equipment list: categories separated by commas."
+  @spec parse_kinds(map()) :: [kind()]
+  def parse_kinds(%{"kategoria" => value}) when is_binary(value) do
+    value
+    |> String.split(",")
+    |> Enum.map(&PolishValues.parse_atom(&1, @kind_values))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
+
+  def parse_kinds(_params), do: []
 
   @doc "Parses the `szukaj` query value of the equipment list."
   @spec parse_search(map()) :: String.t()

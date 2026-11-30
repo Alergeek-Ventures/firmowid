@@ -29,22 +29,26 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
     status = Navigation.parse_status(params)
     sort = Navigation.parse_sort(params)
     search = Navigation.parse_search(params)
-    kind = Navigation.parse_kind(params)
+    kinds = Navigation.parse_kinds(params)
 
+    # No kind chosen lists all of them; the action would read an empty list as none.
     equipment =
-      Inventory.list_equipment!(%{status: status, kind: kind, search: search}, scope: scope)
+      Inventory.list_equipment!(
+        %{status: status, kinds: if(kinds != [], do: kinds), search: search},
+        scope: scope
+      )
 
     zero_state? =
       equipment == [] and
-        ((is_nil(status) and is_nil(kind) and search == "") or
+        ((is_nil(status) and kinds == [] and search == "") or
            Inventory.list_equipment!(%{}, scope: scope) == [])
 
     {:noreply,
      socket
      |> assign(:status, status)
-     |> assign(:kind, kind)
+     |> assign(:kinds, kinds)
      |> assign(:search, search)
-     |> assign(:list_query, status: status, kind: kind, search: search, sort: sort)
+     |> assign(:list_query, status: status, kinds: kinds, search: search, sort: sort)
      |> assign(:equipment, sort_equipment(equipment, sort))
      |> assign(:zero_state?, zero_state?)}
   end
@@ -53,6 +57,9 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
   def handle_event("search", %{"szukaj" => search}, socket) do
     {:noreply, push_patch(socket, to: list_path(socket.assigns.list_query, search: String.trim(search)))}
   end
+
+  # A pill adds its kind to the chosen ones, or takes it away when chosen.
+  defp toggle(kinds, kind), do: if(kind in kinds, do: List.delete(kinds, kind), else: [kind | kinds])
 
   # The list address with the current filters, search and sort, changed by `changes`.
   defp list_path(list_query, changes), do: list_query |> Keyword.merge(changes) |> Navigation.list_path()
@@ -170,8 +177,8 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         <.filter_pills label={nil} class="w-auto shrink-0 md:order-last md:basis-full">
           <:pill
             :for={kind <- Equipment.kinds()}
-            patch={list_path(@list_query, kind: if(@kind != kind, do: kind))}
-            active={@kind == kind}
+            patch={list_path(@list_query, kinds: toggle(@kinds, kind))}
+            active={kind in @kinds}
           >
             <.kind_icon kind={kind} /> {kind_label(kind)}
           </:pill>
