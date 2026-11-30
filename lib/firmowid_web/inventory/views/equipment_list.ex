@@ -51,6 +51,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
 
   defp sort_value(equipment, :name), do: PolishSort.key(equipment.name)
   defp sort_value(equipment, :kind), do: PolishSort.key(kind_label(equipment.kind))
+  defp sort_value(equipment, :liquidated_on), do: equipment.liquidated_on
   defp sort_value(%{serial_number: nil}, :serial_number), do: nil
   defp sort_value(equipment, :serial_number), do: PolishSort.key(equipment.serial_number)
   defp sort_value(%{current_assignment: nil}, :status), do: 0
@@ -61,7 +62,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
 
   defp sort_value(%{current_assignment: assignment}, :issued_on), do: assignment.issued_on
 
-  defp sorter(:issued_on, order), do: {order, Date}
+  defp sorter(column, order) when column in [:issued_on, :liquidated_on], do: {order, Date}
   defp sorter(_column, order), do: order
 
   attr :column, :atom, required: true
@@ -111,7 +112,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       <div class="sticky top-0 z-10 flex bg-grey-100 py-6 max-md:static max-md:z-auto">
         <.scope_switch label={gettext("Equipment scope")}>
           <:option patch={Navigation.list_path(nil, @sort)} active={is_nil(@status)}>
-            {pgettext("equipment filter", "All")}
+            {pgettext("equipment filter", "All in stock")}
           </:option>
           <:option patch={Navigation.list_path(:available, @sort)} active={@status == :available}>
             {pgettext("equipment filter", "Available")}
@@ -144,7 +145,15 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       <div
         :if={@equipment != []}
         id="equipment-list"
-        class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
+        class={[
+          "grid gap-x-6 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_min-content]",
+          if(@status == :liquidated,
+            do:
+              "grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_7rem_min-content] max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_7rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_7rem_min-content]",
+            else:
+              "grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content]"
+          )
+        ]}
       >
         <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
           <.sort_header column={:name} sort={@sort} status={@status}>{gettext("Name")}</.sort_header>
@@ -157,11 +166,33 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           <.sort_header column={:status} sort={@sort} status={@status} class="max-lg:hidden">
             {gettext("Status")}
           </.sort_header>
-          <.sort_header column={:holder} sort={@sort} status={@status} class="max-md:hidden">
+          <%!-- Liquidated equipment is held by nobody, so its date replaces the holder's columns. --%>
+          <.sort_header
+            :if={@status != :liquidated}
+            column={:holder}
+            sort={@sort}
+            status={@status}
+            class="max-md:hidden"
+          >
             {gettext("Held by")}
           </.sort_header>
-          <.sort_header column={:issued_on} sort={@sort} status={@status} class="max-md:hidden">
+          <.sort_header
+            :if={@status != :liquidated}
+            column={:issued_on}
+            sort={@sort}
+            status={@status}
+            class="max-md:hidden"
+          >
             {pgettext("equipment", "Issue date")}
+          </.sort_header>
+          <.sort_header
+            :if={@status == :liquidated}
+            column={:liquidated_on}
+            sort={@sort}
+            status={@status}
+            class="max-md:hidden"
+          >
+            {gettext("Liquidation date")}
           </.sort_header>
           <span />
         </div>
@@ -190,15 +221,27 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
             {equipment.serial_number || "–"}
           </p>
           <div class="max-lg:hidden"><.status_badge equipment={equipment} /></div>
-          <p class="min-w-0 truncate text-sm/[1.35] text-grey-900 max-md:hidden">
+          <p
+            :if={@status != :liquidated}
+            class="min-w-0 truncate text-sm/[1.35] text-grey-900 max-md:hidden"
+          >
             {if equipment.current_assignment,
               do: equipment.current_assignment.member.display_name,
               else: "–"}
           </p>
-          <p class="text-sm/[1.35] text-grey-700 tabular-nums max-md:hidden">
+          <p
+            :if={@status != :liquidated}
+            class="text-sm/[1.35] text-grey-700 tabular-nums max-md:hidden"
+          >
             {if equipment.current_assignment,
               do: format_date(equipment.current_assignment.issued_on),
               else: "–"}
+          </p>
+          <p
+            :if={@status == :liquidated}
+            class="text-sm/[1.35] text-grey-700 tabular-nums max-md:hidden"
+          >
+            {format_date(equipment.liquidated_on)}
           </p>
           <.link
             kind="unstyled"

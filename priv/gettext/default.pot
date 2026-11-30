@@ -1443,12 +1443,6 @@ msgctxt "counterparty invoice filter"
 msgid "All"
 msgstr ""
 
-#: lib/firmowid_web/inventory/views/equipment_list.ex
-#, elixir-autogen, elixir-format
-msgctxt "equipment filter"
-msgid "All"
-msgstr ""
-
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
 #, elixir-autogen, elixir-format
 msgid "All currencies"
@@ -1462,6 +1456,12 @@ msgstr ""
 #: lib/firmowid_web/inventory/components/issue_modal.ex
 #, elixir-autogen, elixir-format
 msgid "All equipment is issued. Add equipment to the inventory first."
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment_list.ex
+#, elixir-autogen, elixir-format
+msgctxt "equipment filter"
+msgid "All in stock"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -8499,6 +8499,7 @@ msgid "Liquidated"
 msgstr ""
 
 #: lib/firmowid_web/inventory/views/equipment.ex
+#: lib/firmowid_web/inventory/views/equipment_list.ex
 #, elixir-autogen, elixir-format
 msgid "Liquidation date"
 msgstr ""

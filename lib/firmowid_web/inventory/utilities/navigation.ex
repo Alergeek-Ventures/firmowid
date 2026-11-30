@@ -14,13 +14,15 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
     "numer_seryjny" => :serial_number,
     "status" => :status,
     "osoba" => :holder,
-    "data_wydania" => :issued_on
+    "data_wydania" => :issued_on,
+    "data_likwidacji" => :liquidated_on
   }
   @sort_params Map.new(@sort_values, fn {key, value} -> {value, key} end)
   @default_sort {:name, :asc}
 
   @type status :: :available | :issued | :liquidated | nil
-  @type sort :: {:name | :kind | :serial_number | :status | :holder | :issued_on, :asc | :desc}
+  @type sort ::
+          {:name | :kind | :serial_number | :status | :holder | :issued_on | :liquidated_on, :asc | :desc}
 
   @doc """
   The equipment in use, optionally narrowed to the available or the issued,
