@@ -119,6 +119,9 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           <:option patch={Navigation.list_path(:issued, @sort)} active={@status == :issued}>
             {pgettext("equipment filter", "Issued")}
           </:option>
+          <:option patch={Navigation.list_path(:liquidated, @sort)} active={@status == :liquidated}>
+            {pgettext("equipment filter", "Liquidated")}
+          </:option>
         </.scope_switch>
       </div>
 
@@ -178,7 +181,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
               {equipment.name}
             </.link>
             <div class="mt-1 flex flex-wrap items-center gap-2 md:hidden">
-              <.status_badge assignment={equipment.current_assignment} />
+              <.status_badge equipment={equipment} />
               <.holder :if={equipment.current_assignment} assignment={equipment.current_assignment} />
             </div>
           </div>
@@ -186,7 +189,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           <p class="truncate text-sm/[1.35] text-grey-700 max-xl:hidden">
             {equipment.serial_number || "–"}
           </p>
-          <div class="max-lg:hidden"><.status_badge assignment={equipment.current_assignment} /></div>
+          <div class="max-lg:hidden"><.status_badge equipment={equipment} /></div>
           <p class="min-w-0 truncate text-sm/[1.35] text-grey-900 max-md:hidden">
             {if equipment.current_assignment,
               do: equipment.current_assignment.member.display_name,

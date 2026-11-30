@@ -5,8 +5,8 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
 
   alias FirmowidWeb.Infrastructure.Utilities.PolishValues
 
-  @status_values %{"dostepne" => :available, "wydane" => :issued}
-  @status_params %{available: "dostepne", issued: "wydane"}
+  @status_values %{"dostepne" => :available, "wydane" => :issued, "zlikwidowane" => :liquidated}
+  @status_params %{available: "dostepne", issued: "wydane", liquidated: "zlikwidowane"}
 
   @sort_values %{
     "nazwa" => :name,
@@ -19,12 +19,13 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
   @sort_params Map.new(@sort_values, fn {key, value} -> {value, key} end)
   @default_sort {:name, :asc}
 
-  @type status :: :available | :issued | nil
+  @type status :: :available | :issued | :liquidated | nil
   @type sort :: {:name | :kind | :serial_number | :status | :holder | :issued_on, :asc | :desc}
 
   @doc """
-  The equipment list, optionally narrowed to the available or the issued
-  equipment and sorted by a column; by name, A to Z, when no sort is given.
+  The equipment in use, optionally narrowed to the available or the issued,
+  or the liquidated equipment, sorted by a column; by name, A to Z, when no
+  sort is given.
   """
   @spec list_path(status(), sort()) :: String.t()
   def list_path(status \\ nil, sort \\ @default_sort) do

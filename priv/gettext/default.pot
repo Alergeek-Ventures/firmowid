@@ -6562,6 +6562,11 @@ msgstr ""
 msgid "For example: how much did we spend on subcontractors in October?"
 msgstr ""
 
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "For example: lost, damaged beyond repair, sold"
+msgstr ""
+
 #: lib/firmowid_web/inventory/components/issue_modal.ex
 #, elixir-autogen, elixir-format
 msgid "For example: with a charger, no scratches"
@@ -8469,6 +8474,33 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Linked account"
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "Liquidate"
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "Liquidate %{equipment}?"
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment_list.ex
+#, elixir-autogen, elixir-format
+msgctxt "equipment filter"
+msgid "Liquidated"
+msgstr ""
+
+#: lib/firmowid_web/inventory/components/equipment.ex
+#, elixir-autogen, elixir-format
+msgctxt "equipment status"
+msgid "Liquidated"
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "Liquidation date"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/mcp_integration.ex
@@ -11173,6 +11205,7 @@ msgstr ""
 
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
+#: lib/firmowid_web/inventory/views/equipment.ex
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr ""
@@ -13681,6 +13714,11 @@ msgid "The equipment has already been issued."
 msgstr ""
 
 #: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "The equipment has already been liquidated."
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment.ex
 #: lib/firmowid_web/management/views/employee.ex
 #, elixir-autogen, elixir-format
 msgid "The equipment has been issued."
@@ -13688,7 +13726,17 @@ msgstr ""
 
 #: lib/firmowid_web/inventory/views/equipment.ex
 #, elixir-autogen, elixir-format
+msgid "The equipment has been liquidated."
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
 msgid "The equipment has not been issued yet."
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "The equipment will leave the list of equipment in use and cannot be issued anymore. Its history stays."
 msgstr ""
 
 #: lib/firmowid_web/infrastructure/components/error_html.ex
@@ -14780,6 +14828,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "To find out about a new invoice, you have to log in to KSeF. Firmowid downloads documents continuously, and paid plans email you as soon as a new invoice arrives."
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "To liquidate the equipment, record its return first."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -16723,6 +16776,7 @@ msgid "cannot be earlier than the issue date"
 msgstr ""
 
 #: lib/firmowid/inventory/validations/equipment_available.ex
+#: lib/firmowid/inventory/validations/equipment_liquidatable.ex
 #, elixir-autogen, elixir-format
 msgid "cannot be earlier than the last return of this equipment"
 msgstr ""
@@ -16737,6 +16791,7 @@ msgstr ""
 msgid "cannot be empty"
 msgstr ""
 
+#: lib/firmowid/inventory/equipment.ex
 #: lib/firmowid/inventory/equipment_assignment.ex
 #, elixir-autogen, elixir-format
 msgid "cannot be in the future"
@@ -17342,6 +17397,11 @@ msgstr ""
 msgid "now (ongoing)"
 msgstr ""
 
+#: lib/firmowid_web/inventory/views/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "on %{date}"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "ongoing"
@@ -17407,6 +17467,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "document filter"
 msgid "record"
+msgstr ""
+
+#: lib/firmowid/inventory/validations/equipment_liquidatable.ex
+#, elixir-autogen, elixir-format
+msgid "record the return of the equipment first"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -17568,6 +17633,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "the correction could not be issued, correct the invoice by hand"
+msgstr ""
+
+#: lib/firmowid/inventory/validations/equipment_liquidatable.ex
+#, elixir-autogen, elixir-format
+msgid "the equipment is already liquidated"
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex

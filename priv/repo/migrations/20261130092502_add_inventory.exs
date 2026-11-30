@@ -13,6 +13,8 @@ defmodule Firmowid.Repo.Migrations.AddInventory do
       add :name, :text, null: false
       add :kind, :text, null: false, default: "laptop"
       add :serial_number, :text
+      add :liquidated_on, :date
+      add :liquidation_note, :text
 
       add :inserted_at, :utc_datetime,
         null: false,

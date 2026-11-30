@@ -20,6 +20,7 @@ defmodule Firmowid.Inventory do
       define :get_equipment, action: :get, get_by: [:id]
       define :create_equipment, action: :create
       define :update_equipment, action: :update
+      define :liquidate_equipment, action: :liquidate
     end
 
     resource EquipmentAssignment do

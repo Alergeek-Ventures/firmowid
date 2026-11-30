@@ -4,13 +4,15 @@ defmodule Firmowid.Inventory.Equipment do
   members.
 
   Whoever holds it is its open assignment (`current_assignment`); without one
-  it is available. Admins manage equipment through the domain bypass; an
+  it is available. Liquidated equipment keeps its history but is out of use. Admins manage equipment through the domain bypass; an
   employee reads only the equipment they hold now.
   """
   use Ash.Resource,
     domain: Firmowid.Inventory,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
+
+  use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Inventory.EquipmentAssignment
   alias Firmowid.Resource
@@ -44,13 +46,21 @@ defmodule Firmowid.Inventory.Equipment do
     end
 
     read :list do
-      description "List equipment by name with its current holder, optionally only the available or the issued."
+      description "List equipment in use by name with its current holder, optionally only the available or the issued, or the liquidated equipment."
 
       argument :status, :atom do
-        constraints one_of: [:available, :issued]
+        constraints one_of: [:available, :issued, :liquidated]
       end
 
       prepare build(sort: [name: :asc], load: [current_assignment: [member: [:display_name]]])
+
+      prepare build(filter: expr(not is_nil(liquidated_on))) do
+        where argument_equals(:status, :liquidated)
+      end
+
+      prepare build(filter: expr(is_nil(liquidated_on))) do
+        where argument_does_not_equal(:status, :liquidated)
+      end
 
       prepare build(filter: expr(not exists(assignments, is_nil(returned_on)))) do
         where argument_equals(:status, :available)
@@ -70,6 +80,19 @@ defmodule Firmowid.Inventory.Equipment do
       description "Change the name, kind or serial number of equipment."
       primary? true
       accept [:name, :kind, :serial_number]
+    end
+
+    update :liquidate do
+      description "Take equipment that nobody holds out of use, noting the date and the reason."
+      accept [:liquidated_on, :liquidation_note]
+      require_attributes [:liquidated_on]
+      # The validation queries the history of the equipment.
+      require_atomic? false
+
+      validate Firmowid.Inventory.Validations.EquipmentLiquidatable, before_action?: true
+
+      validate compare(:liquidated_on, less_than_or_equal_to: &Firmowid.LocalDate.today/0),
+        message: gettext_noop("cannot be in the future")
     end
   end
 
@@ -109,6 +132,13 @@ defmodule Firmowid.Inventory.Equipment do
     attribute :serial_number, :string do
       public? true
       constraints max_length: 100
+    end
+
+    attribute :liquidated_on, :date, public?: true
+
+    attribute :liquidation_note, :string do
+      public? true
+      constraints max_length: 500
     end
 
     Resource.firmowid_timestamps()

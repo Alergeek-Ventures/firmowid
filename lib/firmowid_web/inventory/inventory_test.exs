@@ -58,6 +58,43 @@ defmodule FirmowidWeb.Inventory.InventoryTest do
              Inventory.list_equipment_assignments!(%{equipment_id: laptop.id}, scope: scope)
   end
 
+  test "admin liquidates equipment only after its return is recorded", %{conn: conn} do
+    admin = admin_fixture()
+    org_id = admin.member.organization_id
+    employee = user_in_org_fixture(org_id, %{role: :employee})
+    scope = %Scope{actor: admin, tenant: org_id}
+
+    laptop = Inventory.create_equipment!(%{name: "MacBook Pro 14"}, scope: scope)
+
+    assignment =
+      Inventory.issue_equipment!(%{equipment_id: laptop.id, member_id: employee.member.id},
+        scope: scope
+      )
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/sprzet/#{laptop.id}")
+
+    assert has_element?(view, "button[phx-click='open_liquidate'][disabled]")
+
+    assert {:error, _error} =
+             Inventory.liquidate_equipment(laptop, %{liquidated_on: Firmowid.LocalDate.today()}, scope: scope)
+
+    Inventory.return_equipment!(assignment, %{returned_on: Firmowid.LocalDate.today()}, scope: scope)
+
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/sprzet/#{laptop.id}")
+    view |> element("button[phx-click='open_liquidate']") |> render_click()
+
+    view
+    |> form("#liquidate-equipment-form", liquidate: %{liquidation_note: "zgubiony"})
+    |> render_submit()
+
+    assert render(view) =~ "zgubiony"
+    refute has_element?(view, "button[phx-click='open_issue']")
+    assert [] = Inventory.list_equipment!(%{}, scope: scope)
+    assert [%{id: id}] = Inventory.list_equipment!(%{status: :liquidated}, scope: scope)
+    assert id == laptop.id
+  end
+
   test "an employee sees only the equipment they hold and cannot open the inventory", %{
     conn: conn
   } do

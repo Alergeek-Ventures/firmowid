@@ -1,8 +1,8 @@
 defmodule Firmowid.Inventory.Validations.EquipmentAvailable do
   @moduledoc """
   Validates that the issued equipment belongs to the changeset's organization,
-  nobody holds it yet and it is not issued before its last return, so periods
-  in its history do not overlap.
+  is not liquidated, nobody holds it yet and it is not issued before its last
+  return, so periods in its history do not overlap.
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
@@ -25,7 +25,7 @@ defmodule Firmowid.Inventory.Validations.EquipmentAvailable do
     equipment = Ash.Query.filter(Equipment, id == ^equipment_id)
 
     cond do
-      not Ash.exists?(equipment, opts) ->
+      not Ash.exists?(Ash.Query.filter(equipment, is_nil(liquidated_on)), opts) ->
         {:error, field: :equipment_id, message: "is invalid"}
 
       Ash.exists?(Ash.Query.filter(equipment, exists(assignments, is_nil(returned_on))), opts) ->

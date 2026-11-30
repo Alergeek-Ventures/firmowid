@@ -1,7 +1,7 @@
 defmodule FirmowidWeb.Inventory.Views.Equipment do
   @moduledoc """
   One piece of equipment: who holds it, issuing it to an employee, taking it
-  back and its whole history.
+  back, liquidating it and its whole history.
   """
 
   use FirmowidWeb, :live_view
@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
          socket
          |> assign(:issuing?, false)
          |> assign(:return_form, nil)
+         |> assign(:liquidate_form, nil)
          |> assign_equipment(equipment)}
     end
   end
@@ -86,6 +87,56 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
 
       {:error, form} ->
         {:noreply, return_failed(socket, form)}
+    end
+  end
+
+  # The equipment is reloaded on click, as another admin may have issued or liquidated it since the page opened.
+  def handle_event("open_liquidate", _params, socket) do
+    socket = reload_equipment(socket)
+    equipment = socket.assigns.equipment
+
+    cond do
+      equipment.liquidated_on ->
+        {:noreply, LiveToast.put_toast(socket, :info, gettext("The equipment has already been liquidated."))}
+
+      equipment.current_assignment ->
+        {:noreply, LiveToast.put_toast(socket, :info, gettext("The equipment has already been issued."))}
+
+      true ->
+        form =
+          AshPhoenix.Form.for_update(equipment, :liquidate,
+            scope: socket.assigns.ash_scope,
+            domain: Inventory,
+            as: "liquidate",
+            params: %{"liquidated_on" => Date.to_iso8601(Firmowid.LocalDate.today())}
+          )
+
+        {:noreply, assign(socket, :liquidate_form, form)}
+    end
+  end
+
+  def handle_event("close_liquidate", _params, socket), do: {:noreply, assign(socket, :liquidate_form, nil)}
+
+  def handle_event("validate_liquidate", %{"liquidate" => params}, socket) do
+    {:noreply,
+     assign(
+       socket,
+       :liquidate_form,
+       AshPhoenix.Form.validate(socket.assigns.liquidate_form, params)
+     )}
+  end
+
+  def handle_event("submit_liquidate", %{"liquidate" => params}, socket) do
+    case AshPhoenix.Form.submit(socket.assigns.liquidate_form, params: params) do
+      {:ok, _equipment} ->
+        {:noreply,
+         socket
+         |> assign(:liquidate_form, nil)
+         |> reload_equipment()
+         |> LiveToast.put_toast(:info, gettext("The equipment has been liquidated."))}
+
+      {:error, form} ->
+        {:noreply, assign(socket, :liquidate_form, form)}
     end
   end
 
@@ -149,12 +200,45 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
             )}
           </p>
         </div>
-        <.link navigate={Navigation.edit_path(@equipment.id)} kind="button" variant="outline">
-          {gettext("Edit")}
-        </.link>
+        <div class="flex flex-col gap-2 md:items-end">
+          <div class="flex flex-wrap gap-2">
+            <.link navigate={Navigation.edit_path(@equipment.id)} kind="button" variant="outline">
+              {gettext("Edit")}
+            </.link>
+            <.button
+              :if={is_nil(@equipment.liquidated_on)}
+              type="button"
+              variant="outline"
+              disabled={!!@equipment.current_assignment}
+              phx-click="open_liquidate"
+            >
+              {gettext("Liquidate")}
+            </.button>
+          </div>
+          <p
+            :if={@equipment.current_assignment}
+            class="max-w-60 text-sm/[1.35] text-grey-500 md:text-end"
+          >
+            {gettext("To liquidate the equipment, record its return first.")}
+          </p>
+        </div>
       </header>
 
-      <.card>
+      <.card :if={@equipment.liquidated_on}>
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <.status_badge equipment={@equipment} />
+            <span class="text-sm/[1.35] text-grey-900">
+              {gettext("on %{date}", date: format_date(@equipment.liquidated_on))}
+            </span>
+          </div>
+          <p :if={@equipment.liquidation_note} class="text-sm/[1.35] text-grey-700">
+            {@equipment.liquidation_note}
+          </p>
+        </div>
+      </.card>
+
+      <.card :if={is_nil(@equipment.liquidated_on)}>
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1">
             <p :if={@equipment.current_assignment} class="text-sm/[1.35] text-grey-500">
@@ -276,6 +360,49 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
             </.button>
             <.button type="submit" variant="secondary" size="small">
               {gettext("Record the return")}
+            </.button>
+          </div>
+        </.form>
+      </.modal>
+
+      <.modal
+        :if={@liquidate_form}
+        id="liquidate-equipment-modal"
+        show
+        on_cancel={JS.push("close_liquidate")}
+        class="max-w-lg"
+      >
+        <:header>
+          <h3 class="text-xl font-medium">
+            {gettext("Liquidate %{equipment}?", equipment: @equipment.name)}
+          </h3>
+          <p class="mt-1 text-sm text-grey-700">
+            {gettext(
+              "The equipment will leave the list of equipment in use and cannot be issued anymore. Its history stays."
+            )}
+          </p>
+        </:header>
+        <.form
+          :let={form}
+          for={to_form(@liquidate_form)}
+          id="liquidate-equipment-form"
+          phx-change="validate_liquidate"
+          phx-submit="submit_liquidate"
+          class="flex flex-col gap-6"
+        >
+          <.input type="date" field={form[:liquidated_on]} label={gettext("Liquidation date")} />
+          <.input
+            type="textarea"
+            field={form[:liquidation_note]}
+            label={gettext("Reason")}
+            placeholder={gettext("For example: lost, damaged beyond repair, sold")}
+          />
+          <div class="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
+            <.button type="button" variant="tertiary" size="small" phx-click="close_liquidate">
+              {gettext("Cancel")}
+            </.button>
+            <.button type="submit" variant="destructive" size="small">
+              {gettext("Liquidate")}
             </.button>
           </div>
         </.form>
