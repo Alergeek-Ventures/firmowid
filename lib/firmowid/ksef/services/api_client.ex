@@ -370,15 +370,27 @@ defmodule Firmowid.Ksef.Services.ApiClient do
     authenticated_get(access_token, "/certificates/enrollments/data")
   end
 
-  @doc "Submits a KSeF authentication-certificate enrollment."
-  @spec submit_certificate_enrollment(String.t(), String.t(), String.t()) ::
+  @doc """
+  Submits a KSeF certificate enrollment: an `:authentication` certificate signs in to KSeF,
+  an `:offline` one signs the issuer link (KOD II) of an invoice issued offline.
+  """
+  @spec submit_certificate_enrollment(
+          String.t(),
+          String.t(),
+          String.t(),
+          :authentication | :offline
+        ) ::
           {:ok, String.t()} | {:error, term()}
-  def submit_certificate_enrollment(access_token, certificate_name, csr) do
+  def submit_certificate_enrollment(access_token, certificate_name, csr, type) do
     case Req.post(request(access_token),
            url: "/certificates/enrollments",
            json: %{
              "certificateName" => certificate_name,
-             "certificateType" => "Authentication",
+             "certificateType" =>
+               case type do
+                 :authentication -> "Authentication"
+                 :offline -> "Offline"
+               end,
              "csr" => csr
            }
          ) do

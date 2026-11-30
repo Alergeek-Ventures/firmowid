@@ -45,6 +45,8 @@ defmodule Firmowid.Ksef do
       define :connection_status
       define :get_credential, action: :get, get?: true, not_found_error?: false
     end
+
+    resource Firmowid.Ksef.OfflineCertificate
   end
 
   @ksef_broadcast_topic "ksef_status"

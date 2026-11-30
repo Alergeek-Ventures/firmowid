@@ -27,16 +27,22 @@ defmodule Firmowid.Ksef.CredentialMetadata do
 
   def expires_on(%{auth_type: auth_type, credentials: credentials})
       when auth_type in [:certificate, :generated_certificate] and is_binary(credentials) do
-    with {:ok, %{"certificate" => certificate}} <- Jason.decode(credentials),
-         {:Validity, _not_before, not_after} <-
-           certificate |> X509.Certificate.from_pem!() |> X509.Certificate.validity() do
-      not_after
-      |> X509.DateTime.to_datetime()
-      |> DateTime.to_date()
-    else
+    case Jason.decode(credentials) do
+      {:ok, %{"certificate" => certificate}} -> valid_until(certificate)
       _ -> nil
     end
   end
 
   def expires_on(%{credentials: nil}), do: nil
+
+  @doc "Returns the last day a PEM certificate is valid."
+  @spec valid_until(String.t()) :: Date.t()
+  def valid_until(certificate_pem) do
+    {:Validity, _not_before, not_after} =
+      certificate_pem |> X509.Certificate.from_pem!() |> X509.Certificate.validity()
+
+    not_after
+    |> X509.DateTime.to_datetime()
+    |> DateTime.to_date()
+  end
 end
