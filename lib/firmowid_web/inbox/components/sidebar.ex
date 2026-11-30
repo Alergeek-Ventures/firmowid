@@ -302,8 +302,8 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
       <%!-- The badge sits inside the label, so it follows the name and fades with it when collapsed. --%>
       <span data-label class={label_styles()}>{@destination.label}
       <span
-        :if={@destination[:beta?]}
-        id={"app-sidebar-beta-#{@destination.id}"}
+        :if={@destination[:stage]}
+        id={"app-sidebar-stage-#{@destination.id}"}
         class="ml-1.5 inline-block rounded bg-white/20 px-1.5 align-top text-xs/5"
         phx-hook="Tippy"
         data-tippy-content={
@@ -311,7 +311,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
             "This feature is still in progress! Your feedback will help us make it even better."
           )
         }
-      >BETA</span></span>
+      >{@destination.stage |> Atom.to_string() |> String.upcase()}</span></span>
     </.link>
     """
   end

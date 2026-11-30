@@ -15,7 +15,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
 
   @type layer :: :main | :company | :me
   @type destination :: %{
-          optional(:beta?) => true,
+          optional(:stage) => :alpha | :beta,
           id: atom(),
           layer: layer(),
           label: String.t(),
@@ -150,7 +150,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         label: pgettext("sidebar", "Equipment"),
         icon: "laptop",
         path: InventoryNavigation.list_path(),
-        roles: [:admin]
+        roles: [:admin],
+        stage: :alpha
       },
       %{
         id: :analysis,
@@ -159,7 +160,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         icon: "analiza",
         path: ~p"/analiza",
         roles: [:admin],
-        beta?: true
+        stage: :beta
       },
       %{
         id: :company_settings,
