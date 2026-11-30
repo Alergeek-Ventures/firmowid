@@ -2,7 +2,8 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   @moduledoc """
   Finds buyers of issued sales invoices that have no counterparty yet and
   proposes, for each of them, either an existing counterparty to link or a new
-  one prefilled from the invoices and the VAT white list.
+  one prefilled from the invoices and the public registers: the VAT white
+  list, or GUS for a NIP the white list does not know.
 
   Buyers are grouped by PESEL, by tax ID (with country and type) or, without
   either, by a name stripped of legal forms. An existing counterparty matches
@@ -11,6 +12,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   """
 
   alias Firmowid.Core.Nip
+  alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.VatApiClient
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
@@ -22,7 +24,12 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   require Ash.Query
 
-  @type registry :: %{name: String.t(), address: String.t() | nil, vat_status: String.t() | nil}
+  @type registry :: %{
+          name: String.t(),
+          address: String.t() | nil,
+          vat_status: String.t() | nil,
+          source: :white_list | :gus
+        }
   @type group :: %{
           optional(:overrides) => map(),
           key: String.t(),
@@ -119,8 +126,9 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   end
 
   @doc """
-  Looks up the Polish NIPs of the groups in the VAT
-  white list, 30 per request. Returns the registry data by group key.
+  Looks up the Polish NIPs of the groups in the VAT white list, 30 per
+  request, and those it does not know in GUS, one by one. Returns the registry
+  data by group key.
   """
   @spec registry_data([group()]) :: {:ok, %{String.t() => registry()}} | {:error, term()}
   def registry_data(groups) do
@@ -138,21 +146,57 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     end)
     |> case do
       {:ok, subjects} ->
-        by_nip = Map.new(subjects, &{&1["nip"], &1})
+        white_list = Map.new(subjects, &{&1["nip"], white_list_entry(&1)})
 
-        {:ok,
-         for {nip, key} <- nips, subject = by_nip[nip], into: %{} do
-           {key,
-            %{
-              name: subject["name"],
-              address: subject["workingAddress"] || subject["residenceAddress"],
-              vat_status: subject["statusVat"]
-            }}
-         end}
+        missing =
+          nips
+          |> Enum.map(&elem(&1, 0))
+          |> Enum.uniq()
+          |> Enum.reject(&Map.has_key?(white_list, &1))
+
+        with {:ok, gus} <- gus_entries(missing) do
+          by_nip = Map.merge(white_list, gus)
+          {:ok, for({nip, key} <- nips, entry = by_nip[nip], into: %{}, do: {key, entry})}
+        end
 
       {:error, _reason} = error ->
         error
     end
+  end
+
+  defp white_list_entry(subject) do
+    %{
+      name: subject["name"],
+      address: subject["workingAddress"] || subject["residenceAddress"],
+      vat_status: subject["statusVat"],
+      source: :white_list
+    }
+  end
+
+  # A company, foundation or association outside VAT is missing from the white list.
+  defp gus_entries(nips) do
+    Enum.reduce_while(nips, {:ok, %{}}, fn nip, {:ok, found} ->
+      case GusApiClient.find_by_nip(nip) do
+        {:ok, nil} ->
+          {:cont, {:ok, found}}
+
+        {:ok, entity} ->
+          entry = %{
+            name: entity."Nazwa",
+            address: GusApiClient.address(entity),
+            vat_status: nil,
+            source: :gus
+          }
+
+          {:cont, {:ok, Map.put(found, nip, entry)}}
+
+        {:error, :not_configured} ->
+          {:halt, {:ok, found}}
+
+        {:error, _reason} = error ->
+          {:halt, error}
+      end
+    end)
   end
 
   @doc """
@@ -225,7 +269,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   defp source_hash(input), do: input |> :erlang.phash2() |> Integer.to_string()
 
-  @doc "The NIP to look up in the VAT white list: Polish companies with a valid NIP."
+  @doc "The NIP to look up in the public registers: Polish companies with a valid NIP."
   @spec registry_nip(group()) :: String.t() | nil
   def registry_nip(%{buyer: %{type: :company, country: "PL", tax_id: tax_id}}) when is_binary(tax_id) do
     if Nip.valid?(tax_id), do: Nip.normalize_digits(tax_id)
@@ -235,7 +279,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   @doc """
   The attributes of the counterparty proposed for a group: the latest invoice's
-  buyer, completed with the VAT white list, with the legal form dropped from the display name.
+  buyer, completed from the public registers, with the legal form dropped from the display name.
   Fields the user corrected come in the group's optional `:overrides`.
   """
   @spec proposed_attributes(group()) :: map()

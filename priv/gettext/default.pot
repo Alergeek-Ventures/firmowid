@@ -4680,6 +4680,11 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
+msgid "Data from the REGON register"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
 msgid "Data from the VAT white list"
 msgstr ""
 
@@ -4966,6 +4971,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Different correspondence address"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "Different name in the REGON register"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
@@ -9396,7 +9406,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
-msgid "Not in the VAT white list"
+msgid "Not in the public registers"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex
@@ -12898,6 +12908,11 @@ msgstr ""
 msgid "The Free plan needs no card and does not run out after a trial."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "The GUS REGON register lists this NIP as %{name}. Check the data before you add the counterparty."
+msgstr ""
+
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "The Google account has been disconnected."
@@ -14006,6 +14021,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "This NIP has a wrong check digit."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "This NIP is not in the VAT taxpayer register, so we filled in the name and address from the GUS REGON register."
 msgstr ""
 
 #: lib/firmowid/delegations/changes/create_signed_command_blob.ex
@@ -15322,7 +15342,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
-msgid "We did not find this NIP in the VAT taxpayer register. Check the number before you add the counterparty."
+msgid "We did not find this NIP in the VAT taxpayer register or in the GUS REGON register. Check the number before you add the counterparty."
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex

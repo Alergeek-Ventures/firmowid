@@ -2,7 +2,8 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   @moduledoc """
   Buyers of issued invoices without a counterparty (Figma "Nowi kontrahenci"), each with a
   proposal to link an existing counterparty or create one prefilled from the invoices and the
-  VAT white list. Skipped buyers stay below, apart from the ones waiting.
+  public registers (the VAT white list, or GUS). Skipped buyers stay below, apart from the ones
+  waiting.
   """
   use FirmowidWeb, :live_view
 
@@ -43,11 +44,16 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   @impl true
   def handle_async(:registry, {:ok, {:ok, registry}}, socket) do
     groups = Enum.map(socket.assigns.groups, &%{&1 | registry: registry[&1.key]})
-    {:noreply, socket |> assign(:groups, groups) |> assign(:registry_state, :loaded)}
+
+    {:noreply,
+     socket
+     |> assign(:groups, groups)
+     |> assign(:registry_state, :loaded)
+     |> start_proposals(registry)}
   end
 
   def handle_async(:registry, _failed, socket) do
-    {:noreply, assign(socket, :registry_state, :failed)}
+    {:noreply, socket |> assign(:registry_state, :failed) |> start_proposals(%{})}
   end
 
   def handle_async(:proposals, {:ok, cleaned}, socket) do
@@ -182,14 +188,14 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
     |> assign(:registry_state, :loading)
     |> assign(:names_state, :loading)
     |> start_async(:registry, fn -> CounterpartyDetection.registry_data(groups) end)
-    |> start_async(:proposals, fn ->
-      # The cleanup reads the register too, so it does not wait for the badges.
-      registry =
-        case CounterpartyDetection.registry_data(groups) do
-          {:ok, registry} -> registry
-          {:error, _reason} -> %{}
-        end
+  end
 
+  # The cleanup reads the register data, so it starts once the registers answered:
+  # asking them twice would double the GUS lookups, which go one by one.
+  defp start_proposals(socket, registry) do
+    %{groups: groups, ash_scope: scope} = socket.assigns
+
+    start_async(socket, :proposals, fn ->
       CounterpartyDetection.cleaned_proposals(groups, registry, scope)
     end)
   end
@@ -220,7 +226,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   end
 
   # What needs a look before accepting: a match by name only, a different name
-  # for the NIP in the VAT white list, or a Polish NIP the white list does not know.
+  # for the NIP in a public register, or a Polish NIP no register knows.
   defp attention(group, assigns) do
     attention(group, proposal(group, assigns.create_instead), assigns.registry_state)
   end
@@ -496,7 +502,10 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
           <div class="pt-4 md:pl-14">
             <div class="flex flex-col gap-6 border-t border-grey-200 pt-5">
               <.notice
-                :if={(@kind == :create and @group.registry) && is_nil(@attention)}
+                :if={
+                  (@kind == :create and @group.registry) && is_nil(@attention) &&
+                    @group.registry.source == :white_list
+                }
                 tone="success"
                 title={gettext("Data from the VAT white list")}
               >
@@ -506,15 +515,36 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                 )}
               </.notice>
               <.notice
-                :if={@attention == :registry_missing}
-                title={gettext("Not in the VAT white list")}
+                :if={
+                  (@kind == :create and @group.registry) && is_nil(@attention) &&
+                    @group.registry.source == :gus
+                }
+                tone="success"
+                title={gettext("Data from the REGON register")}
               >
                 {gettext(
-                  "We did not find this NIP in the VAT taxpayer register. Check the number before you add the counterparty."
+                  "This NIP is not in the VAT taxpayer register, so we filled in the name and address from the GUS REGON register."
                 )}
               </.notice>
               <.notice
-                :if={@attention == :registry_name}
+                :if={@attention == :registry_missing}
+                title={gettext("Not in the public registers")}
+              >
+                {gettext(
+                  "We did not find this NIP in the VAT taxpayer register or in the GUS REGON register. Check the number before you add the counterparty."
+                )}
+              </.notice>
+              <.notice
+                :if={@attention == :registry_name && @group.registry.source == :gus}
+                title={gettext("Different name in the REGON register")}
+              >
+                {gettext(
+                  "The GUS REGON register lists this NIP as %{name}. Check the data before you add the counterparty.",
+                  name: @group.registry.name
+                )}
+              </.notice>
+              <.notice
+                :if={@attention == :registry_name && @group.registry.source == :white_list}
                 title={gettext("Different name in the VAT white list")}
               >
                 {gettext(
@@ -562,7 +592,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                       class="gap-1.5!"
                     >
                       <div class="relative">
-                        <%!-- A NIP the VAT white list confirmed stays as on the invoices. --%>
+                        <%!-- A NIP a public register confirmed stays as on the invoices. --%>
                         <.input
                           field={f[:tax_id]}
                           phx-debounce="300"
