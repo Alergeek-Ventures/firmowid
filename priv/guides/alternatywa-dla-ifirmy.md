@@ -1,8 +1,8 @@
 ---
 title: "Alternatywa dla iFirmy: więcej niż 3 faktury za darmo"
 description: "iFirma jest darmowa do trzech faktur miesięcznie, potem kosztuje 12,50 zł netto. Programy z KSeF bez limitu faktur i to, co warto zostawić w iFirmie."
-published: 2026-11-30
-updated: 2026-11-30
+published: 2026-12-05
+updated: 2026-12-05
 category: wybor-programu
 ---
 
@@ -39,8 +39,9 @@ W [Firmowidzie](/ksef), naszym programie, faktury sprzedaży i KSeF mają w cenn
 
 | Plan Firmowida | Cena netto za miesiąc | Najważniejsze limity |
 |---|---|---|
-| Darmowy | 0 zł | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach |
-| Przedsiębiorca | 29 zł, rocznie 23 zł | 5 użytkowników, 3 konta bankowe, MCP, wnioski urlopowe, umowy |
+| Darmowy | 0 zł | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, MCP |
+| Mini | 9 zł, rocznie 7 zł | 3 użytkowników, 2 konta bankowe, 10 projektów |
+| Przedsiębiorca | 29 zł, rocznie 23 zł | 5 użytkowników, 3 konta bankowe, wnioski urlopowe, umowy |
 | Firma | 149 zł, rocznie 119 zł | bez limitów, delegacje |
 
 W cenniku iFirmy „Integracja z kontami bankowymi” ma dopisek „NOWOŚĆ”.
@@ -68,7 +69,7 @@ Tak, oczywiście. Można mieć KSeF, z którego korzystają oba programy. Rozlic
 | Sytuacja | Co w iFirmie |
 |---|---|
 | Do 3 faktur miesięcznie | 0 zł |
-| Więcej faktur, nic poza tym | Faktura+ 12,50 zł, taniej niż plan Przedsiębiorca |
+| Więcej faktur, nic poza tym | Faktura+ 12,50 zł |
 | Księgi prowadzi biuro rachunkowe iFirmy | od 149 zł |
 | Sklep internetowy, Allegro, kasa fiskalna | Integrator e-commerce |
 
@@ -80,4 +81,4 @@ Tak, oczywiście. Można mieć KSeF, z którego korzystają oba programy. Rozlic
 - [wFirma: cennik](https://wfirma.pl/cennik) i [program do fakturowania](https://wfirma.pl/program-do-fakturowania), dostęp 23.11.2026.
 - Fakturownia, ProFak, KsefInvoice: stan 11.11.2026, za tekstem [darmowe programy do faktur z KSeF](/poradnik/darmowe-programy-ksef).
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 23.11.2026.
-- [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 23.11.2026.
+- [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 30.11.2026.
