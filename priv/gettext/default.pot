@@ -11207,6 +11207,7 @@ msgstr ""
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/inventory/views/equipment.ex
+#: lib/firmowid_web/inventory/views/equipment_list.ex
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr ""

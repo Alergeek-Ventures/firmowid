@@ -145,15 +145,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       <div
         :if={@equipment != []}
         id="equipment-list"
-        class={[
-          "grid gap-x-6 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_min-content]",
-          if(@status == :liquidated,
-            do:
-              "grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_7rem_min-content] max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_7rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_7rem_min-content]",
-            else:
-              "grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content]"
-          )
-        ]}
+        class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
         <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
           <.sort_header column={:name} sort={@sort} status={@status}>{gettext("Name")}</.sort_header>
@@ -185,6 +177,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
           >
             {pgettext("equipment", "Issue date")}
           </.sort_header>
+          <p :if={@status == :liquidated} class="max-md:hidden">{gettext("Reason")}</p>
           <.sort_header
             :if={@status == :liquidated}
             column={:liquidated_on}
@@ -236,6 +229,13 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
             {if equipment.current_assignment,
               do: format_date(equipment.current_assignment.issued_on),
               else: "–"}
+          </p>
+          <p
+            :if={@status == :liquidated}
+            class="min-w-0 truncate text-sm/[1.35] text-grey-700 max-md:hidden"
+            title={equipment.liquidation_note}
+          >
+            {equipment.liquidation_note || "–"}
           </p>
           <p
             :if={@status == :liquidated}
