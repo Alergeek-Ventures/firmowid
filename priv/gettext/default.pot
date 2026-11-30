@@ -807,7 +807,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
-msgid "A private person gets an invoice without a tax ID, like any other buyer"
+msgid "A private person gets an invoice without a tax ID, sent to their email"
 msgstr ""
 
 #: lib/firmowid/timetracker/validations/no_sessions.ex
@@ -843,6 +843,11 @@ msgstr ""
 #: lib/firmowid/timetracker/validations/session_month_boundaries.ex
 #, elixir-autogen, elixir-format
 msgid "A session cannot last longer than 24 hours"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "A single payment decides for itself when its PaymentIntent has %{key} set to %{issue} or %{skip} in its metadata."
 msgstr ""
 
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
