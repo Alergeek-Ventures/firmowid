@@ -16766,6 +16766,11 @@ msgctxt "business trip status"
 msgid "cancelled"
 msgstr ""
 
+#: lib/firmowid/inventory/validations/equipment_liquidatable.ex
+#, elixir-autogen, elixir-format
+msgid "cannot be earlier than the day the equipment was added to the inventory"
+msgstr ""
+
 #: lib/firmowid/delegations/delegation.ex
 #: lib/firmowid/delegations/delegation/pending_order_actions.ex
 #, elixir-autogen, elixir-format
