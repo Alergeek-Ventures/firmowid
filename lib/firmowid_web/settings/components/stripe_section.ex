@@ -142,6 +142,8 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   def render(assigns) do
     assigns = assign(assigns, :permissions, VerifyKey.permissions())
 
+    # On a wide screen the right column (`lg:-mbs-24`) rises past the page header (its 48 px logo
+    # beside a 64 px title block, then the page's 32 px gap), so it starts level with the logo.
     ~H"""
     <section id={@id} class="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <%= cond do %>
@@ -249,7 +251,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       <.limits />
     </div>
 
-    <div class="flex flex-col gap-3 lg:border-l lg:border-grey-200 lg:ps-12">
+    <div class="flex flex-col gap-3 lg:-mbs-24 lg:border-l lg:border-grey-200 lg:ps-12">
       <h2 class="text-h5 font-medium text-grey-900">{gettext("Payments and refunds")}</h2>
       <p :if={@activity == []} class="text-sm/snug text-grey-600">
         {gettext("No payments since the connection yet. Each new one appears here with its invoice.")}
@@ -469,74 +471,109 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   defp key_flow(assigns) do
     ~H"""
-    <div class="flex max-w-xl flex-col gap-8">
-      <p class="text-sm/snug text-grey-700">
+    <div class={["flex w-full max-w-xl flex-col gap-8", @install_url && "mx-auto"]}>
+      <p class={["text-sm/snug text-grey-700", @install_url && "text-center"]}>
         {gettext(
           "Connect Stripe and every successful payment from then on becomes an invoice issued as paid and sent to KSeF. Payments made before the connection get no invoices."
         )}
       </p>
 
-      <div :if={@install_url} id="stripe-app-flow" class="flex flex-col items-start gap-3">
-        <.link kind="button" variant="special" size="small" external={@install_url}>
+      <div :if={@install_url} id="stripe-app-flow" class="flex justify-center">
+        <.link kind="button" variant="special" size="big" external={@install_url}>
           {gettext("Connect with Stripe")}
         </.link>
-        <p class="text-sm/snug text-grey-600">
-          {gettext(
-            "Stripe asks you to install the Firmowid app with the read permissions listed below and brings you back here. Or connect with a restricted key:"
-          )}
-        </p>
       </div>
 
-      <ol id="stripe-key-flow" class="space-y-6">
-        <.integration_step number={1}>
-          <:title>{gettext("Create a restricted key in Stripe")}</:title>
-          <:content>
-            <p>
-              <.stripe_keys_sentence text={
-                gettext("Open __LINK__ and create a restricted key that can only read:")
-              } />
-            </p>
-            <p class="mbs-2 text-grey-900">{Enum.join(@permissions, ", ")}</p>
-          </:content>
-        </.integration_step>
+      <details
+        :if={@install_url}
+        id="stripe-key-option"
+        class="group"
+        phx-mounted={JS.ignore_attributes("open")}
+      >
+        <summary class="flex cursor-pointer list-none items-center justify-center gap-1.5 text-sm font-medium text-grey-700 pointer-fine:hover:text-grey-900 [&::-webkit-details-marker]:hidden">
+          {gettext("Connect with a restricted key instead")}
+          <Lucideicons.chevron_down
+            class="size-4 flex-none group-open:rotate-180 motion-safe:transition-transform"
+            aria-hidden="true"
+          />
+        </summary>
+        <.key_steps
+          key={@key}
+          error={@error}
+          permissions={@permissions}
+          myself={@myself}
+          class="mbs-6"
+        />
+      </details>
 
-        <.integration_step number={2} content_class="mbs-3">
-          <:title><label for="stripe-key">{gettext("Paste the key")}</label></:title>
-          <:content>
-            <form
-              id="stripe-key-form"
-              phx-change="validate"
-              phx-submit="connect"
-              phx-target={@myself}
-              class="space-y-4"
-            >
-              <.input
-                type="password"
-                id="stripe-key"
-                name="key"
-                value={@key}
-                placeholder="rk_live_…"
-                autocomplete="off"
-                input_class="w-full"
-                errors={if(@error, do: [""], else: [])}
-                show_error={false}
-              />
-              <p :if={@error} id="stripe-key-error" class="text-sm text-brick-700">{@error}</p>
-              <div class="flex justify-end">
-                <.button
-                  type="submit"
-                  variant="special"
-                  size="small"
-                  phx-disable-with={gettext("Checking the key…")}
-                >
-                  {gettext("Connect to Stripe")}
-                </.button>
-              </div>
-            </form>
-          </:content>
-        </.integration_step>
-      </ol>
+      <.key_steps
+        :if={!@install_url}
+        key={@key}
+        error={@error}
+        permissions={@permissions}
+        myself={@myself}
+      />
     </div>
+    """
+  end
+
+  attr :key, :string, required: true
+  attr :error, :string, default: nil
+  attr :permissions, :list, required: true
+  attr :myself, :any, required: true
+  attr :class, :string, default: nil
+
+  defp key_steps(assigns) do
+    ~H"""
+    <ol id="stripe-key-flow" class={["space-y-6", @class]}>
+      <.integration_step number={1}>
+        <:title>{gettext("Create a restricted key in Stripe")}</:title>
+        <:content>
+          <p>
+            <.stripe_keys_sentence text={
+              gettext("Open __LINK__ and create a restricted key that can only read:")
+            } />
+          </p>
+          <p class="mbs-2 text-grey-900">{Enum.join(@permissions, ", ")}</p>
+        </:content>
+      </.integration_step>
+
+      <.integration_step number={2} content_class="mbs-3">
+        <:title><label for="stripe-key">{gettext("Paste the key")}</label></:title>
+        <:content>
+          <form
+            id="stripe-key-form"
+            phx-change="validate"
+            phx-submit="connect"
+            phx-target={@myself}
+            class="space-y-4"
+          >
+            <.input
+              type="password"
+              id="stripe-key"
+              name="key"
+              value={@key}
+              placeholder="rk_live_…"
+              autocomplete="off"
+              input_class="w-full"
+              errors={if(@error, do: [""], else: [])}
+              show_error={false}
+            />
+            <p :if={@error} id="stripe-key-error" class="text-sm text-brick-700">{@error}</p>
+            <div class="flex justify-end">
+              <.button
+                type="submit"
+                variant="special"
+                size="small"
+                phx-disable-with={gettext("Checking the key…")}
+              >
+                {gettext("Connect with the key")}
+              </.button>
+            </div>
+          </form>
+        </:content>
+      </.integration_step>
+    </ol>
     """
   end
 
@@ -545,7 +582,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     ~H"""
     <aside
       id="stripe-payment-flow"
-      class="flex flex-col gap-5 lg:border-l lg:border-grey-200 lg:ps-12"
+      class="flex flex-col gap-5 lg:-mbs-24 lg:border-l lg:border-grey-200 lg:ps-12"
     >
       <h2 class="text-h5 font-medium text-grey-900">{gettext("What happens to a payment")}</h2>
       <ol class="flex flex-col">
