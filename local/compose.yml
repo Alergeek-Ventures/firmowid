@@ -38,6 +38,11 @@ services:
       context: ..
       dockerfile: deployment/Containerfile.seaweedfs
     container_name: ${COMPOSE_PROJECT_NAME:-firmowid}-s3
+    # The lock ring chatter (`LockRing: ... ring update`, ~300k lines a week per host's journal)
+    # logs at V(0); `-v=-1` drops V(0) info but keeps plain info, warnings and errors. The global
+    # flag must precede the subcommand, so this bypasses the image's `server` entrypoint branch
+    # and repeats its defaults.
+    command: ["-logtostderr=true", "-v=-1", "server", "-dir=/data", "-volume.max=0", "-master.volumeSizeLimitMB=1024", "-s3"]
     ports:
       - "127.0.0.1:${S3_PORT:-4566}:8333"
     environment:
