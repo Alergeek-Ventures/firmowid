@@ -145,8 +145,23 @@
     }
   ],
   "has_create_action": true,
-  "hash": "EEE703901F2F036829943EACDD2578C3D96D7577A1A682CA812119CD7907F1FB",
-  "identities": [],
+  "hash": "7EF46F0D1D25269C161C2D08F597F73F2C772A9B2D4CD207047448C35E6AEDD2",
+  "identities": [
+    {
+      "all_tenants?": false,
+      "base_filter": null,
+      "index_name": "equipment_unique_serial_number_index",
+      "keys": [
+        {
+          "type": "atom",
+          "value": "serial_number"
+        }
+      ],
+      "name": "unique_serial_number",
+      "nils_distinct?": true,
+      "where": null
+    }
+  ],
   "multitenancy": {
     "attribute": "organization_id",
     "global": false,

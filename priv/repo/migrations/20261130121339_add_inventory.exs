@@ -33,6 +33,10 @@ defmodule Firmowid.Repo.Migrations.AddInventory do
           null: false
     end
 
+    create unique_index(:equipment, [:organization_id, :serial_number],
+             name: "equipment_unique_serial_number_index"
+           )
+
     execute("""
     CREATE INDEX IF NOT EXISTS equipment_search_idx
     ON equipment
@@ -119,6 +123,10 @@ defmodule Firmowid.Repo.Migrations.AddInventory do
     """)
 
     drop constraint(:equipment, "equipment_organization_id_fkey")
+
+    drop_if_exists unique_index(:equipment, [:organization_id, :serial_number],
+                     name: "equipment_unique_serial_number_index"
+                   )
 
     drop table(:equipment)
   end

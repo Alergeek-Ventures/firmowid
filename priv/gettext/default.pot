@@ -17105,6 +17105,11 @@ msgstr ""
 msgid "is already issued to someone"
 msgstr ""
 
+#: lib/firmowid/inventory/equipment.ex
+#, elixir-autogen, elixir-format
+msgid "is already used by other equipment"
+msgstr ""
+
 #: lib/firmowid/inventory/validations/member_active.ex
 #, elixir-autogen, elixir-format
 msgid "is archived"

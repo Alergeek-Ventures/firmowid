@@ -194,6 +194,13 @@ defmodule Firmowid.Inventory.Equipment do
     end
   end
 
+  identities do
+    # Unique within the organization; equipment without a serial number does not collide.
+    identity :unique_serial_number, [:serial_number] do
+      message gettext_noop("is already used by other equipment")
+    end
+  end
+
   @doc "The kinds of equipment, in the order the form offers them."
   @spec kinds() :: [atom()]
   def kinds, do: @kinds
