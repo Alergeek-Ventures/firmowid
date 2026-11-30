@@ -90,10 +90,38 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
       {:error, :expired_eua} ->
         {:error, CancelJob.exception(reason: :bank_connection_expired)}
 
+      {:error, :not_found} = error ->
+        log_missing_account(bank_account)
+        error
+
       error ->
         error
     end
   end
+
+  # GoCardless answers 404 for the transactions of an account it no longer knows, without
+  # saying why. The remote requisition and account show whether the connection was removed,
+  # the account dropped from it, or the account itself is in an error state.
+  defp log_missing_account(bank_account) do
+    requisition = fetch_remote(bank_account.requisition_id, &ApiClient.get_requisition/1)
+    account = fetch_remote(bank_account.gocardless_id, &ApiClient.get_account_status/1)
+
+    Logger.warning(
+      "GoCardless account not found during sync for bank account #{bank_account.id}: " <>
+        "requisition_status=#{remote_status(requisition)} " <>
+        "account_listed=#{account_listed?(requisition, bank_account.gocardless_id)} " <>
+        "account_status=#{remote_status(account)}"
+    )
+  end
+
+  defp fetch_remote(nil, _fetch), do: {:error, :missing_id}
+  defp fetch_remote(id, fetch), do: ApiClient.with_token_refresh(fn -> fetch.(id) end)
+
+  defp remote_status({:ok, %{"status" => status}}), do: status
+  defp remote_status({:error, reason}), do: ErrorKind.classify(reason)
+
+  defp account_listed?({:ok, %{"accounts" => accounts}}, account_id), do: account_id in accounts
+  defp account_listed?(_requisition, _account_id), do: :unknown
 
   defp fetch_transactions(bank_account) do
     ApiClient.with_token_refresh(fn ->
