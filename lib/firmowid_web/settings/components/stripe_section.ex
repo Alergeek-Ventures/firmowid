@@ -246,29 +246,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         <p class="text-sm/snug text-grey-600">
           {gettext("The change applies to the next payments. Issued invoices stay as they are.")}
         </p>
-        <div id="stripe-invoice-metadata" class="flex flex-col gap-1.5 text-sm/snug text-grey-600">
-          <p>
-            {gettext(
-              "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session or Stripe invoice:",
-              key: "firmowid_invoice"
-            )}
-          </p>
-          <ul class="flex list-disc flex-col gap-1.5 ps-5">
-            <li>
-              <code class="font-mono text-grey-900">issue</code>
-              {gettext("issues the invoice, also to a buyer without a tax ID")}
-            </li>
-            <li>
-              <code class="font-mono text-grey-900">skip</code>
-              {gettext("issues no invoice, also to a company")}
-            </li>
-            <li>
-              {gettext(
-                "Any other value stops the payment with an error, so no invoice reaches KSeF by mistake."
-              )}
-            </li>
-          </ul>
-        </div>
+        <.invoice_metadata />
       </form>
 
       <.limits />
@@ -643,6 +621,49 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       </ol>
       <.limits />
     </aside>
+    """
+  end
+
+  # How one payment overrides the choice for buyers without a tax ID through its metadata.
+  defp invoice_metadata(assigns) do
+    assigns =
+      assign(assigns,
+        intro:
+          "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session or Stripe invoice:"
+          |> gettext(key: "__KEY__")
+          |> String.split("__KEY__", parts: 2)
+          |> List.to_tuple()
+      )
+
+    ~H"""
+    <div id="stripe-invoice-metadata" class="flex flex-col gap-1.5 text-sm/snug text-grey-600">
+      <p>{elem(@intro, 0)}<.metadata_code>firmowid_invoice</.metadata_code>{elem(@intro, 1)}</p>
+      <ul class="flex list-disc flex-col gap-1.5 ps-5">
+        <li>
+          <.metadata_code>issue</.metadata_code>
+          {gettext("issues the invoice, also to a buyer without a tax ID")}
+        </li>
+        <li>
+          <.metadata_code>skip</.metadata_code>
+          {gettext("issues no invoice, also to a company")}
+        </li>
+        <li>
+          {gettext(
+            "Any other value stops the payment with an error, so no invoice reaches KSeF by mistake."
+          )}
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  slot :inner_block, required: true
+
+  defp metadata_code(assigns) do
+    ~H"""
+    <code class="rounded-sm bg-grey-100 px-1 py-0.5 font-mono text-xs text-grey-900">{render_slot(
+      @inner_block
+    )}</code>
     """
   end
 
