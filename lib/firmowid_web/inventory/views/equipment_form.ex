@@ -36,6 +36,9 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentForm do
       {:error, %Ash.Error.Invalid{}} ->
         {:ok, push_navigate(socket, to: Navigation.list_path())}
 
+      {:ok, %{liquidated_on: %Date{}} = equipment} ->
+        {:ok, liquidated(socket, equipment)}
+
       {:ok, equipment} ->
         form = AshPhoenix.Form.for_update(equipment, :update, scope: scope, as: "equipment")
         {:ok, assign_form(socket, equipment, form)}
@@ -53,8 +56,26 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentForm do
         {:noreply, push_navigate(socket, to: Navigation.equipment_path(equipment.id))}
 
       {:error, form} ->
-        {:noreply, assign(socket, :form, form)}
+        {:noreply, save_failed(socket, form)}
     end
+  end
+
+  # Another admin may have liquidated the equipment meanwhile; the form's error
+  # is then not about any of its fields, so show the equipment instead.
+  defp save_failed(%{assigns: %{equipment: %{id: id}}} = socket, form) do
+    case Inventory.get_equipment!(id, scope: socket.assigns.ash_scope) do
+      %{liquidated_on: %Date{}} = equipment -> liquidated(socket, equipment)
+      _equipment -> assign(socket, :form, form)
+    end
+  end
+
+  defp save_failed(socket, form), do: assign(socket, :form, form)
+
+  # Liquidated equipment cannot be changed.
+  defp liquidated(socket, equipment) do
+    socket
+    |> LiveToast.put_toast(:info, gettext("The equipment has already been liquidated."))
+    |> push_navigate(to: Navigation.equipment_path(equipment.id))
   end
 
   defp assign_form(socket, equipment, form) do

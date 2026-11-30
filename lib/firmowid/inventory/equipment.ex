@@ -77,9 +77,11 @@ defmodule Firmowid.Inventory.Equipment do
     end
 
     update :update do
-      description "Change the name, kind or serial number of equipment."
+      description "Change the name, kind or serial number of equipment that is not liquidated."
       primary? true
       accept [:name, :kind, :serial_number]
+
+      validate absent(:liquidated_on)
     end
 
     update :liquidate do

@@ -202,7 +202,12 @@ defmodule FirmowidWeb.Inventory.Views.Equipment do
         </div>
         <div class="flex flex-col gap-2 md:items-end">
           <div class="flex flex-wrap gap-2">
-            <.link navigate={Navigation.edit_path(@equipment.id)} kind="button" variant="outline">
+            <.link
+              :if={is_nil(@equipment.liquidated_on)}
+              navigate={Navigation.edit_path(@equipment.id)}
+              kind="button"
+              variant="outline"
+            >
               {gettext("Edit")}
             </.link>
             <.button
