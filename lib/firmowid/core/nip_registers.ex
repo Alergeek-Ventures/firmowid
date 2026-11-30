@@ -41,5 +41,14 @@ defmodule Firmowid.Core.NipRegisters do
       not deregistered (active or suspended), `:deregistered` when all its businesses
       are, `:absent` when it has none. Nil when not asked.
       """
+
+    attribute :gus, :atom,
+      public?: true,
+      constraints: [one_of: [:operating, :closed, :absent]],
+      description: """
+      GUS REGON register of every business, asked when KRS and CEIDG confirm
+      nothing: `:operating`, `:closed` when its business has an end date, `:absent`
+      when it knows the NIP under no business. Nil when not asked.
+      """
   end
 end

@@ -2324,6 +2324,12 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
+msgctxt "REGON"
+msgid "Business closed"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
 msgctxt "CEIDG"
 msgid "Business deregistered"
 msgstr ""
@@ -2332,6 +2338,12 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "CEIDG"
 msgid "Business not deregistered"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgctxt "REGON"
+msgid "Business operating"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegations_list.ex
@@ -9274,6 +9286,11 @@ msgstr ""
 msgid "No projects"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/nip_check.ex
+#, elixir-autogen, elixir-format
+msgid "No public register lists this NIP: not the VAT white list, CEIDG nor the GUS REGON register. KSeF delivers the invoice to whoever holds the NIP, so make sure the number is right."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
@@ -12911,6 +12928,26 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "The GUS REGON register lists this NIP as %{name}. Check the data before you add the counterparty."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "The GUS REGON register showed the business with NIP %{number} as closed on %{date}."
+msgstr ""
+
+#: lib/firmowid_web/settings/utilities/register_check.ex
+#, elixir-autogen, elixir-format
+msgid "The GUS REGON register shows the business with this NIP as closed. Check that the NIP is right."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "The GUS REGON register shows this business as closed. Before you issue the next invoice, confirm the details with the counterparty."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/nip_check.ex
+#, elixir-autogen, elixir-format
+msgid "The GUS REGON register shows this business as closed. Confirm the details with the buyer before you issue the invoice."
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex

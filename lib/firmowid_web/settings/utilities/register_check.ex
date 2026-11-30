@@ -59,6 +59,9 @@ defmodule FirmowidWeb.Settings.Utilities.RegisterCheck do
       {:closed, _status, %{krs: :struck_off}} ->
         gettext("KRS shows the company with this NIP as struck off. Check that the NIP is right.")
 
+      {:closed, _status, %{gus: :closed}} ->
+        gettext("The GUS REGON register shows the business with this NIP as closed. Check that the NIP is right.")
+
       {:closed, _status, _registers} ->
         gettext("CEIDG shows the business with this NIP as deregistered. Check that the NIP is right.")
 

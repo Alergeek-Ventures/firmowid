@@ -11,9 +11,10 @@ defmodule Firmowid.Core.Services.GusApiClient do
   alias Gusex.Types.Podmiot
 
   @doc """
-  Returns the business GUS registers under a NIP, `nil` when it knows none. A
-  NIP found only as a local unit has no business of its own to return. Waits for
-  its turn in the limit shared by all processes (`RegisterRateLimiter`).
+  Returns the business GUS registers under a NIP, an operating one before a
+  closed one, `nil` when it knows none. A NIP found only as a local unit has no
+  business of its own to return. Waits for its turn in the limit shared by all
+  processes (`RegisterRateLimiter`).
   """
   @spec find_by_nip(String.t()) ::
           {:ok, Podmiot.t() | nil} | {:error, :not_configured | :rate_limited | term()}
@@ -22,7 +23,7 @@ defmodule Firmowid.Core.Services.GusApiClient do
     with :ok <- configured(),
          :ok <- RegisterRateLimiter.acquire(:gus) do
       case Gusex.find_by_nip(nip) do
-        {:ok, entities} -> {:ok, Enum.find(entities, &(&1."Typ" in ["P", "F"]))}
+        {:ok, entities} -> {:ok, business(entities)}
         {:error, %{ErrorCode: "4"}} -> {:ok, nil}
         {:error, _reason} = error -> error
       end
@@ -66,6 +67,16 @@ defmodule Firmowid.Core.Services.GusApiClient do
         else: entity."MiejscowoscPoczty"
 
     "#{street} #{number}, #{entity."KodPocztowy"} #{post_town}"
+  end
+
+  @doc "Whether GUS shows the business as closed: it has an end date."
+  @spec closed?(Podmiot.t()) :: boolean()
+  def closed?(%Podmiot{DataZakonczeniaDzialalnosci: end_date}), do: not is_nil(end_date)
+
+  # A person who closed one business and runs another has both under the same NIP.
+  defp business(entities) do
+    businesses = Enum.filter(entities, &(&1."Typ" in ["P", "F"]))
+    Enum.find(businesses, &(not closed?(&1))) || List.first(businesses)
   end
 
   defp configured do

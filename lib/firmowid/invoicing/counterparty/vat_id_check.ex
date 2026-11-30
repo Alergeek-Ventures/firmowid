@@ -31,8 +31,8 @@ defmodule Firmowid.Invoicing.Counterparty.VatIdCheck do
       constraints: [one_of: @statuses],
       description: """
       Last check of the EU VAT number (`EuVatReview`) or NIP (`NipRegistration`).
-      `unconfirmed` means no register that can be searched by NIP lists it, e.g. a
-      KRS company outside VAT; it does not mean the counterparty does not exist.
+      `unconfirmed` means no register we can ask lists it; a register can miss a fresh
+      entry, so it does not mean the counterparty does not exist.
       """
 
     attribute :vat_id_checked_at, :utc_datetime_usec, public?: true
