@@ -12028,6 +12028,11 @@ msgstr ""
 msgid "Search engine"
 msgstr ""
 
+#: lib/firmowid_web/inventory/views/equipment_list.ex
+#, elixir-autogen, elixir-format
+msgid "Search equipment"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Search expected transactions"
@@ -15727,6 +15732,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "We could not find the counterparty you are looking for."
+msgstr ""
+
+#: lib/firmowid_web/inventory/views/equipment_list.ex
+#, elixir-autogen, elixir-format
+msgid "We could not find the equipment you are looking for."
 msgstr ""
 
 #: lib/firmowid_web/management/views/projects.html.heex

@@ -33,6 +33,16 @@ defmodule Firmowid.Repo.Migrations.AddInventory do
           null: false
     end
 
+    execute("""
+    CREATE INDEX IF NOT EXISTS equipment_search_idx
+    ON equipment
+    USING bm25 (id, name, serial_number)
+    WITH (key_field='id', text_fields='{
+      "name": {"tokenizer": {"type": "ngram", "min_gram": 2, "max_gram": 4, "prefix_only": false}},
+      "serial_number": {"tokenizer": {"type": "ngram", "min_gram": 2, "max_gram": 4, "prefix_only": false}}
+    }');
+    """)
+
     create table(:equipment_assignments, primary_key: false) do
       add :id, :uuid, null: false, default: fragment("uuid_generate_v7()"), primary_key: true
       add :issued_on, :date, null: false
@@ -103,6 +113,10 @@ defmodule Firmowid.Repo.Migrations.AddInventory do
                    )
 
     drop table(:equipment_assignments)
+
+    execute("""
+    DROP INDEX IF EXISTS equipment_search_idx;
+    """)
 
     drop constraint(:equipment, "equipment_organization_id_fkey")
 

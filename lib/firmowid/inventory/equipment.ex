@@ -28,6 +28,24 @@ defmodule Firmowid.Inventory.Equipment do
     references do
       reference :organization, on_delete: :delete
     end
+
+    custom_statements do
+      statement :equipment_paradedb_search_idx do
+        up """
+        CREATE INDEX IF NOT EXISTS equipment_search_idx
+        ON equipment
+        USING bm25 (id, name, serial_number)
+        WITH (key_field='id', text_fields='{
+          "name": {"tokenizer": {"type": "ngram", "min_gram": 2, "max_gram": 4, "prefix_only": false}},
+          "serial_number": {"tokenizer": {"type": "ngram", "min_gram": 2, "max_gram": 4, "prefix_only": false}}
+        }');
+        """
+
+        down """
+        DROP INDEX IF EXISTS equipment_search_idx;
+        """
+      end
+    end
   end
 
   actions do
@@ -52,6 +70,10 @@ defmodule Firmowid.Inventory.Equipment do
         constraints one_of: [:available, :issued, :liquidated]
       end
 
+      argument :search, :string do
+        description "Match the name or the serial number."
+      end
+
       prepare build(sort: [name: :asc], load: [current_assignment: [member: [:display_name]]])
 
       prepare build(filter: expr(not is_nil(liquidated_on))) do
@@ -69,6 +91,8 @@ defmodule Firmowid.Inventory.Equipment do
       prepare build(filter: expr(exists(assignments, is_nil(returned_on)))) do
         where argument_equals(:status, :issued)
       end
+
+      prepare {Firmowid.Preparations.ParadeDBSearch, columns: ~w(name serial_number)a, argument: :search}
     end
 
     create :create do

@@ -5,7 +5,10 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
 
   import FirmowidUI.Components.Link
   import FirmowidWeb.Inventory.Components.Equipment
-  import FirmowidWeb.Management.Components.ListToolbar, only: [scope_switch: 1]
+
+  import FirmowidWeb.Management.Components.ListToolbar,
+    only: [expanding_search: 1, scope_switch: 1]
+
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Inventory
@@ -24,17 +27,26 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
     scope = socket.assigns.ash_scope
     status = Navigation.parse_status(params)
     sort = Navigation.parse_sort(params)
-    equipment = Inventory.list_equipment!(%{status: status}, scope: scope)
+    search = Navigation.parse_search(params)
+    equipment = Inventory.list_equipment!(%{status: status, search: search}, scope: scope)
 
     zero_state? =
-      equipment == [] and (is_nil(status) or Inventory.list_equipment!(%{}, scope: scope) == [])
+      equipment == [] and
+        ((is_nil(status) and search == "") or Inventory.list_equipment!(%{}, scope: scope) == [])
 
     {:noreply,
      socket
      |> assign(:status, status)
      |> assign(:sort, sort)
+     |> assign(:search, search)
      |> assign(:equipment, sort_equipment(equipment, sort))
      |> assign(:zero_state?, zero_state?)}
+  end
+
+  @impl true
+  def handle_event("search", %{"szukaj" => search}, socket) do
+    %{status: status, sort: sort} = socket.assigns
+    {:noreply, push_patch(socket, to: Navigation.list_path(status, sort, String.trim(search)))}
   end
 
   # Sorted here rather than in the query: the list is not paginated, and the
@@ -68,6 +80,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
   attr :column, :atom, required: true
   attr :sort, :any, required: true
   attr :status, :atom, required: true
+  attr :search, :string, required: true
   attr :class, :string, default: nil
   slot :inner_block, required: true
 
@@ -82,7 +95,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
     ~H"""
     <.link
       kind="unstyled"
-      patch={Navigation.list_path(@status, {@column, @next_order})}
+      patch={Navigation.list_path(@status, {@column, @next_order}, @search)}
       class={["inline-flex items-center gap-1 justify-self-start hover:text-grey-900", @class]}
     >
       {render_slot(@inner_block)}
@@ -109,30 +122,42 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
       </header>
 
       <%!-- 24px around the toolbar, as between the title, the toolbar and the list. --%>
-      <div class="sticky top-0 z-10 flex bg-grey-100 py-6 max-md:static max-md:z-auto">
+      <form
+        class="sticky top-0 z-10 flex items-center gap-4 bg-grey-100 py-6 max-md:static max-md:z-auto max-md:flex-wrap max-md:gap-3"
+        phx-submit="search"
+      >
         <.scope_switch label={gettext("Equipment scope")}>
-          <:option patch={Navigation.list_path(nil, @sort)} active={is_nil(@status)}>
+          <:option patch={Navigation.list_path(nil, @sort, @search)} active={is_nil(@status)}>
             {pgettext("equipment filter", "All in stock")}
           </:option>
-          <:option patch={Navigation.list_path(:available, @sort)} active={@status == :available}>
+          <:option
+            patch={Navigation.list_path(:available, @sort, @search)}
+            active={@status == :available}
+          >
             {pgettext("equipment filter", "Available")}
           </:option>
-          <:option patch={Navigation.list_path(:issued, @sort)} active={@status == :issued}>
+          <:option patch={Navigation.list_path(:issued, @sort, @search)} active={@status == :issued}>
             {pgettext("equipment filter", "Issued")}
           </:option>
-          <:option patch={Navigation.list_path(:liquidated, @sort)} active={@status == :liquidated}>
+          <:option
+            patch={Navigation.list_path(:liquidated, @sort, @search)}
+            active={@status == :liquidated}
+          >
             {pgettext("equipment filter", "Liquidated")}
           </:option>
         </.scope_switch>
-      </div>
+        <.expanding_search search={@search} search_label={gettext("Search equipment")} />
+      </form>
 
       <.empty_state
         :if={@equipment == []}
         size="small"
         title={
-          if @zero_state?,
-            do: gettext("You have no equipment yet"),
-            else: gettext("No equipment matches the filter.")
+          cond do
+            @search != "" -> gettext("We could not find the equipment you are looking for.")
+            @zero_state? -> gettext("You have no equipment yet")
+            true -> gettext("No equipment matches the filter.")
+          end
         }
         class="py-16!"
       >
@@ -148,14 +173,34 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
         class="grid grid-cols-[minmax(0,1fr)_7rem_9rem_6rem_minmax(0,12rem)_6rem_min-content] gap-x-6 gap-y-2 max-xl:grid-cols-[minmax(0,1fr)_7rem_6rem_minmax(0,12rem)_6rem_min-content] max-lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6rem_min-content] max-md:grid-cols-[minmax(0,1fr)_min-content]"
       >
         <div class="col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-500">
-          <.sort_header column={:name} sort={@sort} status={@status}>{gettext("Name")}</.sort_header>
-          <.sort_header column={:kind} sort={@sort} status={@status} class="max-lg:hidden">
+          <.sort_header column={:name} sort={@sort} status={@status} search={@search}>
+            {gettext("Name")}
+          </.sort_header>
+          <.sort_header
+            column={:kind}
+            sort={@sort}
+            status={@status}
+            search={@search}
+            class="max-lg:hidden"
+          >
             {gettext("Category")}
           </.sort_header>
-          <.sort_header column={:serial_number} sort={@sort} status={@status} class="max-xl:hidden">
+          <.sort_header
+            column={:serial_number}
+            sort={@sort}
+            status={@status}
+            search={@search}
+            class="max-xl:hidden"
+          >
             {gettext("Serial number")}
           </.sort_header>
-          <.sort_header column={:status} sort={@sort} status={@status} class="max-lg:hidden">
+          <.sort_header
+            column={:status}
+            sort={@sort}
+            status={@status}
+            search={@search}
+            class="max-lg:hidden"
+          >
             {gettext("Status")}
           </.sort_header>
           <%!-- Liquidated equipment is held by nobody, so its date replaces the holder's columns. --%>
@@ -164,6 +209,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
             column={:holder}
             sort={@sort}
             status={@status}
+            search={@search}
             class="max-md:hidden"
           >
             {gettext("Held by")}
@@ -173,6 +219,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
             column={:issued_on}
             sort={@sort}
             status={@status}
+            search={@search}
             class="max-md:hidden"
           >
             {pgettext("equipment", "Issue date")}
@@ -183,6 +230,7 @@ defmodule FirmowidWeb.Inventory.Views.EquipmentList do
             column={:liquidated_on}
             sort={@sort}
             status={@status}
+            search={@search}
             class="max-md:hidden"
           >
             {gettext("Liquidation date")}

@@ -26,11 +26,11 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
 
   @doc """
   The equipment in use, optionally narrowed to the available or the issued,
-  or the liquidated equipment, sorted by a column; by name, A to Z, when no
-  sort is given.
+  or the liquidated equipment and to a search, sorted by a column; by name,
+  A to Z, when no sort is given.
   """
-  @spec list_path(status(), sort()) :: String.t()
-  def list_path(status \\ nil, sort \\ @default_sort) do
+  @spec list_path(status(), sort(), String.t()) :: String.t()
+  def list_path(status \\ nil, sort \\ @default_sort, search \\ "") do
     sort_query =
       case sort do
         @default_sort ->
@@ -40,7 +40,9 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
           [sortuj: @sort_params[column], kolejnosc: PolishValues.encode_sort_order(order)]
       end
 
-    case Enum.reject([filtr: @status_params[status]] ++ sort_query, &is_nil(elem(&1, 1))) do
+    query = [filtr: @status_params[status], szukaj: if(search != "", do: search)] ++ sort_query
+
+    case Enum.reject(query, &is_nil(elem(&1, 1))) do
       [] -> ~p"/zarzadzanie/sprzet"
       query -> ~p"/zarzadzanie/sprzet?#{query}"
     end
@@ -49,6 +51,10 @@ defmodule FirmowidWeb.Inventory.Utilities.Navigation do
   @doc "Parses the `filtr` query value of the equipment list."
   @spec parse_status(map()) :: status()
   def parse_status(params), do: PolishValues.parse_atom(params["filtr"], @status_values)
+
+  @doc "Parses the `szukaj` query value of the equipment list."
+  @spec parse_search(map()) :: String.t()
+  def parse_search(params), do: String.trim(params["szukaj"] || "")
 
   @doc "Parses the `sortuj` and `kolejnosc` query values of the equipment list."
   @spec parse_sort(map()) :: sort()

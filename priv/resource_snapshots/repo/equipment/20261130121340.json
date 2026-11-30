@@ -134,9 +134,18 @@
   "check_constraints": [],
   "create_table_options": null,
   "custom_indexes": [],
-  "custom_statements": [],
+  "custom_statements": [
+    {
+      "after_tables": [],
+      "code?": false,
+      "down": "DROP INDEX IF EXISTS equipment_search_idx;\n",
+      "global?": false,
+      "name": "equipment_paradedb_search_idx",
+      "up": "CREATE INDEX IF NOT EXISTS equipment_search_idx\nON equipment\nUSING bm25 (id, name, serial_number)\nWITH (key_field='id', text_fields='{\n  \"name\": {\"tokenizer\": {\"type\": \"ngram\", \"min_gram\": 2, \"max_gram\": 4, \"prefix_only\": false}},\n  \"serial_number\": {\"tokenizer\": {\"type\": \"ngram\", \"min_gram\": 2, \"max_gram\": 4, \"prefix_only\": false}}\n}');\n"
+    }
+  ],
   "has_create_action": true,
-  "hash": "200BF6A37898A1F6FD84442824BA522AE58231A6EC19F921E2821E90227A83D1",
+  "hash": "EEE703901F2F036829943EACDD2578C3D96D7577A1A682CA812119CD7907F1FB",
   "identities": [],
   "multitenancy": {
     "attribute": "organization_id",
