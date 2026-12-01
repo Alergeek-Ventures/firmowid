@@ -1,8 +1,8 @@
 ---
 title: "Alternatywa dla wFirmy: faktury i KSeF bez księgowości"
 description: "wFirma to księgowość online za 60 zł netto miesięcznie. Kto potrzebuje faktur z KSeF, czasu pracy i rentowności projektów, ma też inne programy."
-published: 2026-12-04
-updated: 2026-12-04
+published: 2026-12-01
+updated: 2026-12-01
 category: wybor-programu
 ---
 
