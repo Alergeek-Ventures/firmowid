@@ -84,6 +84,9 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
      |> assign(:filter, nil)
      |> assign(:is_form_extended, false)
      |> assign(:edit_check, nil)
+     |> assign(:split, nil)
+     |> assign(:highlighted_session, nil)
+     |> assign(:session_drafts, %{})
      |> assign_sessions()
      |> assign(:trim_plan, nil)}
   end
@@ -513,15 +516,25 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     handle_new_session_save_result(result, socket)
   end
 
+  # A session added with its times may land anywhere in the list: it is shown and lit up.
   defp handle_new_session_save_result({:ok, session}, socket) do
     socket
     |> PosthogBusinessEvents.capture(:time_entry_created)
+    |> then(&if(session.end_datetime, do: jump_to_session(&1, session.id), else: &1))
     |> then(&handle_session_save_result({:ok, session}, &1))
   end
 
   defp handle_new_session_save_result(result, socket), do: handle_session_save_result(result, socket)
 
   defp ash_update_sessions(session_updates, socket) do
+    run_session_updates(session_updates, socket)
+
+    # Updates before a failure stay saved, so the list is reloaded either way.
+    {:noreply, assign_sessions(socket)}
+  end
+
+  # Saves the updates in turn up to the first failure, which it reports in a toast.
+  defp run_session_updates(session_updates, socket) do
     scope = socket.assigns.ash_scope
 
     results =
@@ -532,18 +545,22 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         end
       end)
 
-    case results do
-      :ok ->
-        :ok
+    with {:error, _session_id, error} <- results do
+      report_update_error(error)
+      :error
+    end
+  end
 
-      {:error, _session_id, %Unknown{} = error} ->
+  defp report_update_error(error) do
+    case error do
+      %Unknown{} ->
         if overlap_error?(error) do
           LiveToast.send_toast(:error, gettext("The session overlaps another session."))
         else
           LiveToast.send_toast(:error, gettext("An error occurred while updating the session."))
         end
 
-      {:error, _session_id, %Invalid{errors: errors}} ->
+      %Invalid{errors: errors} ->
         messages =
           Enum.map_join(errors, ", ", fn error ->
             translate_ash_message(error)
@@ -551,18 +568,15 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
 
         LiveToast.send_toast(:error, messages)
 
-      {:error, _session_id, %Ash.Error.Forbidden{}} ->
+      %Ash.Error.Forbidden{} ->
         LiveToast.send_toast(
           :error,
           gettext("You do not have permission to edit this session (it may be locked).")
         )
 
-      {:error, _session_id, _other} ->
+      _other ->
         LiveToast.send_toast(:error, gettext("An error occurred while updating the session."))
     end
-
-    # Updates before a failure stay saved, so the list is reloaded either way.
-    {:noreply, assign_sessions(socket)}
   end
 
   def edit_session(params, %{assigns: %{current_session: nil}} = socket) do
@@ -593,33 +607,127 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     Timetracker.list_sessions!(%{ids: ids}, scope: scope)
   end
 
-  def edit_sessions(ids, form, socket) do
+  def edit_sessions(ids, params, socket) do
+    split = socket.assigns.split
+
+    if split && split.id in ids do
+      split_session(ids, params, split, socket)
+    else
+      socket = drop_draft(socket, ids)
+      updates = session_updates(ids, params, socket)
+
+      socket =
+        case {run_session_updates(updates, socket), Enum.find(updates, &moved_day?/1)} do
+          {:ok, {session, _attrs}} -> jump_to_session(socket, session.id)
+          _no_move -> socket
+        end
+
+      # Updates before a failure stay saved, so the list is reloaded either way.
+      {:noreply, assign_sessions(socket)}
+    end
+  end
+
+  # A new date takes the session to another day in the list.
+  defp moved_day?({session, %{start_datetime: start}}),
+    do: Date.compare(DateTime.to_date(session.start_datetime), DateTime.to_date(start)) != :eq
+
+  # Lights the session's row up and asks the page to bring it into view, with a way back
+  # to the top of the list (the `SessionJump` hook) when it had to scroll.
+  defp jump_to_session(socket, id) do
+    socket
+    |> assign(:highlighted_session, id)
+    |> push_event("session-jump", %{id: id})
+  end
+
+  # What the user typed into a row's form, by the row's first session: the form is
+  # rendered from it, so a re-render (a saved title, the split-off name) keeps unsaved
+  # dates and times instead of putting back the stored ones.
+  defp put_draft(socket, [id | _ids], params), do: update(socket, :session_drafts, &Map.put(&1, id, params))
+
+  defp drop_draft(socket, [id | _ids]), do: update(socket, :session_drafts, &Map.delete(&1, id))
+
+  # Sessions join a task by an identical title, so the split-off one needs another. A
+  # valid save closes the form, lights the new row up and offers to undo the split.
+  defp split_session(ids, params, split, socket) do
+    title = String.trim(get_in(params, ["split", "title"]) || split.title)
+
+    case split_error(title, split) do
+      nil ->
+        updates =
+          ids
+          |> session_updates(params, socket)
+          |> Enum.map(fn
+            {%{id: id} = session, attrs} when id == split.id ->
+              {session, %{attrs | title: title, project_id: split.project_id}}
+
+            update ->
+              update
+          end)
+
+        if run_session_updates(updates, socket) == :ok do
+          LiveToast.send_toast(:success, gettext("Session split off into a new task"),
+            duration: 6000,
+            action: fn assigns ->
+              assigns =
+                assign(assigns, :value, %{
+                  id: split.id,
+                  title: split.task_title,
+                  project_id: split.task_project_id
+                })
+
+              ~H"""
+              <FirmowidWeb.Core.Toast.undo_action on_click={JS.push("undo_split", value: @value)} />
+              """
+            end
+          )
+        end
+
+        {:noreply,
+         socket
+         |> assign(:split, nil)
+         |> jump_to_session(split.id)
+         |> drop_draft(ids)
+         |> push_event("js-exec", %{to: "#edit-sessions-popover-#{hd(ids)}", attr: "data-hide"})
+         |> assign_sessions()}
+
+      error ->
+        {:noreply, update_split(socket, title: title, error: error)}
+    end
+  end
+
+  defp split_error("", _split), do: gettext("Enter the name of the new task.")
+
+  defp split_error(title, %{task_title: title}),
+    do: gettext("Change the name: sessions with the same name make up one task.")
+
+  defp split_error(_title, _split), do: nil
+
+  defp update_split(socket, changes), do: update(socket, :split, &Map.merge(&1, Map.new(changes)))
+
+  defp session_updates(ids, form, socket) do
     form =
       form
       |> GroupedSessionForm.changeset()
       |> Ecto.Changeset.apply_changes()
 
-    sessions = fetch_sessions_by_ids(ids, socket)
+    ids
+    |> fetch_sessions_by_ids(socket)
+    |> Enum.map(fn session ->
+      entry = Enum.find(form.start_end_times, &(&1.id == session.id))
 
-    session_updates =
-      Enum.map(sessions, fn session ->
-        entry = Enum.find(form.start_end_times, &(&1.id == session.id))
+      {start_datetime, end_datetime} =
+        SessionForm.times_to_datetimes(entry, socket.assigns.timezone)
 
-        {start_datetime, end_datetime} =
-          SessionForm.times_to_datetimes(entry, socket.assigns.timezone)
+      attrs = %{
+        title: form.title,
+        project_id: form.project_id,
+        start_datetime: start_datetime,
+        end_datetime: end_datetime,
+        is_remote: entry.is_remote
+      }
 
-        attrs = %{
-          title: form.title,
-          project_id: form.project_id,
-          start_datetime: start_datetime,
-          end_datetime: end_datetime,
-          is_remote: entry.is_remote
-        }
-
-        {session, attrs}
-      end)
-
-    ash_update_sessions(session_updates, socket)
+      {session, attrs}
+    end)
   end
 
   # Saves the workplace with the title and project: the form is rendered again
@@ -706,11 +814,16 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   end
 
   def handle_event("validate_and_update_list_onsubmit", %{"sessions_form" => %{"ids" => ids} = form}, socket) do
-    edit_sessions(ids, form, socket)
+    edit_sessions(ids, form, put_draft(socket, ids, form))
   end
 
   def handle_event("validate_and_update_list_onchange", %{"sessions_form" => %{"ids" => ids} = form}, socket) do
-    edit_sessions_realtime(ids, form, socket)
+    edit_sessions_realtime(ids, form, put_draft(socket, ids, form))
+  end
+
+  # Opening a row's form starts from its saved sessions.
+  def handle_event("discard_draft", %{"id" => id}, socket) do
+    {:noreply, update(socket, :session_drafts, &Map.delete(&1, id))}
   end
 
   # While the running session's times are open for editing, changes are only checked: they
@@ -823,6 +936,48 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   end
 
   # The small select in a row's work-mode slot switches all the row's sessions.
+  # Figma "Wydzielanie sesji z zadania": a session of a task with several sessions gets a
+  # name and project of its own in the row's form, saved with "Save" as a separate task.
+  def handle_event("start_split", %{"id" => id}, socket) do
+    session = Timetracker.get_session_by_id!(id, scope: socket.assigns.ash_scope)
+
+    split = %{
+      id: session.id,
+      task_title: session.title,
+      task_project_id: session.project_id,
+      title: session.title,
+      project_id: session.project_id,
+      error: nil
+    }
+
+    {:noreply, assign(socket, split: split, highlighted_session: nil)}
+  end
+
+  def handle_event("cancel_split", _params, socket) do
+    {:noreply, assign(socket, :split, nil)}
+  end
+
+  def handle_event("split_change", %{"sessions_form" => %{"split" => %{"title" => title}}}, socket) do
+    {:noreply, update_split(socket, title: title, error: nil)}
+  end
+
+  def handle_event("split_project", %{"project_id" => project_id}, socket) do
+    {:noreply, update_split(socket, project_id: project_id)}
+  end
+
+  # A task of the same day takes the session over, with its project.
+  def handle_event("pick_split_task", %{"title" => title, "project_id" => project_id}, socket) do
+    {:noreply, update_split(socket, title: title, project_id: project_id, error: nil)}
+  end
+
+  def handle_event("undo_split", %{"id" => id, "title" => title, "project_id" => project_id}, socket) do
+    id
+    |> List.wrap()
+    |> fetch_sessions_by_ids(socket)
+    |> Enum.map(&{&1, %{title: title, project_id: project_id}})
+    |> ash_update_sessions(socket)
+  end
+
   def handle_event("set_work_mode", %{"ids" => ids, "is_remote" => is_remote}, socket) do
     ids
     |> fetch_sessions_by_ids(socket)

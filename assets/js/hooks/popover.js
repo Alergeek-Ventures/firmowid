@@ -11,7 +11,10 @@ export default {
     // item's own phx-click; focus returns to the trigger unless something else
     // (for example a modal opened by the item) has taken it.
     this.el.addEventListener("click", (event) => {
-      if (!event.target.closest('[role="menuitem"]')) return;
+      // Only this popover's own items: a menu nested inside (such as the session
+      // menu in the session form) closes itself and leaves this one open.
+      const item = event.target.closest('[role="menuitem"]');
+      if (!item || item.closest('[role="dialog"]') !== this.el) return;
 
       setTimeout(() => {
         this.el.style.display = "none";
