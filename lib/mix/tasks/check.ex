@@ -4,10 +4,11 @@ defmodule Mix.Tasks.Check do
   Runs the local verification loop without formatting source files.
 
   Strict compilation runs first. Formatting and Credo then check only the files
-  changed since the merge base with `origin/main`, followed by the translation
-  catalog check and tests. Compilation failure skips the remaining checks, which
-  would compile implicitly; any other failure still runs every remaining check,
-  so one run reports all problems. Each executed check reports elapsed time and
+  changed since the merge base with `origin/main`, followed by the oxfmt check of
+  every guide's Markdown (a fraction of a second), the translation catalog check
+  and tests. Compilation failure skips the remaining checks, which would compile
+  implicitly; any other failure still runs every remaining check, so one run
+  reports all problems. Each executed check reports elapsed time and
   its real subprocess exit status. Child output is shown only on failure or with
   --verbose.
 
@@ -87,6 +88,7 @@ defmodule Mix.Tasks.Check do
          @format_config_paths,
          &format_input?/1
        )},
+      {"Markdown", ["cmd", "oxfmt", "--check", "priv/guides"]},
       {"Translations", ["translations.check"]},
       {"Credo", scoped_args(["credo", "--strict"], changed, @credo_config_paths, &credo_input?/1)},
       test_check

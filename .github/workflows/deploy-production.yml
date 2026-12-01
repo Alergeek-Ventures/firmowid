@@ -7,6 +7,11 @@ on:
         description: Snapshot SHA in the translation artifact prepared by CI
         required: true
         type: string
+      content-only:
+        description: Whether the commits change only guides, landing pages and their images
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -18,15 +23,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Content-only changes build the same assets as the previous deploy, so they skip the release
+  # with its asset build. Frontend errors from such a deploy have no source maps in Sentry until
+  # the next code deploy.
   sentry-release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.content-only
     uses: ./.github/workflows/sentry-release.yml
     with:
       catalog-version: ${{ inputs.catalog-version }}
     secrets: inherit
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.sentry-release.result == 'success' || inputs.content-only) }}
     needs: sentry-release
     # The production deploy credentials stay off selenge, whose runners share a kernel
     # with pull request jobs. The job only calls Infisical and Coolify, so it needs no devenv.

@@ -22,6 +22,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request, merge queue group or push to main that changes only guides, landing pages
+  # and their images takes the short path: Markdown formatting, the landing tests and a deploy,
+  # without Credo, Gettext extraction, Dialyzer, the Docker check, the full test suite and the
+  # Sentry release. A renamed file counts with both paths. The compare API lists at most
+  # 300 files, so a longer list counts as more than content.
+  changes:
+    name: Detect content-only changes
+    runs-on: selenge-small
+    outputs:
+      content-only: ${{ steps.changes.outputs.content-only }}
+    steps:
+      - name: Compare changed files with the content paths
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" \
+            --jq 'if (.files | length) >= 300 then "too-many" else .files[] | .filename, (.previous_filename // empty) end')
+          if grep -Evq '^priv/(guides/|landing/|static/(landing/|images/(guides|landing)/|llms\.txt$))' <<< "$files"; then
+            echo "content-only=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "content-only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   translations:
     name: Prepare translations
     uses: ./.github/workflows/translations-prepare.yml
@@ -170,10 +197,11 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.translations.result == 'success' && needs.publish-seaweedfs.result != 'failure' &&
           (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
-    needs: [translations, publish-seaweedfs]
+    needs: [changes, translations, publish-seaweedfs]
     uses: ./.github/workflows/elixir-build-and-test.yml
     with:
       catalog-version: ${{ needs.translations.outputs.catalog-version }}
+      content-only: ${{ needs.changes.outputs.content-only == 'true' }}
     permissions:
       actions: read
       contents: read
@@ -489,7 +517,8 @@ jobs:
   # compiles the application itself, without translations.
   static:
     name: Format, Credo and dependency checks
-    if: github.event_name != 'push' || github.actor != 'github-merge-queue[bot]'
+    if: ${{ !cancelled() && (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
+    needs: changes
     runs-on: selenge-small
     env:
       MIX_ENV: test
@@ -499,15 +528,27 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      # A content-only change needs only devenv's oxfmt; the Elixir steps below skip with setup.
+      - name: Enter devenv
+        id: devenv
+        if: needs.changes.outputs.content-only == 'true'
+        uses: ./.github/actions/devenv
+
       - name: Setup Elixir Project
         id: setup
+        if: needs.changes.outputs.content-only != 'true'
         uses: ./.github/actions/elixir-setup
         with:
           build-app: "false"
 
+      - name: Check Markdown formatting
+        run: oxfmt --check priv/guides
+        if: ${{ !cancelled() && (steps.setup.outcome == 'success' || steps.devenv.outcome == 'success') }}
+
       # Install npm asset dependencies, including the Tailwind CLI
       - name: Install npm asset dependencies
         id: npm
+        if: steps.setup.outcome == 'success'
         run: npm ci --prefix assets
 
       - name: Check for unused deps
@@ -555,8 +596,10 @@ jobs:
   # Gettext extraction recompiles the whole application, so it runs beside the other checks.
   gettext:
     name: Translation catalogs and Gettext extraction
-    if: github.event_name != 'push' || github.actor != 'github-merge-queue[bot]'
-    needs: translations
+    if: >-
+      ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' &&
+          (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
+    needs: [changes, translations]
     runs-on: selenge
     env:
       MIX_ENV: test
@@ -620,12 +663,12 @@ jobs:
           path: _build/gettext-extraction/verified
 
   # PLTs take ~10 min to build, so dialyzer runs alongside the other checks. On merge queue
-  # pushes this job only refreshes main's deps, build and PLT caches. Guides and static files
-  # cannot change its result, so pull requests changing only those skip it.
+  # pushes this job only refreshes main's deps, build and PLT caches. Content cannot change
+  # its result or those caches, so content-only changes skip it.
   dialyzer:
     name: Dialyzer
-    if: needs.translations.outputs.content-only != 'true'
-    needs: translations
+    if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
+    needs: [changes, translations]
     runs-on: selenge
     permissions:
       contents: read
@@ -734,12 +777,12 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=selenge-ci-cache" | jq -er .value > "$dir/.commit-request"
           echo "Committed main $GITHUB_SHA ($(du -sh "$dir" | cut -f1))."
 
-  # On main this build also exports the layer cache. Pull requests changing only guides and
-  # static files skip it: those files cannot break the image build.
+  # On main this build also exports the layer cache. Content-only changes skip it: content
+  # cannot break the image build, and Coolify builds the deployed image itself.
   docker:
     name: Docker image build
-    if: needs.translations.outputs.content-only != 'true'
-    needs: translations
+    if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
+    needs: [changes, translations]
     runs-on: selenge
     steps:
       - name: Checkout code
@@ -778,10 +821,11 @@ jobs:
   deploy:
     name: Deploy production
     if: github.ref == 'refs/heads/main'
-    needs: [translations, publish-translations]
+    needs: [changes, translations, publish-translations]
     uses: ./.github/workflows/deploy-production.yml
     with:
       catalog-version: ${{ needs.translations.outputs.catalog-version }}
+      content-only: ${{ needs.changes.outputs.content-only == 'true' }}
     permissions:
       contents: read
       id-token: write

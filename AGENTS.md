@@ -199,7 +199,7 @@ push and read its result instead of reproducing it locally. When CI reports a
 failure, run that one task (for example `mix credo --strict <path>`) to iterate.
 Skipped checks are not evidence of success. Verification does not auto-format source files: format the files you
 changed with `mix format <paths>`, since a full `mix format` takes about a
-minute. Do not use `mix compile --force`; `mix compile` already reprints
+minute, and guides with `oxfmt priv/guides`. Do not use `mix compile --force`; `mix compile` already reprints
 warnings from earlier compilations. Tests calling real external APIs are
 excluded by default; include them deliberately with `mix check --external` when
 credentials and external services are available.
