@@ -6,9 +6,9 @@ updated: 2026-12-02
 category: ai-api-i-open-source
 ---
 
-Sam ChatGPT faktury do KSeF nie wyśle. Nie ma dostępu do Krajowego Systemu e-Faktur, a faktura istnieje prawnie dopiero wtedy, gdy KSeF nada jej numer. Potrzebny jest program z KSeF, który ChatGPT obsługuje przez MCP albo przez wtyczkę z katalogu aplikacji.
+Wtyczkę Firmowida do ChatGPT zrobiliśmy po to, żeby było dużo wygodniej, bo można sobie po prostu przeklikać „Potwierdź fakturę”. Wszystko jest zaprojektowane tak, że nie trzeba z ChatGPT dużo pisać, tylko wszystko jest już ustrukturyzowane. Jeżeli da mu się polecenie zrobienia faktury, to cały proces jest już trochę zaprogramowany wewnątrz ChatGPT i nie wymaga ciągłego pisania i tracenia czasu.
 
-Takich programów jest w Polsce kilka. Różnią się tym, czy AI tylko czyta faktury, czy je wystawia, gdzie klikasz potwierdzenie i ile za to płacisz.
+Sam ChatGPT faktury do KSeF nie wyśle, bo nie ma dostępu do Krajowego Systemu e-Faktur.
 
 ## Jakie programy do fakturowania działają w ChatGPT?
 
@@ -47,13 +47,15 @@ Bez kliknięcia faktura nie powstanie. Zdanie „zgadzam się” napisane w czac
 
 ## Czy AI może wysłać fakturę bez mojej zgody?
 
-W Firmowidzie nie. Wystawienie faktury i korekty to jedyne operacje z oknem potwierdzenia i obie czekają na przycisk. Dwa szybkie kliknięcia nie dadzą dwóch faktur, bo potwierdzenie ma jeden identyfikator. Jeśli dane zmienią się po podglądzie, program pokaże komunikat: „Dane faktury się zmieniły. Sprawdź zaktualizowany podgląd i potwierdź ponownie.”
+W Firmowidzie nie. Faktura i korekta czekają na przycisk w oknie. Dwa szybkie kliknięcia dadzą jedną fakturę. Gdy dane zmienią się po podglądzie, okno pokaże: „Dane faktury się zmieniły. Sprawdź zaktualizowany podgląd i potwierdź ponownie.”
 
 Inne zapisy, na przykład godziny pracy albo powiązanie przelewu z fakturą, wykonują się od razu po poleceniu.
 
 ## Co ChatGPT może zrobić w Firmowidzie poza fakturą?
 
-Tu jest największa różnica wobec reszty tabeli. Wtyczka Firmowida ma 48 narzędzi. Faktury to tylko jedna grupa.
+My w AV używamy ChatGPT do analizy. Zadajemy różne pytania dotyczące naszych finansów, naszych faktur, prognoz i dzięki temu możemy się dowiedzieć wielu rzeczy, których nie wiedzieliśmy. Możemy tworzyć dużo bardziej zaawansowane analizy.
+
+Wtyczka Firmowida ma 48 narzędzi, a faktury to tylko jedna grupa:
 
 | Obszar          | Przykładowe polecenie                              |
 | --------------- | -------------------------------------------------- |
@@ -82,15 +84,15 @@ Nie połączy też KSeF. Gdy firma nie ma połączenia, ChatGPT pokaże podgląd
 
 ## Czy wtyczka Firmowida w ChatGPT jest darmowa?
 
-Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. Asystent AI wbudowany w samą aplikację jest od planu Przedsiębiorca, 29 zł netto miesięcznie. To, w których planach ChatGPT działają wtyczki, ustala OpenAI.
+Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP jest w planie darmowym, bo uważamy, że czegoś takiego na rynku nie ma: każdy przedsiębiorca może sobie wystawiać faktury przez ChatGPT. Jak ma się wyższy plan, to jest też dużo więcej opcji, żeby wykorzystać ChatGPT.
 
-## Faktura za ChatGPT na firmę a KSeF
-
-To inne pytanie, ale wpisywane podobnie. Faktura za abonament ChatGPT Plus lub Team przychodzi od zagranicznej spółki OpenAI, mailem albo z panelu rozliczeń. Do KSeF nie trafia, bo sprzedawca bez siedziby w Polsce nie wystawia w nim faktur. W VAT polska firma rozlicza ją jako import usług, a w programie dodaje jako fakturę kosztową spoza KSeF.
+Asystent AI wbudowany w samą aplikację jest od planu Przedsiębiorca, 29 zł netto miesięcznie. To, w których planach ChatGPT działają wtyczki, ustala OpenAI.
 
 ## Firmowid w ChatGPT i Claude
 
-Firmowid to nasz program dla małych firm usługowych. Pokazuje, ile zostaje z każdego projektu, a faktury z KSeF są w nim jednym z modułów. Okno faktury w ChatGPT zbudowaliśmy po to, żeby przed wysyłką widzieć dokument, a nie jego opis w rozmowie.
+Czym różnimy się od inFaktu? Myślę, że tym, że nasze rozwiązanie jest bardziej dostępne i można w nim robić więcej rzeczy, w tym analizować rentowność spółki i projektów.
+
+Firmowid to nasz program dla małych firm usługowych. Pokazuje, ile zostaje z każdego projektu, a faktury z KSeF są w nim jednym z modułów.
 
 Więcej na stronie [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp). Podłączenie krok po kroku: [jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
