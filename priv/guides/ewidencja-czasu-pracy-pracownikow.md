@@ -1,8 +1,8 @@
 ---
 title: "Ewidencja czasu pracy: co musi zawierać i kogo dotyczy"
 description: "Pracodawca prowadzi ewidencję czasu pracy każdego pracownika. Co musi zawierać, kogo nie obejmuje, czy może być elektroniczna i ile lat się ją trzyma."
-published: 2026-12-04
-updated: 2026-12-04
+published: 2026-12-01
+updated: 2026-12-01
 category: firma-uslugowa
 ---
 
