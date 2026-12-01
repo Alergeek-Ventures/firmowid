@@ -1,18 +1,20 @@
 ---
 title: "Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku"
-description: "Dodajesz serwer MCP pod adresem firmowid.pl/mcp, logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Co AI zobaczy, a czego nie dostanie."
+description: "W ChatGPT instalujesz wtyczkę Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
 published: 2026-11-27
 updated: 2026-11-27
 category: claude-i-chatgpt
 ---
 
-Firmowid podłączasz do Claude, ChatGPT albo Cursora jednym adresem: `https://firmowid.pl/mcp`. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Hasła do KSeF ani do banku AI nie dostaje.
+Firmowid podłączasz do ChatGPT jako wtyczkę z katalogu, a do Claude, Cursora i innych programów adresem serwera MCP: `https://firmowid.pl/mcp`. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Hasła do KSeF ani do banku AI nie dostaje.
 
 **Co trzeba mieć:** konto w Firmowidzie z dostępem do firmy oraz konto w Claude, ChatGPT albo innym programie, który obsługuje serwery MCP.
 
-## Krok 1. Dodaj serwer MCP w swoim programie
+## Krok 1. Dodaj Firmowid w swoim programie
 
-W ustawieniach programu znajdź miejsce na własny serwer MCP. W Claude i ChatGPT nazywa się to konektorem albo aplikacją. Wklej adres:
+**ChatGPT.** Firmowid jest tam oficjalną wtyczką (plugin). W Firmowidzie otwórz Ustawienia → Integracje i kliknij „Dodaj do ChatGPT”, a potem zainstaluj wtyczkę w ChatGPT.
+
+**Claude, Cursor i inne programy.** W ustawieniach programu znajdź miejsce na własny serwer MCP. W Claude nazywa się to konektorem. Wklej adres:
 
 `https://firmowid.pl/mcp`
 
@@ -60,4 +62,4 @@ AI widzi tyle, na ile pozwala Twoja rola w firmie. Pracownik zobaczy swój czas,
 | Zmiana albo reset hasła | odwołuje wszystkie połączenia |
 | Druga firma | osobne połączenie i osobna zgoda |
 
-W którym planie jest MCP, podaje [cennik](/cennik). Pełną listę 42 narzędzi z rolami znajdziesz na stronie [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp), a przykłady użycia na stronie [asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp).
+Połączenie z Claude i ChatGPT jest w każdym planie, także Darmowym. Gdy z Firmowidem ma się łączyć program, przy którym nikt nie siedzi, na przykład sklep internetowy, użyj [publicznego API](/funkcje/api). Pełną listę narzędzi z rolami znajdziesz na stronie [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp), a przykłady użycia na stronie [asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp).
