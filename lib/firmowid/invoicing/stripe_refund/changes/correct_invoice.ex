@@ -76,6 +76,8 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
       |> Ash.Changeset.put_context(:correction, plan)
       |> Ash.Changeset.put_context(:payment, payment)
     else
+      # Stripe says what went wrong in its message; the company reads it in the history.
+      {:error, %Stripe.Error{message: message}} -> Ash.Changeset.add_error(changeset, message)
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end

@@ -11,7 +11,8 @@ defmodule Firmowid.Invoicing.StripeRefund do
   A correction takes the refund's id. A refund the integration cannot correct by itself, such
   as a partial refund without a Stripe credit note, is marked `:manual` with the reason, and one
   of a payment that got no invoice (a buyer without a tax ID, or its metadata said so) is
-  `:skipped` until an admin issues that payment's invoice on request (`:reopen`). A refund
+  `:skipped` until an admin issues that payment's invoice on request (`:reopen`), as is one left
+  to the company because its payment's invoice failed. A refund
   whose correction still fails after the last attempt is marked failed with the reason.
   """
 
@@ -71,7 +72,7 @@ defmodule Firmowid.Invoicing.StripeRefund do
 
     read :list do
       description "The organization's latest Stripe refunds with their corrections, newest first."
-      pagination offset?: true, default_limit: 10
+      pagination offset?: true, countable: true, default_limit: 10
       prepare build(sort: [refunded_at: :desc], load: [:sales_invoice])
     end
 
@@ -101,8 +102,10 @@ defmodule Firmowid.Invoicing.StripeRefund do
     end
 
     update :reopen do
-      description "Correct a refund again once its skipped payment is invoiced on request."
+      description "Correct a refund again once its skipped or failed payment is invoiced on request."
       change set_attribute(:status, :pending)
+      change set_attribute(:manual_reason, nil)
+      change set_attribute(:notified_at, nil)
     end
 
     update :mark_notified do
@@ -115,14 +118,7 @@ defmodule Firmowid.Invoicing.StripeRefund do
       require_atomic? false
       argument :error, :term, allow_nil?: false
       change set_attribute(:status, :failed)
-      # The reasons only, without the class error's bread crumbs and stack trace.
-      change fn changeset, _context ->
-        %{errors: errors} =
-          changeset |> Ash.Changeset.get_argument(:error) |> Ash.Error.to_error_class()
-
-        reason = Enum.map_join(errors, " ", &(&1 |> Exception.message() |> String.trim()))
-        Ash.Changeset.force_change_attribute(changeset, :error, reason)
-      end
+      change {Firmowid.Invoicing.Changes.SetFailureReason, attribute: :error}
     end
   end
 

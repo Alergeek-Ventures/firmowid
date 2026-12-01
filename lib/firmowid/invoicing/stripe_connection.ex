@@ -14,12 +14,13 @@ defmodule Firmowid.Invoicing.StripeConnection do
   Every hour `:notify_problems` e-mails the admins the payments and refunds the integration left
   to them since the last e-mail (`Changes.NotifyProblems`).
 
-  Every five minutes `:fetch_payments` reads the `payment_intent.succeeded` and
-  `charge.refunded` events since the last check. It records each payment as a
-  `Firmowid.Invoicing.StripePayment`, which issues its invoice, and each refund of a recorded
-  payment as a `Firmowid.Invoicing.StripeRefund`, which corrects that invoice. Payments from
-  before the connection get no invoice. Disconnecting deletes the key; issued invoices and
-  recorded payments and refunds stay. Disconnecting a connection made with the app also
+  Every five minutes `:fetch_payments` reads the `payment_intent.succeeded` and `charge.refunded`
+  events since the last check. It records each payment as a `Firmowid.Invoicing.StripePayment`,
+  which issues its invoice, and each refund of a recorded payment as a
+  `Firmowid.Invoicing.StripeRefund`, which corrects that invoice. Payments from before the
+  connection get no invoice. A failed check is remembered with its reason (`:fail_fetch`) until one
+  succeeds, so the company sees that Stripe is not read. Disconnecting deletes the key; issued
+  invoices and recorded payments and refunds stay. Disconnecting a connection made with the app also
   uninstalls the app from the Stripe account; a connection whose app the company uninstalled in
   Stripe is only removed (`:remove_uninstalled`).
   """
@@ -77,6 +78,7 @@ defmodule Firmowid.Invoicing.StripeConnection do
         scheduler_cron "*/5 * * * *"
         # The next run reads the same events again, so a failed one is not retried.
         max_attempts 1
+        on_error :fail_fetch
         queue :invoicing
 
         worker_module_name Firmowid.Invoicing.StripeConnection.Worker.FetchPayments
@@ -174,6 +176,19 @@ defmodule Firmowid.Invoicing.StripeConnection do
       description "Record the payments and refunds Stripe reported since the last check."
       require_atomic? false
       change FetchPayments
+      change set_attribute(:fetch_error, nil)
+      change set_attribute(:fetch_failed_at, nil)
+    end
+
+    update :fail_fetch do
+      description "Remember why the check of Stripe's payments failed, until one succeeds."
+      require_atomic? false
+      argument :error, :term, allow_nil?: false
+
+      change set_attribute(:fetch_failed_at, &DateTime.utc_now/0),
+        where: [absent(:fetch_failed_at)]
+
+      change {Firmowid.Invoicing.Changes.SetFailureReason, attribute: :fetch_error}
     end
 
     update :notify_problems do
@@ -256,6 +271,16 @@ defmodule Firmowid.Invoicing.StripeConnection do
       allow_nil? false
       public? true
       description "Payments Stripe reported from this moment on are still to be read."
+    end
+
+    attribute :fetch_error, :string do
+      public? true
+      description "Why the checks of Stripe's payments fail; nil once one succeeds."
+    end
+
+    attribute :fetch_failed_at, :utc_datetime do
+      public? true
+      description "When the checks of Stripe's payments began to fail."
     end
 
     Resource.firmowid_timestamps()
