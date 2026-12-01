@@ -9654,6 +9654,11 @@ msgctxt "sickness insurance"
 msgid "Off"
 msgstr ""
 
+#: lib/firmowid/ksef/offline_certificate.ex
+#, elixir-autogen, elixir-format
+msgid "Offline mode needs a KSeF connection with a certificate."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/category_selector.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format

@@ -29,7 +29,8 @@ defmodule Firmowid.Repo.Migrations.AddKsefOfflineCertificates do
             type: :uuid,
             prefix: "public",
             on_delete: :delete_all
-          ), null: false
+          ),
+          null: false
     end
 
     create unique_index(:ksef_offline_certificates, [:organization_id],
@@ -44,7 +45,8 @@ defmodule Firmowid.Repo.Migrations.AddKsefOfflineCertificates do
             type: :uuid,
             prefix: "public",
             on_delete: :delete_all
-          ), null: false
+          ),
+          null: false
     end
   end
 
