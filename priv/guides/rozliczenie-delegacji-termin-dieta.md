@@ -1,8 +1,8 @@
 ---
 title: "Rozliczenie delegacji: 14 dni, dieta 45 zł i dokumenty"
 description: "Delegację rozlicza się w 14 dni od powrotu. Dieta krajowa to 45 zł za dobę, przy 8–12 godzinach połowa. Stawki, noclegi i dokumenty z rozporządzenia."
-published: 2026-12-02
-updated: 2026-12-02
+published: 2026-12-01
+updated: 2026-12-01
 category: firma-uslugowa
 ---
 
