@@ -1,8 +1,8 @@
 ---
 title: "Wniosek urlopowy elektronicznie: czy wystarczy i co zawiera"
 description: "Wniosek urlopowy może być elektroniczny: Kodeks pracy pozwala prowadzić dokumentację pracowniczą na papierze albo elektronicznie. Wymiar i terminy urlopu."
-published: 2026-12-03
-updated: 2026-12-03
+published: 2026-12-01
+updated: 2026-12-01
 category: firma-uslugowa
 ---
 
