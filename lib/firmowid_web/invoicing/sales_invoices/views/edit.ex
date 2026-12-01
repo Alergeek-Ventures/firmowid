@@ -966,6 +966,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     gettext("Firmowid cannot edit or correct an advance invoice.")
   end
 
+  defp not_editable_message(%SalesInvoice{ksef_number: nil, ksef_offline_xml: xml}) when is_binary(xml),
+    do: SubmissionInfo.awaiting_ksef_message()
+
   defp not_editable_message(%SalesInvoice{ksef_number: nil}), do: SubmissionInfo.outside_ksef_message()
 
   defp not_editable_message(%SalesInvoice{ksef_invoice_kind: :vat}) do

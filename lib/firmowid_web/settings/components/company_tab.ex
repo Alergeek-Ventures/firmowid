@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :ksef_auth_method, :atom, required: true
   attr :ksef_auth_status, :atom, required: true
   attr :ksef_failure, :any, default: nil
+  attr :ksef_offline_certificate, :any, default: nil
   attr :bank_accounts, :list, required: true
   attr :bank_institutions, :map, required: true
   attr :pending_requisitions, :list, required: true
@@ -71,6 +72,8 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           uploads={@uploads}
           allow_fetch?
           fetching?={@ksef_fetching?}
+          offline?
+          offline_certificate={@ksef_offline_certificate}
           details={:inline}
         />
       </section>

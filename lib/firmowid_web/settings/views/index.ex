@@ -706,7 +706,9 @@ defmodule FirmowidWeb.Settings.Views.Index do
              "upload_signed_auth_token_request",
              "save_ksef_certificate",
              "disconnect_ksef",
-             "fetch_ksef_invoices"
+             "fetch_ksef_invoices",
+             "turn_on_ksef_offline",
+             "turn_off_ksef_offline"
            ] do
     Connection.handle_event(event, params, socket, socket.assigns.ash_scope)
   end
@@ -1185,6 +1187,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
             ksef_auth_status={@ksef_auth_status}
             ksef_failure={@ksef_failure}
             ksef_fetching?={@ksef_fetching?}
+            ksef_offline_certificate={@ksef_offline_certificate}
             bank_accounts={@bank_accounts}
             bank_institutions={@bank_institutions}
             pending_requisitions={@pending_requisitions}

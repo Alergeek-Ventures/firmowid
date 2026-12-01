@@ -143,8 +143,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
   defp validate_submission(invoice) do
     submission = SubmissionInfo.for_invoice(invoice)
 
-    if SubmissionInfo.outside_ksef?(invoice, submission) or
-         SubmissionInfo.editing_blocked?(invoice, submission) do
+    if SubmissionInfo.edit_unavailable?(invoice, submission) do
       {:error, field: :original_invoice_id, message: SubmissionInfo.edit_unavailable_reason(invoice, submission)}
     else
       :ok

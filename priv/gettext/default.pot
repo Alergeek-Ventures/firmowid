@@ -1604,6 +1604,11 @@ msgstr ""
 msgid "An invoice can have at most 100 charges and 100 deductions."
 msgstr ""
 
+#: lib/firmowid/invoicing/sales_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "An invoice issued offline cannot be deleted."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "An invoice sent to KSeF cannot be deleted. Issue a correction invoice."
@@ -6309,6 +6314,11 @@ msgstr ""
 msgid "Firmowid is fairly sure."
 msgstr ""
 
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid is getting the Offline certificate from KSeF. Refresh the page in a minute."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid is guessing."
@@ -6342,6 +6352,11 @@ msgstr ""
 #: lib/firmowid_web/landing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid pricing: choose your plan"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid sends it to KSeF by %{date}."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex
@@ -7504,6 +7519,11 @@ msgstr ""
 msgid "Invoice issued in Firmowid"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice issued offline"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice items"
@@ -7621,6 +7641,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices from foreign counterparties as PDF files or their photos (PNG, JPG)"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices go to the buyer at once and to KSeF by the next business day, also when KSeF is down."
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
@@ -7773,6 +7798,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Issued %{date} · sync in progress"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Issued offline, to send by %{date}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
@@ -7972,6 +8002,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "KSEF · CONNECTED"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -9674,9 +9709,25 @@ msgctxt "sickness insurance"
 msgid "Off"
 msgstr ""
 
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Off"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Offline certificate valid until %{date}"
+msgstr ""
+
 #: lib/firmowid/ksef/offline_certificate.ex
+#: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Offline mode needs a KSeF connection with a certificate."
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Offline24 mode"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/category_selector.ex
@@ -9688,6 +9739,11 @@ msgstr ""
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
 #, elixir-autogen, elixir-format
 msgctxt "sickness insurance"
+msgid "On"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
 msgid "On"
 msgstr ""
 
@@ -13697,6 +13753,16 @@ msgstr ""
 msgid "The invoice returned to a draft without a number. Correct the details and issue it again."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice was issued offline, so it keeps its number. Write to us and we will help send it to KSeF."
+msgstr ""
+
+#: lib/firmowid/ksef/submission_info.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice was issued offline. You can correct it once KSeF receives it."
+msgstr ""
+
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice was issued outside KSeF — it cannot be edited or corrected."
@@ -14865,6 +14931,16 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "weekday name"
 msgid "Tuesday"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Turn off"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Turn on"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex

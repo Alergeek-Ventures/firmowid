@@ -12,6 +12,16 @@ defmodule Firmowid.Ksef.CredentialMetadata do
     credentials
     |> Jason.decode!()
     |> Map.fetch!("certificate")
+    |> serial_number()
+  end
+
+  @doc """
+  Returns the serial number of a PEM certificate in the form KSeF uses: upper-case
+  hexadecimal padded to 16 digits, which keeps a leading zero the integer drops.
+  """
+  @spec serial_number(String.t()) :: String.t()
+  def serial_number(certificate_pem) do
+    certificate_pem
     |> X509.Certificate.from_pem!()
     |> X509.Certificate.serial()
     |> Integer.to_string(16)

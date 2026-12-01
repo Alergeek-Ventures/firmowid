@@ -11,13 +11,19 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
+  alias Firmowid.Invoicing.Workers.SalesInvoiceEmailWorker
   alias Firmowid.InvoicingFixtures
+  alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.OfflineCertificate
   alias Firmowid.Ksef.Services.ApiClient
+  alias Firmowid.Ksef.SubmissionInfo
+  alias Firmowid.Ksef.Workers.CertificateEnrollmentWorker
   alias Firmowid.Ksef.Workers.SubmissionWorker
   alias Firmowid.LocalDate
   alias Firmowid.Scope
+  alias Firmowid.SystemActor
 
   @moduletag capture_log: true
 
@@ -107,14 +113,90 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
     assert kept.invoice_number == invoice.invoice_number
     assert kept.locked_at == nil
     assert kept.ksef_number == nil
+
+    # A correction names the KSeF number of the invoice it corrects.
+    assert {:error, %Ash.Error.Invalid{errors: errors}} =
+             Invoicing.correct_sales_invoice(
+               %{original_invoice_id: invoice.id, invoice_number: "FK/1/2026"},
+               scope: scope
+             )
+
+    assert Enum.any?(
+             errors,
+             &(&1.field == :original_invoice_id and
+                 &1.message == SubmissionInfo.awaiting_ksef_message())
+           )
+  end
+
+  test "e-mails an offline24 invoice when it is issued, not again when KSeF accepts it", %{
+    scope: scope
+  } do
+    InvoicingFixtures.connect_ksef!(scope.tenant)
+    turn_on_offline_mode!(scope.tenant, Credential.get_internal!(scope: ksef_scope(scope.tenant)))
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      input =
+        Map.merge(issue_input(), %{should_send_emails: true, buyer_email: "anna@example.com"})
+
+      assert {:ok, invoice} = Invoicing.issue_sales_invoice(%{input: input}, scope: scope)
+      assert [_email] = all_enqueued(worker: SalesInvoiceEmailWorker)
+
+      processor = %Scope{
+        actor: %SystemActor{org_id: scope.tenant, role: :sales_invoice_processor},
+        tenant: scope.tenant
+      }
+
+      confirmed = Ash.Seed.update!(invoice, %{ksef_number: "KSEF-OFFLINE"})
+      assert {:ok, :skipped} = Communication.dispatch(confirmed, :ksef_confirmed, processor)
+    end)
+  end
+
+  test "signs the issuer code of an offline24 invoice with the Offline certificate", %{
+    scope: scope
+  } do
+    InvoicingFixtures.connect_ksef!(scope.tenant)
+    private_key = X509.PrivateKey.new_ec(:secp256r1)
+
+    certificate =
+      private_key |> X509.Certificate.self_signed("/C=PL/CN=Offline") |> X509.Certificate.to_pem()
+
+    turn_on_offline_mode!(
+      scope.tenant,
+      Credential.get_internal!(scope: ksef_scope(scope.tenant)),
+      certificate_credentials(certificate, X509.PrivateKey.to_pem(private_key))
+    )
+
+    invoice = %SalesInvoice{
+      organization_id: scope.tenant,
+      seller_nip: "1234563218",
+      issue_date: ~D[2026-12-01],
+      ksef_offline_xml: "<Faktura/>"
+    }
+
+    hash = Ksef.compute_fa3_checksum("<Faktura/>")
+    base_url = Application.fetch_env!(:firmowid, :ksef)[:qr_code_base_url]
+    %{invoice: invoice_code, certificate: certificate_code} = Ksef.offline_codes(invoice)
+
+    assert invoice_code == "#{base_url}/invoice/1234563218/01-12-2026/#{hash}"
+
+    # KSeF verifies the signature over the link without its scheme.
+    [signed, signature] =
+      Regex.run(~r|^https://(.+)/([^/]+)$|, certificate_code, capture: :all_but_first)
+
+    assert signed =~ ~r|/certificate/Nip/1234563218/1234563218/[0-9A-F]{16,}/#{hash}$|
+    <<r::unsigned-big-256, s::unsigned-big-256>> = Base.url_decode64!(signature, padding: false)
+    der = :public_key.der_encode(:"ECDSA-Sig-Value", {:"ECDSA-Sig-Value", r, s})
+    assert :public_key.verify(signed, :sha256, der, X509.PublicKey.derive(private_key))
   end
 
   describe "against the KSeF test environment" do
     @describetag :external
 
     # KSeF test accepts a self-signed company seal for any valid NIP.
-    @tag timeout: 180_000
-    test "KSeF accepts an offline24 invoice whose hash the frozen document gives", %{scope: scope} do
+    @tag timeout: 240_000
+    test "KSeF verifies the codes of an offline24 invoice and accepts its frozen document", %{
+      scope: scope
+    } do
       original_config = Application.fetch_env!(:firmowid, :ksef)
       Application.put_env(:firmowid, :ksef, Keyword.put(original_config, :request_options, []))
       on_exit(fn -> Application.put_env(:firmowid, :ksef, original_config) end)
@@ -141,15 +223,32 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
           credentials: certificate_credentials(seal, seal_key)
         })
 
-      turn_on_offline_mode!(scope.tenant, credential)
+      assert credential.status == :working
 
       invoice =
         Oban.Testing.with_testing_mode(:manual, fn ->
+          OfflineCertificate.request!(scope: scope)
+          [request] = all_enqueued(worker: CertificateEnrollmentWorker)
+          assert :ok = perform_job(CertificateEnrollmentWorker, request.args)
+
+          [poll] =
+            all_enqueued(
+              worker: CertificateEnrollmentWorker,
+              args: %{action: "poll_offline_certificate"}
+            )
+
+          poll_until_done(CertificateEnrollmentWorker, poll.args, 30)
+
           {:ok, invoice} = Invoicing.issue_sales_invoice(%{input: issue_input()}, scope: scope)
+
+          # KOD II is checked against the certificate before KSeF has the invoice.
+          %{certificate: certificate_code} = Ksef.offline_codes(invoice)
+          assert Req.get!(certificate_code, retry: false).body =~ "Weryfikacja prawidłowa"
+
           [submit] = all_enqueued(worker: SubmissionWorker)
           assert :ok = perform_job(SubmissionWorker, submit.args)
           [verify] = all_enqueued(worker: SubmissionWorker, args: %{action: "verify"})
-          poll_until_confirmed(verify.args, 30)
+          poll_until_done(SubmissionWorker, verify.args, 30)
           invoice
         end)
 
@@ -161,22 +260,23 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
     end
   end
 
-  defp poll_until_confirmed(args, attempts_left) do
-    case perform_job(SubmissionWorker, args) do
+  defp poll_until_done(worker, args, attempts_left) do
+    case perform_job(worker, args) do
       {:snooze, _seconds} when attempts_left > 0 ->
         Process.sleep(2_000)
-        poll_until_confirmed(args, attempts_left - 1)
+        poll_until_done(worker, args, attempts_left - 1)
 
       result ->
         result
     end
   end
 
-  # An issued Offline certificate is what turns offline24 mode on; its key is not needed here.
-  defp turn_on_offline_mode!(organization_id, credential) do
+  # An issued Offline certificate turns offline24 mode on; only the issuer code needs its key.
+  defp turn_on_offline_mode!(organization_id, credential, certificate \\ nil) do
     Ash.Seed.seed!(OfflineCertificate, %{
       organization_id: organization_id,
       credential_id: credential.id,
+      certificate: certificate,
       expires_on: Date.add(LocalDate.today(), 365)
     })
   end
@@ -209,7 +309,7 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
 
   defp ksef_scope(organization_id) do
     %Scope{
-      actor: %Firmowid.SystemActor{org_id: organization_id, role: :ksef_session},
+      actor: %SystemActor{org_id: organization_id, role: :ksef_session},
       tenant: organization_id
     }
   end

@@ -26,6 +26,7 @@ defmodule Firmowid.Ksef do
   alias Firmowid.Ksef.Workers.FetchWorker
   alias Firmowid.Ksef.Workers.SessionWorker
   alias Firmowid.Ksef.Workers.SubmissionWorker
+  alias Firmowid.LocalDate
   alias Firmowid.Repo
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -453,20 +454,84 @@ defmodule Firmowid.Ksef do
   end
 
   @doc """
-  Returns whether the organization issues its invoices in offline24 mode: it holds an issued
-  KSeF Offline certificate, whose key signs the issuer code on them.
+  Returns whether the organization issues its invoices in offline24 mode: it turned the mode on
+  and holds a valid KSeF Offline certificate, whose key signs the issuer code on them.
   """
   @spec offline_mode?(String.t()) :: boolean()
   def offline_mode?(organization_id) do
-    scope = %Scope{
+    case OfflineCertificate.get!(
+           scope: offline_certificate_scope(organization_id),
+           query: [select: [:id, :enabled, :expires_on]]
+         ) do
+      %OfflineCertificate{enabled: true, expires_on: %Date{} = expires_on} ->
+        Date.compare(expires_on, LocalDate.today()) != :lt
+
+      _off_or_without_certificate ->
+        false
+    end
+  end
+
+  @doc """
+  Returns the last day KSeF must receive an invoice issued on `issue_date` in offline24 mode:
+  the next business day.
+  """
+  @spec offline_deadline(Date.t()) :: Date.t()
+  def offline_deadline(issue_date), do: issue_date |> Date.add(1) |> LocalDate.working_day()
+
+  @doc """
+  Returns the two codes printed on an invoice issued in offline24 mode before KSeF numbered it:
+  the invoice link (KOD I, labelled OFFLINE) with the hash of its frozen document, and the
+  issuer link (KOD II, labelled CERTYFIKAT) signed with the organization's Offline certificate.
+  The issuer link is nil when the organization no longer holds a valid certificate.
+  """
+  @spec offline_codes(SalesInvoice.t()) :: %{invoice: String.t(), certificate: String.t() | nil}
+  def offline_codes(%SalesInvoice{ksef_offline_xml: xml, seller_nip: nip} = invoice) when is_binary(xml) do
+    hash = compute_fa3_checksum(xml)
+
+    %{
+      invoice: invoice_url(nip, invoice.issue_date, hash),
+      certificate: certificate_url(invoice.organization_id, nip, hash)
+    }
+  end
+
+  # KOD II: the link without its scheme, signed with ECDSA P-256 over SHA-256 in the IEEE P1363
+  # form (r and s, 32 bytes each), as KSeF verifies it.
+  defp certificate_url(organization_id, nip, hash) do
+    case OfflineCertificate.get!(scope: offline_certificate_scope(organization_id)) do
+      %OfflineCertificate{certificate: json, expires_on: %Date{} = expires_on}
+      when is_binary(json) ->
+        if Date.compare(expires_on, LocalDate.today()) != :lt,
+          do: sign_certificate_url(json, nip, hash)
+
+      _without_certificate ->
+        nil
+    end
+  end
+
+  defp sign_certificate_url(json, nip, hash) do
+    %{"certificate" => certificate, "private_key" => private_key} = Jason.decode!(json)
+
+    %URI{scheme: scheme, host: host} =
+      URI.parse(Application.get_env(:firmowid, :ksef)[:qr_code_base_url])
+
+    serial = CredentialMetadata.serial_number(certificate)
+    path = "#{host}/certificate/Nip/#{nip}/#{nip}/#{serial}/#{hash}"
+
+    {:"ECDSA-Sig-Value", r, s} =
+      :public_key.der_decode(
+        :"ECDSA-Sig-Value",
+        :public_key.sign(path, :sha256, X509.PrivateKey.from_pem!(private_key))
+      )
+
+    signature = Base.url_encode64(<<r::unsigned-big-256, s::unsigned-big-256>>, padding: false)
+    "#{scheme}://#{path}/#{signature}"
+  end
+
+  defp offline_certificate_scope(organization_id) do
+    %Scope{
       actor: %SystemActor{org_id: organization_id, role: :ksef_session},
       tenant: organization_id
     }
-
-    match?(
-      %OfflineCertificate{expires_on: %Date{}},
-      OfflineCertificate.get!(scope: scope, query: [select: [:id, :expires_on]])
-    )
   end
 
   @doc """
