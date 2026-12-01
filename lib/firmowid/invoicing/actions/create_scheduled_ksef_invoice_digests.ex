@@ -2,13 +2,13 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
   @moduledoc """
   Builds KSeF invoice digests for all currently eligible undigested invoices.
 
-  The email about a digest belongs to the plans with `:ksef_invoice_emails`. Other
+  The email about a digest goes to organizations with `ksef_invoice_emails?`: the
+  plans with `:ksef_invoice_emails` and every plan in its first 60 days. Other
   organizations still get the digest, unsent, so buying a plan later does not
   email them every invoice received until then.
   """
   use Ash.Resource.Actions.Implementation
 
-  alias Firmowid.Billing.PlanCatalog
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.KsefInvoiceDigest
@@ -36,15 +36,14 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
     cross_tenant_actor = %SystemActor{org_id: nil, role: :cross_tenant_reader}
 
     created_count =
-      [actor: cross_tenant_actor]
+      [actor: cross_tenant_actor, load: [:ksef_invoice_emails?]]
       |> Firmowid.Core.list_organizations!()
       |> filter_organizations(organization_ids)
       |> Enum.reduce(0, fn organization, acc ->
         case create_digest_for_organization(
                organization,
                run_started_at,
-               enqueue_send? and
-                 PlanCatalog.includes?(organization.billing_plan, :ksef_invoice_emails)
+               enqueue_send? and organization.ksef_invoice_emails?
              ) do
           :created -> acc + 1
           :skipped -> acc

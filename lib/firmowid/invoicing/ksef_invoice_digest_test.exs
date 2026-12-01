@@ -307,28 +307,27 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     assert [] == list_digests(without_credentials_org_id)
   end
 
-  test "the Free plan gets the digest without the email" do
+  test "the Free plan gets the digest without the email after its first 60 days" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
+    start_trial!(organization_id, DateTime.shift(DateTime.utc_now(), day: -61))
 
-    seed_ksef_credential!(organization_id)
-    drain_swoosh_email_messages()
-
-    insert_cost_invoice!(organization_id, %{
-      invoice_identifier: "CI-KSEF-FREE",
-      ksef_number: "KSEF-#{System.unique_integer([:positive])}",
-      inserted_at: DateTime.shift(DateTime.utc_now(), minute: -5)
-    })
-
-    assert {:ok, 1} =
-             KsefInvoiceDigest.create_scheduled_digests(
-               %{organization_ids: [organization_id], enqueue_send?: true},
-               actor: digest_actor(organization_id)
-             )
+    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-FREE")
 
     # Jobs run inline in tests, so a queued email would have been delivered by now.
     assert latest_digest!(organization_id).delivered_at == nil
     refute_email_sent()
+  end
+
+  test "the Free plan gets the email in its first 60 days" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    start_trial!(organization_id, DateTime.shift(DateTime.utc_now(), day: -59))
+
+    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-TRIAL")
+
+    assert %DateTime{} = latest_digest!(organization_id).delivered_at
+    assert_email_sent(subject: "Nowa faktura w Firmowidzie", to: [to_string(admin.email)])
   end
 
   test "dedicated send worker delivers a persisted digest after creation" do
@@ -492,6 +491,28 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
         where: item.organization_id == ^organization_id_bin,
         select: count(item.id)
       )
+    )
+  end
+
+  defp start_trial!(organization_id, started_at) do
+    organization_id
+    |> Firmowid.Core.get_organization!(authorize?: false)
+    |> Ash.Seed.update!(%{trial_started_at: started_at})
+  end
+
+  defp create_free_plan_digest(organization_id, invoice_identifier) do
+    seed_ksef_credential!(organization_id)
+    drain_swoosh_email_messages()
+
+    insert_cost_invoice!(organization_id, %{
+      invoice_identifier: invoice_identifier,
+      ksef_number: "KSEF-#{System.unique_integer([:positive])}",
+      inserted_at: DateTime.shift(DateTime.utc_now(), minute: -5)
+    })
+
+    KsefInvoiceDigest.create_scheduled_digests(
+      %{organization_ids: [organization_id], enqueue_send?: true},
+      actor: digest_actor(organization_id)
     )
   end
 end

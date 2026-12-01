@@ -146,6 +146,11 @@ defmodule Firmowid.SystemActor do
     records its payments and refunds; the invoices and their corrections themselves are issued
     as `:sales_invoice_processor`. Without `org_id` it only finds the connections of a Stripe
     account that uninstalled the Firmowid app, in any organization (`Firmowid.Invoicing.StripeApp`).
+
+  - `:welcome_mailer` — emails the admins of a just created organization the welcome
+    email (see `Firmowid.Core.Changes.SendWelcomeEmail`). Bound to `org_id`, it lists
+    that organization's admins with their member names and reads its KSeF connection
+    status and its bank accounts.
   """
 
   @type role ::
@@ -183,6 +188,7 @@ defmodule Firmowid.SystemActor do
           | :tax_forecaster
           | :billing
           | :stripe_invoicing
+          | :welcome_mailer
 
   @enforce_keys [:org_id, :role]
   defstruct [:org_id, :role, :blob_id, :user_id]
