@@ -1,8 +1,8 @@
 ---
 title: "Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku"
 description: "W ChatGPT instalujesz wtyczkę Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
-published: 2026-11-27
-updated: 2026-11-27
+published: 2026-12-01
+updated: 2026-12-01
 category: claude-i-chatgpt
 ---
 
