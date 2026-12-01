@@ -8,8 +8,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer do
 
     * `:payment_method_field` — payment method attribute name (default: `:payment_method`)
     * `:seller_account_field` — seller account attribute name (default: `:seller_account_number`)
-    * `:optional?` — a transfer may state no account, as FA(3) allows; a stated one is still
-      checked (default: `false`)
+    * `:optional?` — as FA(3) allows, a transfer may state no account, and any payment method,
+      or none, may state one; an account that is stated is still checked (default: `false`)
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
@@ -22,33 +22,29 @@ defmodule Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer do
     payment_method = Ash.Changeset.get_attribute(changeset, payment_method_field)
     seller_account_number = Ash.Changeset.get_attribute(changeset, seller_account_field)
 
-    case payment_method do
-      :transfer ->
-        validate_transfer_account(
-          sanitize(seller_account_number),
-          seller_account_field,
-          Keyword.get(opts, :optional?, false)
-        )
-
-      _other ->
-        :ok
-    end
-  end
-
-  defp validate_transfer_account(account_number, field, optional?) do
     cond do
-      account_number == "" and optional? ->
-        :ok
+      Keyword.get(opts, :optional?, false) ->
+        if String.trim(seller_account_number || "") == "",
+          do: :ok,
+          else: validate_account_length(sanitize(seller_account_number), seller_account_field)
 
-      account_number == "" ->
-        {:error, field: field, message: gettext_noop("The account number is required for a bank transfer")}
-
-      String.length(account_number) < 10 or String.length(account_number) > 34 ->
-        {:error, field: field, message: gettext_noop("The account number must be between 10 and 34 characters")}
+      payment_method == :transfer ->
+        validate_transfer_account(sanitize(seller_account_number), seller_account_field)
 
       true ->
         :ok
     end
+  end
+
+  defp validate_transfer_account("", field),
+    do: {:error, field: field, message: gettext_noop("The account number is required for a bank transfer")}
+
+  defp validate_transfer_account(account_number, field), do: validate_account_length(account_number, field)
+
+  defp validate_account_length(account_number, field) do
+    if String.length(account_number) in 10..34,
+      do: :ok,
+      else: {:error, field: field, message: gettext_noop("The account number must be between 10 and 34 characters")}
   end
 
   defp sanitize(nil), do: ""
