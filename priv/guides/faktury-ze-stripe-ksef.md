@@ -61,7 +61,7 @@ Najbliżej jest Fakturownia. Ma paragony i import starszych płatności, czego m
 
 ## Jak działa integracja Firmowida ze Stripe?
 
-Administrator klika „Połącz ze Stripe” w Ustawieniach, w Integracjach. Wcześniej firma musi mieć połączony KSeF. Stripe instaluje wtedy aplikację Firmowid, która tylko czyta dane. Kluczy nie trzeba kopiować. Kto woli, może połączyć się ograniczonym kluczem.
+Administrator klika „Połącz ze Stripe” w Ustawieniach, w Integracjach. Wcześniej firma musi mieć połączony KSeF. Stripe instaluje wtedy aplikację Firmowid, która tylko czyta dane. Kluczy nie trzeba kopiować. Kto woli, może połączyć się ograniczonym kluczem z prawem odczytu, także produktów.
 
 Dalej każda płatność idzie tak samo:
 
@@ -92,11 +92,13 @@ Wystawia korektę i wysyła ją do KSeF.
 
 Korekty z ostatnich 7 dni widać w Skrzynce. Tam lądują też płatności bez faktury i zwroty bez korekty. Jeśli plan ma powiadomienia e-mail, administrator dostaje zbiorczego maila.
 
+Po połączeniu strona Stripe w Firmowidzie pokazuje historię płatności i zwrotów: fakturę, stan w KSeF, wysłany mail i powód błędu. Nieudaną płatność wystawisz ponownie, gdy poprawisz jej dane w Stripe.
+
 ## Klient bez NIP: faktura czy nie?
 
 Z numerem podatkowym, polskim albo zagranicznym, faktura jest zawsze. Bez numeru decyduje ustawienie: „Wystaw fakturę” albo „Nie wystawiaj faktury”.
 
-Dla jednej płatności można to zmienić. W Stripe dodajesz metadane `firmowid_invoice` z wartością `issue` albo `skip`. Działa to w Payment Intent, Checkout Session i fakturze Stripe. Gdy są w kilku miejscach, wygrywa Payment Intent. Pominiętą płatność zafakturujesz później przyciskiem.
+Dla jednej płatności albo produktu można to zmienić. W Stripe dodajesz metadane `firmowid_invoice` z wartością `issue` albo `skip`. Działa to w Payment Intent, Checkout Session, fakturze Stripe i na produkcie. Metadane płatności wygrywają z produktem, a wśród nich pierwszeństwo ma Payment Intent. Gdy produkty w jednej płatności mają różne ustawienia, płatność zatrzymuje się z błędem. Pominiętą płatność zafakturujesz później przyciskiem.
 
 ## Czego integracja nie zrobi?
 
