@@ -25,8 +25,8 @@ let
 
   accent-cli-src = pkgs.fetchgit {
     url = "https://github.com/mirego/accent.git";
-    rev = "43872af8578df4121e39ea17c679b5eebb08f3f4";
-    hash = "sha256-rRT9GalXELsrU3S3bZyggkL5xwZ27JjE8bgmyj3THjU=";
+    rev = "d0bda12d64b9d9cb45102dccf07990296639cf35";
+    hash = "sha256-QNKkrghlyhbTghMgtw491Wz0w3/2+wVMMxJt1jQG6hw=";
     sparseCheckout = [ "cli" ];
   };
 
@@ -35,7 +35,7 @@ let
     version = "0.19.0";
     src = accent-cli-src;
     sourceRoot = "${accent-cli-src.name}/cli";
-    npmDepsHash = "sha256-32Z41J4yR2/196DzNy0JDr6X5h883l4SKMGxRgh6htA=";
+    npmDepsHash = "sha256-WW7N+UPSVPCJGxg54prxMaLQGdNiBqAGZk0KKv9Zp+M=";
     npmBuildScript = "build";
     nodejs = pkgs.nodejs_26;
   };
