@@ -59,18 +59,37 @@ W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o nasze finanse
 
 Wtyczka Firmowida ma 48 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
 
-| Obszar          | Przykładowe polecenie                              |
-| --------------- | -------------------------------------------------- |
-| Korekta faktury | „daj 10% rabatu na fakturę 12/11/2026”             |
-| Przelewy        | „które faktury sprzedaży nie mają przelewu?”       |
-| Dopasowanie     | „znajdź przelew do tej faktury i połącz je”        |
-| Koszty          | „pokaż faktury kosztowe z listopada bez kategorii” |
-| Czas pracy      | „zapisz mi 3 godziny na projekt Strona dla Lipy”   |
-| Urlopy          | „złóż wniosek o urlop od 22 do 24 grudnia”         |
-| Projekty        | „ile zostało nam z projektu Lipa w tym kwartale?”  |
-| Podatki         | „ile VAT i ZUS zapłacę za grudzień?”               |
+| Obszar          | Przykładowe polecenie                                                |
+| --------------- | -------------------------------------------------------------------- |
+| Korekta faktury | „daj 10% rabatu na fakturę 12/11/2026”                               |
+| Przelewy        | „które faktury sprzedaży nie mają przelewu?”                         |
+| Dopasowanie     | „znajdź przelew do tej faktury i połącz je”                          |
+| Koszty          | „pokaż faktury kosztowe z listopada bez kategorii”                   |
+| Czas pracy      | „zapisz mi 3 godziny na projekt Strona dla Lipy”                     |
+| Urlopy          | „złóż wniosek o urlop od 22 do 24 grudnia” (od planu Przedsiębiorca) |
+| Projekty        | „ile zostało nam z projektu Lipa w tym kwartale?”                    |
+| Podatki         | „ile VAT i ZUS zapłacę za grudzień?”                                 |
 
 Ostatnie dwa wiersze to dane z Analizy i prognozy podatków. Pokazują, ile zostaje w firmie z każdego projektu i klienta, bo czas pracy, faktury i wpłaty z banku są w jednym miejscu. Pozostałe programy z tabeli czasu pracy ani rentowności projektów nie prowadzą, więc AI nie ma ich skąd wziąć.
+
+## Jakie narzędzia ma wtyczka Firmowida w ChatGPT?
+
+Pełna lista według obszarów, stan na 1 grudnia 2026 r.:
+
+| Obszar                          | Narzędzia | Co możesz zlecić ChatGPT                                                                                                                                                                                                                               |
+| ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Faktury sprzedaży i kontrahenci | 10        | wyszukać faktury, otworzyć fakturę z korektami i statusem KSeF, podać następny wolny numer, zapisać i zmienić szkic, wystawić fakturę albo korektę po kliknięciu w oknie, dopisać notatkę wewnętrzną, wyszukać kontrahenta i przypiąć do niego fakturę |
+| Faktury kosztowe                | 2         | wyszukać faktury kosztowe z KSeF i wgrane ręcznie, dopisać notatkę                                                                                                                                                                                     |
+| Przelewy i płatności            | 13        | wyszukać przelewy, wskazać faktury, które może opłacać przelew, połączyć przelew z fakturą sprzedaży albo kosztową i cofnąć błędne połączenie, przywrócić pominięty przelew, rozliczyć spodziewane wpływy, np. zbiorczą wypłatę ze Stripe              |
+| Wynagrodzenia                   | 4         | pokazać wynagrodzenia zespołu za miesiąc, wskazać, czyje wynagrodzenie opłaca przelew, i to rozliczyć (tylko administrator)                                                                                                                            |
+| Czas pracy                      | 6         | włączyć i zatrzymać licznik, dopisać przepracowane godziny wstecz, poprawić wpis, pokazać własne godziny                                                                                                                                               |
+| Urlopy                          | 2         | złożyć wniosek o nieobecność i pokazać własne wnioski (od planu Przedsiębiorca)                                                                                                                                                                        |
+| Projekty i Analiza              | 5         | pokazać projekty, wpisy Analizy i kategorie, przypisać koszt albo przychód do projektu lub kategorii                                                                                                                                                   |
+| Podatki i ZUS                   | 3         | pokazać ustawienia podatkowe, zaproponować je na podstawie przelewów na mikrorachunek podatkowy, prognozować VAT, PIT, CIT i ZUS                                                                                                                       |
+| KSeF                            | 1         | sprawdzić, czy firma jest połączona z KSeF                                                                                                                                                                                                             |
+| Profil                          | 2         | zmienić własne dane i numer konta do wypłaty, pokazać udostępnioną datę urodzin                                                                                                                                                                        |
+
+Przez wtyczkę nie założysz nowego kontrahenta ani projektu, nie zaakceptujesz wniosku urlopowego, nie rozliczysz delegacji i nie podłączysz banku. To robi się w aplikacji. Szczegóły każdego narzędzia są na stronie [narzędzia MCP](/pomoc/narzedzia-mcp).
 
 ## Kto w firmie co zobaczy przez AI?
 
@@ -80,13 +99,13 @@ ChatGPT nie dostaje haseł do KSeF ani do banku. Połączenie z KSeF ustawia adm
 
 ## Czego ChatGPT nie zrobi z fakturą?
 
-Nie wystawi faktury dla osoby prywatnej. Przez wtyczkę Firmowid przyjmuje tylko nabywców z NIP albo zagranicznym numerem podatkowym. Fakturę dla osoby prywatnej wystawiasz w aplikacji.
+Nie wystawi faktury dla osoby prywatnej. Przez wtyczkę Firmowid przyjmuje tylko nabywców z NIP albo zagranicznym numerem podatkowym. Taką fakturę trzeba wystawić w aplikacji Firmowida.
 
 Nie połączy też firmy z KSeF. Jeśli firma nie ma tego połączenia, ChatGPT pokaże podgląd i zapisze szkic, ale nic nie wyśle do KSeF.
 
 ## Czy wtyczka Firmowida w ChatGPT jest darmowa?
 
-Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP dajemy w planie Darmowym, bo uważamy, że na rynku nie ma drugiej takiej możliwości: każdy przedsiębiorca, także bez płatnego planu, może wystawiać faktury przez ChatGPT. Wyższe plany dają w ChatGPT znacznie więcej możliwości.
+Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP dajemy w planie Darmowym, bo uważamy, że na rynku nie ma drugiej takiej możliwości: każdy przedsiębiorca, także bez płatnego planu, może wystawiać faktury przez ChatGPT. Wyższe plany dają w ChatGPT więcej: wnioski urlopowe działają od planu Przedsiębiorca, a każdy kolejny plan ma więcej osób, banków i projektów. W Darmowym są 2 osoby, 1 bank i 3 aktywne projekty.
 
 Asystent AI wbudowany w samą aplikację jest od planu Przedsiębiorca, 29 zł netto miesięcznie. To, w których planach ChatGPT działają wtyczki, ustala OpenAI.
 
