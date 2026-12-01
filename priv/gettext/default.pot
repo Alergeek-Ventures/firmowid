@@ -12203,7 +12203,6 @@ msgid "Sending to KSeF failed"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
-#: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "Sending to KSeF failed."
 msgstr ""
@@ -13194,6 +13193,7 @@ msgid "Technical data"
 msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Technical details"

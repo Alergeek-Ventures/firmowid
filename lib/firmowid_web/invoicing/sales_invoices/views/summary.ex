@@ -106,47 +106,89 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
         <% SubmissionInfo.submitted?(@submission_info) -> %>
           <h1 class="text-2xl/tight font-medium">{gettext("Invoice sent to KSeF")}</h1>
         <% SubmissionInfo.failed?(@submission_info) -> %>
-          <h1 class="text-2xl/tight font-medium text-brick-600">
-            {gettext("Sending to KSeF failed")}
-          </h1>
+          <div id="ksef-failure" role="alert">
+            <h1 class="text-2xl/tight font-medium text-brick-700">
+              {gettext("Sending to KSeF failed")}
+            </h1>
+            <p
+              :if={SubmissionInfo.awaiting_ksef?(@invoice)}
+              id="offline-kept-notice"
+              class="mt-1 max-w-xl text-sm/snug text-grey-700"
+            >
+              {gettext(
+                "The invoice was issued offline, so it keeps its number. Send it again: the codes already handed to the buyer keep working."
+              )}
+            </p>
+            <p
+              :if={not SubmissionInfo.awaiting_ksef?(@invoice)}
+              id="returned-to-draft-notice"
+              class="mt-1 max-w-xl text-sm/snug text-grey-700"
+            >
+              {gettext(
+                "The invoice returned to a draft without a number. Correct the details and issue it again."
+              )}
+            </p>
+            <%!-- KSeF's own message is technical and often English; it helps support, not the owner. --%>
+            <details
+              :if={@submission_info.error}
+              id="ksef-failure-details"
+              class="group mt-3 max-w-xl"
+              phx-mounted={JS.ignore_attributes("open")}
+            >
+              <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-sm text-grey-600 hover:text-grey-900 [&::-webkit-details-marker]:hidden">
+                {gettext("Technical details")}
+                <Lucideicons.chevron_down
+                  class="size-4 flex-none group-open:rotate-180 motion-safe:transition-transform"
+                  aria-hidden="true"
+                />
+              </summary>
+              <p class="mt-2 text-xs/normal wrap-break-word text-grey-600">
+                {@submission_info.error}
+              </p>
+            </details>
+          </div>
         <% true -> %>
           <h1 class="text-2xl/tight font-medium">{gettext("Invoice issued")}</h1>
       <% end %>
 
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-4">
-          <%= if SubmissionInfo.edit_unavailable?(@invoice, @submission_info) do %>
-            <span
-              id="edit-invoice-button-tooltip"
-              phx-hook="Tippy"
-              data-tippy-content={SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
-              data-tippy-delay="100"
-              class="inline-flex"
-              tabindex="0"
-            >
-              <FirmowidUI.Components.Button.button
-                id="edit-invoice-button"
-                type="button"
+          <%= cond do %>
+            <% SubmissionInfo.failed?(@submission_info) -> %>
+            <% SubmissionInfo.edit_unavailable?(@invoice, @submission_info) -> %>
+              <span
+                id="edit-invoice-button-tooltip"
+                phx-hook="Tippy"
+                data-tippy-content={
+                  SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)
+                }
+                data-tippy-delay="100"
+                class="inline-flex"
+                tabindex="0"
+              >
+                <FirmowidUI.Components.Button.button
+                  id="edit-invoice-button"
+                  type="button"
+                  variant="tertiary"
+                  size="small"
+                  disabled
+                  aria-describedby="edit-invoice-button-description"
+                >
+                  <Lucideicons.pencil /> {gettext("Edit")}
+                </FirmowidUI.Components.Button.button>
+              </span>
+              <span id="edit-invoice-button-description" class="sr-only">
+                {SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
+              </span>
+            <% true -> %>
+              <.link
+                navigate={Navigation.sales_invoice_edit_path(@invoice, @return_to)}
+                kind="button"
                 variant="tertiary"
                 size="small"
-                disabled
-                aria-describedby="edit-invoice-button-description"
               >
                 <Lucideicons.pencil /> {gettext("Edit")}
-              </FirmowidUI.Components.Button.button>
-            </span>
-            <span id="edit-invoice-button-description" class="sr-only">
-              {SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
-            </span>
-          <% else %>
-            <.link
-              navigate={Navigation.sales_invoice_edit_path(@invoice, @return_to)}
-              kind="button"
-              variant="tertiary"
-              size="small"
-            >
-              <Lucideicons.pencil /> {gettext("Edit")}
-            </.link>
+              </.link>
           <% end %>
           <.link
             kind="button"
@@ -167,7 +209,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
           >
             {gettext("Go to the invoice")}
           </.link>
+          <%!-- After a failure the one solid action is the way out of it. --%>
           <.link
+            :if={not SubmissionInfo.failed?(@submission_info)}
             navigate={Navigation.sales_invoice_creator_path()}
             kind="button"
             variant="primary"
@@ -175,66 +219,37 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
           >
             {gettext("Issue another")}
           </.link>
-        </div>
-      </div>
-      <%= if SubmissionInfo.failed?(@submission_info) do %>
-        <div class="flex flex-col items-center justify-center gap-4 rounded-md bg-brick-200 p-8 text-center text-brick-700">
-          <Lucideicons.triangle_alert class="size-10 text-brick-600" />
-          <h2 class="text-xl">{gettext("Sending to KSeF failed.")}</h2>
-          <p :if={@submission_info.error} class="max-w-lg text-sm">
-            {@submission_info.error}
-          </p>
-          <p
-            :if={SubmissionInfo.awaiting_ksef?(@invoice)}
-            id="offline-kept-notice"
-            class="mt-2 text-sm text-grey-600"
-          >
-            {gettext(
-              "The invoice was issued offline, so it keeps its number. Send it again: the codes already handed to the buyer keep working."
-            )}
-          </p>
           <FirmowidUI.Components.Button.button
-            :if={SubmissionInfo.awaiting_ksef?(@invoice) and @can_resend?}
+            :if={
+              SubmissionInfo.failed?(@submission_info) and SubmissionInfo.awaiting_ksef?(@invoice) and
+                @can_resend?
+            }
             id="resend-to-ksef"
             type="button"
-            variant="primary"
-            accent="teal"
-            class="mt-4"
+            variant="special"
+            size="small"
             phx-click="resend_to_ksef"
           >
             {gettext("Send to KSeF again")}
           </FirmowidUI.Components.Button.button>
-          <p
-            :if={not SubmissionInfo.awaiting_ksef?(@invoice)}
-            id="returned-to-draft-notice"
-            class="mt-2 text-sm text-grey-600"
-          >
-            {gettext(
-              "The invoice returned to a draft without a number. Correct the details and issue it again."
-            )}
-          </p>
           <.link
-            :if={not SubmissionInfo.awaiting_ksef?(@invoice)}
+            :if={returned_to_draft?(@invoice, @submission_info)}
             navigate={Navigation.sales_invoice_edit_path(@invoice, @return_to)}
             kind="button"
-            variant="primary"
-            accent="teal"
-            class="mt-4"
+            variant="special"
+            size="small"
           >
-            <Lucideicons.pencil class="size-4" /> {gettext("Correct and issue again")}
+            <Lucideicons.pencil /> {gettext("Correct and issue again")}
           </.link>
         </div>
-      <% end %>
-
-      <div class="invisible h-8" />
-
-      <div class="grid grid-cols-[1fr_650px_1fr] items-start justify-center gap-8">
+      </div>
+      <div class="mt-4 grid grid-cols-[1fr_650px_1fr] items-start justify-center gap-8">
         <% list_width = 224 %>
         <% template_width = 595 %>
         <% template_height = 842 %>
         <% scale = list_width / template_width %>
 
-        <div class="space-y-6" style={"width: #{list_width}px;"}>
+        <div :if={@previous_invoices != []} class="space-y-6" style={"width: #{list_width}px;"}>
           <div
             :for={previous_invoice <- @previous_invoices}
             class="space-y-2"
@@ -259,7 +274,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
           </div>
         </div>
 
-        <div class="relative">
+        <div class="relative col-start-2">
           <%!-- Success state - behind invoice (z-0) --%>
           <div
             :if={SubmissionInfo.submitted?(@submission_info)}
@@ -428,4 +443,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
   defp get_previous_invoices(invoice, _scope), do: {[], invoice}
 
   defp load_invoice!(id, scope), do: SalesInvoice.by_id!(id, load: @invoice_loads, scope: scope)
+
+  # KSeF rejected an invoice issued online: it is an unnumbered draft again.
+  defp returned_to_draft?(invoice, submission_info),
+    do: SubmissionInfo.failed?(submission_info) and not SubmissionInfo.awaiting_ksef?(invoice)
 end
