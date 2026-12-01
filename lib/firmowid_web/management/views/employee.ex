@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.Inventory.Components.Equipment, only: [held_equipment: 1]
   import FirmowidWeb.Management.Components.Card
   import FirmowidWeb.Management.Components.Tab
   import Phoenix.Component, except: [link: 1]
@@ -12,6 +13,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
   alias Firmowid.Delegations
+  alias Firmowid.Inventory
   alias Firmowid.Payroll
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
@@ -19,6 +21,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Documents.Components.DocumentsSection, as: DocumentsTab
   alias FirmowidWeb.Infrastructure.Components.BlobProcessingToasts
+  alias FirmowidWeb.Inventory.Components.IssueModal
   alias FirmowidWeb.Management.Components.LeavesTab
   alias FirmowidWeb.Management.Components.ProfileTab
   alias FirmowidWeb.Management.Components.ProjectsTab
@@ -72,12 +75,13 @@ defmodule FirmowidWeb.Management.Views.Employee do
         {:ok, current_contract} = Payroll.load_current_contract(user.member.id, scope: scope)
 
         socket
-        |> assign(:employee, user)
+        |> assign_employee(user)
         |> assign(:active_months, active_months)
         |> assign(:current_contract, current_contract)
         |> assign(:projects_filter_date, selected_date)
         |> assign(:projects_view, Navigation.parse_employee_projects_view(params["widok"]))
         |> assign(:page_title, user.member.display_name)
+        |> assign_tab_equipment()
       end
 
     {:noreply, socket}
@@ -108,7 +112,25 @@ defmodule FirmowidWeb.Management.Views.Employee do
     {:noreply, socket}
   end
 
+  def handle_event("open_issue", _params, socket),
+    do: {:noreply, assign(socket, :issuing?, is_nil(socket.assigns.employee.member.archived_at))}
+
+  def handle_event("close_issue", _params, socket), do: {:noreply, assign(socket, :issuing?, false)}
+
+  # The equipment is reloaded on click, as it may have been issued or returned since the page opened.
+  def handle_event("request_archive", params, socket) do
+    socket = assign_held_equipment(socket)
+
+    if socket.assigns.held_equipment == [],
+      do: handle_event("archive_employee", params, socket),
+      else: {:noreply, assign(socket, :confirming_archive?, true)}
+  end
+
+  def handle_event("cancel_archive", _params, socket), do: {:noreply, assign(socket, :confirming_archive?, false)}
+
   def handle_event("archive_employee", _params, socket) do
+    socket = assign(socket, :confirming_archive?, false)
+
     case Core.archive_member(socket.assigns.employee.member, scope: socket.assigns.ash_scope) do
       {:ok, _member} ->
         {:noreply, assign_reloaded_employee(socket)}
@@ -177,6 +199,35 @@ defmodule FirmowidWeb.Management.Views.Employee do
      socket
      |> push_event("copy-to-clipboard", %{text: email})
      |> LiveToast.put_toast(:success, gettext("Email address copied"))}
+  end
+
+  # Month and tab patches keep the open issue modal; only another employee's
+  # profile resets it. Held equipment loads on the equipment tab and on archiving.
+  defp assign_employee(%{assigns: %{employee: %{id: id}}} = socket, %{id: id} = user), do: assign(socket, :employee, user)
+
+  defp assign_employee(socket, user) do
+    socket
+    |> assign(:employee, user)
+    |> assign(:issuing?, false)
+    |> assign(:confirming_archive?, false)
+    |> assign(:held_equipment, [])
+  end
+
+  defp assign_tab_equipment(%{assigns: %{live_action: :equipment}} = socket), do: assign_held_equipment(socket)
+
+  defp assign_tab_equipment(socket), do: socket
+
+  # What the employee holds: the equipment tab lists it and archiving reminds to collect it.
+  defp assign_held_equipment(socket) do
+    assign(
+      socket,
+      :held_equipment,
+      Inventory.list_equipment_assignments!(
+        %{member_id: socket.assigns.employee.member.id, open_only: true},
+        scope: socket.assigns.ash_scope,
+        load: [:equipment]
+      )
+    )
   end
 
   defp assign_reloaded_employee(socket) do
@@ -330,6 +381,14 @@ defmodule FirmowidWeb.Management.Views.Employee do
   # Ignore other blob broadcasts (e.g., signed contract uploads with processing_target :none)
   def handle_info(%Broadcast{payload: %Notification{resource: Blob}}, socket) do
     {:noreply, socket}
+  end
+
+  def handle_info({IssueModal, :issued}, socket) do
+    {:noreply,
+     socket
+     |> assign(:issuing?, false)
+     |> assign_held_equipment()
+     |> LiveToast.put_toast(:info, gettext("The equipment has been issued."))}
   end
 
   # The Swoosh test adapter delivers emails directly to the LiveView process.

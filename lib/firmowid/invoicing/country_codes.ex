@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.CountryCodes do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Cldr.Territory
+  alias Firmowid.PolishSort
 
   # All valid ISO country codes from KodyKrajow_v10-0E.xsd
   # Note: Greece uses EL (not GR) in official KSeF, but we accept both and normalize
@@ -142,30 +143,7 @@ defmodule Firmowid.Invoicing.CountryCodes do
   defp sorted_options(codes) do
     codes
     |> Enum.map(&{country_name(&1), &1})
-    |> Enum.sort_by(fn {name, _code} -> polish_sort_key(name) end)
-  end
-
-  # Byte order would put "Łotwa" after "Włochy". Polish letters with diacritics follow their
-  # base letter, so they are mapped to the base letter and a character sorted after "z".
-  @polish_letters %{
-    "ą" => "a~",
-    "ć" => "c~",
-    "ę" => "e~",
-    "ł" => "l~",
-    "ń" => "n~",
-    "ó" => "o~",
-    "ś" => "s~",
-    "ź" => "z~",
-    "ż" => "z~~"
-  }
-
-  defp polish_sort_key(name) do
-    name
-    |> String.downcase()
-    |> String.graphemes()
-    |> Enum.map_join(&Map.get(@polish_letters, &1, &1))
-    |> :unicode.characters_to_nfd_binary()
-    |> String.replace(~r/\p{Mn}/u, "")
+    |> Enum.sort_by(fn {name, _code} -> PolishSort.key(name) end)
   end
 
   @doc """

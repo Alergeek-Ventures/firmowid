@@ -9,12 +9,13 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
 
   alias Firmowid.Core.UserRole
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
+  alias FirmowidWeb.Inventory.Utilities.Navigation, as: InventoryNavigation
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   @type layer :: :main | :company | :me
   @type destination :: %{
-          optional(:beta?) => true,
+          optional(:stage) => :alpha | :beta,
           id: atom(),
           layer: layer(),
           label: String.t(),
@@ -144,13 +145,22 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         roles: [:admin]
       },
       %{
+        id: :inventory,
+        layer: :company,
+        label: pgettext("sidebar", "Equipment"),
+        icon: "laptop",
+        path: InventoryNavigation.list_path(),
+        roles: [:admin],
+        stage: :alpha
+      },
+      %{
         id: :analysis,
         layer: :company,
         label: pgettext("main navigation", "Analysis"),
         icon: "analiza",
         path: ~p"/analiza",
         roles: [:admin],
-        beta?: true
+        stage: :beta
       },
       %{
         id: :company_settings,
@@ -230,6 +240,14 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         label: SettingsNavigation.page_title(:leaves),
         icon: "calendar-days",
         path: SettingsNavigation.canonical_path(:leaves),
+        roles: UserRole.roles()
+      },
+      %{
+        id: :equipment,
+        layer: :me,
+        label: SettingsNavigation.page_title(:equipment),
+        icon: "laptop",
+        path: SettingsNavigation.canonical_path(:equipment),
         roles: UserRole.roles()
       },
       %{

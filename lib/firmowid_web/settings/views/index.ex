@@ -1,14 +1,15 @@
 defmodule FirmowidWeb.Settings.Views.Index do
   @moduledoc """
-  Settings: the member's account, HR details, documents and business trips, and
-  for an admin the company details, KSeF and bank accounts, and for the owner the
-  subscription, each on a page of its own.
+  Settings: the member's account, HR details, documents, business trips and
+  equipment, and for an admin the company details, KSeF and bank accounts, and
+  for the owner the subscription, each on a page of its own.
   """
   use FirmowidWeb, :live_view
 
   import FirmowidWeb.Delegations.Components.DelegationsList
   import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
+  import FirmowidWeb.Inventory.Components.Equipment, only: [my_equipment: 1]
   import FirmowidWeb.Settings.Components.AccountTab
   import FirmowidWeb.Settings.Components.CompanyTab
 
@@ -35,6 +36,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   alias Firmowid.Finances
   alias Firmowid.Finances.GoCardless.ApiClient
   alias Firmowid.Finances.Requisition
+  alias Firmowid.Inventory
   alias Firmowid.Ksef.Credential
   alias Firmowid.Payroll
   alias Firmowid.Timetracker
@@ -189,6 +191,19 @@ defmodule FirmowidWeb.Settings.Views.Index do
   # counts the keys created or revoked on the API subpage.
   defp assign_tab_data(socket, :integrations),
     do: assign(socket, :api_key_count, length(Core.list_api_keys!(scope: socket.assigns.ash_scope)))
+
+  defp assign_tab_data(socket, :equipment) do
+    %{current_user: current_user, ash_scope: scope} = socket.assigns
+
+    assign(
+      socket,
+      :held_equipment,
+      Inventory.list_equipment_assignments!(%{member_id: current_user.member.id, open_only: true},
+        scope: scope,
+        load: [:equipment]
+      )
+    )
+  end
 
   defp load_once(socket, loaded_key, load) do
     if Map.has_key?(socket.assigns, loaded_key), do: socket, else: load.(socket)
@@ -1237,6 +1252,8 @@ defmodule FirmowidWeb.Settings.Views.Index do
           />
         <% :delegations -> %>
           <.delegations_list delegations={@delegations} />
+        <% :equipment -> %>
+          <.my_equipment assignments={@held_equipment} />
         <% :leaves -> %>
           <.leave_section
             current_org={@current_org}
@@ -1365,8 +1382,8 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
-  # The company pages show white cards on the grey background of the company layer.
-  defp main_class(tab) when tab in [:organization, :ksef, :bank_accounts], do: nil
+  # The company pages and the member's equipment show white cards or rows on the grey background.
+  defp main_class(tab) when tab in [:organization, :ksef, :bank_accounts, :equipment], do: nil
   defp main_class(_tab), do: "bg-white"
 
   defp assign_subscription_preview_if_visible(%{assigns: %{settings_tab: :subscription}} = socket) do
