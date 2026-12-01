@@ -80,6 +80,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     :ksef_number,
     :ksef_session_reference_number,
     :locked_at,
+    :ksef_offline_xml,
     :sale_date,
     :due_date,
     :invoice_type | @copied_fields
@@ -104,9 +105,14 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     with {:ok, original_invoice} <-
            SalesInvoice.by_id(
              original_invoice_id,
-             Keyword.put(opts, :load, [:effective_snapshot, :is_correctable])
+             Keyword.put(opts, :load, [
+               :effective_snapshot,
+               :is_correctable,
+               corrections: [:ksef_number, :ksef_offline_xml]
+             ])
            ),
          :ok <- validate_correctable(original_invoice),
+         :ok <- validate_no_pending_offline_correction(original_invoice),
          {:ok, latest_snapshot} <-
            Ash.load(original_invoice.effective_snapshot, @latest_snapshot_load, opts),
          :ok <- validate_submission(original_invoice),
@@ -138,6 +144,14 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
 
   defp validate_correctable(_original_invoice) do
     {:error, field: :original_invoice_id, message: gettext_noop("Choose an issued VAT invoice to correct.")}
+  end
+
+  # A correction issued offline keeps its number while KSeF has not numbered it, and the next
+  # correction would have to build on it: wait for KSeF, as for an invoice issued offline.
+  defp validate_no_pending_offline_correction(%SalesInvoice{corrections: corrections}) do
+    if Enum.any?(corrections, &SubmissionInfo.awaiting_ksef?/1),
+      do: {:error, field: :original_invoice_id, message: SubmissionInfo.awaiting_ksef_message()},
+      else: :ok
   end
 
   defp validate_submission(invoice) do
