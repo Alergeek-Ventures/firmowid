@@ -20,6 +20,7 @@ import { LandingHero } from "./landing_hero";
 import { LandingPricing } from "./landing_pricing";
 import { NumberPopIn } from "./number_pop_in";
 import { ScrollIntoView } from "./scroll_into_view";
+import { SessionJump } from "./session_jump";
 import { ImageLoadReveal } from "./image_load_reveal";
 import { AssistantChat } from "./assistant";
 import { SupportForm } from "./support-form";
@@ -37,6 +38,7 @@ export const Hooks = {
   AirDatepicker,
   Timer,
   ScrollIntoView,
+  SessionJump,
   FocusOnMount,
   ListboxKeys,
   Popover,

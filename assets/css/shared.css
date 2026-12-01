@@ -224,6 +224,20 @@ html {
   }
 }
 
+/* A session the list just jumped to: split off into a task of its own (Figma "Sesja · wiersz
+   (wydzielona)"), added in the past or moved to another day. The row starts grey-100 and
+   fades back to white. */
+@keyframes t-row-jump-highlight {
+  0%,
+  50% {
+    background-color: var(--color-grey-100);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
 /* ── Air Datepicker ─────────────────────────────────────────────────── */
 /* Period picker (DESIGN.md "Period Picker"); app.css loads the library first */
 .air-datepicker {

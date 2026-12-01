@@ -2101,9 +2101,19 @@ msgstr ""
 msgid "Back to the home page"
 msgstr ""
 
+#: lib/firmowid_web/timetracker/views/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Back to the newest sessions"
+msgstr ""
+
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Back to the time tracker"
+msgstr ""
+
+#: lib/firmowid_web/timetracker/views/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Back to today's sessions"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -2726,6 +2736,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/eu_vat_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Change the country"
+msgstr ""
+
+#: lib/firmowid_web/timetracker/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Change the name: sessions with the same name make up one task."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -5080,6 +5095,11 @@ msgstr ""
 msgid "Do not issue an invoice"
 msgstr ""
 
+#: lib/firmowid_web/timetracker/components/session.ex
+#, elixir-autogen, elixir-format
+msgid "Do not split off"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Do you bill clients by the hour?"
@@ -5774,6 +5794,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/controllers/csv.ex
 #, elixir-autogen, elixir-format
 msgid "Enter the month and year for the CSV export."
+msgstr ""
+
+#: lib/firmowid_web/timetracker/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the name of the new task."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -8688,6 +8713,11 @@ msgstr ""
 msgid "Most used"
 msgstr ""
 
+#: lib/firmowid_web/timetracker/components/session.ex
+#, elixir-autogen, elixir-format
+msgid "Move to a task from this day"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Multiple payouts in one month require shared monthly tax costs and reductions."
@@ -8914,6 +8944,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/overlap.ex
 #, elixir-autogen, elixir-format
 msgid "New session"
+msgstr ""
+
+#: lib/firmowid_web/timetracker/components/session.ex
+#, elixir-autogen, elixir-format
+msgid "New task name"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
@@ -12011,6 +12046,16 @@ msgstr ""
 msgid "Session %{number}"
 msgstr ""
 
+#: lib/firmowid_web/timetracker/components/session.ex
+#, elixir-autogen, elixir-format
+msgid "Session actions"
+msgstr ""
+
+#: lib/firmowid_web/timetracker/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Session split off into a new task"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Sessions overlap"
@@ -12472,6 +12517,11 @@ msgctxt "session overlap action"
 msgid "Split"
 msgstr ""
 
+#: lib/firmowid_web/timetracker/components/session.ex
+#, elixir-autogen, elixir-format
+msgid "Split off into a separate task"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Stamp it"
@@ -12805,6 +12855,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Target address:"
+msgstr ""
+
+#: lib/firmowid_web/timetracker/components/session.ex
+#, elixir-autogen, elixir-format
+msgid "Task name"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex

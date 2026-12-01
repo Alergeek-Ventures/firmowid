@@ -451,6 +451,9 @@
           projects_by_id={@projects_by_id}
           filter={@filter}
           highlighted={hd(sessions).id == @highlighted_task}
+          highlighted_session={Enum.any?(sessions, &(&1.id == @highlighted_session))}
+          split={@split}
+          draft={@session_drafts[hd(sessions).id]}
         />
       </div>
     </div>
@@ -516,6 +519,10 @@
             sessions={sessions}
             active_projects={@active_projects}
             projects_by_id={@projects_by_id}
+            highlighted_session={Enum.any?(sessions, &(&1.id == @highlighted_session))}
+            split={@split}
+            draft={@session_drafts[hd(sessions).id]}
+            day_tasks={@today_sessions}
           />
         </div>
       </div>
@@ -542,6 +549,10 @@
                   sessions={sessions}
                   active_projects={@active_projects}
                   projects_by_id={@projects_by_id}
+                  highlighted_session={Enum.any?(sessions, &(&1.id == @highlighted_session))}
+                  split={@split}
+                  draft={@session_drafts[hd(sessions).id]}
+                  day_tasks={session_group}
                 />
               </div>
             </div>
@@ -557,6 +568,27 @@
       >
         {gettext("Show more")}
       </.button>
+
+      <%!-- The way back after the list scrolled to a session it added, moved or split off;
+      the `SessionJump` hook shows and hides it. It stays at the bottom of the screen while
+      the list scrolls, above the timesheet bar on phones. --%>
+      <div
+        id="session-jump-back"
+        phx-hook="SessionJump"
+        class="pointer-events-none sticky bottom-6 z-20 -mt-6 hidden justify-center max-md:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]"
+      >
+        <.button
+          type="button"
+          variant="unstyled"
+          data-back
+          class="pointer-events-auto flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-grey-200 bg-white pr-3.5 pl-3 text-sm/[normal] font-medium text-grey-900 shadow-[0_2px_8px_0_rgb(0_0_0/0.08)] transition-colors hover:bg-grey-50"
+        >
+          <Lucideicons.arrow_up class="size-4 text-grey-600" aria-hidden="true" />
+          {if @today_sessions != [],
+            do: gettext("Back to today's sessions"),
+            else: gettext("Back to the newest sessions")}
+        </.button>
+      </div>
     </div>
   </div>
 </div>

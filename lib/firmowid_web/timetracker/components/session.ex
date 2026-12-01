@@ -27,17 +27,42 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
     default: false,
     doc: "lights the row up for a moment and scrolls to it, for a task a link points at"
 
+  attr :highlighted_session, :boolean,
+    default: false,
+    doc: "lights the row up grey for a moment, for a session the list just jumped to"
+
+  attr :draft, :map,
+    default: nil,
+    doc: "the form's unsaved params, rendered instead of the stored sessions (see `Index`)"
+
+  attr :split, :map,
+    default: nil,
+    doc: "the session being split off into a new task (see `Index`), when it is one of this row's"
+
+  attr :day_tasks, :list,
+    default: [],
+    doc: "the rows of the same day, offered as tasks the split-off session can move to"
+
   def render(assigns) do
     ~H"""
     <% parent_session = hd(@sessions) %>
     <% form_id = "edit-session-form-#{parent_session.id}" %>
     <% popover_id = "edit-sessions-popover-#{parent_session.id}" %>
+    <% split_here = @split != nil && Enum.any?(@sessions, &(&1.id == @split.id)) %>
     <.form
       :let={sessions_form}
       as={:sessions_form}
       id={form_id}
-      for={GroupedSessionForm.from_sessions(@sessions)}
-      phx-submit={JS.push("validate_and_update_list_onsubmit") |> hide_popover(popover_id)}
+      for={
+        if @draft,
+          do: GroupedSessionForm.changeset(@draft),
+          else: GroupedSessionForm.from_sessions(@sessions)
+      }
+      phx-submit={
+        if split_here,
+          do: JS.push("validate_and_update_list_onsubmit"),
+          else: JS.push("validate_and_update_list_onsubmit") |> close_edit(popover_id)
+      }
       phx-change="validate_and_update_list_onchange"
       phx-auto-recover="ignore"
       class={
@@ -48,7 +73,8 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           "group/row relative flex w-full min-w-0 flex-row items-center border-b px-2 max-md:grid max-md:grid-cols-[auto_auto_minmax(0,1fr)_auto] max-md:gap-y-1 max-md:*:[[phx-hook$=FocusWrap]]:col-start-1 max-md:*:[[phx-hook$=FocusWrap]]:row-start-1",
           if(@filter, do: "min-h-12 border-grey-200 py-2", else: "border-grey-100 py-3"),
           @highlighted &&
-            "animate-[t-row-highlight_2.4s_ease-out] rounded-sm outline -outline-offset-1 outline-transparent motion-reduce:animate-none"
+            "animate-[t-row-highlight_2.4s_ease-out] rounded-sm outline -outline-offset-1 outline-transparent motion-reduce:animate-none",
+          @highlighted_session && "animate-[t-row-jump-highlight_2.4s_ease-out]"
         ]
       }
       phx-hook={@highlighted && "ScrollIntoView"}
@@ -180,10 +206,20 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
         if(@filter, do: "ml-1", else: "ml-[3px]")
       ]}>
         <.button
-          class={["block text-sm/7 font-semibold text-grey-900 tabular-nums", row_control_styles()]}
+          class={
+            [
+              # Figma "Czas (aktywny)": the time sits on grey-200 while its form is open.
+              "block text-sm/7 font-semibold text-grey-900 tabular-nums group-has-[[data-edit-popover][style*='display:_block']]/row:bg-grey-200",
+              row_control_styles()
+            ]
+          }
           id={"session-timer-#{parent_session.id}"}
           type="button"
-          phx-click={show_popover(popover_id)}
+          phx-click={
+            if split_here,
+              do: open_edit(popover_id, parent_session.id) |> JS.push("cancel_split"),
+              else: open_edit(popover_id, parent_session.id)
+          }
           phx-hook="Timer"
           data-start_time={DateTime.shift(DateTime.utc_now(), second: -1 * total_duration)}
           data-format="short"
@@ -248,8 +284,11 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
         id={popover_id}
         reference_id={form_id}
         placement="bottom-end"
+        data-hide={close_edit(popover_id)}
+        data-edit-popover
+        tabindex="-1"
         class={[
-          "origin-top-right space-y-8 rounded border border-grey-200 bg-white px-6 py-4 shadow-small",
+          "origin-top-right space-y-8 rounded border border-grey-200 bg-white px-6 py-4 shadow-small outline-none",
           dropdown_styles()
         ]}
       >
@@ -257,17 +296,17 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
         <div class={[
           "grid gap-x-4",
           if(single?,
-            do: "grid-cols-[58px_136px_109px_109px_24px]",
-            else: "grid-cols-[58px_136px_109px_109px_120px_24px]"
+            do: "grid-cols-[58px_148px_109px_109px_30px]",
+            else: "grid-cols-[58px_148px_109px_109px_120px_30px]"
           )
         ]}>
           <div class="col-span-full grid grid-cols-subgrid text-sm/[1.55] text-grey-500">
-            <p class="col-start-2 px-2">{gettext("Date")}</p>
-            <p class="px-2">{pgettext("time range column", "From")}</p>
-            <p class="px-2">{pgettext("time range column", "To")}</p>
-            <p :if={!single?} class="px-2">{pgettext("session column", "Place")}</p>
+            <p class="col-start-2 pr-2 pl-1">{gettext("Date")}</p>
+            <p class="pr-2 pl-1">{pgettext("time range column", "From")}</p>
+            <p class="pr-2 pl-1">{pgettext("time range column", "To")}</p>
+            <p :if={!single?} class="pr-2 pl-1">{pgettext("session column", "Place")}</p>
           </div>
-          <div class="col-span-full mt-2 grid grid-cols-subgrid items-center gap-y-6">
+          <div class="col-span-full mt-2 grid grid-cols-subgrid items-center gap-y-4">
             <.inputs_for :let={session} field={sessions_form[:start_end_times]}>
               <.input type="hidden" field={session[:id]} />
               <%= if overnight_session?(session) do %>
@@ -308,28 +347,121 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
                   </.button>
                 </div>
               <% else %>
-                <p class={session_label_styles()}>
-                  {gettext("Session %{number}", number: session.index + 1)}
-                </p>
-                <.date_field field={session[:date]} />
-                <.time_field
-                  field={session[:start_time]}
-                  value={format_time(session[:start_time].value)}
-                />
-                <.time_field
-                  field={session[:end_time]}
-                  value={format_time(session[:end_time].value)}
-                />
-                <.workplace_select :if={!single?} field={session[:is_remote]} />
-                <.button
-                  type="button"
-                  phx-click="delete_session"
-                  phx-value-id={session[:id].value}
-                  variant="unstyled"
-                  aria-label={gettext("Delete session")}
+                <% split? = split_here && @split.id == session[:id].value %>
+                <%!-- Figma "Wydzielanie sesji": the session being split off and the fields of its
+                new task share a grey block, under the session wherever it stands. Every row
+                keeps the block, so opening and closing it are transitions both ways. --%>
+                <div
+                  id={"split-block-#{session[:id].value}"}
+                  class={[
+                    "group/block col-span-full -mx-2 grid grid-cols-subgrid items-center rounded px-2",
+                    split_transition_styles(),
+                    if(split?,
+                      do:
+                        "gap-y-2 bg-grey-100 py-2 data-closing:gap-y-0 data-closing:bg-transparent data-closing:py-0",
+                      else: "gap-y-0 py-0"
+                    )
+                  ]}
                 >
-                  <.figma_icon name="trash" class={trash_icon_styles()} />
-                </.button>
+                  <p class={session_label_styles()}>
+                    {gettext("Session %{number}", number: session.index + 1)}
+                  </p>
+                  <.date_field field={session[:date]} />
+                  <.time_field
+                    field={session[:start_time]}
+                    value={format_time(session[:start_time].value)}
+                  />
+                  <.time_field
+                    field={session[:end_time]}
+                    value={format_time(session[:end_time].value)}
+                  />
+                  <.workplace_select :if={!single?} field={session[:is_remote]} />
+                  <.tooltip
+                    :if={split?}
+                    id={"split-cancel-#{session[:id].value}"}
+                    text={gettext("Do not split off")}
+                    variant="hint"
+                    placement="top"
+                  >
+                    <.icon_button
+                      label={gettext("Do not split off")}
+                      native_title={false}
+                      phx-click={close_split(session[:id].value)}
+                      class="w-8 text-grey-900 max-md:size-12"
+                    >
+                      <Lucideicons.x />
+                    </.icon_button>
+                  </.tooltip>
+                  <%!-- A task of one session has nothing to split off: it keeps the bin. --%>
+                  <.button
+                    :if={single?}
+                    type="button"
+                    phx-click="delete_session"
+                    phx-value-id={session[:id].value}
+                    variant="unstyled"
+                    aria-label={gettext("Delete session")}
+                    class="flex justify-center"
+                  >
+                    <.figma_icon name="trash" class={trash_icon_styles()} />
+                  </.button>
+                  <.menu
+                    :if={!split? && !single?}
+                    id={"session-menu-#{session[:id].value}"}
+                    label={gettext("Session actions")}
+                    trigger_class="max-md:size-12"
+                  >
+                    <%!-- A running session is renamed in the form on the left. --%>
+                    <.menu_item
+                      :if={session[:end_time].value}
+                      phx-click={
+                        JS.remove_attribute("data-closing", to: "#split-block-#{session[:id].value}")
+                        |> JS.push("start_split", value: %{id: session[:id].value})
+                      }
+                    >
+                      {gettext("Split off into a separate task")}
+                    </.menu_item>
+                    <.menu_item
+                      tone="danger"
+                      phx-click="delete_session"
+                      phx-value-id={session[:id].value}
+                    >
+                      {gettext("Delete session")}
+                    </.menu_item>
+                  </.menu>
+                  <%!-- The new task's fields unfold from no height (rows 0fr → 1fr) and fade
+                  in; closing, they fade out and stay until the row has folded. --%>
+                  <div
+                    :if={!single?}
+                    id={"split-row-#{session[:id].value}"}
+                    class={[
+                      "col-span-full grid grid-cols-subgrid",
+                      split_transition_styles(),
+                      if(split?,
+                        do: "grid-rows-[1fr] group-data-closing/block:grid-rows-[0fr]",
+                        else: "grid-rows-[0fr]"
+                      )
+                    ]}
+                  >
+                    <div class={[
+                      "col-span-full grid min-h-0 grid-cols-subgrid group-data-closing/block:overflow-hidden",
+                      !split? && "overflow-hidden"
+                    ]}>
+                      <div
+                        :if={split?}
+                        id={"split-fields-#{session[:id].value}"}
+                        class="col-span-full grid grid-cols-subgrid gap-y-2 transition-opacity delay-75 duration-200 ease-out group-data-closing/block:opacity-0 group-data-closing/block:delay-0 group-data-closing/block:duration-150 starting:opacity-0"
+                      >
+                        <.split_fields
+                          split={@split}
+                          form_field={sessions_form[:split]}
+                          active_projects={@active_projects}
+                          projects_by_id={@projects_by_id}
+                          suggestions={split_suggestions(@split, @day_tasks)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
               <% end %>
             </.inputs_for>
           </div>
@@ -346,8 +478,12 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
             type="button"
             variant="outline"
             size="small"
-            class="rounded! text-grey-900"
-            phx-click={hide_popover(popover_id)}
+            class="w-[82px] rounded! text-grey-900"
+            phx-click={
+              if split_here,
+                do: close_edit(popover_id) |> JS.push("cancel_split"),
+                else: close_edit(popover_id)
+            }
           >
             {gettext("Cancel")}
           </.button>
@@ -513,6 +649,30 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
   defp work_mode_icon_styles(:remote), do: "text-grey-500"
   defp work_mode_icon_styles(:mixed), do: "text-grey-300"
 
+  # Closes the session form by fading it out and shrinking it a little, after a save as on
+  # "Cancel" (DESIGN.md, Motion: popovers leave in 150ms). LiveView holds the list's update
+  # until the form is gone, so rows do not move under it.
+  defp close_edit(js \\ %JS{}, popover_id) do
+    js
+    |> JS.hide(
+      to: "##{popover_id}",
+      time: 150,
+      transition: {"transition-[opacity,scale] duration-150 ease-out", "opacity-100 scale-100", "opacity-0 scale-95"}
+    )
+    |> JS.dispatch("hidePopover", to: "##{popover_id}")
+    |> JS.pop_focus()
+  end
+
+  # Opens the session form with the focus on the form itself, as in Figma no field
+  # shows as active until the user picks one.
+  defp open_edit(popover_id, parent_id) do
+    "discard_draft"
+    |> JS.push(value: %{id: parent_id})
+    |> JS.show(to: "##{popover_id}")
+    |> JS.dispatch("showPopover", to: "##{popover_id}")
+    |> JS.focus(to: "##{popover_id}")
+  end
+
   # The hover shared by the row's controls (title, project, work mode and
   # time): a light grey background 28 px high with 8 px on the sides, as wide
   # as the content. The negative margin keeps the row's height.
@@ -545,10 +705,16 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
         type="date"
         field={@field}
         class={field_frame_styles(@invalid)}
-        input_class={[
-          "text-grey-700! [&::-webkit-calendar-picker-indicator]:opacity-0",
-          time_field_styles()
-        ]}
+        input_class={
+          [
+            # Browsers pad each part of the date and Safari sets its digits tabular, so a
+            # wide date ran under the icon: the parts lose their padding and the digits are
+            # proportional, as in Figma, with an 8px left padding. The session form's date
+            # column is 148px for it. The invisible picker button stays under the icon.
+            "pl-2! text-grey-700! [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-datetime-edit]:p-0 [&::-webkit-datetime-edit-fields-wrapper]:p-0 [&::-webkit-datetime-edit-text]:p-0 [&::-webkit-datetime-edit-day-field]:p-0 [&::-webkit-datetime-edit-month-field]:p-0 [&::-webkit-datetime-edit-year-field]:p-0 [&::-webkit-datetime-edit-day-field]:[font-variant-numeric:normal] [&::-webkit-datetime-edit-month-field]:[font-variant-numeric:normal] [&::-webkit-datetime-edit-year-field]:[font-variant-numeric:normal]",
+            time_field_styles()
+          ]
+        }
       />
       <.figma_icon
         name="calendar"
@@ -686,6 +852,165 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
     """
   end
 
+  attr :split, :map, required: true
+  attr :form_field, FormField, required: true
+  attr :active_projects, :list, required: true
+  attr :projects_by_id, :map, required: true
+  attr :suggestions, :list, required: true
+
+  # Name and project of the task the session is split off into. Nothing is saved before
+  # "Save": the name reaches the server on change, the project and a picked task as events.
+  defp split_fields(assigns) do
+    assigns =
+      assign(assigns,
+        title_id: "split-title-#{assigns.split.id}",
+        projects_id: "split-project-options-#{assigns.split.id}"
+      )
+
+    ~H"""
+    <div class="col-span-3 col-start-2 flex flex-col gap-1 max-md:col-span-full max-md:col-start-1">
+      <label for={@title_id} class="px-1 text-sm/[1.55] text-grey-500">
+        {gettext("New task name")}
+      </label>
+      <%!-- Tasks of the same day show while the field has focus; picking one moves the
+      session there. --%>
+      <div class="group/split-name relative">
+        <input
+          id={@title_id}
+          type="text"
+          name={@form_field.name <> "[title]"}
+          value={@split.title}
+          placeholder={gettext("Task name")}
+          phx-change="split_change"
+          phx-debounce="300"
+          phx-hook="FocusOnMount"
+          data-caret="end"
+          autocomplete="off"
+          aria-invalid={to_string(@split.error != nil)}
+          class={[
+            "block h-[34px] w-full rounded border bg-white px-3 text-base/[1.35] text-black placeholder:text-grey-400 focus:ring-0 focus:outline-none",
+            if(@split.error,
+              do: "border-brick-500",
+              else:
+                "border-grey-200 focus:border-rust-300 focus:shadow-[inset_0_0_0_1px_var(--color-rust-300)]"
+            )
+          ]}
+        />
+        <div
+          :if={@suggestions != []}
+          role="listbox"
+          aria-label={gettext("Move to a task from this day")}
+          class={[
+            "absolute inset-x-0 top-full z-50 mt-1 hidden origin-top flex-col group-focus-within/split-name:flex",
+            dropdown_panel_styles()
+          ]}
+        >
+          <p class="px-3 pt-2 pb-1 text-caps-sm/[normal] font-medium text-grey-600 uppercase">
+            {gettext("Move to a task from this day")}
+          </p>
+          <%!-- tabindex keeps Safari from dropping the field's focus, and the list with it,
+          before the click lands. --%>
+          <.button
+            :for={{title, project_id} <- @suggestions}
+            type="button"
+            variant="unstyled"
+            role="option"
+            aria-selected="false"
+            tabindex="0"
+            phx-click={JS.push("pick_split_task", value: %{title: title, project_id: project_id})}
+            class="flex min-h-9 w-full cursor-pointer items-center justify-between gap-4 rounded-sm px-3 text-left text-sm/[1.35] whitespace-nowrap text-black hover:bg-grey-200 focus-visible:bg-grey-200 focus-visible:outline-none"
+          >
+            <span class="min-w-0 truncate">{title}</span>
+            <span :if={@projects_by_id[project_id]} class="shrink-0 text-grey-600 uppercase">
+              {@projects_by_id[project_id].name}
+            </span>
+          </.button>
+        </div>
+      </div>
+      <p :if={@split.error} class="text-xs/[1.4] font-medium text-brick-700">{@split.error}</p>
+    </div>
+
+    <div class="flex flex-col gap-1 self-start max-md:col-span-full max-md:col-start-1">
+      <p class="px-1 text-sm/[1.55] text-grey-500">{gettext("Project")}</p>
+      <div class="relative" phx-click-away={JS.hide(to: "##{@projects_id}")}>
+        <.button
+          id={"#{@projects_id}-button"}
+          type="button"
+          variant="unstyled"
+          aria-haspopup="listbox"
+          phx-click={
+            JS.toggle(to: "##{@projects_id}", display: "flex")
+            |> JS.focus_first(to: "##{@projects_id}")
+          }
+          class="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded border border-grey-200 bg-grey-50 px-3 text-left text-base/[1.35] text-black focus:border-grey-700 focus:outline-hidden"
+        >
+          <span class="min-w-0 flex-1 truncate">
+            {case @projects_by_id[@split.project_id] do
+              nil -> gettext("Select")
+              project -> project.name
+            end}
+          </span>
+          <.figma_icon name="chevron_down" class="size-4 text-grey-700" />
+        </.button>
+        <ul
+          id={@projects_id}
+          role="listbox"
+          aria-label={gettext("Project")}
+          phx-hook="ListboxKeys"
+          class={[
+            "absolute top-full right-0 z-50 mt-1 hidden max-h-60 w-max min-w-full origin-top-right flex-col overflow-auto",
+            dropdown_panel_styles()
+          ]}
+        >
+          <li :for={project <- @active_projects} role="none">
+            <.dropdown_option
+              selected={project.id == @split.project_id}
+              phx-keydown={JS.hide(to: "##{@projects_id}") |> JS.focus(to: "##{@projects_id}-button")}
+              phx-key="escape"
+              phx-click={
+                JS.push("split_project", value: %{project_id: project.id})
+                |> JS.hide(to: "##{@projects_id}")
+                |> JS.focus(to: "##{@projects_id}-button")
+              }
+            >
+              {project.name}
+            </.dropdown_option>
+          </li>
+        </ul>
+      </div>
+    </div>
+    """
+  end
+
+  # Folds the split-off block first and only then drops it on the server: LiveView holds
+  # the patch until the transition has run, so the fields stay while the block closes.
+  defp close_split(id) do
+    {"data-closing", ""}
+    |> JS.set_attribute(to: "#split-block-#{id}")
+    |> JS.transition("", to: "#split-block-#{id}", time: 250)
+    |> JS.push("cancel_split")
+  end
+
+  # Opening and closing the split-off block: its background, padding and the new task's
+  # row move together, starting at once and settling softly.
+  defp split_transition_styles,
+    do: "transition-[background-color,padding,row-gap,grid-template-rows] duration-250 ease-out"
+
+  # Other tasks of the session's day, one entry per title (Figma 23): all of them while
+  # the name is empty, those containing it once typed, none while it is still the
+  # task's own name.
+  defp split_suggestions(%{title: title, task_title: title}, _day_tasks), do: []
+
+  defp split_suggestions(split, day_tasks) do
+    query = split.title |> String.trim() |> String.downcase()
+
+    day_tasks
+    |> Enum.map(&{hd(&1).title, hd(&1).project_id})
+    |> Enum.uniq_by(&elem(&1, 0))
+    |> Enum.reject(fn {title, _project_id} -> title in [split.task_title, split.title] end)
+    |> Enum.filter(fn {title, _project_id} -> String.contains?(String.downcase(title), query) end)
+  end
+
   defp session_label_styles, do: "line-clamp-1 text-sm font-medium text-grey-700"
 
   defp trash_icon_styles, do: "size-6 text-grey-500 transition-colors hover:text-grey-700"
@@ -712,14 +1037,26 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
 
   def format_time(nil), do: gettext("ongoing")
 
+  # A draft keeps the field's text as typed.
+  def format_time(time) when is_binary(time), do: time
+
   def format_time(%Time{} = time), do: Calendar.strftime(time, "%H:%M")
   def format_time(%DateTime{} = datetime), do: Calendar.strftime(datetime, "%H:%M")
 
   defp overnight_session?(session) do
-    start_date = session[:date].value
-    end_date = session[:end_date].value
-
-    start_date && end_date &&
+    with %Date{} = start_date <- to_date(session[:date].value),
+         %Date{} = end_date <- to_date(session[:end_date].value) do
       Date.before?(start_date, end_date)
+    end
   end
+
+  # A draft keeps dates as the field's text.
+  defp to_date(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> date
+      {:error, _reason} -> nil
+    end
+  end
+
+  defp to_date(value), do: value
 end
