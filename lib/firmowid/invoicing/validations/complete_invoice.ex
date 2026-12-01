@@ -1,5 +1,14 @@
 defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
-  @moduledoc "Final invoice validation shared by issuance, complete saved drafts, and previews."
+  @moduledoc """
+  Final invoice validation shared by issuance, complete saved drafts, previews and the KSeF import.
+
+  ## Options
+
+    * `:imported?` — the invoice records a document KSeF already stores, so only what Firmowid
+      needs to show it is required. FA(3) lets such a document omit the buyer's tax ID
+      (`BrakID`), the payment method and the account for a transfer, which Firmowid asks for
+      when it issues an invoice itself.
+  """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
 
@@ -23,10 +32,10 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
   @spec validate(Ash.Changeset.t(), keyword(), Ash.Resource.Validation.Context.t()) ::
           :ok | {:error, [Exception.t()]}
   @impl true
-  def validate(changeset, _opts, context) do
+  def validate(changeset, opts, context) do
     required =
       changeset
-      |> required_fields(context)
+      |> required_fields(opts, context)
       |> Enum.map(&{&1, gettext_noop("This field is required.")})
 
     errors =
@@ -42,10 +51,10 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
 
     errors =
       Enum.reduce(
-        validations(changeset),
+        validations(changeset, opts),
         errors,
-        fn {validation, opts}, errors ->
-          case validation.validate(changeset, opts, context) do
+        fn {validation, validation_opts}, errors ->
+          case validation.validate(changeset, validation_opts, context) do
             :ok -> errors
             {:error, error} -> errors ++ [InvalidAttribute.exception(error)]
           end
@@ -68,27 +77,32 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
   end
 
   # An invoice paid on issue states its payment date instead of a payment term.
-  defp required_fields(changeset, context) do
+  defp required_fields(changeset, opts, context) do
     refs = %{
       ksef_invoice_kind: Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind),
       paid_on: Ash.Changeset.get_attribute(changeset, :paid_on)
     }
 
-    opts = context |> Ash.Context.to_opts() |> Keyword.put(:refs, refs)
+    calculate_opts = context |> Ash.Context.to_opts() |> Keyword.put(:refs, refs)
 
     fields =
-      if Ash.calculate!(changeset.resource, :is_paid_on_issue, opts),
+      if Ash.calculate!(changeset.resource, :is_paid_on_issue, calculate_opts),
         do: @required_fields -- [:due_date],
         else: @required_fields
 
-    # FA(3) states another payment method as free text instead of a payment method code.
-    if blank?(Ash.Changeset.get_attribute(changeset, :payment_description)),
-      do: fields,
-      else: fields -- [:payment_method]
+    # FA(3) states another payment method as free text instead of a payment method code, and an
+    # imported document may state none.
+    if Keyword.get(opts, :imported?, false) or
+         not blank?(Ash.Changeset.get_attribute(changeset, :payment_description)),
+       do: fields -- [:payment_method],
+       else: fields
   end
 
-  defp validations(changeset) do
-    validations = [{ValidateBuyerIdRequired, []}, {ValidateSellerAccountForTransfer, []}]
+  defp validations(changeset, opts) do
+    validations =
+      if Keyword.get(opts, :imported?, false),
+        do: [],
+        else: [{ValidateBuyerIdRequired, []}, {ValidateSellerAccountForTransfer, []}]
 
     if changeset.action_type == :create or
          not is_nil(Ash.Changeset.get_argument(changeset, :sales_invoice_items)) do

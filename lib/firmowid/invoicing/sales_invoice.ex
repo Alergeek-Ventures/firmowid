@@ -587,7 +587,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Last, to compare the saved invoice and its items with the KSeF document.
       change Changes.VerifyImportedDocument
 
-      validate Validations.CompleteInvoice
+      validate {Validations.CompleteInvoice, imported?: true}
 
       pipe_through [:buyer_tax_id, :buyer_name]
     end
