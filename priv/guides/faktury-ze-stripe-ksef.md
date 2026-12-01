@@ -6,7 +6,9 @@ updated: 2026-12-03
 category: bank-i-platnosci
 ---
 
-Stripe nie wysyła faktur do KSeF. Faktury i paragony ze Stripe to pliki PDF, a polska firma, która sprzedaje innej firmie, od 2026 r. wystawia fakturę ustrukturyzowaną w Krajowym Systemie e-Faktur. Do każdej płatności Stripe od firmy z NIP potrzebny jest więc dokument w KSeF, wystawiony przez program z dostępem do systemu.
+Stripe nie wysyła faktur do KSeF. Integrację Firmowida ze Stripe zrobiliśmy, bo pomysł wyszedł od naszych użytkowników, którzy po prostu poprosili. Uznaliśmy, że to brakująca rzecz na rynku, bo inne oprogramowanie nie ma tego tak dobrze zintegrowanego. To jest integracja dla wszystkich, którzy chcieliby wystawiać faktury w KSeF i mieć podpiętego równocześnie Stripe'a, czyli sprzedawać przez Stripe'a i mieć od razu wystawione faktury w KSeF.
+
+Faktury i paragony ze Stripe to pliki PDF, a polska firma, która sprzedaje innej firmie, od 2026 r. wystawia fakturę ustrukturyzowaną w Krajowym Systemie e-Faktur. Do każdej płatności Stripe od firmy z NIP potrzebny jest więc dokument w KSeF, wystawiony przez program z dostępem do systemu.
 
 Większość polskich tekstów o Stripe dotyczy czego innego: faktury, którą Stripe wystawia Tobie za prowizję. Tu chodzi o sprzedaż, czyli faktury dla Twoich klientów.
 
