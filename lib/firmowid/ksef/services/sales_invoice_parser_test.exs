@@ -38,6 +38,30 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     end
   end
 
+  test "reads the split payment marker", %{org_id: org_id} do
+    xml =
+      [buyer_name: "Acme Sp. z o.o.", org_id: org_id]
+      |> build_domestic_invoice()
+      |> render()
+      |> String.replace("<P_18A>2</P_18A>", "<P_18A>1</P_18A>")
+
+    assert {:ok, %{split_payment: true}} = SalesInvoiceParser.parse(xml)
+  end
+
+  test "reads another payment method from its description", %{org_id: org_id} do
+    xml =
+      [buyer_name: "Acme Sp. z o.o.", org_id: org_id]
+      |> build_domestic_invoice()
+      |> render()
+      |> String.replace(
+        ~r/<FormaPlatnosci>6<\/FormaPlatnosci>/,
+        "<PlatnoscInna>1</PlatnoscInna><OpisPlatnosci>Przekaz pocztowy</OpisPlatnosci>"
+      )
+
+    assert {:ok, %{payment_method: nil, payment_description: "Przekaz pocztowy"}} =
+             SalesInvoiceParser.parse(xml)
+  end
+
   test "preserves line discounts and exact unit prices below the grosz", %{org_id: org_id} do
     invoice = build_domestic_invoice(org_id: org_id, items: 2)
     [discounted, precise] = invoice.sales_invoice_items
@@ -160,6 +184,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
       :due_date,
       :currency,
       :payment_method,
+      :payment_description,
+      :split_payment,
       :seller_nip,
       :seller_display_name,
       :seller_address,

@@ -121,7 +121,7 @@
 			<%!-- P_17 to samofakturowanie --%>
 			<P_17>2</P_17>
 			<P_18><%= if @invoice.is_reverse_charge, do: 1, else: 2 %></P_18>
-			<P_18A>2</P_18A>
+			<P_18A><%= if @invoice.split_payment, do: 1, else: 2 %></P_18A>
 			<Zwolnienie>
     			<%= if T.has_exempt_items?(@invoice) do %>
         			<% type = @invoice.vat_exemption_type || :art_113 %>
@@ -272,7 +272,12 @@
 					</TerminPlatnosci>
 				<% end %>
 			<% end %>
-			<FormaPlatnosci><%= T.payment_method_code(@invoice.payment_method) %></FormaPlatnosci>
+			<%= if @invoice.payment_description do %>
+				<PlatnoscInna>1</PlatnoscInna>
+				<OpisPlatnosci><%= @invoice.payment_description %></OpisPlatnosci>
+			<% else %>
+				<FormaPlatnosci><%= T.payment_method_code(@invoice.payment_method) %></FormaPlatnosci>
+			<% end %>
 			<%= if @invoice.seller_account_number do %>
 				<RachunekBankowy>
 					<NrRB><%= @invoice.seller_account_number %></NrRB>

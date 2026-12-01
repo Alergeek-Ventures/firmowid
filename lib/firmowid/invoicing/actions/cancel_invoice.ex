@@ -39,9 +39,11 @@ defmodule Firmowid.Invoicing.Actions.CancelInvoice do
     :buyer_description,
     :buyer_pesel,
     :payment_method,
+    :payment_description,
     :currency,
     :is_reverse_charge,
-    :is_cash_account
+    :is_cash_account,
+    :split_payment
   ]
 
   @impl true

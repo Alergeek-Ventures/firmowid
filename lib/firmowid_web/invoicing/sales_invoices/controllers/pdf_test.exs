@@ -18,6 +18,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.PdfTest do
         :sale_date,
         :due_date,
         :payment_method,
+        :payment_description,
+        :split_payment,
         :seller_account_number,
         :seller_account_swift,
         :invoice_type
