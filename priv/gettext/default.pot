@@ -6316,7 +6316,7 @@ msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
-msgid "Firmowid is getting the Offline certificate from KSeF. Refresh the page in a minute."
+msgid "Firmowid is getting the Offline certificate from KSeF."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex

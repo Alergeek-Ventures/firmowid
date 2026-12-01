@@ -1008,6 +1008,10 @@ defmodule FirmowidWeb.Settings.Views.Index do
     Connection.handle_info(message, socket, socket.assigns.ash_scope)
   end
 
+  def handle_info(%Broadcast{topic: "offline_certificate:" <> _} = message, socket) do
+    Connection.handle_info(message, socket, socket.assigns.ash_scope)
+  end
+
   # Handle Ash native PubSub broadcasts for requisition status changes
   def handle_info(
         %Broadcast{topic: "requisition:" <> _, payload: %Notification{resource: Requisition, action: %{name: action}}},

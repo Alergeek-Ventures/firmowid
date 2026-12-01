@@ -154,6 +154,84 @@ defmodule Firmowid.Ksef.OfflineCertificateTest do
       end)
     end
 
+    test "a first request is accepted while the connection rolls its certificate over", %{
+      organization_id: organization_id,
+      admin_scope: admin_scope
+    } do
+      credential = seed_certificate_credential(organization_id)
+      Ash.Seed.update!(credential, %{status: :refreshing})
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert {:ok, %OfflineCertificate{credential_id: credential_id}} =
+                 OfflineCertificate.request(scope: admin_scope)
+
+        assert credential_id == credential.id
+      end)
+    end
+
+    test "the renewal trigger skips an expired connection", %{
+      organization_id: organization_id,
+      scope: scope
+    } do
+      credential = seed_certificate_credential(organization_id)
+
+      Ash.Seed.seed!(OfflineCertificate, %{
+        organization_id: organization_id,
+        credential_id: credential.id,
+        certificate: "{}",
+        expires_on: Date.add(Date.utc_today(), 10)
+      })
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        expired = Ash.Seed.update!(credential, %{expires_on: Date.add(Date.utc_today(), -1)})
+        AshOban.schedule_and_run_triggers({OfflineCertificate, :renew}, drain_queues?: true)
+        assert OfflineCertificate.get!(scope: scope).requested_at == nil
+
+        Ash.Seed.update!(expired, %{expires_on: Date.add(Date.utc_today(), 300)})
+        AshOban.schedule_and_run_triggers({OfflineCertificate, :renew}, drain_queues?: true)
+        assert %DateTime{} = OfflineCertificate.get!(scope: scope).requested_at
+      end)
+    end
+
+    test "a final failed poll stores a certificate KSeF issued meanwhile", %{
+      organization_id: organization_id,
+      admin_scope: admin_scope,
+      scope: scope
+    } do
+      seed_certificate_credential(organization_id)
+      {issued, _key} = certificate_material("Issued offline certificate")
+      stub_issued_after_failed_retrieval(issued, 1)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        poll_args = request_and_enqueue_poll(admin_scope)
+
+        assert :ok = perform_job(CertificateEnrollmentWorker, poll_args, attempt: 5)
+      end)
+
+      stored = OfflineCertificate.get!(scope: scope)
+      assert stored.requested_at == nil
+      assert stored.expires_on == CredentialMetadata.valid_until(issued)
+    end
+
+    test "a final failed poll revokes a certificate it cannot store", %{
+      organization_id: organization_id,
+      admin_scope: admin_scope,
+      scope: scope
+    } do
+      seed_certificate_credential(organization_id)
+      {issued, _key} = certificate_material("Issued offline certificate")
+      stub_issued_after_failed_retrieval(issued, :always)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        poll_args = request_and_enqueue_poll(admin_scope)
+
+        assert {:error, _reason} = perform_job(CertificateEnrollmentWorker, poll_args, attempt: 5)
+      end)
+
+      assert_received :revoked_offline_serial
+      assert OfflineCertificate.get!(scope: scope) == nil
+    end
+
     test "a renewal that finally fails keeps the current certificate", %{
       organization_id: organization_id,
       scope: scope
@@ -277,6 +355,36 @@ defmodule Firmowid.Ksef.OfflineCertificateTest do
     certificate = X509.Certificate.self_signed(private_key, "/C=PL/O=Firmowid/CN=#{common_name}")
 
     {X509.Certificate.to_pem(certificate), X509.PrivateKey.to_pem(private_key, wrap: true)}
+  end
+
+  defp request_and_enqueue_poll(admin_scope) do
+    OfflineCertificate.request!(scope: admin_scope)
+    :ok = perform_job(CertificateEnrollmentWorker, enqueued_args("request_offline_certificate"))
+    enqueued_args("poll_offline_certificate")
+  end
+
+  # KSeF issues the certificate, but retrieving it fails `failures` times (or always).
+  defp stub_issued_after_failed_retrieval(issued, failures) do
+    test_process = self()
+    retrievals = :counters.new(1, [])
+
+    Req.Test.stub(:ksef_offline_certificate_api, fn conn ->
+      case conn.request_path do
+        "/certificates/retrieve" ->
+          :counters.add(retrievals, 1, 1)
+
+          if failures == :always or :counters.get(retrievals, 1) <= failures,
+            do: Plug.Conn.send_resp(conn, 500, ""),
+            else: offline_enrollment_response(conn, issued, test_process)
+
+        "/certificates/offline-serial/revoke" ->
+          send(test_process, :revoked_offline_serial)
+          Plug.Conn.send_resp(conn, 204, "")
+
+        _other ->
+          offline_enrollment_response(conn, issued, test_process)
+      end
+    end)
   end
 
   defp offline_enrollment_response(conn, issued, test_process) do

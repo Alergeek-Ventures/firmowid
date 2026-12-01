@@ -417,9 +417,7 @@ defmodule FirmowidUI.Components.KsefConnection do
         <% is_nil(@offline_certificate.expires_on) or
              Date.before?(@offline_certificate.expires_on, Firmowid.LocalDate.today()) -> %>
           <p>
-            {gettext(
-              "Firmowid is getting the Offline certificate from KSeF. Refresh the page in a minute."
-            )}
+            {gettext("Firmowid is getting the Offline certificate from KSeF.")}
           </p>
         <% true -> %>
           <div class="flex flex-wrap items-center gap-3">
