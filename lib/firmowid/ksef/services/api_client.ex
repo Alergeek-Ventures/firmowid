@@ -616,20 +616,23 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   Sends an invoice within an active online session.
 
   The `invoice_xml` should be the raw XML string of the invoice in FA(3) format.
-  The function will encrypt the invoice and send it to KSeF.
+  The function will encrypt the invoice and send it to KSeF. `offline_mode` marks an invoice
+  issued in offline24 mode, which KSeF dates by its issue date instead of its receipt.
 
   Returns `{:ok, invoice_reference}` on success.
   """
   @spec send_invoice(
           String.t(),
           %{session_reference: String.t(), encryption_key: binary(), encryption_iv: binary()},
-          binary()
+          binary(),
+          boolean()
         ) ::
           {:ok, String.t()} | {:error, term()}
   def send_invoice(
         access_token,
         %{session_reference: session_reference, encryption_key: encryption_key, encryption_iv: encryption_iv},
-        invoice_xml
+        invoice_xml,
+        offline_mode
       ) do
     invoice_hash = :sha256 |> :crypto.hash(invoice_xml) |> Base.encode64()
     invoice_size = byte_size(invoice_xml)
@@ -645,7 +648,7 @@ defmodule Firmowid.Ksef.Services.ApiClient do
       "encryptedInvoiceHash" => encrypted_invoice_hash,
       "encryptedInvoiceSize" => encrypted_invoice_size,
       "encryptedInvoiceContent" => encrypted_invoice_content,
-      "offlineMode" => false
+      "offlineMode" => offline_mode
     }
 
     case Req.post(request(access_token),

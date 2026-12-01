@@ -42,6 +42,56 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     "#{header}.#{payload}.signature"
   end
 
+  @doc """
+  Builds a self-signed company seal for a NIP, as `{certificate_pem, private_key_pem}`. Only the
+  KSeF test environment accepts it in place of a qualified seal.
+  """
+  @spec company_seal(String.t()) :: {String.t(), String.t()}
+  def company_seal(nip) do
+    private_key = X509.PrivateKey.new_ec(:secp256r1)
+    organization_identifier = "VATPL-" <> nip
+
+    subject =
+      X509.RDNSequence.new([
+        {:countryName, "PL"},
+        {:organizationName, "Acme Sp. z o.o."},
+        {{2, 5, 4, 97}, {:asn1_OPENTYPE, <<0x0C, byte_size(organization_identifier), organization_identifier::binary>>}},
+        {:commonName, "Acme"}
+      ])
+
+    certificate =
+      X509.Certificate.self_signed(private_key, subject,
+        template: :server,
+        validity: 30,
+        hash: :sha256
+      )
+
+    {X509.Certificate.to_pem(certificate), X509.PrivateKey.to_pem(private_key)}
+  end
+
+  @doc """
+  Returns a random valid NIP that KSeF accepts (no leading zero). A fresh NIP per run keeps
+  external tests clear of KSeF's per-taxpayer limits.
+  """
+  @spec random_nip() :: String.t()
+  def random_nip do
+    nip = Enum.map_join(1..10, fn _ -> Enum.random(0..9) end)
+
+    if Firmowid.Core.Nip.valid?(nip) and not String.starts_with?(nip, "0"),
+      do: nip,
+      else: random_nip()
+  end
+
+  @doc "Encodes a certificate and its key as the `credentials` of a certificate `Credential`."
+  @spec certificate_credentials(String.t(), String.t()) :: String.t()
+  def certificate_credentials(certificate, private_key) do
+    Jason.encode!(%{
+      "certificate" => certificate,
+      "private_key" => private_key,
+      "private_key_password" => nil
+    })
+  end
+
   @doc "Compiles the FA(3) XSD schema with erlsom. Returns the compiled model."
   @spec compile_ksef_schema!() :: term()
   def compile_ksef_schema! do

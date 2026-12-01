@@ -36,6 +36,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:record_ksef_submission` — record the KSeF session, invoice reference, checksum and storage date
     * `:confirm_in_ksef` — record the KSeF number of an accepted invoice
     * `:withdraw_ksef_submission` — unlock an invoice KSeF did not accept
+    * `:freeze_offline_xml` — keep the FA(3) document of an invoice issued in offline24 mode
 
   ## Generic Actions
 
@@ -189,6 +190,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     define :record_ksef_submission, action: :record_ksef_submission
     define :confirm_in_ksef, action: :confirm_in_ksef
     define :withdraw_ksef_submission, action: :withdraw_ksef_submission
+    define :freeze_offline_xml, action: :freeze_offline_xml
     define :denormalize_item_names, action: :denormalize_item_names
 
     # Invoice numbering
@@ -463,6 +465,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       pipe_through [:prepare_invoice_body, :apply_invoice_body]
       change Changes.RememberCashAccounting
       change Changes.ExpectPayment
+      change Changes.FreezeOfflineDocument
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice
 
@@ -644,6 +647,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       pipe_through [:prepare_invoice_body, :apply_invoice_body]
       change Changes.RememberCashAccounting
       change Changes.ExpectPayment
+      change Changes.FreezeOfflineDocument
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice
 
@@ -808,6 +812,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       emit Signals, :sales_invoice_confirmed_in_ksef,
         fields: [sales_invoice_id: :id],
         where: [changing(:ksef_number)]
+    end
+
+    update :freeze_offline_xml do
+      description "Keep the FA(3) document of an invoice issued in offline24 mode, as KSeF will receive it."
+      public? false
+      require_atomic? false
+      accept [:ksef_offline_xml]
     end
 
     update :withdraw_ksef_submission do
@@ -1147,6 +1158,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :record_ksef_submission,
                        :confirm_in_ksef,
                        :withdraw_ksef_submission,
+                       :freeze_offline_xml,
                        :return_to_draft,
                        :destroy,
                        :generate_share_token,
@@ -1225,7 +1237,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :start_ksef_submission,
         :record_ksef_submission,
         :confirm_in_ksef,
-        :withdraw_ksef_submission
+        :withdraw_ksef_submission,
+        :freeze_offline_xml
       ]
   end
 
@@ -1337,6 +1350,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     attribute :locked_at, :utc_datetime, public?: true
     # When KSeF permanently stored the invoice; the latest one is where the next import starts.
     attribute :ksef_permanent_storage_date, :naive_datetime, public?: true
+
+    # Set on an invoice issued in offline24 mode: its FA(3) document as frozen at issue, untrimmed,
+    # because the codes printed on the invoice carry its hash.
+    attribute :ksef_offline_xml, :string, constraints: [trim?: false]
 
     # KSeF FA(3) fields
     attribute :ksef_invoice_kind, :atom,
