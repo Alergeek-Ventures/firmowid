@@ -1,8 +1,8 @@
 ---
 title: "Alternatywa dla iFirmy: więcej niż 3 faktury za darmo"
 description: "iFirma jest darmowa do trzech faktur miesięcznie, potem kosztuje 12,50 zł netto. Programy z KSeF bez limitu faktur i to, co warto zostawić w iFirmie."
-published: 2026-12-05
-updated: 2026-12-05
+published: 2026-12-01
+updated: 2026-12-01
 category: wybor-programu
 ---
 
