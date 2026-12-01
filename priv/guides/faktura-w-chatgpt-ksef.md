@@ -12,50 +12,50 @@ Sam ChatGPT faktury do KSeF nie wyśle, bo nie ma dostępu do Krajowego Systemu 
 
 ## Jakie programy do fakturowania działają w ChatGPT?
 
-Stan na 1 grudnia 2026 r., według stron producentów:
+Stan na 1 grudnia 2026 r.:
 
-| Program         | Jak działa z AI                                             | Faktura z czatu                  | Wysyłka do KSeF     | Okno aplikacji w czacie | Koszt dostępu dla AI                              |
-| --------------- | ----------------------------------------------------------- | -------------------------------- | ------------------- | ----------------------- | ------------------------------------------------- |
-| Firmowid        | wtyczka w katalogu ChatGPT, serwer MCP dla Claude i Cursora | tak                              | tak, po kliknięciu  | tak                     | 0 zł, plan Darmowy                                |
-| inFakt          | aplikacja w katalogu ChatGPT, serwer MCP z kluczem          | tak                              | tak                 | nie                     | MCP bez opłaty, ale inFakt nie ma planu darmowego |
-| Fakturnia       | własny konektor w ChatGPT, Claude i Gemini                  | tak                              | na osobne polecenie | brak danych             | brak danych                                       |
-| Mobilna Faktura | serwer MCP, 34 narzędzia                                    | tylko szkic                      | nie, w panelu WWW   | nie                     | każdy plan, także Free                            |
-| Fakturownia     | serwer MCP                                                  | nie, tylko odczyt                | nie                 | nie                     | w cenie planu                                     |
-| KSeFGPT         | własny czat w aplikacji                                     | tak                              | tak                 | nie dotyczy             | od 99 zł miesięcznie                              |
-| wFirma, iFirma  | brak oficjalnego MCP                                        | tylko przez nakładki innych firm | różnie              | nie                     | różnie                                            |
+| Program         | Faktura z czatu        | Do KSeF            | Okno w czacie | Koszt           |
+| --------------- | ---------------------- | ------------------ | ------------- | --------------- |
+| Firmowid        | tak                    | po kliknięciu      | tak           | 0 zł            |
+| inFakt          | tak                    | tak                | nie           | plan płatny     |
+| Fakturnia       | tak                    | osobnym poleceniem | brak danych   | brak danych     |
+| Mobilna Faktura | szkic                  | w panelu WWW       | nie           | także plan Free |
+| Fakturownia     | nie, odczyt            | nie                | nie           | w cenie planu   |
+| KSeFGPT         | tak, we własnym czacie | tak                | nie dotyczy   | od 99 zł/mies.  |
+| wFirma, iFirma  | nakładki innych firm   | różnie             | nie           | różnie          |
 
-Okno aplikacji w czacie to nie to samo co odpowiedź tekstowa. W oknie widzisz fakturę tak, jak wygląda w programie, z numerem i przyciskiem. W rozmowie potwierdzasz ją zdaniem „tak, wystaw”.
+Firmowid i inFakt mają aplikacje w katalogu ChatGPT. Fakturnia ma własny konektor, Mobilna Faktura i Fakturownia serwer MCP.
+
+Co daje okno? Fakturę widać tak jak w programie, razem z numerem. Gdzie okna nie ma, piszesz po prostu „tak, wystaw”.
 
 ## Czym różni się wtyczka od konektora MCP?
 
-MCP (Model Context Protocol) to standard, przez który ChatGPT, Claude i inne programy z AI łączą się z cudzymi danymi. Konektor dodajesz sam, wklejając adres serwera. W ChatGPT taka opcja jest w trybie dewelopera i w części planów płatnych.
-
-Wtyczka z katalogu ChatGPT działa na tym samym MCP, ale przeszła przegląd OpenAI. Instalujesz ją przyciskiem „Install plugin”, bez wpisywania adresu. Firmowid jest w katalogu od 27 listopada 2026 r. jako wtyczka wydawcy Alergeek Ventures.
+Konektor dodajesz ręcznie: wklejasz adres serwera, a ChatGPT musi być w trybie dewelopera. Wtyczkę znajdziesz w katalogu i klikasz „Install plugin”. Każdą wtyczkę najpierw przegląda OpenAI. Nasza jest tam od 27 listopada 2026 r. Jedno i drugie korzysta z MCP (Model Context Protocol).
 
 ## Jak wystawić fakturę do KSeF w ChatGPT?
 
 Na przykładzie wtyczki Firmowida:
 
-1. Instalujesz wtyczkę w katalogu ChatGPT albo przechodzisz do niej z Firmowida: Ustawienia, Integracje, „Dodaj do ChatGPT”.
-2. Logujesz się kontem Firmowida i wybierasz firmę na ekranie zgody.
-3. Piszesz w rozmowie, komu i za co wystawiasz fakturę. Na przykład: „Faktura dla Pracowni Lipa sp. z o.o., 12 godzin wdrożenia po 200 zł netto, termin 14 dni”.
-4. ChatGPT dopytuje o brakujące dane: NIP, stawkę VAT, datę sprzedaży.
-5. Otwiera się okno „Potwierdź fakturę” z podglądem. Wybierasz numer albo serię.
-6. Klikasz „Potwierdź i wyślij do KSeF”. Okno pokazuje stan wysyłki, a numer KSeF wraca do rozmowy.
+1. Zainstaluj wtyczkę z katalogu. Albo wejdź w Firmowidzie w Ustawienia, Integracje, „Dodaj do ChatGPT”.
+2. Zaloguj się do Firmowida i wybierz firmę.
+3. Napisz, co ma być na fakturze. Np. „Faktura dla Pracowni Lipa sp. z o.o., 12 godzin wdrożenia po 200 zł netto, termin 14 dni”.
+4. ChatGPT czasem dopyta, np. o NIP.
+5. Sprawdzasz podgląd i numer w oknie „Potwierdź fakturę”.
+6. Klikasz „Potwierdź i wyślij do KSeF” i czekasz chwilę na numer KSeF.
 
-Bez kliknięcia faktura nie powstanie. Zdanie „zgadzam się” napisane w czacie jej nie wystawi.
+Dopóki nie klikniesz, faktury nie ma. Napisanie „zgadzam się” nic tu nie da.
 
 ## Czy AI może wysłać fakturę bez mojej zgody?
 
-W Firmowidzie nie. Faktura i korekta czekają na przycisk w oknie. Dwa szybkie kliknięcia dadzą jedną fakturę. Gdy dane zmienią się po podglądzie, okno pokaże: „Dane faktury się zmieniły. Sprawdź zaktualizowany podgląd i potwierdź ponownie.”
+Nie wyśle. Korekta też czeka na kliknięcie. Podwójne kliknięcie niczego nie zdubluje. Zmieniły się dane po podglądzie? Wtedy pojawi się: „Dane faktury się zmieniły. Sprawdź zaktualizowany podgląd i potwierdź ponownie.”
 
-Inne zapisy, na przykład godziny pracy albo powiązanie przelewu z fakturą, wykonują się od razu po poleceniu.
+Godziny pracy czy połączenie przelewu z fakturą zapisują się od razu. Tu okna nie ma.
 
 ## Co ChatGPT może zrobić w Firmowidzie poza fakturą?
 
 My w AV używamy ChatGPT do analizy. Zadajemy różne pytania dotyczące naszych finansów, naszych faktur, prognoz i dzięki temu możemy się dowiedzieć wielu rzeczy, których nie wiedzieliśmy. Możemy tworzyć dużo bardziej zaawansowane analizy.
 
-Wtyczka Firmowida ma 48 narzędzi, a faktury to tylko jedna grupa:
+Narzędzi jest 48. Faktury to tylko część:
 
 | Obszar          | Przykładowe polecenie                              |
 | --------------- | -------------------------------------------------- |
@@ -72,15 +72,15 @@ Ostatnie dwa wiersze to dane z Analizy i prognozy podatków. Pokazują, ile zost
 
 ## Kto w firmie co zobaczy przez AI?
 
-Tyle, ile pozwala jego rola. Pracownik widzi swój czas, swoje urlopy i listę projektów. Faktur firmy nie zobaczy. Fakturę wystawi rola księgowość albo admin. Jedno połączenie obejmuje jedną firmę, a przy kilku firmach łączysz każdą osobno.
+Tyle, ile pozwala jego rola. Pracownik widzi swój czas, swoje urlopy i listę projektów. Faktur firmy nie zobaczy. Fakturę wystawi rola księgowość albo admin. Masz kilka firm? Każdą łączysz osobno.
 
-Haseł do KSeF ani do banku AI nie dostaje. Połączenie z KSeF ustawia administrator firmy w Firmowidzie, nie w czacie.
+Haseł do KSeF i banku AI nie widzi. KSeF podłącza administrator, w Firmowidzie.
 
 ## Czego ChatGPT nie zrobi z fakturą?
 
-Nie wystawi faktury dla osoby prywatnej. Przez MCP Firmowid przyjmuje tylko nabywców z NIP albo zagranicznym numerem podatkowym. Fakturę na osobę prywatną wystawiasz w aplikacji, tak jak przy innych programach.
+Faktury dla osoby prywatnej. Przez MCP przyjmujemy tylko nabywców z NIP albo zagranicznym numerem podatkowym. Fakturę dla osoby prywatnej robisz w aplikacji.
 
-Nie połączy też KSeF. Gdy firma nie ma połączenia, ChatGPT pokaże podgląd i zapisze szkic, ale do KSeF nic nie wyśle.
+Nie podłączy też KSeF. Bez połączenia ChatGPT pokaże podgląd i zapisze szkic. Do KSeF nic nie pójdzie.
 
 ## Czy wtyczka Firmowida w ChatGPT jest darmowa?
 
