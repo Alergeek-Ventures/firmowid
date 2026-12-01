@@ -29,7 +29,6 @@ defmodule Firmowid.Finances.Changes.DeleteRemoteRequisition do
         {:ok, requisition} ->
           Logger.info("Deleted remote requisition",
             requisition_id: record.id,
-            institution_id: requisition["institution_id"],
             requisition_status: requisition["status"]
           )
 

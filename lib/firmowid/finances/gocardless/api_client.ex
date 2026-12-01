@@ -182,6 +182,8 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
         {:ok, _} ->
           case maybe_refresh(fn -> delete_remote("agreements", agreement_id) end, refresh?) do
             {:ok, _} -> {:ok, requisition_body}
+            # Deleting a requisition already takes its agreement with it.
+            {:error, :not_found} -> {:ok, requisition_body}
             {:error, reason} -> {:error, {:agreement_deletion_failed, agreement_id, reason}}
           end
 
@@ -251,7 +253,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
 
     Logger.warning(
       "GoCardless API error: status=#{status} error_kind=#{error_kind}",
-      [operation: operation, status: status, error_kind: error_kind] ++ error_details(body)
+      [operation: operation, error_kind: error_kind] ++ error_details(body)
     )
 
     {:error, reason}
