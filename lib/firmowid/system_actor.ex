@@ -75,7 +75,8 @@ defmodule Firmowid.SystemActor do
     each one to work under an actor bound to that organization.
 
   - `:ksef_digest` — builds and delivers scheduled KSeF cost-invoice digests.
-    Can read invoice and admin-user data required for digest delivery.
+    Can read invoice and admin-user data required for digest delivery, and its
+    own organization.
 
   - `:billing_snapshotter` — creates monthly billing snapshots from factual
     organization usage data. Can read billing-related records and persist

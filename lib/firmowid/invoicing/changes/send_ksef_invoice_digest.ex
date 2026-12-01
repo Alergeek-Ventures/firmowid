@@ -23,7 +23,12 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
       actor = %SystemActor{org_id: digest.organization_id, role: :ksef_digest}
 
       digest =
-        Ash.load!(digest, [cost_invoices: [:effective_amount, :transactions]],
+        Ash.load!(
+          digest,
+          [
+            organization: [:ksef_invoice_emails?],
+            cost_invoices: [:effective_amount, :transactions]
+          ],
           tenant: digest.organization_id,
           actor: actor
         )
@@ -106,7 +111,11 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
     failures =
       admins
       |> Enum.map(fn admin ->
-        case Email.deliver_ksef_invoice_digest(admin, digest.cost_invoices, invoice_summaries: invoice_summaries) do
+        case Email.deliver_ksef_invoice_digest(admin, digest.cost_invoices,
+               invoice_summaries: invoice_summaries,
+               # A digest sent without the emails is the last one after the trial.
+               trial_ended?: not digest.organization.ksef_invoice_emails?
+             ) do
           {:ok, _email} -> nil
           {:error, reason} -> {admin.id, ErrorKind.classify(reason)}
         end

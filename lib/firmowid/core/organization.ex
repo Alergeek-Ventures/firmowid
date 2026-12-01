@@ -260,6 +260,11 @@ defmodule Firmowid.Core.Organization do
       authorize_if action_type(:read)
     end
 
+    # The digest asks its organization whether to say it is the last one after the trial.
+    bypass [{SystemActorRole, roles: [:ksef_digest]}, action(:read)] do
+      authorize_if expr(id == ^actor(:org_id))
+    end
+
     bypass AshOban.Checks.AshObanInteraction do
       authorize_if action([:read, :send_welcome_email])
     end
@@ -485,7 +490,11 @@ defmodule Firmowid.Core.Organization do
   calculations do
     calculate :vat_eu, :string, expr("PL" <> nip)
 
-    calculate :on_trial?, :boolean, expr(trial_started_at >= ago(@trial_days, :day))
+    calculate :trial_ends_at,
+              :utc_datetime_usec,
+              expr(datetime_add(trial_started_at, ^@trial_days, :day))
+
+    calculate :on_trial?, :boolean, expr(trial_ends_at > now())
 
     # The welcome email promises these emails for the first 60 days on every plan.
     calculate :ksef_invoice_emails?,
