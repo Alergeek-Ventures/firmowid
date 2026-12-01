@@ -264,13 +264,14 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
               <span class="text-[10px]">{@sales_invoice.buyer_pesel}</span>
             <% end %>
           <% else %>
-            <span class="text-[8px]">
+            <%!-- An imported invoice may name a buyer without a tax ID (FA(3) BrakID). --%>
+            <span :if={@sales_invoice.buyer_id not in [nil, ""]} class="text-[8px]">
               {case @sales_invoice.invoice_type do
                 :poland -> "NIP:"
                 :foreign -> "VAT-ID:"
               end}
             </span>
-            <span class="text-[10px]">
+            <span :if={@sales_invoice.buyer_id not in [nil, ""]} class="text-[10px]">
               <%= if @sales_invoice.invoice_type == :foreign and @sales_invoice.buyer_country do %>
                 {@sales_invoice.buyer_country}{@sales_invoice.buyer_id}
               <% else %>
@@ -884,8 +885,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       end}
     </h2>
     <div class="pdf-keep-together flex w-fit flex-col gap-1 text-[10px]/[14px]">
+      <%!-- An imported invoice may state no payment method; KSeF does not require one. --%>
       <%= if @sales_invoice.invoice_type == :poland do %>
-        <div>
+        <div :if={@sales_invoice.payment_description || @sales_invoice.payment_method}>
           Metoda płatności: {@sales_invoice.payment_description ||
             case @sales_invoice.payment_method do
               :cash -> "Gotówka"
@@ -899,9 +901,17 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             @sales_invoice.seller_account_swift not in [nil, ""]
           }> | SWIFT: {@sales_invoice.seller_account_swift}</span>
         </div>
+        <div :if={
+          is_nil(@sales_invoice.payment_description || @sales_invoice.payment_method) and
+            @sales_invoice.seller_account_number not in [nil, ""]
+        }>
+          Nr konta: {@sales_invoice.seller_account_number}<span :if={
+            @sales_invoice.seller_account_swift not in [nil, ""]
+          }> | SWIFT: {@sales_invoice.seller_account_swift}</span>
+        </div>
       <% end %>
       <%= if @sales_invoice.invoice_type == :foreign do %>
-        <div>
+        <div :if={@sales_invoice.payment_description || @sales_invoice.payment_method}>
           Metoda płatności / Payment method: {@sales_invoice.payment_description ||
             case @sales_invoice.payment_method do
               :cash -> "Cash"

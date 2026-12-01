@@ -822,6 +822,47 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     )
   end
 
+  # FA(3) lets other software leave out what Firmowid asks for when it issues an invoice itself.
+  test "imports sales invoices without a buyer tax ID, a payment method or a transfer account", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+
+    foreign_buyer =
+      "<DaneIdentyfikacyjne><BrakID>1</BrakID><Nazwa>Acme GmbH</Nazwa></DaneIdentyfikacyjne>" <>
+        "<Adres><KodKraju>DE</KodKraju><AdresL1>Musterstraße 1, 10115 Berlin</AdresL1></Adres>"
+
+    [
+      {"NO-ID/#{suffix}", buyer: foreign_buyer},
+      {"NO-ACCOUNT/#{suffix}", payment: "<FormaPlatnosci>6</FormaPlatnosci>"},
+      {"NO-METHOD/#{suffix}", payment: ""}
+    ]
+    |> Enum.map(fn {number, opts} ->
+      %{
+        ksef_number: "KSEF-#{number}",
+        xml: sales_invoice_xml(number, opts),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoices =
+      [scope: sales_invoice_scope(organization_id)]
+      |> SalesInvoice.list!()
+      |> Map.new(&{&1.invoice_number, &1})
+
+    assert %{buyer_id: nil, buyer_country: "DE", buyer_full_name: "Acme GmbH"} =
+             invoices["NO-ID/#{suffix}"]
+
+    assert %{payment_method: :transfer, seller_account_number: nil} =
+             invoices["NO-ACCOUNT/#{suffix}"]
+
+    assert %{payment_method: nil, payment_description: nil} = invoices["NO-METHOD/#{suffix}"]
+  end
+
+  @buyer_xml "<DaneIdentyfikacyjne><NIP>5260250274</NIP><Nazwa>Kupiec Sp. z o.o.</Nazwa></DaneIdentyfikacyjne><Adres><KodKraju>PL</KodKraju><AdresL1>ul. Kupiecka 2, 00-002 Kraków</AdresL1></Adres>"
+
   defp import_sales_package!(invoices, organization_id) do
     reference = "export-ref-#{System.unique_integer([:positive])}"
     encryption_data = Encryption.generate_encryption_data()
@@ -957,14 +998,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         </Adres>
       </Podmiot1>
       <Podmiot2>
-        <DaneIdentyfikacyjne>
-          <NIP>5260250274</NIP>
-          <Nazwa>Kupiec Sp. z o.o.</Nazwa>
-        </DaneIdentyfikacyjne>
-        <Adres>
-          <KodKraju>PL</KodKraju>
-          <AdresL1>ul. Kupiecka 2, 00-002 Kraków</AdresL1>
-        </Adres>
+        #{Keyword.get(opts, :buyer, @buyer_xml)}
       </Podmiot2>
       <Fa>
         <KodWaluty>#{Keyword.get(opts, :currency, "PLN")}</KodWaluty>
@@ -984,11 +1018,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
             #{opts[:term] || "<Termin>2026-03-20</Termin>"}
           </TerminPlatnosci>
           #{if opts[:partially_paid], do: "<ZnacznikZaplatyCzesciowej>1</ZnacznikZaplatyCzesciowej><ZaplataCzesciowa><KwotaZaplatyCzesciowej>50.00</KwotaZaplatyCzesciowej><DataZaplatyCzesciowej>2026-03-06</DataZaplatyCzesciowej></ZaplataCzesciowa>"}
-          #{payment_method_xml(opts[:payment_description])}
-          <RachunekBankowy>
-            <NrRB>12345678901234567890123456</NrRB>
-            #{swift_xml(opts[:swift])}
-          </RachunekBankowy>
+          #{Keyword.get_lazy(opts, :payment, fn -> payment_method_xml(opts[:payment_description]) <> "<RachunekBankowy><NrRB>12345678901234567890123456</NrRB>#{swift_xml(opts[:swift])}</RachunekBankowy>" end)}
         </Platnosc>
       </Fa>
     </Faktura>
