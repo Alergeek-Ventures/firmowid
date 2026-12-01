@@ -8,6 +8,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer do
 
     * `:payment_method_field` — payment method attribute name (default: `:payment_method`)
     * `:seller_account_field` — seller account attribute name (default: `:seller_account_number`)
+    * `:optional?` — a transfer may state no account, as FA(3) allows; a stated one is still
+      checked (default: `false`)
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
@@ -22,17 +24,22 @@ defmodule Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer do
 
     case payment_method do
       :transfer ->
-        validate_transfer_account(seller_account_number, seller_account_field)
+        validate_transfer_account(
+          sanitize(seller_account_number),
+          seller_account_field,
+          Keyword.get(opts, :optional?, false)
+        )
 
       _other ->
         :ok
     end
   end
 
-  defp validate_transfer_account(value, field) do
-    account_number = sanitize(value)
-
+  defp validate_transfer_account(account_number, field, optional?) do
     cond do
+      account_number == "" and optional? ->
+        :ok
+
       account_number == "" ->
         {:error, field: field, message: gettext_noop("The account number is required for a bank transfer")}
 

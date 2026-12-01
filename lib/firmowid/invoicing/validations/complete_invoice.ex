@@ -101,7 +101,7 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
   defp validations(changeset, opts) do
     validations =
       if Keyword.get(opts, :as_in_ksef?, false),
-        do: [],
+        do: [{ValidateSellerAccountForTransfer, optional?: true}],
         else: [{ValidateBuyerIdRequired, []}, {ValidateSellerAccountForTransfer, []}]
 
     if changeset.action_type == :create or
