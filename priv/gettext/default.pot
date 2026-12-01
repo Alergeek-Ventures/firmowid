@@ -8060,6 +8060,11 @@ msgstr ""
 msgid "KSeF did not accept the invoice, so it returned to a draft without a number. Correct its details and issue it again."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF did not accept the invoice. Send it again: the codes already handed to the buyer keep working."
+msgstr ""
+
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF document validation error"
@@ -12037,6 +12042,12 @@ msgstr ""
 msgid "Send the file"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
+#, elixir-autogen, elixir-format
+msgid "Send to KSeF again"
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
@@ -13671,6 +13682,11 @@ msgstr ""
 msgid "The invoice could not be queued for KSeF submission. Nothing was issued."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice could not be sent again. Refresh the page."
+msgstr ""
+
 #: lib/firmowid/invoicing/changes/verify_invoice_review.ex
 #: lib/firmowid_ui/invoicing/issuance.ex
 #, elixir-autogen, elixir-format
@@ -13718,6 +13734,16 @@ msgstr ""
 msgid "The invoice is being sent"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is being sent to KSeF again."
+msgstr ""
+
+#: lib/firmowid/invoicing/changes/render_offline_correction.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is being sent to KSeF."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is being sent to KSeF. Please wait for confirmation."
@@ -13755,7 +13781,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
-msgid "The invoice was issued offline, so it keeps its number. Write to us and we will help send it to KSeF."
+msgid "The invoice was issued offline, so it keeps its number. Send it again: the codes already handed to the buyer keep working."
 msgstr ""
 
 #: lib/firmowid/ksef/submission_info.ex

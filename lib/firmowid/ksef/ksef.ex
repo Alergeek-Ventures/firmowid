@@ -486,7 +486,13 @@ defmodule Firmowid.Ksef do
   """
   @spec offline_codes(SalesInvoice.t()) :: %{invoice: String.t(), certificate: String.t() | nil}
   def offline_codes(%SalesInvoice{ksef_offline_xml: xml, seller_nip: nip} = invoice) when is_binary(xml) do
-    hash = compute_fa3_checksum(xml)
+    # After a technical correction the codes stay those of the rejected document the buyer holds:
+    # KSeF leads them to the corrected one.
+    hash =
+      case invoice.ksef_rejected_offline_hash do
+        nil -> compute_fa3_checksum(xml)
+        rejected -> rejected |> Base.decode64!() |> Base.url_encode64(padding: false)
+      end
 
     %{
       invoice: invoice_url(nip, invoice.issue_date, hash),

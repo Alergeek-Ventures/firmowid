@@ -618,6 +618,8 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   The `invoice_xml` should be the raw XML string of the invoice in FA(3) format.
   The function will encrypt the invoice and send it to KSeF. `offline_mode` marks an invoice
   issued in offline24 mode, which KSeF dates by its issue date instead of its receipt.
+  `hash_of_corrected_invoice`, the Base64 SHA-256 of an offline24 document KSeF rejected, sends
+  this one as KSeF's technical correction of it.
 
   Returns `{:ok, invoice_reference}` on success.
   """
@@ -625,14 +627,16 @@ defmodule Firmowid.Ksef.Services.ApiClient do
           String.t(),
           %{session_reference: String.t(), encryption_key: binary(), encryption_iv: binary()},
           binary(),
-          boolean()
+          boolean(),
+          String.t() | nil
         ) ::
           {:ok, String.t()} | {:error, term()}
   def send_invoice(
         access_token,
         %{session_reference: session_reference, encryption_key: encryption_key, encryption_iv: encryption_iv},
         invoice_xml,
-        offline_mode
+        offline_mode,
+        hash_of_corrected_invoice \\ nil
       ) do
     invoice_hash = :sha256 |> :crypto.hash(invoice_xml) |> Base.encode64()
     invoice_size = byte_size(invoice_xml)
@@ -650,6 +654,11 @@ defmodule Firmowid.Ksef.Services.ApiClient do
       "encryptedInvoiceContent" => encrypted_invoice_content,
       "offlineMode" => offline_mode
     }
+
+    request_body =
+      if hash_of_corrected_invoice,
+        do: Map.put(request_body, "hashOfCorrectedInvoice", hash_of_corrected_invoice),
+        else: request_body
 
     case Req.post(request(access_token),
            url: "/sessions/online/#{session_reference}/invoices",

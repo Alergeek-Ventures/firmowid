@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   alias Firmowid.Invoicing.Services.CorrectionReason
   alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
+  alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoiceDownloadModal
@@ -504,6 +505,29 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 piece_id="payment-date"
               />
             </InvoiceDetails.invoice_metadata>
+            <div
+              :if={
+                SubmissionInfo.awaiting_ksef?(@invoice) and SubmissionInfo.failed?(@submission_info)
+              }
+              id="offline-resend"
+              class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brick-700"
+            >
+              <p>
+                {gettext(
+                  "KSeF did not accept the invoice. Send it again: the codes already handed to the buyer keep working."
+                )}
+              </p>
+              <.button
+                :if={@can_write_invoicing?}
+                type="button"
+                variant="tertiary"
+                size="small"
+                phx-click="resend_to_ksef"
+                phx-target={@myself}
+              >
+                {gettext("Send to KSeF again")}
+              </.button>
+            </div>
 
             <InvoiceDetails.invoice_amount
               is_cost_invoice={false}
@@ -641,6 +665,28 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
        invoice: invoice,
        invoices_for_preview: Enum.reverse([invoice | invoice.corrections])
      )}
+  end
+
+  def handle_event("resend_to_ksef", _params, socket) do
+    case SalesInvoice.resend_to_ksef(socket.assigns.invoice, scope: socket.assigns.scope) do
+      {:ok, _invoice} ->
+        LiveToast.send_toast(:info, gettext("The invoice is being sent to KSeF again."))
+        {:noreply, assign(socket, submission_info: %SubmissionInfo{status: :submitting})}
+
+      {:error, %Ash.Error.Invalid{errors: [%{message: message} = error | _rest]}}
+      when is_binary(message) ->
+        LiveToast.send_toast(:error, Inputs.translate_error({message, Map.get(error, :vars, [])}))
+        {:noreply, socket}
+
+      # Sent or locked meanwhile, e.g. from another tab.
+      {:error, _error} ->
+        LiveToast.send_toast(
+          :error,
+          gettext("The invoice could not be sent again. Refresh the page.")
+        )
+
+        {:noreply, socket}
+    end
   end
 
   defp show_timeline_button?(submission_info), do: SubmissionInfo.attempted?(submission_info)
