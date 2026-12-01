@@ -37,6 +37,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:confirm_in_ksef` — record the KSeF number of an accepted invoice
     * `:withdraw_ksef_submission` — unlock an invoice KSeF did not accept
     * `:freeze_offline_xml` — keep the FA(3) document of an invoice issued in offline24 mode
+    * `:record_offline_rejection` — remember the offline24 document KSeF rejected
+    * `:resend_to_ksef` — send an offline24 invoice KSeF did not accept again
 
   ## Generic Actions
 
@@ -191,6 +193,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     define :confirm_in_ksef, action: :confirm_in_ksef
     define :withdraw_ksef_submission, action: :withdraw_ksef_submission
     define :freeze_offline_xml, action: :freeze_offline_xml
+    define :record_offline_rejection, action: :record_offline_rejection
+    define :resend_to_ksef, action: :resend_to_ksef
     define :denormalize_item_names, action: :denormalize_item_names
 
     # Invoice numbering
@@ -829,6 +833,41 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       accept [:ksef_offline_xml]
     end
 
+    update :record_offline_rejection do
+      description "Remember the hash of the first offline24 document KSeF rejected, which the buyer's codes carry."
+      public? false
+      require_atomic? false
+      accept []
+
+      change fn changeset, _context ->
+        case changeset.data do
+          %{ksef_rejected_offline_hash: nil, ksef_offline_xml: xml} when is_binary(xml) ->
+            hash = :sha256 |> :crypto.hash(xml) |> Base.encode64()
+            Ash.Changeset.force_change_attribute(changeset, :ksef_rejected_offline_hash, hash)
+
+          _remembered ->
+            changeset
+        end
+      end
+    end
+
+    update :resend_to_ksef do
+      description """
+      Send an offline24 invoice KSeF did not accept again. After a rejection it goes as KSeF's
+      technical correction: its document rendered anew with the same content, naming the rejected one.
+      """
+
+      require_atomic? false
+      accept []
+
+      change get_and_lock_for_update()
+
+      change filter(expr(not is_nil(ksef_offline_xml) and is_nil(ksef_number) and is_nil(locked_at)))
+
+      change Changes.RenderOfflineCorrection
+      change Changes.SubmitIssuedInvoice
+    end
+
     update :withdraw_ksef_submission do
       description "Unlock an invoice KSeF did not accept, keeping the session of the last attempt."
       require_atomic? false
@@ -1167,6 +1206,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :confirm_in_ksef,
                        :withdraw_ksef_submission,
                        :freeze_offline_xml,
+                       :record_offline_rejection,
                        :return_to_draft,
                        :destroy,
                        :generate_share_token,
@@ -1246,7 +1286,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :record_ksef_submission,
         :confirm_in_ksef,
         :withdraw_ksef_submission,
-        :freeze_offline_xml
+        :freeze_offline_xml,
+        :record_offline_rejection
       ]
   end
 
@@ -1362,6 +1403,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # Set on an invoice issued in offline24 mode: its FA(3) document as frozen at issue, untrimmed,
     # because the codes printed on the invoice carry its hash.
     attribute :ksef_offline_xml, :string, constraints: [trim?: false]
+
+    # Set when KSeF rejected an offline24 invoice: the Base64 SHA-256 of the first rejected document,
+    # whose codes the buyer may hold. Sending it again goes as KSeF's technical correction naming it.
+    attribute :ksef_rejected_offline_hash, :string
 
     # KSeF FA(3) fields
     attribute :ksef_invoice_kind, :atom,

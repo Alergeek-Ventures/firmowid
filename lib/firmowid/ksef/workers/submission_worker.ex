@@ -105,7 +105,13 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
          {:ok, invoice} <-
            persist_session_reference(invoice, session_data.session_reference, scope),
          {:ok, invoice_reference} <-
-           ApiClient.send_invoice(access_token, session_data, invoice_xml, offline?(invoice)),
+           ApiClient.send_invoice(
+             access_token,
+             session_data,
+             invoice_xml,
+             offline?(invoice),
+             invoice.ksef_rejected_offline_hash
+           ),
          {:ok, _invoice} <- persist_invoice_reference(invoice, invoice_reference, scope) do
       maybe_close_session(access_token, session_data.session_reference)
       {:ok, {session_data.session_reference, invoice_reference}}
@@ -155,13 +161,20 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
       error_kind: ErrorKind.classify(reason)
     )
 
-    if final_attempt?(job) do
+    if final_attempt?(job) or technical_correction_refused?(reason) do
       withdraw_failed_submission(sales_invoice_id, reason, scope)
       {:cancel, reason}
     else
       error
     end
   end
+
+  # KSeF refuses a technical correction for good: the invoice already has one (21166), or its
+  # original was accepted after all (21167). Trying again an hour later changes nothing.
+  defp technical_correction_refused?({:unexpected_response, 400, %{"exception" => %{"exceptionDetailList" => details}}}),
+    do: Enum.any?(details, &(&1["exceptionCode"] in [21_166, 21_167]))
+
+  defp technical_correction_refused?(_reason), do: false
 
   defp load_invoice(sales_invoice_id, job, scope) do
     case SalesInvoice.by_id(sales_invoice_id,
@@ -487,7 +500,13 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
     case SalesInvoice.by_id(sales_invoice_id, scope: scope, load: [:is_correction]) do
       # Issued in offline24 mode, so possibly already in the buyer's hands: it keeps its number.
+      # A rejected document is remembered, so sending it again corrects it technically.
       {:ok, %{ksef_number: nil, ksef_offline_xml: xml} = invoice} when is_binary(xml) ->
+        invoice =
+          if rejected_by_ksef?(reason),
+            do: SalesInvoice.record_offline_rejection!(invoice, scope: scope),
+            else: invoice
+
         unlock_invoice(invoice, scope)
 
         Logger.info("Unlocked an offline24 invoice KSeF did not accept",
@@ -512,6 +531,11 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
     Ksef.broadcast_ksef_status(scope.tenant, sales_invoice_id, :failed)
   end
+
+  # A technical correction mends only a technical rejection: not missing permissions (410, 415),
+  # and not a duplicate, whose corrected document would carry the same number again.
+  defp rejected_by_ksef?({:invoice_processing_failed, code, _status}), do: code not in [410, 415]
+  defp rejected_by_ksef?(_reason), do: false
 
   defp delete_failed_correction(correction, scope) do
     case SalesInvoice.destroy(correction, scope: scope) do

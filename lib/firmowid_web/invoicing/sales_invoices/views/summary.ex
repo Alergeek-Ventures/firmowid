@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
   alias Firmowid.Invoicing.Utilities.SafeTimestamp
   alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
+  alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
   @invoice_loads [
@@ -46,6 +47,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
 
     submission_info = SubmissionInfo.for_invoice(invoice)
 
+    can_resend? =
+      SubmissionInfo.awaiting_ksef?(invoice) and
+        Ash.can?({invoice, :resend_to_ksef}, scope, maybe_is: false)
+
     # Subscribe to KSeF status updates if submission is in progress
     if SubmissionInfo.submitting?(submission_info) do
       Ksef.subscribe_ksef_status(current_user.member.organization_id)
@@ -61,6 +66,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
       |> assign(:logo_url, logo_url)
       |> assign(:previous_invoices, previous_invoices)
       |> assign(:submission_info, submission_info)
+      |> assign(:can_resend?, can_resend?)
       |> assign(:currency_rate, currency_rate)
       |> assign(:return_to, return_to)
       |> assign(:page_title, gettext("Sales invoice"))
@@ -184,9 +190,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             class="mt-2 text-sm text-grey-600"
           >
             {gettext(
-              "The invoice was issued offline, so it keeps its number. Write to us and we will help send it to KSeF."
+              "The invoice was issued offline, so it keeps its number. Send it again: the codes already handed to the buyer keep working."
             )}
           </p>
+          <FirmowidUI.Components.Button.button
+            :if={SubmissionInfo.awaiting_ksef?(@invoice) and @can_resend?}
+            id="resend-to-ksef"
+            type="button"
+            variant="primary"
+            accent="teal"
+            class="mt-4"
+            phx-click="resend_to_ksef"
+          >
+            {gettext("Send to KSeF again")}
+          </FirmowidUI.Components.Button.button>
           <p
             :if={not SubmissionInfo.awaiting_ksef?(@invoice)}
             id="returned-to-draft-notice"
@@ -276,6 +293,37 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
       </div>
     </div>
     """
+  end
+
+  @impl true
+  def handle_event("resend_to_ksef", _params, socket) do
+    scope = socket.assigns.ash_scope
+
+    case SalesInvoice.resend_to_ksef(socket.assigns.invoice, scope: scope) do
+      {:ok, _invoice} ->
+        # The page may already follow the statuses since the invoice was issued.
+        Ksef.unsubscribe_ksef_status(scope.tenant)
+        Ksef.subscribe_ksef_status(scope.tenant)
+        invoice = load_invoice!(socket.assigns.invoice.id, scope)
+
+        {:noreply,
+         socket
+         |> assign(:invoice, invoice)
+         |> assign(:submission_info, SubmissionInfo.for_invoice(invoice))}
+
+      {:error, %Ash.Error.Invalid{errors: [%{message: message} = error | _rest]}}
+      when is_binary(message) ->
+        {:noreply, put_flash(socket, :error, Inputs.translate_error({message, Map.get(error, :vars, [])}))}
+
+      # Sent or locked meanwhile, e.g. from another tab: the page shows its state now.
+      {:error, _error} ->
+        invoice = load_invoice!(socket.assigns.invoice.id, scope)
+
+        {:noreply,
+         socket
+         |> assign(:invoice, invoice)
+         |> assign(:submission_info, SubmissionInfo.for_invoice(invoice))}
+    end
   end
 
   @impl true
