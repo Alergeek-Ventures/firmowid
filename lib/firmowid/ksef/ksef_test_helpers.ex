@@ -50,14 +50,13 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   def company_seal(nip) do
     private_key = X509.PrivateKey.new_ec(:secp256r1)
     organization_identifier = "VATPL-" <> nip
+    {:rdnSequence, names} = X509.RDNSequence.new("/C=PL/O=Acme Sp. z o.o./CN=Acme")
+
+    # X509 names no organizationIdentifier (2.5.4.97), so it goes in as an encoded UTF8String.
+    utf8_string = <<0x0C, byte_size(organization_identifier), organization_identifier::binary>>
 
     subject =
-      X509.RDNSequence.new([
-        {:countryName, "PL"},
-        {:organizationName, "Acme Sp. z o.o."},
-        {{2, 5, 4, 97}, {:asn1_OPENTYPE, <<0x0C, byte_size(organization_identifier), organization_identifier::binary>>}},
-        {:commonName, "Acme"}
-      ])
+      {:rdnSequence, names ++ [[{:AttributeTypeAndValue, {2, 5, 4, 97}, {:asn1_OPENTYPE, utf8_string}}]]}
 
     certificate =
       X509.Certificate.self_signed(private_key, subject,
