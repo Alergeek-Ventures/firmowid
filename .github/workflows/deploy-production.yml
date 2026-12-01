@@ -60,4 +60,9 @@ jobs:
           infisical-project-slug: firmowid-z-hq-c
           coolify-token: ${{ secrets.COOLIFY_TOKEN }}
           coolify-app-uuid: ${{ vars.COOLIFY_APP_UUID }}
+          # The action forces a rebuild by default, which makes Coolify build with --no-cache
+          # and recompile every dependency on each deploy. The layer cache also needs the
+          # Coolify app setting that injects build variables as Dockerfile ARGs turned off:
+          # it declares ARG SOURCE_COMMIT=<sha> after FROM, so every layer changes per commit.
+          force: "false"
           print-logs: false
