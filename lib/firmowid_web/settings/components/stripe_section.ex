@@ -1229,7 +1229,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     assigns =
       assign(assigns,
         intro:
-          "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session or Stripe invoice:"
+          "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session, Stripe invoice or of the products it sold:"
           |> gettext(key: "__KEY__")
           |> String.split("__KEY__", parts: 2)
           |> List.to_tuple()
@@ -1246,6 +1246,11 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         <li>
           <.metadata_code>skip</.metadata_code>
           {gettext("issues no invoice, also to a company")}
+        </li>
+        <li>
+          {gettext(
+            "The payment's own value wins over its products'. Products with different values stop the payment with an error."
+          )}
         </li>
         <li>
           {gettext(

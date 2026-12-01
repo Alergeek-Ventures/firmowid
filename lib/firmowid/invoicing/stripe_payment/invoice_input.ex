@@ -18,9 +18,11 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
 
   A buyer with a tax ID, Polish or foreign, is a company; one without is a private person, invoiced
   only when the company chose so (`:skip` otherwise). A payment decides for itself with the
-  `firmowid_invoice` metadata of its payment intent, Checkout Session or Stripe invoice (the payment
-  intent's wins): `issue` or `skip`, and any other value is an error. The invoice is issued as paid by card on the day
-  of the payment. KSeF delivers it to a Polish company; any other buyer gets it by email.
+  `firmowid_invoice` metadata, `issue` or `skip`; any other value is an error. The payment's own
+  (its payment intent's, Checkout Session's or Stripe invoice's, the payment intent's winning) comes
+  first; without it, the products it sold decide, and products that disagree are an error, so the
+  company sets it on the payment. The invoice is issued as paid by card on the day of the payment.
+  KSeF delivers it to a Polish company; any other buyer gets it by email.
   """
 
   alias Firmowid.Billing.StripeTerms
@@ -46,7 +48,7 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
              expand: ["customer", "customer.tax_ids", "latest_charge"]
            }),
          {:ok, {lines, buyer, metadata}} <- source(payment, request),
-         {:ok, invoice?} <- invoice?(metadata, buyer, settings) do
+         {:ok, invoice?} <- invoice?(metadata, lines, buyer, settings, request) do
       cond do
         not invoice? ->
           {:ok, :skip}
@@ -61,17 +63,48 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   end
 
   # An invoice an admin asked for is issued. Otherwise the payment's `firmowid_invoice` metadata
-  # decides; without it, a buyer without a tax ID is invoiced only when the company invoices
-  # private persons. Another value is not guessed at: an
-  # invoice sent to KSeF cannot be taken back.
-  defp invoice?(_metadata, _buyer, %{requested?: true}), do: {:ok, true}
-  defp invoice?(%{"firmowid_invoice" => "issue"}, _buyer, _settings), do: {:ok, true}
-  defp invoice?(%{"firmowid_invoice" => "skip"}, _buyer, _settings), do: {:ok, false}
+  # decides, then its products'; without either, a buyer without a tax ID is invoiced only when the
+  # company invoices private persons. Another value, or products that disagree, is not guessed at:
+  # an invoice sent to KSeF cannot be taken back.
+  defp invoice?(_metadata, _lines, _buyer, %{requested?: true}, _request), do: {:ok, true}
 
-  defp invoice?(%{"firmowid_invoice" => value}, _buyer, _settings),
-    do: {:error, "the payment's firmowid_invoice metadata is #{inspect(value)}, not issue or skip"}
+  defp invoice?(%{"firmowid_invoice" => value}, _lines, _buyer, _settings, _request), do: choice(value, "the payment's")
 
-  defp invoice?(_metadata, buyer, settings), do: {:ok, buyer.tax_ids != [] or settings.invoice_consumers}
+  defp invoice?(_metadata, lines, buyer, settings, request) do
+    with {:ok, values} <- product_choices(lines, request) do
+      case Enum.uniq(values) do
+        [] ->
+          {:ok, buyer.tax_ids != [] or settings.invoice_consumers}
+
+        [value] ->
+          choice(value, "its products'")
+
+        values ->
+          {:error,
+           "its products' firmowid_invoice metadata differ (#{Enum.map_join(values, ", ", &inspect/1)}); set issue or skip on the payment"}
+      end
+    end
+  end
+
+  defp choice("issue", _whose), do: {:ok, true}
+  defp choice("skip", _whose), do: {:ok, false}
+
+  defp choice(value, whose), do: {:error, "#{whose} firmowid_invoice metadata is #{inspect(value)}, not issue or skip"}
+
+  # The `firmowid_invoice` metadata of the products the lines sold, those without it left out.
+  defp product_choices(lines, request) do
+    lines
+    |> Enum.map(& &1.product)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Enum.reduce_while({:ok, []}, fn product, {:ok, values} ->
+      case request.("/v1/products/#{product}", %{}) do
+        {:ok, %{"metadata" => %{"firmowid_invoice" => value}}} -> {:cont, {:ok, [value | values]}}
+        {:ok, _product} -> {:cont, {:ok, values}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+  end
 
   defp source(payment, request) do
     with {:ok, %{"data" => invoice_payments}} <-
@@ -125,7 +158,8 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
           name: line["description"],
           quantity: line["quantity"] || 1,
           gross: taxed + tax,
-          tax: {tax, taxed}
+          tax: {tax, taxed},
+          product: invoice_line_product(line)
         }
 
       _none ->
@@ -135,10 +169,14 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
           name: line["description"],
           quantity: line["quantity"] || 1,
           gross: line["amount"] - discounts,
-          tax: nil
+          tax: nil,
+          product: invoice_line_product(line)
         }
     end
   end
+
+  # A line of a price names its product; an invoice item without a price has none.
+  defp invoice_line_product(line), do: get_in(line, ["pricing", "price_details", "product"])
 
   defp session_source(session, request) do
     with {:ok, items} <-
@@ -161,12 +199,13 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
       name: item["description"],
       quantity: item["quantity"] || 1,
       gross: item["amount_total"],
-      tax: tax(item)
+      tax: tax(item),
+      product: get_in(item, ["price", "product"])
     }
   end
 
   defp shipping_line(%{"amount_total" => gross} = shipping) when gross > 0,
-    do: [%{name: "Wysyłka", quantity: 1, gross: gross, tax: tax(shipping)}]
+    do: [%{name: "Wysyłka", quantity: 1, gross: gross, tax: tax(shipping), product: nil}]
 
   defp shipping_line(_none), do: []
 
@@ -178,7 +217,8 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
       name: payment["description"] || "Płatność #{payment["id"]}",
       quantity: 1,
       gross: payment["amount_received"],
-      tax: nil
+      tax: nil,
+      product: nil
     }
   end
 
