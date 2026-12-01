@@ -3,7 +3,8 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
   Builds KSeF invoice digests for all currently eligible undigested invoices.
 
   The email about a digest goes to organizations with `ksef_invoice_emails?`: the
-  plans with `:ksef_invoice_emails` and every plan in its first 60 days. Other
+  plans with `:ksef_invoice_emails` and every plan in its first 60 days. The first
+  digest after those 60 days goes out once more, as the last one. Other
   organizations still get the digest, unsent, so buying a plan later does not
   email them every invoice received until then.
   """
@@ -18,6 +19,7 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
+  require Ash.Query
   require Logger
 
   @doc false
@@ -36,14 +38,14 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
     cross_tenant_actor = %SystemActor{org_id: nil, role: :cross_tenant_reader}
 
     created_count =
-      [actor: cross_tenant_actor, load: [:ksef_invoice_emails?]]
+      [actor: cross_tenant_actor, load: [:ksef_invoice_emails?, :trial_ends_at]]
       |> Firmowid.Core.list_organizations!()
       |> filter_organizations(organization_ids)
       |> Enum.reduce(0, fn organization, acc ->
         case create_digest_for_organization(
                organization,
                run_started_at,
-               enqueue_send? and organization.ksef_invoice_emails?
+               enqueue_send? and email_digest?(organization)
              ) do
           :created -> acc + 1
           :skipped -> acc
@@ -99,6 +101,17 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
 
       :skipped
     end
+  end
+
+  defp email_digest?(%{ksef_invoice_emails?: true}), do: true
+
+  # Without the emails, one digest after the trial still goes out to say it was the last.
+  defp email_digest?(organization) do
+    actor = %SystemActor{org_id: organization.id, role: :ksef_digest}
+
+    not (KsefInvoiceDigest
+         |> Ash.Query.filter(delivered_at >= ^organization.trial_ends_at)
+         |> Ash.exists?(tenant: organization.id, actor: actor))
   end
 
   defp maybe_enqueue_send(%KsefInvoiceDigest{} = digest, true, actor) do

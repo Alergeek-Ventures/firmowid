@@ -18,6 +18,11 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
   @max_visible_invoices 3
 
+  @trial_ended_heading "To ostatni taki mail"
+  @trial_ended_text "Minęło 60 dni okresu próbnego. Na planie Free nie wysyłamy już maili o nowych " <>
+                      "fakturach w KSeF ani o problemach z płatnościami ze Stripe. Faktury dalej " <>
+                      "same pobierają się do Firmowida, a maile wrócą z planem Mini."
+
   @type invoice_summary :: %{
           optional(:top_suggestions) => [map()],
           optional(:matched?) => boolean()
@@ -27,14 +32,15 @@ defmodule Firmowid.Invoicing.Digests.Email do
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_ksef_invoice_digest(user, invoices, opts \\ []) do
     invoice_summaries = Keyword.get(opts, :invoice_summaries, %{})
+    trial_ended? = Keyword.get(opts, :trial_ended?, false)
 
     email =
       new()
       |> to(to_string(user.email))
       |> from({"Firmowid", "piotr@firmowid.pl"})
       |> subject(digest_subject(length(invoices)))
-      |> html_body(html_email(invoices, invoice_summaries))
-      |> text_body(text_email(invoices, invoice_summaries))
+      |> html_body(html_email(invoices, invoice_summaries, trial_ended?))
+      |> text_body(text_email(invoices, invoice_summaries, trial_ended?))
 
     with {:ok, _metadata} <- Mailer.deliver(email) do
       {:ok, email}
@@ -43,7 +49,11 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
   @spec render_html([CostInvoice.t() | map()], keyword()) :: String.t()
   def render_html(invoices, opts \\ []) do
-    html_email(invoices, Keyword.get(opts, :invoice_summaries, %{}))
+    html_email(
+      invoices,
+      Keyword.get(opts, :invoice_summaries, %{}),
+      Keyword.get(opts, :trial_ended?, false)
+    )
   end
 
   defp digest_subject(1), do: "Nowa faktura w Firmowidzie"
@@ -51,7 +61,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
   defp digest_subject(count),
     do: "#{count} #{polish_form(count, "nowa faktura", "nowe faktury", "nowych faktur")} w Firmowidzie"
 
-  defp html_email(invoices, invoice_summaries) do
+  defp html_email(invoices, invoice_summaries, trial_ended?) do
     rows = Enum.map(invoices, &row(&1, invoice_summary(invoice_summaries, &1)))
     visible = Enum.take(rows, @max_visible_invoices)
     invoices_url = url(~p"/fakturowanie")
@@ -64,6 +74,10 @@ defmodule Firmowid.Invoicing.Digests.Email do
       button_label: if(length(rows) == 1, do: "Otwórz w Firmowidzie", else: "Otwórz faktury w Firmowidzie"),
       invoices_url: invoices_url,
       invoices_label: String.replace(invoices_url, ~r{^https?://}, ""),
+      trial_ended?: trial_ended?,
+      trial_ended_heading: @trial_ended_heading,
+      trial_ended_text: @trial_ended_text,
+      plans_url: url(~p"/ustawienia/abonament"),
       home_url: url(~p"/"),
       help_url: url(~p"/pomoc")
     }
@@ -85,6 +99,15 @@ defmodule Firmowid.Invoicing.Digests.Email do
       <div style="padding-top:32px; font-size:0; line-height:0;">
         <.button href={@invoices_url}>{@button_label}</.button>
       </div>
+
+      <%= if @trial_ended? do %>
+        <.divider />
+        <.heading margin="0 0 12px">{@trial_ended_heading}</.heading>
+        <.paragraph>
+          {typeset(@trial_ended_text)}
+          <.text_link href={@plans_url}>Zobacz plany</.text_link>
+        </.paragraph>
+      <% end %>
 
       <:footer>
         <.footer_line>
@@ -295,7 +318,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
     end
   end
 
-  defp text_email(invoices, invoice_summaries) do
+  defp text_email(invoices, invoice_summaries, trial_ended?) do
     rows = Enum.map(invoices, &row(&1, invoice_summary(invoice_summaries, &1)))
     visible = Enum.take(rows, @max_visible_invoices)
     remaining = length(rows) - length(visible)
@@ -309,6 +332,11 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
     remaining_line = if remaining > 0, do: "\n\n" <> remaining_line(remaining), else: ""
 
+    trial_ended =
+      if trial_ended?,
+        do: "\n\n#{@trial_ended_heading}\n\n#{@trial_ended_text}\nZobacz plany: #{url(~p"/ustawienia/abonament")}",
+        else: ""
+
     """
     #{headline(length(rows))}
 
@@ -316,7 +344,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
     #{body}#{remaining_line}
 
-    Otwórz w Firmowidzie: #{url(~p"/fakturowanie")}
+    Otwórz w Firmowidzie: #{url(~p"/fakturowanie")}#{trial_ended}
     """
   end
 

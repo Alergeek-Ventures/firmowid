@@ -307,15 +307,23 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     assert [] == list_digests(without_credentials_org_id)
   end
 
-  test "the Free plan gets the digest without the email after its first 60 days" do
+  test "after its first 60 days the Free plan gets one last email, then digests without it" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     start_trial!(organization_id, DateTime.shift(DateTime.utc_now(), day: -61))
+    seed_ksef_credential!(organization_id)
+
+    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-LAST")
+    assert %DateTime{} = latest_digest!(organization_id).delivered_at
+
+    assert_email_sent(fn email ->
+      email.to == [{"", to_string(admin.email)}] and email.text_body =~ "To ostatni taki mail"
+    end)
 
     assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-FREE")
 
     # Jobs run inline in tests, so a queued email would have been delivered by now.
-    assert latest_digest!(organization_id).delivered_at == nil
+    assert [_unsent] = Enum.filter(list_digests(organization_id), &is_nil(&1.delivered_at))
     refute_email_sent()
   end
 
@@ -323,11 +331,16 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     start_trial!(organization_id, DateTime.shift(DateTime.utc_now(), day: -59))
+    seed_ksef_credential!(organization_id)
 
     assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-TRIAL")
 
     assert %DateTime{} = latest_digest!(organization_id).delivered_at
-    assert_email_sent(subject: "Nowa faktura w Firmowidzie", to: [to_string(admin.email)])
+
+    assert_email_sent(fn email ->
+      email.to == [{"", to_string(admin.email)}] and
+        not (email.text_body =~ "To ostatni taki mail")
+    end)
   end
 
   test "dedicated send worker delivers a persisted digest after creation" do
@@ -501,7 +514,6 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
   end
 
   defp create_free_plan_digest(organization_id, invoice_identifier) do
-    seed_ksef_credential!(organization_id)
     drain_swoosh_email_messages()
 
     insert_cost_invoice!(organization_id, %{
