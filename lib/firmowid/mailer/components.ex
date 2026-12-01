@@ -461,13 +461,17 @@ defmodule Firmowid.Mailer.Components do
     Map.put(image, :url, static_url(image.path))
   end
 
-  # Without @font-face every client falls back to Arial, since nobody has Geist or
-  # Lexend installed. Apple Mail, iOS Mail and Thunderbird load these files; Gmail strips
-  # the rules and keeps Arial. The `@media screen` wrapper hides them from desktop
-  # Outlook, which otherwise renders text in Times New Roman. The unicode ranges
-  # match assets/css/app.css, so Polish letters come from the latin-ext file. Lexend
-  # only sets the "Firmowid" wordmark, so it needs just the latin file.
-  defp font_face_css do
+  @doc """
+  `@font-face` rules for Geist and Lexend, served from the endpoint's static files.
+
+  Without them every client falls back to Arial, since nobody has Geist or Lexend
+  installed. Apple Mail, iOS Mail and Thunderbird load these files; Gmail strips the
+  rules and keeps Arial. The `@media screen` wrapper hides them from desktop Outlook,
+  which otherwise renders text in Times New Roman. The unicode ranges match
+  assets/css/app.css, so Polish letters come from the latin-ext files.
+  """
+  @spec font_face_css() :: String.t()
+  def font_face_css do
     """
     @media screen {
       @font-face {
@@ -476,6 +480,14 @@ defmodule Firmowid.Mailer.Components do
         font-weight: 100 900;
         font-display: swap;
         src: url("#{static_url("fonts/geist-latin-ext.woff2")}") format("woff2");
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: "Lexend";
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("#{static_url("fonts/lexend-latin-ext.woff2")}") format("woff2");
         unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
       }
       @font-face {
@@ -498,7 +510,9 @@ defmodule Firmowid.Mailer.Components do
     """
   end
 
-  defp static_url(path) do
+  @doc "Absolute URL of a file in priv/static, so email clients can load it."
+  @spec static_url(String.t()) :: String.t()
+  def static_url(path) do
     Phoenix.VerifiedRoutes.static_url(FirmowidWeb.Core.Endpoint, "/#{path}")
   end
 end
