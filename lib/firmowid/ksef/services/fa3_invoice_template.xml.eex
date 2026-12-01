@@ -276,7 +276,10 @@
 				<PlatnoscInna>1</PlatnoscInna>
 				<OpisPlatnosci><%= @invoice.payment_description %></OpisPlatnosci>
 			<% else %>
-				<FormaPlatnosci><%= T.payment_method_code(@invoice.payment_method) %></FormaPlatnosci>
+				<%!-- An imported document, and so its corrections, may state no payment method. --%>
+				<%= if @invoice.payment_method do %>
+					<FormaPlatnosci><%= T.payment_method_code(@invoice.payment_method) %></FormaPlatnosci>
+				<% end %>
 			<% end %>
 			<%= if @invoice.seller_account_number do %>
 				<RachunekBankowy>

@@ -336,6 +336,9 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   between Podmiot2 (current buyer) and Podmiot2K (previous buyer in corrections).
   """
   @spec buyer_id_xml(map()) :: String.t()
+  # An imported document may name a buyer without a tax ID, which its corrections keep.
+  def buyer_id_xml(%{buyer_id: id}) when id in [nil, ""], do: "<BrakID>1</BrakID>"
+
   def buyer_id_xml(%{buyer_id_type: :nip} = inv), do: "<NIP>#{inv.buyer_id}</NIP>"
 
   def buyer_id_xml(%{buyer_id_type: :eu_vat} = inv),
