@@ -114,6 +114,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :seller_display_name,
                           :seller_address,
                           :seller_account_swift,
+                          :split_payment,
+                          :payment_description,
                           :ksef_number,
                           :ksef_invoice_checksum,
                           :ksef_permanent_storage_date,
@@ -486,6 +488,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :due_date,
         :correction_reason,
         :payment_method,
+        :payment_description,
         :currency,
         :seller_account_number,
         :seller_account_swift,
@@ -505,7 +508,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :buyer_description,
         :should_send_emails,
         :is_reverse_charge,
-        :is_cash_account
+        :is_cash_account,
+        :split_payment
       ]
 
       argument :original_invoice_id, :uuid_v7, allow_nil?: false
@@ -1273,6 +1277,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       default: :transfer,
       public?: true
 
+    # Free-text other payment method (FA(3) PlatnoscInna/OpisPlatnosci), without a payment method code.
+    attribute :payment_description, :string, public?: true, constraints: [max_length: 256]
+
     attribute :currency, :string, public?: true
 
     attribute :seller_nip, :string, public?: true
@@ -1309,6 +1316,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # Cash accounting of VAT (metoda kasowa, KSeF P_16), chosen on the invoice and independent of
     # the payment method. A new domestic invoice starts with the organization's last choice.
     attribute :is_cash_account, :boolean, default: false, public?: true
+    # Split payment (mechanizm podzielonej płatności, KSeF P_18A).
+    attribute :split_payment, :boolean, default: false, public?: true
     attribute :is_reverse_charge, :boolean, default: false, public?: true
     # KSeF markers: a transaction between related parties (TP) and an invoice for a receipt (FP).
     attribute :related_parties, :boolean, default: false, public?: true

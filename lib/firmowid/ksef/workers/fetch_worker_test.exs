@@ -377,7 +377,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         ksef_number: "KSEF-OTHER-#{suffix}",
         number: "OTHER/#{suffix}",
         kind: "VAT",
-        swift: "WBKPPLPP"
+        swift: "WBKPPLPP",
+        split_payment: true,
+        payment_description: String.duplicate("x", 256)
       },
       %{ksef_number: "KSEF-ADVANCE-#{suffix}", number: "ZAL/#{suffix}", kind: "ZAL"}
     ]
@@ -386,7 +388,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     |> Enum.map(fn invoice ->
       %{
         ksef_number: invoice.ksef_number,
-        xml: sales_invoice_xml(invoice.number, kind: invoice.kind, swift: invoice[:swift]),
+        xml:
+          sales_invoice_xml(invoice.number,
+            kind: invoice.kind,
+            swift: invoice[:swift],
+            split_payment: invoice[:split_payment],
+            payment_description: invoice[:payment_description]
+          ),
         permanent_storage_date: storage_date
       }
     end)
@@ -414,6 +422,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert imported.buyer_full_name == "Kupiec Sp. z o.o."
     assert imported.seller_account_number == "12345678901234567890123456"
     assert imported.seller_account_swift == "WBKPPLPP"
+    assert imported.split_payment
+    assert imported.payment_method == nil
+    assert imported.payment_description == String.duplicate("x", 256)
 
     assert [%{name: "Usługa", unit_price: unit_price, vat_rate: "23"}] =
              imported.sales_invoice_items
@@ -963,6 +974,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         <P_14_1>#{vat_total}</P_14_1>
         #{if vat_pln = opts[:vat_pln], do: "<P_14_1W>#{vat_pln}</P_14_1W>"}
         <P_15>#{gross_total}</P_15>
+        #{if opts[:split_payment], do: "<Adnotacje><P_18A>1</P_18A></Adnotacje>"}
         <RodzajFaktury>#{kind}</RodzajFaktury>
         #{if kind == "KOR", do: "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-03-06</DataWystFaKorygowanej><NrFaKorygowanej>X</NrFaKorygowanej>#{corrected}</DaneFaKorygowanej>"}
         #{rows}
@@ -972,7 +984,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
             #{opts[:term] || "<Termin>2026-03-20</Termin>"}
           </TerminPlatnosci>
           #{if opts[:partially_paid], do: "<ZnacznikZaplatyCzesciowej>1</ZnacznikZaplatyCzesciowej><ZaplataCzesciowa><KwotaZaplatyCzesciowej>50.00</KwotaZaplatyCzesciowej><DataZaplatyCzesciowej>2026-03-06</DataZaplatyCzesciowej></ZaplataCzesciowa>"}
-          <FormaPlatnosci>6</FormaPlatnosci>
+          #{payment_method_xml(opts[:payment_description])}
           <RachunekBankowy>
             <NrRB>12345678901234567890123456</NrRB>
             #{swift_xml(opts[:swift])}
@@ -981,6 +993,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       </Fa>
     </Faktura>
     """
+  end
+
+  defp payment_method_xml(nil), do: "<FormaPlatnosci>6</FormaPlatnosci>"
+
+  defp payment_method_xml(description) do
+    "<PlatnoscInna>1</PlatnoscInna><OpisPlatnosci>#{description}</OpisPlatnosci>"
   end
 
   defp swift_xml(nil), do: ""

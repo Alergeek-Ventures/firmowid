@@ -76,9 +76,15 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
 
     opts = context |> Ash.Context.to_opts() |> Keyword.put(:refs, refs)
 
-    if Ash.calculate!(changeset.resource, :is_paid_on_issue, opts),
-      do: @required_fields -- [:due_date],
-      else: @required_fields
+    fields =
+      if Ash.calculate!(changeset.resource, :is_paid_on_issue, opts),
+        do: @required_fields -- [:due_date],
+        else: @required_fields
+
+    # FA(3) states another payment method as free text instead of a payment method code.
+    if blank?(Ash.Changeset.get_attribute(changeset, :payment_description)),
+      do: fields,
+      else: fields -- [:payment_method]
   end
 
   defp validations(changeset) do

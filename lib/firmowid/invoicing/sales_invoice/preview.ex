@@ -25,6 +25,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     :paid_on,
     :currency,
     :payment_method,
+    :payment_description,
+    :split_payment,
     :should_send_emails,
     :counterparty_id,
     :seller_nip,

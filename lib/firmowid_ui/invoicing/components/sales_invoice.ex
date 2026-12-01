@@ -886,30 +886,32 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     <div class="pdf-keep-together flex w-fit flex-col gap-1 text-[10px]/[14px]">
       <%= if @sales_invoice.invoice_type == :poland do %>
         <div>
-          Metoda płatności: {case @sales_invoice.payment_method do
-            :cash -> "Gotówka"
-            :card -> "Karta"
-            :voucher -> "Bon"
-            :check -> "Czek"
-            :credit -> "Kredyt"
-            :transfer -> "Przelew"
-            :mobile -> "Mobilna"
-          end}<span :if={@sales_invoice.seller_account_number not in [nil, ""]}> | nr konta: {@sales_invoice.seller_account_number}</span><span :if={
+          Metoda płatności: {@sales_invoice.payment_description ||
+            case @sales_invoice.payment_method do
+              :cash -> "Gotówka"
+              :card -> "Karta"
+              :voucher -> "Bon"
+              :check -> "Czek"
+              :credit -> "Kredyt"
+              :transfer -> "Przelew"
+              :mobile -> "Mobilna"
+            end}<span :if={@sales_invoice.seller_account_number not in [nil, ""]}> | nr konta: {@sales_invoice.seller_account_number}</span><span :if={
             @sales_invoice.seller_account_swift not in [nil, ""]
           }> | SWIFT: {@sales_invoice.seller_account_swift}</span>
         </div>
       <% end %>
       <%= if @sales_invoice.invoice_type == :foreign do %>
         <div>
-          Metoda płatności / Payment method: {case @sales_invoice.payment_method do
-            :cash -> "Cash"
-            :card -> "Card"
-            :voucher -> "Voucher"
-            :check -> "Check"
-            :credit -> "Credit"
-            :transfer -> "Transfer"
-            :mobile -> "Mobile"
-          end}
+          Metoda płatności / Payment method: {@sales_invoice.payment_description ||
+            case @sales_invoice.payment_method do
+              :cash -> "Cash"
+              :card -> "Card"
+              :voucher -> "Voucher"
+              :check -> "Check"
+              :credit -> "Credit"
+              :transfer -> "Transfer"
+              :mobile -> "Mobile"
+            end}
         </div>
         <div :if={@sales_invoice.seller_account_number not in [nil, ""]}>
           Nr konta / Bank account number: {@sales_invoice.seller_account_number}<span :if={
@@ -943,6 +945,14 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         <% end %>
         <%= if @sales_invoice.is_cash_account do %>
           <div>Metoda kasowa</div>
+        <% end %>
+        <%= if @sales_invoice.split_payment do %>
+          <div>
+            {case @sales_invoice.invoice_type do
+              :poland -> "mechanizm podzielonej płatności"
+              :foreign -> "mechanizm podzielonej płatności / split payment"
+            end}
+          </div>
         <% end %>
       </div>
     </div>

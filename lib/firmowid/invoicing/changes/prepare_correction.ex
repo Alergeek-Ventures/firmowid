@@ -55,9 +55,11 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     :buyer_pesel,
     :invoice_type,
     :payment_method,
+    :payment_description,
     :currency,
     :is_reverse_charge,
     :is_cash_account,
+    :split_payment,
     :related_parties,
     :receipt_invoice,
     :sale_date,
@@ -164,6 +166,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
         end
       end)
       |> drop_swift_of_another_account(latest_snapshot, swift_given?)
+      |> drop_description_of_coded_payment()
 
     # Buyer tax identity must stay stable across corrections.
     # We force the identity-driving fields from the latest effective snapshot
@@ -193,6 +196,16 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
          Ash.Changeset.get_attribute(changeset, :seller_account_number) !=
            latest_snapshot.seller_account_number do
       Ash.Changeset.force_change_attribute(changeset, :seller_account_swift, nil)
+    else
+      changeset
+    end
+  end
+
+  # Another payment method has free text instead of a code. Choosing a coded method in the
+  # correction removes the description inherited from the corrected invoice.
+  defp drop_description_of_coded_payment(changeset) do
+    if Ash.Changeset.get_attribute(changeset, :payment_method) do
+      Ash.Changeset.force_change_attribute(changeset, :payment_description, nil)
     else
       changeset
     end

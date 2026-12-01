@@ -8,7 +8,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   sale dates instead of one sale date, a gross-priced line with a discount, VAT rates
   outside `VatRate`, and corrections listing only differences instead of the state
   before and after. A line priced in gross gets the net unit price that reproduces it, and a
-  descriptive payment term counts from the issue date.
+  descriptive payment term counts from the issue date. Split payment (`P_18A`) and another
+  payment method described by `OpisPlatnosci` are kept on the invoice.
 
   It also reports the document's gross total (`P_15`, for a correction the change it
   makes), its VAT per rate group with any PLN conversion and, for a correction, the
@@ -53,7 +54,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # Annotations whose procedures the sales invoice does not represent, set when "1".
   @unsupported_annotations %{
     "P_17" => "self-billing (P_17)",
-    "P_18A" => "split payment (P_18A)",
     "NoweSrodkiTransportu/P_22" => "new means of transport (P_22)",
     "P_23" => "triangular procedure (P_23)",
     "PMarzy/P_PMarzy" => "margin scheme (P_PMarzy)"
@@ -77,7 +77,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   @unsupported_payment [
     {"RachunekBankowyFaktora", "factoring account (RachunekBankowyFaktora)"},
     {"Skonto", "cash discount (Skonto)"},
-    {"PlatnoscInna", "other payment method (PlatnoscInna)"},
     {"RachunekBankowy/OpisRachunku", "bank account description (OpisRachunku)"},
     {"RachunekBankowy/RachunekWlasnyBanku", "bank's own account (RachunekWlasnyBanku)"},
     {"LinkDoPlatnosci", "payment link (LinkDoPlatnosci)"},
@@ -127,10 +126,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          sale_date: date(text(doc, "/Faktura/Fa/P_6")) || issue_date,
          due_date: due_date(doc, issue_date),
          payment_method: payment_method,
+         payment_description: text(doc, "/Faktura/Fa/Platnosc/OpisPlatnosci"),
          seller_account_number: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/NrRB"),
          seller_account_swift: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/SWIFT"),
          is_reverse_charge: text(doc, "/Faktura/Fa/Adnotacje/P_18") == "1",
          is_cash_account: text(doc, "/Faktura/Fa/Adnotacje/P_16") == "1",
+         split_payment: text(doc, "/Faktura/Fa/Adnotacje/P_18A") == "1",
          related_parties: text(doc, "/Faktura/Fa/TP") == "1",
          receipt_invoice: text(doc, "/Faktura/Fa/FP") == "1",
          invoice_note: text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury"),
@@ -295,8 +296,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # Payment instructions the sales invoice does not show: a factor's account, a cash discount
-  # for early payment, a payment method described in text instead of a code, bank account
-  # details beyond its number and SWIFT code, or a payment link.
+  # for early payment, bank account details beyond its number and SWIFT code, or a payment link.
   defp supported_payment(doc) do
     case Enum.find(@unsupported_payment, fn {element, _reason} ->
            xpath(doc, tns(sigil_x("/Faktura/Fa/Platnosc/#{element}", ~c"o")))

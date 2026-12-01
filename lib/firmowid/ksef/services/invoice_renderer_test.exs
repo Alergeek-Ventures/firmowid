@@ -17,6 +17,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
   alias Firmowid.Ksef.Services.InvoiceRenderer
+  alias Firmowid.Ksef.Services.SalesInvoiceParser
 
   # authorize?: false bypasses policies, actor: %{} satisfies require_actor? true
   # on domains like Invoicing.
@@ -54,6 +55,31 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
                ~r{<NrRB>12345678901234567890123456</NrRB>\s*<SWIFT>WBKPPLPP</SWIFT>}
 
       assert :ok = validate_xml(xml, model)
+    end
+
+    test "round-trips split payment and another payment method", %{model: model, org_id: org_id} do
+      invoice = %{
+        build_domestic_invoice(buyer_name: "Acme Sp. z o.o.", org_id: org_id)
+        | split_payment: true,
+          payment_method: nil,
+          payment_description: "Przekaz pocztowy & gotówka"
+      }
+
+      xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+      assert xml =~ "<P_18A>1</P_18A>"
+      assert xml =~ "<PlatnoscInna>1</PlatnoscInna>"
+      assert xml =~ "<OpisPlatnosci>Przekaz pocztowy &amp; gotówka</OpisPlatnosci>"
+      refute xml =~ "<FormaPlatnosci>"
+      assert :ok = validate_xml(xml, model)
+
+      assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+
+      assert Map.take(attrs, [:split_payment, :payment_method, :payment_description]) == %{
+               split_payment: true,
+               payment_method: nil,
+               payment_description: "Przekaz pocztowy & gotówka"
+             }
     end
 
     test "8% VAT invoice passes XSD validation", %{model: model, org_id: org_id} do
