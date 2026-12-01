@@ -324,6 +324,71 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
     assert html =~ "Faktura korygująca"
   end
 
+  test "a correction keeps an imported invoice's described payment method", %{conn: conn} do
+    admin = admin_fixture()
+    InvoicingFixtures.accept_ksef_submissions!(admin.member.organization_id)
+
+    {:ok, invoice} =
+      InvoicingFixtures.seed_sales_invoice(
+        %{
+          invoice_number: "FV/TEST/OTHER",
+          currency: "PLN",
+          issue_date: Date.utc_today(),
+          sale_date: Date.utc_today(),
+          due_date: Date.add(Date.utc_today(), 14),
+          payment_method: nil,
+          payment_description: "Przekaz pocztowy",
+          split_payment: true,
+          seller_nip: "6161525811",
+          seller_display_name: "Acme",
+          seller_address: "Address",
+          buyer_type: :company,
+          buyer_id: "1111111111",
+          buyer_full_name: "Buyer Company",
+          buyer_display_name: "Buyer",
+          buyer_address: "Buyer address",
+          buyer_country: "PL",
+          sales_invoice_items: [
+            %{
+              index: 0,
+              name: "Line",
+              quantity: Decimal.new("1"),
+              unit: "szt",
+              unit_price: Decimal.new("10"),
+              vat_rate: "23"
+            }
+          ]
+        },
+        tenant: admin.member.organization_id,
+        actor: admin
+      )
+
+    Ash.Seed.update!(invoice, %{ksef_number: "KSEF-TEST", ksef_invoice_checksum: "test-checksum"})
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+
+    assert has_element?(
+             view,
+             "select[name='form[payment_method]'] option:first-child[value='']",
+             "Przekaz pocztowy"
+           )
+
+    view
+    |> form("#invoice-form", form: %{due_date: Date.to_iso8601(Date.add(Date.utc_today(), 30))})
+    |> render_submit()
+
+    [correction] =
+      SalesInvoice.get!(invoice.id,
+        load: [:corrections],
+        scope: %{tenant: admin.member.organization_id, actor: admin}
+      ).corrections
+
+    assert correction.payment_method == nil
+    assert correction.payment_description == "Przekaz pocztowy"
+    assert correction.split_payment
+  end
+
   test "payment suggestions set due date from invoice issue date in edit", %{conn: conn} do
     admin = admin_fixture()
 

@@ -122,12 +122,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
       <.input
         field={@payment_form[:payment_method]}
         type="select"
-        options={[
-          {gettext("Transfer"), :transfer},
-          {gettext("Cash"), :cash},
-          {gettext("Card"), :card}
-        ]}
+        options={payment_method_options(@payment_form[:payment_description].value)}
         container_class="w-fit"
+      />
+      <input
+        :if={@payment_form[:payment_description].value not in [nil, ""]}
+        type="hidden"
+        name={@payment_form[:payment_description].name}
+        value={@payment_form[:payment_description].value}
       />
       <div></div>
 
@@ -319,5 +321,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
       </div>
     </div>
     """
+  end
+
+  # An imported invoice can state its payment method as free text (FA(3) OpisPlatnosci) without a
+  # code. It stays the selected option with an empty code, so a correction keeps it unless the
+  # owner picks a coded method.
+  defp payment_method_options(description) when description in [nil, ""] do
+    [{gettext("Transfer"), :transfer}, {gettext("Cash"), :cash}, {gettext("Card"), :card}]
+  end
+
+  defp payment_method_options(description) do
+    [{description, ""} | payment_method_options(nil)]
   end
 end
