@@ -18,6 +18,10 @@ defmodule Firmowid.Core.WelcomeEmailTest do
     for body <- [email.html_body, email.text_body] do
       assert body =~ "https://cal.com/stanislawmadej/firmowid-onboarding"
       assert body =~ "Feedback"
+      assert body =~ "Przez pierwsze 60 dni"
+
+      assert body =~
+               "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
     end
   end
 

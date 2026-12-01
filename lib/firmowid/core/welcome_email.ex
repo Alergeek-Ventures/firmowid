@@ -4,8 +4,8 @@ defmodule Firmowid.Core.WelcomeEmail do
 
   It leads to the one thing the company still lacks: the KSeF connection, then the
   bank, then the company inbox. Below it shows which of the two connections work
-  and which still wait, with the help page for each waiting one, and invites to a
-  short call.
+  and which still wait, with the help page for each waiting one, tells what the
+  60 day trial brings, and invites to a short call.
   """
 
   use Phoenix.Component
@@ -23,6 +23,7 @@ defmodule Firmowid.Core.WelcomeEmail do
   # address of the firmowid.pl domain verified at Resend can send.
   @sender {"Stanisław z Firmowida", "stanislaw@firmowid.pl"}
   @meeting_url "https://cal.com/stanislawmadej/firmowid-onboarding"
+  @chatgpt_url "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
   @subject "Firmowid: od czego zacząć"
   @preheader "Kilka wskazówek na początek i zaproszenie na krótką rozmowę."
 
@@ -54,6 +55,7 @@ defmodule Firmowid.Core.WelcomeEmail do
       meeting: meeting(step),
       connections: [ksef_row(status.ksef), bank_row(status.bank)],
       meeting_url: @meeting_url,
+      chatgpt_url: @chatgpt_url,
       signature_url:
         Phoenix.VerifiedRoutes.static_url(
           FirmowidWeb.Core.Endpoint,
@@ -93,6 +95,15 @@ defmodule Firmowid.Core.WelcomeEmail do
         <br />
         {row.text}
         <.text_link :if={row.guide_url} href={row.guide_url}>Instrukcja</.text_link>
+      </.paragraph>
+
+      <.heading>Na dobry początek</.heading>
+      <.paragraph>
+        Przez pierwsze 60 dni, w okresie próbnym, wysyłamy Ci maile o nowych fakturach w KSeF.
+      </.paragraph>
+      <.paragraph>
+        Możesz też pracować z Firmowidem w ChatGPT. Wtyczka jest darmowa.
+        <.text_link href={@chatgpt_url}>Zobacz wtyczkę</.text_link>
       </.paragraph>
 
       <.heading>Wolisz przejść przez to razem?</.heading>
@@ -154,6 +165,13 @@ defmodule Firmowid.Core.WelcomeEmail do
     #{String.upcase(assigns.status_heading)}
 
     #{connections}
+
+    NA DOBRY POCZĄTEK
+
+    Przez pierwsze 60 dni, w okresie próbnym, wysyłamy Ci maile o nowych fakturach w KSeF.
+
+    Możesz też pracować z Firmowidem w ChatGPT. Wtyczka jest darmowa.
+    #{assigns.chatgpt_url}
 
     WOLISZ PRZEJŚĆ PRZEZ TO RAZEM?
 
