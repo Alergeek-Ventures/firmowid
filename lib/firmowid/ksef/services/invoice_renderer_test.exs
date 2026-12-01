@@ -511,6 +511,25 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
         assert xml =~ "<RachunekBankowy>" == not is_nil(original.seller_account_number)
         assert :ok = validate_xml(xml, model)
       end
+
+      # A transfer may state no account, but a stated one still has FA(3)'s 10 to 34 characters.
+      original =
+        [org_id: admin.member.organization_id]
+        |> build_eu_vat_invoice()
+        |> simulate_ksef_submission(with_ksef_number: true)
+
+      assert {:error, %Ash.Error.Invalid{errors: errors}} =
+               Firmowid.Invoicing.correct_sales_invoice(
+                 %{
+                   original_invoice_id: original.id,
+                   invoice_number: "FK/1/2026",
+                   payment_method: :transfer,
+                   seller_account_number: "1"
+                 },
+                 scope: scope
+               )
+
+      assert Enum.any?(errors, &(&1.field == :seller_account_number))
     end
   end
 
