@@ -374,8 +374,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
              "Przekaz pocztowy"
            )
 
+    view |> form("#invoice-form", form: %{payment_method: "transfer"}) |> render_change()
+
     view
-    |> form("#invoice-form", form: %{due_date: Date.to_iso8601(Date.add(Date.utc_today(), 30))})
+    |> form("#invoice-form",
+      form: %{payment_method: "", due_date: Date.to_iso8601(Date.add(Date.utc_today(), 30))}
+    )
     |> render_submit()
 
     [correction] =

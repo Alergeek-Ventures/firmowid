@@ -122,14 +122,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
       <.input
         field={@payment_form[:payment_method]}
         type="select"
-        options={payment_method_options(@payment_form[:payment_description].value)}
+        options={payment_method_options(@payment_form.params["payment_description"])}
         container_class="w-fit"
       />
       <input
-        :if={@payment_form[:payment_description].value not in [nil, ""]}
+        :if={@payment_form.params["payment_description"] not in [nil, ""]}
         type="hidden"
         name={@payment_form[:payment_description].name}
-        value={@payment_form[:payment_description].value}
+        value={@payment_form.params["payment_description"]}
       />
       <div></div>
 
@@ -325,7 +325,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
 
   # An imported invoice can state its payment method as free text (FA(3) OpisPlatnosci) without a
   # code. It stays the selected option with an empty code, so a correction keeps it unless the
-  # owner picks a coded method.
+  # owner picks a coded method. It is read from the submitted params, which keep it while a
+  # coded method is chosen, so the owner can switch back to it.
   defp payment_method_options(description) when description in [nil, ""] do
     [{gettext("Transfer"), :transfer}, {gettext("Cash"), :cash}, {gettext("Card"), :card}]
   end
