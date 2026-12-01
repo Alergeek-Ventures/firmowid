@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   alias Firmowid.Invoicing.EuVatReview
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CorrectionReason
+  alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
@@ -203,8 +204,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 </.link>
 
                 <%= if @can_edit? do %>
-                  <%= if SubmissionInfo.editing_blocked?(@invoice, @submission_info) or
-                          SubmissionInfo.outside_ksef?(@invoice, @submission_info) do %>
+                  <%= if SubmissionInfo.edit_unavailable?(@invoice, @submission_info) do %>
                     <span
                       id="edit-invoice-button-tooltip"
                       phx-hook="Tippy"
@@ -458,6 +458,19 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 label={gettext("KSeF ID")}
                 value={@invoice.ksef_number}
                 piece_id="ksef-id"
+              />
+              <InvoiceDetails.invoice_metadata_piece
+                :if={SubmissionInfo.awaiting_ksef?(@invoice)}
+                label={gettext("KSeF")}
+                value={
+                  gettext("Issued offline, to send by %{date}",
+                    date:
+                      Firmowid.Cldr.Date.to_string!(Ksef.offline_deadline(@invoice.issue_date),
+                        format: :long
+                      )
+                  )
+                }
+                piece_id="ksef-offline"
               />
               <InvoiceDetails.invoice_metadata_piece
                 label={gettext("Buyer")}

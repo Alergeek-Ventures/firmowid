@@ -15,11 +15,19 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
   @doc """
   Dispatches a sales invoice event to the email channel.
   """
-  @spec dispatch(SalesInvoice.t(), :ksef_confirmed | :overdue_reminder, Scope.t()) ::
+  @spec dispatch(
+          SalesInvoice.t(),
+          :issued_offline | :ksef_confirmed | :overdue_reminder,
+          Scope.t()
+        ) ::
           {:ok, :dispatched | :skipped} | {:error, term()}
   def dispatch(%SalesInvoice{should_send_emails: false}, _event, _scope), do: {:ok, :skipped}
 
-  def dispatch(%SalesInvoice{should_send_emails: true} = invoice, :ksef_confirmed, scope) do
+  # An invoice issued in offline24 mode went out when it was issued.
+  def dispatch(%SalesInvoice{ksef_offline_xml: xml}, :ksef_confirmed, _scope) when is_binary(xml), do: {:ok, :skipped}
+
+  def dispatch(%SalesInvoice{should_send_emails: true} = invoice, event, scope)
+      when event in [:issued_offline, :ksef_confirmed] do
     invoice.id
     |> Invoicing.enqueue_sales_invoice_email(ksef_confirmation_delivery_type(invoice),
       scope: scope

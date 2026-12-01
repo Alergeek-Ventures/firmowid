@@ -76,6 +76,18 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
         {gettext("Invoice wizard")} | <span class="text-grey-700">{gettext("Invoice issued")}</span>
       </p>
       <%= cond do %>
+        <% SubmissionInfo.awaiting_ksef?(@invoice) and SubmissionInfo.submitting?(@submission_info) -> %>
+          <div>
+            <h1 class="text-2xl/tight font-medium">{gettext("Invoice issued offline")}</h1>
+            <p id="offline-deadline" class="mt-1 text-sm text-grey-600">
+              {gettext("Firmowid sends it to KSeF by %{date}.",
+                date:
+                  Firmowid.Cldr.Date.to_string!(Ksef.offline_deadline(@invoice.issue_date),
+                    format: :long
+                  )
+              )}
+            </p>
+          </div>
         <% SubmissionInfo.submitting?(@submission_info) -> %>
           <h1 class="flex items-baseline gap-1 text-2xl/tight font-medium">
             {gettext("Invoice is being sent")}
@@ -97,8 +109,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
 
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-4">
-          <%= if SubmissionInfo.editing_blocked?(@invoice, @submission_info) or
-                  SubmissionInfo.outside_ksef?(@invoice, @submission_info) do %>
+          <%= if SubmissionInfo.edit_unavailable?(@invoice, @submission_info) do %>
             <span
               id="edit-invoice-button-tooltip"
               phx-hook="Tippy"
@@ -167,12 +178,26 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
           <p :if={@submission_info.error} class="max-w-lg text-sm">
             {@submission_info.error}
           </p>
-          <p id="returned-to-draft-notice" class="mt-2 text-sm text-grey-600">
+          <p
+            :if={SubmissionInfo.awaiting_ksef?(@invoice)}
+            id="offline-kept-notice"
+            class="mt-2 text-sm text-grey-600"
+          >
+            {gettext(
+              "The invoice was issued offline, so it keeps its number. Write to us and we will help send it to KSeF."
+            )}
+          </p>
+          <p
+            :if={not SubmissionInfo.awaiting_ksef?(@invoice)}
+            id="returned-to-draft-notice"
+            class="mt-2 text-sm text-grey-600"
+          >
             {gettext(
               "The invoice returned to a draft without a number. Correct the details and issue it again."
             )}
           </p>
           <.link
+            :if={not SubmissionInfo.awaiting_ksef?(@invoice)}
             navigate={Navigation.sales_invoice_edit_path(@invoice, @return_to)}
             kind="button"
             variant="primary"

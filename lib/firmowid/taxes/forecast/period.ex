@@ -8,6 +8,8 @@ defmodule Firmowid.Taxes.Forecast.Period do
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Firmowid.LocalDate
+
   # How many months after today's the forecast looks ahead, to the end of that month.
   @horizon_months 2
 
@@ -64,48 +66,5 @@ defmodule Firmowid.Taxes.Forecast.Period do
   public holiday to the next working day (art. 12 § 5 of the Tax Ordinance).
   """
   @spec due_date(t(), 1..28) :: Date.t()
-  def due_date(%{last: last}, day), do: next_working_day(%{Date.add(last, 1) | day: day})
-
-  defp next_working_day(date) do
-    if Date.day_of_week(date) in [6, 7] or date in holidays(date.year),
-      do: next_working_day(Date.add(date, 1)),
-      else: date
-  end
-
-  # The days off of the act of 18 January 1951 that may fall on a weekday; the Christmas Eve
-  # since 2025. Easter Monday and Corpus Christi follow Easter Sunday by 1 and 60 days.
-  defp holidays(year) do
-    easter = easter_sunday(year)
-
-    fixed =
-      for {month, day} <- [
-            {1, 1},
-            {1, 6},
-            {5, 1},
-            {5, 3},
-            {8, 15},
-            {11, 1},
-            {11, 11},
-            {12, 25},
-            {12, 26}
-          ],
-          do: Date.new!(year, month, day)
-
-    christmas_eve = if year >= 2025, do: [Date.new!(year, 12, 24)], else: []
-
-    [Date.add(easter, 1), Date.add(easter, 60)] ++ fixed ++ christmas_eve
-  end
-
-  # The anonymous Gregorian algorithm (Meeus, Jones, Butcher).
-  defp easter_sunday(year) do
-    a = rem(year, 19)
-    b = div(year, 100)
-    c = rem(year, 100)
-    h = rem(19 * a + b - div(b, 4) - div(b - div(b + 8, 25) + 1, 3) + 15, 30)
-    l = rem(32 + 2 * rem(b, 4) + 2 * div(c, 4) - h - rem(c, 4), 7)
-    m = div(a + 11 * h + 22 * l, 451)
-    month = div(h + l - 7 * m + 114, 31)
-
-    Date.new!(year, month, rem(h + l - 7 * m + 114, 31) + 1)
-  end
+  def due_date(%{last: last}, day), do: LocalDate.working_day(%{Date.add(last, 1) | day: day})
 end

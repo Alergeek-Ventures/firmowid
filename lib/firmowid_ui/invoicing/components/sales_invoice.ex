@@ -1037,13 +1037,64 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   # A numbered invoice whose submission predates checksum storage has no verifiable URL.
   defp ksef_qrcode_data_uri(%{ksef_invoice_checksum: nil}), do: nil
 
-  defp ksef_qrcode_data_uri(sales_invoice) do
-    sales_invoice
-    |> Ksef.invoice_url!()
-    |> EQRCode.encode()
-    |> EQRCode.png(width: 104)
-    |> Base.encode64()
+  defp ksef_qrcode_data_uri(sales_invoice), do: sales_invoice |> Ksef.invoice_url!() |> qrcode_png()
+
+  defp qrcode_png(url), do: url |> EQRCode.encode() |> EQRCode.png(width: 104) |> Base.encode64()
+
+  # Before KSeF numbers an invoice issued in offline24 mode, it carries two codes under the labels
+  # KSeF prescribes: the invoice link (OFFLINE) and the issuer link (CERTYFIKAT).
+  attr :sales_invoice, :map, required: true
+
+  defp offline_qrcodes(assigns) do
+    codes = Ksef.offline_codes(assigns.sales_invoice)
+
+    assigns =
+      assign(
+        assigns,
+        :codes,
+        Enum.reject(
+          [{codes.invoice, "OFFLINE"}, {codes.certificate, "CERTYFIKAT"}],
+          &is_nil(elem(&1, 0))
+        )
+      )
+
+    ~H"""
+    <div class="flex items-end gap-2">
+      <div :for={{url, label} <- @codes} class="flex w-26 flex-col items-start justify-center">
+        <p class="px-1 text-[8px] font-medium text-grey-600">
+          <%= case @sales_invoice.invoice_type do %>
+            <% :poland -> %>
+              Sprawdź w KSeF
+            <% :foreign -> %>
+              Sprawdź w KSeF<br />View in KSeF
+          <% end %>
+        </p>
+        <img
+          src={"data:image/png; base64, #{qrcode_png(url)}"}
+          alt={"KSeF QR code #{label}"}
+          width="104"
+          height="104"
+        />
+        <p class="w-full text-center text-[8px] font-bold">{label}</p>
+      </div>
+    </div>
+    """
   end
+
+  attr :sales_invoice, :map, required: true
+
+  defp ksef_codes(assigns) do
+    ~H"""
+    <.qrcode :if={@sales_invoice.ksef_number} sales_invoice={@sales_invoice} />
+    <.offline_qrcodes :if={offline_codes?(@sales_invoice)} sales_invoice={@sales_invoice} />
+    """
+  end
+
+  defp ksef_codes?(sales_invoice), do: not is_nil(sales_invoice.ksef_number) or offline_codes?(sales_invoice)
+
+  defp offline_codes?(%{ksef_number: nil} = sales_invoice), do: is_binary(Map.get(sales_invoice, :ksef_offline_xml))
+
+  defp offline_codes?(_sales_invoice), do: false
 
   attr :sales_invoice, :map, required: true
   attr :footer_logo_data_uri, :string, default: nil
@@ -1056,7 +1107,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         invoice_type={@sales_invoice.invoice_type}
         page_counter={true}
       />
-      <.qrcode :if={@sales_invoice.ksef_number} sales_invoice={@sales_invoice} />
+      <.ksef_codes :if={ksef_codes?(@sales_invoice)} sales_invoice={@sales_invoice} />
     </div>
     """
   end
@@ -1175,10 +1226,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         />
       </div>
       <div
-        :if={@body_chrome && @sales_invoice.ksef_number}
+        :if={@body_chrome && ksef_codes?(@sales_invoice)}
         class="absolute right-8 bottom-8 print:right-0 print:bottom-0"
       >
-        <.qrcode sales_invoice={@sales_invoice} />
+        <.ksef_codes sales_invoice={@sales_invoice} />
       </div>
     </Print.a4_page>
 

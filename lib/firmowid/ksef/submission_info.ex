@@ -87,21 +87,48 @@ defmodule Firmowid.Ksef.SubmissionInfo do
   """
   @spec outside_ksef?(map(), t()) :: boolean()
   def outside_ksef?(%{invoice_number: number, ksef_number: nil} = invoice, submission_info) when not is_nil(number),
-    do: not editing_blocked?(invoice, submission_info)
+    do: not offline?(invoice) and not editing_blocked?(invoice, submission_info)
 
   def outside_ksef?(_invoice, _submission_info), do: false
+
+  @doc """
+  Returns whether the invoice was issued in offline24 mode and KSeF has not numbered it yet.
+  """
+  @spec awaiting_ksef?(map()) :: boolean()
+  def awaiting_ksef?(%{ksef_number: nil} = invoice), do: offline?(invoice)
+  def awaiting_ksef?(_invoice), do: false
+
+  defp offline?(invoice), do: is_binary(Map.get(invoice, :ksef_offline_xml))
+
+  @doc "Returns whether the edit control is unavailable; `edit_unavailable_reason/2` explains why."
+  @spec edit_unavailable?(map(), t()) :: boolean()
+  def edit_unavailable?(invoice, submission_info) do
+    editing_blocked?(invoice, submission_info) or outside_ksef?(invoice, submission_info) or
+      awaiting_ksef?(invoice)
+  end
 
   @doc "Explains why an invoice issued outside KSeF cannot be edited."
   @spec outside_ksef_message() :: String.t()
   def outside_ksef_message, do: gettext("The invoice was issued outside KSeF — it cannot be edited or corrected.")
 
-  @doc "Explains why the edit control is unavailable, for an invoice that is locked or outside KSeF."
+  @doc "Explains why the edit control is unavailable, for an invoice that is locked, outside KSeF or issued offline."
   @spec edit_unavailable_reason(map(), t()) :: String.t()
   def edit_unavailable_reason(invoice, submission_info) do
-    if outside_ksef?(invoice, submission_info),
-      do: outside_ksef_message(),
-      else: gettext("The invoice is locked. Editing will be available once the submission to KSeF is finished.")
+    cond do
+      outside_ksef?(invoice, submission_info) ->
+        outside_ksef_message()
+
+      awaiting_ksef?(invoice) ->
+        awaiting_ksef_message()
+
+      true ->
+        gettext("The invoice is locked. Editing will be available once the submission to KSeF is finished.")
+    end
   end
+
+  @doc "Explains why an invoice issued offline cannot be edited before KSeF has it."
+  @spec awaiting_ksef_message() :: String.t()
+  def awaiting_ksef_message, do: gettext("The invoice was issued offline. You can correct it once KSeF receives it.")
 
   @doc "Returns `true` if the submission failed."
   @spec failed?(t()) :: boolean()

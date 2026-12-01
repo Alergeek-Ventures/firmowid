@@ -21,6 +21,12 @@ defmodule FirmowidUI.Components.KsefConnection do
   attr :allow_fetch?, :boolean, default: false
   attr :fetching?, :boolean, default: false
 
+  attr :offline?, :boolean,
+    default: false,
+    doc: "shows the offline24 switch; the interface handles `turn_on_ksef_offline` and `turn_off_ksef_offline`"
+
+  attr :offline_certificate, :any, default: nil
+
   attr :intro?, :boolean,
     default: true,
     doc: "shows the status and the introduction above the methods; a page whose heading already says it hides them"
@@ -59,6 +65,9 @@ defmodule FirmowidUI.Components.KsefConnection do
             {if @ksef_credential.expires_on,
               do: Calendar.strftime(@ksef_credential.expires_on, "%d.%m.%Y"),
               else: "-"}
+          </.detail_row>
+          <.detail_row :if={@offline?} layout={@details} label={gettext("Offline24 mode")}>
+            <.offline_mode credential={@ksef_credential} offline_certificate={@offline_certificate} />
           </.detail_row>
           <.detail_row layout={@details} class="mbs-2">
             <div class="flex flex-wrap gap-2">
@@ -378,6 +387,56 @@ defmodule FirmowidUI.Components.KsefConnection do
           </.button>
         </div>
       </div>
+    </div>
+    """
+  end
+
+  attr :credential, :any, required: true
+  attr :offline_certificate, :any, required: true
+
+  defp offline_mode(assigns) do
+    ~H"""
+    <div id="ksef-offline-mode" class="space-y-1">
+      <%= cond do %>
+        <% @credential.auth_type == :token -> %>
+          <p class="text-grey-700">
+            {gettext("Offline mode needs a KSeF connection with a certificate.")}
+          </p>
+        <% is_nil(@offline_certificate) or not @offline_certificate.enabled -> %>
+          <div class="flex flex-wrap items-center gap-3">
+            <span>{gettext("Off")}</span>
+            <.button size="small" type="button" variant="tertiary" phx-click="turn_on_ksef_offline">
+              {gettext("Turn on")}
+            </.button>
+          </div>
+          <p class="text-sm/snug text-grey-700">
+            {gettext(
+              "Invoices go to the buyer at once and to KSeF by the next business day, also when KSeF is down."
+            )}
+          </p>
+        <% is_nil(@offline_certificate.expires_on) or
+             Date.before?(@offline_certificate.expires_on, Firmowid.LocalDate.today()) -> %>
+          <p>
+            {gettext(
+              "Firmowid is getting the Offline certificate from KSeF. Refresh the page in a minute."
+            )}
+          </p>
+        <% true -> %>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-2">
+              <span>{gettext("On")}</span>
+              <.icon name="hero-check-circle-solid" class="size-5 text-moss-700" />
+            </span>
+            <.button size="small" type="button" variant="tertiary" phx-click="turn_off_ksef_offline">
+              {gettext("Turn off")}
+            </.button>
+          </div>
+          <p class="text-sm/snug text-grey-700">
+            {gettext("Offline certificate valid until %{date}",
+              date: Calendar.strftime(@offline_certificate.expires_on, "%d.%m.%Y")
+            )}
+          </p>
+      <% end %>
     </div>
     """
   end

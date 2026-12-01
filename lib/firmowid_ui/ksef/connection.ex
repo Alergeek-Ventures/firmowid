@@ -11,6 +11,7 @@ defmodule FirmowidUI.Ksef.Connection do
   alias Firmowid.Analytics
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.OfflineCertificate
   alias Firmowid.Scope
   alias FirmowidUI.Components.Inputs
   alias FirmowidUI.Utilities.ForbiddenError
@@ -41,6 +42,7 @@ defmodule FirmowidUI.Ksef.Connection do
     |> assign(:ksef_auth_status, connection_status(internal_credential))
     |> assign(:ksef_failure, nil)
     |> assign(:ksef_fetching?, Ksef.fetching_invoices?(scope))
+    |> assign(:ksef_offline_certificate, OfflineCertificate.get!(scope: scope))
     |> allow_upload(:ksef_credentials, accept: ~w(.crt .key), max_entries: 2)
     |> allow_upload(:signed_auth_token_request, accept: ~w(.xml), max_entries: 1)
   end
@@ -71,6 +73,7 @@ defmodule FirmowidUI.Ksef.Connection do
     |> assign(:ksef_auth_status, :idle)
     |> assign(:ksef_failure, nil)
     |> assign(:ksef_fetching?, false)
+    |> assign(:ksef_offline_certificate, nil)
   end
 
   @doc "Handles an existing KSeF setup event with an explicit, authorized scope."
@@ -208,6 +211,25 @@ defmodule FirmowidUI.Ksef.Connection do
     end
   end
 
+  defp do_handle_event("turn_on_ksef_offline", _params, socket, scope) do
+    case_result =
+      case socket.assigns.ksef_offline_certificate do
+        nil ->
+          OfflineCertificate.request(scope: scope)
+
+        offline_certificate ->
+          OfflineCertificate.set_enabled(offline_certificate, true, scope: scope)
+      end
+
+    offline_mode_changed(case_result, socket)
+  end
+
+  defp do_handle_event("turn_off_ksef_offline", _params, socket, scope) do
+    socket.assigns.ksef_offline_certificate
+    |> OfflineCertificate.set_enabled(false, scope: scope)
+    |> offline_mode_changed(socket)
+  end
+
   defp do_handle_event("disconnect_ksef", _params, socket, scope) do
     case Ksef.unauthenticate(scope) do
       {:ok, _} ->
@@ -216,6 +238,7 @@ defmodule FirmowidUI.Ksef.Connection do
         {:noreply,
          socket
          |> assign(:ksef_credential, nil)
+         |> assign(:ksef_offline_certificate, nil)
          |> assign(:ksef_auth_challenge, nil)
          |> assign(:ksef_auth_status, :idle)
          |> assign(:ksef_failure, nil)}
@@ -224,6 +247,14 @@ defmodule FirmowidUI.Ksef.Connection do
         LiveToast.send_toast(:error, gettext("An error occurred while disconnecting from KSeF."))
         {:noreply, socket}
     end
+  end
+
+  defp offline_mode_changed({:ok, offline_certificate}, socket),
+    do: {:noreply, assign(socket, :ksef_offline_certificate, offline_certificate)}
+
+  defp offline_mode_changed({:error, %Invalid{errors: [%{message: message} = error | _]}}, socket) do
+    LiveToast.send_toast(:error, Inputs.translate_error({message, Map.get(error, :vars, [])}))
+    {:noreply, socket}
   end
 
   @doc "Refreshes connection state from a tenant-matched credential PubSub notification."

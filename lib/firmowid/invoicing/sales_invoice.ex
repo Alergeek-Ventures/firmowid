@@ -466,6 +466,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.RememberCashAccounting
       change Changes.ExpectPayment
       change Changes.FreezeOfflineDocument
+      change Changes.SendOfflineInvoice
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice
 
@@ -648,6 +649,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.RememberCashAccounting
       change Changes.ExpectPayment
       change Changes.FreezeOfflineDocument
+      change Changes.SendOfflineInvoice
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice
 
@@ -745,6 +747,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate absent(:ksef_number) do
         always_atomic? true
         message "KSeF-submitted invoices cannot be deleted"
+      end
+
+      # It may already be in the buyer's hands, and KSeF still has to receive it.
+      validate absent(:ksef_offline_xml) do
+        always_atomic? true
+        message gettext_noop("An invoice issued offline cannot be deleted.")
       end
 
       change Changes.ExpectPayment
@@ -1623,7 +1631,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       public? true
     end
 
-    calculate :is_deletable, :boolean, expr(is_nil(ksef_number) and is_nil(locked_at))
+    calculate :is_deletable,
+              :boolean,
+              expr(is_nil(ksef_number) and is_nil(locked_at) and is_nil(ksef_offline_xml))
 
     # Facts about the document kind. Callers load or filter by these instead of comparing kinds.
     calculate :is_correction, :boolean, expr(ksef_invoice_kind == :kor) do

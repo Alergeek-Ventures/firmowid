@@ -83,6 +83,7 @@ defmodule Firmowid.Ksef.OfflineCertificate do
     define :store, args: [:certificate]
     define :abandon_renewal
     define :abandon_request
+    define :set_enabled, args: [:enabled]
     define :get, get?: true, not_found_error?: false
   end
 
@@ -180,6 +181,11 @@ defmodule Firmowid.Ksef.OfflineCertificate do
       end
     end
 
+    update :set_enabled do
+      description "Turn offline24 mode on or off; the certificate is kept for turning it on again."
+      accept [:enabled]
+    end
+
     read :get do
       description "Fetch the current organization's Offline certificate state, without the key."
       get? true
@@ -197,8 +203,8 @@ defmodule Firmowid.Ksef.OfflineCertificate do
       authorize_if always()
     end
 
-    # admin: what the KSeF connection screen does (turn offline mode on, show its state)
-    bypass [OrganizationAdmin, action([:request, :get])] do
+    # admin: what the KSeF connection screen does (turn offline mode on and off, show its state)
+    bypass [OrganizationAdmin, action([:request, :set_enabled, :get])] do
       authorize_if always()
     end
 
@@ -229,6 +235,13 @@ defmodule Firmowid.Ksef.OfflineCertificate do
 
     attribute :requested_at, :utc_datetime_usec do
       allow_nil? true
+      public? true
+    end
+
+    # The organization's choice to issue invoices in offline24 mode.
+    attribute :enabled, :boolean do
+      allow_nil? false
+      default true
       public? true
     end
 
