@@ -41,28 +41,28 @@ let
   };
 
   # Full official client archives, pinned to the release's SHA256SUMS.txt:
-  # https://github.com/openai/tunnel-client/releases/download/v0.0.18/SHA256SUMS.txt
+  # https://github.com/openai/tunnel-client/releases/download/v0.0.21/SHA256SUMS.txt
   tunnel-client-platforms = {
     x86_64-linux = {
       arch = "amd64";
-      hash = "sha256-PIIwcxas2TyIo4S2KvHYHT9MsO+pdfnAv675IoZqBMQ=";
+      hash = "sha256-npGlOeOuHENtSZ8hah11FLPIbMd3kDL0GyoFgh10sDo=";
     };
     aarch64-linux = {
       arch = "arm64";
-      hash = "sha256-pfPXDvx19eZqtcZ8RNJyqoCyc2+T+HXxZRQFF3UOwDU=";
+      hash = "sha256-eKUgLgc3GZIIoMPo98EjgFY0VGsKWHuDMDuXO39WrKY=";
     };
   };
   tunnel-client-system = pkgs.stdenv.hostPlatform.system;
   tunnel-client-platform =
     assert pkgs.lib.assertMsg (builtins.hasAttr tunnel-client-system tunnel-client-platforms)
-      "OpenAI tunnel-client 0.0.18 is pinned only for x86_64-linux and aarch64-linux; other platforms need separately verified official release archives.";
+      "OpenAI tunnel-client 0.0.21 is pinned only for x86_64-linux and aarch64-linux; other platforms need separately verified official release archives.";
     tunnel-client-platforms.${tunnel-client-system};
 
   tunnel-client = pkgs.stdenvNoCC.mkDerivation {
     pname = "tunnel-client";
-    version = "0.0.18";
+    version = "0.0.21";
     src = pkgs.fetchurl {
-      url = "https://github.com/openai/tunnel-client/releases/download/v0.0.18/tunnel-client-v0.0.18-linux-${tunnel-client-platform.arch}.zip";
+      url = "https://github.com/openai/tunnel-client/releases/download/v0.0.21/tunnel-client-v0.0.21-linux-${tunnel-client-platform.arch}.zip";
       inherit (tunnel-client-platform) hash;
     };
     nativeBuildInputs = [ pkgs.unzip ];
