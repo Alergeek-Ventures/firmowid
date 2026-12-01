@@ -6,6 +6,11 @@ on:
         description: Snapshot SHA in the translation artifact prepared by CI
         required: true
         type: string
+      content-only:
+        description: Run only the landing tests, for changes to guides, landing pages and their images
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       coverage-benchmark:
@@ -192,11 +197,17 @@ jobs:
         run: mix ash.setup
 
       - name: Run tests with LCOV coverage report
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) }}
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) && !inputs.content-only }}
         id: tests
         run: |
           set -o pipefail
           mix coveralls.lcov 2>&1 | tee coveralls.log
+
+      # Guides and landing pages compile into the FirmowidWeb.Landing modules, which the
+      # landing tests render.
+      - name: Run landing tests
+        if: inputs.content-only
+        run: mix test lib/firmowid_web/landing
 
       - name: Run paired coverage benchmark on this runner
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark }}
@@ -239,7 +250,7 @@ jobs:
     name: Publish coverage summary and PR comment
     # The unused translations branch is skipped; do not propagate that to reporting.
     # Only pull requests get the coverage comment; other runs would occupy a runner for nothing.
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name == 'pull_request' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name == 'pull_request' && !inputs.content-only }}
     runs-on: selenge-small
     needs: build
     permissions:
