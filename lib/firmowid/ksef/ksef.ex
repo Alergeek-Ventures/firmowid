@@ -21,6 +21,7 @@ defmodule Firmowid.Ksef do
   alias Firmowid.Ksef.Actions.ConnectionStatus
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.CredentialMetadata
+  alias Firmowid.Ksef.OfflineCertificate
   alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Ksef.Workers.FetchWorker
   alias Firmowid.Ksef.Workers.SessionWorker
@@ -46,7 +47,7 @@ defmodule Firmowid.Ksef do
       define :get_credential, action: :get, get?: true, not_found_error?: false
     end
 
-    resource Firmowid.Ksef.OfflineCertificate
+    resource OfflineCertificate
   end
 
   @ksef_broadcast_topic "ksef_status"
@@ -378,12 +379,8 @@ defmodule Firmowid.Ksef do
   def submit_sales_invoice(sales_invoice_id, scope) do
     with :ok <- validate_ksef_authenticated(scope),
          {:ok, invoice} <- validate_invoice_for_submission(sales_invoice_id, scope) do
-      %{
-        "action" => "submit",
-        "organization_id" => scope.tenant,
-        "sales_invoice_id" => invoice.id
-      }
-      |> SubmissionWorker.new()
+      invoice
+      |> SubmissionWorker.new_submission(%{"organization_id" => scope.tenant})
       |> Firmowid.Oban.insert(skip_organization_id: true)
     end
   end
@@ -453,6 +450,23 @@ defmodule Firmowid.Ksef do
     else
       {:error, {:invalid_for_ksef, Enum.map(missing, &{&1, {"is required for KSeF submission", []}})}}
     end
+  end
+
+  @doc """
+  Returns whether the organization issues its invoices in offline24 mode: it holds an issued
+  KSeF Offline certificate, whose key signs the issuer code on them.
+  """
+  @spec offline_mode?(String.t()) :: boolean()
+  def offline_mode?(organization_id) do
+    scope = %Scope{
+      actor: %SystemActor{org_id: organization_id, role: :ksef_session},
+      tenant: organization_id
+    }
+
+    match?(
+      %OfflineCertificate{expires_on: %Date{}},
+      OfflineCertificate.get!(scope: scope, query: [select: [:id, :expires_on]])
+    )
   end
 
   @doc """

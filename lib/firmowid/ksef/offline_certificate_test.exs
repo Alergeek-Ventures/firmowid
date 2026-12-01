@@ -4,7 +4,9 @@ defmodule Firmowid.Ksef.OfflineCertificateTest do
   use Firmowid.DataCase, async: false
 
   import Firmowid.AccountsFixtures
-  import Firmowid.Ksef.KsefTestHelpers, only: [jwt: 1]
+
+  import Firmowid.Ksef.KsefTestHelpers,
+    only: [jwt: 1, company_seal: 1, certificate_credentials: 2, random_nip: 0]
 
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.CredentialMetadata
@@ -275,44 +277,6 @@ defmodule Firmowid.Ksef.OfflineCertificateTest do
     certificate = X509.Certificate.self_signed(private_key, "/C=PL/O=Firmowid/CN=#{common_name}")
 
     {X509.Certificate.to_pem(certificate), X509.PrivateKey.to_pem(private_key, wrap: true)}
-  end
-
-  defp company_seal(nip) do
-    private_key = X509.PrivateKey.new_ec(:secp256r1)
-    organization_identifier = "VATPL-" <> nip
-
-    subject =
-      X509.RDNSequence.new([
-        {:countryName, "PL"},
-        {:organizationName, "Acme Sp. z o.o."},
-        {{2, 5, 4, 97}, {:asn1_OPENTYPE, <<0x0C, byte_size(organization_identifier), organization_identifier::binary>>}},
-        {:commonName, "Acme"}
-      ])
-
-    certificate =
-      X509.Certificate.self_signed(private_key, subject,
-        template: :server,
-        validity: 30,
-        hash: :sha256
-      )
-
-    {X509.Certificate.to_pem(certificate), X509.PrivateKey.to_pem(private_key)}
-  end
-
-  defp random_nip do
-    nip = Enum.map_join(1..10, fn _ -> Enum.random(0..9) end)
-
-    if Firmowid.Core.Nip.valid?(nip) and not String.starts_with?(nip, "0"),
-      do: nip,
-      else: random_nip()
-  end
-
-  defp certificate_credentials(certificate, private_key) do
-    Jason.encode!(%{
-      "certificate" => certificate,
-      "private_key" => private_key,
-      "private_key_password" => nil
-    })
   end
 
   defp offline_enrollment_response(conn, issued, test_process) do

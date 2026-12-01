@@ -10,6 +10,10 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
   A numbered invoice must not remain outside KSeF. When a submission finally fails,
   a correction is deleted and any other invoice returns to an unnumbered draft.
+
+  An invoice issued in offline24 mode is already in the buyer's hands, so it never returns to
+  a draft: its submission sends the document frozen at issue and keeps trying, at most hourly,
+  for about eight days, past the next business day even across a long holiday weekend.
   """
   use Oban.Worker,
     queue: :ksef_submissions,
@@ -34,6 +38,27 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   @resend_delay_seconds 60
   @max_verify_snooze_count 360
   @recheck_after_seconds 3600
+  @offline_max_attempts 200
+
+  @doc """
+  Builds the job that sends an invoice to KSeF, with the attempts its issue mode allows.
+  """
+  @spec new_submission(SalesInvoice.t(), map(), keyword()) :: Oban.Job.changeset()
+  def new_submission(%SalesInvoice{} = invoice, args, opts \\ []) do
+    opts =
+      if offline?(invoice),
+        do: Keyword.put(opts, :max_attempts, @offline_max_attempts),
+        else: opts
+
+    args
+    |> Map.merge(%{"action" => "submit", "sales_invoice_id" => invoice.id})
+    |> new(opts)
+  end
+
+  # Oban's default doubles the wait without a limit, which would leave an offline24 invoice
+  # untried for days; past an hour every retry waits an hour.
+  @impl Oban.Worker
+  def backoff(%Oban.Job{attempt: attempt}), do: min(15 + 2 ** attempt, @recheck_after_seconds)
 
   @impl Oban.Worker
   @spec perform(Oban.Job.t()) :: Oban.Worker.result()
@@ -73,14 +98,14 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   # Handles the actual KSeF API interaction (session, render, send).
   # Returns {:ok, result} or {:error, reason}. Catches exceptions from render_fa3 and get_access_token!.
   defp do_ksef_submission(invoice, scope) do
-    invoice_xml = InvoiceRenderer.render_fa3(invoice, scope: scope)
+    invoice_xml = document(invoice, scope)
     access_token = SessionWorker.get_access_token!(scope.tenant)
 
     with {:ok, session_data} <- ApiClient.open_online_session(access_token),
          {:ok, invoice} <-
            persist_session_reference(invoice, session_data.session_reference, scope),
          {:ok, invoice_reference} <-
-           ApiClient.send_invoice(access_token, session_data, invoice_xml),
+           ApiClient.send_invoice(access_token, session_data, invoice_xml, offline?(invoice)),
          {:ok, _invoice} <- persist_invoice_reference(invoice, invoice_reference, scope) do
       maybe_close_session(access_token, session_data.session_reference)
       {:ok, {session_data.session_reference, invoice_reference}}
@@ -88,6 +113,14 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   rescue
     e -> {:error, {:exception, e, __STACKTRACE__}}
   end
+
+  # An offline24 invoice's document was fixed when it was issued: its hash is in the codes
+  # printed on it, so it is sent exactly as frozen.
+  defp document(%SalesInvoice{ksef_offline_xml: xml}, _scope) when is_binary(xml), do: xml
+
+  defp document(invoice, scope), do: invoice |> InvoiceRenderer.render_fa3(scope: scope) |> IO.iodata_to_binary()
+
+  defp offline?(%SalesInvoice{ksef_offline_xml: xml}), do: is_binary(xml)
 
   defp handle_submission_success({session_reference, invoice_reference}, sales_invoice_id, job) do
     schedule_verification(sales_invoice_id, session_reference, invoice_reference, job)
@@ -354,13 +387,11 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
           Ash.transact(SalesInvoice, fn ->
             unlock_invoice(invoice, scope)
 
-            %{
-              "action" => "submit",
-              "organization_id" => scope.tenant,
-              "sales_invoice_id" => invoice.id,
-              "resends" => resends + 1
-            }
-            |> new(schedule_in: @resend_delay_seconds)
+            invoice
+            |> new_submission(
+              %{"organization_id" => scope.tenant, "resends" => resends + 1},
+              schedule_in: @resend_delay_seconds
+            )
             |> Firmowid.Oban.insert!(skip_organization_id: true)
           end)
 
@@ -422,7 +453,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   defp stored_invoice_hash(invoice, ksef_number, job, scope) do
     with {:ok, access_token} <- SessionWorker.get_access_token(scope.tenant),
          {:ok, stored} <- ApiClient.get_invoice_xml(access_token, ksef_number) do
-      rendered = invoice |> InvoiceRenderer.render_fa3(scope: scope) |> IO.iodata_to_binary()
+      rendered = document(invoice, scope)
 
       if without_creation_time(stored) == without_creation_time(rendered),
         do: {:ok, Ksef.compute_fa3_checksum(stored)},
@@ -455,6 +486,14 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     FailureReporter.report(reason, :ksef_submission, scope.tenant, sales_invoice_id)
 
     case SalesInvoice.by_id(sales_invoice_id, scope: scope, load: [:is_correction]) do
+      # Issued in offline24 mode, so possibly already in the buyer's hands: it keeps its number.
+      {:ok, %{ksef_number: nil, ksef_offline_xml: xml} = invoice} when is_binary(xml) ->
+        unlock_invoice(invoice, scope)
+
+        Logger.info("Unlocked an offline24 invoice KSeF did not accept",
+          invoice_id: sales_invoice_id
+        )
+
       {:ok, %{ksef_number: nil, is_correction: false} = invoice} ->
         SalesInvoice.return_to_draft!(invoice, scope: scope)
 
