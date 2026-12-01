@@ -7,11 +7,13 @@ defmodule Firmowid.Core.Emails do
   """
 
   use Phoenix.Component
+  use Phoenix.VerifiedRoutes, endpoint: FirmowidWeb.Core.Endpoint, router: FirmowidWeb.Core.Router
 
-  import Firmowid.Mailer.Components
+  import Firmowid.Mailer.Components, only: [to_html: 1]
   import Swoosh.Email
 
   alias Firmowid.Mailer
+  alias Firmowid.Mailer.Letter
 
   @doc """
   Deliver account confirmation instructions to the given user.
@@ -23,52 +25,26 @@ defmodule Firmowid.Core.Emails do
         ) ::
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_confirmation_instructions(user, url, email_change? \\ false) do
-    email = to_string(user.email)
-    assigns = %{email: email, url: url, email_change?: email_change?}
-
-    html =
-      to_html(~H"""
-      <.email preheader="Potwierdź adres email">
-        <:headline>Potwierdź adres email</:headline>
-        <:lead>{@email}</:lead>
-        <.button href={@url}>Potwierdź adres email</.button>
-        <:footer>
-          <.note>
-            {if @email_change?,
-              do: "Jeśli nie prosiłeś o zmianę adresu email, zignoruj tę wiadomość.",
-              else: "Jeśli nie zakładałeś konta, zignoruj tę wiadomość."}
-          </.note>
-          <.fallback_link href={@url} />
-        </:footer>
-      </.email>
-      """)
-
-    text = confirmation_body(email, url, email_change?)
-    deliver(email, "Potwierdź adres email", text, html)
-  end
-
-  defp confirmation_body(email, url, email_change?) do
-    notice =
+    copy =
       if email_change? do
-        "Jeśli nie prosiłeś o zmianę adresu email, zignoruj tę wiadomość."
+        %{
+          title: "Potwierdź nowy adres email",
+          lead: "Zmieniasz adres email konta w Firmowidzie na ",
+          ask: "Potwierdź, że to Twój adres, a zapiszemy zmianę.",
+          action: "Potwierdź adres email",
+          notice: "Jeśli to nie Ty zmieniasz adres, zignoruj tę wiadomość."
+        }
       else
-        "Jeśli nie zakładałeś konta, zignoruj tę wiadomość."
+        %{
+          title: "Potwierdź adres email",
+          lead: "Zakładasz konto w Firmowidzie na adres ",
+          ask: "Potwierdź, że to Twój adres, a dokończymy rejestrację.",
+          action: "Potwierdź adres email",
+          notice: "Jeśli to nie Ty zakładasz konto, zignoruj tę wiadomość."
+        }
       end
 
-    """
-
-    ==============================
-
-    Cześć #{email},
-
-    Otwórz poniższy adres, a następnie na wyświetlonej stronie kliknij przycisk potwierdzenia adresu email:
-
-    #{url}
-
-    #{notice}
-
-    ==============================
-    """
+    deliver_action_email(to_string(user.email), url, copy)
   end
 
   @doc """
@@ -77,33 +53,61 @@ defmodule Firmowid.Core.Emails do
   @spec deliver_reset_password_instructions(user :: map(), url :: String.t()) ::
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_reset_password_instructions(user, url) do
-    email = to_string(user.email)
-    assigns = %{email: email, url: url}
+    deliver_action_email(to_string(user.email), url, %{
+      title: "Ustaw nowe hasło",
+      lead: "Ktoś poprosił o nowe hasło do konta w Firmowidzie na adres ",
+      ask: "Jeśli to Ty, ustaw je przyciskiem poniżej.",
+      action: "Ustaw nowe hasło",
+      notice: "Jeśli to nie Ty prosisz o nowe hasło, zignoruj tę wiadomość. Obecne hasło nadal działa."
+    })
+  end
+
+  # One sentence naming the account's address, one button and a "not you?" notice; the
+  # layout of the "Potwierdzenie adresu email" and "Nowe hasło" frames in Figma.
+  defp deliver_action_email(email, url, copy) do
+    assigns = %{
+      email: email,
+      url: url,
+      copy: copy,
+      home_url: url(~p"/"),
+      help_url: url(~p"/pomoc")
+    }
 
     html =
       to_html(~H"""
-      <.email preheader="Instrukcje resetowania hasła">
-        <:headline>Resetowanie hasła</:headline>
-        <:lead>Ktoś poprosił o nowe hasło do konta {@email}.</:lead>
-        <.button href={@url}>Ustaw nowe hasło</.button>
+      <Letter.letter title={@copy.title} preheader={@copy.title}>
+        <Letter.paragraph>
+          {Letter.typeset(@copy.lead)}
+          <span class="ink" style={"font-weight:600; color:#{Letter.ink()};"}>{@email}</span>. {Letter.typeset(
+            @copy.ask
+          )}
+        </Letter.paragraph>
+        <%!-- font-size:0 drops the line box an inline button table would leave under itself. --%>
+        <div style="padding-top:32px; font-size:0; line-height:0;">
+          <Letter.button href={@url}>{@copy.action}</Letter.button>
+        </div>
         <:footer>
-          <.note>Jeśli nie prosiłeś o tę zmianę, zignoruj tę wiadomość.</.note>
-          <.fallback_link href={@url} />
+          <Letter.footer_line>
+            Jeśli przycisk nie działa, otwórz
+            <Letter.footer_link href={@url}>{@url}</Letter.footer_link>
+          </Letter.footer_line>
+          <Letter.company_line home_url={@home_url} help_url={@help_url} />
+          <Letter.footer_line margin_bottom={0}>{Letter.typeset(@copy.notice)}</Letter.footer_line>
         </:footer>
-      </.email>
+      </Letter.letter>
       """)
 
     text = """
-    Cześć #{email},
+    #{copy.title}
 
-    Możesz zresetować swoje hasło odwiedzając poniższy adres:
+    #{copy.lead}#{email}. #{copy.ask}
 
-    #{url}
+    #{copy.action}: #{url}
 
-    Jeśli nie prosiłeś o tę zmianę, zignoruj tę wiadomość.
+    #{copy.notice}
     """
 
-    deliver(email, "Instrukcje resetowania hasła", text, html)
+    deliver(email, copy.title, text, html)
   end
 
   # ---------------------------------------------------------------------------
