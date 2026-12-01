@@ -83,12 +83,12 @@ Lista odświeża się automatycznie, gdy ktoś z zespołu coś zmieni. Odłożon
 
 Skrzynka jest w każdym planie. Od planu zależy tylko to, jakie sprawy zespołu mogą do niej trafić.
 
-| Plan           | Cena netto za miesiąc | Osoby      | Co trafia do Skrzynki                         |
-| -------------- | --------------------- | ---------- | --------------------------------------------- |
-| Darmowy        | 0 zł                  | 2          | KSeF, bank, kontrahenci i faktury po terminie |
-| Mini           | 9 zł                  | 3          | to samo co w planie Darmowym                  |
-| Przedsiębiorca | 29 zł                 | 5          | do tego wnioski urlopowe i umowy              |
-| Firma          | 149 zł                | bez limitu | do tego delegacje i ewidencje godzin          |
+| Plan           | Cena netto za miesiąc | Osoby      | Co trafia do Skrzynki                                                      |
+| -------------- | --------------------- | ---------- | -------------------------------------------------------------------------- |
+| Darmowy        | 0 zł                  | 2          | KSeF, bank, kontrahenci, faktury po terminie i zmiany w ewidencjach godzin |
+| Mini           | 9 zł                  | 3          | to samo co w planie Darmowym                                               |
+| Przedsiębiorca | 29 zł                 | 5          | do tego wnioski urlopowe i umowy                                           |
+| Firma          | 149 zł                | bez limitu | do tego delegacje                                                          |
 
 ## Porównanie z innymi programami
 
