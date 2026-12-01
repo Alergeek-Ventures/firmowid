@@ -29,7 +29,13 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
     current_user = socket.assigns.current_user
 
     selected_date = Date.utc_today()
-    active_months = Timetracker.months_with_sessions(%{member_id: current_user.member.id}, scope)
+    # The month in progress opens even before its first session.
+    active_months =
+      Enum.uniq([
+        Date.beginning_of_month(LocalDate.today())
+        | Timetracker.months_with_sessions(%{member_id: current_user.member.id}, scope)
+      ])
+
     {:ok, current_contract} = Payroll.load_current_contract(current_user.member.id, scope: scope)
 
     can_use_hours_records = current_user.member.name && not is_nil(current_contract)
@@ -57,7 +63,12 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
 
     {:noreply,
      socket
-     |> assign(selected_date: month, change_request_error: nil, just_sent?: false)
+     |> assign(
+       selected_date: month,
+       change_request_error: nil,
+       just_sent?: false,
+       upload_open?: false
+     )
      |> assign(
        :month_label,
        month |> Firmowid.Cldr.Date.to_string!(format: "LLLL y") |> String.capitalize()
@@ -83,6 +94,16 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
   def handle_event("change-month", %{"month" => month}, socket) do
     # handle_params assigns the month together with its data, so the page changes once.
     {:noreply, push_patch(socket, to: Navigation.hours_record_index_path(Date.from_iso8601!(month)))}
+  end
+
+  # Downloading the record of the month in progress opens the steps to sign and send it.
+  def handle_event("open-upload", _params, socket) do
+    {:noreply, assign(socket, :upload_open?, true)}
+  end
+
+  def handle_event("pdf-download-error", _params, socket) do
+    LiveToast.send_toast(:error, gettext("Could not download the timesheet."))
+    {:noreply, socket}
   end
 
   def handle_event("request-change", %{"change_request" => params}, socket) do

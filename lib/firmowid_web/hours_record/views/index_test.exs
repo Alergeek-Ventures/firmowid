@@ -89,6 +89,43 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
     assert submitted_record.number_of_hours == 3
   end
 
+  test "the month in progress opens in the picker and shows the empty state before any session",
+       %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/czasosledz/ewidencja")
+
+    this_month = Date.utc_today() |> Date.beginning_of_month() |> Date.to_iso8601()
+
+    assert has_element?(lv, "#selected_date[data-enabled-months*='#{this_month}']")
+    assert has_element?(lv, "#hours-record-empty")
+    refute has_element?(lv, "#hours-record-idle-projects")
+  end
+
+  test "downloading the record of the month in progress opens the sending steps", %{
+    conn: conn,
+    employee: employee,
+    project: project
+  } do
+    month_start = Date.beginning_of_month(Date.utc_today())
+
+    session_fixture(%{
+      organization_id: employee.member.organization_id,
+      project_id: project.id,
+      user_id: employee.id,
+      title: "Early Session",
+      start_datetime: DateTime.new!(month_start, ~T[00:05:00]),
+      end_datetime: DateTime.new!(month_start, ~T[02:05:00])
+    })
+
+    {:ok, lv, _html} = live(conn, ~p"/czasosledz/ewidencja")
+
+    refute has_element?(lv, "#hours-record-empty")
+    refute has_element?(lv, "#upload-form")
+
+    render_hook(lv, "open-upload", %{})
+
+    assert has_element?(lv, "#upload-form")
+  end
+
   defp create_employment_contract(employee) do
     blob =
       Ash.Seed.seed!(Blob, %{

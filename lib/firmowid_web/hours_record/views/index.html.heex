@@ -66,6 +66,39 @@
 
   <div class="flex flex-col justify-between gap-6 xl:flex-row xl:gap-8">
     <div class="flex min-w-0 flex-1 flex-col overflow-clip rounded-sm bg-white">
+      <%!-- Figma "Pusty stan · brak sesji": the month has no sessions yet. --%>
+      <div
+        :if={worked_projects == []}
+        id="hours-record-empty"
+        class="flex flex-1 flex-col items-center justify-center gap-4 rounded-sm border border-dashed border-grey-200 px-6 py-16 text-center"
+      >
+        <%!-- The time tracker's clock (icon-park "time") from the sidebar. --%>
+        <svg
+          class="size-6 shrink-0 text-grey-500"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <g transform="translate(2.875 2.875)">
+            <path d="M9.125 17.25C13.6124 17.25 17.25 13.6124 17.25 9.125C17.25 4.63756 13.6124 1 9.125 1C4.63756 1 1 4.63756 1 9.125C1 13.6124 4.63756 17.25 9.125 17.25Z" />
+            <path d="M9.12825 4.25V9.12906L12.5728 12.5741" />
+          </g>
+        </svg>
+        <div class="flex flex-col items-center gap-1">
+          <p class="text-base/[1.4] font-medium text-grey-900">
+            {gettext("No sessions in %{month}",
+              month: TimetrackerIndex.month_after_in(@selected_date)
+            )}
+          </p>
+          <p class="max-w-[288px] text-sm/normal text-grey-500">
+            {gettext("Sessions from the time tracker will show up here, grouped by project.")}
+          </p>
+        </div>
+      </div>
       <div
         :for={project <- worked_projects}
         id={"hours-record-project-#{project.id}"}
@@ -150,7 +183,11 @@
         </div>
       </div>
 
-      <div :if={idle_projects != []} id="hours-record-idle-projects" class="group/idle">
+      <div
+        :if={worked_projects != [] && idle_projects != []}
+        id="hours-record-idle-projects"
+        class="group/idle"
+      >
         <.button
           type="button"
           variant="unstyled"
@@ -198,8 +235,14 @@
         <h2 class="text-lg/[1.4] font-semibold text-grey-900">{gettext("Summary")}</h2>
         <div class="flex flex-col gap-[3px]">
           <p class="text-sm/5 text-grey-500">{gettext("Hours worked")}</p>
-          <p class="text-2xl/[34px] font-bold text-grey-900">
-            {TimeFormatter.format_duration(@total_duration)}
+          <p class={[
+            "text-2xl/[34px] font-bold",
+            if(@total_duration == 0, do: "text-grey-500", else: "text-grey-900")
+          ]}>
+            <%!-- An empty month reads "0 h" (Figma), not the "0 s" of a short session. --%>
+            {if @total_duration == 0,
+              do: pgettext("duration", "%{hours} h", hours: 0),
+              else: TimeFormatter.format_duration(@total_duration)}
           </p>
         </div>
         <div
@@ -213,9 +256,13 @@
         </div>
       </section>
 
-      <% month_in_progress? = !@current_hours_record && @month_in_progress? %>
+      <%!-- Downloading the record of a month in progress opens the same steps as a
+      finished month, as long as there is at least an hour to sign. --%>
+      <% enough_hours? = @total_duration > 3599 %>
+      <% month_in_progress? =
+        !@current_hours_record && @month_in_progress? && !(@upload_open? && enough_hours?) %>
       <section
-        :if={@current_hours_record || month_in_progress? || @total_duration > 3599}
+        :if={@current_hours_record || month_in_progress? || enough_hours?}
         id="hours-record-submission-card"
         class="flex flex-col gap-5 rounded-sm border border-grey-100 bg-white p-6"
       >
@@ -244,7 +291,11 @@
           record={@current_hours_record}
           animate={@just_sent?}
         />
-        <.in_progress :if={month_in_progress?} selected_date={@selected_date} />
+        <.in_progress
+          :if={month_in_progress?}
+          selected_date={@selected_date}
+          opens_upload={enough_hours?}
+        />
         <p
           :if={!@current_hours_record && !month_in_progress? && !@can_use_hours_records}
           class="text-sm/[1.4] text-grey-700"
@@ -262,6 +313,7 @@
           selected_date={@selected_date}
           current_user={@current_user}
           total_duration={@total_duration}
+          downloaded?={@upload_open?}
           ash_scope={@ash_scope}
         />
       </section>

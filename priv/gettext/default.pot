@@ -400,6 +400,7 @@ msgid "%{hours} h"
 msgstr ""
 
 #: lib/firmowid/time_formatter.ex
+#: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/inbox/components/queue.ex
 #: lib/firmowid_web/management/views/projects.ex
 #: lib/firmowid_web/timetracker/views/index.ex
@@ -4249,6 +4250,7 @@ msgid "Could not download the report"
 msgstr ""
 
 #: lib/firmowid_web/hours_record/components/upload_form.ex
+#: lib/firmowid_web/hours_record/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not download the timesheet."
 msgstr ""
@@ -5282,11 +5284,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Download all invoices issued or with a sale date in this month"
-msgstr ""
-
-#: lib/firmowid_web/hours_record/components/document.ex
-#, elixir-autogen, elixir-format
-msgid "Download and sign the timesheet after the current month ends. Until then the hours may still change."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/download_modal.ex
@@ -9524,6 +9521,11 @@ msgstr ""
 msgid "No results. Try changing the search criteria."
 msgstr ""
 
+#: lib/firmowid_web/hours_record/views/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "No sessions in %{month}"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "No sessions in this project this month"
@@ -12290,6 +12292,11 @@ msgstr ""
 msgid "Session split off into a new task"
 msgstr ""
 
+#: lib/firmowid_web/hours_record/views/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "Sessions from the time tracker will show up here, grouped by project."
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Sessions overlap"
@@ -14011,6 +14018,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "The latest closed month, %{month}, ended with %{amount}; months before averaged %{usual}. What changed?"
+msgstr ""
+
+#: lib/firmowid_web/hours_record/components/document.ex
+#, elixir-autogen, elixir-format
+msgid "The month is still in progress, so the hours may change. You can send the timesheet now, but sending it locks this month's hours."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/analysis_context.ex
