@@ -556,7 +556,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate string_length(:correction_reason, max: 256),
         message: gettext_noop("The correction reason can be at most 256 characters")
 
-      validate Validations.CompleteInvoice
+      validate {Validations.CompleteInvoice, as_in_ksef?: true}
 
       pipe_through [:buyer_tax_id]
 
@@ -587,7 +587,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Last, to compare the saved invoice and its items with the KSeF document.
       change Changes.VerifyImportedDocument
 
-      validate {Validations.CompleteInvoice, imported?: true}
+      validate {Validations.CompleteInvoice, as_in_ksef?: true}
 
       pipe_through [:buyer_tax_id, :buyer_name]
     end

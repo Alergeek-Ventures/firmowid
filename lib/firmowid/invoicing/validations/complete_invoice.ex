@@ -4,10 +4,10 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
 
   ## Options
 
-    * `:imported?` — the invoice records a document KSeF already stores, so only what Firmowid
-      needs to show it is required. FA(3) lets such a document omit the buyer's tax ID
-      (`BrakID`), the payment method and the account for a transfer, which Firmowid asks for
-      when it issues an invoice itself.
+    * `:as_in_ksef?` — the buyer's tax ID and the payment details come from a document KSeF
+      stores: an imported invoice, or a correction, which inherits them from the corrected
+      invoice. FA(3) lets that document omit the buyer's tax ID (`BrakID`), the payment method
+      and the account for a transfer, which Firmowid asks for when it issues an invoice itself.
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
@@ -92,7 +92,7 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
 
     # FA(3) states another payment method as free text instead of a payment method code, and an
     # imported document may state none.
-    if Keyword.get(opts, :imported?, false) or
+    if Keyword.get(opts, :as_in_ksef?, false) or
          not blank?(Ash.Changeset.get_attribute(changeset, :payment_description)),
        do: fields -- [:payment_method],
        else: fields
@@ -100,7 +100,7 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
 
   defp validations(changeset, opts) do
     validations =
-      if Keyword.get(opts, :imported?, false),
+      if Keyword.get(opts, :as_in_ksef?, false),
         do: [],
         else: [{ValidateBuyerIdRequired, []}, {ValidateSellerAccountForTransfer, []}]
 

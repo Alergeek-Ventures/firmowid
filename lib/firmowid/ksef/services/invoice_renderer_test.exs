@@ -473,6 +473,47 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
     end
   end
 
+  describe "render_fa3/1 - corrections of an imported document without some details" do
+    # FA(3) lets other software leave out the buyer's tax ID (BrakID), the payment method and the
+    # account for a transfer; the correction keeps them as the corrected document states them.
+    test "cancels invoices without a buyer tax ID, a payment method or a transfer account", %{
+      model: model
+    } do
+      admin = Firmowid.AccountsFixtures.admin_fixture()
+      Firmowid.InvoicingFixtures.connect_ksef!(admin.member.organization_id)
+      scope = %Firmowid.Scope{actor: admin, tenant: admin.member.organization_id}
+
+      for missing <- [
+            %{buyer_id: nil, payment_method: nil},
+            %{buyer_id: nil, seller_account_number: nil}
+          ] do
+        original =
+          [org_id: admin.member.organization_id]
+          |> build_eu_vat_invoice()
+          |> Ash.Seed.update!(missing)
+          |> simulate_ksef_submission(with_ksef_number: true)
+
+        cancellation =
+          :manual
+          |> Oban.Testing.with_testing_mode(fn ->
+            SalesInvoice.cancel!(original.id, scope: scope)
+          end)
+          |> Ash.load!(
+            [:sales_invoice_items, corrected_invoice: :sales_invoice_items],
+            Keyword.put(@bridge_opts, :tenant, original.organization_id)
+          )
+
+        xml = cancellation |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+        assert xml =~ "<BrakID>1</BrakID>"
+        refute xml =~ "<NrVatUE>"
+        assert xml =~ "<FormaPlatnosci>" == not is_nil(original.payment_method)
+        assert xml =~ "<RachunekBankowy>" == not is_nil(original.seller_account_number)
+        assert :ok = validate_xml(xml, model)
+      end
+    end
+  end
+
   describe "render_fa3/1 - buyer correspondence address" do
     test "states a correspondence address that differs from the buyer's address", %{
       model: model,
