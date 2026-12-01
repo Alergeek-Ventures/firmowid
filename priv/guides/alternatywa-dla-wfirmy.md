@@ -51,7 +51,8 @@ W rozmowach z przedsiębiorcami słyszymy, że wFirmę ludzie odbierają jako mn
 | Czas pracy i projekty | projekty i zadania, ewidencja czasu pracy | tak, w planie Darmowym do 3 projektów |
 | Rentowność projektu | brak informacji w cenniku | tak |
 | Bank | „Płatności i Bank” w pakiecie Księgowość | dopasowanie przelewów, od planu Darmowego |
-| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość | MCP, w każdym planie |
+| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość | MCP dla Claude i wtyczka w ChatGPT, w każdym planie |
+| Publiczne API | tak, bezpłatnie do 1000 dokumentów miesięcznie | [tak, w każdym planie](/funkcje/api) |
 
 Jak liczyć wynik na zleceniu, opisuje tekst [rentowność projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa).
 
@@ -59,7 +60,7 @@ Jak liczyć wynik na zleceniu, opisuje tekst [rentowność projektu w firmie us�
 
 Tak, można mieć KSeF korzystający z obu, a w Firmowidzie analizę i czas pracy. Księgowość zostaje w wFirmie.
 
-Firmowid po połączeniu z KSeF pobiera faktury z ostatnich 60 dni. Potem sprawdza system co 2 godziny. Cennik Firmowida: „Płatne plany są darmowe przez pierwsze 60 dni”.
+Firmowid po połączeniu z KSeF pobiera faktury z ostatnich 30 dni. Potem sprawdza system co 2 godziny. Cennik Firmowida: „Płatne plany są darmowe przez pierwsze 60 dni”.
 
 ## Kiedy zostać przy wFirmie?
 
@@ -78,6 +79,7 @@ Firmowid tego nie robi.
 
 - [wFirma: cennik](https://wfirma.pl/cennik), dostęp 23.11.2026.
 - [wFirma: program do fakturowania](https://wfirma.pl/program-do-fakturowania), dostęp 23.11.2026.
+- [wFirma: API, interfejs dla programistów](https://pomoc.wfirma.pl/-api-interfejs-dla-programistow), dostęp 1.12.2026.
 - [iFirma: cennik](https://www.ifirma.pl/cennik/), dostęp 23.11.2026.
 - Fakturownia: cennik fakturownia.pl, stan 11.11.2026; inFakt: cennik infakt.pl, stan 3.11.2026.
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 23.11.2026.
