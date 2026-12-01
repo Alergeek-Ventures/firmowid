@@ -14,6 +14,8 @@ defmodule Firmowid.Finances.Actions.CreateRequisition do
   alias Firmowid.Finances.Requisition
   alias Firmowid.SystemActor
 
+  require Logger
+
   @impl true
   def run(input, _opts, context) do
     %{institution_id: institution_id, max_transaction_days: max_days, redirect_url: redirect_url} =
@@ -30,6 +32,12 @@ defmodule Firmowid.Finances.Actions.CreateRequisition do
              actor: %SystemActor{org_id: context.tenant, role: :bank_sync},
              tenant: context.tenant
            ) do
+      # A connection that fails later is only tied to the chosen bank here.
+      Logger.info("Created requisition",
+        requisition_id: gc_requisition["id"],
+        institution_id: institution_id
+      )
+
       {:ok, gc_requisition["link"]}
     end
   end
