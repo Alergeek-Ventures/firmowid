@@ -289,9 +289,14 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
           end
 
         case result do
-          :ok -> :ok
-          :pending -> {:snooze, @poll_interval_seconds}
-          {:error, reason} -> handle_offline_failure(offline_certificate, scope, reason, job)
+          :ok ->
+            :ok
+
+          :pending ->
+            {:snooze, @poll_interval_seconds}
+
+          {:error, reason} ->
+            handle_offline_poll_failure(offline_certificate, scope, args, reason, job)
         end
 
       {:error, reason} ->
@@ -507,6 +512,46 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
 
       # A retry left after an exhausted limit finds the request gone and cancels.
       {:error, reason}
+    end
+  end
+
+  # KSeF accepted the enrollment, so a final failure of the poll may have missed a certificate it
+  # issued. One more status call tells: store the certificate when possible (the key is in the
+  # job), otherwise revoke it, as an unused certificate counts toward the KSeF limits. Revoking
+  # is safe here: the certificate was never stored, so no invoice carries a KOD II signed by it.
+  defp handle_offline_poll_failure(offline_certificate, scope, args, reason, job) do
+    if not retrying?(job) and
+         store_issued_offline_certificate(offline_certificate, scope, args) == :ok do
+      :ok
+    else
+      handle_offline_failure(offline_certificate, scope, reason, job)
+    end
+  end
+
+  defp store_issued_offline_certificate(offline_certificate, scope, args) do
+    with {:ok, access_token} <- SessionWorker.get_access_token(scope.tenant),
+         {:ok, serial_number} <-
+           ApiClient.get_certificate_enrollment_status(access_token, args["reference_number"]) do
+      with {:ok, certificate} <- ApiClient.retrieve_certificate(access_token, serial_number),
+           credentials = certificate_credentials(certificate, decrypt!(args["private_key"])),
+           {:ok, _offline_certificate} <-
+             OfflineCertificate.store(offline_certificate, credentials, scope: scope) do
+        :ok
+      else
+        error ->
+          revoke_unused_offline_certificate(access_token, serial_number, scope)
+          error
+      end
+    end
+  end
+
+  defp revoke_unused_offline_certificate(access_token, serial_number, scope) do
+    with {:error, reason} <-
+           ApiClient.revoke_certificate(access_token, serial_number, :unspecified) do
+      Logger.error(
+        "KSeF unused Offline certificate not revoked for organization #{scope.tenant}: " <>
+          "operation=offline_certificate error_kind=#{ErrorKind.classify(reason)}"
+      )
     end
   end
 

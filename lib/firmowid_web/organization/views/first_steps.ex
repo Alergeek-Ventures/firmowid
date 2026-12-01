@@ -662,6 +662,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
      |> schedule_fetch_check()}
   end
 
+  def handle_info(%Broadcast{topic: "offline_certificate:" <> _} = message, socket) do
+    Connection.handle_info(message, socket, socket.assigns.ash_scope)
+  end
+
   def handle_info(%Broadcast{topic: "cost_invoice:created:" <> _}, socket) do
     {:noreply, assign_invoice_count(socket)}
   end

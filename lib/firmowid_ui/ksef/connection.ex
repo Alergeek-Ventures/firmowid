@@ -29,6 +29,8 @@ defmodule FirmowidUI.Ksef.Connection do
       for status <- @statuses do
         Phoenix.PubSub.subscribe(Firmowid.PubSub, "credential:#{status}:#{scope.tenant}")
       end
+
+      Phoenix.PubSub.subscribe(Firmowid.PubSub, "offline_certificate:#{scope.tenant}")
     end
 
     internal_credential =
@@ -58,6 +60,8 @@ defmodule FirmowidUI.Ksef.Connection do
     for status <- @statuses do
       Phoenix.PubSub.unsubscribe(Firmowid.PubSub, "credential:#{status}:#{tenant}")
     end
+
+    Phoenix.PubSub.unsubscribe(Firmowid.PubSub, "offline_certificate:#{tenant}")
 
     socket =
       for name <- [:ksef_credentials, :signed_auth_token_request],
@@ -274,6 +278,16 @@ defmodule FirmowidUI.Ksef.Connection do
 
       _ ->
         {:noreply, socket}
+    end
+  end
+
+  def handle_info(%Broadcast{topic: "offline_certificate:" <> tenant}, socket, scope) do
+    authorize_admin!(scope)
+
+    if tenant == scope.tenant and tenant == socket.assigns.ksef_connection_tenant do
+      {:noreply, assign(socket, :ksef_offline_certificate, OfflineCertificate.get!(scope: scope))}
+    else
+      {:noreply, socket}
     end
   end
 

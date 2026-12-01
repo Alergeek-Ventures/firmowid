@@ -20,6 +20,7 @@ defmodule Firmowid.Ksef.OfflineCertificate do
     domain: Firmowid.Ksef,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
+    notifiers: [Ash.Notifier.PubSub],
     extensions: [AshOban]
 
   use Gettext, backend: Firmowid.Gettext
@@ -57,24 +58,6 @@ defmodule Firmowid.Ksef.OfflineCertificate do
     end
   end
 
-  oban do
-    triggers do
-      trigger :renew do
-        action :renew
-        read_action :renewable
-
-        where expr(is_nil(requested_at) and expires_on <= from_now(30, :day))
-
-        scheduler_cron "0 4 * * *"
-        max_attempts 3
-        queue :ksef_sessions
-
-        worker_module_name Firmowid.Ksef.OfflineCertificate.Worker.Renew
-        scheduler_module_name Firmowid.Ksef.OfflineCertificate.Scheduler.Renew
-      end
-    end
-  end
-
   code_interface do
     define :read
     define :renewable
@@ -85,6 +68,28 @@ defmodule Firmowid.Ksef.OfflineCertificate do
     define :abandon_request
     define :set_enabled, args: [:enabled]
     define :get, get?: true, not_found_error?: false
+  end
+
+  oban do
+    triggers do
+      trigger :renew do
+        action :renew
+        read_action :renewable
+
+        # Only while the connection has not expired: an expired one would fail the renewal every day.
+        where expr(
+                is_nil(requested_at) and expires_on <= from_now(30, :day) and
+                  (is_nil(credential.expires_on) or credential.expires_on >= today())
+              )
+
+        scheduler_cron "0 4 * * *"
+        max_attempts 3
+        queue :ksef_sessions
+
+        worker_module_name Firmowid.Ksef.OfflineCertificate.Worker.Renew
+        scheduler_module_name Firmowid.Ksef.OfflineCertificate.Scheduler.Renew
+      end
+    end
   end
 
   actions do
@@ -102,8 +107,10 @@ defmodule Firmowid.Ksef.OfflineCertificate do
         scope = %Scope{actor: %SystemActor{org_id: tenant, role: :ksef_session}, tenant: tenant}
 
         case Credential.get_internal!(scope: scope, query: [select: [:id, :status, :auth_type]]) do
-          %Credential{status: :working, auth_type: auth_type} = credential
-          when auth_type in [:certificate, :generated_certificate] ->
+          # A rollover of the login certificate updates this very credential, so the row stays.
+          %Credential{status: status, auth_type: auth_type} = credential
+          when status in [:working, :refreshing] and
+                 auth_type in [:certificate, :generated_certificate] ->
             Ash.Changeset.force_change_attribute(changeset, :credential_id, credential.id)
 
           _not_a_certificate_connection ->
@@ -215,6 +222,18 @@ defmodule Firmowid.Ksef.OfflineCertificate do
     ] do
       authorize_if expr(organization_id == ^actor(:org_id))
     end
+  end
+
+  # The connection screen shows the end of a request that ran in the background.
+  pub_sub do
+    module FirmowidWeb.Core.Endpoint
+    prefix "offline_certificate"
+    # The record holds the decrypted key; subscribers reload what they may see.
+    transform fn notification -> notification.data.organization_id end
+
+    publish :store, [:organization_id]
+    publish :abandon_request, [:organization_id]
+    publish :abandon_renewal, [:organization_id]
   end
 
   attributes do
