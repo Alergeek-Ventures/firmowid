@@ -1,8 +1,8 @@
 ---
 title: "Faktura w walucie obcej w KSeF: euro, kurs i VAT w złotych"
 description: "W KSeF można wystawić fakturę w euro i w innej walucie, także dla polskiej firmy. Kwoty zostają w walucie, a sam VAT przelicza się na złote po kursie NBP."
-published: 2026-11-28
-updated: 2026-11-28
+published: 2026-12-01
+updated: 2026-12-01
 category: ksef-w-praktyce
 ---
 
