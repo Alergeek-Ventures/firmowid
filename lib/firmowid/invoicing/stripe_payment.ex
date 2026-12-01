@@ -9,7 +9,7 @@ defmodule Firmowid.Invoicing.StripePayment do
   from Stripe (`InvoiceInput`) and issues its invoice, which takes the payment's id. A buyer
   without a tax ID is skipped when the company does not invoice private persons, unless the
   payment's metadata decides otherwise; an admin still issues the invoice of a skipped payment
-  when its buyer asks for one later (`:request_invoice`). A VAT payer's payment with a line
+  when its buyer asks for one later (`:request_invoice`), which also retries a failed one. A VAT payer's payment with a line
   Stripe charged no tax on is marked untaxed: Firmowid does not guess a VAT rate. A payment whose
   invoice still fails after the last attempt is marked failed with the reason, so the company
   sees it instead of an invoice.
@@ -66,7 +66,7 @@ defmodule Firmowid.Invoicing.StripePayment do
 
     read :list do
       description "The organization's latest Stripe payments with their invoices, newest first."
-      pagination offset?: true, default_limit: 10
+      pagination offset?: true, countable: true, default_limit: 10
       prepare build(sort: [paid_at: :desc], load: [:sales_invoice])
     end
 
@@ -96,17 +96,24 @@ defmodule Firmowid.Invoicing.StripePayment do
     end
 
     update :request_invoice do
-      description "Issue the invoice of a skipped payment after all, because the buyer asked for it."
+      description "Issue the invoice of a skipped or failed payment after all, because the buyer or the company asked for it."
       require_atomic? false
-      validate attribute_equals(:status, :skipped)
+      validate attribute_in(:status, [:skipped, :failed])
       change set_attribute(:invoice_requested_at, &DateTime.utc_now/0)
       change set_attribute(:status, :pending)
+      # A new failure gets its own reason and its own e-mail.
+      change set_attribute(:error, nil)
+      change set_attribute(:notified_at, nil)
       change run_oban_trigger(:issue_invoice)
 
-      # A refund recorded while the payment was skipped needed no correction; the invoice needs one.
+      # A refund recorded while the payment had no invoice needed no correction, or was left to
+      # the company; the invoice needs one.
       change after_action(fn _changeset, payment, context ->
                Firmowid.Invoicing.StripeRefund
-               |> Ash.Query.filter(payment_intent_id == ^payment.payment_intent_id and status == :skipped)
+               |> Ash.Query.filter(
+                 payment_intent_id == ^payment.payment_intent_id and
+                   (status == :skipped or (status == :manual and manual_reason == :no_invoice))
+               )
                |> Firmowid.Invoicing.reopen_stripe_refunds!(
                  actor: context.actor,
                  tenant: payment.organization_id,
@@ -127,14 +134,7 @@ defmodule Firmowid.Invoicing.StripePayment do
       require_atomic? false
       argument :error, :term, allow_nil?: false
       change set_attribute(:status, :failed)
-      # The reasons only, without the class error's bread crumbs and stack trace.
-      change fn changeset, _context ->
-        %{errors: errors} =
-          changeset |> Ash.Changeset.get_argument(:error) |> Ash.Error.to_error_class()
-
-        reason = Enum.map_join(errors, " ", &(&1 |> Exception.message() |> String.trim()))
-        Ash.Changeset.force_change_attribute(changeset, :error, reason)
-      end
+      change {Firmowid.Invoicing.Changes.SetFailureReason, attribute: :error}
     end
   end
 
@@ -205,7 +205,7 @@ defmodule Firmowid.Invoicing.StripePayment do
     attribute :invoice_requested_at, :utc_datetime do
       public? true
 
-      description "When an admin asked for the invoice of a skipped payment; it is then issued whatever the settings and metadata say."
+      description "When an admin asked for the invoice of a skipped or failed payment; it is then issued whatever the settings and metadata say."
     end
 
     attribute :notified_at, :utc_datetime do

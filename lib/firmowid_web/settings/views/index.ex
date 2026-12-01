@@ -271,7 +271,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
     {:noreply, push_patch(socket, to: Navigation.default_path())}
   end
 
-  def handle_params(%{"integration" => slug}, _uri, socket) do
+  def handle_params(%{"integration" => slug} = params, _uri, socket) do
     role = socket.assigns.current_user.member.role
 
     with {:ok, integration} <- Navigation.resolve_integration(slug),
@@ -287,6 +287,12 @@ defmodule FirmowidWeb.Settings.Views.Index do
       {:noreply,
        socket
        |> assign(:integration, integration)
+       |> assign(:stripe_filter, Navigation.stripe_history_filter(params))
+       # Stripe's history is a list like the invoice list: white rows on the company layer's grey.
+       |> assign(
+         :main_class,
+         if(integration == :stripe, do: nil, else: socket.assigns.main_class)
+       )
        |> assign(:page_title, Navigation.integration_title(integration))}
     else
       _unknown_or_not_allowed ->
@@ -1229,6 +1235,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
             module={StripeSection}
             id="stripe-section"
             scope={@ash_scope}
+            filter={@stripe_filter}
           />
         <% :account -> %>
           <.account_tab

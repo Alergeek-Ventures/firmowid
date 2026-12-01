@@ -53,6 +53,8 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
            }) do
       Ash.Changeset.put_context(changeset, :invoice_input, input)
     else
+      # Stripe says what went wrong in its message; the company reads it in the history.
+      {:error, %Stripe.Error{message: message}} -> Ash.Changeset.add_error(changeset, message)
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end

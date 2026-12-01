@@ -44,6 +44,8 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
           events_since(events, connection)
         )
       else
+        # Stripe says what went wrong in its message; the company reads it in the history.
+        {:error, %Stripe.Error{message: message}} -> Ash.Changeset.add_error(changeset, message)
         {:error, error} -> Ash.Changeset.add_error(changeset, error)
       end
     end)

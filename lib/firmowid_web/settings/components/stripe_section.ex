@@ -19,6 +19,8 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.StripeApp
   alias Firmowid.Invoicing.StripeConnection.Changes.VerifyKey
+  alias Firmowid.Invoicing.StripePayment
+  alias Firmowid.Invoicing.StripeRefund
   alias Firmowid.Ksef
   alias FirmowidWeb.Settings.Controllers.StripeApp, as: StripeAppController
   alias FirmowidWeb.Settings.Utilities.Navigation
@@ -79,31 +81,66 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   defp assign_connection(socket) do
     scope = socket.assigns.scope
     connection = Invoicing.get_stripe_connection!(scope: scope)
+    filter = socket.assigns[:filter] || :all
 
     {activity, more?} =
-      if connection, do: activity(scope, socket.assigns.limit), else: {[], false}
+      if connection, do: activity(scope, filter, socket.assigns.limit), else: {[], false}
 
     assign(socket,
       connection: connection,
+      filter: filter,
       activity: activity,
       more?: more?,
+      problems: if(connection, do: problems(scope), else: 0),
       ksef_connected?: Ksef.connected?(scope)
     )
   end
 
-  # The payments and refunds together, newest first: what the integration did with each.
-  defp activity(scope, limit) do
+  # The payments and refunds the integration left to the company, as the inbox lists them.
+  @payment_problems [:untaxed, :failed]
+  @refund_problems [:manual, :failed]
+
+  defp problems(scope) do
     payments =
       Invoicing.list_stripe_payments!(
         scope: scope,
-        load: [sales_invoice: [:ksef_submission_status]],
+        query: [filter: [status: [in: @payment_problems]]],
+        page: [limit: 1, count: true]
+      )
+
+    refunds =
+      Invoicing.list_stripe_refunds!(
+        scope: scope,
+        query: [filter: [status: [in: @refund_problems]]],
+        page: [limit: 1, count: true]
+      )
+
+    payments.count + refunds.count
+  end
+
+  # The payments and refunds together, newest first: what the integration did with each.
+  defp activity(scope, filter, limit) do
+    {payment_filter, refund_filter} =
+      case filter do
+        :all -> {[], []}
+        :problems -> {[status: [in: @payment_problems]], [status: [in: @refund_problems]]}
+      end
+
+    invoice = [:ksef_submission_status, :email_deliveries]
+
+    payments =
+      Invoicing.list_stripe_payments!(
+        scope: scope,
+        query: [filter: payment_filter],
+        load: [sales_invoice: invoice],
         page: [limit: limit]
       )
 
     refunds =
       Invoicing.list_stripe_refunds!(
         scope: scope,
-        load: [sales_invoice: [:ksef_submission_status], stripe_payment: [:sales_invoice]],
+        query: [filter: refund_filter],
+        load: [sales_invoice: invoice, stripe_payment: [:sales_invoice]],
         page: [limit: limit]
       )
 
@@ -154,18 +191,28 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     <section id={@id} class="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <%= cond do %>
         <% @connection -> %>
-          <.connected connection={@connection} activity={@activity} more?={@more?} myself={@myself} />
-        <% @ksef_connected? -> %>
-          <.key_flow
-            key={@key}
-            error={@error}
-            permissions={@permissions}
-            install_url={install_url(@scope)}
+          <.history
+            connection={@connection}
+            activity={@activity}
+            more?={@more?}
+            filter={@filter}
+            problems={@problems}
             myself={@myself}
           />
+          <.connection_aside connection={@connection} myself={@myself} />
+        <% @ksef_connected? -> %>
+          <div class="rounded-md bg-white p-6 md:p-8">
+            <.key_flow
+              key={@key}
+              error={@error}
+              permissions={@permissions}
+              install_url={install_url(@scope)}
+              myself={@myself}
+            />
+          </div>
           <.payment_flow />
         <% true -> %>
-          <div class="flex max-w-xl flex-col gap-4">
+          <div class="flex flex-col gap-4 rounded-md bg-white p-6 md:p-8">
             <p class="text-sm/snug text-grey-700">
               {gettext(
                 "Invoices of Stripe payments go to KSeF, so connect the company to KSeF before Stripe."
@@ -191,38 +238,192 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   attr :connection, :map, required: true
   attr :activity, :list, required: true
   attr :more?, :boolean, required: true
+  attr :filter, :atom, required: true
+  attr :problems, :integer, required: true
   attr :myself, :any, required: true
 
-  defp connected(assigns) do
+  # What the integration did with every payment and refund, newest first, grouped by day: one
+  # line per entry says the outcome, the steps behind it open on demand.
+  defp history(assigns) do
     ~H"""
-    <div class="flex max-w-xl flex-col gap-8">
-      <div class="flex flex-col gap-2">
-        <.status_row label={gettext("Status")}>
-          <.badge tone="success">
-            <.figma_icon name="circle_check" />{gettext("Connected to Stripe")}
-          </.badge>
-        </.status_row>
-        <.status_row label={gettext("Invoiced since")}>
-          {local_time(@connection.inserted_at, "%d.%m.%Y, %H:%M")}
-        </.status_row>
-        <.status_row class="mbs-2">
-          <.button
-            size="small"
-            type="button"
-            variant="destructive"
-            {%{popovertarget: "confirm_disconnect_stripe"}}
-          >
-            {gettext("Disconnect")}
-          </.button>
-        </.status_row>
+    <div id="stripe-history" class="flex min-w-0 flex-col gap-5">
+      <.fetch_error :if={@connection.fetch_error} connection={@connection} />
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h2 class="me-auto text-h5 font-medium text-grey-900">{gettext("Payments and refunds")}</h2>
+        <%!-- On a narrow screen the connection follows the history; this jumps to it. --%>
+        <.link
+          kind="unstyled"
+          redirect="#stripe-connection"
+          class="text-sm text-grey-600 underline decoration-grey-300 underline-offset-3 lg:hidden"
+        >
+          {gettext("Connection settings")}
+        </.link>
+        <.segmented_control label={gettext("Show")}>
+          <:option patch={Navigation.stripe_history_path(:all)} active={@filter == :all}>
+            {gettext("All")}
+          </:option>
+          <:option patch={Navigation.stripe_history_path(:problems)} active={@filter == :problems}>
+            {gettext("To check")}
+            <span
+              :if={@problems > 0}
+              class={[
+                "ms-1 tabular-nums",
+                @filter == :problems && "text-grey-300",
+                @filter != :problems && "text-grey-500"
+              ]}
+            >
+              {@problems}
+            </span>
+          </:option>
+        </.segmented_control>
       </div>
 
-      <p class="text-sm/snug text-grey-700">
-        {gettext(
-          "Every successful payment since the connection becomes an invoice issued as paid and sent to KSeF: paid Stripe invoices, Checkout payments and other payments. One payment gives one invoice."
-        )}
-        {gettext("A refund in Stripe becomes a correction of its invoice, sent to KSeF too.")}
+      <p :if={@activity == [] and @filter == :all} class="text-sm/snug text-grey-600">
+        {gettext("No payments since the connection yet. Each new one appears here with its invoice.")}
       </p>
+      <p :if={@activity == [] and @filter == :problems} class="text-sm/snug text-grey-600">
+        {gettext("Nothing to check: every payment and refund got its invoice or correction.")}
+      </p>
+
+      <div :if={@activity != []} id="stripe-activity" class="flex flex-col gap-8">
+        <section :for={{date, entries} <- days(@activity)} class="flex flex-col gap-3">
+          <h3 class="flex items-baseline gap-2 ps-5 text-sm">
+            <span class="font-medium text-grey-900">{day_name(date)}</span>
+            <span class="text-grey-600">{day_date(date)}</span>
+          </h3>
+          <ul class="flex flex-col gap-3">
+            <%= for entry <- entries do %>
+              <%= case entry do %>
+                <% {:payment, payment, _at} -> %>
+                  <.payment_outcome payment={payment} row={entry_row(payment)} myself={@myself} />
+                <% {:refund, refund, _at} -> %>
+                  <.refund_outcome refund={refund} row={entry_row(refund)} />
+              <% end %>
+            <% end %>
+          </ul>
+        </section>
+      </div>
+      <div :if={@more?}>
+        <.button type="button" variant="tertiary" size="small" phx-click="more" phx-target={@myself}>
+          {gettext("Show more")}
+        </.button>
+      </div>
+    </div>
+    """
+  end
+
+  attr :connection, :map, required: true
+
+  # Stripe stopped answering: what waits because of it, the way out (connecting again starts
+  # with disconnecting), and Stripe's own words for support.
+  defp fetch_error(assigns) do
+    ~H"""
+    <div
+      id="stripe-fetch-error"
+      role="alert"
+      class="flex gap-3 rounded-md bg-brick-100 p-4 text-sm/snug text-grey-800"
+    >
+      <Lucideicons.circle_alert class="mbs-0.5 size-4 flex-none text-brick-700" aria-hidden="true" />
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <p class="font-medium text-brick-900">{gettext("Cannot read payments from Stripe")}</p>
+        <p class="text-xs text-grey-600 tabular-nums">
+          {gettext("Since %{time}", time: local_time(@connection.fetch_failed_at, "%d.%m.%Y, %H:%M"))}
+        </p>
+        <p class="mbs-1">
+          {gettext(
+            "New payments wait for their invoices until the next check succeeds. Check the connection in Stripe or connect it again."
+          )}
+        </p>
+        <div class="mbs-2 flex flex-col items-start gap-2.5">
+          <details class="group/tech w-full min-w-0" phx-mounted={JS.ignore_attributes("open")}>
+            <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-grey-600 pointer-fine:hover:text-grey-900 [&::-webkit-details-marker]:hidden">
+              {gettext("Technical details")}
+              <Lucideicons.chevron_down
+                class="size-3.5 group-open/tech:rotate-180 motion-safe:transition-transform"
+                aria-hidden="true"
+              />
+            </summary>
+            <p class="mbs-1 font-mono text-xs wrap-break-word text-grey-600">
+              {@connection.fetch_error}
+            </p>
+          </details>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  # The activity is sorted newest first, so each local day is one run of entries.
+  defp days(activity) do
+    activity
+    |> Enum.chunk_by(fn {_kind, _record, at} -> local_date(at) end)
+    |> Enum.map(fn [{_kind, _record, at} | _rest] = entries -> {local_date(at), entries} end)
+  end
+
+  defp local_date(datetime), do: datetime |> DateTime.shift_zone!(@timezone) |> DateTime.to_date()
+
+  defp today, do: @timezone |> DateTime.now!() |> DateTime.to_date()
+
+  defp day_name(date) do
+    today = today()
+
+    cond do
+      date == today -> sentence_case(gettext("today"))
+      date == Date.add(today, -1) -> sentence_case(gettext("yesterday"))
+      true -> date |> Firmowid.Cldr.Date.to_string!(format: "EEEE") |> sentence_case()
+    end
+  end
+
+  defp day_date(date) do
+    format = if date.year == today().year, do: "d MMMM", else: "d MMMM y"
+    Firmowid.Cldr.Date.to_string!(date, format: format)
+  end
+
+  defp sentence_case(text) do
+    {first, rest} = String.split_at(text, 1)
+    String.upcase(first) <> rest
+  end
+
+  attr :connection, :map, required: true
+  attr :myself, :any, required: true
+
+  # The connection and its one setting, then how it works and what stays manual on demand, and
+  # a quiet way out at the end.
+  defp connection_aside(assigns) do
+    ~H"""
+    <aside
+      id="stripe-connection"
+      class="flex scroll-mt-24 flex-col gap-8 rounded-md bg-white p-5 lg:-mbs-24"
+    >
+      <div class="flex flex-col gap-1">
+        <h2 class="sr-only">{gettext("Connection")}</h2>
+        <p
+          :if={!@connection.fetch_error}
+          class="flex items-center gap-2 text-sm font-medium text-grey-900"
+        >
+          <Lucideicons.circle_check class="size-4 flex-none text-moss-700" aria-hidden="true" />
+          {gettext("Connected to Stripe")}
+        </p>
+        <p
+          :if={@connection.fetch_error}
+          class="flex items-center gap-2 text-sm font-medium text-grey-900"
+        >
+          <Lucideicons.circle_alert class="size-4 flex-none text-brick-700" aria-hidden="true" />
+          {gettext("Problem with reading payments")}
+        </p>
+        <p class="ps-6 text-sm/snug text-grey-600">
+          <%= if @connection.fetch_error do %>
+            {gettext("Connected %{time}",
+              time: local_time(@connection.inserted_at, "%d.%m.%Y, %H:%M")
+            )}
+          <% else %>
+            {gettext("Invoiced since %{time}",
+              time: local_time(@connection.inserted_at, "%d.%m.%Y, %H:%M")
+            )}
+          <% end %>
+        </p>
+      </div>
 
       <form
         id="stripe-consumers"
@@ -231,7 +432,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         class="flex flex-col gap-3"
       >
         <fieldset class="flex flex-col gap-3">
-          <legend class="mbe-3 text-h5 font-medium text-grey-900">
+          <legend class="mbe-3 text-sm font-medium text-grey-900">
             {gettext("Buyers without a tax ID")}
           </legend>
           <.consumers_option
@@ -249,56 +450,39 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
             description={gettext("Only buyers who gave a tax ID in Stripe get an invoice")}
           />
         </fieldset>
-        <p class="text-sm/snug text-grey-600">
+        <p class="text-xs/snug text-grey-600">
           {gettext("The change applies to the next payments. Issued invoices stay as they are.")}
         </p>
-        <.invoice_metadata />
       </form>
 
-      <.limits />
-    </div>
+      <div class="flex flex-col border-t border-grey-200">
+        <.aside_disclosure id="stripe-how-it-works" title={gettext("How it works")}>
+          <p>
+            {gettext(
+              "Every successful payment since the connection becomes an invoice issued as paid and sent to KSeF: paid Stripe invoices, Checkout payments and other payments. One payment gives one invoice."
+            )}
+          </p>
+          <p>
+            {gettext("A refund in Stripe becomes a correction of its invoice, sent to KSeF too.")}
+          </p>
+          <.invoice_metadata />
+        </.aside_disclosure>
+        <.aside_disclosure id="stripe-limits" title={gettext("Issue these invoices by hand")}>
+          <.limit_items />
+        </.aside_disclosure>
+      </div>
 
-    <div class="flex flex-col gap-3 lg:-mbs-24 lg:border-l lg:border-grey-200 lg:ps-12">
-      <h2 class="text-h5 font-medium text-grey-900">{gettext("Payments and refunds")}</h2>
-      <p :if={@activity == []} class="text-sm/snug text-grey-600">
-        {gettext("No payments since the connection yet. Each new one appears here with its invoice.")}
-      </p>
-      <ul
-        :if={@activity != []}
-        id="stripe-activity"
-        class="flex flex-col divide-y divide-grey-200 border-y border-grey-200"
-      >
-        <%= for entry <- @activity do %>
-          <%= case entry do %>
-            <% {:payment, payment, _at} -> %>
-              <.activity_row
-                id={"stripe-payment-#{payment.id}"}
-                buyer={buyer(payment)}
-                amount={payment.currency |> Money.new(payment.amount) |> Money.to_string!()}
-                at={payment.paid_at}
-              >
-                <.payment_outcome payment={payment} myself={@myself} />
-              </.activity_row>
-            <% {:refund, refund, _at} -> %>
-              <.activity_row
-                id={"stripe-refund-#{refund.id}"}
-                buyer={buyer(refund.stripe_payment)}
-                amount={
-                  refund.currency |> Money.new(Decimal.negate(refund.amount)) |> Money.to_string!()
-                }
-                at={refund.refunded_at}
-              >
-                {gettext("refund")} · <.refund_outcome refund={refund} />
-              </.activity_row>
-          <% end %>
-        <% end %>
-      </ul>
-      <div :if={@more?}>
-        <.button type="button" variant="tertiary" size="small" phx-click="more" phx-target={@myself}>
-          {gettext("Show more")}
+      <div>
+        <.button
+          type="button"
+          variant="unstyled"
+          class="cursor-pointer text-sm text-grey-600 underline-offset-2 pointer-fine:hover:text-brick-700 pointer-fine:hover:underline"
+          {%{popovertarget: "confirm_disconnect_stripe"}}
+        >
+          {gettext("Disconnect")}
         </.button>
       </div>
-    </div>
+    </aside>
 
     <div
       id="confirm_disconnect_stripe"
@@ -337,133 +521,534 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     """
   end
 
-  defp local_time(datetime, format), do: datetime |> DateTime.shift_zone!(@timezone) |> Calendar.strftime(format)
-
-  defp buyer(%{sales_invoice: %{buyer_display_name: name}}) when is_binary(name), do: name
-  defp buyer(payment), do: payment.payment_intent_id
-
   attr :id, :string, required: true
-  attr :buyer, :string, required: true
-  attr :amount, :string, required: true
-  attr :at, DateTime, required: true
+  attr :title, :string, required: true
   slot :inner_block, required: true
 
-  defp activity_row(assigns) do
+  # A row of the aside that opens in place, separated from the next by a line.
+  defp aside_disclosure(assigns) do
     ~H"""
-    <li id={@id} class="flex flex-col gap-1 py-3">
-      <span class="flex items-baseline justify-between gap-4 text-sm">
-        <span class="min-w-0 truncate text-grey-900">{@buyer}</span>
-        <span class="shrink-0 text-grey-900 tabular-nums">{@amount}</span>
-      </span>
-      <span class="text-xs text-grey-600">
-        <span class="tabular-nums">{local_time(@at, "%d.%m, %H:%M")}</span>
-        · {render_slot(@inner_block)}
+    <details
+      id={@id}
+      class="group border-b border-grey-200"
+      phx-mounted={JS.ignore_attributes("open")}
+    >
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-medium text-grey-800 pointer-fine:hover:text-grey-900 [&::-webkit-details-marker]:hidden">
+        {@title}
+        <Lucideicons.chevron_down
+          class="size-4 flex-none text-grey-600 group-open:rotate-180 motion-safe:transition-transform"
+          aria-hidden="true"
+        />
+      </summary>
+      <div class="flex flex-col gap-3 pbe-4 text-sm/snug text-grey-700">
+        {render_slot(@inner_block)}
+      </div>
+    </details>
+    """
+  end
+
+  defp local_time(datetime, format), do: datetime |> DateTime.shift_zone!(@timezone) |> Calendar.strftime(format)
+
+  # The buyer's name, or none when the payment has no invoice to take it from.
+  defp buyer(%{sales_invoice: %{buyer_display_name: name}}) when is_binary(name), do: name
+  defp buyer(_payment), do: nil
+
+  # What a row shows besides its outcome: the buyer, the kind, the signed amount and its time.
+  # An inbox item links to the row's id (`#platnosc-…`, `#zwrot-…`).
+  defp entry_row(%StripePayment{} = payment) do
+    %{
+      id: "platnosc-#{payment.id}",
+      buyer: buyer(payment),
+      kind: nil,
+      income?: true,
+      amount: payment.currency |> Money.new(payment.amount) |> Money.to_string!(),
+      at: payment.paid_at
+    }
+  end
+
+  defp entry_row(%StripeRefund{} = refund) do
+    %{
+      id: "zwrot-#{refund.id}",
+      buyer: buyer(refund.stripe_payment),
+      kind: gettext("Refund"),
+      income?: false,
+      amount:
+        refund.currency
+        |> Money.new(Decimal.negate(refund.amount))
+        |> Money.to_string!()
+        |> String.replace_prefix("-", "−"),
+      at: refund.refunded_at
+    }
+  end
+
+  attr :row, :map, required: true, doc: "See `entry_row/1`."
+  attr :tone, :atom, values: [:done, :waiting, :problem, :none], required: true
+  attr :stripe_id, :string, required: true
+  attr :note, :string, default: nil, doc: "Why the outcome is what it is, shown on demand."
+  attr :reason, :string, default: nil, doc: "The technical reason, shown on demand."
+  slot :inner_block, required: true, doc: "The outcome as a short verdict."
+  slot :state, doc: "A few words after the verdict when something is not done yet or went wrong."
+  slot :details, doc: "What happened to the document, shown on demand."
+  slot :action, doc: "What the company can do about it, before the link to Stripe."
+
+  # One payment or refund as a row of the invoice list, on one line: a status badge where the
+  # invoice list has its source badge, the buyer with the verdict after it as the description,
+  # the time, and the amount in a cell filled teal for money in and rust for money out. A click
+  # opens the steps behind the verdict under the row. On a phone the
+  # row is a tile like the invoice list's: the verdict under the buyer, the amount beside them.
+  defp outcome(assigns) do
+    ~H"""
+    <li
+      id={@row.id}
+      class="scroll-mt-24 rounded-md bg-white target:ring-2 target:ring-grey-400"
+    >
+      <details class="group/entry" phx-mounted={JS.ignore_attributes("open")}>
+        <summary class="grid cursor-pointer list-none grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-x-3.5 rounded-md ps-5 md:h-14 md:grid-cols-[2.25rem_minmax(0,1fr)_5.5rem_11rem] md:gap-x-4 md:pointer-fine:not-group-open/entry:hover:bg-grey-50 [&::-webkit-details-marker]:hidden">
+          <span class={[
+            "flex h-6 w-9 items-center justify-center self-center rounded-[2.286px] max-md:mbs-4 max-md:self-start",
+            badge_tone_styles(@tone)
+          ]}>
+            <.tone_icon tone={@tone} class="size-4" />
+          </span>
+          <%!-- The line is cut as a whole, so its ellipsis takes the description's size and colour,
+               as the line is cut within the description; the buyer keeps its own. --%>
+          <span class={[
+            "min-w-0 text-sm max-md:py-4 md:self-center md:truncate",
+            @tone == :problem && "text-brick-700",
+            @tone != :problem && "text-grey-700/60"
+          ]}>
+            <span :if={@row.buyer} class="text-base text-black max-md:block max-md:truncate">
+              {@row.buyer}
+            </span>
+            <span :if={!@row.buyer} class="text-base text-grey-600 max-md:block max-md:truncate">
+              {gettext("Stripe payment")}
+            </span>
+            <span class="max-md:mbs-0.5 max-md:block max-md:leading-snug">
+              <span :if={@row.kind} class="text-grey-700/60">{@row.kind} ·</span>
+              {render_slot(@inner_block)}<span :if={@state != []}> · {render_slot(@state)}</span>
+            </span>
+          </span>
+          <span class="flex items-center gap-1.5 font-light text-grey-800 tabular-nums max-md:hidden">
+            {local_time(@row.at, "%H:%M")}
+            <Lucideicons.chevron_down
+              class="size-4 text-grey-500 group-open/entry:rotate-180 motion-safe:transition-transform"
+              aria-hidden="true"
+            />
+          </span>
+          <span class={[
+            "flex flex-col items-end justify-center pe-5 whitespace-nowrap tabular-nums max-md:self-start max-md:ps-3 max-md:pbs-4 max-md:font-semibold md:rounded-r-md md:ps-3 md:group-open/entry:rounded-br-none",
+            @row.income? && "text-teal-800 md:bg-teal-200",
+            !@row.income? && "text-rust-700 md:bg-rust-200"
+          ]}>
+            {@row.amount}
+            <span class="text-sm font-light text-grey-700 md:hidden">{local_time(@row.at, "%H:%M")}</span>
+          </span>
+        </summary>
+        <%!-- The panel continues the row's columns: a status dot under the badge for each step,
+             the text on the buyer's edge, one text style, and the actions on the last line. --%>
+        <div class="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3.5 gap-y-1 ps-5 pe-5 pbs-1 pbe-5 text-sm/6 text-grey-700 tabular-nums md:gap-x-4">
+          <p :if={@note} class="col-start-2">{@note}</p>
+          <p :if={@reason} class="col-start-2 wrap-break-word text-grey-600">{@reason}</p>
+          <ul :if={@details != []} class="col-span-2 grid grid-cols-subgrid gap-y-1">
+            {render_slot(@details)}
+          </ul>
+          <div class="col-start-2 mbs-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {render_slot(@action)}
+            <.link
+              kind="unstyled"
+              external={"https://dashboard.stripe.com/payments/#{@stripe_id}"}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={@stripe_id}
+              class="inline-flex items-center gap-1 text-grey-600 transition-colors pointer-fine:hover:text-grey-900"
+            >
+              {gettext("Open in Stripe")}
+              <Lucideicons.external_link class="size-3.5" aria-hidden="true" />
+            </.link>
+          </div>
+        </div>
+      </details>
+    </li>
+    """
+  end
+
+  defp badge_tone_styles(:done), do: "bg-moss-200 text-moss-700"
+  defp badge_tone_styles(:waiting), do: "bg-grey-200 text-grey-700"
+  defp badge_tone_styles(:problem), do: "bg-brick-200 text-brick-700"
+  defp badge_tone_styles(:none), do: "bg-grey-100 text-grey-500"
+
+  attr :tone, :atom, required: true
+  attr :class, :string, default: "size-4"
+
+  defp tone_icon(assigns) do
+    ~H"""
+    <Lucideicons.check :if={@tone == :done} class={@class} />
+    <Lucideicons.clock :if={@tone == :waiting} class={@class} />
+    <Lucideicons.circle_alert :if={@tone == :problem} class={@class} />
+    <Lucideicons.minus :if={@tone == :none} class={@class} />
+    """
+  end
+
+  # The explanation after a label's colon ("No invoice: Stripe charged no VAT, …"), as a
+  # sentence of its own, since the verdict already stands above it.
+  defp after_label(text) do
+    case String.split(text, ": ", parts: 2) do
+      [_label, rest] -> sentence_case(rest)
+      [text] -> sentence_case(text)
+    end
+  end
+
+  attr :tone, :atom, values: [:plain, :waiting, :problem], default: :plain
+  slot :inner_block, required: true
+  slot :detail
+
+  # A line about the document, with a dot under the row's badge: green when it went fine, grey
+  # while it waits, red when it failed.
+  defp step(assigns) do
+    ~H"""
+    <li class="col-span-2 grid grid-cols-subgrid">
+      <span
+        class={["mbs-2.25 size-1.5 justify-self-center rounded-full", dot_tone_styles(@tone)]}
+        aria-hidden="true"
+      ></span>
+      <span class={["min-w-0 wrap-break-word", @tone == :problem && "text-brick-700"]}>
+        {render_slot(@inner_block)}
+        <span :if={@detail != []} class="block text-grey-600">{render_slot(@detail)}</span>
       </span>
     </li>
+    """
+  end
+
+  defp dot_tone_styles(:plain), do: "bg-moss-700"
+  defp dot_tone_styles(:waiting), do: "bg-grey-300"
+  defp dot_tone_styles(:problem), do: "bg-brick-700"
+
+  attr :error, :string, required: true
+
+  # The reason as Stripe, KSeF or Firmowid gave it, for the company or for support.
+  defp reason(assigns) do
+    ~H"""
+    <span class="wrap-break-word">{@error}</span>
+    """
+  end
+
+  attr :invoice, :map, required: true
+  attr :label, :string, required: true
+
+  defp invoice_link(assigns) do
+    ~H"""
+    <.link
+      kind="unstyled"
+      navigate={~p"/sprzedazowe/#{@invoice.id}"}
+      class="text-grey-900 underline decoration-grey-300 underline-offset-3 transition-colors pointer-fine:hover:decoration-current"
+    >
+      {@label}
+    </.link>
+    """
+  end
+
+  attr :payment, :map, required: true
+
+  attr :row, :map,
+    required: true,
+    doc: "What the row shows besides the outcome (see `entry_row/3`)."
+
+  attr :myself, :any, required: true
+
+  defp payment_outcome(%{payment: %{status: :invoiced}} = assigns) do
+    ~H"""
+    <.outcome
+      row={@row}
+      tone={invoice_tone(@payment.sales_invoice)}
+      stripe_id={@payment.payment_intent_id}
+    >
+      {gettext("Invoice %{number}", number: @payment.sales_invoice.invoice_number)}
+      <:state :if={invoice_exception(@payment.sales_invoice)}>
+        {invoice_exception(@payment.sales_invoice)}
+      </:state>
+      <:details>
+        <.step>
+          <.invoice_link
+            invoice={@payment.sales_invoice}
+            label={gettext("Invoice %{number}", number: @payment.sales_invoice.invoice_number)}
+          />
+          {gettext("issued %{time}",
+            time: local_time(@payment.sales_invoice.inserted_at, "%d.%m, %H:%M")
+          )}
+          <span :if={@payment.invoice_requested_at}>· {gettext("on request")}</span>
+        </.step>
+        <.ksef_step invoice={@payment.sales_invoice} />
+        <.email_step invoice={@payment.sales_invoice} />
+      </:details>
+    </.outcome>
+    """
+  end
+
+  defp payment_outcome(%{payment: %{status: :pending}} = assigns) do
+    ~H"""
+    <.outcome row={@row} tone={:waiting} stripe_id={@payment.payment_intent_id}>
+      {gettext("Issuing the invoice")}
+    </.outcome>
+    """
+  end
+
+  defp payment_outcome(%{payment: %{status: :skipped}} = assigns) do
+    ~H"""
+    <.outcome
+      row={@row}
+      tone={:none}
+      stripe_id={@payment.payment_intent_id}
+      note={after_label(gettext("No invoice: a buyer without a tax ID or skip in the metadata"))}
+    >
+      {gettext("No invoice")}
+      <:action><.request_invoice payment={@payment} myself={@myself} /></:action>
+    </.outcome>
+    """
+  end
+
+  defp payment_outcome(%{payment: %{status: :untaxed}} = assigns) do
+    ~H"""
+    <.outcome
+      row={@row}
+      tone={:problem}
+      stripe_id={@payment.payment_intent_id}
+      note={
+        after_label(
+          gettext("No invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand")
+        )
+      }
+    >
+      {gettext("Issue by hand")}
+    </.outcome>
+    """
+  end
+
+  defp payment_outcome(%{payment: %{status: :failed}} = assigns) do
+    ~H"""
+    <.outcome
+      row={@row}
+      tone={:problem}
+      stripe_id={@payment.payment_intent_id}
+      note={gettext("Fix the cause in Stripe and issue the invoice again, or issue it by hand.")}
+      reason={@payment.error}
+    >
+      {gettext("The invoice could not be issued")}
+      <:action><.request_invoice payment={@payment} myself={@myself} /></:action>
+    </.outcome>
     """
   end
 
   attr :payment, :map, required: true
   attr :myself, :any, required: true
 
-  defp payment_outcome(%{payment: %{status: :invoiced}} = assigns) do
+  # Issues the invoice whatever the settings and metadata say; for a failed payment it is the
+  # retry, once the cause in Stripe is fixed.
+  defp request_invoice(assigns) do
     ~H"""
-    <.link
-      kind="unstyled"
-      navigate={~p"/sprzedazowe/#{@payment.sales_invoice.id}"}
-      class="inline-flex text-grey-900 underline underline-offset-2"
-    >
-      {gettext("Invoice %{number}", number: @payment.sales_invoice.invoice_number)}
-    </.link>
-    ·
-    <span class={[@payment.sales_invoice.ksef_submission_status == :failed && "text-brick-700"]}>
-      {ksef_status(@payment.sales_invoice.ksef_submission_status)}
-    </span>
-    """
-  end
-
-  defp payment_outcome(%{payment: %{status: :pending}} = assigns) do
-    ~H"""
-    {gettext("issuing the invoice")}
-    """
-  end
-
-  defp payment_outcome(%{payment: %{status: :skipped}} = assigns) do
-    ~H"""
-    {gettext("no invoice: a buyer without a tax ID or skip in the metadata")} ·
     <.button
       type="button"
-      variant="unstyled"
+      variant="outline"
+      size="small"
       phx-click="request_invoice"
       phx-value-id={@payment.id}
       phx-target={@myself}
       data-confirm={
         gettext("Issue the invoice of this payment? It goes to KSeF and cannot be taken back.")
       }
-      class="cursor-pointer text-grey-900 underline underline-offset-2"
     >
       {gettext("Issue the invoice")}
     </.button>
     """
   end
 
-  defp payment_outcome(%{payment: %{status: :untaxed}} = assigns) do
-    ~H"""
-    <span class="text-brick-700">
-      {gettext("no invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand")}
-    </span>
-    """
-  end
-
-  defp payment_outcome(%{payment: %{status: :failed}} = assigns) do
-    ~H"""
-    <span class="text-brick-700" title={@payment.error}>
-      {gettext("the invoice could not be issued, issue it by hand")}
-    </span>
-    """
-  end
-
   attr :refund, :map, required: true
+
+  attr :row, :map,
+    required: true,
+    doc: "What the row shows besides the outcome (see `entry_row/3`)."
 
   defp refund_outcome(%{refund: %{status: :corrected}} = assigns) do
     ~H"""
-    <.link
-      kind="unstyled"
-      navigate={~p"/sprzedazowe/#{@refund.sales_invoice.id}"}
-      class="inline-flex text-grey-900 underline underline-offset-2"
+    <.outcome
+      row={@row}
+      tone={invoice_tone(@refund.sales_invoice)}
+      stripe_id={@refund.payment_intent_id}
     >
       {gettext("Correction %{number}", number: @refund.sales_invoice.invoice_number)}
-    </.link>
-    ·
-    <span class={[@refund.sales_invoice.ksef_submission_status == :failed && "text-brick-700"]}>
-      {ksef_status(@refund.sales_invoice.ksef_submission_status)}
-    </span>
+      <:state :if={invoice_exception(@refund.sales_invoice)}>
+        {invoice_exception(@refund.sales_invoice)}
+      </:state>
+      <:details>
+        <.step>
+          <span>
+            <.invoice_link
+              invoice={@refund.sales_invoice}
+              label={gettext("Correction %{number}", number: @refund.sales_invoice.invoice_number)}
+            />
+            <.invoice_link
+              invoice={@refund.stripe_payment.sales_invoice}
+              label={
+                gettext("of invoice %{number}",
+                  number: @refund.stripe_payment.sales_invoice.invoice_number
+                )
+              }
+            />
+          </span>
+        </.step>
+        <.ksef_step invoice={@refund.sales_invoice} />
+        <.email_step invoice={@refund.sales_invoice} />
+      </:details>
+    </.outcome>
     """
   end
 
   defp refund_outcome(%{refund: %{status: :pending}} = assigns) do
     ~H"""
-    {gettext("issuing the correction")}
+    <.outcome
+      row={@row}
+      tone={:waiting}
+      stripe_id={@refund.payment_intent_id}
+      note={gettext("Waiting for the invoice to reach KSeF, then Firmowid corrects it")}
+    >
+      {gettext("Waiting for KSeF")}
+    </.outcome>
     """
   end
 
   defp refund_outcome(%{refund: %{status: :skipped}} = assigns) do
     ~H"""
-    {gettext("no correction: the payment has no invoice")}
+    <.outcome
+      row={@row}
+      tone={:none}
+      stripe_id={@refund.payment_intent_id}
+      note={after_label(gettext("No correction: the payment has no invoice"))}
+    >
+      {gettext("No correction")}
+    </.outcome>
     """
   end
 
   defp refund_outcome(%{refund: %{status: :manual}} = assigns) do
     ~H"""
-    <span class="text-brick-700">{manual_reason(@refund.manual_reason)}</span>
+    <.outcome
+      row={@row}
+      tone={:problem}
+      stripe_id={@refund.payment_intent_id}
+      note={after_label(manual_reason(@refund.manual_reason))}
+    >
+      {gettext("Correct by hand")}
+    </.outcome>
     """
   end
 
   defp refund_outcome(%{refund: %{status: :failed}} = assigns) do
     ~H"""
-    <span class="text-brick-700" title={@refund.error}>
-      {gettext("the correction could not be issued, correct the invoice by hand")}
-    </span>
+    <.outcome
+      row={@row}
+      tone={:problem}
+      stripe_id={@refund.payment_intent_id}
+      note={gettext("The correction could not be issued, correct the invoice by hand")}
+      reason={@refund.error}
+    >
+      {gettext("Correct by hand")}
+    </.outcome>
+    """
+  end
+
+  # The worst of an issued invoice's steps: rejected by KSeF or an email that failed, then
+  # waiting for KSeF, else done.
+  defp invoice_tone(invoice) do
+    cond do
+      invoice.ksef_submission_status == :failed -> :problem
+      match?(%{status: :failed}, last_delivery(invoice)) -> :problem
+      invoice.ksef_submission_status == :submitted -> :done
+      true -> :waiting
+    end
+  end
+
+  # The few words after an issued invoice's number when it is not simply done; none on the
+  # happy path.
+  defp invoice_exception(invoice) do
+    cond do
+      invoice.ksef_submission_status == :failed -> gettext("Rejected by KSeF")
+      match?(%{status: :failed}, last_delivery(invoice)) -> gettext("Email not sent")
+      invoice.ksef_submission_status == :submitted -> nil
+      true -> gettext("Waiting for KSeF")
+    end
+  end
+
+  defp last_delivery(%{email_deliveries: deliveries}),
+    do: deliveries |> Enum.sort_by(& &1.inserted_at, DateTime) |> List.last()
+
+  attr :invoice, :map, required: true
+
+  defp ksef_step(%{invoice: %{ksef_submission_status: :submitted}} = assigns) do
+    ~H"""
+    <.step>
+      {gettext("KSeF ID")} <span class="text-grey-900">{@invoice.ksef_number}</span>
+    </.step>
+    """
+  end
+
+  defp ksef_step(%{invoice: %{ksef_submission_status: :failed}} = assigns) do
+    ~H"""
+    <.step tone={:problem}>
+      {gettext("Rejected by KSeF:")}
+      <.link
+        kind="unstyled"
+        navigate={~p"/sprzedazowe/#{@invoice.id}"}
+        class="underline decoration-brick-300 underline-offset-3 transition-colors pointer-fine:hover:decoration-current"
+      >
+        {gettext("fix the invoice")}
+      </.link>
+    </.step>
+    """
+  end
+
+  defp ksef_step(assigns) do
+    ~H"""
+    <.step tone={:waiting}>{gettext("Waiting for KSeF")}</.step>
+    """
+  end
+
+  attr :invoice, :map, required: true
+
+  # A Polish company receives its invoice from KSeF; any other buyer by email, once KSeF
+  # accepted it, when Stripe knows the address.
+  defp email_step(%{invoice: %{buyer_type: :company, buyer_country: "PL"}} = assigns) do
+    ~H"""
+    <.step>{gettext("The buyer receives it from KSeF")}</.step>
+    """
+  end
+
+  defp email_step(%{invoice: %{should_send_emails: false}} = assigns) do
+    ~H"""
+    <.step>{gettext("Not sent: Stripe has no email of the buyer")}</.step>
+    """
+  end
+
+  defp email_step(assigns) do
+    assigns = assign(assigns, :delivery, last_delivery(assigns.invoice))
+
+    ~H"""
+    <%= case @delivery do %>
+      <% %{status: :sent} -> %>
+        <.step>
+          {gettext("Sent to %{email} %{time}",
+            email: @delivery.recipient_email,
+            time: local_time(@delivery.sent_at, "%d.%m, %H:%M")
+          )}
+        </.step>
+      <% %{status: :failed} -> %>
+        <.step tone={:problem}>
+          {gettext("The email to %{email} failed", email: @delivery.recipient_email)}
+          <:detail><.reason error={@delivery.error_message} /></:detail>
+        </.step>
+      <% nil -> %>
+        <.step tone={:waiting}>
+          {gettext("Goes to %{email} once KSeF accepts it", email: @invoice.buyer_email)}
+        </.step>
+    <% end %>
     """
   end
 
@@ -474,11 +1059,6 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   defp manual_reason(:credit_note_lines),
     do: gettext("correct the invoice by hand: the credit note has lines the invoice does not have")
-
-  defp ksef_status(:not_submitted), do: gettext("waiting for KSeF")
-  defp ksef_status(:submitting), do: gettext("sent to KSeF")
-  defp ksef_status(:submitted), do: gettext("accepted by KSeF")
-  defp ksef_status(:failed), do: gettext("rejected by KSeF, fix the invoice")
 
   attr :key, :string, required: true
   attr :error, :string, default: nil
@@ -603,7 +1183,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     ~H"""
     <aside
       id="stripe-payment-flow"
-      class="flex flex-col gap-5 lg:-mbs-24 lg:border-l lg:border-grey-200 lg:ps-12"
+      class="flex flex-col gap-5 rounded-md bg-white p-5 lg:-mbs-24"
     >
       <h2 class="text-h5 font-medium text-grey-900">{gettext("What happens to a payment")}</h2>
       <ol class="flex flex-col">
@@ -693,19 +1273,25 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     ~H"""
     <div id="stripe-limits" class="flex flex-col gap-2">
       <h2 class="text-h5 font-medium text-grey-900">{gettext("Issue these invoices by hand")}</h2>
-      <ul class="flex list-disc flex-col gap-1.5 ps-5 text-sm/snug text-grey-700">
-        <li>
-          {gettext(
-            "Partial refunds without a credit note: Stripe does not say which lines went back. Refund a Stripe invoice with a credit note."
-          )}
-        </li>
-        <li>
-          {gettext(
-            "Payments Stripe charged no VAT on. Set tax rates in Stripe; Checkout taxes shipping only with Stripe Tax."
-          )}
-        </li>
-      </ul>
+      <.limit_items />
     </div>
+    """
+  end
+
+  defp limit_items(assigns) do
+    ~H"""
+    <ul class="flex list-disc flex-col gap-1.5 ps-5 text-sm/snug text-grey-700">
+      <li>
+        {gettext(
+          "Partial refunds without a credit note: Stripe does not say which lines went back. Refund a Stripe invoice with a credit note."
+        )}
+      </li>
+      <li>
+        {gettext(
+          "Payments Stripe charged no VAT on. Set tax rates in Stripe; Checkout taxes shipping only with Stripe Tax."
+        )}
+      </li>
+    </ul>
     """
   end
 
@@ -724,23 +1310,6 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         <span class="text-sm text-grey-700">{render_slot(@inner_block)}</span>
       </span>
     </li>
-    """
-  end
-
-  attr :label, :string, default: ""
-  attr :class, :string, default: nil
-  slot :inner_block, required: true
-
-  # A label and its value, like the status rows of the KSeF connection: the value moves under
-  # its label on a narrow screen.
-  defp status_row(assigns) do
-    ~H"""
-    <div class={["flex flex-wrap items-baseline gap-x-5", @class]}>
-      <div class="grow basis-40 text-sm/snug text-grey-700">{@label}</div>
-      <div class="grow-999 basis-0 text-base/snug wrap-break-word text-grey-900 min-inline-1/2">
-        {render_slot(@inner_block)}
-      </div>
-    </div>
     """
   end
 

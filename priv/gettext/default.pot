@@ -1417,6 +1417,11 @@ msgctxt "counterparty invoice filter"
 msgid "All"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "All"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
 #, elixir-autogen, elixir-format
 msgid "All currencies"
@@ -2622,6 +2627,11 @@ msgstr ""
 msgid "Cancelling..."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Cannot read payments from Stripe"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
@@ -3637,6 +3647,11 @@ msgstr ""
 msgid "Connect with the key"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Connected %{time}"
+msgstr ""
+
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
@@ -3676,6 +3691,16 @@ msgstr ""
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Connecting..."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Connection"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Connection settings"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -3888,6 +3913,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "Correct and issue again"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Correct by hand"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -5579,6 +5609,11 @@ msgstr ""
 msgid "Email address has been confirmed."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Email not sent"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "Email notifications"
@@ -6239,6 +6274,11 @@ msgstr ""
 msgid "Firmowid cannot edit or correct an advance invoice."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid cannot read payments from Stripe"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid character holding a tablet"
@@ -6427,6 +6467,11 @@ msgstr ""
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "Fits the plan"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Fix the cause in Stripe and issue the invoice again, or issue it by hand."
 msgstr ""
 
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
@@ -6780,6 +6825,11 @@ msgstr ""
 msgid "Go to the invoice"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Goes to %{email} once KSeF accepts it"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/start.ex
 #, elixir-autogen, elixir-format
 msgid "Good morning"
@@ -7011,6 +7061,7 @@ msgid "How have fixed costs changed?"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/mcp_integration.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "How it works"
 msgstr ""
@@ -7613,7 +7664,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
-msgid "Invoiced since"
+msgid "Invoiced since %{time}"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/navigation.ex
@@ -7744,6 +7795,11 @@ msgstr ""
 msgid "Issue another"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Issue by hand"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
@@ -7813,6 +7869,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Issuing invoices with a preview and KSeF submission"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Issuing the invoice"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/terms_of_service.ex
@@ -8011,6 +8072,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF ID"
 msgstr ""
@@ -8985,6 +9047,11 @@ msgstr ""
 msgid "New password"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "New payments wait for their invoices until the next check succeeds. Check the connection in Stripe or connect it again."
+msgstr ""
+
 #: lib/firmowid_web/management/views/project_form.ex
 #: lib/firmowid_web/management/views/project_form.html.heex
 #, elixir-autogen, elixir-format
@@ -9137,6 +9204,16 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/history.ex
 #, elixir-autogen, elixir-format
 msgid "No conversations yet."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "No correction"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "No correction: the payment has no invoice"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
@@ -9306,6 +9383,21 @@ msgstr ""
 #: lib/firmowid_web/management/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "No information yet"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "No invoice"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "No invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "No invoice: a buyer without a tax ID or skip in the metadata"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -9572,6 +9664,11 @@ msgstr ""
 msgid "Not saved. Check the highlighted fields. Your draft remains in this tab."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Not sent: Stripe has no email of the buyer"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Not shared"
@@ -9611,6 +9708,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/components/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing is waiting for your decision."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing to check: every payment and refund got its invoice or correction."
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
@@ -9939,6 +10041,7 @@ msgid "Open in KSeF"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Open in Stripe"
 msgstr ""
@@ -10837,6 +10940,11 @@ msgstr ""
 msgid "Private key password"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Problem with reading payments"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_payment.html.heex
@@ -11158,6 +11266,11 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Refund"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/invoice.ex
 #: lib/firmowid_web/assistant/components/records.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
@@ -11177,6 +11290,16 @@ msgstr ""
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Reject this business trip? The employee will see it as cancelled."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Rejected by KSeF"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Rejected by KSeF:"
 msgstr ""
 
 #: lib/firmowid_web/management/components/leaves_tab.ex
@@ -12106,6 +12229,11 @@ msgstr ""
 msgid "Sent on %{date} at %{time}."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Sent to %{email} %{time}"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Sent to KSeF"
@@ -12259,6 +12387,7 @@ msgid "Shortened"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/project_switcher.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
@@ -12483,6 +12612,11 @@ msgstr ""
 msgid "Since"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Since %{time}"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Single parent — own income above PLN 120,000"
@@ -12699,7 +12833,6 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
-#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Status"
 msgstr ""
@@ -12781,6 +12914,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Stripe is disconnected."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Stripe payment"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
@@ -13056,6 +13194,7 @@ msgid "Technical data"
 msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Technical details"
 msgstr ""
@@ -13360,6 +13499,11 @@ msgstr ""
 msgid "The buyer VAT number %{number} does not match the %{country} format. The correction repeats it to identify the corrected invoice. Issue a new invoice with the right number afterwards."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "The buyer receives it from KSeF"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "The buyer's EU VAT number %{number} does not match the %{country} format. If it is wrong, fix the counterparty, cancel this invoice and issue a new one."
@@ -13435,6 +13579,11 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/validate_eu_vat_number.ex
 #, elixir-autogen, elixir-format
 msgid "The corrected invoice has a buyer VAT number that does not match the %{country} format (%{pattern}). The correction must repeat it: confirm that you are correcting that invoice and issue a new one with the right number."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "The correction could not be issued, correct the invoice by hand"
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/issuance.ex
@@ -13520,6 +13669,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "The document has been skipped. Transactions will not be assigned to it"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "The email to %{email} failed"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -13675,6 +13829,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/employees.ex
 #, elixir-autogen, elixir-format
 msgid "The invitation has been deleted."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice could not be issued"
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/submit_issued_invoice.ex
@@ -14632,6 +14791,11 @@ msgstr ""
 msgid "To change your email address, click the button below."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "To check"
+msgstr ""
+
 #: lib/firmowid_web/auth/views/confirm_email.ex
 #, elixir-autogen, elixir-format
 msgid "To confirm your account, click the button below."
@@ -15507,6 +15671,11 @@ msgstr ""
 msgid "Waiting"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Waiting for KSeF"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Waiting for save confirmation…"
@@ -15515,6 +15684,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Waiting for the bank's consent."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Waiting for the invoice to reach KSeF, then Firmowid corrects it"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -16468,11 +16642,6 @@ msgstr ""
 msgid "a counterparty with this tax ID already exists"
 msgstr ""
 
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "accepted by KSeF"
-msgstr ""
-
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "account added manually"
@@ -16788,6 +16957,11 @@ msgstr ""
 msgid "fits entirely in this session"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "fix the invoice"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "for 60 days"
@@ -16939,6 +17113,11 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
+msgid "issued %{time}"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
 msgid "issues no invoice, also to a company"
 msgstr ""
 
@@ -16951,16 +17130,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "landing compass"
 msgid "issuing and costs"
-msgstr ""
-
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "issuing the correction"
-msgstr ""
-
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "issuing the invoice"
 msgstr ""
 
 #: lib/firmowid/time_formatter.ex
@@ -17154,20 +17323,9 @@ msgctxt "settlement attachments"
 msgid "no additional documents"
 msgstr ""
 
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "no correction: the payment has no invoice"
-msgstr ""
-
 #: lib/firmowid_web/inbox/utilities/queue.ex
-#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "no invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand"
-msgstr ""
-
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "no invoice: a buyer without a tax ID or skip in the metadata"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/subscription_tab.ex
@@ -17210,6 +17368,16 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/overlap.ex
 #, elixir-autogen, elixir-format
 msgid "now (ongoing)"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "of invoice %{number}"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "on request"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/components/session.ex
@@ -17284,11 +17452,6 @@ msgstr ""
 msgid "record-keeping"
 msgstr ""
 
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "refund"
-msgstr ""
-
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "refunded %{amount} on %{date}"
@@ -17298,11 +17461,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "leave request status"
 msgid "rejected"
-msgstr ""
-
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "rejected by KSeF, fix the invoice"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/queue.ex
@@ -17334,11 +17492,6 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "sent %{date}"
-msgstr ""
-
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "sent to KSeF"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
@@ -17398,6 +17551,11 @@ msgctxt "contract status"
 msgid "signed"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "since %{time}; new payments wait for their invoices"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice payment status"
@@ -17430,7 +17588,6 @@ msgid "the Privacy Policy"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
-#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "the correction could not be issued, correct the invoice by hand"
 msgstr ""
@@ -17441,9 +17598,8 @@ msgid "the invoice being corrected is not saved in Firmowid"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
-#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
-msgid "the invoice could not be issued, issue it by hand"
+msgid "the invoice could not be issued: fix the cause in Stripe and issue it again, or issue it by hand"
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/verify_imported_document.ex
@@ -17494,6 +17650,7 @@ msgid "to %{number} · %{buyer}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/utilities/payment_date_suggestions.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "today"
 msgstr ""
@@ -17569,11 +17726,6 @@ msgstr ""
 msgid "usually %{amount} (%{change})"
 msgstr ""
 
-#: lib/firmowid_web/settings/components/stripe_section.ex
-#, elixir-autogen, elixir-format
-msgid "waiting for KSeF"
-msgstr ""
-
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "waiting for a stamp"
@@ -17619,6 +17771,7 @@ msgid "working hours"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/start.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "yesterday"
 msgstr ""

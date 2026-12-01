@@ -101,6 +101,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
     plan_limit_items(organization) ++
       register_items(organization) ++
       ksef_items(scope) ++
+      stripe_fetch_items(scope) ++
       tax_profile_items(scope, organization) ++
       bank_items(scope) ++
       vat_id_items(scope) ++
@@ -742,6 +743,34 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       Enum.map(refunds ++ corrections, &stripe_refund_item/1)
   end
 
+  # Firmowid cannot read the payments: no new payment gets its invoice until a check succeeds.
+  defp stripe_fetch_items(scope) do
+    case Invoicing.get_stripe_connection!(scope: scope) do
+      %{fetch_error: error} = connection when is_binary(error) ->
+        [
+          %{
+            id: "stripe-fetch-#{DateTime.to_unix(connection.fetch_failed_at)}",
+            tier: :urgent,
+            icon: "credit-card",
+            title: gettext("Firmowid cannot read payments from Stripe"),
+            context:
+              gettext("since %{time}; new payments wait for their invoices",
+                time:
+                  connection.fetch_failed_at
+                  |> DateTime.shift_zone!("Europe/Warsaw")
+                  |> Calendar.strftime("%d.%m.%Y, %H:%M")
+              ),
+            person: nil,
+            action: gettext("Review"),
+            href: SettingsNavigation.stripe_history_path(:all, "stripe-fetch-error")
+          }
+        ]
+
+      _connection_or_nil ->
+        []
+    end
+  end
+
   defp stripe_payment_item(payment) do
     %{
       id: "stripe-payment-#{payment.id}-#{payment.status}",
@@ -751,14 +780,15 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       context: stripe_payment_problem(payment.status),
       person: nil,
       action: gettext("Review"),
-      href: SettingsNavigation.integration_path(:stripe)
+      href: SettingsNavigation.stripe_history_path(:problems, "platnosc-#{payment.id}")
     }
   end
 
   defp stripe_payment_problem(:untaxed),
     do: gettext("no invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand")
 
-  defp stripe_payment_problem(:failed), do: gettext("the invoice could not be issued, issue it by hand")
+  defp stripe_payment_problem(:failed),
+    do: gettext("the invoice could not be issued: fix the cause in Stripe and issue it again, or issue it by hand")
 
   defp stripe_refund_item(%{status: :corrected} = refund) do
     %{
@@ -789,7 +819,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       context: stripe_refund_problem(refund),
       person: stripe_buyer(refund.stripe_payment),
       action: gettext("Review"),
-      href: SettingsNavigation.integration_path(:stripe)
+      href: SettingsNavigation.stripe_history_path(:problems, "zwrot-#{refund.id}")
     }
   end
 

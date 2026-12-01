@@ -101,6 +101,24 @@ defmodule FirmowidWeb.Settings.Utilities.Navigation do
   def integration_path(:api), do: ~p"/ustawienia/integracje/api"
   def integration_path(:stripe), do: ~p"/ustawienia/integracje/stripe"
 
+  @doc """
+  Returns the path of the Stripe history with every payment and refund (`:all`) or only those
+  left to the company (`:problems`), scrolled to one entry when its id is given (`platnosc-…`).
+  """
+  @spec stripe_history_path(:all | :problems, String.t() | nil) :: String.t()
+  def stripe_history_path(filter, entry \\ nil)
+  def stripe_history_path(:all, entry), do: with_entry(~p"/ustawienia/integracje/stripe", entry)
+
+  def stripe_history_path(:problems, entry), do: with_entry(~p"/ustawienia/integracje/stripe?filtr=do-sprawdzenia", entry)
+
+  defp with_entry(path, nil), do: path
+  defp with_entry(path, entry), do: path <> "#" <> entry
+
+  @doc "Reads which entries the Stripe history shows from its query params."
+  @spec stripe_history_filter(map()) :: :all | :problems
+  def stripe_history_filter(%{"filtr" => "do-sprawdzenia"}), do: :problems
+  def stripe_history_filter(_params), do: :all
+
   @doc "Returns the title of an integration's subpage."
   @spec integration_title(integration()) :: String.t()
   def integration_title(:mcp), do: gettext("AI assistants (MCP)")
