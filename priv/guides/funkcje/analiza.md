@@ -37,11 +37,11 @@ Większość kategorii zaznacza nam już AI. Z każdym miesiącem się uczy, wi�
 
 Do Analizy niczego nie wpisujesz. Liczy się ona z tego, co już jest w Firmowidzie: z faktur pobranych z KSeF i z przelewów z banku.
 
-| Krok | Gdzie | Co | Ekran |
-|---|---|---|---|
-| Faktury i przelewy | KSeF i bank | do wyniku wchodzą faktury opłacone przelewem | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp) |
-| Kategorie | Podsumowanie | AI proponuje kategorię kontrahenta, a Ty ją zatwierdzasz | ![Analiza, „Podsumowanie”: zdanie o 100 zł, pasek kosztów i pytania do asystenta AI](/images/guides/funkcje/analiza-podsumowanie.webp) |
-| Wynik miesiąc po miesiącu | Trendy | jeden słupek na każdy domknięty miesiąc | ![Analiza, „Trendy”: wynik miesiąc po miesiącu](/images/guides/funkcje/analiza-trendy.webp) |
+| Krok                      | Gdzie        | Co                                                       | Ekran                                                                                                                                  |
+| ------------------------- | ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Faktury i przelewy        | KSeF i bank  | do wyniku wchodzą faktury opłacone przelewem             | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp)                              |
+| Kategorie                 | Podsumowanie | AI proponuje kategorię kontrahenta, a Ty ją zatwierdzasz | ![Analiza, „Podsumowanie”: zdanie o 100 zł, pasek kosztów i pytania do asystenta AI](/images/guides/funkcje/analiza-podsumowanie.webp) |
+| Wynik miesiąc po miesiącu | Trendy       | jeden słupek na każdy domknięty miesiąc                  | ![Analiza, „Trendy”: wynik miesiąc po miesiącu](/images/guides/funkcje/analiza-trendy.webp)                                            |
 
 Krok po kroku: [Analiza: jak czytać Podsumowanie i Trendy](/pomoc/analiza-podsumowanie-i-trendy).
 
@@ -103,12 +103,12 @@ Jak podłączyć Claude: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-m
 
 ## Ile to kosztuje
 
-| Plan | Analiza | Banki zasilające Analizę | Claude i ChatGPT | Cena |
-|---|---|---|---|---|
-| Darmowy | tak | 1 | tak | 0 zł |
-| Mini | tak | 2 | tak | 9 zł netto miesięcznie |
-| Przedsiębiorca | tak | 3 | tak | 29 zł netto miesięcznie |
-| Firma | tak | bez limitu | tak | 149 zł netto miesięcznie |
+| Plan           | Analiza | Banki zasilające Analizę | Claude i ChatGPT | Cena                     |
+| -------------- | ------- | ------------------------ | ---------------- | ------------------------ |
+| Darmowy        | tak     | 1                        | tak              | 0 zł                     |
+| Mini           | tak     | 2                        | tak              | 9 zł netto miesięcznie   |
+| Przedsiębiorca | tak     | 3                        | tak              | 29 zł netto miesięcznie  |
+| Firma          | tak     | bez limitu               | tak              | 149 zł netto miesięcznie |
 
 Analiza nie ma własnego limitu. Im więcej kont firmy jest podłączonych, tym pełniejszy obraz kosztów.
 
@@ -116,53 +116,60 @@ Analiza nie ma własnego limitu. Im więcej kont firmy jest podłączonych, tym 
 
 W opisach programów, które sprawdziliśmy, analiza liczy się z wystawionych dokumentów, a kategorie kosztów nadaje się ręcznie albo wynikają z ksiąg. Firmowid liczy z tego, co faktycznie zapłacono, i kategorie proponuje automatycznie.
 
-| Program | Z czego liczy | Kategorie kosztów | Wynik projektu | Najtańszy plan z analizą |
-|---|---|---|---|---|
-| Firmowid | opłacone faktury i przelewy z banku | 12, proponuje AI | tak, z kosztów przypisanych do projektu | 0 zł, plan Darmowy |
-| Fakturownia | wystawione dokumenty | nadawane ręcznie | nie opisano | Start, 12,49 zł netto |
-| inFakt | dokumenty, z podatkami i ZUS | księgowe, AI w planie Plus | nie opisano | Mini, 9,90 zł netto, koszty tylko z KSeF |
-| wFirma | dokumenty | nie opisano | nie opisano | pakiet niepodany, cennik od 25 zł netto |
-| iFirma | księga przychodów i rozchodów | 6 stałych | tak, dokumenty podpinane ręcznie | wymaga księgowości w serwisie |
-| Fakturoza | pulpit z przychodami, kosztami i wynikiem | nadawane ręcznie | nie opisano | 0 zł z limitem 5 kosztów miesięcznie |
+| Program     | Z czego liczy                             | Kategorie kosztów          | Wynik projektu                          | Najtańszy plan z analizą                 |
+| ----------- | ----------------------------------------- | -------------------------- | --------------------------------------- | ---------------------------------------- |
+| Firmowid    | opłacone faktury i przelewy z banku       | 12, proponuje AI           | tak, z kosztów przypisanych do projektu | 0 zł, plan Darmowy                       |
+| Fakturownia | wystawione dokumenty                      | nadawane ręcznie           | nie opisano                             | Start, 12,49 zł netto                    |
+| inFakt      | dokumenty, z podatkami i ZUS              | księgowe, AI w planie Plus | nie opisano                             | Mini, 9,90 zł netto, koszty tylko z KSeF |
+| wFirma      | dokumenty                                 | nie opisano                | nie opisano                             | pakiet niepodany, cennik od 25 zł netto  |
+| iFirma      | księga przychodów i rozchodów             | 6 stałych                  | tak, dokumenty podpinane ręcznie        | wymaga księgowości w serwisie            |
+| Fakturoza   | pulpit z przychodami, kosztami i wynikiem | nadawane ręcznie           | nie opisano                             | 0 zł z limitem 5 kosztów miesięcznie     |
 
 Stan na 20.11.2026, według stron producentów, ceny za miesiąc przy płatności rocznej, bez kodów rabatowych: [Fakturownia](https://pomoc.fakturownia.pl/100540679-raporty-przychody-i-wydatki), [inFakt](https://pomoc.infakt.pl/hc/pl/articles/9886759016722-Statystyki), [wFirma](https://pomoc.wfirma.pl/-analizy-ogolne-przychody-i-koszty), [iFirma](https://pomoc.ifirma.pl/pomoc-artykul/raporty/), [Fakturoza](https://fakturoza.pl/funkcje). Fakturoza nie podaje wprost, czy pulpit jest w planie za 0 zł.
 
 ## Jak liczy Analiza
 
-| | |
-|---|---|
-| Przychody | faktury sprzedażowe opłacone przelewem |
-| Koszty | faktury kosztowe i przelewy bez faktury, opłacone |
-| Kwoty | brutto, w złotych po kursie z dnia |
-| Miesiące | tylko domknięte |
-| Faktura trafia do miesiąca | według daty sprzedaży |
-| Przelewy między własnymi kontami | pomijane |
-| Kategorie | 12 kategorii kosztów, podpowiada AI, zatwierdzasz Ty |
-| Widoki | Podsumowanie, Trendy, filtr projektu |
-| Podatki do zapłaty | nie są liczone |
-| Eksport | nie |
+|                                  |                                                      |
+| -------------------------------- | ---------------------------------------------------- |
+| Przychody                        | faktury sprzedażowe opłacone przelewem               |
+| Koszty                           | faktury kosztowe i przelewy bez faktury, opłacone    |
+| Kwoty                            | brutto, w złotych po kursie z dnia                   |
+| Miesiące                         | tylko domknięte                                      |
+| Faktura trafia do miesiąca       | według daty sprzedaży                                |
+| Przelewy między własnymi kontami | pomijane                                             |
+| Kategorie                        | 12 kategorii kosztów, podpowiada AI, zatwierdzasz Ty |
+| Widoki                           | Podsumowanie, Trendy, filtr projektu                 |
+| Podatki do zapłaty               | nie są liczone                                       |
+| Eksport                          | nie                                                  |
 
 Zobacz też: [Bank i dopasowanie przelewów](/funkcje/bank) · [Faktury kosztowe](/funkcje/faktury-kosztowe) · [cennik](/cennik)
 
 ## Najczęstsze pytania
 
 ### Skąd Analiza bierze dane?
+
 Z opłaconych faktur i z przelewów na podłączonych kontach. Niczego nie wpisujesz ręcznie. Dokładne zasady są w sekcji [Jak liczy Analiza](#jak-liczy-analiza).
 
 ### Czy muszę sam przypisywać kategorie?
+
 Nie. Kategorię proponuje AI, a Ty ją zatwierdzasz. Lista jest w sekcji [Kategorie kosztów](#kategorie-kosztow).
 
 ### Ile kosztuje Analiza?
+
 Jest w każdym planie, także za 0 zł. Plany różnią się liczbą banków, co pokazuje sekcja [Ile to kosztuje](#ile-to-kosztuje).
 
 ### Czy Analiza pokazuje rentowność projektu?
+
 Tak. Pokazuje wynik projektu: jego przychody minus koszty do niego przypisane. Koszty firmy i podatki rozkłada na projekty według przepracowanych godzin.
 
 ### Czy Analiza zastąpi biuro księgowe?
+
 Nie. Kwoty są brutto i bez podatków do zapłaty. To obraz do zarządzania firmą, a nie księgi.
 
 ### Kto w firmie widzi Analizę?
+
 Osoby z rolą fakturowanie, księgowość albo admin. Pracownik nie ma do niej dostępu.
 
 ### Czy dane można wyeksportować?
+
 Nie. Możesz za to pytać o nie asystenta AI albo Claude i ChatGPT.

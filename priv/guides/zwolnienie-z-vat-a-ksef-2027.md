@@ -10,13 +10,13 @@ Wśród podatników zwolnionych z VAT krąży przekonanie, że KSeF dotyczy wył
 
 ## Kto i od kiedy
 
-| Sytuacja zwolnionego | Do 31 grudnia 2026 r. | Od 1 stycznia 2027 r. |
-|---|---|---|
-| faktury dla firm do 10 000 zł brutto w miesiącu | mogą być poza KSeF | tylko w KSeF |
-| faktury dla firm powyżej tego limitu | w KSeF od 1 kwietnia 2026 r. | w KSeF |
-| faktura dla konsumenta | poza KSeF albo w KSeF | poza KSeF albo w KSeF |
-| faktura z kasy fiskalnej | może być poza KSeF | w KSeF |
-| faktury kosztowe od dostawców | w KSeF od 1 lutego 2026 r. | w KSeF |
+| Sytuacja zwolnionego                            | Do 31 grudnia 2026 r.        | Od 1 stycznia 2027 r. |
+| ----------------------------------------------- | ---------------------------- | --------------------- |
+| faktury dla firm do 10 000 zł brutto w miesiącu | mogą być poza KSeF           | tylko w KSeF          |
+| faktury dla firm powyżej tego limitu            | w KSeF od 1 kwietnia 2026 r. | w KSeF                |
+| faktura dla konsumenta                          | poza KSeF albo w KSeF        | poza KSeF albo w KSeF |
+| faktura z kasy fiskalnej                        | może być poza KSeF           | w KSeF                |
+| faktury kosztowe od dostawców                   | w KSeF od 1 lutego 2026 r.   | w KSeF                |
 
 Przykład: korepetytor z matematyki, zwolniony z art. 113 od 2024 r. Lekcje opłacają głównie rodzice, którzy faktur nie chcą. Fakturę co miesiąc chcą natomiast dwie szkoły językowe, u których prowadzi zajęcia, w sumie za jakieś 4 000 zł. Do końca grudnia może je dalej robić tak jak dotąd, w edytorze, i wysyłać mailem jako PDF. Od stycznia każda z nich musi przejść przez KSeF i mieć numer.
 
@@ -42,4 +42,4 @@ Limit zwolnienia podmiotowego to 240 000 zł sprzedaży w roku. Kto go przekrocz
 - [MF: Poniżej 10 000 zł](https://ksef.podatki.gov.pl/ponizej-10-000-zl/), dostęp 10.11.2026.
 - [Ustawa z 24 czerwca 2025 r. o zmianie ustawy o podatku od towarów i usług (Dz.U. 2025 poz. 896)](https://eli.gov.pl/api/acts/DU/2025/896/text/T/D20250896L.pdf), dostęp 26.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

@@ -21,14 +21,14 @@ Dla każdej błędnej faktury zapisz:
 
 ## Plan wysyłki
 
-| Etap | Co zrobić | Co zachować do kontroli |
-|---|---|---|
-| 1 | Podziel dokumenty według rodzaju błędu i okresu rozliczeniowego | listę faktur w każdej grupie |
-| 2 | Ustal z biurem księgowym sposób ujęcia korekt w VAT i podatku dochodowym | zaakceptowaną listę zmian |
-| 3 | Wygeneruj korekty w programie | numery własne korekt i powiązania z dokumentami źródłowymi |
-| 4 | Wyślij najpierw małą partię | status każdej wysyłki i komunikaty o odrzuceniu |
-| 5 | Po przyjęciu partii porównaj liczbę dokumentów i kwoty | numery KSeF przyjętych korekt |
-| 6 | Wyślij pozostałe partie | końcowy raport korekt przyjętych i odrzuconych |
+| Etap | Co zrobić                                                                | Co zachować do kontroli                                    |
+| ---- | ------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| 1    | Podziel dokumenty według rodzaju błędu i okresu rozliczeniowego          | listę faktur w każdej grupie                               |
+| 2    | Ustal z biurem księgowym sposób ujęcia korekt w VAT i podatku dochodowym | zaakceptowaną listę zmian                                  |
+| 3    | Wygeneruj korekty w programie                                            | numery własne korekt i powiązania z dokumentami źródłowymi |
+| 4    | Wyślij najpierw małą partię                                              | status każdej wysyłki i komunikaty o odrzuceniu            |
+| 5    | Po przyjęciu partii porównaj liczbę dokumentów i kwoty                   | numery KSeF przyjętych korekt                              |
+| 6    | Wyślij pozostałe partie                                                  | końcowy raport korekt przyjętych i odrzuconych             |
 
 ## Czego nie robić
 
@@ -38,7 +38,7 @@ Dla każdej błędnej faktury zapisz:
 - Nie stosuj korekty zbiorczej bez sprawdzenia podstawy prawnej dla konkretnego przypadku. Podręcznik Aplikacji Podatnika opisuje ją między innymi przy korekcie wielu faktur z powodu rabatu.
 
 ![Cztery błędy przy masowej korekcie w KSeF: zmiana tylko w programie, cała seria naraz, brak kontroli statusu, korekta zbiorcza.](/images/guides/masowa-korekta-faktur-ksef-czego-nie-robic.webp)
-*Czego unikać przy poprawianiu serii faktur.*
+_Czego unikać przy poprawianiu serii faktur._
 
 ## Czy fakturę w KSeF można poprawić bez korekty?
 
@@ -50,14 +50,14 @@ Plik faktury na to pozwala. Podręcznik o elemencie DaneFaKorygowanej: „elemen
 
 Przepis mówi o rabacie. Podręcznik: „W myśl art. 106j ust. 3 ustawy w przypadku, gdy podatnik udziela opustu lub obniżki ceny, może wystawić fakturę korygującą dotyczącą dostaw towarów lub świadczenia usług na rzecz jednego odbiorcy w danym okresie”.
 
-| Pole korekty zbiorczej | Co zawiera |
-|---|---|
-| RodzajFaktury | KOR |
-| DaneFaKorygowanej | data, numer i numer KSeF każdej faktury |
-| OkresFaKorygowanej | okres rabatu, zakres dat albo opis |
-| P_15 | korekta kwot należności ogółem |
-| PrzyczynaKorekty | nieobowiązkowa |
-| FaWiersz | bez danych, gdy rabat dotyczy wszystkich dostaw |
+| Pole korekty zbiorczej | Co zawiera                                      |
+| ---------------------- | ----------------------------------------------- |
+| RodzajFaktury          | KOR                                             |
+| DaneFaKorygowanej      | data, numer i numer KSeF każdej faktury         |
+| OkresFaKorygowanej     | okres rabatu, zakres dat albo opis              |
+| P_15                   | korekta kwot należności ogółem                  |
+| PrzyczynaKorekty       | nieobowiązkowa                                  |
+| FaWiersz               | bez danych, gdy rabat dotyczy wszystkich dostaw |
 
 Przykład przyczyny z podręcznika: „rabat 5% w związku z osiągnięciem progu dokonanych zakupów w II kwartale 2026 r.”.
 
@@ -69,11 +69,11 @@ Do wielu plików służy wysyłka wsadowa. Podręcznik: „Umożliwia jednorazow
 
 Służy do tego pole TypKorekty. Jest nieobowiązkowe.
 
-| Wartość | Znaczenie według MF |
-|---|---|
-| 1 | „korekta skutkująca w dacie ujęcia faktury pierwotnej” |
-| 2 | „korekta skutkująca w dacie wystawienia faktury korygującej” |
-| 3 | „korekta skutkująca w dacie innej” |
+| Wartość | Znaczenie według MF                                          |
+| ------- | ------------------------------------------------------------ |
+| 1       | „korekta skutkująca w dacie ujęcia faktury pierwotnej”       |
+| 2       | „korekta skutkująca w dacie wystawienia faktury korygującej” |
+| 3       | „korekta skutkująca w dacie innej”                           |
 
 ## Seria korekt w Firmowidzie
 

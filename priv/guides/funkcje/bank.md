@@ -44,11 +44,11 @@ Wcześniej braliśmy wyciąg z banku i długopisem skreślaliśmy każdy przelew
 
 Bank podłączasz raz i trwa to kilkanaście sekund. Wybierasz go z listy, logujesz się na stronie banku i tam dajesz zgodę. Od tej chwili Firmowid sam pobiera przelewy i szuka do nich faktur.
 
-| Krok | Gdzie | Co | Ekran |
-|---|---|---|---|
-| Wybierz bank | Konta bankowe | kafel banku, logowanie i zgoda na stronie banku | ![Strona „Dodaj konto bankowe” z kaflami banków](/images/guides/pomoc/bank-2-wybor-banku.webp) |
-| Przelewy przychodzą same | w tle | historia do 90 dni wstecz, potem nowe przelewy co drugi dzień | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp) |
-| Zatwierdź albo pomiń | strona faktury | pewne pary łączą się same, przy pozostałych klikasz „Zatwierdź” | ![Faktura kosztowa z proponowanym przelewem i przyciskiem „Zatwierdź”](/images/guides/funkcje/kosztowa-sugestie.webp) |
+| Krok                     | Gdzie          | Co                                                              | Ekran                                                                                                                 |
+| ------------------------ | -------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Wybierz bank             | Konta bankowe  | kafel banku, logowanie i zgoda na stronie banku                 | ![Strona „Dodaj konto bankowe” z kaflami banków](/images/guides/pomoc/bank-2-wybor-banku.webp)                        |
+| Przelewy przychodzą same | w tle          | historia do 90 dni wstecz, potem nowe przelewy co drugi dzień   | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp)             |
+| Zatwierdź albo pomiń     | strona faktury | pewne pary łączą się same, przy pozostałych klikasz „Zatwierdź” | ![Faktura kosztowa z proponowanym przelewem i przyciskiem „Zatwierdź”](/images/guides/funkcje/kosztowa-sugestie.webp) |
 
 Krok po kroku: [Jak podłączyć konto bankowe](/pomoc/podlaczenie-konta-bankowego).
 
@@ -89,12 +89,12 @@ Na liście faktur widać, co masz zapłacić i kto ma zapłacić Tobie. O nowej 
 
 ## Ile to kosztuje
 
-| Plan | Banki z pobieraniem przelewów | Cena |
-|---|---|---|
-| Darmowy | 1 | 0 zł |
-| Mini | 2 | 9 zł netto miesięcznie |
-| Przedsiębiorca | 3 | 29 zł netto miesięcznie |
-| Firma | bez limitu | 149 zł netto miesięcznie |
+| Plan           | Banki z pobieraniem przelewów | Cena                     |
+| -------------- | ----------------------------- | ------------------------ |
+| Darmowy        | 1                             | 0 zł                     |
+| Mini           | 2                             | 9 zł netto miesięcznie   |
+| Przedsiębiorca | 3                             | 29 zł netto miesięcznie  |
+| Firma          | bez limitu                    | 149 zł netto miesięcznie |
 
 Limit liczy banki, a nie rachunki. Konta dodane ręcznie się do niego nie wliczają.
 
@@ -102,56 +102,62 @@ Limit liczy banki, a nie rachunki. Konta dodane ręcznie się do niego nie wlicz
 
 W cennikach, które sprawdziliśmy, plan za 0 zł daje zwykle wgranie pliku z wyciągiem albo obsługę jednego banku. W Firmowidzie w planie za 0 zł jest stałe połączenie z jednym z 29 banków i fintechów.
 
-| Program | Skąd biorą się przelewy | Dopasowanie do faktur | Bank w planie za 0 zł | Najtańszy plan z bankiem |
-|---|---|---|---|---|
-| Firmowid | połączenie z bankiem | automatyczne, reszta jako propozycje | tak, 1 bank | 0 zł, 3 banki za 29 zł netto |
-| Fakturownia | połączenie z bankiem albo plik | automatyczne | nie | Standard, 28,46 zł netto |
-| Mobilna Faktura | połączenie z bankiem albo plik | automatyczne | nie | Max, 23,74 zł |
-| iFirma | połączenie z bankiem, przelewy pobierasz ręcznie | propozycje | nie | Księgowość Internetowa, 49 zł netto |
-| wFirma | połączenie z bankiem albo plik | automatyczne przy pełnej zgodności | nie | Księgowość, 60 zł netto |
-| Fakturoza | plik MT940 | automatyczne, reszta jako propozycje | 1 wyciąg miesięcznie | 0 zł, bez limitu 31,99 zł netto |
-| ING Księgowość | tylko konta w ING | propozycje | tak, dla klientów ING | 0 zł |
-| mBank mOrganizer finansów | tylko konto firmowe mBanku | automatyczne | nie | Optymalny, 45 zł netto |
+| Program                   | Skąd biorą się przelewy                          | Dopasowanie do faktur                | Bank w planie za 0 zł | Najtańszy plan z bankiem            |
+| ------------------------- | ------------------------------------------------ | ------------------------------------ | --------------------- | ----------------------------------- |
+| Firmowid                  | połączenie z bankiem                             | automatyczne, reszta jako propozycje | tak, 1 bank           | 0 zł, 3 banki za 29 zł netto        |
+| Fakturownia               | połączenie z bankiem albo plik                   | automatyczne                         | nie                   | Standard, 28,46 zł netto            |
+| Mobilna Faktura           | połączenie z bankiem albo plik                   | automatyczne                         | nie                   | Max, 23,74 zł                       |
+| iFirma                    | połączenie z bankiem, przelewy pobierasz ręcznie | propozycje                           | nie                   | Księgowość Internetowa, 49 zł netto |
+| wFirma                    | połączenie z bankiem albo plik                   | automatyczne przy pełnej zgodności   | nie                   | Księgowość, 60 zł netto             |
+| Fakturoza                 | plik MT940                                       | automatyczne, reszta jako propozycje | 1 wyciąg miesięcznie  | 0 zł, bez limitu 31,99 zł netto     |
+| ING Księgowość            | tylko konta w ING                                | propozycje                           | tak, dla klientów ING | 0 zł                                |
+| mBank mOrganizer finansów | tylko konto firmowe mBanku                       | automatyczne                         | nie                   | Optymalny, 45 zł netto              |
 
 Stan na 19.11.2026, według stron producentów, ceny za miesiąc przy płatności rocznej, jeśli producent ją podaje: [Fakturownia](https://fakturownia.pl/cennik), [Mobilna Faktura](https://mobilna-faktura.pl/cennik/), [iFirma](https://pomoc.ifirma.pl/pomoc-artykul/jak-polaczyc-konto-bankowe-z-serwisem-ifirma/), [wFirma](https://wfirma.pl/cennik), [Fakturoza](https://fakturoza.pl/funkcje/dopasowanie-wplat-mt940), [ING Księgowość](https://www.ingksiegowosc.pl/fakturowanie/integracja-z-bankowoscia), [mBank](https://www.mbank.pl/firmy/ksiegowosc/morganizer-finansow/).
 
 ## Bezpieczeństwo
 
-| | |
-|---|---|
-| Tylko odczyt | Firmowid widzi salda i historię rachunku. Przelewu nie zleci. |
-| Hasło zostaje w banku | Logujesz się na stronie banku i tam dajesz zgodę. |
+|                        |                                                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Tylko odczyt           | Firmowid widzi salda i historię rachunku. Przelewu nie zleci.                                                                             |
+| Hasło zostaje w banku  | Logujesz się na stronie banku i tam dajesz zgodę.                                                                                         |
 | Dostawca z zezwoleniem | GoCardless SAS, zezwolenie francuskiego nadzoru ACPR, usługa dostępu do rachunku (AISP) z dyrektywy PSD2, certyfikat ISO 27001 od 2016 r. |
-| Zgoda na 90 dni | Potem klikasz „Odnów zgodę”. Historia i dopasowania zostają. |
+| Zgoda na 90 dni        | Potem klikasz „Odnów zgodę”. Historia i dopasowania zostają.                                                                              |
 
 ## Najważniejsze dane
 
-| | |
-|---|---|
-| Historia przy pierwszym połączeniu | do 90 dni |
-| Nowe przelewy | co drugi dzień |
-| Przelewy między własnymi kontami | pomijane w analizie |
-| Import wyciągu MT940 lub CSV | nie |
-| Zlecanie przelewów z Firmowida | nie |
+|                                    |                     |
+| ---------------------------------- | ------------------- |
+| Historia przy pierwszym połączeniu | do 90 dni           |
+| Nowe przelewy                      | co drugi dzień      |
+| Przelewy między własnymi kontami   | pomijane w analizie |
+| Import wyciągu MT940 lub CSV       | nie                 |
+| Zlecanie przelewów z Firmowida     | nie                 |
 
 Zobacz też: [Revolut i Wise w programie do faktur z KSeF](/poradnik/revolut-wise-program-do-faktur) · [Program do faktur z dopasowaniem przelewów](/poradnik/dopasowanie-przelewow-do-faktur) · [Numer KSeF w tytule przelewu od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027)
 
 ## Najczęstsze pytania
 
 ### Czy Firmowid widzi hasło do banku?
+
 Nie. Logujesz się na stronie banku.
 
 ### Co się dzieje po 90 dniach?
+
 W Skrzynce pojawia się „synchronizacja wstrzymana” z przyciskiem „Odnów zgodę”. Historia i dopasowania zostają.
 
 ### Ile kosztuje połączenie z bankiem?
+
 Jeden bank jest w planie za 0 zł. Dwa banki obejmuje plan Mini za 9 zł netto miesięcznie, trzy plan Przedsiębiorca za 29 zł, a plan Firma za 149 zł netto nie ma limitu.
 
 ### Czy obsługujecie mój bank?
+
 Firmowid łączy się z 29 bankami i fintechami, w tym z PKO Bankiem Polskim, Pekao, mBankiem, ING, Revolutem i Wise. Listę znajdziesz w sekcji [Banki i waluty](#banki-i-waluty).
 
 ### Czy dopasowanie da się cofnąć?
+
 Tak, na stronie faktury albo przelewu.
 
 ### Co z jedną wpłatą za kilka faktur?
+
 Na stronie faktury łączysz jeden przelew. Wpłatę za kilka faktur albo raty rozpisuje asystent.

@@ -8,14 +8,14 @@ category: ksef-w-praktyce
 
 Certyfikaty KSeF są dwa. Typ 1 służy do logowania, typ 2 do drugiego kodu QR z napisem „CERTYFIKAT” na fakturze offline. O oba wnioskuje się w Aplikacji Podatnika KSeF 2.0 i oba są ważne najwyżej 2 lata.
 
-| | Certyfikat typu 1 | Certyfikat typu 2 | Token |
-|---|---|---|---|
-| Do czego | logowanie do KSeF przez program | drugi kod QR na fakturze offline wręczanej przed wysłaniem do KSeF | logowanie programu do KSeF |
-| Gdzie powstaje | Aplikacja Podatnika KSeF 2.0 albo program połączony z API | Aplikacja Podatnika KSeF 2.0 albo program połączony z API | Aplikacja Podatnika KSeF 2.0 albo program połączony z API |
-| Ważność | do 2 lat | do 2 lat | do unieważnienia; rozporządzenie pozwala logować się tokenem do 31.12.2026 r., projekt nowelizacji wydłuża ten termin |
-| Zawiera uprawnienia | nie | nie | tak, wybrane przy generowaniu |
-| Działa dla kilku firm | tak | tak | nie |
-| Można przekazać biuru księgowemu | nie, biuru księgowemu nadaje się uprawnienia | nie | nie, tokenem posługuje się ten, kto go wygenerował |
+|                                  | Certyfikat typu 1                                         | Certyfikat typu 2                                                  | Token                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Do czego                         | logowanie do KSeF przez program                           | drugi kod QR na fakturze offline wręczanej przed wysłaniem do KSeF | logowanie programu do KSeF                                                                                            |
+| Gdzie powstaje                   | Aplikacja Podatnika KSeF 2.0 albo program połączony z API | Aplikacja Podatnika KSeF 2.0 albo program połączony z API          | Aplikacja Podatnika KSeF 2.0 albo program połączony z API                                                             |
+| Ważność                          | do 2 lat                                                  | do 2 lat                                                           | do unieważnienia; rozporządzenie pozwala logować się tokenem do 31.12.2026 r., projekt nowelizacji wydłuża ten termin |
+| Zawiera uprawnienia              | nie                                                       | nie                                                                | tak, wybrane przy generowaniu                                                                                         |
+| Działa dla kilku firm            | tak                                                       | tak                                                                | nie                                                                                                                   |
+| Można przekazać biuru księgowemu | nie, biuru księgowemu nadaje się uprawnienia              | nie                                                                | nie, tokenem posługuje się ten, kto go wygenerował                                                                    |
 
 ## Kto może wygenerować certyfikat KSeF?
 
@@ -37,12 +37,12 @@ Kolejny certyfikat „na zapas” system wyda najwcześniej na miesiąc przed ko
 
 ## Ile certyfikatów KSeF można mieć?
 
-| Na kogo wydany | Aktywne | Nowe, do użycia po wygaśnięciu obecnych | Wnioski w ciągu 30 dni |
-|---|---|---|---|
-| PESEL osoby fizycznej | 6 | 6 | 12 |
-| NIP osoby fizycznej | 100 | 100 | 300 |
-| NIP spółki lub innego podmiotu | 100 | 100 | 300 |
-| Podpis lub pieczęć bez NIP i PESEL | 6 | 6 | 12 |
+| Na kogo wydany                     | Aktywne | Nowe, do użycia po wygaśnięciu obecnych | Wnioski w ciągu 30 dni |
+| ---------------------------------- | ------- | --------------------------------------- | ---------------------- |
+| PESEL osoby fizycznej              | 6       | 6                                       | 12                     |
+| NIP osoby fizycznej                | 100     | 100                                     | 300                    |
+| NIP spółki lub innego podmiotu     | 100     | 100                                     | 300                    |
+| Podpis lub pieczęć bez NIP i PESEL | 6       | 6                                       | 12                     |
 
 Limit wniosków liczy się niezależnie od unieważnień. W przykładzie z podręcznika pracownik dwanaście razy pobrał i unieważnił certyfikat w dwa tygodnie, a przy trzynastej próbie system odmówił do końca okresu 30 dni.
 
@@ -50,12 +50,12 @@ Limit wniosków liczy się niezależnie od unieważnień. W przykładzie z podr�
 
 Ministerstwo nie wymaga certyfikatu od każdego podatnika, a w podręczniku nazywa typ 1 jedną z dopuszczalnych metod uwierzytelnienia, obok Węzła krajowego, podpisu kwalifikowanego, pieczęci i tokenu. W bezpłatnych narzędziach MF, w tym w Aplikacji Podatnika, certyfikatem zalogować się nie można, więc przedsiębiorca, który wystawia tam faktury po zalogowaniu Profilem Zaufanym, typu 1 nie używa wcale.
 
-| Sposób pracy | Typ 1 | Typ 2 |
-|---|---|---|
-| Aplikacja Podatnika KSeF 2.0, logowanie Profilem Zaufanym | nie | nie |
-| Program do faktur połączony tokenem | nie | tylko dla faktur offline |
-| Program do faktur połączony certyfikatem | tak | tylko dla faktur offline |
-| Faktury w trybie offline24, przy niedostępności i awarii KSeF | - | tak |
+| Sposób pracy                                                  | Typ 1 | Typ 2                    |
+| ------------------------------------------------------------- | ----- | ------------------------ |
+| Aplikacja Podatnika KSeF 2.0, logowanie Profilem Zaufanym     | nie   | nie                      |
+| Program do faktur połączony tokenem                           | nie   | tylko dla faktur offline |
+| Program do faktur połączony certyfikatem                      | tak   | tylko dla faktur offline |
+| Faktury w trybie offline24, przy niedostępności i awarii KSeF | -     | tak                      |
 
 Typem 2 oznacza się fakturę offline kodem, który według MF pozwala nabywcy potwierdzić tożsamość wystawcy, gdy dostaje on dokument poza systemem. Same tryby opisuje tekst [tryb offline w KSeF](/poradnik/tryb-offline-ksef).
 
@@ -81,22 +81,22 @@ W dniu aktualizacji tego tekstu nie znaleźliśmy ogłoszenia nowelizacji w Dzie
 
 ## Dlaczego token KSeF nie działa?
 
-| Objaw | Przyczyna |
-|---|---|
-| Program odrzuca token wygenerowany w KSeF 1.0 | według MF tokeny z KSeF 1.0 nie są zgodne z KSeF 2.0, trzeba wygenerować nowy |
-| Tokenu nie da się odczytać ponownie | Aplikacja Podatnika pokazuje go tylko raz, zaraz po wygenerowaniu |
-| Token loguje, ale wysyłka faktury jest odrzucana | token ma tylko te uprawnienia, które wybrano przy generowaniu |
-| Token jednej firmy nie działa w drugiej | tokenu nie da się użyć w różnych kontekstach |
-| Nie da się nim zalogować do Aplikacji Podatnika | aplikacja MF nie przyjmuje tokenów |
+| Objaw                                            | Przyczyna                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Program odrzuca token wygenerowany w KSeF 1.0    | według MF tokeny z KSeF 1.0 nie są zgodne z KSeF 2.0, trzeba wygenerować nowy                     |
+| Tokenu nie da się odczytać ponownie              | Aplikacja Podatnika pokazuje go tylko raz, zaraz po wygenerowaniu                                 |
+| Token loguje, ale wysyłka faktury jest odrzucana | token ma tylko te uprawnienia, które wybrano przy generowaniu                                     |
+| Token jednej firmy nie działa w drugiej          | tokenu nie da się użyć w różnych kontekstach                                                      |
+| Nie da się nim zalogować do Aplikacji Podatnika  | aplikacja MF nie przyjmuje tokenów                                                                |
 | Token nie mieści się w polu programu na 64 znaki | zgłoszenia z forów: token z KSeF 2.0 jest dłuższy, potrzebna wersja programu obsługująca KSeF 2.0 |
 
 ## Certyfikat a biuro księgowe i bank
 
-| Sytuacja | Co działa |
-|---|---|
-| Biuro księgowe ma wystawiać faktury za firmę | uprawnienia nadane przez właściciela, nie jego certyfikat |
-| Moduł KSeF w banku, np. Księgowość z Żubrem w Pekao | certyfikat pobrany z aplikacji MF i wgrany w banku |
-| Faktura offline wręczana klientowi przed wysłaniem | certyfikat typu 2 wygenerowany wcześniej |
+| Sytuacja                                            | Co działa                                                 |
+| --------------------------------------------------- | --------------------------------------------------------- |
+| Biuro księgowe ma wystawiać faktury za firmę        | uprawnienia nadane przez właściciela, nie jego certyfikat |
+| Moduł KSeF w banku, np. Księgowość z Żubrem w Pekao | certyfikat pobrany z aplikacji MF i wgrany w banku        |
+| Faktura offline wręczana klientowi przed wysłaniem  | certyfikat typu 2 wygenerowany wcześniej                  |
 
 Według MF certyfikat jest osobistym poświadczeniem tożsamości. Nie pożycza się go. O nadawaniu uprawnień jest osobny tekst: [dostęp do KSeF w JDG i dla biura księgowego](/poradnik/dostep-do-ksef-jdg-i-ksiegowa).
 
@@ -119,4 +119,4 @@ Zrzuty ekranu każdego kroku: [jak połączyć Firmowid z KSeF](/pomoc/polaczeni
 - Rozporządzenie Ministra Finansów i Gospodarki z 12 grudnia 2025 r. w sprawie korzystania z Krajowego Systemu e-Faktur (Dz.U. poz. 1815), § 13 ust. 1 pkt 1, oraz projekt jego nowelizacji z 26 października 2026 r. (nr 138/2026 w wykazie prac legislacyjnych MFiG), za: [Infor.pl](https://ksiegowosc.infor.pl/wiadomosci/7690858,zmiany-w-ksef-od-2027-r-certyfikaty-powiazane-z-nip-przedluzenie-waznosci-tokenow-identyfikatory-zbiorcze-do-oznaczania-platnosci-za-wiecej-niz-jedna-fakture-nowelizacja-rozporzadzenia-mf.html), dostęp 23.11.2026.
 - [Bank Pekao: KSeF](https://www.pekao.com.pl/przedsiebiorcy/uslugi-dodatkowe/ksef.html), dostęp 10.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

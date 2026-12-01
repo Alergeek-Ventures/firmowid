@@ -10,11 +10,11 @@ O tym, gdzie znaleźć faktury kosztowe w KSeF, pisaliśmy już w poradniku o pi
 
 ## Co sprawdzić przed zapłatą?
 
-| Co sprawdzić | Po co |
-|---|---|
-| NIP nabywcy | literówka kieruje fakturę do innej firmy |
-| Nazwa wystawcy | nazwa usługi bywa inna niż nazwa firmy |
-| Opis zakupu i kwota | umowa, zamówienie, historia płatności |
+| Co sprawdzić                     | Po co                                    |
+| -------------------------------- | ---------------------------------------- |
+| NIP nabywcy                      | literówka kieruje fakturę do innej firmy |
+| Nazwa wystawcy                   | nazwa usługi bywa inna niż nazwa firmy   |
+| Opis zakupu i kwota              | umowa, zamówienie, historia płatności    |
 | CEIDG, KRS, wykaz podatników VAT | czy wystawca działa i podaje zgodne dane |
 
 Do czasu wyjaśnienia nie płać takiej faktury i nie przekazuj jej biuru księgowemu do rozliczenia. W [Firmowidzie](/funkcje/faktury-kosztowe), naszym programie, faktury kosztowe z KSeF pojawiają się co 2 godziny.

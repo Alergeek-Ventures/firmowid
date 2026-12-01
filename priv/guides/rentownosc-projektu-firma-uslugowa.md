@@ -28,30 +28,30 @@ Na podstawie rentowności projektów byliśmy w stanie przedstawić klientowi so
 
 ## Jak obliczyć rentowność projektu?
 
-| Miara | Wzór |
-|---|---|
-| Wynik projektu | przychód minus koszty |
+| Miara               | Wzór                                          |
+| ------------------- | --------------------------------------------- |
+| Wynik projektu      | przychód minus koszty                         |
 | Rentowność projektu | wynik podzielony przez przychód, w procentach |
-| Koszt godziny | koszty podzielone przez liczbę godzin |
+| Koszt godziny       | koszty podzielone przez liczbę godzin         |
 
 ## Co wlicza się do kosztów projektu?
 
-| Koszt | Przykłady |
-|---|---|
-| Bezpośredni | podwykonawcy, licencje, wyjazdy |
+| Koszt         | Przykłady                              |
+| ------------- | -------------------------------------- |
+| Bezpośredni   | podwykonawcy, licencje, wyjazdy        |
 | Wynagrodzenia | godziny osób pracujących nad projektem |
-| Pośredni | biuro, programy, podatki |
+| Pośredni      | biuro, programy, podatki               |
 
 ## Jak liczymy rentowność projektu
 
-| Pozycja | Skąd się bierze |
-|---|---|
-| Przychód projektu | opłacone faktury sprzedaży przypisane do projektu |
-| Koszty bezpośrednie | faktury kosztowe i wydatki oznaczone projektem, także dzielone między kilka projektów |
-| Wynagrodzenia | dzielone między projekty według godzin danej osoby w miesiącu |
-| Koszty firmy i podatki | rozkładane na projekty według [przepracowanych godzin](/funkcje/czas-pracy) |
-| Projekty wewnętrzne | bez udziału w kosztach firmy, widoczne osobno |
-| Nieopłacone faktury | pokazane osobno, poza wynikiem |
+| Pozycja                | Skąd się bierze                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| Przychód projektu      | opłacone faktury sprzedaży przypisane do projektu                                     |
+| Koszty bezpośrednie    | faktury kosztowe i wydatki oznaczone projektem, także dzielone między kilka projektów |
+| Wynagrodzenia          | dzielone między projekty według godzin danej osoby w miesiącu                         |
+| Koszty firmy i podatki | rozkładane na projekty według [przepracowanych godzin](/funkcje/czas-pracy)           |
+| Projekty wewnętrzne    | bez udziału w kosztach firmy, widoczne osobno                                         |
+| Nieopłacone faktury    | pokazane osobno, poza wynikiem                                                        |
 
 W Firmowidzie te liczby zbiera [Analiza przychodów i kosztów](/funkcje/analiza), w której widok Trendy można zawęzić do jednego projektu.
 

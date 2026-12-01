@@ -12,12 +12,12 @@ Do końca 2026 r. najmniejsze firmy mogą wystawiać faktury poza KSeF, dopóki 
 
 Odpowiedź MF: „należy zsumować wszystkie kwoty brutto (tj. wraz z należnym VAT) z faktur, które podatnik byłby zobowiązany do wystawienia w KSeF”. W innej odpowiedzi ministerstwo dodaje: „Do limitu 10 tys. zł wlicza się jedynie faktury, które obowiązkowo należy wystawić w KSeF (tj. w stosunku do których nie istnieją żadne wyłączenia lub przepisy epizodyczne pozwalające na ich wystawienie poza KSeF)”.
 
-| Dokument | Czy wchodzi do limitu |
-|---|---|
-| Faktura dla firmy | tak |
-| Faktura dla osoby prywatnej | nie |
-| Faktura z kasy rejestrującej | nie |
-| Paragon z NIP do 450 zł | nie |
+| Dokument                     | Czy wchodzi do limitu |
+| ---------------------------- | --------------------- |
+| Faktura dla firmy            | tak                   |
+| Faktura dla osoby prywatnej  | nie                   |
+| Faktura z kasy rejestrującej | nie                   |
+| Paragon z NIP do 450 zł      | nie                   |
 
 O kasach MF pisze: „do wartości sprzedaży 10 tys. zł nie będzie wliczana ani wartość faktur wystawionych przy użyciu kas rejestrujących, ani wartość paragonów fiskalnych do 450 zł uznanych za faktury uproszczone”.
 
@@ -55,4 +55,4 @@ MF dodaje: „Zachęcamy jednak, aby już wcześniej przygotować swoją firmę 
 - [MF: Poniżej 10 000 zł](https://ksef.podatki.gov.pl/ponizej-10-000-zl/), dostęp 18.10.2026.
 - [MF: Etapy wdrożenia KSeF 2.0](https://ksef.podatki.gov.pl/etapy-wdrozenia-ksef/), dostęp 18.10.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

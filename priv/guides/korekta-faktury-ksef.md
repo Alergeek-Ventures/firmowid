@@ -6,7 +6,6 @@ updated: 2026-11-23
 category: ksef-w-praktyce
 ---
 
-
 Od chwili, gdy KSeF nada fakturze numer, dokumentu nie da się już w systemie zmienić ani usunąć, a każdą pomyłkę poprawia się fakturą korygującą wystawianą przez sprzedawcę. Ministerstwo Finansów przypomina w odpowiedziach na pytania podatników, że w okresie obowiązkowego KSeF nabywca nie wystawia już not korygujących, więc także błąd w danych nabywcy zauważony przez klienta poprawia wystawca. Liczba korekt do jednej faktury nie jest przy tym ograniczona, a system pozwala skorygować również fakturę z poprzedniego roku.
 
 ## Odrzucony plik i błędny NIP
@@ -29,15 +28,15 @@ Nie można. W podręczniku czytamy: „Od 1 lutego 2026 r. nie funkcjonują już
 
 ## Co musi zawierać faktura korygująca w KSeF?
 
-| Element | Uwagi z podręcznika MF |
-|---|---|
-| Numer kolejny i data wystawienia korekty | zawsze |
-| Numer KSeF faktury pierwotnej | zawsze, poza fakturami, którym numeru KSeF nie nadano |
-| Dane faktury pierwotnej | data wystawienia, numer nadany przez sprzedawcę, dane stron |
-| Nazwa towaru lub usługi objętych korektą | poza korektą zbiorczą obejmującą wszystkie dostawy z danego okresu |
-| Kwota korekty podstawy opodatkowania i podatku | gdy korekta zmienia kwoty |
-| Prawidłowa treść korygowanych pozycji | w pozostałych przypadkach |
-| Przyczyna korekty | „obecnie podawanie przyczyny korekty nie jest obowiązkowe” |
+| Element                                        | Uwagi z podręcznika MF                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| Numer kolejny i data wystawienia korekty       | zawsze                                                             |
+| Numer KSeF faktury pierwotnej                  | zawsze, poza fakturami, którym numeru KSeF nie nadano              |
+| Dane faktury pierwotnej                        | data wystawienia, numer nadany przez sprzedawcę, dane stron        |
+| Nazwa towaru lub usługi objętych korektą       | poza korektą zbiorczą obejmującą wszystkie dostawy z danego okresu |
+| Kwota korekty podstawy opodatkowania i podatku | gdy korekta zmienia kwoty                                          |
+| Prawidłowa treść korygowanych pozycji          | w pozostałych przypadkach                                          |
+| Przyczyna korekty                              | „obecnie podawanie przyczyny korekty nie jest obowiązkowe”         |
 
 Numer KSeF faktury pierwotnej podaje się także wtedy, gdy była ona wystawiona w trybie offline24, przy niedostępności systemu albo w trybie awaryjnym.
 
@@ -51,12 +50,12 @@ MF pokazuje to na liczbach. Faktura na 1000 zł netto, pierwsza korekta na -100 
 
 Nazwę i adres nabywcy poprawia zwykła faktura korygująca, w której dane sprzed korekty trafiają do sekcji Podmiot2K. Inaczej jest z numerem NIP. Podręcznik stwierdza: „Korekcie nie podlegają błędne numery identyfikujące nabywcę oraz dodatkowego nabywcę”, i to dlatego przy złym NIP zostaje korekta do zera i nowa faktura.
 
-| Co jest błędne | Jak poprawić |
-|---|---|
-| Nazwa albo adres nabywcy | faktura korygująca dane nabywcy |
-| NIP nabywcy | korekta do zera i nowa faktura z poprawnym NIP |
-| Brak danych nieobowiązkowych, np. odbiorcy | według MF nie jest to powód do korekty do zera |
-| Adres sprzedawcy | faktura korygująca, dane sprzed korekty w sekcji Podmiot1K |
+| Co jest błędne                             | Jak poprawić                                               |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| Nazwa albo adres nabywcy                   | faktura korygująca dane nabywcy                            |
+| NIP nabywcy                                | korekta do zera i nowa faktura z poprawnym NIP             |
+| Brak danych nieobowiązkowych, np. odbiorcy | według MF nie jest to powód do korekty do zera             |
+| Adres sprzedawcy                           | faktura korygująca, dane sprzed korekty w sekcji Podmiot1K |
 
 ## Jak skorygować w KSeF błędny numer faktury?
 
@@ -70,14 +69,14 @@ Błędów rachunkowych system nie wychwyci. MF pisze o źle policzonej kwocie: �
 
 ## Korekta w Firmowidzie
 
-| Co chcesz zmienić | W Firmowidzie |
-|---|---|
-| Pozycje: ilość, cena, stawka VAT, nazwa | korekta ze stanem przed i po |
-| Nazwa i adres nabywcy | korekta |
-| Data sprzedaży, termin i forma płatności | korekta |
-| NIP nabywcy | anulowanie i nowa faktura |
-| Dane sprzedawcy | nie |
-| Kilka faktur jedną korektą zbiorczą | nie |
+| Co chcesz zmienić                        | W Firmowidzie                |
+| ---------------------------------------- | ---------------------------- |
+| Pozycje: ilość, cena, stawka VAT, nazwa  | korekta ze stanem przed i po |
+| Nazwa i adres nabywcy                    | korekta                      |
+| Data sprzedaży, termin i forma płatności | korekta                      |
+| NIP nabywcy                              | anulowanie i nowa faktura    |
+| Dane sprzedawcy                          | nie                          |
+| Kilka faktur jedną korektą zbiorczą      | nie                          |
 
 Przycisk „Anuluj” wystawia korektę zerującą pozycje. W oknie potwierdzenia jest zdanie: „Wystawimy fakturę korygującą zerującą pozycje”. Przy próbie usunięcia faktury z numerem KSeF program odpowiada: „Nie można usunąć faktury wysłanej do KSeF. Wystaw fakturę korygującą”.
 
@@ -88,4 +87,4 @@ Przycisk „Anuluj” wystawia korektę zerującą pozycje. W oknie potwierdzeni
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 23.11.2026.
 - [MF: Podręcznik KSeF 2.0, cz. II, rozdziały 1.6, 2.13 i 4.1.3](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 23.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

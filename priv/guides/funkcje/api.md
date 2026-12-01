@@ -21,11 +21,11 @@ landing:
 
 Firmowid ma publiczne API. Twój sklep internetowy, skrypt albo inny program wysyła żądanie z kluczem i dostaje odpowiedź w JSON, bez logowania i bez klikania w aplikacji.
 
-| Krok | Gdzie | Co |
-|---|---|---|
-| Utwórz klucz | Ustawienia → Integracje → REST API | nazwa, rola i ważność; klucz widzisz raz |
-| Wyślij żądanie | adres operacji w API | metoda `POST`, klucz w nagłówku `Authorization`, argumenty w JSON |
-| Odbierz wynik | odpowiedź JSON | faktura z numerem i stanem w KSeF albo lista, o którą pytasz |
+| Krok           | Gdzie                              | Co                                                                |
+| -------------- | ---------------------------------- | ----------------------------------------------------------------- |
+| Utwórz klucz   | Ustawienia → Integracje → REST API | nazwa, rola i ważność; klucz widzisz raz                          |
+| Wyślij żądanie | adres operacji w API               | metoda `POST`, klucz w nagłówku `Authorization`, argumenty w JSON |
+| Odbierz wynik  | odpowiedź JSON                     | faktura z numerem i stanem w KSeF albo lista, o którą pytasz      |
 
 Pierwsze wywołanie, które możesz skopiować. Zwraca pięć ostatnich faktur sprzedażowych:
 
@@ -79,14 +79,14 @@ curl -X POST https://firmowid.pl/api/v1/issue_sales_invoice_from_api \
 
 Klucz działa tylko w firmie, w której powstał, i może tyle, na ile pozwala jego rola.
 
-| | Klucz osobisty | Klucz firmowy |
-|---|---|---|
-| Początek klucza | `firmowid_` | `firmowid_org_` |
-| Kto go tworzy | każda osoba z kontem w firmie | admin |
-| Uprawnienia | Twoja bieżąca rola | rola wybrana przez admina |
-| Co go odwołuje | unieważnienie klucza, odejście z firmy, zmiana hasła, usunięcie konta | unieważnienie klucza |
-| Operacje osobiste: licznik czasu, urlopy, profil | tak | nie |
-| Dla kogo | własny skrypt, własne raporty | sklep i integracje, które mają działać bez względu na skład zespołu |
+|                                                  | Klucz osobisty                                                        | Klucz firmowy                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Początek klucza                                  | `firmowid_`                                                           | `firmowid_org_`                                                     |
+| Kto go tworzy                                    | każda osoba z kontem w firmie                                         | admin                                                               |
+| Uprawnienia                                      | Twoja bieżąca rola                                                    | rola wybrana przez admina                                           |
+| Co go odwołuje                                   | unieważnienie klucza, odejście z firmy, zmiana hasła, usunięcie konta | unieważnienie klucza                                                |
+| Operacje osobiste: licznik czasu, urlopy, profil | tak                                                                   | nie                                                                 |
+| Dla kogo                                         | własny skrypt, własne raporty                                         | sklep i integracje, które mają działać bez względu na skład zespołu |
 
 Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezterminowo. Firmowid przechowuje tylko skrót klucza, więc pełny klucz widzisz raz, zaraz po utworzeniu.
 
@@ -94,14 +94,14 @@ Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezt
 
 API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, oraz wystawienie faktury z zamówienia.
 
-| Obszar | Przykładowe operacje |
-|---|---|
+| Obszar                     | Przykładowe operacje                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------ |
 | Faktury sprzedażowe i KSeF | lista faktur, szczegóły faktury, szkic, następny wolny numer, stan połączenia z KSeF |
-| Faktury kosztowe | lista, notatka wewnętrzna dla biura księgowego |
-| Bank | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie |
-| Czas pracy | start i stop licznika, dopisanie godzin, lista sesji, projekty |
-| Zespół | wnioski urlopowe, wynagrodzenia połączone z przelewami |
-| Analiza | wpisy przychodów i kosztów, kategorie, projekty, prognoza podatków |
+| Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego                                       |
+| Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie            |
+| Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                       |
+| Zespół                     | wnioski urlopowe, wynagrodzenia połączone z przelewami                               |
+| Analiza                    | wpisy przychodów i kosztów, kategorie, projekty, prognoza podatków                   |
 
 Dzięki temu jednym kluczem pobierzesz na przykład godziny z projektu i faktury tego samego klienta, żeby policzyć, ile z projektu zostaje.
 
@@ -112,24 +112,24 @@ Dokumentacja jest publiczna i powstaje z tego samego kodu co API, więc zawsze o
 - [Dokumentacja API Firmowida](https://firmowid.pl/api/v1/docs): lista operacji z polami i możliwością wysłania próbnego żądania.
 - [Specyfikacja OpenAPI](https://firmowid.pl/api/v1/openapi.json): plik JSON dla generatorów klientów i narzędzi do testów.
 
-| Odpowiedź | Znaczenie |
-|---|---|
-| 200 | wynik operacji |
-| 401 | brak klucza albo klucz nieważny |
-| 403 | rola klucza nie pozwala na tę operację |
-| 404 | nie ma takiej operacji |
-| 422 | operacja się nie udała; pole `message` podaje powód |
+| Odpowiedź | Znaczenie                                           |
+| --------- | --------------------------------------------------- |
+| 200       | wynik operacji                                      |
+| 401       | brak klucza albo klucz nieważny                     |
+| 403       | rola klucza nie pozwala na tę operację              |
+| 404       | nie ma takiej operacji                              |
+| 422       | operacja się nie udała; pole `message` podaje powód |
 
 ## Ile to kosztuje
 
 API jest w każdym planie i nie ma osobnej opłaty.
 
-| Plan | Publiczne API | Cena |
-|---|---|---|
-| Darmowy | tak | 0 zł |
-| Mini | tak | 9 zł netto miesięcznie |
-| Przedsiębiorca | tak | 29 zł netto miesięcznie |
-| Firma | tak | 149 zł netto miesięcznie |
+| Plan           | Publiczne API | Cena                     |
+| -------------- | ------------- | ------------------------ |
+| Darmowy        | tak           | 0 zł                     |
+| Mini           | tak           | 9 zł netto miesięcznie   |
+| Przedsiębiorca | tak           | 29 zł netto miesięcznie  |
+| Firma          | tak           | 149 zł netto miesięcznie |
 
 Pierwsze 60 dni płatnego planu jest bez opłat.
 
@@ -137,59 +137,68 @@ Pierwsze 60 dni płatnego planu jest bez opłat.
 
 Fakturownia, inFakt, wFirma i iFirma też mają API i każde z nich wyśle fakturę do KSeF. Firmowid różni się tym, że tym samym kluczem sięgasz do przelewów z banku i do czasu pracy w projektach.
 
-| Program | Faktura do KSeF przez API | Przelewy z banku i czas pracy w API | Logowanie | Koszt API |
-|---|---|---|---|---|
-| Firmowid | tak | tak | klucz osobisty albo firmowy | w każdym planie, od 0 zł |
-| Fakturownia | tak | nie | token API | w każdym planie, od 0 zł |
-| inFakt | tak | nie ma na liście dla programistów | klucz API z zakresem uprawnień | producent nie podaje planu |
-| wFirma | tak, automatycznie po utworzeniu faktury | nie | OAuth 2.0 | bezpłatnie do 1000 dokumentów miesięcznie |
-| iFirma | tak | nie | podpis HMAC każdego żądania | w abonamencie do 1000 dokumentów miesięcznie |
+| Program     | Faktura do KSeF przez API                | Przelewy z banku i czas pracy w API | Logowanie                      | Koszt API                                    |
+| ----------- | ---------------------------------------- | ----------------------------------- | ------------------------------ | -------------------------------------------- |
+| Firmowid    | tak                                      | tak                                 | klucz osobisty albo firmowy    | w każdym planie, od 0 zł                     |
+| Fakturownia | tak                                      | nie                                 | token API                      | w każdym planie, od 0 zł                     |
+| inFakt      | tak                                      | nie ma na liście dla programistów   | klucz API z zakresem uprawnień | producent nie podaje planu                   |
+| wFirma      | tak, automatycznie po utworzeniu faktury | nie                                 | OAuth 2.0                      | bezpłatnie do 1000 dokumentów miesięcznie    |
+| iFirma      | tak                                      | nie                                 | podpis HMAC każdego żądania    | w abonamencie do 1000 dokumentów miesięcznie |
 
 Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/fakturownia/api), [cennik Fakturowni](https://fakturownia.pl/cennik), [inFakt](https://www.infakt.pl/developers), [KSeF w API inFaktu](https://pomoc.infakt.pl/hc/pl/articles/16167062131858), [wFirma](https://doc.wfirma.pl/), [pomoc wFirmy](https://pomoc.wfirma.pl/-api-interfejs-dla-programistow), [iFirma](https://api.ifirma.pl/), [wycena API iFirmy](https://api.ifirma.pl/wycena/).
 
 ## Najważniejsze dane
 
-| | |
-|---|---|
-| Adres | `https://firmowid.pl/api/v1/<operacja>` |
-| Metoda | `POST`, argumenty w JSON |
-| Logowanie | klucz w nagłówku `Authorization: Bearer` |
-| Rodzaje kluczy | osobisty i firmowy |
-| Ważność klucza | 30 dni, 90 dni, rok, własna data albo bezterminowo |
-| Operacje | 48 |
+|                      |                                                        |
+| -------------------- | ------------------------------------------------------ |
+| Adres                | `https://firmowid.pl/api/v1/<operacja>`                |
+| Metoda               | `POST`, argumenty w JSON                               |
+| Logowanie            | klucz w nagłówku `Authorization: Bearer`               |
+| Rodzaje kluczy       | osobisty i firmowy                                     |
+| Ważność klucza       | 30 dni, 90 dni, rok, własna data albo bezterminowo     |
+| Operacje             | 48                                                     |
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
-| Nabywca | firma albo osoba prywatna |
-| Dokumentacja | `/api/v1/docs` i `/api/v1/openapi.json` |
-| Gdzie w aplikacji | Ustawienia → Integracje → REST API |
-| Plan | każdy, także Darmowy |
+| Nabywca              | firma albo osoba prywatna                              |
+| Dokumentacja         | `/api/v1/docs` i `/api/v1/openapi.json`                |
+| Gdzie w aplikacji    | Ustawienia → Integracje → REST API                     |
+| Plan                 | każdy, także Darmowy                                   |
 
 Zobacz też: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp) · [lista operacji z opisami](/pomoc/narzedzia-mcp) · [faktura dla osoby prywatnej w KSeF](/poradnik/faktura-dla-osoby-prywatnej-ksef) · [kod źródłowy](/open-source)
 
 ## Najczęstsze pytania
 
 ### Czy Firmowid ma publiczne API?
+
 Tak. Żądania wysyłasz na `https://firmowid.pl/api/v1/<operacja>` z kluczem w nagłówku. Kroki pokazuje sekcja [Jak to działa](#jak-to-dziala).
 
 ### Czy przez API wystawię fakturę do KSeF?
+
 Tak. Operacja z sekcji [Faktura z zamówienia sklepu](#faktura-z-zamowienia-sklepu) wystawia fakturę i wysyła ją do KSeF, a w odpowiedzi podaje jej stan.
 
 ### Czy API kosztuje dodatkowo?
+
 Nie. Jest w każdym planie, także w Darmowym. Ceny planów są w sekcji [Ile to kosztuje](#ile-to-kosztuje).
 
 ### Co się stanie, gdy sklep wyśle to samo zamówienie dwa razy?
+
 Dostanie tę samą fakturę. Firmowid rozpoznaje zamówienie po polu `external_id` i nie wystawia drugiej.
 
 ### Czy przez API wystawię fakturę osobie prywatnej?
+
 Tak. W polu `buyer_type` podajesz `individual`, a zamiast NIP-u imię i nazwisko.
 
 ### Czym klucz firmowy różni się od osobistego?
+
 Klucz firmowy ma własną rolę i działa dalej, gdy osoba, która go utworzyła, odejdzie z firmy. Różnice pokazuje tabela w sekcji [Klucze osobiste i firmowe](#klucze-osobiste-i-firmowe).
 
 ### Co zrobić, gdy klucz wycieknie?
+
 Unieważnij go w ustawieniach. Przestaje działać od razu, a w jego miejsce tworzysz nowy.
 
 ### Czy API to to samo co MCP?
+
 Operacje są te same. Przez MCP korzysta z nich asystent AI, na przykład Claude albo ChatGPT, a fakturę zatwierdzasz sam. Przez API korzysta z nich Twój program, bez potwierdzania.
 
 ### Czy mogę korzystać z API na własnym serwerze?
+
 Tak. Firmowid ma otwarty kod, a API jest jego częścią, więc na własnej instalacji działa pod Twoim adresem.

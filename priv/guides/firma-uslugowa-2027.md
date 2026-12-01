@@ -8,14 +8,14 @@ category: firma-uslugowa
 
 Według harmonogramu Ministerstwa Finansów wyjątek dla firm, których sprzedaż udokumentowana fakturami nie przekracza 10 000 zł brutto miesięcznie, obowiązuje tylko do 31 grudnia 2026 r., więc firma zarejestrowana w 2027 r. od pierwszej faktury dla innej firmy korzysta z KSeF.
 
-| Sprawa | Jak w 2027 r. |
-|---|---|
-| Faktura dla firmy | tylko w KSeF |
-| Faktura dla osoby prywatnej | w KSeF dobrowolnie albo poza nim |
-| Faktura dla klienta z zagranicy | w KSeF, klientowi przekazana poza systemem z kodem QR |
-| Uprawnienia właściciela JDG | od razu po rejestracji |
-| Numer KSeF w tytule przelewu | między czynnymi podatnikami VAT, a także w MPP |
-| Zwolnienie z VAT do 240 000 zł (w pierwszym roku proporcjonalnie) | nie zwalnia z KSeF |
+| Sprawa                                                            | Jak w 2027 r.                                         |
+| ----------------------------------------------------------------- | ----------------------------------------------------- |
+| Faktura dla firmy                                                 | tylko w KSeF                                          |
+| Faktura dla osoby prywatnej                                       | w KSeF dobrowolnie albo poza nim                      |
+| Faktura dla klienta z zagranicy                                   | w KSeF, klientowi przekazana poza systemem z kodem QR |
+| Uprawnienia właściciela JDG                                       | od razu po rejestracji                                |
+| Numer KSeF w tytule przelewu                                      | między czynnymi podatnikami VAT, a także w MPP        |
+| Zwolnienie z VAT do 240 000 zł (w pierwszym roku proporcjonalnie) | nie zwalnia z KSeF                                    |
 
 Pierwszą fakturę dla firmy wystawisz w Aplikacji Podatnika KSeF albo w [programie do KSeF](/ksef), na przykład w naszym Firmowidzie, gdzie plan za 0 zł nie liczy wystawionych faktur. [Zarejestruj się](/zarejestruj), a przez pierwsze 60 dni wypróbujesz bez opłat także płatne plany z projektami bez limitu i ewidencją czasu.
 
@@ -31,4 +31,4 @@ Czynny podatnik VAT, który płaci innemu czynnemu podatnikowi, podaje od 1 styc
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 11.11.2026.
 - Szczegóły o numerze w przelewie: [numer KSeF w przelewie od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027).
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

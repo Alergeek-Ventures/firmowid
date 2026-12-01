@@ -8,12 +8,12 @@ category: ksef-w-praktyce
 
 Kod QR nie jest częścią faktury w KSeF. Pojawia się dopiero na wydruku albo w pliku PDF. Podręcznik Ministerstwa Finansów ujmuje to tak: „Posługiwanie się fakturą ustrukturyzowaną poza KSeF wymaga również opatrzenia jej kodem QR (z oznaczeniem numeru KSeF faktury)”.
 
-| Faktura | Kody QR | Napis pod kodem |
-|---|---|---|
-| Online, z numerem KSeF | jeden | numer KSeF |
-| Offline, jeszcze nieprzesłana do KSeF | dwa | „OFFLINE” i „CERTYFIKAT” |
-| Offline, już z numerem KSeF | jeden | numer KSeF |
-| Plik XML pobrany z KSeF przez nabywcę | brak | nie dotyczy |
+| Faktura                               | Kody QR | Napis pod kodem          |
+| ------------------------------------- | ------- | ------------------------ |
+| Online, z numerem KSeF                | jeden   | numer KSeF               |
+| Offline, jeszcze nieprzesłana do KSeF | dwa     | „OFFLINE” i „CERTYFIKAT” |
+| Offline, już z numerem KSeF           | jeden   | numer KSeF               |
+| Plik XML pobrany z KSeF przez nabywcę | brak    | nie dotyczy              |
 
 ## Czy każda faktura w KSeF musi mieć kod QR?
 
@@ -33,12 +33,12 @@ Bezpłatne narzędzia ministerstwa też dodają kod. Według podręcznika jest t
 
 Kod jest zapisem linku. MF nazywa go KOD I i wymienia jego składniki.
 
-| Składnik | Skąd pochodzi |
-|---|---|
-| Adres usługi weryfikacji | specyfikacja KSeF |
-| Data wystawienia faktury | pole P_1 |
-| NIP sprzedawcy | dane wystawcy |
-| Wyróżnik faktury | wyliczany z pliku faktury |
+| Składnik                 | Skąd pochodzi             |
+| ------------------------ | ------------------------- |
+| Adres usługi weryfikacji | specyfikacja KSeF         |
+| Data wystawienia faktury | pole P_1                  |
+| NIP sprzedawcy           | dane wystawcy             |
+| Wyróżnik faktury         | wyliczany z pliku faktury |
 
 Kwot ani danych nabywcy w kodzie nie ma. Drugi kod, z napisem „CERTYFIKAT”, potwierdza wystawcę faktury offline. Podręcznik zastrzega: „Do wygenerowania tego kodu niezbędne jest posiadanie certyfikatu KSeF (typu 2)”. Różnice między certyfikatami opisuje tekst [certyfikat KSeF typu 1 i 2](/poradnik/certyfikat-ksef-typ-1-i-2).
 
@@ -46,11 +46,11 @@ Kwot ani danych nabywcy w kodzie nie ma. Drugi kod, z napisem „CERTYFIKAT”, 
 
 Podręcznik opisuje to krok po kroku: „Po zeskanowaniu kodu QR/kliknięciu w link następuje odczyt informacji zawartych w kodzie i są wyświetlone podstawowe dane identyfikujące tę fakturę wraz z informacją czy dokument znajduje się w KSeF”. Logowanie nie jest potrzebne. Do pobrania całej faktury system prosi o trzy dane.
 
-| Dana dostępowa | Pole faktury |
-|---|---|
-| Numer faktury nadany przez sprzedawcę | P_2 |
-| NIP albo inny identyfikator nabywcy, albo informacja o jego braku | Podmiot2 |
-| Kwota należności ogółem | P_15 |
+| Dana dostępowa                                                    | Pole faktury |
+| ----------------------------------------------------------------- | ------------ |
+| Numer faktury nadany przez sprzedawcę                             | P_2          |
+| NIP albo inny identyfikator nabywcy, albo informacja o jego braku | Podmiot2     |
+| Kwota należności ogółem                                           | P_15         |
 
 Ministerstwo nazywa to dostępem dwuetapowym. Jest on czymś innym niż dostęp anonimowy bez kodu, opisany w tekście [kontrahent nie widzi faktury w KSeF](/poradnik/kontrahent-nie-widzi-faktury-ksef).
 
@@ -77,4 +77,4 @@ Pod kodem jest podpis „Sprawdź w KSeF”, na fakturach zagranicznych także �
 - [MF: Podręcznik KSeF 2.0, cz. II, rozdziały 1.6 i 5.3 do 5.5](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 23.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 23.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

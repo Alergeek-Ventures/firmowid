@@ -8,11 +8,11 @@ category: ksef-w-praktyce
 
 Z dostępem do KSeF w jednoosobowej działalności wiąże się mniej formalności, niż zakłada wielu przedsiębiorców, bo osoba fizyczna z NIP otrzymuje w systemie uprawnienia właścicielskie automatycznie i nie składa w tej sprawie żadnego zgłoszenia. Według Ministerstwa Finansów loguje się ona Podpisem Zaufanym albo kwalifikowanym podpisem elektronicznym, przy czym podpis, który nie zawiera ani NIP, ani PESEL, trzeba najpierw powiązać z podatnikiem na formularzu ZAW-FA. Spółka bez pieczęci kwalifikowanej z NIP również składa ZAW-FA i wskazuje w nim osobę, która będzie obsługiwać KSeF.
 
-| Kto | Skąd ma uprawnienia | Jak nadaje je innym |
-|---|---|---|
-| Jednoosobowa działalność | automatycznie, do NIP | elektronicznie, po zalogowaniu Profilem Zaufanym lub podpisem |
-| Spółka z pieczęcią kwalifikowaną z NIP | automatycznie, do NIP | elektronicznie, po zalogowaniu pieczęcią |
-| Spółka bez pieczęci | ZAW-FA, jedna wskazana osoba | wskazana osoba nadaje kolejne elektronicznie |
+| Kto                                    | Skąd ma uprawnienia          | Jak nadaje je innym                                           |
+| -------------------------------------- | ---------------------------- | ------------------------------------------------------------- |
+| Jednoosobowa działalność               | automatycznie, do NIP        | elektronicznie, po zalogowaniu Profilem Zaufanym lub podpisem |
+| Spółka z pieczęcią kwalifikowaną z NIP | automatycznie, do NIP        | elektronicznie, po zalogowaniu pieczęcią                      |
+| Spółka bez pieczęci                    | ZAW-FA, jedna wskazana osoba | wskazana osoba nadaje kolejne elektronicznie                  |
 
 ## Kto może nadawać uprawnienia w KSeF?
 
@@ -22,13 +22,13 @@ Zgłoszenie podpisu bez NIP i PESEL to jedyny przypadek, w którym osoba fizyczn
 
 ## Co oznaczają poszczególne uprawnienia w KSeF?
 
-| Uprawnienie | Na co pozwala |
-|---|---|
-| Zarządzanie uprawnieniami | nadawanie i odbieranie uprawnień innym, razem z ich przeglądaniem |
-| Wystawianie faktur | faktury online i w trybach offline |
-| Dostęp do faktur | lista faktur podatnika i ich pobieranie |
-| Przeglądanie uprawnień | podgląd, kto co może w firmie |
-| Przeglądanie historii sesji | m.in. pobieranie UPO |
+| Uprawnienie                 | Na co pozwala                                                     |
+| --------------------------- | ----------------------------------------------------------------- |
+| Zarządzanie uprawnieniami   | nadawanie i odbieranie uprawnień innym, razem z ich przeglądaniem |
+| Wystawianie faktur          | faktury online i w trybach offline                                |
+| Dostęp do faktur            | lista faktur podatnika i ich pobieranie                           |
+| Przeglądanie uprawnień      | podgląd, kto co może w firmie                                     |
+| Przeglądanie historii sesji | m.in. pobieranie UPO                                              |
 
 Dwa zastrzeżenia z podręcznika. Pierwsze: „Uprawnienie do wystawiania faktur oraz uprawnienie do dostępu do faktur w KSeF to dwa odrębne uprawnienia od strony systemowej”, więc można nadać jedno bez drugiego. Drugie dotyczy zakresu: „Uprawnienie do dostępu do faktur w KSeF obejmuje dostęp do wszystkich faktur danego podatnika, w tym jego faktur sprzedażowych jak i faktur zakupowych”. Nie da się pokazać komuś samej sprzedaży.
 
@@ -38,10 +38,10 @@ Uprawnienia do akceptowania faktur w KSeF nie ma. MF odpowiada krótko: „W KSe
 
 Do wystawiania faktur i dostępu do nich, nadane biuru jako podmiotowi, z prawem dalszego przekazywania. Na pytanie, czy każdemu pracownikowi biura trzeba nadawać uprawnienia osobno, ministerstwo odpowiada: „Nie musisz. Możesz nadać uprawnienie całemu podmiotowi (biuru)”, i dalej: „Wtedy to biuro wskaże osoby, które w praktyce będą wystawiać Twoje faktury”.
 
-| Sposób | Kto wskazuje osoby | Co się dzieje, gdy w biurze zmieni się pracownik |
-|---|---|---|
-| Uprawnienie dla konkretnej osoby z biura | przedsiębiorca | przedsiębiorca odbiera uprawnienie i nadaje nowe |
-| Uprawnienie dla biura z prawem dalszego przekazywania | biuro | biuro zmienia to u siebie, przedsiębiorca nic nie robi |
+| Sposób                                                | Kto wskazuje osoby | Co się dzieje, gdy w biurze zmieni się pracownik       |
+| ----------------------------------------------------- | ------------------ | ------------------------------------------------------ |
+| Uprawnienie dla konkretnej osoby z biura              | przedsiębiorca     | przedsiębiorca odbiera uprawnienie i nadaje nowe       |
+| Uprawnienie dla biura z prawem dalszego przekazywania | biuro              | biuro zmienia to u siebie, przedsiębiorca nic nie robi |
 
 W podręczniku ten drugi sposób nazywa się uprawnieniami nadawanymi w sposób pośredni. MF opisuje go tak: „Pośrednik (np. biuro rachunkowe), który będzie nadawał uprawnienia, nie będzie uwierzytelniał się w tym celu w imieniu podatnika, lecz w swoim imieniu (w swoim kontekście)”. Osoba wskazana przez biuro może wyłącznie wystawiać faktury i mieć do nich dostęp, a dalej uprawnień nie przekaże.
 
@@ -51,10 +51,10 @@ Certyfikatu KSeF ani tokenu biuru księgowemu się nie przekazuje. Różnice mi�
 
 Pracownik dostaje uprawnienie na swój PESEL albo NIP i loguje się własnym Profilem Zaufanym. Ministerstwo zaznacza, że „każda osoba uprawniona (zarówno zgłoszona na ZAW-FA jak i kolejna osoba) posługuje się osobistym narzędziem autoryzacji”.
 
-| Zadanie pracownika | Uprawnienie |
-|---|---|
-| Wystawia faktury | wystawianie faktur |
-| Pobiera faktury kosztowe | dostęp do faktur |
+| Zadanie pracownika       | Uprawnienie               |
+| ------------------------ | ------------------------- |
+| Wystawia faktury         | wystawianie faktur        |
+| Pobiera faktury kosztowe | dostęp do faktur          |
 | Ma dodawać kolejne osoby | zarządzanie uprawnieniami |
 
 Uprawnienie do zarządzania jest niepodzielne. Według podręcznika „Nie jest możliwe nadanie uprawnienia wyłącznie do nadawania uprawnień lub wyłącznie do odbierania uprawnień do korzystania z KSeF”.
@@ -77,13 +77,13 @@ Gdy firma rozstaje się z osobą z ZAW-FA i nikt inny nie ma pełnych uprawnień
 
 ## Dlaczego nie widzę uprawnień w KSeF?
 
-| Sytuacja z forów | Co wynika z materiałów MF |
-|---|---|
-| Prezes spółki loguje się swoim podpisem i dostaje komunikat o braku uprawnień | wpis w KRS nie daje uprawnień w KSeF; spółka bez pieczęci musi wskazać osobę w ZAW-FA |
-| Wspólnik spółki jawnej nie może się zalogować | spółka jawna bez pieczęci składa ZAW-FA, działa wspólnik w nim wskazany |
-| Po nowym ZAW-FA program przestał wysyłać faktury | możliwa przyczyna: cel „odebranie wszelkich nadanych uprawnień”, który czyści wszystko poza właścicielskimi |
-| Uprawnienia z KSeF 1.0 nie działają | nadane pracownikom w KSeF 1.0 nie obowiązują w KSeF 2.0 |
-| ZAW-FA wysłane przez ePUAP | od 1 stycznia 2026 r. nieskuteczne |
+| Sytuacja z forów                                                              | Co wynika z materiałów MF                                                                                   |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Prezes spółki loguje się swoim podpisem i dostaje komunikat o braku uprawnień | wpis w KRS nie daje uprawnień w KSeF; spółka bez pieczęci musi wskazać osobę w ZAW-FA                       |
+| Wspólnik spółki jawnej nie może się zalogować                                 | spółka jawna bez pieczęci składa ZAW-FA, działa wspólnik w nim wskazany                                     |
+| Po nowym ZAW-FA program przestał wysyłać faktury                              | możliwa przyczyna: cel „odebranie wszelkich nadanych uprawnień”, który czyści wszystko poza właścicielskimi |
+| Uprawnienia z KSeF 1.0 nie działają                                           | nadane pracownikom w KSeF 1.0 nie obowiązują w KSeF 2.0                                                     |
+| ZAW-FA wysłane przez ePUAP                                                    | od 1 stycznia 2026 r. nieskuteczne                                                                          |
 
 O opcji odebrania wszelkich uprawnień podręcznik pisze: „Po tej operacji konieczne więc będzie zbudowanie uprawnień w KSeF w danej firmie od początku”.
 
@@ -106,4 +106,4 @@ Kto co widzi w samym programie, ustawia się osobno, rolami. Biuro księgowe mo�
 - [MF: Aplikacja Podatnika KSeF 2.0](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-20/), dostęp 23.11.2026.
 - [MF: Krok po kroku, JDG i MŚP](https://ksef.podatki.gov.pl/krok-po-kroku-jdg-i-msp/), dostęp 10.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

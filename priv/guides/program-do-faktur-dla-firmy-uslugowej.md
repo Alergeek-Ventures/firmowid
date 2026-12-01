@@ -10,14 +10,14 @@ O tym, jak wybrać program do faktur, pisaliśmy już w osobnym poradniku. W fir
 
 ## Lista funkcji do sprawdzenia
 
-| Obszar | Test | Wynik, którego szukasz |
-|---|---|---|
-| KSeF | wystaw fakturę, wyślij ją i pobierz PDF | widoczny status wysyłki, numer KSeF i dokument PDF |
-| czas pracy | wpisz czas dwóch osób do jednego projektu | suma godzin osobno dla projektu i pracownika |
-| bank | pobierz albo zaimportuj przelew za fakturę | program wskazuje właściwą fakturę |
-| uprawnienia | zaloguj się jako pracownik i osoba od faktur | każda osoba widzi tylko potrzebne dane i czynności |
-| księgowość | przygotuj dokumenty za jeden miesiąc | paczka nie wymaga ręcznego przepisywania danych |
-| koszt | wpisz planowaną liczbę osób, kont i projektów | znasz miesięczną cenę po przekroczeniu obecnych limitów |
+| Obszar      | Test                                          | Wynik, którego szukasz                                  |
+| ----------- | --------------------------------------------- | ------------------------------------------------------- |
+| KSeF        | wystaw fakturę, wyślij ją i pobierz PDF       | widoczny status wysyłki, numer KSeF i dokument PDF      |
+| czas pracy  | wpisz czas dwóch osób do jednego projektu     | suma godzin osobno dla projektu i pracownika            |
+| bank        | pobierz albo zaimportuj przelew za fakturę    | program wskazuje właściwą fakturę                       |
+| uprawnienia | zaloguj się jako pracownik i osoba od faktur  | każda osoba widzi tylko potrzebne dane i czynności      |
+| księgowość  | przygotuj dokumenty za jeden miesiąc          | paczka nie wymaga ręcznego przepisywania danych         |
+| koszt       | wpisz planowaną liczbę osób, kont i projektów | znasz miesięczną cenę po przekroczeniu obecnych limitów |
 
 ## Test na własnych danych
 
@@ -30,34 +30,34 @@ O tym, jak wybrać program do faktur, pisaliśmy już w osobnym poradniku. W fir
 7. Powtórz próbę z rolą zwykłego pracownika.
 
 ![Siedem kroków testu programu dla firmy usługowej: projekt, czas dwóch osób, faktura w KSeF, przelew i dokumenty dla biura księgowego.](/images/guides/program-do-faktur-firma-uslugowa-test.webp)
-*Test na jednej fakturze, dwóch osobach i jednym przelewie.*
+_Test na jednej fakturze, dwóch osobach i jednym przelewie._
 
 ## Kiedy wybrać jeden program, a kiedy kilka
 
 ![Kiedy firmie usługowej wystarczy jeden program, a kiedy kilka narzędzi do faktur, czasu pracy i banku.](/images/guides/jeden-program-czy-kilka-firma-uslugowa.webp)
-*Rozsądny układ zależy od tego, co dziś robisz ręcznie.*
+_Rozsądny układ zależy od tego, co dziś robisz ręcznie._
 
-| Sytuacja | Rozsądny układ |
-|---|---|
-| faktury wystawia jedna osoba, a zespół nie rejestruje czasu | program do faktur i KSeF |
-| rozliczasz klientów według godzin | program z czasem przypisanym do projektu i fakturowaniem |
-| co miesiąc ręcznie szukasz wpłat | program z połączeniem bankowym i dopasowaniem transakcji |
-| używane narzędzia dobrze wymieniają dane | osobny program do faktur, czasu i banku |
-| dane trzeba przepisywać między narzędziami | jeden program obejmujący te czynności |
+| Sytuacja                                                    | Rozsądny układ                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------- |
+| faktury wystawia jedna osoba, a zespół nie rejestruje czasu | program do faktur i KSeF                                 |
+| rozliczasz klientów według godzin                           | program z czasem przypisanym do projektu i fakturowaniem |
+| co miesiąc ręcznie szukasz wpłat                            | program z połączeniem bankowym i dopasowaniem transakcji |
+| używane narzędzia dobrze wymieniają dane                    | osobny program do faktur, czasu i banku                  |
+| dane trzeba przepisywać między narzędziami                  | jeden program obejmujący te czynności                    |
 
 ## Firmowid w tym teście
 
-| Funkcja | Dostępność |
-|---|---|
-| faktury sprzedaży oraz wysyłanie i pobieranie z KSeF | bez limitu w planie Darmowym |
-| ewidencja czasu | według projektu i pracownika; do 3 projektów w planie Darmowym |
-| bank | 1 konto z parowaniem przelewów w planie Darmowym |
-| użytkownicy | 2 w planie Darmowym, 3 w planie Mini, 5 w planie Przedsiębiorca |
-| role | administrator, księgowość, fakturowanie, pracownik |
-| dokumenty dla biura księgowego | paczka ZIP we wszystkich planach |
-| plan Mini | 9 zł netto miesięcznie |
-| plan Przedsiębiorca | 29 zł netto miesięcznie |
-| plan Firma | 149 zł netto miesięcznie |
+| Funkcja                                              | Dostępność                                                      |
+| ---------------------------------------------------- | --------------------------------------------------------------- |
+| faktury sprzedaży oraz wysyłanie i pobieranie z KSeF | bez limitu w planie Darmowym                                    |
+| ewidencja czasu                                      | według projektu i pracownika; do 3 projektów w planie Darmowym  |
+| bank                                                 | 1 konto z parowaniem przelewów w planie Darmowym                |
+| użytkownicy                                          | 2 w planie Darmowym, 3 w planie Mini, 5 w planie Przedsiębiorca |
+| role                                                 | administrator, księgowość, fakturowanie, pracownik              |
+| dokumenty dla biura księgowego                       | paczka ZIP we wszystkich planach                                |
+| plan Mini                                            | 9 zł netto miesięcznie                                          |
+| plan Przedsiębiorca                                  | 29 zł netto miesięcznie                                         |
+| plan Firma                                           | 149 zł netto miesięcznie                                        |
 
 ## Dalsze czytanie
 

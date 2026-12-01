@@ -25,12 +25,12 @@ Dopasowanie uruchamia się bez Twojego udziału w trzech sytuacjach:
 
 Program najpierw zawęża listę. Dla danej faktury sprawdza tylko przelewy, które:
 
-| Warunek | Wartość |
-|---|---|
-| Kierunek | wydatek dla faktury kosztowej, wpływ dla sprzedażowej |
+| Warunek          | Wartość                                                              |
+| ---------------- | -------------------------------------------------------------------- |
+| Kierunek         | wydatek dla faktury kosztowej, wpływ dla sprzedażowej                |
 | Data księgowania | od 30 dni przed wystawieniem faktury do 60 dni po terminie płatności |
-| Kwota | od 90 do 110% kwoty faktury, po przeliczeniu na złote |
-| Stan | przelew nie jest jeszcze z niczym powiązany ani pominięty |
+| Kwota            | od 90 do 110% kwoty faktury, po przeliczeniu na złote                |
+| Stan             | przelew nie jest jeszcze z niczym powiązany ani pominięty            |
 
 Faktura bez daty wystawienia albo bez terminu płatności nie dostanie żadnej propozycji.
 

@@ -12,16 +12,16 @@ Ewidencję czasu pracy prowadzi pracodawca, osobno dla każdego pracownika. Art.
 
 Listę podaje § 6 pkt 1 lit. a rozporządzenia o dokumentacji pracowniczej. Ewidencja zawiera informacje o:
 
-| Pozycja z rozporządzenia |
-|---|
-| „liczbie przepracowanych godzin oraz godzinie rozpoczęcia i zakończenia pracy” |
-| „liczbie godzin przepracowanych w porze nocnej” |
-| „liczbie godzin nadliczbowych” |
-| „dniach wolnych od pracy, z oznaczeniem tytułu ich udzielenia” |
+| Pozycja z rozporządzenia                                                                                     |
+| ------------------------------------------------------------------------------------------------------------ |
+| „liczbie przepracowanych godzin oraz godzinie rozpoczęcia i zakończenia pracy”                               |
+| „liczbie godzin przepracowanych w porze nocnej”                                                              |
+| „liczbie godzin nadliczbowych”                                                                               |
+| „dniach wolnych od pracy, z oznaczeniem tytułu ich udzielenia”                                               |
 | „liczbie godzin dyżuru oraz godzinie rozpoczęcia i zakończenia dyżuru, ze wskazaniem miejsca jego pełnienia” |
-| „rodzaju i wymiarze zwolnień od pracy” |
-| „rodzaju i wymiarze innych usprawiedliwionych nieobecności w pracy” |
-| „wymiarze nieusprawiedliwionych nieobecności w pracy” |
+| „rodzaju i wymiarze zwolnień od pracy”                                                                       |
+| „rodzaju i wymiarze innych usprawiedliwionych nieobecności w pracy”                                          |
+| „wymiarze nieusprawiedliwionych nieobecności w pracy”                                                        |
 
 Dziewiąta pozycja dotyczy pracowników młodocianych.
 
@@ -29,11 +29,11 @@ Dziewiąta pozycja dotyczy pracowników młodocianych.
 
 Art. 149 § 2 wymienia trzy grupy, wobec których „nie ewidencjonuje się godzin pracy”:
 
-| Grupa | Zapis w Kodeksie pracy |
-|---|---|
-| zadaniowy czas pracy | „pracowników objętych systemem zadaniowego czasu pracy” |
-| kadra zarządzająca | „pracowników zarządzających w imieniu pracodawcy zakładem pracy” |
-| ryczałt | „pracowników otrzymujących ryczałt za godziny nadliczbowe lub za pracę w porze nocnej” |
+| Grupa                | Zapis w Kodeksie pracy                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| zadaniowy czas pracy | „pracowników objętych systemem zadaniowego czasu pracy”                                |
+| kadra zarządzająca   | „pracowników zarządzających w imieniu pracodawcy zakładem pracy”                       |
+| ryczałt              | „pracowników otrzymujących ryczałt za godziny nadliczbowe lub za pracę w porze nocnej” |
 
 ## Czy ewidencja czasu pracy może być elektroniczna?
 
@@ -51,11 +51,11 @@ Art. 94 pkt 9b: dokumentację pracowniczą przechowuje się „przez okres zatru
 
 Rozporządzenie dołącza do dokumentów o czasie pracy wnioski pracownika, między innymi dotyczące:
 
-| Wniosek | Przepis Kodeksu pracy |
-|---|---|
-| indywidualnego rozkładu czasu pracy | art. 142 |
-| skróconego tygodnia pracy | art. 143 |
-| pracy wyłącznie w piątki, soboty, niedziele i święta | art. 144 |
+| Wniosek                                              | Przepis Kodeksu pracy |
+| ---------------------------------------------------- | --------------------- |
+| indywidualnego rozkładu czasu pracy                  | art. 142              |
+| skróconego tygodnia pracy                            | art. 143              |
+| pracy wyłącznie w piątki, soboty, niedziele i święta | art. 144              |
 
 ## Co grozi za brak ewidencji czasu pracy?
 
@@ -65,29 +65,29 @@ Ewidencja jest częścią dokumentacji pracowniczej. Art. 281 § 1 pkt 6 Kodeksu
 
 Art. 149 mówi o pracowniku, czyli o umowie o pracę. Przy umowie zlecenia godziny potwierdza się na innej podstawie: art. 8b ustawy o minimalnym wynagrodzeniu za pracę.
 
-| Umowa | Dokument | Podstawa |
-|---|---|---|
-| umowa o pracę | ewidencja czasu pracy | art. 149 Kodeksu pracy |
+| Umowa          | Dokument                    | Podstawa                                  |
+| -------------- | --------------------------- | ----------------------------------------- |
+| umowa o pracę  | ewidencja czasu pracy       | art. 149 Kodeksu pracy                    |
 | umowa zlecenie | potwierdzenie liczby godzin | art. 8b ustawy o minimalnym wynagrodzeniu |
-| współpraca B2B | według umowy stron | brak przepisu |
+| współpraca B2B | według umowy stron          | brak przepisu                             |
 
 ## Czym ewidencja różni się od czasu pracy w projektach?
 
-| | Ewidencja z Kodeksu pracy | Czas na projektach |
-|---|---|---|
-| Po co | wynagrodzenie i świadczenia | koszt i rozliczenie projektu |
-| Kto musi | każdy pracodawca | nikt, to decyzja firmy |
+|            | Ewidencja z Kodeksu pracy               | Czas na projektach               |
+| ---------- | --------------------------------------- | -------------------------------- |
+| Po co      | wynagrodzenie i świadczenia             | koszt i rozliczenie projektu     |
+| Kto musi   | każdy pracodawca                        | nikt, to decyzja firmy           |
 | Co zawiera | godziny, noce, nadgodziny, nieobecności | godziny przy zadaniu i projekcie |
 
 ## Czas pracy w Firmowidzie
 
 [Firmowid](/funkcje/czas-pracy), nasz program, mierzy czas pracy w projektach. Do tego służy licznik z przyciskami „Start” i „Stop”. Zapomniany licznik zatrzymuje się sam po 12 godzinach.
 
-| Co powstaje z wpisów | Do czego służy |
-|---|---|
-| godziny według projektów i osób | koszt projektu |
+| Co powstaje z wpisów                             | Do czego służy                   |
+| ------------------------------------------------ | -------------------------------- |
+| godziny według projektów i osób                  | koszt projektu                   |
 | „Informacja o liczbie godzin wykonania zlecenia” | miesięczny PDF do umowy zlecenia |
-| raport wypłat | wynagrodzenie z godzin |
+| raport wypłat                                    | wynagrodzenie z godzin           |
 
 Ewidencji czasu pracy z art. 149 Kodeksu pracy Firmowid nie prowadzi. Nie oznacza godzin nocnych, nadliczbowych ani dyżurów.
 
@@ -99,4 +99,4 @@ Ewidencji czasu pracy z art. 149 Kodeksu pracy Firmowid nie prowadzi. Nie oznacz
 - [Rozporządzenie w sprawie dokumentacji pracowniczej, tekst jednolity: Dz.U. z 2026 r. poz. 474](https://api.sejm.gov.pl/eli/acts/DU/2026/474/text.pdf), § 6 pkt 1, dostęp 27.11.2026.
 - Ustawa z 10 października 2002 r. o minimalnym wynagrodzeniu za pracę, art. 8b.
 
-*To informacja ogólna, nie porada prawna.*
+_To informacja ogólna, nie porada prawna._

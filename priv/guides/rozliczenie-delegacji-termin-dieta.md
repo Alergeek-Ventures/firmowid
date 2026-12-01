@@ -10,14 +10,14 @@ Delegację rozlicza się w 14 dni od powrotu. Rozporządzenie o podróżach słu
 
 ## Ile wynosi dieta w delegacji krajowej?
 
-| Czas podróży | Dieta | Kwota |
-|---|---|---|
-| mniej niż 8 godzin | nie przysługuje | 0 zł |
-| od 8 do 12 godzin | 50% | 22,50 zł |
-| ponad 12 godzin, do doby | 100% | 45 zł |
-| każda pełna doba | 100% | 45 zł |
-| niepełna kolejna doba, do 8 godzin | 50% | 22,50 zł |
-| niepełna kolejna doba, ponad 8 godzin | 100% | 45 zł |
+| Czas podróży                          | Dieta           | Kwota    |
+| ------------------------------------- | --------------- | -------- |
+| mniej niż 8 godzin                    | nie przysługuje | 0 zł     |
+| od 8 do 12 godzin                     | 50%             | 22,50 zł |
+| ponad 12 godzin, do doby              | 100%            | 45 zł    |
+| każda pełna doba                      | 100%            | 45 zł    |
+| niepełna kolejna doba, do 8 godzin    | 50%             | 22,50 zł |
+| niepełna kolejna doba, ponad 8 godzin | 100%            | 45 zł    |
 
 Czas liczy się, jak podaje § 7, „od rozpoczęcia podróży krajowej (wyjazdu) do powrotu (przyjazdu) po wykonaniu zadania służbowego”.
 
@@ -25,21 +25,21 @@ Czas liczy się, jak podaje § 7, „od rozpoczęcia podróży krajowej (wyjazdu
 
 Rozporządzenie zmniejsza dietę o zapewnione posiłki, „przyjmując, że każdy posiłek stanowi odpowiednio”:
 
-| Posiłek | Część diety | Kwota |
-|---|---|---|
-| śniadanie | 25% | 11,25 zł |
-| obiad | 50% | 22,50 zł |
-| kolacja | 25% | 11,25 zł |
+| Posiłek   | Część diety | Kwota    |
+| --------- | ----------- | -------- |
+| śniadanie | 25%         | 11,25 zł |
+| obiad     | 50%         | 22,50 zł |
+| kolacja   | 25%         | 11,25 zł |
 
 Dieta nie przysługuje, „jeżeli pracownikowi zapewniono bezpłatne całodzienne wyżywienie”.
 
 ## Ile za nocleg i dojazdy?
 
-| Koszt | Zasada | Kwota przy diecie 45 zł |
-|---|---|---|
-| Nocleg z rachunkiem | do 20 diet | 900 zł |
-| Nocleg bez rachunku | 150% diety | 67,50 zł |
-| Dojazdy po mieście, za dobę | 20% diety | 9 zł |
+| Koszt                       | Zasada     | Kwota przy diecie 45 zł |
+| --------------------------- | ---------- | ----------------------- |
+| Nocleg z rachunkiem         | do 20 diet | 900 zł                  |
+| Nocleg bez rachunku         | 150% diety | 67,50 zł                |
+| Dojazdy po mieście, za dobę | 20% diety  | 9 zł                    |
 
 Ryczałt za nocleg przysługuje, „jeżeli nocleg trwa co najmniej 6 godzin pomiędzy godzinami 21 i 7”. § 8 ust. 2: „W uzasadnionych przypadkach pracodawca może wyrazić zgodę na zwrot kosztów noclegu stwierdzonych rachunkiem w wysokości przekraczającej limit”.
 
@@ -51,18 +51,18 @@ W rozporządzeniu jest tylko termin. O przedawnieniu mówi art. 291 § 1 Kodeksu
 
 § 13: „Dieta przysługuje w wysokości obowiązującej dla docelowego państwa podróży zagranicznej”.
 
-| Kraj | Dieta za dobę | Limit na nocleg |
-|---|---|---|
-| Niemcy | 49 EUR | 170 EUR |
-| Czechy | 41 EUR | 120 EUR |
-| Wielka Brytania | 45 GBP | 220 GBP |
-| USA | 59 USD | 200 USD |
+| Kraj            | Dieta za dobę | Limit na nocleg |
+| --------------- | ------------- | --------------- |
+| Niemcy          | 49 EUR        | 170 EUR         |
+| Czechy          | 41 EUR        | 120 EUR         |
+| Wielka Brytania | 45 GBP        | 220 GBP         |
+| USA             | 59 USD        | 200 USD         |
 
 | Niepełna doba za granicą | Dieta |
-|---|---|
-| do 8 godzin | 1/3 |
-| ponad 8 do 12 godzin | 50% |
-| ponad 12 godzin | 100% |
+| ------------------------ | ----- |
+| do 8 godzin              | 1/3   |
+| ponad 8 do 12 godzin     | 50%   |
+| ponad 12 godzin          | 100%  |
 
 Czas liczy się inaczej niż w kraju. Przy podróży lądowej biegnie, jak podaje § 12, „od chwili przekroczenia granicy państwowej w drodze za granicę do chwili jej przekroczenia w drodze powrotnej do kraju”.
 
@@ -78,21 +78,21 @@ Tak, jeśli pracownik o nią wystąpi. § 11: „Na wniosek pracownika pracodawc
 
 Rozporządzenie dotyczy sfery budżetowej. Dla pozostałych pracodawców art. 77⁵ § 4 Kodeksu pracy mówi, że regulamin albo umowa „nie mogą ustalać diety za dobę podróży służbowej na obszarze kraju oraz poza granicami kraju w wysokości niższej niż dieta z tytułu podróży służbowej na obszarze kraju”. Gdy firma nie ma własnych zasad, pracownikowi, według § 5, „przysługują należności na pokrycie kosztów podróży służbowej odpowiednio według przepisów” rozporządzenia.
 
-| Sytuacja w firmie | Co obowiązuje | Przepis |
-|---|---|---|
+| Sytuacja w firmie      | Co obowiązuje              | Przepis                    |
+| ---------------------- | -------------------------- | -------------------------- |
 | Firma ma własne zasady | dieta nie niższa niż 45 zł | art. 77⁵ § 4 Kodeksu pracy |
-| Firma nie ma zasad | stawki z rozporządzenia | art. 77⁵ § 5 Kodeksu pracy |
+| Firma nie ma zasad     | stawki z rozporządzenia    | art. 77⁵ § 5 Kodeksu pracy |
 
 ## Delegacje w Firmowidzie
 
 [Firmowid](/funkcje/delegacje), nasz program, prowadzi delegację od wniosku do rozliczenia. Moduł jest w planie Firma.
 
-| Krok | Napis w programie |
-|---|---|
-| Wniosek pracownika | „Planowanie delegacji” |
-| Dokument pracodawcy | „Polecenie wyjazdu służbowego” |
-| Po powrocie | „Rozliczenie delegacji” |
-| Podpis | „Podpisz rozliczenie delegacji” |
+| Krok                | Napis w programie               |
+| ------------------- | ------------------------------- |
+| Wniosek pracownika  | „Planowanie delegacji”          |
+| Dokument pracodawcy | „Polecenie wyjazdu służbowego”  |
+| Po powrocie         | „Rozliczenie delegacji”         |
+| Podpis              | „Podpisz rozliczenie delegacji” |
 
 Przy rozliczeniu program podpowiada: „Załącz bilety i rachunki. Uzupełnij potrzebne dane. Kwoty i numery faktur uzupełnimy automatycznie.” Dietę liczy sam, także zagraniczną, po kursie NBP.
 
@@ -106,4 +106,4 @@ Podpis składa się poza programem, na podpis.gov.pl. Na ekranie jest krok „Wg
 - [Kodeks pracy, tekst jednolity: Dz.U. z 2025 r. poz. 277](https://api.sejm.gov.pl/eli/acts/DU/2025/277/text.pdf), art. 77⁵ i art. 291 § 1, dostęp 27.11.2026.
 - [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 25.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

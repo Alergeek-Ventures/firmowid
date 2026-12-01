@@ -8,12 +8,12 @@ category: ksef-w-praktyce
 
 Na pytanie, czy fakturę dla kontrahenta z Niemiec też trzeba wystawić w KSeF, Ministerstwo Finansów odpowiada, że tak, jeśli sprzedawca ma siedzibę w Polsce, a nabywcy, który do systemu nie ma dostępu, przekazuje się ją w uzgodniony sposób, z kodem QR.
 
-| Klient | Stawka | Adnotacja |
-|---|---|---|
-| Firma z UE z numerem VAT-UE | np II | odwrotne obciążenie |
-| Osoba prywatna z UE | polska stawka VAT | brak |
-| Firma spoza UE | np I | zależy od usługi |
-| Krajowe odwrotne obciążenie | oo | odwrotne obciążenie |
+| Klient                      | Stawka            | Adnotacja           |
+| --------------------------- | ----------------- | ------------------- |
+| Firma z UE z numerem VAT-UE | np II             | odwrotne obciążenie |
+| Osoba prywatna z UE         | polska stawka VAT | brak                |
+| Firma spoza UE              | np I              | zależy od usługi    |
+| Krajowe odwrotne obciążenie | oo                | odwrotne obciążenie |
 
 Stawka np II dotyczy usług z art. 28b ustawy o VAT. Remont nieruchomości w Polsce to art. 28e i polski VAT. Serwis Biznes.gov.pl podaje przykład usług dla spółki z Belgii: „Usługi nie podlegają opodatkowaniu VAT w Polsce, lecz w Belgii”.
 
@@ -35,14 +35,14 @@ Tak. Ministerstwo pisze o jednoosobowych działalnościach: „Forma prawna nie 
 
 ## Jak wystawić fakturę w KSeF dla firmy niemieckiej?
 
-| Co | Pole w FA(3) | Wartość |
-|---|---|---|
-| Kraj nabywcy | KodUE | DE |
-| Numer VAT-UE nabywcy | NrVatUE | sam numer, bez DE |
-| Prefiks sprzedawcy | PrefiksPodatnika | PL |
-| Stawka na pozycji | P_12 | np II |
-| Suma usług | P_13_9 | wartość netto |
-| Adnotacja | P_18 | 1, czyli „odwrotne obciążenie” |
+| Co                   | Pole w FA(3)     | Wartość                        |
+| -------------------- | ---------------- | ------------------------------ |
+| Kraj nabywcy         | KodUE            | DE                             |
+| Numer VAT-UE nabywcy | NrVatUE          | sam numer, bez DE              |
+| Prefiks sprzedawcy   | PrefiksPodatnika | PL                             |
+| Stawka na pozycji    | P_12             | np II                          |
+| Suma usług           | P_13_9           | wartość netto                  |
+| Adnotacja            | P_18             | 1, czyli „odwrotne obciążenie” |
 
 Podręcznik KSeF 2.0 o danych nabywcy: „kod kraju kontrahenta należy wskazać w polu KodUE (element Podmiot2/DaneIdentyfikacyjne), a numer identyfikacyjny kontrahenta nadany na cele podatku od wartości dodanej - w polu NrVatUE”.
 
@@ -64,12 +64,12 @@ Nie, KSeF jest polskim systemem. O unijnym pakiecie VIDA ministerstwo pisze: „
 
 ## Porównanie programów do faktur dla klientów z UE
 
-| Program | Waluty | Odwrotne obciążenie i VIES | Plan | Stan na |
-|---|---|---|---|---|
-| Firmowid | „Faktury w 33 walutach” | „Odwrotne obciążenie dla klientów z UE (automatycznie)” | Darmowy, 0 zł | 25.11.2026 |
-| Fakturownia | „Dowolna waluta na fakturze” | „faktury z odwrotnym obciążeniem”, VIES przy fakturze OSS | Micro, 0 zł, 3 faktury | 27.11.2026 |
-| wFirma | „Transakcje zagraniczne”, „Różnice kursowe” | „Integracja z VIES i białą listą” | Księgowość, 60 zł | 27.11.2026 |
-| iFirma | brak informacji w cenniku | brak informacji w cenniku | | 27.11.2026 |
+| Program     | Waluty                                      | Odwrotne obciążenie i VIES                                | Plan                   | Stan na    |
+| ----------- | ------------------------------------------- | --------------------------------------------------------- | ---------------------- | ---------- |
+| Firmowid    | „Faktury w 33 walutach”                     | „Odwrotne obciążenie dla klientów z UE (automatycznie)”   | Darmowy, 0 zł          | 25.11.2026 |
+| Fakturownia | „Dowolna waluta na fakturze”                | „faktury z odwrotnym obciążeniem”, VIES przy fakturze OSS | Micro, 0 zł, 3 faktury | 27.11.2026 |
+| wFirma      | „Transakcje zagraniczne”, „Różnice kursowe” | „Integracja z VIES i białą listą”                         | Księgowość, 60 zł      | 27.11.2026 |
+| iFirma      | brak informacji w cenniku                   | brak informacji w cenniku                                 |                        | 27.11.2026 |
 
 Cudzysłowy to zapisy z cenników. Ceny netto za miesiąc.
 
@@ -83,4 +83,4 @@ Cudzysłowy to zapisy z cenników. Ceny netto za miesiąc.
 - [Komisja Europejska: VIES](https://ec.europa.eu/taxation_customs/vies/), dostęp 11.11.2026.
 - Struktura logiczna FA(3), oznaczenia „np I”, „np II” i „oo” oraz opisy pól P_13_9, P_13_10 i P_18 (schemat MF).
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

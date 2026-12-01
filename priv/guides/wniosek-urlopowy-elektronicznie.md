@@ -14,10 +14,10 @@ Kodeks pracy nie podaje wzoru wniosku. Mówi o nim przy planie urlopów, w art. 
 
 ## Ile dni urlopu przysługuje pracownikowi?
 
-| Staż pracy | Wymiar urlopu | Przepis |
-|---|---|---|
-| krócej niż 10 lat | 20 dni | art. 154 § 1 pkt 1 |
-| co najmniej 10 lat | 26 dni | art. 154 § 1 pkt 2 |
+| Staż pracy         | Wymiar urlopu | Przepis            |
+| ------------------ | ------------- | ------------------ |
+| krócej niż 10 lat  | 20 dni        | art. 154 § 1 pkt 1 |
+| co najmniej 10 lat | 26 dni        | art. 154 § 1 pkt 2 |
 
 Przy niepełnym etacie wymiar jest proporcjonalny, a „niepełny dzień urlopu zaokrągla się w górę do pełnego dnia”.
 
@@ -49,22 +49,22 @@ Tak jak resztę dokumentacji pracowniczej. Art. 94 pkt 9b mówi o przechowywaniu
 
 § 9 rozporządzenia wymaga systemu, który zapewnia między innymi „zabezpieczenie jej przed uszkodzeniem, utratą oraz nieuprawnionym dostępem”.
 
-| Wymóg | Skąd |
-|---|---|
-| postać papierowa albo elektroniczna | art. 94 pkt 9a Kodeksu pracy |
-| poufność, integralność, kompletność, dostępność | art. 94 pkt 9b Kodeksu pracy |
-| ochrona przed utratą i dostępem osób nieuprawnionych | § 9 rozporządzenia |
+| Wymóg                                                | Skąd                         |
+| ---------------------------------------------------- | ---------------------------- |
+| postać papierowa albo elektroniczna                  | art. 94 pkt 9a Kodeksu pracy |
+| poufność, integralność, kompletność, dostępność      | art. 94 pkt 9b Kodeksu pracy |
+| ochrona przed utratą i dostępem osób nieuprawnionych | § 9 rozporządzenia           |
 
 ## Wnioski urlopowe w Firmowidzie
 
 W [Firmowidzie](/funkcje/zespol), naszym programie, pracownik składa wniosek w swoim profilu, a administrator akceptuje go w Skrzynce.
 
-| Miejsce | Napis w programie |
-|---|---|
-| Profil pracownika | zakładka „Nieobecności” i przycisk „Złóż wniosek” |
-| Formularz | „Zgłoszenie nieobecności”, pole „Rodzaj nieobecności:” |
-| Skrzynka administratora | „Wniosek urlopowy” i przycisk „Akceptuj” |
-| Lista wniosków | „Wykorzystane w tym roku: 12 dni” |
+| Miejsce                 | Napis w programie                                      |
+| ----------------------- | ------------------------------------------------------ |
+| Profil pracownika       | zakładka „Nieobecności” i przycisk „Złóż wniosek”      |
+| Formularz               | „Zgłoszenie nieobecności”, pole „Rodzaj nieobecności:” |
+| Skrzynka administratora | „Wniosek urlopowy” i przycisk „Akceptuj”               |
+| Lista wniosków          | „Wykorzystane w tym roku: 12 dni”                      |
 
 W cenniku wiersz „Wnioski urlopowe z akceptacją” jest od planu Przedsiębiorca. Puli dni urlopowych program nie liczy i nie rozróżnia rodzajów urlopu z Kodeksu pracy. Nie da się też zgłosić nieobecności wstecz.
 
@@ -76,4 +76,4 @@ W cenniku wiersz „Wnioski urlopowe z akceptacją” jest od planu Przedsiębio
 - [Rozporządzenie w sprawie dokumentacji pracowniczej, tekst jednolity: Dz.U. z 2026 r. poz. 474](https://api.sejm.gov.pl/eli/acts/DU/2026/474/text.pdf), § 6 pkt 2 i § 9, dostęp 27.11.2026.
 - [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 25.11.2026.
 
-*To informacja ogólna, nie porada prawna.*
+_To informacja ogólna, nie porada prawna._

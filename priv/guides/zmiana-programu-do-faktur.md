@@ -10,13 +10,13 @@ Fakturownię zamieniliśmy na Firmowida, bo na początku firmy była dla nas zby
 
 Same faktury zostają tam, gdzie były. Podręcznik KSeF 2.0 podaje, że w systemie ministerstwa „faktury są przechowywane przez okres 10 lat od końca roku, w którym zostały wystawione”, a „W każdej bowiem chwili sprzedawca lub nabywca mogą uwierzytelnić się w systemie i pobrać daną fakturę”.
 
-| Dane | Gdzie są |
-|---|---|
-| Faktury z numerem KSeF | KSeF, 10 lat |
+| Dane                         | Gdzie są      |
+| ---------------------------- | ------------- |
+| Faktury z numerem KSeF       | KSeF, 10 lat  |
 | Faktury wystawione poza KSeF | stary program |
-| Kontrahenci | stary program |
-| Numeracja | sprzedawca |
-| Token i certyfikat | KSeF |
+| Kontrahenci                  | stary program |
+| Numeracja                    | sprzedawca    |
+| Token i certyfikat           | KSeF          |
 
 ## Czy można zmienić program do faktur?
 
@@ -34,10 +34,10 @@ Kolejności numerów KSeF nie sprawdza. O fakturach przesłanych nie po kolei po
 
 W 2017 r. na forum elektroda.pl użytkownik starego programu pytał: „Pytanie, czy da się przenieść jakoś bazę danych z tego programu do jakiegoś innego darmowego???”. Miesiąc później inny odpisał w tym samym wątku: „Kontrahentów przeniosłem poprzez eksport do pliku xml i import do abc”.
 
-| Program | Co musi umieć |
-|---|---|
-| Stary | eksport kontrahentów do pliku |
-| Nowy | import kontrahentów z pliku |
+| Program | Co musi umieć                 |
+| ------- | ----------------------------- |
+| Stary   | eksport kontrahentów do pliku |
+| Nowy    | import kontrahentów z pliku   |
 
 W KSeF listy kontrahentów nie ma, są tylko dane nabywców na fakturach.
 
@@ -47,12 +47,12 @@ Tokenem albo certyfikatem KSeF. Według podręcznika „Wygenerowany token pozos
 
 ## Czego nie znajdziesz w KSeF po zmianie programu
 
-| Dokument | W KSeF |
-|---|---|
-| Faktura wystawiona poza KSeF | nie |
-| Proforma | nie |
-| Załącznik PDF albo zdjęcie | nie |
-| Nota obciążeniowa albo uznaniowa | nie |
+| Dokument                         | W KSeF |
+| -------------------------------- | ------ |
+| Faktura wystawiona poza KSeF     | nie    |
+| Proforma                         | nie    |
+| Załącznik PDF albo zdjęcie       | nie    |
+| Nota obciążeniowa albo uznaniowa | nie    |
 
 Podręcznik wymienia je wprost: „w KSeF nie jest możliwe wystawienie faktury pro forma, dowodu wewnętrznego, noty uznaniowej czy noty obciążeniowej”, a o plikach dodaje: „Innego rodzaju załączniki, np. w postaci plików pdf czy zdjęć nie są przyjmowane przez system”.
 
@@ -60,13 +60,13 @@ Podręcznik wymienia je wprost: „w KSeF nie jest możliwe wystawienie faktury 
 
 [Firmowid](/ksef), nasz program, pobiera z KSeF faktury z ostatnich 30 dni. Starszych nie pobiera.
 
-| Co | W Firmowidzie |
-|---|---|
-| Faktury z KSeF | ostatnie 30 dni, potem co 2 godziny |
-| Faktury ze starego programu | do wglądu |
-| Import kontrahentów z pliku | nie |
-| Kontrahent po NIP | tak, „Pobierz dane” |
-| Numeracja | dowolna seria |
+| Co                          | W Firmowidzie                       |
+| --------------------------- | ----------------------------------- |
+| Faktury z KSeF              | ostatnie 30 dni, potem co 2 godziny |
+| Faktury ze starego programu | do wglądu                           |
+| Import kontrahentów z pliku | nie                                 |
+| Kontrahent po NIP           | tak, „Pobierz dane”                 |
+| Numeracja                   | dowolna seria                       |
 
 Numer wpisuje się ręcznie. Ostrzeżenia są dwa: „Numer tworzy lukę w numeracji” i „Numer faktury już istnieje”.
 
@@ -84,4 +84,4 @@ Porównanie planów bez opłat jest w tekście [darmowe programy do KSeF](/porad
 - [MF: Podręcznik KSeF 2.0, cz. II, rozdział 1.6.7](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r., numeracja), dostęp 23.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (proforma), dostęp 23.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

@@ -53,10 +53,10 @@ Wysłanie jest stanem końcowym. Pracodawca nie zatwierdza ewidencji osobnym kli
 
 Prośba trafia e-mailem do administratorów firmy i do ich Skrzynki. Sama niczego nie odblokowuje.
 
-| Decyzja administratora | Skutek |
-|---|---|
-| „Akceptuj prośbę” | ewidencja zostaje wycofana, miesiąc odblokowany, po poprawieniu godzin wysyłasz nową |
-| „Odrzuć prośbę” | ewidencja pozostaje aktualna, godziny w miesiącu zablokowane |
+| Decyzja administratora | Skutek                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| „Akceptuj prośbę”      | ewidencja zostaje wycofana, miesiąc odblokowany, po poprawieniu godzin wysyłasz nową |
+| „Odrzuć prośbę”        | ewidencja pozostaje aktualna, godziny w miesiącu zablokowane                         |
 
 Oba rodzaje prośby działają tak samo: akceptacja wycofuje dokument. Wycofany plik nie znika. Zobaczysz go w sekcji „Poprzednie dokumenty” ze znaczkiem „Wycofana”.
 

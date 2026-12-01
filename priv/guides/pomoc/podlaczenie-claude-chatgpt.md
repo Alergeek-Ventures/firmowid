@@ -30,13 +30,13 @@ Ekran ma nagłówek „Połączyć Claude z Firmowidem?” albo z nazwą innego 
 
 Pod spodem jest lista tego, co program dostanie:
 
-| Napis na ekranie zgody | Rodzaj dostępu |
-|---|---|
-| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy i urlopy w firmie” | odczyt |
-| „Zapisuje czas pracy i urlopy, dodaje notatki i kategorie oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis |
-| „Zmienia Twój profil, w tym numer konta do wypłaty” | zapis |
-| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu” | zapis po potwierdzeniu |
-| „Nie dostaje danych logowania do KSeF ani do banku” | brak dostępu |
+| Napis na ekranie zgody                                                                                      | Rodzaj dostępu         |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------- |
+| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy i urlopy w firmie”                        | odczyt                 |
+| „Zapisuje czas pracy i urlopy, dodaje notatki i kategorie oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis                  |
+| „Zmienia Twój profil, w tym numer konta do wypłaty”                                                         | zapis                  |
+| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                             | zapis po potwierdzeniu |
+| „Nie dostaje danych logowania do KSeF ani do banku”                                                         | brak dostępu           |
 
 Kliknij **Zezwól**. Przycisk „Odrzuć” przerywa połączenie. Stopka mówi, dokąd wrócisz po decyzji.
 
@@ -44,22 +44,22 @@ Kliknij **Zezwól**. Przycisk „Odrzuć” przerywa połączenie. Stopka mówi,
 
 Wróć do rozmowy i sprawdź, czy połączenie działa.
 
-| Polecenie | Co się stanie |
-|---|---|
-| „Pokaż moje sesje pracy z tego tygodnia” | odczyt, widzisz tylko własne sesje |
-| „Które faktury sprzedaży nie mają przelewu?” | odczyt, potrzebna rola z dostępem do finansów |
+| Polecenie                                                      | Co się stanie                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| „Pokaż moje sesje pracy z tego tygodnia”                       | odczyt, widzisz tylko własne sesje                         |
+| „Które faktury sprzedaży nie mają przelewu?”                   | odczyt, potrzebna rola z dostępem do finansów              |
 | „Przygotuj fakturę dla klienta takiego jak w zeszłym miesiącu” | otwiera podgląd, fakturę wystawia dopiero Twoje kliknięcie |
 
 AI widzi tyle, na ile pozwala Twoja rola w firmie. Pracownik zobaczy swój czas, urlopy i projekty, a faktur firmy nie.
 
 ## Co warto wiedzieć po podłączeniu
 
-| Sprawa | Jak jest |
-|---|---|
-| Faktura i korekta | trafiają do KSeF po kliknięciu w oknie podglądu |
-| Pozostałe zapisy, na przykład czas pracy | wykonują się od razu po poleceniu |
-| Ponowne logowanie | po 30 dniach bez użycia |
-| Zmiana albo reset hasła | odwołuje wszystkie połączenia |
-| Druga firma | osobne połączenie i osobna zgoda |
+| Sprawa                                   | Jak jest                                        |
+| ---------------------------------------- | ----------------------------------------------- |
+| Faktura i korekta                        | trafiają do KSeF po kliknięciu w oknie podglądu |
+| Pozostałe zapisy, na przykład czas pracy | wykonują się od razu po poleceniu               |
+| Ponowne logowanie                        | po 30 dniach bez użycia                         |
+| Zmiana albo reset hasła                  | odwołuje wszystkie połączenia                   |
+| Druga firma                              | osobne połączenie i osobna zgoda                |
 
 Połączenie z Claude i ChatGPT jest w każdym planie, także Darmowym. Gdy z Firmowidem ma się łączyć program, przy którym nikt nie siedzi, na przykład sklep internetowy, użyj [publicznego API](/funkcje/api). Pełną listę narzędzi z rolami znajdziesz na stronie [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp), a przykłady użycia na stronie [asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp).

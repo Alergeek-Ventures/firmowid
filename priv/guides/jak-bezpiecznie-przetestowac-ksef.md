@@ -20,23 +20,23 @@ W środowisku testowym wszystko może być fikcyjne, łącznie z danymi logowani
 
 ## Ile środowisk jest dostępnych w KSeF 2.0?
 
-| Środowisko | Dane logowania | Dane na fakturze | Skutki |
-|---|---|---|---|
-| Testowe | fikcyjne | fikcyjne | brak skutków prawnych |
-| Demo | prawdziwe | fikcyjne | brak skutków podatkowych |
-| Produkcyjne | prawdziwe | prawdziwe | prawne i podatkowe |
+| Środowisko  | Dane logowania | Dane na fakturze | Skutki                   |
+| ----------- | -------------- | ---------------- | ------------------------ |
+| Testowe     | fikcyjne       | fikcyjne         | brak skutków prawnych    |
+| Demo        | prawdziwe      | fikcyjne         | brak skutków podatkowych |
+| Produkcyjne | prawdziwe      | prawdziwe        | prawne i podatkowe       |
 
 O środowisku testowym ministerstwo pisze: „W środowisku testowym użytkownik może posługiwać się dowolnymi, fikcyjnymi danymi. Żadna z czynności nie niesie za sobą skutków prawnych”. O Demo: „Wystawianie faktur na środowisku przedprodukcyjnym nie niesie ze sobą skutków podatkowych”.
 
 ## Od kiedy można testować KSeF 2.0?
 
-| Data | Co ruszyło |
-|---|---|
-| 30 września 2025 r. | środowisko testowe API |
-| 15 października 2025 r. | środowisko Demo API |
-| 3 listopada 2025 r. | testowa Aplikacja Podatnika |
-| 15 listopada 2025 r. | Aplikacja Podatnika w wersji Demo |
-| 1 lutego 2026 r. | środowisko produkcyjne |
+| Data                    | Co ruszyło                        |
+| ----------------------- | --------------------------------- |
+| 30 września 2025 r.     | środowisko testowe API            |
+| 15 października 2025 r. | środowisko Demo API               |
+| 3 listopada 2025 r.     | testowa Aplikacja Podatnika       |
+| 15 listopada 2025 r.    | Aplikacja Podatnika w wersji Demo |
+| 1 lutego 2026 r.        | środowisko produkcyjne            |
 
 Obie wersje próbne działają dalej obok produkcyjnej. Strona Aplikacji Podatnika KSeF 2.0 ma do nich osobne wejścia, opisane jako wersja testowa i wersja przedprodukcyjna (Demo).
 
@@ -46,14 +46,14 @@ Prawdziwymi danymi. Ministerstwo wyjaśnia: „Do środowiska przedprodukcyjnego
 
 ## Co da się sprawdzić w wersji testowej?
 
-| Funkcja | W wersji testowej i Demo |
-|---|---|
-| Faktury i korekty w strukturze FA(3) | tak |
-| Pobranie faktury jako XML, HTML albo PDF | tak |
-| UPO dla jednej albo wielu faktur | tak |
-| Kody QR i dostęp anonimowy do faktury | tak |
-| Tokeny, uprawnienia, wnioski o certyfikat | tak |
-| Faktury wystawione w trybie offline | dostęp |
+| Funkcja                                   | W wersji testowej i Demo |
+| ----------------------------------------- | ------------------------ |
+| Faktury i korekty w strukturze FA(3)      | tak                      |
+| Pobranie faktury jako XML, HTML albo PDF  | tak                      |
+| UPO dla jednej albo wielu faktur          | tak                      |
+| Kody QR i dostęp anonimowy do faktury     | tak                      |
+| Tokeny, uprawnienia, wnioski o certyfikat | tak                      |
+| Faktury wystawione w trybie offline       | dostęp                   |
 
 ## Próba krok po kroku
 

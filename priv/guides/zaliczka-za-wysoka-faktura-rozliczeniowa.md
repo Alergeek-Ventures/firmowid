@@ -10,16 +10,16 @@ Jeżeli zafakturowana zaliczka jest wyższa niż ostateczna cena, różnicę zwr
 
 ## Przykład
 
-| Pozycja | Kwota brutto |
-|---|---:|
-| Zafakturowana zaliczka | 1 230 zł |
-| Ostateczna cena usługi | 984 zł |
-| Kwota zwrotu i zmniejszenia zaliczki | 246 zł |
+| Pozycja                              | Kwota brutto |
+| ------------------------------------ | -----------: |
+| Zafakturowana zaliczka               |     1 230 zł |
+| Ostateczna cena usługi               |       984 zł |
+| Kwota zwrotu i zmniejszenia zaliczki |       246 zł |
 
 W tym przykładzie wystawiasz fakturę korygującą do faktury zaliczkowej na 246 zł brutto i zwracasz klientowi 246 zł. Nie wystawiasz osobnej faktury sprzedaży na kwotę ujemną.
 
 ![Przykład: zaliczka 1 230 zł, ostateczna cena 984 zł, korekta faktury zaliczkowej i zwrot klientowi 246 zł.](/images/guides/za-wysoka-zaliczka-przyklad-korekty.webp)
-*Różnicę zwracasz, a fakturę zaliczkową zmniejszasz korektą.*
+_Różnicę zwracasz, a fakturę zaliczkową zmniejszasz korektą._
 
 ## Co sprawdzić przed korektą
 
@@ -32,12 +32,12 @@ W tym przykładzie wystawiasz fakturę korygującą do faktury zaliczkowej na 24
 
 ## Który dokument wystawić
 
-| Sytuacja | Dokument |
-|---|---|
-| Zaliczka nie pokrywa całej ceny | Faktura końcowa pomniejszona o wcześniejsze zaliczki |
-| Zaliczka jest równa cenie | Co do zasady nie ma kwoty pozostałej do rozliczenia |
-| Zafakturowana zaliczka przewyższa cenę i zwracasz różnicę | Faktura korygująca do faktury zaliczkowej |
-| Nadwyżka ma zostać na poczet innej dostawy lub usługi | Najpierw uzgodnij rozliczenie z klientem i biurem księgowym; nie opisuj jej automatycznie jako zwrotu |
+| Sytuacja                                                  | Dokument                                                                                              |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Zaliczka nie pokrywa całej ceny                           | Faktura końcowa pomniejszona o wcześniejsze zaliczki                                                  |
+| Zaliczka jest równa cenie                                 | Co do zasady nie ma kwoty pozostałej do rozliczenia                                                   |
+| Zafakturowana zaliczka przewyższa cenę i zwracasz różnicę | Faktura korygująca do faktury zaliczkowej                                                             |
+| Nadwyżka ma zostać na poczet innej dostawy lub usługi     | Najpierw uzgodnij rozliczenie z klientem i biurem księgowym; nie opisuj jej automatycznie jako zwrotu |
 
 ## Jak oznaczyć korektę faktury zaliczkowej w KSeF?
 
@@ -45,13 +45,13 @@ Korekta zaliczki ma własny rodzaj faktury. Podręcznik KSeF 2.0: „KOR_ZAL” 
 
 O kwocie podręcznik pisze: „W polu P_15 należy wówczas wskazać kwotę różnicy wartości zaliczki w stosunku do faktury pierwotnej”. Pole P_15ZK przy korekcie zaliczki „zawiera kwotę zapłaty przed korektą”.
 
-| Pole | W przykładzie, stawka 23% |
-|---|---:|
-| RodzajFaktury | KOR_ZAL |
-| P_15ZK | 1 230 zł |
-| P_13_1 | -200 zł |
-| P_14_1 | -46 zł |
-| P_15 | -246 zł |
+| Pole          | W przykładzie, stawka 23% |
+| ------------- | ------------------------: |
+| RodzajFaktury |                   KOR_ZAL |
+| P_15ZK        |                  1 230 zł |
+| P_13_1        |                   -200 zł |
+| P_14_1        |                    -46 zł |
+| P_15          |                   -246 zł |
 
 ## Co wpisać w części Zamowienie?
 

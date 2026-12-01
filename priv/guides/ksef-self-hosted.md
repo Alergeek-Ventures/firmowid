@@ -10,14 +10,14 @@ Własny serwer nie jest sam z siebie bezpieczniejszy od chmury dostawcy. Daje ko
 
 ## Trzy sposoby przechowywania danych
 
-| Model | Gdzie działa program | Kto robi aktualizacje i kopie | Typowe zastosowanie |
-|---|---|---|---|
-| chmura dostawcy | infrastruktura dostawcy | dostawca | firma bez własnego administratora |
-| self-hosting | własny serwer albo wybrany VPS | firma lub jej administrator | firma wymagająca kontroli nad serwerem i wdrożeniem |
-| program desktopowy | jeden komputer | użytkownik tego komputera | praca z jednego stanowiska |
+| Model              | Gdzie działa program           | Kto robi aktualizacje i kopie | Typowe zastosowanie                                 |
+| ------------------ | ------------------------------ | ----------------------------- | --------------------------------------------------- |
+| chmura dostawcy    | infrastruktura dostawcy        | dostawca                      | firma bez własnego administratora                   |
+| self-hosting       | własny serwer albo wybrany VPS | firma lub jej administrator   | firma wymagająca kontroli nad serwerem i wdrożeniem |
+| program desktopowy | jeden komputer                 | użytkownik tego komputera     | praca z jednego stanowiska                          |
 
 ![Chmura dostawcy, self-hosting i program desktopowy: gdzie działa program, kto robi aktualizacje i kopie zapasowe oraz dla kogo jest każdy model.](/images/guides/ksef-self-hosted-chmura-czy-wlasny-serwer.webp)
-*Na własnym serwerze aktualizacje i kopie robi firma albo jej administrator.*
+_Na własnym serwerze aktualizacje i kopie robi firma albo jej administrator._
 
 ## Kontrola przed uruchomieniem self-hostingu
 
@@ -32,13 +32,13 @@ Własny serwer nie jest sam z siebie bezpieczniejszy od chmury dostawcy. Daje ko
 
 ## Kiedy własny serwer ma sens
 
-| Sytuacja | Decyzja do rozważenia |
-|---|---|
-| masz administratora i procedurę kopii | self-hosting daje kontrolę nad infrastrukturą |
+| Sytuacja                                               | Decyzja do rozważenia                                 |
+| ------------------------------------------------------ | ----------------------------------------------------- |
+| masz administratora i procedurę kopii                  | self-hosting daje kontrolę nad infrastrukturą         |
 | klient wymaga określonego miejsca przetwarzania danych | porównaj wymaganie z dokumentacją programu i hostingu |
-| nie masz osoby odpowiedzialnej za aktualizacje | wybierz usługę hostowaną albo zleć utrzymanie |
-| chcesz tylko wystawiać i odbierać kilka faktur | sprawdź bezpłatną Aplikację Podatnika KSeF 2.0 |
-| program ma działać tylko na jednym komputerze | rozważ program desktopowy zamiast serwera |
+| nie masz osoby odpowiedzialnej za aktualizacje         | wybierz usługę hostowaną albo zleć utrzymanie         |
+| chcesz tylko wystawiać i odbierać kilka faktur         | sprawdź bezpłatną Aplikację Podatnika KSeF 2.0        |
+| program ma działać tylko na jednym komputerze          | rozważ program desktopowy zamiast serwera             |
 
 ## Koszt, którego nie ma w cenniku licencji
 
@@ -52,15 +52,15 @@ Własny serwer nie jest sam z siebie bezpieczniejszy od chmury dostawcy. Daje ko
 
 ## Firmowid na własnym serwerze
 
-| Element | Stan |
-|---|---|
-| kod | AGPL-3.0, publiczne repozytorium |
-| sposób działania | aplikacja webowa w Phoenix LiveView |
-| KSeF | wystawianie, wysyłanie, ponowienie wysyłki, PDF, numer KSeF, korekty i import faktur kosztowych |
-| bank | Open Banking przez GoCardless i automatyczne dopasowanie transakcji do faktur |
-| czas pracy | ewidencja według projektu i pracownika |
-| delegacje oraz analiza marży i rentowności | w publicznym kodzie |
-| utrzymanie self-hostingu | po stronie użytkownika |
+| Element                                    | Stan                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| kod                                        | AGPL-3.0, publiczne repozytorium                                                                |
+| sposób działania                           | aplikacja webowa w Phoenix LiveView                                                             |
+| KSeF                                       | wystawianie, wysyłanie, ponowienie wysyłki, PDF, numer KSeF, korekty i import faktur kosztowych |
+| bank                                       | Open Banking przez GoCardless i automatyczne dopasowanie transakcji do faktur                   |
+| czas pracy                                 | ewidencja według projektu i pracownika                                                          |
+| delegacje oraz analiza marży i rentowności | w publicznym kodzie                                                                             |
+| utrzymanie self-hostingu                   | po stronie użytkownika                                                                          |
 
 ## Test przed przeniesieniem prawdziwych faktur
 

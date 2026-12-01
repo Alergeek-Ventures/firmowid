@@ -27,26 +27,26 @@ Wcześniej urlopy zgłaszało się praktycznie każdemu po kolei, osobno. Teraz 
 
 Osobę dodajesz z listy zespołu: klikasz „Dodaj pracownika”, wybierasz rolę i przekazujesz kod zaproszenia. Po zalogowaniu pracownik widzi tylko swoje sprawy.
 
-| Krok | Kto | Co | Ekran |
-|---|---|---|---|
-| Czas od pierwszego dnia | pracownik | licznik w projektach, do których go przypisano | ![Czasośledź z włączonym licznikiem i listą ostatnich wpisów](/images/guides/funkcje/czas-formularz.webp) |
-| Wniosek | pracownik | urlop z datami, powodem, notatką i załącznikiem | ![Formularz wniosku o nieobecność: daty, powód, notatka i załącznik](/images/guides/funkcje/nieobecnosci-wniosek.webp) |
-| Akceptacja | admin | wniosek czeka w Skrzynce z przyciskiem „Akceptuj” | ![Skrzynka z wnioskiem urlopowym do akceptacji i listą „Dziś w firmie”](/images/guides/funkcje/skrzynka.webp) |
+| Krok                    | Kto       | Co                                                | Ekran                                                                                                                  |
+| ----------------------- | --------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Czas od pierwszego dnia | pracownik | licznik w projektach, do których go przypisano    | ![Czasośledź z włączonym licznikiem i listą ostatnich wpisów](/images/guides/funkcje/czas-formularz.webp)              |
+| Wniosek                 | pracownik | urlop z datami, powodem, notatką i załącznikiem   | ![Formularz wniosku o nieobecność: daty, powód, notatka i załącznik](/images/guides/funkcje/nieobecnosci-wniosek.webp) |
+| Akceptacja              | admin     | wniosek czeka w Skrzynce z przyciskiem „Akceptuj” | ![Skrzynka z wnioskiem urlopowym do akceptacji i listą „Dziś w firmie”](/images/guides/funkcje/skrzynka.webp)          |
 
 ## Role
 
 Rola decyduje o tym, co dana osoba widzi i co może zmienić. Nie zależy od rodzaju umowy, więc konto może mieć także zleceniobiorca.
 
-| | Pracownik | Fakturowanie | Księgowość | Admin |
-|---|---|---|---|---|
-| Swój czas, urlopy, delegacje, umowy | tak | tak | tak | tak |
-| Podgląd faktur i przelewów | nie | tak | tak | tak |
-| Asystent | nie | tak | tak | tak |
-| Wystawianie faktur, KSeF | nie | nie | tak | tak |
-| Dopasowanie przelewów | nie | nie | tak | tak |
-| Akceptacja wniosków | nie | nie | nie | tak |
-| Stawki, wynagrodzenia | nie | nie | nie | tak |
-| Bank, połączenie z KSeF | nie | nie | nie | tak |
+|                                     | Pracownik | Fakturowanie | Księgowość | Admin |
+| ----------------------------------- | --------- | ------------ | ---------- | ----- |
+| Swój czas, urlopy, delegacje, umowy | tak       | tak          | tak        | tak   |
+| Podgląd faktur i przelewów          | nie       | tak          | tak        | tak   |
+| Asystent                            | nie       | tak          | tak        | tak   |
+| Wystawianie faktur, KSeF            | nie       | nie          | tak        | tak   |
+| Dopasowanie przelewów               | nie       | nie          | tak        | tak   |
+| Akceptacja wniosków                 | nie       | nie          | nie        | tak   |
+| Stawki, wynagrodzenia               | nie       | nie          | nie        | tak   |
+| Bank, połączenie z KSeF             | nie       | nie          | nie        | tak   |
 
 ## Urlopy i nieobecności
 
@@ -72,12 +72,12 @@ Wyjazd służbowy przechodzi w Firmowidzie pięć kroków: wniosek pracownika, p
 
 ## Ile to kosztuje
 
-| Plan | Osoby | Co dochodzi dla zespołu | Cena |
-|---|---|---|---|
-| Darmowy | 2 | role i czas pracy do 3 projektów | 0 zł |
-| Mini | 3 | role i czas pracy do 10 projektów | 9 zł netto miesięcznie |
-| Przedsiębiorca | 5 | wnioski urlopowe, umowy i dokumenty pracowników | 29 zł netto miesięcznie |
-| Firma | bez limitu | delegacje | 149 zł netto miesięcznie |
+| Plan           | Osoby      | Co dochodzi dla zespołu                         | Cena                     |
+| -------------- | ---------- | ----------------------------------------------- | ------------------------ |
+| Darmowy        | 2          | role i czas pracy do 3 projektów                | 0 zł                     |
+| Mini           | 3          | role i czas pracy do 10 projektów               | 9 zł netto miesięcznie   |
+| Przedsiębiorca | 5          | wnioski urlopowe, umowy i dokumenty pracowników | 29 zł netto miesięcznie  |
+| Firma          | bez limitu | delegacje                                       | 149 zł netto miesięcznie |
 
 Cena jest za firmę, a nie za osobę. Pierwsze 60 dni płatnego planu jest bez opłat.
 
@@ -85,25 +85,25 @@ Cena jest za firmę, a nie za osobę. Pierwsze 60 dni płatnego planu jest bez o
 
 Programy do faktur zwykle kończą się na dodatkowych użytkownikach, a programy kadrowe nie wystawiają faktur i liczą cenę od osoby. Firmowid łączy jedno z drugim w stałej cenie.
 
-| Program | Role | Panel pracownika | Bez finansów dla pracownika |
-|---|---|---|---|
-| Firmowid | 4 | czas, urlopy, delegacje, umowy | tak |
-| Fakturownia | per użytkownik | nie | częściowo |
-| inFakt | 3 | nie | fakturzysta |
-| wFirma | per moduł | ePracownik, z kadrami | tak |
-| iFirma | subkonta | nie | tak |
-| Calamari | 5 kadrowych | tak | tylko kadry |
-| Kadromierz | tak | aplikacja | tylko grafik i czas |
+| Program     | Role           | Panel pracownika               | Bez finansów dla pracownika |
+| ----------- | -------------- | ------------------------------ | --------------------------- |
+| Firmowid    | 4              | czas, urlopy, delegacje, umowy | tak                         |
+| Fakturownia | per użytkownik | nie                            | częściowo                   |
+| inFakt      | 3              | nie                            | fakturzysta                 |
+| wFirma      | per moduł      | ePracownik, z kadrami          | tak                         |
+| iFirma      | subkonta       | nie                            | tak                         |
+| Calamari    | 5 kadrowych    | tak                            | tylko kadry                 |
+| Kadromierz  | tak            | aplikacja                      | tylko grafik i czas         |
 
 Wnioski urlopowe na tle programów kadrowych:
 
-| Program | Wnioski i akceptacja | Pula dni | Cena |
-|---|---|---|---|
-| Firmowid | tak, w Skrzynce | nie | 29 zł netto miesięcznie do 5 osób |
-| Calamari | tak, wieloetapowa | tak | od 7 zł za osobę miesięcznie |
-| tomHRM | tak, ponad 40 typów wniosków | tak | od 299 zł miesięcznie dla 11 do 50 osób |
-| Kadromierz | tak | tak | od 12,99 zł za osobę |
-| HRappka | tak | stan urlopu | 6 zł za osobę, minimum 10 osób |
+| Program    | Wnioski i akceptacja         | Pula dni    | Cena                                    |
+| ---------- | ---------------------------- | ----------- | --------------------------------------- |
+| Firmowid   | tak, w Skrzynce              | nie         | 29 zł netto miesięcznie do 5 osób       |
+| Calamari   | tak, wieloetapowa            | tak         | od 7 zł za osobę miesięcznie            |
+| tomHRM     | tak, ponad 40 typów wniosków | tak         | od 299 zł miesięcznie dla 11 do 50 osób |
+| Kadromierz | tak                          | tak         | od 12,99 zł za osobę                    |
+| HRappka    | tak                          | stan urlopu | 6 zł za osobę, minimum 10 osób          |
 
 Przy pięciu osobach cena od osoby daje od 35 zł miesięcznie w Calamari i od 64,95 zł w Kadromierzu. HRappka liczy co najmniej 10 osób, czyli 60 zł.
 
@@ -111,47 +111,57 @@ Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturowni
 
 ## Najważniejsze dane
 
-| | |
-|---|---|
-| Role | pracownik, fakturowanie, księgowość, admin |
-| Dodanie osoby | kod zaproszenia z listy zespołu |
-| Wniosek urlopowy | daty, powód, notatka, załącznik |
-| Akceptacja wniosków | admin, w Skrzynce |
-| Licznik urlopu | dni wykorzystane w roku |
-| Pula dni urlopowych | nie jest liczona |
-| Rodzaje urlopu z Kodeksu pracy | nie są rozróżniane |
-| Listy płac, paski, ZUS | nie, zostają w biurze księgowym |
+|                                |                                            |
+| ------------------------------ | ------------------------------------------ |
+| Role                           | pracownik, fakturowanie, księgowość, admin |
+| Dodanie osoby                  | kod zaproszenia z listy zespołu            |
+| Wniosek urlopowy               | daty, powód, notatka, załącznik            |
+| Akceptacja wniosków            | admin, w Skrzynce                          |
+| Licznik urlopu                 | dni wykorzystane w roku                    |
+| Pula dni urlopowych            | nie jest liczona                           |
+| Rodzaje urlopu z Kodeksu pracy | nie są rozróżniane                         |
+| Listy płac, paski, ZUS         | nie, zostają w biurze księgowym            |
 
 Zobacz też: [Czas pracy w projektach](/funkcje/czas-pracy) · [Delegacje](/funkcje/delegacje) · [Skrzynka](/funkcje/skrzynka) · [Dostęp do KSeF i uprawnienia dla biura księgowego](/poradnik/dostep-do-ksef-jdg-i-ksiegowa)
 
 ## Najczęstsze pytania
 
 ### Czy pracownik widzi finanse firmy?
+
 Nie. Co widzi każda rola, pokazuje tabela w sekcji [Role](#role).
 
 ### Ile kosztuje Firmowid dla zespołu?
+
 Dwie osoby mieszczą się w planie za 0 zł. Plan Przedsiębiorca za 29 zł netto miesięcznie obejmuje 5 osób i wnioski urlopowe. Szczegóły są w sekcji [Ile to kosztuje](#ile-to-kosztuje).
 
 ### Czy Firmowid robi listy płac?
+
 Nie. Liczy wynagrodzenie jako godziny razy stawka. Listy płac i ZUS robi biuro księgowe.
 
 ### Czy pracownik widzi stawki innych osób?
+
 Nie, tylko admin.
 
 ### Jak dodać osobę?
+
 Na liście zespołu klikasz „Dodaj pracownika”, wybierasz rolę i przekazujesz kod zaproszenia.
 
 ### Kto akceptuje urlopy i delegacje?
+
 Admin, w Skrzynce.
 
 ### Czy zespół widzi, kto jest na urlopie?
+
 Tak. Lista „Dziś w firmie” pokazuje, kto jest w biurze, kto zdalnie, a kto ma wolne.
 
 ### Czy do wniosku urlopowego można dodać załącznik?
+
 Tak, na przykład zwolnienie.
 
 ### Czy Firmowid liczy pulę dni urlopu?
+
 Nie. Pokazuje dni wykorzystane w roku. Więcej w sekcji [Urlopy i nieobecności](#urlopy-i-nieobecnosci).
 
 ### Czy zleceniobiorca też może mieć konto?
+
 Tak. Rola nie zależy od rodzaju umowy.

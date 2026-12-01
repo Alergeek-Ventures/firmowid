@@ -23,11 +23,11 @@ Wcześniej faktury kosztowe gromadziły się na mailu. Często płaciliśmy w in
 
 Firmę łączysz z KSeF raz. Od tej chwili każda faktura zakupu, na której jesteś nabywcą, trafia na listę bez Twojego udziału. Zostaje Ci opisać koszt, zapłacić i na koniec miesiąca wysłać dokumenty do biura księgowego.
 
-| Krok | Gdzie | Co | Ekran |
-|---|---|---|---|
-| Połącz KSeF | Ustawienia | faktury z ostatnich 30 dni pobierają się od razu, kolejne co 2 godziny | ![Ustawienia z aktywnym połączeniem z KSeF](/images/guides/pomoc/ksef-6-polaczono.webp) |
+| Krok           | Gdzie          | Co                                                                                      | Ekran                                                                                                                         |
+| -------------- | -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Połącz KSeF    | Ustawienia     | faktury z ostatnich 30 dni pobierają się od razu, kolejne co 2 godziny                  | ![Ustawienia z aktywnym połączeniem z KSeF](/images/guides/pomoc/ksef-6-polaczono.webp)                                       |
 | Opisz i zapłać | strona faktury | komentarz dla biura księgowego, dane do przelewu i przelew z banku przypięty do faktury | ![Faktura kosztowa z komentarzem, danymi do przelewu i proponowanym przelewem](/images/guides/funkcje/kosztowa-sugestie.webp) |
-| Wyślij paczkę | Faktury | jeden plik ZIP z dokumentami za miesiąc | ![Okno „Pobierz faktury” z wyborem dokumentów do paczki](/images/guides/pomoc/paczka-okno.webp) |
+| Wyślij paczkę  | Faktury        | jeden plik ZIP z dokumentami za miesiąc                                                 | ![Okno „Pobierz faktury” z wyborem dokumentów do paczki](/images/guides/pomoc/paczka-okno.webp)                               |
 
 Krok po kroku: [Pobieranie faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef).
 
@@ -53,12 +53,12 @@ Firmowid odczytuje z pliku sprzedawcę, numer faktury, daty, kwotę, walutę i p
 
 ## Ile to kosztuje
 
-| Plan | Faktury kosztowe z KSeF | Odczyt danych z pliku | Cena |
-|---|---|---|---|
-| Darmowy | bez limitu | 10 miesięcznie | 0 zł |
-| Mini | bez limitu | 25 miesięcznie | 9 zł netto miesięcznie |
-| Przedsiębiorca | bez limitu | 50 miesięcznie | 29 zł netto miesięcznie |
-| Firma | bez limitu | bez limitu | 149 zł netto miesięcznie |
+| Plan           | Faktury kosztowe z KSeF | Odczyt danych z pliku | Cena                     |
+| -------------- | ----------------------- | --------------------- | ------------------------ |
+| Darmowy        | bez limitu              | 10 miesięcznie        | 0 zł                     |
+| Mini           | bez limitu              | 25 miesięcznie        | 9 zł netto miesięcznie   |
+| Przedsiębiorca | bez limitu              | 50 miesięcznie        | 29 zł netto miesięcznie  |
+| Firma          | bez limitu              | bez limitu            | 149 zł netto miesięcznie |
 
 Paczka ZIP dla biura księgowego jest w każdym planie.
 
@@ -66,46 +66,51 @@ Paczka ZIP dla biura księgowego jest w każdym planie.
 
 Pobieranie kosztów z KSeF mają dziś wszystkie programy z tej tabeli. Różnią się tym, ile kosztuje odczyt faktury z pliku i co dostaje biuro księgowe.
 
-| Program | Koszty z KSeF | Odczyt z pliku (OCR) | Paczka dla biura księgowego | Najtańszy plan z OCR |
-|---|---|---|---|---|
-| Firmowid | automatycznie, co 2 godziny | tak | ZIP za miesiąc, z komentarzami | 0 zł, 10 odczytów miesięcznie |
-| Fakturownia | automatycznie, częstotliwość niepodana | 3 do 10 skanów miesięcznie, więcej w paczkach | eksport do Raks i Optima w planie Pro | Start, 12,49 zł netto |
-| wFirma | raz na dobę, nocą | Magic Box, bez limitu w Księgowości | panel biura | Księgowość, 60 zł netto |
-| inFakt | automatycznie | AI w aplikacji i w inFakt Plus | bez danych | inFakt Plus od 59,90 zł netto |
-| Faktura.pl | sprzeczne informacje na stronie | 20 dokumentów w OPTIMUM | paczka dokumentów, JPK | OPTIMUM od 24,99 zł netto |
-| Fakturoza | automatycznie, w tle | AI, sprawdza NIP i IBAN | ZIP z PDF i XML | 0 zł, 5 kosztów miesięcznie |
+| Program     | Koszty z KSeF                          | Odczyt z pliku (OCR)                          | Paczka dla biura księgowego           | Najtańszy plan z OCR          |
+| ----------- | -------------------------------------- | --------------------------------------------- | ------------------------------------- | ----------------------------- |
+| Firmowid    | automatycznie, co 2 godziny            | tak                                           | ZIP za miesiąc, z komentarzami        | 0 zł, 10 odczytów miesięcznie |
+| Fakturownia | automatycznie, częstotliwość niepodana | 3 do 10 skanów miesięcznie, więcej w paczkach | eksport do Raks i Optima w planie Pro | Start, 12,49 zł netto         |
+| wFirma      | raz na dobę, nocą                      | Magic Box, bez limitu w Księgowości           | panel biura                           | Księgowość, 60 zł netto       |
+| inFakt      | automatycznie                          | AI w aplikacji i w inFakt Plus                | bez danych                            | inFakt Plus od 59,90 zł netto |
+| Faktura.pl  | sprzeczne informacje na stronie        | 20 dokumentów w OPTIMUM                       | paczka dokumentów, JPK                | OPTIMUM od 24,99 zł netto     |
+| Fakturoza   | automatycznie, w tle                   | AI, sprawdza NIP i IBAN                       | ZIP z PDF i XML                       | 0 zł, 5 kosztów miesięcznie   |
 
 Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturownia.pl/import-wydatkow-z-ksef), [wFirma](https://pomoc.wfirma.pl/-import-faktur-zakupu-z-ksef-w-systemie-wfirma-pl), [inFakt](https://www.infakt.pl/infakt-plus/), [Faktura.pl](https://faktura.pl/cennik/), [Fakturoza](https://fakturoza.pl). Komentarza wewnętrznego dla biura księgowego i kopiowania danych do przelewu nie opisuje żaden z nich.
 
 ## Najważniejsze dane
 
-| | |
-|---|---|
-| Faktury z KSeF | pobierane automatycznie, co 2 godziny |
-| Zakres przy pierwszym połączeniu | ostatnie 30 dni |
-| Pliki | PDF, JPG, PNG, do 50 naraz |
-| Odczyt danych z pliku | automatyczny |
-| Poprawianie odczytanych danych | nie, usuwasz fakturę i wgrywasz plik ponownie |
-| Płatność | przycisk „Skopiuj dane” do przelewu w banku |
-| Zlecanie przelewów z Firmowida | nie |
-| Zapłacone gotówką | przycisk „Pomiń” |
-| Koniec miesiąca | paczka ZIP dla biura księgowego |
+|                                  |                                               |
+| -------------------------------- | --------------------------------------------- |
+| Faktury z KSeF                   | pobierane automatycznie, co 2 godziny         |
+| Zakres przy pierwszym połączeniu | ostatnie 30 dni                               |
+| Pliki                            | PDF, JPG, PNG, do 50 naraz                    |
+| Odczyt danych z pliku            | automatyczny                                  |
+| Poprawianie odczytanych danych   | nie, usuwasz fakturę i wgrywasz plik ponownie |
+| Płatność                         | przycisk „Skopiuj dane” do przelewu w banku   |
+| Zlecanie przelewów z Firmowida   | nie                                           |
+| Zapłacone gotówką                | przycisk „Pomiń”                              |
+| Koniec miesiąca                  | paczka ZIP dla biura księgowego               |
 
 Zobacz też: [Faktury i KSeF za 0 zł](/ksef) · [Skrzynka](/funkcje/skrzynka) · [Analiza kosztów](/funkcje/analiza) · [Obca faktura w KSeF: co zrobić przed zapłatą](/poradnik/obca-faktura-w-ksef) · [Numer KSeF w tytule przelewu od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027)
 
 ## Najczęstsze pytania
 
 ### Czy Firmowid sam pobiera faktury kosztowe z KSeF?
+
 Tak, co 2 godziny. Po połączeniu od razu pobiera faktury z ostatnich 30 dni.
 
 ### Ile kosztuje pobieranie faktur kosztowych z KSeF?
+
 Nic, w każdym planie jest bez limitu. Limit dotyczy tylko odczytu z pliku. Szczegóły są w sekcji [Ile to kosztuje](#ile-to-kosztuje).
 
 ### Skąd wziąć faktury od zagranicznych dostawców?
+
 Z maila albo z panelu dostawcy. Do Firmowida dodajesz je z pliku, tak jak opisuje sekcja [Faktury spoza KSeF](#faktury-spoza-ksef).
 
 ### Jak nie zaksięgować dwa razy tej samej faktury z KSeF i z PDF-u?
+
 Firmowid rozpoznaje plik wgrany drugi raz oraz fakturę, która wcześniej przyszła z KSeF, i nie tworzy drugiego dokumentu.
 
 ### Czy Firmowid zapłaci fakturę?
+
 Nie. Kopiujesz dane do przelewu i płacisz w banku.

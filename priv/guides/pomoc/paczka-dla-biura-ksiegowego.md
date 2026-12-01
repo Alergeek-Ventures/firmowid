@@ -23,12 +23,12 @@ W Firmowidzie pobierasz wszystkie faktury z danego miesiąca jako jeden plik ZIP
 
 4. Zaznacz, co ma trafić do paczki:
 
-| Opcja | Domyślnie | Co to jest |
-|---|---|---|
-| „Wgrane dokumenty cyfrowe (PDF)” | zaznaczone | faktury kosztowe wgrane jako PDF |
-| „Faktury sprzedażowe” | zaznaczone | faktury, które wystawiłeś |
+| Opcja                                            | Domyślnie  | Co to jest                                                  |
+| ------------------------------------------------ | ---------- | ----------------------------------------------------------- |
+| „Wgrane dokumenty cyfrowe (PDF)”                 | zaznaczone | faktury kosztowe wgrane jako PDF                            |
+| „Faktury sprzedażowe”                            | zaznaczone | faktury, które wystawiłeś                                   |
 | „Kosztowe z KSeF (PDF generowane z danych KSeF)” | odznaczone | faktury kosztowe pobrane z KSeF, zapisane jako czytelny PDF |
-| „Zdjęcia i skany dokumentów” | odznaczone | faktury kosztowe wgrane jako zdjęcie albo skan |
+| „Zdjęcia i skany dokumentów”                     | odznaczone | faktury kosztowe wgrane jako zdjęcie albo skan              |
 
 5. Zdecyduj o przełączniku „Dołącz komentarze wewnętrzne do generowanych PDF-ów”. Domyślnie jest włączony.
 6. Kliknij „Pobierz dokumenty”. Przeglądarka zapisze plik ZIP.
@@ -37,10 +37,10 @@ W Firmowidzie pobierasz wszystkie faktury z danego miesiąca jako jeden plik ZIP
 
 Do paczki trafiają dokumenty, których data wystawienia albo data sprzedaży przypada w wybranym miesiącu.
 
-| Katalog | Zawartość | Wzór nazwy pliku |
-|---|---|---|
-| `sprzedazowe/` | faktury sprzedażowe w PDF | numer faktury i nabywca |
-| `kosztowe/` | faktury kosztowe: PDF, a zdjęcia i skany w oryginalnym formacie | data wystawienia, sprzedawca i krótki kod pliku |
+| Katalog        | Zawartość                                                       | Wzór nazwy pliku                                |
+| -------------- | --------------------------------------------------------------- | ----------------------------------------------- |
+| `sprzedazowe/` | faktury sprzedażowe w PDF                                       | numer faktury i nabywca                         |
+| `kosztowe/`    | faktury kosztowe: PDF, a zdjęcia i skany w oryginalnym formacie | data wystawienia, sprzedawca i krótki kod pliku |
 
 Nazwy są zapisane małymi literami, bez polskich znaków, ze znakiem podkreślenia w miejscu spacji. Dzięki dacie na początku faktury kosztowe układają się w katalogu chronologicznie.
 

@@ -20,11 +20,11 @@ Odroczenie obejmuje tylko kary pieniężne, natomiast [obowiązek wystawiania fa
 
 Art. 106ni ustawy o VAT wymienia trzy sytuacje, w których podatnik działa „wbrew obowiązkowi”.
 
-| Sytuacja | Brzmienie przepisu |
-|---|---|
-| Faktura poza systemem | „nie wystawił faktury ustrukturyzowanej przy użyciu Krajowego Systemu e-Faktur” |
-| Faktura z awarii albo offline | „wystawił fakturę niezgodnie z udostępnionym wzorem” |
-| Faktura niedosłana | „nie przesłał w wymaganym terminie do Krajowego Systemu e-Faktur faktury” |
+| Sytuacja                      | Brzmienie przepisu                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| Faktura poza systemem         | „nie wystawił faktury ustrukturyzowanej przy użyciu Krajowego Systemu e-Faktur” |
+| Faktura z awarii albo offline | „wystawił fakturę niezgodnie z udostępnionym wzorem”                            |
+| Faktura niedosłana            | „nie przesłał w wymaganym terminie do Krajowego Systemu e-Faktur faktury”       |
 
 ## Ile wynosi kara za fakturę poza KSeF?
 
@@ -54,4 +54,4 @@ Dziś od 1 stycznia 2027 r. Sejm opisuje nowelizację tak: „projekt dotyczy od
 - [PIT.pl: KSeF bez kar za błędy przez kolejny rok](https://www.pit.pl/aktualnosci/ksef-bez-kar-za-bledy-przez-kolejny-rok-ministerstwo-finansow-zapowiada-zmiane), dostęp 10.11.2026.
 - [Finwire: KSeF, odroczenie kar do końca 2027 r.](https://finwire.pl/artykuly/ksef-odroczenie-kar-do-konca-2027-komisja-finansow-publicznych-projekt), dostęp 10.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._
