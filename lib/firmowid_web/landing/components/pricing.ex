@@ -63,6 +63,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
       assigns
       |> assign(:plans, localize_plans(@plans, yearly?))
       |> assign(:rows, PlanOffer.key_rows())
+      |> assign(:notes, PlanOffer.notes())
       |> assign(:sections, PlanOffer.sections() ++ [trial_section()])
       |> assign(:yearly?, yearly?)
 
@@ -233,6 +234,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
             <.comparison_row
               :for={{label, values} <- @rows}
               label={label}
+              note={@notes[label]}
               values={values}
               plans={@plans}
             />
@@ -310,13 +312,17 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
   end
 
   attr :label, :string, required: true
+  attr :note, :string, default: nil
   attr :values, :list, required: true
   attr :plans, :list, required: true
 
   defp comparison_row(assigns) do
     ~H"""
     <div class="grid grid-cols-4 border-b border-(--landing-line) text-xs lg:grid-cols-[1.45fr_repeat(4,minmax(0,1fr))] lg:text-sm [&_dt]:col-span-full [&_dt]:pt-3 [&_dt]:pb-0.5 [&_dt]:font-normal lg:[&_dt]:col-auto lg:[&_dt]:py-4 lg:[&_dt]:pr-6">
-      <dt>{@label}</dt>
+      <dt>
+        {@label}
+        <small :if={@note} class="block text-xs font-normal text-grey-700">{@note}</small>
+      </dt>
       <dd
         :for={{value, index} <- Enum.with_index(@values)}
         class={[
