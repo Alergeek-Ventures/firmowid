@@ -28,17 +28,17 @@ Kod leży w [repozytorium Firmowida na GitHubie](https://github.com/Alergeek-Ven
 
 ## firmowid.pl czy własny serwer
 
-|                               | firmowid.pl                                                      | Własny serwer                                |
-| ----------------------------- | ---------------------------------------------------------------- | -------------------------------------------- |
-| Kod                           | ten sam, z gałęzi `main`                                         | ten sam, budujesz z gałęzi `main`            |
-| Opłata                        | plan Darmowy 0 zł, płatne plany od 9 do 149 zł netto miesięcznie | brak opłaty licencyjnej, płacisz za serwer   |
-| Aktualizacje i kopie zapasowe | robimy my                                                        | robisz Ty albo Twój administrator            |
-| KSeF                          | Profil Zaufany, certyfikat albo token                            | tak samo                                     |
-| Bank                          | w cenie planu                                                    | własne konto w GoCardless                    |
-| Asystent AI i opisy faktur    | w cenie planu                                                    | własny klucz OpenAI                          |
-| Odczyt faktur ze zdjęć i PDF  | w cenie planu                                                    | własny klucz Reducto                         |
-| E-maile do klientów           | w cenie planu                                                    | własny klucz Resend                          |
-| Limity planu                  | według wybranego planu                                           | ustawienie organizacji w Twojej bazie danych |
+|                               | firmowid.pl                                                                              | Własny serwer                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Kod                           | ten sam, z gałęzi `main`                                                                 | ten sam, budujesz z gałęzi `main`            |
+| Opłata                        | plan Darmowy 0 zł, płatne plany od 9 do 149 zł netto miesięcznie                         | brak opłaty licencyjnej, płacisz za serwer   |
+| Aktualizacje i kopie zapasowe | robimy my                                                                                | robisz Ty albo Twój administrator            |
+| KSeF                          | Profil Zaufany, certyfikat albo token                                                    | tak samo                                     |
+| Bank                          | w cenie planu                                                                            | własne konto w GoCardless                    |
+| Asystent AI i opisy faktur    | opisy i kategorie od AI w każdym planie, asystent AI w aplikacji od planu Przedsiębiorca | własny klucz OpenAI                          |
+| Odczyt faktur ze zdjęć i PDF  | w cenie planu                                                                            | własny klucz Reducto                         |
+| E-maile do klientów           | w cenie planu                                                                            | własny klucz Resend                          |
+| Limity planu                  | według wybranego planu                                                                   | ustawienie organizacji w Twojej bazie danych |
 
 Bez kluczy do zewnętrznych usług program też działa. Wyłączone są wtedy tylko funkcje, które z nich korzystają, na przykład pobieranie przelewów z banku.
 
