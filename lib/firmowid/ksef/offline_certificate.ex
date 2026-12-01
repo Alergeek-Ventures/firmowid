@@ -76,6 +76,8 @@ defmodule Firmowid.Ksef.OfflineCertificate do
   end
 
   code_interface do
+    define :read
+    define :renewable
     define :request
     define :renew
     define :store, args: [:certificate]
@@ -134,6 +136,7 @@ defmodule Firmowid.Ksef.OfflineCertificate do
     # so revoking would void the link on invoices already handed over. It expires within 30 days.
     update :store do
       description "Persist an issued Offline certificate, replacing the one it renews."
+      primary? true
       require_atomic? false
       accept [:certificate]
 
@@ -160,10 +163,21 @@ defmodule Firmowid.Ksef.OfflineCertificate do
       description "End a renewal that cannot finish; the current certificate stays in use."
       require_atomic? false
       change set_attribute(:requested_at, nil)
+
+      # Enrollment jobs may outlive their request: finish only the one still pending.
+      change fn changeset, _context ->
+        Ash.Changeset.filter(changeset, requested_at: changeset.data.requested_at)
+      end
     end
 
     destroy :abandon_request do
       description "Remove a first request KSeF could not fulfil, so offline mode stays off."
+      require_atomic? false
+
+      # Enrollment jobs may outlive their request: finish only the one still pending.
+      change fn changeset, _context ->
+        Ash.Changeset.filter(changeset, requested_at: changeset.data.requested_at)
+      end
     end
 
     read :get do
