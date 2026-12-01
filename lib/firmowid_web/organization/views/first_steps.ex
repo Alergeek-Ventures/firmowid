@@ -695,13 +695,15 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp step(_missing, _assigns), do: :gotowe
 
   # GoCardless sends the owner back with the requisition as `ref`, or with an error.
-  defp handle_bank_return(socket, %{"ref" => requisition_id, "error" => error}) do
+  defp handle_bank_return(socket, %{"ref" => requisition_id, "error" => error} = params) do
     requisition_id
     |> Finances.cancel_requisition(scope: socket.assigns.ash_scope)
     |> pending_requisition_handled()
 
     Logger.warning("Failed to connect to bank",
-      error_kind: Firmowid.Finances.GoCardless.ApiClient.redirect_error(error)
+      requisition_id: requisition_id,
+      error_kind: error,
+      details: params["details"]
     )
 
     LiveToast.put_toast(

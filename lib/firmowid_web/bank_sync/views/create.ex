@@ -13,7 +13,6 @@ defmodule FirmowidWeb.BankSync.Views.Create do
 
   alias Firmowid.ErrorKind
   alias Firmowid.Finances
-  alias Firmowid.Finances.GoCardless.ApiClient
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
 
@@ -136,12 +135,16 @@ defmodule FirmowidWeb.BankSync.Views.Create do
   end
 
   # GoCardless sends the owner back with the requisition as `ref`, or with an error.
-  defp handle_bank_return(socket, %{"ref" => requisition_id, "error" => error}) do
+  defp handle_bank_return(socket, %{"ref" => requisition_id, "error" => error} = params) do
     requisition_id
     |> Finances.cancel_requisition(scope: socket.assigns.ash_scope)
     |> pending_requisition_handled()
 
-    Logger.warning("Failed to connect to bank", error_kind: ApiClient.redirect_error(error))
+    Logger.warning("Failed to connect to bank",
+      requisition_id: requisition_id,
+      error_kind: error,
+      details: params["details"]
+    )
 
     socket
     |> LiveToast.put_toast(:error, gettext("The bank did not confirm the connection. Try again."),

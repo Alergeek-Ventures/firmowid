@@ -24,7 +24,15 @@ defmodule Firmowid.Finances.Changes.DeleteRemoteRequisition do
       record = changeset.data
 
       case delete_remote(record.id) do
-        {:ok, _} ->
+        # The last status GoCardless knew tells where a connection that never
+        # completed stopped, e.g. at the bank's login.
+        {:ok, requisition} ->
+          Logger.info("Deleted remote requisition",
+            requisition_id: record.id,
+            institution_id: requisition["institution_id"],
+            requisition_status: requisition["status"]
+          )
+
           mark_deleted(changeset)
 
         {:error, reason} when reason in [:not_found, :expired_eua] ->
