@@ -18,8 +18,13 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   feature and help pages `og/funkcje/<slug>.png` and `og/pomoc/<slug>.png`),
   when present, becomes the page's link preview image. The Markdown steps (Firmowid
   rows, FAQ) live in `FirmowidWeb.Landing.Utilities.GuideMarkdown`.
+
+  A page appears on its `published` date in Poland, without a new deploy: until then
+  it is missing from the lists and the sitemap, and its address returns 404. In
+  development every page shows, so a scheduled page can be previewed.
   """
 
+  alias Firmowid.LocalDate
   alias FirmowidWeb.Landing.Utilities.GuideMarkdown
 
   @type category :: %{slug: String.t(), name: String.t(), description: String.t()}
@@ -314,13 +319,17 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
 
   @guides Enum.map(@guides, &Map.delete(&1, :resources))
 
-  @doc "Lists all guides of `/poradnik`, newest first."
+  @doc "Lists the published guides of `/poradnik`, newest first."
   @spec all() :: [guide()]
   def all, do: in_section(:guide)
 
-  @doc "Lists the pages of a section, newest first."
+  @doc "Lists the published pages of a section, newest first."
   @spec in_section(section()) :: [guide()]
-  def in_section(section), do: Enum.filter(@guides, &(&1.section == section))
+  def in_section(section), do: Enum.filter(@guides, &(&1.section == section and published?(&1)))
+
+  @show_scheduled Application.compile_env(:firmowid, :environment) == :dev
+
+  defp published?(guide), do: @show_scheduled or not Date.after?(guide.published, LocalDate.today())
 
   @doc "Returns the heading and introduction of the guide index and the heading of the read-next list."
   @spec index_page() :: %{heading: String.t(), intro: String.t(), read_next: String.t()}
@@ -379,10 +388,10 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
     Enum.take(same ++ other, count)
   end
 
-  @doc "Finds a page of a section by its slug."
+  @doc "Finds a published page of a section by its slug."
   @spec fetch(String.t(), section()) :: {:ok, guide()} | :error
   def fetch(slug, section \\ :guide) do
-    case Enum.find(@guides, &(&1.section == section and &1.slug == slug)) do
+    case Enum.find(in_section(section), &(&1.slug == slug)) do
       nil -> :error
       guide -> {:ok, guide}
     end
