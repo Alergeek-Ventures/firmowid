@@ -2970,6 +2970,11 @@ msgstr ""
 msgid "Checking the key…"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
+#, elixir-autogen, elixir-format
+msgid "Cheque"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Choose"
@@ -4658,6 +4663,11 @@ msgstr ""
 #: lib/firmowid_web/auth/views/registration.ex
 #, elixir-autogen, elixir-format
 msgid "Creating account..."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
+#, elixir-autogen, elixir-format
+msgid "Credit"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
@@ -8624,6 +8634,11 @@ msgctxt "weekday abbreviation"
 msgid "Mo"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
+#, elixir-autogen, elixir-format
+msgid "Mobile payment"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgctxt "weekday name"
@@ -9520,6 +9535,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Not shared"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
+#, elixir-autogen, elixir-format
+msgid "Not stated"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -15363,6 +15383,11 @@ msgstr ""
 #: lib/firmowid/taxes/partner.ex
 #, elixir-autogen, elixir-format
 msgid "Voluntary sickness insurance needs own social contributions."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
+#, elixir-autogen, elixir-format
+msgid "Voucher"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex

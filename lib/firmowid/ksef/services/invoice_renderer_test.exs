@@ -535,6 +535,20 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
     end
   end
 
+  test "render_fa3/1 sends a spaced account number without its spaces" do
+    # Written in groups, a Polish IBAN has 35 characters, over FA(3)'s limit of 34.
+    admin = Firmowid.AccountsFixtures.admin_fixture()
+
+    xml =
+      [org_id: admin.member.organization_id]
+      |> build_eu_vat_invoice()
+      |> Ash.Seed.update!(%{seller_account_number: "PL61 1090 1014 0000 0712 1981 2874"})
+      |> InvoiceRenderer.render_fa3()
+      |> IO.iodata_to_binary()
+
+    assert xml =~ "<NrRB>PL61109010140000071219812874</NrRB>"
+  end
+
   describe "render_fa3/1 - buyer correspondence address" do
     test "states a correspondence address that differs from the buyer's address", %{
       model: model,

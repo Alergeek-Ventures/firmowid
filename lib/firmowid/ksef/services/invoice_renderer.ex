@@ -17,6 +17,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   """
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Utilities.SafeTimestamp
+  alias Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope

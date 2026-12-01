@@ -26,10 +26,10 @@ defmodule Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer do
       Keyword.get(opts, :optional?, false) ->
         if String.trim(seller_account_number || "") == "",
           do: :ok,
-          else: validate_account_length(sanitize(seller_account_number), seller_account_field)
+          else: validate_account_length(compact(seller_account_number), seller_account_field)
 
       payment_method == :transfer ->
-        validate_transfer_account(sanitize(seller_account_number), seller_account_field)
+        validate_transfer_account(compact(seller_account_number), seller_account_field)
 
       true ->
         :ok
@@ -47,13 +47,11 @@ defmodule Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer do
       else: {:error, field: field, message: gettext_noop("The account number must be between 10 and 34 characters")}
   end
 
-  defp sanitize(nil), do: ""
-
-  defp sanitize(value) when is_binary(value) do
-    value
-    |> String.trim()
-    |> String.replace(~r/[\s-]/u, "")
-  end
-
-  defp sanitize(value), do: value |> to_string() |> sanitize()
+  @doc """
+  Removes the spaces and dashes an account number may be written with. The length is checked,
+  and the number is sent to KSeF, without them.
+  """
+  @spec compact(String.t() | nil) :: String.t()
+  def compact(nil), do: ""
+  def compact(value), do: String.replace(value, ~r/[\s-]/u, "")
 end

@@ -62,6 +62,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
   attr :selected_bank_account, :map, required: false
   attr :payment_form, Phoenix.HTML.Form, required: true
 
+  attr :optional_payment_method?, :boolean,
+    default: false,
+    doc: "Offers stating no payment method, which FA(3) allows an imported document and its corrections."
+
   def invoice_payment(assigns) do
     ~H"""
     <div class="grid grid-cols-[min-content_min-content_1fr] items-center gap-x-5 gap-y-4">
@@ -122,7 +126,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
       <.input
         field={@payment_form[:payment_method]}
         type="select"
-        options={payment_method_options(@payment_form.params["payment_description"])}
+        options={
+          payment_method_options(
+            @payment_form.params["payment_description"],
+            @optional_payment_method?
+          )
+        }
         container_class="w-fit"
       />
       <input
@@ -326,12 +335,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
   # An imported invoice can state its payment method as free text (FA(3) OpisPlatnosci) without a
   # code. It stays the selected option with an empty code, so a correction keeps it unless the
   # owner picks a coded method. It is read from the submitted params, which keep it while a
-  # coded method is chosen, so the owner can switch back to it.
-  defp payment_method_options(description) when description in [nil, ""] do
-    [{gettext("Transfer"), :transfer}, {gettext("Cash"), :cash}, {gettext("Card"), :card}]
-  end
+  # coded method is chosen, so the owner can switch back to it. A document that states neither
+  # offers the empty option the same way.
+  defp payment_method_options(description, optional?) do
+    coded = [
+      {gettext("Transfer"), :transfer},
+      {gettext("Cash"), :cash},
+      {gettext("Card"), :card},
+      {gettext("Voucher"), :voucher},
+      {gettext("Cheque"), :check},
+      {gettext("Credit"), :credit},
+      {gettext("Mobile payment"), :mobile}
+    ]
 
-  defp payment_method_options(description) do
-    [{description, ""} | payment_method_options(nil)]
+    cond do
+      description not in [nil, ""] -> [{description, ""} | coded]
+      optional? -> [{gettext("Not stated"), ""} | coded]
+      true -> coded
+    end
   end
 end
