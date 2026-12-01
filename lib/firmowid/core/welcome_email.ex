@@ -4,8 +4,8 @@ defmodule Firmowid.Core.WelcomeEmail do
 
   It leads to the one thing the company still lacks: the KSeF connection, then the
   bank, then the company inbox. Below it shows which of the two connections work
-  and which still wait, with the help page for each waiting one, tells what the
-  60 day trial brings, and invites to a short call.
+  and which still wait, with the help page for each waiting one, tells a company
+  connected to both what the 60 day trial brings, and invites to a short call.
   """
 
   use Phoenix.Component
@@ -98,12 +98,14 @@ defmodule Firmowid.Core.WelcomeEmail do
         <.text_link :if={row.guide_url} href={row.guide_url}>Instrukcja</.text_link>
       </.paragraph>
 
-      <.heading>{@trial.heading}</.heading>
-      <.paragraph>{@trial.emails}</.paragraph>
-      <.paragraph>
-        {@trial.chatgpt}
-        <.text_link href={@chatgpt_url}>Zobacz wtyczkę</.text_link>
-      </.paragraph>
+      <%= if @trial do %>
+        <.heading>{@trial.heading}</.heading>
+        <.paragraph>{@trial.emails}</.paragraph>
+        <.paragraph>
+          {@trial.chatgpt}
+          <.text_link href={@chatgpt_url}>Zobacz wtyczkę</.text_link>
+        </.paragraph>
+      <% end %>
 
       <.heading>Wolisz przejść przez to razem?</.heading>
       <.paragraph>
@@ -165,14 +167,7 @@ defmodule Firmowid.Core.WelcomeEmail do
 
     #{connections}
 
-    #{String.upcase(assigns.trial.heading)}
-
-    #{assigns.trial.emails}
-
-    #{assigns.trial.chatgpt}
-    #{assigns.chatgpt_url}
-
-    WOLISZ PRZEJŚĆ PRZEZ TO RAZEM?
+    #{trial_text(assigns.trial, assigns.chatgpt_url)}    WOLISZ PRZEJŚĆ PRZEZ TO RAZEM?
 
     #{assigns.meeting}
     #{assigns.meeting_url}
@@ -257,7 +252,7 @@ defmodule Firmowid.Core.WelcomeEmail do
     do: "Umów 15 minut. Pokażę na koncie demo, jak połączyć KSeF i konto bankowe, i odpowiem na pytania."
 
   # The emails about invoices and ChatGPT work on what KSeF and the bank bring in,
-  # so a company still connecting them reads about both as what comes next.
+  # so only a company connected to both reads about them.
   defp trial(:ready) do
     %{
       heading: "Na dobry początek",
@@ -266,14 +261,20 @@ defmodule Firmowid.Core.WelcomeEmail do
     }
   end
 
-  defp trial(_step) do
-    %{
-      heading: "Co zyskasz po połączeniu",
-      emails:
-        "Gdy połączysz KSeF i bank, przez pierwsze 60 dni, w okresie próbnym, " <>
-          "wyślemy Ci maila o każdej nowej fakturze w KSeF.",
-      chatgpt: "Wtedy możesz też pracować z Firmowidem w ChatGPT. Wtyczka jest darmowa."
-    }
+  defp trial(_step), do: nil
+
+  defp trial_text(nil, _chatgpt_url), do: ""
+
+  defp trial_text(trial, chatgpt_url) do
+    """
+    #{String.upcase(trial.heading)}
+
+    #{trial.emails}
+
+    #{trial.chatgpt}
+    #{chatgpt_url}
+
+    """
   end
 
   defp first_steps_done?(organization), do: not is_nil(organization.onboarding_completed_at)
