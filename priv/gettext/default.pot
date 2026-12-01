@@ -847,7 +847,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
-msgid "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session or Stripe invoice:"
+msgid "A single payment overrides this choice with the %{key} metadata of its PaymentIntent, Checkout Session, Stripe invoice or of the products it sold:"
 msgstr ""
 
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
@@ -14088,6 +14088,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "The payment was made much later than the invoice was issued"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "The payment's own value wins over its products'. Products with different values stop the payment with an error."
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex

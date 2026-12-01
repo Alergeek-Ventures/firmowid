@@ -20,7 +20,8 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.VerifyKey do
     {"Customers", "/v1/customers"},
     {"Invoices", "/v1/invoices"},
     {"Credit Notes", "/v1/credit_notes"},
-    {"Checkout Sessions", "/v1/checkout/sessions"}
+    {"Checkout Sessions", "/v1/checkout/sessions"},
+    {"Products", "/v1/products"}
   ]
 
   @doc "The read permissions the restricted key needs, as Stripe's key editor names them."
