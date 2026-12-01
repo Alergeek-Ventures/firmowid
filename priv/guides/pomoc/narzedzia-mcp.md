@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "42 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "48 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-01
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 42 narzędzia: 21 czyta dane, 21 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć.
+Serwer MCP Firmowida udostępnia 48 narzędzi: 25 czyta dane, 23 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć.
 
 ## Podstawowe dane serwera
 
@@ -50,6 +50,8 @@ Adres zwrotny klienta musi być w HTTPS. Wyjątkiem jest adres lokalny (`localho
 
 Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin innych osób.
 
+`create_leave_request` działa w planach Przedsiębiorca i Firma, w tańszych zwraca odmowę, a własne wnioski można przeglądać w każdym planie.
+
 ## Faktury i kontrahenci (18)
 
 | Narzędzie                               | Typ             | Co robi                                                                                                                    | Rola         |
@@ -81,20 +83,23 @@ Najważniejsze zasady przy fakturach:
 - Rodzaje faktur dostępne w danych: zwykła i zaliczkowa, krajowa i zagraniczna.
 - Faktura odrzucona przez KSeF wraca do szkicu bez numeru. Odrzucona korekta jest usuwana.
 
-## Bank i wynagrodzenia (8)
+## Bank i wynagrodzenia (11)
 
-| Narzędzie                          | Typ    | Co robi                                                                                                               | Rola         |
-| ---------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `list_transactions`                | odczyt | wyszukuje przelewy z podłączonych kont po dacie, kwocie, walucie, tekście i stanie: oczekujące, dopasowane, pominięte | fakturowanie |
-| `suggest_transaction_invoices`     | odczyt | układa ranking nierozliczonych faktur, które może opłacać oczekujący przelew                                          | fakturowanie |
-| `update_transaction_internal_note` | zapis  | podmienia notatkę wewnętrzną przelewu; danych bankowych nie zmienia                                                   | księgowość   |
-| `restore_transaction_for_matching` | zapis  | przywraca pominięty przelew do oczekujących                                                                           | księgowość   |
-| `list_monthly_salaries`            | odczyt | pokazuje wynagrodzenia miesiąca dla całego zespołu; kwota oczekiwana to stawka razy godziny zaokrąglone w górę        | admin        |
-| `suggest_transaction_salaries`     | odczyt | wskazuje, czyje wynagrodzenie opłaca wychodzący przelew w PLN; sprawdza do 6 miesięcy wstecz                          | admin        |
-| `connect_transaction_salary`       | zapis  | rozlicza wynagrodzenie danej osoby za dany miesiąc przelewem                                                          | admin        |
-| `disconnect_transaction_salary`    | zapis  | zdejmuje przypisanie przelewu do wynagrodzenia                                                                        | admin        |
+| Narzędzie                                      | Typ    | Co robi                                                                                                                                                                     | Rola         |
+| ---------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `list_transactions`                            | odczyt | wyszukuje przelewy z podłączonych kont po dacie, kwocie, walucie, tekście i stanie: oczekujące, dopasowane, pominięte                                                       | fakturowanie |
+| `suggest_transaction_invoices`                 | odczyt | układa ranking nierozliczonych faktur, które może opłacać oczekujący przelew                                                                                                | fakturowanie |
+| `update_transaction_internal_note`             | zapis  | podmienia notatkę wewnętrzną przelewu; danych bankowych nie zmienia                                                                                                         | księgowość   |
+| `restore_transaction_for_matching`             | zapis  | przywraca pominięty przelew do oczekujących                                                                                                                                 | księgowość   |
+| `list_expected_transactions`                   | odczyt | pokazuje spodziewane płatności na koncie, np. zapłatę faktury opłaconej przy wystawieniu; wpływy na plus, wydatki na minus; można wybrać tylko te, które czekają na przelew | fakturowanie |
+| `connect_expected_transaction_transactions`    | zapis  | łączy spodziewaną płatność z przelewami, które ją przyniosły; zbiorczą wypłatę bramki płatniczej łączy się z każdą pokrytą pozycją osobno, więc kwoty nie muszą być równe   | księgowość   |
+| `disconnect_expected_transaction_transactions` | zapis  | usuwa błędne powiązanie; przelewy wracają do oczekujących                                                                                                                   | księgowość   |
+| `list_monthly_salaries`                        | odczyt | pokazuje wynagrodzenia miesiąca dla całego zespołu; kwota oczekiwana to stawka razy godziny zaokrąglone w górę                                                              | admin        |
+| `suggest_transaction_salaries`                 | odczyt | wskazuje, czyje wynagrodzenie opłaca wychodzący przelew w PLN; sprawdza do 6 miesięcy wstecz                                                                                | admin        |
+| `connect_transaction_salary`                   | zapis  | rozlicza wynagrodzenie danej osoby za dany miesiąc przelewem                                                                                                                | admin        |
+| `disconnect_transaction_salary`                | zapis  | zdejmuje przypisanie przelewu do wynagrodzenia                                                                                                                              | admin        |
 
-Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekujące” to więc pozycje, które wymagają decyzji człowieka. Przelew przypięty do wynagrodzenia nie może jednocześnie opłacać faktury.
+Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekujące” to więc pozycje, które wymagają decyzji człowieka. Przelew przypięty do wynagrodzenia nie może jednocześnie opłacać faktury, a przelewu opłacającego fakturę albo wynagrodzenie nie połączysz ze spodziewaną płatnością.
 
 ## KSeF i Analiza (5)
 
@@ -108,6 +113,16 @@ Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekuj�
 
 KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i nie przyjmuje tokenów, certyfikatów ani haseł. Stan „połączone” nie mówi, kiedy ostatnio pobrano faktury.
 
+## Podatki (3)
+
+| Narzędzie              | Typ    | Co robi                                                                                                                                                                                  | Rola       |
+| ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `list_tax_years`       | odczyt | pokazuje zapisane ustawienia podatkowe na każdy rok: formę prawną, okres rozliczania VAT, stawkę i zaliczki CIT, stawkę składki wypadkowej oraz wspólników z formą opodatkowania i ZUS   | księgowość |
+| `suggest_tax_settings` | odczyt | proponuje ustawienia roku na podstawie przelewów na mikrorachunek podatkowy, a w jednoosobowej działalności także do ZUS; podaje, z którego roku i ilu przelewów pochodzi propozycja     | księgowość |
+| `forecast_taxes`       | odczyt | szacuje płatności VAT, CIT, PIT i ZUS w danym roku z zapisanych ustawień, faktur i przelewów, z terminem i wyliczeniem każdej kwoty; to prognoza do planowania pieniędzy, nie deklaracja | księgowość |
+
+Ustawienia podatkowe zapisuje administrator w ustawieniach firmy. Przez MCP można je czytać, a propozycje z `suggest_tax_settings` niczego nie zmieniają, dopóki administrator nie zapisze roku.
+
 ## Widżety potwierdzenia
 
 | Widżet                | Otwiera go                         | Co pokazuje                                                                                      |
@@ -119,12 +134,12 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 ## Co może która rola
 
-| Rola         | Zakres                                                                                                                        |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| pracownik    | 11 narzędzi czasu pracy, urlopów i profilu oraz lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`)      |
-| fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, stanu KSeF, wpisów Analizy i propozycji dopasowań                           |
-| księgowość   | dodatkowo podglądy i szkice faktur, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie |
-| admin        | dodatkowo cztery narzędzia wynagrodzeń                                                                                        |
+| Rola         | Zakres                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pracownik    | 11 narzędzi czasu pracy, urlopów i profilu oraz lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`)                                      |
+| fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                  |
+| księgowość   | dodatkowo podglądy i szkice faktur, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie, ustawienia i prognoza podatków |
+| admin        | dodatkowo cztery narzędzia wynagrodzeń                                                                                                                        |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 
