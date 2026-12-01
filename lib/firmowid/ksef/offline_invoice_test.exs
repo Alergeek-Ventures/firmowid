@@ -8,6 +8,7 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
   import Firmowid.Ksef.KsefTestHelpers,
     only: [company_seal: 1, certificate_credentials: 2, random_nip: 0]
 
+  alias Ash.Error.Invalid
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
@@ -99,7 +100,7 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
     assert kept.ksef_rejected_offline_hash == rejected_hash
 
     # A correction names the KSeF number of the invoice it corrects.
-    assert {:error, %Ash.Error.Invalid{errors: errors}} =
+    assert {:error, %Invalid{errors: errors}} =
              Invoicing.correct_sales_invoice(
                %{original_invoice_id: invoice.id, invoice_number: "FK/1/2026"},
                scope: scope
@@ -126,6 +127,96 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
                      }}
 
     assert sent_hash == :sha256 |> :crypto.hash(corrected.ksef_offline_xml) |> Base.encode64()
+  end
+
+  test "issues a correction in offline24 mode once KSeF numbered the invoice it corrects", %{
+    scope: scope
+  } do
+    InvoicingFixtures.accept_ksef_submissions!(scope.tenant)
+    turn_on_offline_mode!(scope.tenant, Credential.get_internal!(scope: ksef_scope(scope.tenant)))
+    test_process = self()
+
+    original =
+      issue_input()
+      |> Map.merge(%{
+        issue_date: LocalDate.today(),
+        seller_nip: "1234567890",
+        seller_display_name: "Seller",
+        seller_address: "Seller address",
+        ksef_number: "1234567890-20261201-ABCDEF123456-AB",
+        ksef_invoice_checksum: "checksum"
+      })
+      |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
+
+    capture_submissions!(test_process)
+
+    [item] = issue_input().sales_invoice_items
+
+    assert {:ok, correction} =
+             SalesInvoice.correct(
+               %{
+                 original_invoice_id: original.id,
+                 invoice_number: "FK/#{System.unique_integer([:positive])}",
+                 correction_reason: "Zmiana ceny",
+                 sales_invoice_items: [%{item | unit_price: Decimal.new("50.00")}]
+               },
+               scope: scope
+             )
+
+    corrected = SalesInvoice.by_id!(correction.id, scope: scope)
+    assert corrected.ksef_offline_xml =~ ~r|<RodzajFaktury>\s*KOR\s*</RodzajFaktury>|
+    assert corrected.ksef_offline_xml =~ original.ksef_number
+    assert_received {:sent, %{"offlineMode" => true, "invoiceHash" => sent_hash}}
+    assert sent_hash == :sha256 |> :crypto.hash(corrected.ksef_offline_xml) |> Base.encode64()
+
+    # While KSeF has not numbered an offline correction, the next one would build on it unseen,
+    # also when an earlier accepted correction is the latest one KSeF knows.
+    Ash.Seed.update!(corrected, %{ksef_number: nil, locked_at: nil})
+
+    InvoicingFixtures.seed_sales_invoice!(
+      Map.merge(
+        Map.take(original, [
+          :issue_date,
+          :sale_date,
+          :due_date,
+          :payment_method,
+          :currency,
+          :seller_nip,
+          :seller_display_name,
+          :seller_address,
+          :buyer_type,
+          :buyer_id,
+          :buyer_full_name,
+          :buyer_address,
+          :buyer_country
+        ]),
+        %{
+          invoice_number: "FK/#{System.unique_integer([:positive])}",
+          ksef_invoice_kind: :kor,
+          corrected_invoice_id: original.id,
+          ksef_number: "1234567890-20261201-ABCDEF654321-CD",
+          locked_at: DateTime.utc_now(:second)
+        }
+      ),
+      scope: scope
+    )
+
+    assert {:error, %Invalid{errors: errors}} =
+             SalesInvoice.correct(
+               %{
+                 original_invoice_id: original.id,
+                 invoice_number: "FK/#{System.unique_integer([:positive])}",
+                 correction_reason: "Zmiana ceny",
+                 sales_invoice_items: [%{item | unit_price: Decimal.new("40.00")}]
+               },
+               scope: scope
+             )
+
+    assert Enum.any?(
+             errors,
+             &(&1.field == :original_invoice_id and
+                 &1.message == SubmissionInfo.awaiting_ksef_message())
+           )
   end
 
   test "e-mails an offline24 invoice when it is issued, not again when KSeF accepts it", %{

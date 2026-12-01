@@ -181,10 +181,19 @@ defmodule FirmowidUI.Invoicing.Issuance do
 
   @doc "Applies a `{:ksef_invoice_status, _}` broadcast about the issued document."
   @spec ksef_status(t(), map(), Scope.t()) :: t()
-  def ksef_status(%{issued_id: id} = issuance, %{invoice_id: id, status: status}, scope) when not is_nil(id) do
-    # The submission worker has already withdrawn a document KSeF did not accept.
-    if status == :failed, do: withdrawn(issuance), else: refresh_issued(issuance, scope)
+  def ksef_status(%{issued_id: id} = issuance, %{invoice_id: id, status: :failed}, scope) when not is_nil(id) do
+    # The submission worker has already withdrawn a document KSeF did not accept, unless it was
+    # issued offline: that one keeps its number. Its job may still look running at this moment.
+    case refresh_issued(issuance, scope) do
+      %{phase: phase} = refreshed when phase in [:deleted, :returned_to_draft] -> refreshed
+      %{invoice: nil} = refreshed -> refreshed
+      %{phase: :submitted} = refreshed -> refreshed
+      refreshed -> %{refreshed | phase: :failed}
+    end
   end
+
+  def ksef_status(%{issued_id: id} = issuance, %{invoice_id: id}, scope) when not is_nil(id),
+    do: refresh_issued(issuance, scope)
 
   def ksef_status(issuance, _status, _scope), do: issuance
 

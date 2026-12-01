@@ -24,7 +24,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     * `:draft` — save a complete, unnumbered VAT or advance invoice
     * `:issue` — issue a new VAT or advance invoice today and queue its KSeF submission atomically
-    * `:correct` — issue a correction invoice (KOR) and queue its KSeF submission
+    * `:correct` — issue a correction invoice (KOR), in offline24 mode when the organization works in it, and queue its KSeF submission
     * `:import_from_ksef` — record an invoice issued outside Firmowid that KSeF already stores
     * `:revise` — revise a saved draft
     * `:finalize` — number a draft, issued today, and queue its KSeF submission atomically
@@ -550,6 +550,15 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.SetItemNames
 
       change {Changes.ValidateCountryCode, field: :buyer_country}
+
+      # A correction is issued offline too, once KSeF numbered the invoice it corrects.
+      change Changes.FreezeOfflineDocument do
+        where argument_equals(:preview?, false)
+      end
+
+      change Changes.SendOfflineInvoice do
+        where argument_equals(:preview?, false)
+      end
 
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice do
