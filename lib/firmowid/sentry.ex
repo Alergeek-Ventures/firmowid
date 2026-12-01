@@ -224,7 +224,13 @@ defmodule Firmowid.Sentry do
   @spec before_send(SentrySDK.Event.t() | SentrySDK.Transaction.t()) ::
           SentrySDK.Event.t() | SentrySDK.Transaction.t() | nil
   def before_send(%SentrySDK.Event{} = event) do
-    if live_view_captured?(event), do: nil, else: scrub_event(event)
+    cond do
+      live_view_captured?(event) -> nil
+      # A request for a missing page or record is answered with the 404 page; there is nothing to
+      # fix. The same exception in a background job is still a bug, so only requests are skipped.
+      event.source in [:plug, :live_view] and not_found?(event.original_exception) -> nil
+      true -> scrub_event(event)
+    end
   rescue
     error -> scrub_failure_event(event, error)
   end
@@ -608,6 +614,9 @@ defmodule Firmowid.Sentry do
   end
 
   defp live_view_captured?(_event), do: false
+
+  defp not_found?(%{__exception__: true} = exception), do: Plug.Exception.status(exception) == 404
+  defp not_found?(_exception), do: false
 
   # `mfa` is a tuple; before_send_log has already checked it names an application function.
   defp scrub_log_attributes(attributes),
