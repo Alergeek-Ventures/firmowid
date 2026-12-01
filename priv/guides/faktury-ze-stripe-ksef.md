@@ -6,7 +6,7 @@ updated: 2026-12-03
 category: bank-i-platnosci
 ---
 
-Stripe nie wysyła faktur do KSeF. Integrację Firmowida ze Stripe zrobiliśmy, bo pomysł wyszedł od naszych użytkowników, którzy po prostu poprosili. Uznaliśmy, że to brakująca rzecz na rynku, bo inne oprogramowanie nie ma tego tak dobrze zintegrowanego. To jest integracja dla wszystkich, którzy chcieliby wystawiać faktury w KSeF i mieć podpiętego równocześnie Stripe'a, czyli sprzedawać przez Stripe'a i mieć od razu wystawione faktury w KSeF.
+Stripe nie wysyła faktur do KSeF. Integrację Firmowida ze Stripe zbudowaliśmy na prośbę naszych użytkowników. Uznaliśmy, że tego brakuje na rynku, bo inne programy nie łączą się ze Stripe tak dobrze. Integracja jest dla firm, które sprzedają przez Stripe i chcą, żeby faktura w KSeF powstawała od razu po płatności.
 
 Stripe daje PDF-y. W KSeF liczy się tylko faktura z numerem KSeF. Każda płatność od firmy z NIP potrzebuje więc faktury z programu połączonego z KSeF.
 
