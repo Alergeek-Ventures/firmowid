@@ -260,6 +260,35 @@ defmodule Firmowid.Mailer.Components do
     """
   end
 
+  slot :inner_block, required: true
+
+  @doc "Renders the heading of a further part of the body, under the primary action."
+  def heading(assigns) do
+    ~H"""
+    <p style={"margin:36px 0 12px; font-family:#{font()}; font-size:18px; line-height:26px; font-weight:600; color:#{ink()};"}>
+      {render_slot(@inner_block)}
+    </p>
+    """
+  end
+
+  attr :href, :string, required: true
+  slot :inner_block, required: true
+
+  @doc """
+  Renders a link inside body text. The underline sits on an inner span, because
+  the link component leaves a space after the text, which would be underlined too.
+  """
+  def text_link(assigns) do
+    ~H"""
+    <.link
+      kind="unstyled"
+      external={@href}
+      target="_blank"
+      style={"color:#{ink()}; font-weight:600; text-decoration:none;"}
+    ><span style="text-decoration:underline;">{render_slot(@inner_block)}</span></.link>
+    """
+  end
+
   attr :label, :string, required: true
   slot :inner_block, required: true
 
