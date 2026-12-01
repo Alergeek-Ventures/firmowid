@@ -1,8 +1,8 @@
 ---
 title: "Ewidencja godzin do umowy zlecenia: wzór i zasady"
 description: "Przy umowie zlecenia liczbę godzin potwierdza się tak, jak zapisano w umowie, a dokumenty przechowuje 3 lata. Zasady z ustawy i wzór PDF do pobrania."
-published: 2026-11-26
-updated: 2026-11-26
+published: 2026-12-01
+updated: 2026-12-01
 category: firma-uslugowa
 ---
 
