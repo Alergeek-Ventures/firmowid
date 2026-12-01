@@ -6,9 +6,9 @@ updated: 2026-12-02
 category: ai-api-i-open-source
 ---
 
-Wtyczkę Firmowida do ChatGPT zrobiliśmy po to, żeby było dużo wygodniej, bo można sobie po prostu przeklikać „Potwierdź fakturę”. Wszystko jest zaprojektowane tak, że nie trzeba z ChatGPT dużo pisać, tylko wszystko jest już ustrukturyzowane. Jeżeli da mu się polecenie zrobienia faktury, to cały proces jest już trochę zaprogramowany wewnątrz ChatGPT i nie wymaga ciągłego pisania i tracenia czasu.
+Z wtyczką Firmowida w ChatGPT nie trzeba dużo pisać. Prosisz o fakturę, a dalej prowadzi Cię gotowy proces. Na końcu klikasz „Potwierdź fakturę”. Tak to zaprojektowaliśmy, żeby nie tracić czasu na kolejne wiadomości.
 
-Sam ChatGPT faktury do KSeF nie wyśle, bo nie ma dostępu do Krajowego Systemu e-Faktur.
+Sam ChatGPT faktury do KSeF nie wyśle. Nie ma dostępu do Krajowego Systemu e-Faktur.
 
 ## Jakie programy do fakturowania działają w ChatGPT?
 
@@ -26,7 +26,7 @@ Stan na 1 grudnia 2026 r.:
 
 Firmowid i inFakt mają aplikacje w katalogu ChatGPT. Fakturnia ma własny konektor, Mobilna Faktura i Fakturownia serwer MCP.
 
-Co daje okno? Fakturę widać tak jak w programie, razem z numerem. Gdzie okna nie ma, piszesz po prostu „tak, wystaw”.
+Co daje okno? Fakturę widać tak jak w programie, razem z numerem. Bez okna potwierdzasz ją w rozmowie, pisząc „tak, wystaw”.
 
 ## Czym różni się wtyczka od konektora MCP?
 
@@ -41,9 +41,9 @@ Na przykładzie wtyczki Firmowida:
 3. Napisz, co ma być na fakturze. Np. „Faktura dla Pracowni Lipa sp. z o.o., 12 godzin wdrożenia po 200 zł netto, termin 14 dni”.
 4. ChatGPT czasem dopyta, np. o NIP.
 5. Sprawdzasz podgląd i numer w oknie „Potwierdź fakturę”.
-6. Klikasz „Potwierdź i wyślij do KSeF” i czekasz chwilę na numer KSeF.
+6. Klikasz „Potwierdź i wyślij do KSeF”. Po chwili w rozmowie pojawia się numer KSeF.
 
-Dopóki nie klikniesz, faktury nie ma. Napisanie „zgadzam się” nic tu nie da.
+Dopóki nie klikniesz, faktury nie ma. Samo napisanie „zgadzam się” jej nie wystawi.
 
 ## Czy AI może wysłać fakturę bez mojej zgody?
 
@@ -53,7 +53,7 @@ Godziny pracy czy połączenie przelewu z fakturą zapisują się od razu. Tu ok
 
 ## Co ChatGPT może zrobić w Firmowidzie poza fakturą?
 
-My w AV używamy ChatGPT do analizy. Zadajemy różne pytania dotyczące naszych finansów, naszych faktur, prognoz i dzięki temu możemy się dowiedzieć wielu rzeczy, których nie wiedzieliśmy. Możemy tworzyć dużo bardziej zaawansowane analizy.
+W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o nasze finanse, faktury i prognozy, dzięki czemu dowiadujemy się rzeczy, których wcześniej nie widzieliśmy. Możemy też robić znacznie bardziej zaawansowane analizy.
 
 Narzędzi jest 48. Faktury to tylko część:
 
@@ -84,13 +84,13 @@ Nie podłączy też KSeF. Bez połączenia ChatGPT pokaże podgląd i zapisze sz
 
 ## Czy wtyczka Firmowida w ChatGPT jest darmowa?
 
-Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP jest w planie darmowym, bo uważamy, że czegoś takiego na rynku nie ma: każdy przedsiębiorca może sobie wystawiać faktury przez ChatGPT. Jak ma się wyższy plan, to jest też dużo więcej opcji, żeby wykorzystać ChatGPT.
+Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP dajemy w planie Darmowym, bo uważamy, że na rynku nie ma drugiej takiej możliwości: każdy przedsiębiorca, także bez płatnego planu, może wystawiać faktury przez ChatGPT. Wyższe plany dają w ChatGPT znacznie więcej możliwości.
 
 Asystent AI wbudowany w samą aplikację jest od planu Przedsiębiorca, 29 zł netto miesięcznie. To, w których planach ChatGPT działają wtyczki, ustala OpenAI.
 
 ## Firmowid w ChatGPT i Claude
 
-Czym różnimy się od inFaktu? Myślę, że tym, że nasze rozwiązanie jest bardziej dostępne i można w nim robić więcej rzeczy, w tym analizować rentowność spółki i projektów.
+Od inFaktu różnimy się dostępnością i zakresem. U nas przez ChatGPT można też analizować rentowność firmy i poszczególnych projektów.
 
 Firmowid to nasz program dla małych firm usługowych. Pokazuje, ile zostaje z każdego projektu, a faktury z KSeF są w nim jednym z modułów.
 
