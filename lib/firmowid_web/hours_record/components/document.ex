@@ -14,15 +14,19 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
 
   @timezone "Europe/Warsaw"
 
-  @doc "The month is not over yet: the record can be previewed, not signed."
+  @doc """
+  The month is not over yet. The record can be downloaded already, and once there
+  are hours to sign, downloading it opens the steps to sign and send it.
+  """
   @spec in_progress(map()) :: Rendered.t()
   attr :selected_date, Date, required: true
+  attr :opens_upload, :boolean, default: false, doc: "the download opens the sending steps"
 
   def in_progress(assigns) do
     ~H"""
     <p class="text-sm/[21px] text-grey-600">
       {gettext(
-        "Download and sign the timesheet after the current month ends. Until then the hours may still change."
+        "The month is still in progress, so the hours may change. You can send the timesheet now, but sending it locks this month's hours."
       )}
     </p>
     <.link
@@ -33,6 +37,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
       download
       phx-hook="DownloadPdf"
       data-download-url={~p"/czasosledz/ewidencja/#{Date.to_iso8601(@selected_date)}/pdf"}
+      data-download-success-event={@opens_upload && "open-upload"}
       class="w-full"
     >
       <span data-download-idle class="flex items-center gap-1.5">

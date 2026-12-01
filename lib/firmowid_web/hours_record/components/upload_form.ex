@@ -43,6 +43,19 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
     {:ok, socket}
   end
 
+  # Opened by downloading the record of the month in progress, the card starts
+  # past the download step; later renders keep the step the employee reached.
+  @impl true
+  def update(assigns, socket) do
+    socket = assign(socket, assigns)
+
+    if assigns[:downloaded?] && socket.assigns.step == 1 do
+      {:ok, assign(socket, step: 2, touched?: true)}
+    else
+      {:ok, socket}
+    end
+  end
+
   @impl true
   def render(assigns) do
     entry = List.first(assigns.uploads.hours_record.entries)
