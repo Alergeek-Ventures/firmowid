@@ -53,6 +53,7 @@ defmodule Firmowid.Core.WelcomeEmail do
       intro: intro(step),
       status_heading: status_heading(step),
       meeting: meeting(step),
+      trial: trial(step),
       connections: [ksef_row(status.ksef), bank_row(status.bank)],
       meeting_url: @meeting_url,
       chatgpt_url: @chatgpt_url,
@@ -97,12 +98,10 @@ defmodule Firmowid.Core.WelcomeEmail do
         <.text_link :if={row.guide_url} href={row.guide_url}>Instrukcja</.text_link>
       </.paragraph>
 
-      <.heading>Na dobry początek</.heading>
+      <.heading>{@trial.heading}</.heading>
+      <.paragraph>{@trial.emails}</.paragraph>
       <.paragraph>
-        Przez pierwsze 60 dni, w okresie próbnym, wysyłamy Ci maile o nowych fakturach w KSeF.
-      </.paragraph>
-      <.paragraph>
-        Możesz też pracować z Firmowidem w ChatGPT. Wtyczka jest darmowa.
+        {@trial.chatgpt}
         <.text_link href={@chatgpt_url}>Zobacz wtyczkę</.text_link>
       </.paragraph>
 
@@ -166,11 +165,11 @@ defmodule Firmowid.Core.WelcomeEmail do
 
     #{connections}
 
-    NA DOBRY POCZĄTEK
+    #{String.upcase(assigns.trial.heading)}
 
-    Przez pierwsze 60 dni, w okresie próbnym, wysyłamy Ci maile o nowych fakturach w KSeF.
+    #{assigns.trial.emails}
 
-    Możesz też pracować z Firmowidem w ChatGPT. Wtyczka jest darmowa.
+    #{assigns.trial.chatgpt}
     #{assigns.chatgpt_url}
 
     WOLISZ PRZEJŚĆ PRZEZ TO RAZEM?
@@ -256,6 +255,26 @@ defmodule Firmowid.Core.WelcomeEmail do
 
   defp meeting(_step),
     do: "Umów 15 minut. Pokażę na koncie demo, jak połączyć KSeF i konto bankowe, i odpowiem na pytania."
+
+  # The emails about invoices and ChatGPT work on what KSeF and the bank bring in,
+  # so a company still connecting them reads about both as what comes next.
+  defp trial(:ready) do
+    %{
+      heading: "Na dobry początek",
+      emails: "Przez pierwsze 60 dni, w okresie próbnym, wysyłamy Ci maile o nowych fakturach w KSeF.",
+      chatgpt: "Możesz też pracować z Firmowidem w ChatGPT. Wtyczka jest darmowa."
+    }
+  end
+
+  defp trial(_step) do
+    %{
+      heading: "Co zyskasz po połączeniu",
+      emails:
+        "Gdy połączysz KSeF i bank, przez pierwsze 60 dni, w okresie próbnym, " <>
+          "wyślemy Ci maila o każdej nowej fakturze w KSeF.",
+      chatgpt: "Wtedy możesz też pracować z Firmowidem w ChatGPT. Wtyczka jest darmowa."
+    }
+  end
 
   defp first_steps_done?(organization), do: not is_nil(organization.onboarding_completed_at)
 
