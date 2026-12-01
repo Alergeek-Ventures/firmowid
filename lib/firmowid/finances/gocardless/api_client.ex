@@ -3,7 +3,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   HTTP client for the GoCardless Bank Account Data API (v2).
 
   The functions calling the API return `{:ok, result}` or `{:error, reason}` where
-  reason is one of the atoms defined in `handle_response/1`:
+  reason is one of the atoms defined in `handle_response/2`:
 
   - `:transport_error` — TCP/TLS failure (`Req.TransportError`)
   - `:server_error`    — HTTP 5xx response from GoCardless
@@ -26,21 +26,6 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   def get_available_institutions_for_country(country) do
     request(:get, "/institutions/?country=#{country}", :bank_data_institutions)
   end
-
-  # The end user authentication errors GoCardless appends to the redirect URL as `error`:
-  # https://developer.gocardless.com/bank-account-data/statuses and
-  # https://bankaccountdata.zendesk.com/hc/en-gb/articles/15926622146716
-  @redirect_errors ~w(InstitutionTechnicalError GoCardlessTechnicalError RequisitionLinkReused
-    ConsentLinkReused UserCancelledSession UserSessionRejected CompanyRequisitionLimitReached
-    SSNVerificationFailed NoAccountsConnected InstitutionUnavailable UnknownError)
-
-  @doc """
-  Returns the documented error code GoCardless sent the end user back with, safe to log,
-  or `"other"` for any other value.
-  """
-  @spec redirect_error(term()) :: String.t()
-  def redirect_error(error) when error in @redirect_errors, do: error
-  def redirect_error(_error), do: "other"
 
   @doc """
   Fetches a single requisition by its GoCardless ID.
@@ -247,80 +232,76 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
     [method: method, url: @base_url <> path, auth: {:bearer, get_access_token!()}]
     |> Keyword.merge(options)
     |> Req.request(mock_data(stub))
-    |> handle_response()
+    |> handle_response("#{method |> Atom.to_string() |> String.upcase()} #{path}")
   end
 
   # --- Shared response handler ---
 
-  # Maps HTTP responses to consistent {:ok, body} | {:error, reason} tuples.
-  # Covers all status codes from the GoCardless Bank Account Data API OpenAPI spec.
-  @spec handle_response({:ok, Req.Response.t()} | {:error, term()}) ::
+  # Maps HTTP responses to consistent {:ok, body} | {:error, reason} tuples and logs
+  # every refusal with what GoCardless said about it.
+  @spec handle_response({:ok, Req.Response.t()} | {:error, term()}, String.t()) ::
           {:ok, term()} | {:error, term()}
-  defp handle_response({:ok, %Req.Response{status: status, body: body}}) when status in [200, 201] do
+  defp handle_response({:ok, %Req.Response{status: status, body: body}}, _operation) when status in [200, 201] do
     {:ok, body}
   end
 
-  defp handle_response({:ok, %Req.Response{status: 400}}) do
-    Logger.warning("GoCardless API bad request: status=400 error_kind=bad_request")
-    {:error, :bad_request}
-  end
+  defp handle_response({:ok, %Req.Response{status: status, body: body}}, operation) do
+    reason = error_reason(status, body)
+    error_kind = ErrorKind.classify(reason)
 
-  defp handle_response({:ok, %Req.Response{status: 401, body: %{"summary" => summary}}}) when is_binary(summary) do
-    if String.contains?(summary, "End User Agreement (EUA)") and
-         String.contains?(summary, "has expired") do
-      {:error, :expired_eua}
-    else
-      {:error, :unauthorized}
-    end
-  end
+    Logger.warning(
+      "GoCardless API error: status=#{status} error_kind=#{error_kind}",
+      [operation: operation, status: status, error_kind: error_kind] ++ error_details(body)
+    )
 
-  defp handle_response({:ok, %Req.Response{status: 401}}) do
-    {:error, :unauthorized}
-  end
-
-  defp handle_response({:ok, %Req.Response{status: 403}}) do
-    Logger.warning("GoCardless API forbidden: status=403 error_kind=forbidden")
-    {:error, :forbidden}
-  end
-
-  defp handle_response({:ok, %Req.Response{status: 404}}) do
-    {:error, :not_found}
-  end
-
-  # A 409 means either a suspended account, which needs a new connection, or one the bank
-  # is still processing, which only needs time. Only the error summary tells them apart.
-  defp handle_response({:ok, %Req.Response{status: 409, body: body}}) do
-    reason = conflict_reason(body)
-    Logger.warning("GoCardless API conflict: status=409 error_kind=#{reason}")
     {:error, reason}
   end
 
-  defp handle_response({:ok, %Req.Response{status: 429}}) do
-    {:error, :rate_limited}
-  end
-
-  defp handle_response({:ok, %Req.Response{status: status}}) when status >= 500 and status < 600 do
-    Logger.warning("GoCardless API server error: status=#{status} error_kind=server_error")
-    {:error, :server_error}
-  end
-
-  defp handle_response({:ok, %Req.Response{status: status}}) do
-    Logger.warning("GoCardless API unexpected status: status=#{status} error_kind=unexpected_status")
-
-    {:error, {:unexpected_status, status}}
-  end
-
-  defp handle_response({:error, %Req.TransportError{} = error}) do
-    Logger.warning("GoCardless API transport error: error_kind=#{ErrorKind.classify(error)}")
+  defp handle_response({:error, %Req.TransportError{} = error}, operation) do
+    Logger.warning("GoCardless API transport error: error_kind=#{ErrorKind.classify(error)}",
+      operation: operation
+    )
 
     {:error, :transport_error}
   end
 
-  defp handle_response({:error, reason}) do
-    Logger.warning("GoCardless API request failed: error_kind=#{ErrorKind.classify(reason)}")
+  defp handle_response({:error, reason}, operation) do
+    Logger.warning("GoCardless API request failed: error_kind=#{ErrorKind.classify(reason)}",
+      operation: operation
+    )
 
     {:error, {:request_failed, reason}}
   end
+
+  # Covers all status codes from the GoCardless Bank Account Data API OpenAPI spec.
+  defp error_reason(400, _body), do: :bad_request
+
+  defp error_reason(401, %{"summary" => summary}) when is_binary(summary) do
+    if String.contains?(summary, "End User Agreement (EUA)") and
+         String.contains?(summary, "has expired") do
+      :expired_eua
+    else
+      :unauthorized
+    end
+  end
+
+  defp error_reason(401, _body), do: :unauthorized
+  defp error_reason(403, _body), do: :forbidden
+  defp error_reason(404, _body), do: :not_found
+
+  # A 409 means either a suspended account, which needs a new connection, or one the bank
+  # is still processing, which only needs time. Only the error summary tells them apart.
+  defp error_reason(409, body), do: conflict_reason(body)
+  defp error_reason(429, _body), do: :rate_limited
+  defp error_reason(status, _body) when status >= 500 and status < 600, do: :server_error
+  defp error_reason(status, _body), do: {:unexpected_status, status}
+
+  # GoCardless explains a refusal in `summary` and `detail`. A validation error nests
+  # them under the rejected field and a gateway error may not be JSON, so such a body
+  # is logged whole.
+  defp error_details(%{"summary" => summary} = body), do: [summary: summary, details: body["detail"]]
+
+  defp error_details(body), do: [details: inspect(body, printable_limit: 2_000)]
 
   # --- Helpers ---
 
