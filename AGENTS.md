@@ -204,6 +204,27 @@ warnings from earlier compilations. Tests calling real external APIs are
 excluded by default; include them deliberately with `mix check --external` when
 credentials and external services are available.
 
+## Guides, feature and help pages
+
+The pages under `/poradnik`, `/funkcje` and `/pomoc` are Markdown files in
+`priv/guides`; `FirmowidWeb.Landing.Utilities.Guides` documents their front
+matter. They compile into the release, so an edit reaches production with a
+deploy.
+
+- Set `published` to the day the page should go live. Until that day in Poland
+  the page is missing from the lists and the sitemap and its address returns
+  404; then it appears without another deploy. Merge a finished page early
+  instead of moving its dates to the merge day. In development every page
+  shows. Its `llms.txt` entry goes in the same PR and links to a 404 until then.
+- A pull request that changes only `priv/guides/`, `priv/landing/`,
+  `priv/static/landing/`, `priv/static/images/guides/`,
+  `priv/static/images/landing/` or `priv/static/llms.txt` takes the short CI
+  path: the Markdown formatting check, the landing tests and the deploy, without
+  Credo, Dialyzer, the Docker check and the full test suite. Any other file runs
+  every check, so keep code changes in a separate PR.
+- Format the Markdown with `oxfmt priv/guides`; CI and `mix check` reject
+  unformatted guides.
+
 ## Code Style Guidelines
 
 ### Repository organization
