@@ -31,6 +31,7 @@ defmodule Firmowid.Core.Organization do
   alias Firmowid.Core.Changes.GenerateAvatarVariants
   alias Firmowid.Core.User
   alias Firmowid.Core.Validations.ValidateNip
+  alias Firmowid.Core.Workers.WelcomeEmailWorker
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Resource
   alias Firmowid.Taxes.Changes.RecalculateForecasts
@@ -103,6 +104,12 @@ defmodule Firmowid.Core.Organization do
                  :admin,
                  owner_name
                )
+
+               # Only the person who sets the company up in the app is welcomed.
+               if Ash.Changeset.get_argument(changeset, :start_onboarding) do
+                 {:ok, _job} =
+                   WelcomeEmailWorker.enqueue(organization.id, organization.owner_id, owner_name)
+               end
 
                {:ok, organization}
              end)
@@ -275,7 +282,8 @@ defmodule Firmowid.Core.Organization do
          :item_suggester,
          :ksef_session,
          :sales_invoice_processor,
-         :tax_forecaster
+         :tax_forecaster,
+         :welcome_notifier
        ]},
       action_type(:read)
     ] do

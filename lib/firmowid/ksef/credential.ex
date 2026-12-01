@@ -415,7 +415,7 @@ defmodule Firmowid.Ksef.Credential do
     # The action itself answers only for the actor's own organization.
     policy action(:connection_status) do
       authorize_if {AtLeastRole, role: :invoicing}
-      authorize_if {SystemActorRole, roles: [:sales_invoice_processor]}
+      authorize_if {SystemActorRole, roles: [:sales_invoice_processor, :welcome_notifier]}
     end
   end
 

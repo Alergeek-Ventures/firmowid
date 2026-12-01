@@ -539,7 +539,8 @@ defmodule Firmowid.Core.User do
          :hours_record_change_notifier,
          :document_blob_processor,
          :employment_contract_notifier,
-         :plan_limits
+         :plan_limits,
+         :welcome_notifier
        ]},
       action(:read)
     ] do

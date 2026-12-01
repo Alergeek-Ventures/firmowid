@@ -102,6 +102,10 @@ defmodule Firmowid.SystemActor do
     contract is submitted. Can read employment contracts and list/read users
     needed for delivery.
 
+  - `:welcome_notifier` — emails the owner of the just created organization `org_id`
+    (see `Firmowid.Core.Workers.WelcomeEmailWorker`). Reads that organization and
+    its users, whether it is connected to KSeF and its bank accounts.
+
   - `:session_auto_stopper` — caps forgotten running timetracker sessions at
     12 hours. Can read sessions and run the auto-stop action.
 
@@ -173,6 +177,7 @@ defmodule Firmowid.SystemActor do
           | :delegation_notifier
           | :hours_record_change_notifier
           | :employment_contract_notifier
+          | :welcome_notifier
           | :session_auto_stopper
           | :presence_reader
           | :anonymous
