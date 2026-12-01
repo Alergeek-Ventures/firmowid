@@ -1,0 +1,357 @@
+defmodule Firmowid.Mailer.Letter do
+  @moduledoc """
+  Shell and building blocks of the Firmowid 3.0 emails ("Maile" page in Figma): a grey
+  canvas with a white card, the rust header band with a title and the Światowid
+  figure, the body column and a footer, in light and dark mode.
+
+  Dark mode works through classes switched in `prefers-color-scheme: dark` (Apple Mail,
+  iOS Mail); clients without it keep the light inline colours. The header band only
+  turns a darker rust in dark mode, because the Światowid drawing is black ink on a
+  transparent background.
+  """
+
+  use Phoenix.Component
+
+  import Firmowid.Mailer.Components,
+    only: [font: 0, logo_font: 0, font_face_css: 0, static_url: 1]
+
+  import FirmowidUI.Components.Link
+  import Phoenix.Component, except: [link: 1]
+
+  @canvas "#F5F5F5"
+  @white "#FFFFFF"
+  @band "#E6D7CE"
+  @accent "#8B3F13"
+  @ink "#1A1A1A"
+  @text "#4E4E4E"
+  @meta "#949494"
+  @line "#DDDDDD"
+  @subtle "#F5F5F5"
+
+  @css """
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+  a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }
+  .dark-only { display: none; }
+  @media (prefers-color-scheme: dark) {
+    .canvas { background: #000000 !important; }
+    .bg { background: #1A1A1A !important; }
+    .band { background: #D2936D !important; }
+    .btn-outline { background: transparent !important; }
+    .btn-outline-label { color: #FFFFFF !important; }
+    .ink { color: #F5F5F5 !important; }
+    .text { color: #CCCCCC !important; }
+    .line { border-color: #303030 !important; }
+    .subtle { background: #303030 !important; }
+    .light-only { display: none !important; }
+    .dark-only { display: inline-block !important; }
+  }
+  @media only screen and (max-width: 640px) {
+    .px { padding-left: 20px !important; padding-right: 20px !important; }
+    .head-text { padding-left: 20px !important; }
+    .head-fig { padding-right: 20px !important; }
+    .canvas-pad { padding: 0 !important; }
+    .card { border-radius: 0 !important; }
+    .desktop-only { display: none !important; }
+    .mobile-only { display: block !important; max-height: none !important; overflow: visible !important; }
+  }
+  """
+
+  attr :title, :string, required: true, doc: "Text in the header band."
+  attr :preheader, :string, required: true
+  attr :css, :string, default: "", doc: "Extra CSS of the email, e.g. its own dark-mode classes."
+  slot :inner_block, required: true
+  slot :footer, required: true
+
+  @doc "Renders the whole email document around the body and footer slots."
+  # sobelow_skip ["XSS.Raw"]
+  # raw/1 only emits constant CSS and font URLs built from the endpoint's configured
+  # host; HEEx cannot interpolate inside <style>, and no user input reaches it.
+  def letter(assigns) do
+    assigns =
+      assign(assigns,
+        style: font_face_css() <> @css <> assigns.css,
+        figure_url: static_url("images/email/powitanie-swiatowid.png")
+      )
+
+    ~H"""
+    <!doctype html>
+    <html lang="pl">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="x-apple-disable-message-reformatting" />
+        <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="supported-color-schemes" content="light dark" />
+        <title>Firmowid</title>
+        {Phoenix.HTML.raw("<style>" <> @style <> "</style>")}
+      </head>
+      <body
+        class="canvas"
+        style={"margin:0; padding:0; background:#{canvas()}; -webkit-text-size-adjust:100%;"}
+      >
+        <div style="display:none; max-height:0; max-width:0; overflow:hidden; opacity:0; mso-hide:all; font-size:1px; line-height:1px;">
+          {@preheader}
+        </div>
+        <%!-- The grey canvas sets the email apart from the mail client's own background. --%>
+        <table
+          role="presentation"
+          width="100%"
+          cellspacing="0"
+          cellpadding="0"
+          border="0"
+          class="canvas"
+          bgcolor={canvas()}
+          style={"width:100%; background:#{canvas()}; border-collapse:collapse;"}
+        >
+          <tr>
+            <td class="canvas-pad" align="center" style="padding:32px 16px;">
+              <!--[if mso]><table role="presentation" width="680" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+              <table
+                role="presentation"
+                width="100%"
+                cellspacing="0"
+                cellpadding="0"
+                border="0"
+                class="bg card"
+                bgcolor={white()}
+                style={"width:100%; max-width:680px; background:#{white()}; border-collapse:separate; border-radius:4px; overflow:hidden;"}
+              >
+                <tr>
+                  <td class="band" bgcolor={band()} style={"background:#{band()}; padding:0;"}>
+                    <table
+                      role="presentation"
+                      width="100%"
+                      cellspacing="0"
+                      cellpadding="0"
+                      border="0"
+                      style="border-collapse:collapse;"
+                    >
+                      <tr>
+                        <td
+                          class="head-text"
+                          valign="middle"
+                          style={"padding:20px 0 20px 32px; font-family:#{logo_font()}; font-size:24px; line-height:30px; font-weight:800; color:#000000;"}
+                        >
+                          {@title}
+                        </td>
+                        <td
+                          class="head-fig"
+                          width="96"
+                          align="right"
+                          valign="bottom"
+                          style="width:96px; padding:7px 32px 0 0; font-size:0; line-height:0;"
+                        >
+                          <img
+                            src={@figure_url}
+                            width="64"
+                            height="63"
+                            alt=""
+                            style="display:block; width:64px; height:63px; border:0;"
+                          />
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px" style="padding:24px 32px 0; text-align:left;">
+                    {render_slot(@inner_block)}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px" style="padding:32px 32px 40px; text-align:left;">
+                    <div class="line" style={"border-top:1px solid #{line()}; padding-top:24px;"}>
+                      {render_slot(@footer)}
+                    </div>
+                  </td>
+                </tr>
+              </table>
+              <!--[if mso]></td></tr></table><![endif]-->
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+    """
+  end
+
+  attr :margin, :string, default: "0", doc: "CSS margin of the heading."
+  slot :inner_block, required: true
+
+  @doc "Section heading (h5: 18/25, medium)."
+  def heading(assigns) do
+    ~H"""
+    <h2
+      class="ink"
+      style={"margin:#{@margin}; font-family:#{font()}; font-size:18px; line-height:25px; font-weight:500; color:#{ink()};"}
+    >
+      {render_slot(@inner_block)}
+    </h2>
+    """
+  end
+
+  attr :margin_bottom, :integer, default: 0
+  slot :inner_block, required: true
+
+  @doc "Body paragraph (sm: 14/21)."
+  def paragraph(assigns) do
+    ~H"""
+    <p class="text" style={"margin:0 0 #{@margin_bottom}px; #{paragraph_style()}"}>
+      {render_slot(@inner_block)}
+    </p>
+    """
+  end
+
+  attr :margin, :string, default: "32px 0"
+
+  @doc "1px separator."
+  def divider(assigns) do
+    ~H"""
+    <div
+      class="line"
+      style={"border-top:1px solid #{line()}; margin:#{@margin}; font-size:0; line-height:0;"}
+    >
+    </div>
+    """
+  end
+
+  attr :href, :string, required: true
+  attr :variant, :atom, default: :primary, values: [:primary, :outline]
+  slot :inner_block, required: true
+
+  @doc "Library \"Main buttons\" in Big (36px): rust primary or outline."
+  def button(assigns) do
+    ~H"""
+    <table
+      role="presentation"
+      cellspacing="0"
+      cellpadding="0"
+      border="0"
+      style="border-collapse:separate; display:inline-table;"
+    >
+      <tr>
+        <td
+          class={[@variant == :outline && "btn-outline"]}
+          align="center"
+          bgcolor={if @variant == :primary, do: accent(), else: white()}
+          style={"background:#{if @variant == :primary, do: accent(), else: white()}; border-radius:4px;#{if @variant == :outline, do: " border:1px solid #{line()};", else: ""}"}
+        >
+          <.link
+            kind="unstyled"
+            external={@href}
+            target="_blank"
+            class={[@variant == :outline && "btn-outline-label"]}
+            style={"display:block; padding:#{if @variant == :primary, do: "8px 10px", else: "7px 10px"}; font-family:#{font()}; font-size:16px; line-height:20px; font-weight:500; color:#{if @variant == :primary, do: white(), else: ink()}; text-decoration:none; border-radius:4px;"}
+          >
+            {render_slot(@inner_block)}
+          </.link>
+        </td>
+      </tr>
+    </table>
+    """
+  end
+
+  attr :href, :string, required: true
+  slot :inner_block, required: true
+
+  @doc "Underlined, semibold link inside body text."
+  def text_link(assigns) do
+    ~H"""
+    <.link
+      kind="unstyled"
+      external={@href}
+      target="_blank"
+      class="ink"
+      style={"color:#{ink()}; font-weight:600; text-decoration:underline;"}
+    >{render_slot(@inner_block)}</.link>
+    """
+  end
+
+  attr :margin_bottom, :integer, default: 4
+  slot :inner_block, required: true
+
+  @doc "One line of the footer (xs: 12/17, medium)."
+  def footer_line(assigns) do
+    ~H"""
+    <p style={"margin:0 0 #{@margin_bottom}px; font-family:#{font()}; font-size:12px; line-height:17px; font-weight:500; color:#{meta()};"}>
+      {render_slot(@inner_block)}
+    </p>
+    """
+  end
+
+  attr :href, :string, required: true
+  slot :inner_block, required: true
+
+  @doc "Underlined link in the footer."
+  def footer_link(assigns) do
+    ~H"""
+    <.link
+      kind="unstyled"
+      external={@href}
+      target="_blank"
+      class="text"
+      style={"color:#{text()}; text-decoration:underline;"}
+    >{render_slot(@inner_block)}</.link>
+    """
+  end
+
+  attr :home_url, :string, required: true
+  attr :help_url, :string, required: true
+
+  @doc "Footer line with the company and the links to the site and help."
+  def company_line(assigns) do
+    ~H"""
+    <.footer_line>
+      Firmowid to produkt Alergeek Ventures Spółka z o.o.
+      <.footer_link href={@home_url}>firmowid.pl</.footer_link>
+      · <.footer_link href={@help_url}>Pomoc</.footer_link>
+    </.footer_line>
+    """
+  end
+
+  @doc """
+  Glues the first word of every sentence to the next one with a no-break space, so a
+  line never ends with a lone word that starts a new sentence ("…gmail.com. Jeśli").
+  The start of the text counts as a sentence start, which also covers a sentence that
+  follows a separately rendered fragment, like a link or a bold address.
+  """
+  @spec typeset(String.t()) :: String.t()
+  def typeset(text), do: Regex.replace(~r/(?:^|(?<=[.!?] ))(\S+) /u, text, "\\1\u00A0")
+
+  @doc "Inline style of body text, for paragraphs built outside `paragraph/1`."
+  @spec paragraph_style() :: String.t()
+  def paragraph_style, do: "font-family:#{font()}; font-size:14px; line-height:21px; color:#{text()};"
+
+  @doc "Card background (white)."
+  @spec white() :: String.t()
+  def white, do: @white
+
+  @doc "Primary action colour (rust-700)."
+  @spec accent() :: String.t()
+  def accent, do: @accent
+
+  @doc "Strongest text (grey-900); dark mode swaps it through the `ink` class."
+  @spec ink() :: String.t()
+  def ink, do: @ink
+
+  @doc "Body text (grey-700); dark mode swaps it through the `text` class."
+  @spec text() :: String.t()
+  def text, do: @text
+
+  @doc "Secondary text (grey-500), the same in both modes."
+  @spec meta() :: String.t()
+  def meta, do: @meta
+
+  @doc "Separator (grey-200); dark mode swaps it through the `line` class."
+  @spec line() :: String.t()
+  def line, do: @line
+
+  @doc "Quiet fill of chips and number badges (grey-100); dark mode swaps it through the `subtle` class."
+  @spec subtle() :: String.t()
+  def subtle, do: @subtle
+
+  defp canvas, do: @canvas
+  defp band, do: @band
+end

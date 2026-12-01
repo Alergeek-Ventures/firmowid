@@ -1,30 +1,22 @@
 defmodule Firmowid.Invoicing.Digests.Email do
   @moduledoc """
-  Transactional email delivery for KSeF invoice digests.
-
-  The digest never shows invoice amounts: the owner opens Firmowid for those.
+  Transactional email delivery for KSeF invoice digests: the new cost invoices with
+  their sellers, amounts, due dates and whether a bank transfer already matches them.
+  The layout follows the "Maile" page of the Firmowid 3.0 Figma file.
   """
 
   use Phoenix.Component
+  use Phoenix.VerifiedRoutes, endpoint: FirmowidWeb.Core.Endpoint, router: FirmowidWeb.Core.Router
 
-  import Firmowid.Mailer.Components
+  import Firmowid.Mailer.Components, only: [font: 0, to_html: 1]
+  import Firmowid.Mailer.Letter
   import Swoosh.Email, except: [assign: 3]
 
   alias Firmowid.Core.User
   alias Firmowid.Invoicing.CostInvoice
-  alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Mailer
-  alias FirmowidWeb.Core.Endpoint
 
   @max_visible_invoices 3
-  @max_visible_items 3
-
-  @status_colors %{
-    matched: %{background: "#D0E6CE", text: "#2D432B"},
-    unmatched: %{background: "#E6D7CE", text: "#4E2005"}
-  }
-
-  @score_colors %{high: "#475E45", mid: "#8B3F13", low: "#A22A2A"}
 
   @type invoice_summary :: %{
           optional(:top_suggestions) => [map()],
@@ -34,14 +26,13 @@ defmodule Firmowid.Invoicing.Digests.Email do
   @spec deliver_ksef_invoice_digest(User.t() | map(), [CostInvoice.t() | map()], keyword()) ::
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_ksef_invoice_digest(user, invoices, opts \\ []) do
-    invoice_count = length(invoices)
     invoice_summaries = Keyword.get(opts, :invoice_summaries, %{})
 
     email =
       new()
       |> to(to_string(user.email))
       |> from({"Firmowid", "piotr@firmowid.pl"})
-      |> subject(digest_subject(invoice_count))
+      |> subject(digest_subject(length(invoices)))
       |> html_body(html_email(invoices, invoice_summaries))
       |> text_body(text_email(invoices, invoice_summaries))
 
@@ -61,88 +52,207 @@ defmodule Firmowid.Invoicing.Digests.Email do
     do: "#{count} #{polish_form(count, "nowa faktura", "nowe faktury", "nowych faktur")} w Firmowidzie"
 
   defp html_email(invoices, invoice_summaries) do
-    visible =
-      invoices
-      |> Enum.take(@max_visible_invoices)
-      |> Enum.map(&row(&1, invoice_summary(invoice_summaries, &1)))
+    rows = Enum.map(invoices, &row(&1, invoice_summary(invoice_summaries, &1)))
+    visible = Enum.take(rows, @max_visible_invoices)
+    invoices_url = url(~p"/fakturowanie")
 
     assigns = %{
-      headline: headline(length(invoices)),
+      title: headline(length(rows)),
+      intro: intro(rows),
       rows: visible,
-      remaining: length(invoices) - length(visible),
-      url: Endpoint.url() <> "/fakturowanie"
+      remaining: length(rows) - length(visible),
+      button_label: if(length(rows) == 1, do: "Otwórz w Firmowidzie", else: "Otwórz faktury w Firmowidzie"),
+      invoices_url: invoices_url,
+      invoices_label: String.replace(invoices_url, ~r{^https?://}, ""),
+      home_url: url(~p"/"),
+      help_url: url(~p"/pomoc")
     }
 
     to_html(~H"""
-    <.email preheader={preheader(@rows, @remaining)} figure={:invoice}>
-      <:headline>{@headline}</:headline>
-      <%= case @rows do %>
-        <% [row] -> %>
-          <.columns>
-            <:left><.invoice_heading row={row} /></:left>
-            <:right>
-              <.status_pill matched?={row.matched?} />
-              <.suggestion_list suggestions={row.suggestions} />
-            </:right>
-          </.columns>
-        <% rows -> %>
-          <table
-            role="presentation"
-            width="100%"
-            cellspacing="0"
-            cellpadding="0"
-            border="0"
-            style="border-collapse:collapse;"
-          >
-            <tr :for={row <- rows}>
-              <td style={"border-bottom:1px solid #{line()}; padding:16px 0;"}>
-                <.columns>
-                  <:left><.invoice_heading row={row} /></:left>
-                  <:right>
-                    <.status_pill matched?={row.matched?} />
-                    <.suggestion_line suggestions={row.suggestions} />
-                  </:right>
-                </.columns>
-              </td>
-            </tr>
-          </table>
+    <.letter title={@title} preheader={preheader(@rows, @remaining)}>
+      <.paragraph>{typeset(@intro)}</.paragraph>
+
+      <.heading margin="32px 0 20px">Do sprawdzenia</.heading>
+      <%= for {row, index} <- Enum.with_index(@rows) do %>
+        <.divider :if={index > 0} margin="24px 0" />
+        <.invoice_row row={row} />
       <% end %>
-      <p
-        :if={@remaining > 0}
-        style={"margin:16px 0 0; font-family:#{font()}; font-size:14px; line-height:20px; color:#{graphite()};"}
-      >
-        {remaining_line(@remaining)}
-      </p>
-      <.button href={@url} tone={:cost}>
-        {if length(@rows) == 1, do: "Otwórz w Firmowidzie", else: "Otwórz faktury w Firmowidzie"}
-      </.button>
+      <.paragraph :if={@remaining > 0}>
+        <span style="display:block; padding-top:24px;">{remaining_line(@remaining)}</span>
+      </.paragraph>
+
+      <%!-- font-size:0 drops the line box an inline button table would leave under itself. --%>
+      <div style="padding-top:32px; font-size:0; line-height:0;">
+        <.button href={@invoices_url}>{@button_label}</.button>
+      </div>
+
       <:footer>
-        <.fallback_link href={@url} />
+        <.footer_line>
+          Jeśli przycisk nie działa, otwórz
+          <.footer_link href={@invoices_url}>{@invoices_label}</.footer_link>
+        </.footer_line>
+        <.company_line home_url={@home_url} help_url={@help_url} />
+        <.footer_line margin_bottom={0}>
+          Dostajesz tę wiadomość, bo masz włączone powiadomienia o fakturach z KSeF.
+        </.footer_line>
       </:footer>
-    </.email>
+    </.letter>
     """)
   end
 
+  attr :row, :map, required: true
+
+  # Phones get the amount and status under the description; the right-hand cell is
+  # hidden there, so a long seller name keeps its width.
+  defp invoice_row(assigns) do
+    ~H"""
+    <table
+      role="presentation"
+      width="100%"
+      cellspacing="0"
+      cellpadding="0"
+      border="0"
+      style="border-collapse:collapse;"
+    >
+      <tr>
+        <td width="36" valign="top" style="width:36px; padding:0;">
+          <.ksef_badge />
+        </td>
+        <td width="12" style="width:12px; padding:0; font-size:0; line-height:0;">&nbsp;</td>
+        <td valign="top" style="padding:0;">
+          <p
+            class="ink"
+            style={"margin:0; font-family:#{font()}; font-size:16px; line-height:20px; font-weight:500; color:#{ink()};"}
+          >
+            {@row.seller}
+          </p>
+          <p class="text" style={"margin:4px 0 0; #{paragraph_style()}"}>{@row.items}</p>
+          <p
+            :if={@row.details}
+            style={"margin:4px 0 0; font-family:#{font()}; font-size:14px; line-height:21px; color:#{meta()};"}
+          >
+            {@row.details}
+          </p>
+          <div
+            class="mobile-only"
+            style="display:none; max-height:0; overflow:hidden; mso-hide:all; padding-top:8px;"
+          >
+            <span
+              class="ink"
+              style={"font-family:#{font()}; font-size:16px; line-height:24px; font-weight:500; color:#{ink()}; vertical-align:middle;"}
+            >
+              {@row.amount}
+            </span>
+            <span style="display:inline-block; width:8px;"></span>
+            <.status_pill label={@row.status} />
+          </div>
+        </td>
+        <td
+          class="desktop-only"
+          align="right"
+          valign="top"
+          style="padding:0 0 0 12px; white-space:nowrap;"
+        >
+          <p
+            class="ink"
+            style={"margin:0 0 8px; font-family:#{font()}; font-size:16px; line-height:20px; font-weight:500; color:#{ink()}; text-align:right;"}
+          >
+            {@row.amount}
+          </p>
+          <.status_pill label={@row.status} />
+        </td>
+      </tr>
+    </table>
+    """
+  end
+
+  # The library "Faktury" source badge: KSeF in rust on a rust tint, the "e" lighter.
+  defp ksef_badge(assigns) do
+    ~H"""
+    <table
+      role="presentation"
+      cellspacing="0"
+      cellpadding="0"
+      border="0"
+      style="border-collapse:separate;"
+    >
+      <tr>
+        <td
+          width="36"
+          height="24"
+          align="center"
+          valign="middle"
+          bgcolor="#E6D7CE"
+          style={"width:36px; height:24px; padding:0; background:#E6D7CE; border-radius:2px; text-align:center; font-family:#{font()}; font-size:10px; line-height:16px; font-weight:600; color:#77330C;"}
+        >
+          KS<span style="color:#D2936D;">e</span>F
+        </td>
+      </tr>
+    </table>
+    """
+  end
+
+  attr :label, :string, required: true
+
+  defp status_pill(assigns) do
+    ~H"""
+    <span
+      class="ink subtle"
+      style={"display:inline-block; height:24px; padding:0 8px; border-radius:12px; background:#{subtle()}; font-family:#{font()}; font-size:14px; line-height:24px; font-weight:500; color:#{ink()}; white-space:nowrap; vertical-align:middle;"}
+    >
+      {@label}
+    </span>
+    """
+  end
+
   defp row(invoice, summary) do
-    items = Map.get(invoice, :items_list, [])
+    matched? = Map.get(summary, :matched?, false)
 
     %{
       seller: invoice_seller(invoice),
-      items: items |> Enum.take(@max_visible_items) |> Enum.map(&item_label/1),
-      more_items: max(length(items) - @max_visible_items, 0),
-      matched?: Map.get(summary, :matched?, false),
-      suggestions: suggestions(summary)
+      items: items_line(Map.get(invoice, :items_list, [])),
+      details: details_line(invoice),
+      amount: Money.to_string!(invoice.amount),
+      matched?: matched?,
+      status: status(matched?, Map.get(summary, :top_suggestions, []))
     }
   end
 
-  defp suggestions(%{matched?: true}), do: []
-  defp suggestions(summary), do: Map.get(summary, :top_suggestions, [])
+  defp status(true, _suggestions), do: "Przelew dopasowany"
+  defp status(false, []), do: "Bez przelewu"
+  defp status(false, _suggestions), do: "Możliwy przelew"
 
   defp invoice_summary(invoice_summaries, invoice), do: Map.get(invoice_summaries, invoice.id, %{})
 
   defp headline(1), do: "Masz nową fakturę z KSeF"
 
   defp headline(count), do: "Masz #{count} #{polish_form(count, "nową fakturę", "nowe faktury", "nowych faktur")} z KSeF"
+
+  defp intro(rows) do
+    count = length(rows)
+    unmatched = Enum.count(rows, &(not &1.matched?))
+    "#{arrival(count)} #{matching(count, unmatched)}"
+  end
+
+  defp arrival(1), do: "W KSeF pojawiła się nowa faktura kosztowa."
+
+  defp arrival(count) do
+    verb = polish_form(count, "pojawiła się", "pojawiły się", "pojawiło się")
+
+    "W KSeF #{verb} #{count} #{polish_form(count, "nowa faktura kosztowa", "nowe faktury kosztowe", "nowych faktur kosztowych")}."
+  end
+
+  defp matching(1, 1), do: "Nie ma jeszcze dopasowanego przelewu, więc sprawdź, czy nie czeka na zapłatę."
+
+  defp matching(1, 0), do: "Ma już dopasowany przelew."
+
+  defp matching(count, count),
+    do: "Żadna nie ma jeszcze dopasowanego przelewu, więc sprawdź, czy któraś nie czeka na zapłatę."
+
+  defp matching(_count, 0), do: "Wszystkie mają już dopasowany przelew."
+
+  defp matching(_count, _unmatched),
+    do: "Część nie ma jeszcze dopasowanego przelewu, więc sprawdź, czy któraś nie czeka na zapłatę."
 
   defp remaining_line(count) do
     verb = polish_form(count, "czeka", "czekają", "czeka")
@@ -152,11 +262,18 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
   defp preheader(rows, 0), do: rows |> Enum.map_join(", ", & &1.seller) |> Kernel.<>(".")
 
-  defp preheader(rows, remaining) do
-    "#{Enum.map_join(rows, ", ", & &1.seller)} i jeszcze #{remaining}."
-  end
+  defp preheader(rows, remaining), do: "#{Enum.map_join(rows, ", ", & &1.seller)} i jeszcze #{remaining}."
 
   defp invoice_seller(invoice), do: invoice.seller_display_name || invoice.seller || "(bez nazwy)"
+
+  defp items_line([]), do: "Brak pozycji do podglądu"
+  defp items_line([item]), do: item_label(item)
+
+  defp items_line([item | others]) do
+    count = length(others)
+
+    "#{item_label(item)} i #{count} #{polish_form(count, "inna pozycja", "inne pozycje", "innych pozycji")}"
+  end
 
   defp item_label(item) do
     name = Map.get(item, :name) || Map.get(item, "name") || "Pozycja bez nazwy"
@@ -164,157 +281,43 @@ defmodule Firmowid.Invoicing.Digests.Email do
     if quantity, do: "#{name} × #{quantity}", else: name
   end
 
-  attr :row, :map, required: true
+  defp details_line(invoice) do
+    due_date = Map.get(invoice, :due_date)
 
-  defp invoice_heading(assigns) do
-    ~H"""
-    <p style={"margin:0; font-family:#{font()}; font-size:16px; line-height:22px; font-weight:600; color:#{ink()};"}>
-      {@row.seller}
-    </p>
-    <p
-      :for={item <- @row.items}
-      style={"margin:6px 0 0; font-family:#{font()}; font-size:14px; line-height:20px; color:#{graphite()};"}
-    >
-      {item}
-    </p>
-    <p
-      :if={@row.items == []}
-      style={"margin:6px 0 0; font-family:#{font()}; font-size:14px; line-height:20px; color:#{pebble()};"}
-    >
-      Brak pozycji do podglądu
-    </p>
-    <p
-      :if={@row.more_items > 0}
-      style={"margin:6px 0 0; font-family:#{font()}; font-size:14px; line-height:20px; color:#{pebble()};"}
-    >
-      + {@row.more_items} więcej
-    </p>
-    """
-  end
-
-  attr :matched?, :boolean, required: true
-
-  defp status_pill(assigns) do
-    assigns =
-      assign(
-        assigns,
-        :colors,
-        @status_colors[if(assigns.matched?, do: :matched, else: :unmatched)]
-      )
-
-    ~H"""
-    <span style={"display:inline-block; padding:3px 10px; border-radius:999px; background:#{@colors.background}; color:#{@colors.text}; font-family:#{font()}; font-size:13px; line-height:18px; font-weight:600; white-space:nowrap;"}>
-      {if @matched?, do: "dopasowane", else: "niedopasowane"}
-    </span>
-    """
-  end
-
-  attr :suggestions, :list, required: true
-
-  defp suggestion_list(assigns) do
-    ~H"""
-    <div :if={@suggestions != []} style="margin-top:16px;">
-      <p style={"margin:0 0 4px; font-family:#{font()}; font-size:13px; line-height:18px; color:#{pebble()};"}>
-        {if length(@suggestions) == 1, do: "Możliwy przelew", else: "Możliwe przelewy"}
-      </p>
-      <table
-        role="presentation"
-        width="100%"
-        cellspacing="0"
-        cellpadding="0"
-        border="0"
-        style="border-collapse:collapse;"
-      >
-        <tr :for={{suggestion, index} <- Enum.with_index(@suggestions)}>
-          <td style={"padding:8px 0; #{row_border(index)} font-family:#{font()}; font-size:14px; line-height:20px; color:#{ink()};"}>
-            {suggestion.booking_date_label}
-          </td>
-          <td
-            align="right"
-            style={"padding:8px 0; #{row_border(index)} font-family:#{font()}; font-size:14px; line-height:20px; font-weight:600; color:#{score_color(suggestion.score)};"}
-          >
-            {percent(suggestion.score)}%
-          </td>
-        </tr>
-      </table>
-    </div>
-    """
-  end
-
-  attr :suggestions, :list, required: true
-
-  defp suggestion_line(assigns) do
-    ~H"""
-    <p
-      :if={@suggestions != []}
-      style={"margin:6px 0 0; font-family:#{font()}; font-size:13px; line-height:18px; color:#{pebble()};"}
-    >
-      {suggestion_summary(@suggestions)}
-    </p>
-    """
-  end
-
-  defp suggestion_summary([best | others]) do
-    base = "Możliwy przelew: #{best.booking_date_label} (#{percent(best.score)}%)"
-
-    case length(others) do
-      0 -> base
-      count -> "#{base}, +#{count} #{polish_form(count, "inny", "inne", "innych")}"
+    [
+      Map.get(invoice, :invoice_identifier),
+      due_date && "termin #{Calendar.strftime(due_date, "%d.%m.%Y")}"
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> case do
+      [] -> nil
+      parts -> Enum.join(parts, " · ")
     end
   end
 
-  defp row_border(0), do: ""
-  defp row_border(_index), do: "border-top:1px solid #{line()};"
-
-  defp percent(score), do: RecommendationThresholds.to_percent(score || 0.0)
-
-  defp score_color(score), do: @score_colors[RecommendationThresholds.prediction_level(score, true)]
-
-  defp text_email([], _invoice_summaries) do
-    """
-    W Twojej organizacji pojawiły się nowe faktury kosztowe pobrane z KSeF.
-
-    Wejdź na #{Endpoint.url()}/fakturowanie, aby zobaczyć szczegóły.
-    """
-  end
-
   defp text_email(invoices, invoice_summaries) do
-    visible = Enum.take(invoices, @max_visible_invoices)
-    remaining = length(invoices) - length(visible)
+    rows = Enum.map(invoices, &row(&1, invoice_summary(invoice_summaries, &1)))
+    visible = Enum.take(rows, @max_visible_invoices)
+    remaining = length(rows) - length(visible)
 
     body =
-      Enum.map_join(visible, "\n\n", fn invoice ->
-        row = row(invoice, invoice_summary(invoice_summaries, invoice))
-
-        [
-          row.seller,
-          Enum.map_join(row.items, "\n", &"- #{&1}"),
-          if(row.matched?, do: "dopasowane", else: "niedopasowane"),
-          text_suggestions(row.suggestions)
-        ]
-        |> Enum.reject(&(&1 in [nil, ""]))
+      Enum.map_join(visible, "\n\n", fn row ->
+        [row.seller, row.items, row.details, "#{row.amount} · #{row.status}"]
+        |> Enum.reject(&is_nil/1)
         |> Enum.join("\n")
       end)
 
     remaining_line = if remaining > 0, do: "\n\n" <> remaining_line(remaining), else: ""
 
     """
-    #{headline(length(invoices))}
+    #{headline(length(rows))}
+
+    #{intro(rows)}
 
     #{body}#{remaining_line}
 
-    Otwórz w Firmowidzie: #{Endpoint.url()}/fakturowanie
+    Otwórz w Firmowidzie: #{url(~p"/fakturowanie")}
     """
-  end
-
-  defp text_suggestions([]), do: nil
-
-  defp text_suggestions(suggestions) do
-    label = if length(suggestions) == 1, do: "Możliwy przelew:", else: "Możliwe przelewy:"
-
-    rows = Enum.map_join(suggestions, "\n", &"- #{&1.booking_date_label}, #{percent(&1.score)}%")
-
-    "#{label}\n#{rows}"
   end
 
   defp polish_form(1, one, _few, _many), do: one
