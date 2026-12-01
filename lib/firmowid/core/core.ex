@@ -65,6 +65,7 @@ defmodule Firmowid.Core do
       define :create_organization, action: :create
       define :update_organization, action: :update
       define :complete_organization_onboarding, action: :complete_onboarding
+      define :send_organization_welcome_email, action: :send_welcome_email
       define :update_basic_info, action: :update_basic_info
       define :update_organization_billing_plan, action: :update_billing_plan
       define :link_organization_stripe_customer, action: :link_stripe_customer

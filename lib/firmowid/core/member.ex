@@ -46,6 +46,9 @@ defmodule Firmowid.Core.Member do
     :employment_contract_notifier
   ]
 
+  # The same, plus the team presence and the welcome email, which show names.
+  @name_readers [:presence_reader, :tax_forecaster, :welcome_mailer | @personal_field_readers]
+
   # The name, avatar and profile details carry the readers they had on the account:
   # the person, an organization admin, a superuser and the system actors that read
   # accounts. Other member readers (e.g. analysis) see only the membership itself.
@@ -77,14 +80,13 @@ defmodule Firmowid.Core.Member do
       authorize_if {SystemActorRole, roles: @personal_field_readers}
     end
 
-    # The same as the other personal fields, plus the team presence, which shows
-    # names. Not `display_name`: it falls back to the email.
+    # Not `display_name`: it falls back to the email.
     field_policy :name do
       authorize_if expr(user_id == ^actor(:id))
       authorize_if OrganizationAdmin
       authorize_if actor_attribute_equals(:system_role, :superuser)
 
-      authorize_if {SystemActorRole, roles: [:presence_reader, :tax_forecaster | @personal_field_readers]}
+      authorize_if {SystemActorRole, roles: @name_readers}
     end
 
     field_policy :* do
@@ -269,7 +271,8 @@ defmodule Firmowid.Core.Member do
                       :delegation_notifier,
                       :hours_record_change_notifier,
                       :document_blob_processor,
-                      :employment_contract_notifier
+                      :employment_contract_notifier,
+                      :welcome_mailer
                     ]}
     end
 

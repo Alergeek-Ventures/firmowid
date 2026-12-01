@@ -9,7 +9,11 @@ defmodule Firmowid.Core.Organization do
   use Ash.Resource,
     domain: Firmowid.Core,
     authorizers: [Ash.Policy.Authorizer],
-    fragments: [Firmowid.Core.Organization.Persistence, Firmowid.Core.Organization.NipCheck]
+    fragments: [
+      Firmowid.Core.Organization.Persistence,
+      Firmowid.Core.Organization.NipCheck,
+      Firmowid.Core.Organization.WelcomeEmailDelivery
+    ]
 
   use Gettext, backend: Firmowid.Gettext
 
@@ -106,6 +110,11 @@ defmodule Firmowid.Core.Organization do
 
                {:ok, organization}
              end)
+
+      # The admins of a new company get the welcome email an hour later, worded for
+      # what they connected by then.
+      change run_oban_trigger(:send_welcome_email, schedule_in: 60 * 60),
+        where: [argument_equals(:start_onboarding, true)]
     end
 
     # ── General update ──────────────────────────────────────────────
@@ -251,6 +260,10 @@ defmodule Firmowid.Core.Organization do
       authorize_if action_type(:read)
     end
 
+    bypass AshOban.Checks.AshObanInteraction do
+      authorize_if action([:read, :send_welcome_email])
+    end
+
     bypass [
       {SystemActorRole, roles: [:plan_limits]},
       action([:read, :update_plan_limit_decision])
@@ -376,6 +389,14 @@ defmodule Firmowid.Core.Organization do
       public?: true,
       description: "When the owner finished the first steps; until then the app leads admins back to them."
 
+    # A new organization starts it on creation; the ones that existed before got the
+    # moment the column was added (the migration's default).
+    attribute :trial_started_at, :utc_datetime_usec,
+      public?: true,
+      allow_nil?: false,
+      default: &DateTime.utc_now/0,
+      description: "When the 60 days began in which every plan gets the emails about new KSeF invoices."
+
     attribute :avatar_blob_id, :uuid, public?: true
 
     attribute :billing_plan, :atom,
@@ -464,7 +485,12 @@ defmodule Firmowid.Core.Organization do
   calculations do
     calculate :vat_eu, :string, expr("PL" <> nip)
 
-    calculate :on_trial?, :boolean, expr(inserted_at >= ago(@trial_days, :day))
+    calculate :on_trial?, :boolean, expr(trial_started_at >= ago(@trial_days, :day))
+
+    # The welcome email promises these emails for the first 60 days on every plan.
+    calculate :ksef_invoice_emails?,
+              :boolean,
+              expr(billing_plan in ^PlanCatalog.plans_including(:ksef_invoice_emails) or on_trial?)
 
     # A paid plan nobody pays for: set by hand, not bought.
     calculate :plan_granted?,

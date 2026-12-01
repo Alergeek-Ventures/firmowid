@@ -65,6 +65,10 @@ defmodule Firmowid.Billing.PlanCatalog do
   @spec plans() :: [plan()]
   def plans, do: @plans
 
+  @doc "Returns the plans that include `feature`."
+  @spec plans_including(feature()) :: [plan()]
+  def plans_including(feature), do: Enum.filter(@plans, &includes?(&1, feature))
+
   @doc """
   Returns the plans that cost money, cheapest first: the ones a subscription or a
   trial can carry.

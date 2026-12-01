@@ -11,7 +11,6 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.NotifyProblems do
 
   use Ash.Resource.Change
 
-  alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core
   alias Firmowid.Invoicing.StripeEmails
   alias Firmowid.Invoicing.StripePayment
@@ -52,9 +51,10 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.NotifyProblems do
   defp tell(connection, payments, refunds, scope) do
     with {:ok, organization} <-
            Core.get_organization(connection.organization_id,
-             scope: scope(connection, :sales_invoice_processor)
+             scope: scope(connection, :sales_invoice_processor),
+             load: [:ksef_invoice_emails?]
            ) do
-      if PlanCatalog.includes?(organization.billing_plan, :ksef_invoice_emails) do
+      if organization.ksef_invoice_emails? do
         with {:ok, admins} <- Core.list_users(%{status: :active, role: :admin}, scope: scope),
              {:ok, _email} <-
                StripeEmails.deliver_problems(admins, organization, payments, refunds) do
