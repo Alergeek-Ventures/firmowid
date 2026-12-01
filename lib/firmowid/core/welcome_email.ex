@@ -74,7 +74,7 @@ defmodule Firmowid.Core.WelcomeEmail do
 
   defp html(assigns) do
     to_html(~H"""
-    <.email preheader={@preheader} figure={:invoice}>
+    <.email preheader={@preheader} figure={:invoice} logo={false}>
       <:headline>Dobrze, że jesteś</:headline>
       <.paragraph>{@greeting}</.paragraph>
       <.paragraph>
@@ -104,14 +104,14 @@ defmodule Firmowid.Core.WelcomeEmail do
       <.paragraph>
         A gdy coś nie zadziała, zgłoś to przyciskiem „Feedback” w pasku bocznym aplikacji lub napisz do mnie 🙂
       </.paragraph>
-      <%!-- The ink carries a white outline, which keeps it readable where a client turns the
-      background dark. The alt signs the email when images are blocked. --%>
+      <%!-- Drawn on the white of the body, with a rounded edge: a tidy tile where a client in
+      dark mode darkens the body around it. The alt signs the email when images are blocked. --%>
       <img
         src={@signature_url}
-        width="110"
-        height="24"
+        width="122"
+        height="34"
         alt="Stanisław"
-        style={"display:block; width:110px; height:24px; margin:28px 0 8px; border:0; font-family:#{font()}; font-size:16px; color:#{ink()};"}
+        style={"display:block; width:122px; height:34px; margin:24px 0 8px -6px; border:0; border-radius:6px; font-family:#{font()}; font-size:16px; color:#{ink()};"}
       />
       <p style={"margin:0; font-family:#{font()}; font-size:15px; line-height:22px; font-weight:600; color:#{ink()};"}>
         Stanisław Madej

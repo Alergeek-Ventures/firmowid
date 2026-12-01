@@ -22,7 +22,9 @@ defmodule Firmowid.Mailer.Components do
 
   # Rasterized at 2x from the landing characters; width and height are the displayed size.
   # The figures are decorative (the headline carries the message), so their alt is empty
-  # and image-blocking clients show nothing in either language.
+  # and image-blocking clients show nothing in either language. They are drawn on the
+  # paper of the header band; the rounded top keeps them a tidy tile where a client
+  # in dark mode darkens the band around them.
   @figures %{
     invoice: %{
       path: "images/email/swiatowid-faktura.png",
@@ -66,6 +68,11 @@ defmodule Firmowid.Mailer.Components do
   attr :preheader, :string, required: true
   attr :lang, :string, default: "pl"
   attr :figure, :atom, default: nil, values: [nil | Map.keys(@figures)]
+
+  attr :logo, :boolean,
+    default: true,
+    doc: "the Światowid head beside the wordmark; an email with a figure can drop it"
+
   slot :headline, required: true
   slot :lead
   slot :inner_block, required: true
@@ -146,7 +153,7 @@ defmodule Firmowid.Mailer.Components do
                           <td class="head-text" style="padding:28px 16px 32px 40px;">
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                               <tr>
-                                <td width="40" valign="middle" style="width:40px;">
+                                <td :if={@logo} width="40" valign="middle" style="width:40px;">
                                   <img
                                     src={@head_url}
                                     width="40"
@@ -157,7 +164,7 @@ defmodule Firmowid.Mailer.Components do
                                 </td>
                                 <td
                                   valign="middle"
-                                  style={"padding-left:10px; font-family:#{logo_font()}; font-size:19px; line-height:24px; font-weight:600; color:#{ink()};"}
+                                  style={"padding-left:#{if @logo, do: 10, else: 0}px; font-family:#{logo_font()}; font-size:19px; line-height:24px; font-weight:600; color:#{ink()};"}
                                 >
                                   Firmowid
                                 </td>
@@ -201,7 +208,7 @@ defmodule Firmowid.Mailer.Components do
                               width={@figure_image.width}
                               height={@figure_image.height}
                               alt=""
-                              style={"display:block; width:#{@figure_image.width}px; height:#{@figure_image.height}px; border:0;"}
+                              style={"display:block; width:#{@figure_image.width}px; height:#{@figure_image.height}px; border:0; border-radius:8px 8px 0 0;"}
                             />
                           </td>
                         </tr>
