@@ -32,7 +32,7 @@ defmodule FirmowidWeb.Landing.Components.Faq do
         !@standalone? && "border-t border-rust-200"
       ]}
     >
-      <div class="mx-auto grid w-[calc(100%-var(--spacing)*8)] max-w-284.75 gap-8 lg:w-[calc(100%-var(--spacing)*16)] lg:grid-cols-[minmax(0,1fr)_571px] lg:gap-12 [&_article]:rounded-lg [&_article]:border-2 [&_article]:border-rust-200 [&_article]:bg-white [&_button]:flex [&_button]:w-full [&_button]:cursor-pointer [&_button]:items-center [&_button]:justify-between [&_button]:gap-6 [&_button]:p-5 [&_button]:text-left [&_button]:text-base [&_button]:leading-[1.4] [&_button]:font-semibold lg:[&_button]:text-h5/tight **:[[role='region']]:text-[15px] **:[[role='region']]:leading-[23px] **:[[role='region']]:text-grey-700">
+      <div class="mx-auto grid w-[calc(100%-var(--spacing)*8)] max-w-284.75 gap-8 lg:w-[calc(100%-var(--spacing)*16)] lg:grid-cols-[minmax(0,1fr)_571px] lg:gap-12 [&_article]:rounded-lg [&_article]:border-2 [&_article]:border-rust-200 [&_article]:bg-white [&_button]:flex [&_button]:w-full [&_button]:cursor-pointer [&_button]:items-center [&_button]:justify-between [&_button]:gap-6 [&_button]:p-5 [&_button]:text-left [&_button]:text-base/[1.4] [&_button]:font-semibold lg:[&_button]:text-h5/tight **:[[role='region']]:text-[15px] **:[[role='region']]:leading-[23px] **:[[role='region']]:text-grey-700">
         <div class="max-w-180 lg:max-w-284.75">
           <p
             :if={!@standalone?}
