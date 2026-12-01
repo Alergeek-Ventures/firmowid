@@ -63,5 +63,6 @@ defmodule Firmowid.Core.Changes.SendWelcomeEmail do
     |> Enum.any?(&(not is_nil(&1.institution_id)))
   end
 
+  defp first_name(nil), do: nil
   defp first_name(name), do: name |> String.split() |> List.first()
 end

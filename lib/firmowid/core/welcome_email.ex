@@ -38,7 +38,7 @@ defmodule Firmowid.Core.WelcomeEmail do
   the connect buttons lead back to the matching first step instead of the settings.
   """
   @spec build(
-          %{email: String.t(), first_name: String.t()},
+          %{email: String.t(), first_name: String.t() | nil},
           %{ksef: status(), bank: status(), first_steps?: boolean()}
         ) :: Swoosh.Email.t()
   def build(%{email: email, first_name: first_name}, %{ksef: ksef, bank: bank, first_steps?: first_steps?}) do
@@ -46,7 +46,7 @@ defmodule Firmowid.Core.WelcomeEmail do
     ready? = pending == 0
 
     content = %{
-      first_name: first_name,
+      greeting: greeting(first_name),
       intro: intro(ready?),
       heading: steps_heading(pending),
       steps: steps(ksef, bank, first_steps?),
@@ -146,6 +146,10 @@ defmodule Firmowid.Core.WelcomeEmail do
     }
   end
 
+  # An admin who joined by invite may have no name on their membership.
+  defp greeting(nil), do: "Cześć,"
+  defp greeting(first_name), do: "Cześć #{first_name},"
+
   defp intro(ready?) do
     ending = if ready?, do: "w razie pytań jestem pod ręką.", else: "chętnie pomogę Ci zacząć."
 
@@ -197,7 +201,7 @@ defmodule Firmowid.Core.WelcomeEmail do
       })
 
     ~H"""
-    <.letter title={"Cześć #{@first_name},"} preheader={@heading} css={@css}>
+    <.letter title={@greeting} preheader={@heading} css={@css}>
       <.paragraph>{typeset(@intro)}</.paragraph>
 
       <.heading margin="32px 0 16px">{@heading}</.heading>
@@ -383,7 +387,7 @@ defmodule Firmowid.Core.WelcomeEmail do
       end)
 
     """
-    Cześć #{content.first_name},
+    #{content.greeting}
 
     #{content.intro}
 
