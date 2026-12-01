@@ -82,6 +82,10 @@ defmodule Firmowid.Core.WelcomeEmailTest do
     assert email.html_body =~ "/skrzynka"
     assert email.text_body =~ "Konto bankowe: połączono"
     refute email.text_body =~ "Instrukcja"
+    assert email.text_body =~ "w razie pytań jestem pod ręką."
+    assert email.text_body =~ "CO JUŻ DZIAŁA\n"
+    assert email.text_body =~ "jak pracować ze skrzynką firmy"
+    refute email.text_body =~ "jak połączyć KSeF"
   end
 
   defp deliver(status), do: WelcomeEmail.deliver("anna@example.com", "Anna Kowalska", @organization, status)

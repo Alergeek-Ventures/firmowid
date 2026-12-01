@@ -44,9 +44,14 @@ defmodule Firmowid.Core.WelcomeEmail do
   @spec deliver(String.t(), String.t() | nil, map(), status()) ::
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver(recipient, name, organization, status) do
+    step = step(status)
+
     assigns = %{
       greeting: greeting(name),
-      action: action(step(status), organization),
+      action: action(step, organization),
+      intro: intro(step),
+      status_heading: status_heading(step),
+      meeting: meeting(step),
       connections: [ksef_row(status.ksef), bank_row(status.bank)],
       meeting_url: @meeting_url,
       signature_url:
@@ -77,14 +82,11 @@ defmodule Firmowid.Core.WelcomeEmail do
     <.email preheader={@preheader} figure={:invoice} logo={false}>
       <:headline>Dobrze, że jesteś</:headline>
       <.paragraph>{@greeting}</.paragraph>
-      <.paragraph>
-        tu Stanisław z Firmowida. Tworzymy go po to, żeby wspierać firmy
-        w codziennej pracy. Dziękuję, że dajesz nam szansę, chętnie pomogę Ci zacząć.
-      </.paragraph>
+      <.paragraph>{@intro}</.paragraph>
       <.paragraph>{@action.text}</.paragraph>
       <.button href={@action.url}>{@action.label}</.button>
 
-      <.heading>Co już działa, a co czeka</.heading>
+      <.heading>{@status_heading}</.heading>
       <.paragraph :for={row <- @connections}>
         <span style={"font-weight:600; color:#{ink()};"}>{row.name}</span>
         <span style={"font-weight:600; color:#{row.color};"}>· {row.state}</span>
@@ -95,7 +97,7 @@ defmodule Firmowid.Core.WelcomeEmail do
 
       <.heading>Wolisz przejść przez to razem?</.heading>
       <.paragraph>
-        Umów 15 minut. Pokażę na koncie demo, jak połączyć KSeF i konto bankowe, i odpowiem na pytania.
+        {@meeting}
         <.text_link href={@meeting_url}>Wybierz termin</.text_link>
       </.paragraph>
       <.paragraph>
@@ -143,19 +145,19 @@ defmodule Firmowid.Core.WelcomeEmail do
     """
     #{assigns.greeting}
 
-    tu Stanisław z Firmowida. Tworzymy go po to, żeby wspierać firmy w codziennej pracy. Dziękuję, że dajesz nam szansę, chętnie pomogę Ci zacząć.
+    #{assigns.intro}
 
     #{assigns.action.text}
 
     #{assigns.action.label}: #{assigns.action.url}
 
-    CO JUŻ DZIAŁA, A CO CZEKA
+    #{String.upcase(assigns.status_heading)}
 
     #{connections}
 
     WOLISZ PRZEJŚĆ PRZEZ TO RAZEM?
 
-    Umów 15 minut. Pokażę na koncie demo, jak połączyć KSeF i konto bankowe, i odpowiem na pytania.
+    #{assigns.meeting}
     #{assigns.meeting_url}
 
     Możesz też po prostu odpisać na tego maila.
@@ -220,6 +222,22 @@ defmodule Firmowid.Core.WelcomeEmail do
       url: url(~p"/skrzynka")
     }
   end
+
+  # A company connected to both has started already and has nothing left waiting,
+  # so its email offers help with the work rather than with the connections.
+  @intro "tu Stanisław z Firmowida. Tworzymy go po to, żeby wspierać firmy w codziennej pracy. " <>
+           "Dziękuję, że dajesz nam szansę, "
+
+  defp intro(:ready), do: @intro <> "w razie pytań jestem pod ręką."
+  defp intro(_step), do: @intro <> "chętnie pomogę Ci zacząć."
+
+  defp status_heading(:ready), do: "Co już działa"
+  defp status_heading(_step), do: "Co już działa, a co czeka"
+
+  defp meeting(:ready), do: "Umów 15 minut. Pokażę, jak pracować ze skrzynką firmy, i odpowiem na pytania."
+
+  defp meeting(_step),
+    do: "Umów 15 minut. Pokażę na koncie demo, jak połączyć KSeF i konto bankowe, i odpowiem na pytania."
 
   defp first_steps_done?(organization), do: not is_nil(organization.onboarding_completed_at)
 
