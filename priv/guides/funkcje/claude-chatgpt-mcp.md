@@ -30,11 +30,11 @@ Nie zdarza mi się odrzucać jego propozycji. Zazwyczaj tylko dokładnie sprawdz
 
 Firmowid daje AI dostęp do faktur, przelewów, czasu pracy i Analizy Twojej firmy. Możesz z niego korzystać w dwóch miejscach: w aplikacji albo w Claude i ChatGPT.
 
-| Krok | Gdzie | Co |
-|---|---|---|
-| Zapytaj | panel w aplikacji albo czat w Claude i ChatGPT | gotowe pytanie jednym kliknięciem albo własne polecenie |
-| Sprawdź propozycję | karta „Proponowane zmiany” albo okno podglądu | szkic faktury, przelew do faktury, kategoria kosztu |
-| Zatwierdź | przycisk w aplikacji | faktura trafia do KSeF dopiero po Twoim kliknięciu |
+| Krok               | Gdzie                                          | Co                                                      |
+| ------------------ | ---------------------------------------------- | ------------------------------------------------------- |
+| Zapytaj            | panel w aplikacji albo czat w Claude i ChatGPT | gotowe pytanie jednym kliknięciem albo własne polecenie |
+| Sprawdź propozycję | karta „Proponowane zmiany” albo okno podglądu  | szkic faktury, przelew do faktury, kategoria kosztu     |
+| Zatwierdź          | przycisk w aplikacji                           | faktura trafia do KSeF dopiero po Twoim kliknięciu      |
 
 ## Asystent AI w aplikacji
 
@@ -62,22 +62,22 @@ Pełna lista narzędzi: [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp).
 
 ## Zatwierdzanie zmian
 
-| Co robi AI | Kiedy zmiana wchodzi w życie |
-|---|---|
-| Faktura i korekta do KSeF | po Twoim kliknięciu w oknie podglądu |
-| Zmiany proponowane przez asystenta AI w aplikacji | po zatwierdzeniu karty „Proponowane zmiany” |
-| Godziny pracy, notatki i łączenie przelewów przez Claude i ChatGPT | od razu po poleceniu |
+| Co robi AI                                                         | Kiedy zmiana wchodzi w życie                |
+| ------------------------------------------------------------------ | ------------------------------------------- |
+| Faktura i korekta do KSeF                                          | po Twoim kliknięciu w oknie podglądu        |
+| Zmiany proponowane przez asystenta AI w aplikacji                  | po zatwierdzeniu karty „Proponowane zmiany” |
+| Godziny pracy, notatki i łączenie przelewów przez Claude i ChatGPT | od razu po poleceniu                        |
 
 Faktury przez Claude i ChatGPT wystawisz tylko dla firm. Fakturę dla osoby prywatnej wystawiasz w aplikacji.
 
 ## Ile to kosztuje
 
-| Plan | Asystent AI w aplikacji | Claude i ChatGPT przez MCP | Cena |
-|---|---|---|---|
-| Darmowy | nie | tak | 0 zł |
-| Mini | nie | tak | 9 zł netto miesięcznie |
-| Przedsiębiorca | tak | tak | 29 zł netto miesięcznie |
-| Firma | tak | tak | 149 zł netto miesięcznie |
+| Plan           | Asystent AI w aplikacji | Claude i ChatGPT przez MCP | Cena                     |
+| -------------- | ----------------------- | -------------------------- | ------------------------ |
+| Darmowy        | nie                     | tak                        | 0 zł                     |
+| Mini           | nie                     | tak                        | 9 zł netto miesięcznie   |
+| Przedsiębiorca | tak                     | tak                        | 29 zł netto miesięcznie  |
+| Firma          | tak                     | tak                        | 149 zł netto miesięcznie |
 
 Pierwsze 60 dni płatnego planu jest bez opłat. Konto w Claude albo ChatGPT opłacasz osobno u ich dostawców.
 
@@ -85,57 +85,66 @@ Pierwsze 60 dni płatnego planu jest bez opłat. Konto w Claude albo ChatGPT op�
 
 W programach do faktur, które sprawdziliśmy, AI działa zwykle albo tylko poza aplikacją, albo tylko do odczytu. Firmowid ma oba kanały i w obu może przygotować fakturę.
 
-| Program | Czat w aplikacji | Szkic faktury przez AI | Wysyłka do KSeF przez AI | Pomoc w dopasowaniu przelewów | Zatwierdzanie zmian |
-|---|---|---|---|---|---|
-| Firmowid | tak | tak | po zatwierdzeniu | tak | karta „Proponowane zmiany” |
-| inFakt | nie, wtyczka do ChatGPT i Claude | tak, przez MCP | tak, przez MCP | nie | w rozmowie |
-| Fakturownia | nie, MCP tylko do odczytu | nie | nie | nie | nie dotyczy |
-| wFirma | nie | nie | nie | częściowo, przy imporcie wyciągu | AI tylko podpowiada |
-| KSeFGPT | tak, tylko pytania o KSeF | nie | nie | nie | brak |
+| Program     | Czat w aplikacji                 | Szkic faktury przez AI | Wysyłka do KSeF przez AI | Pomoc w dopasowaniu przelewów    | Zatwierdzanie zmian        |
+| ----------- | -------------------------------- | ---------------------- | ------------------------ | -------------------------------- | -------------------------- |
+| Firmowid    | tak                              | tak                    | po zatwierdzeniu         | tak                              | karta „Proponowane zmiany” |
+| inFakt      | nie, wtyczka do ChatGPT i Claude | tak, przez MCP         | tak, przez MCP           | nie                              | w rozmowie                 |
+| Fakturownia | nie, MCP tylko do odczytu        | nie                    | nie                      | nie                              | nie dotyczy                |
+| wFirma      | nie                              | nie                    | nie                      | częściowo, przy imporcie wyciągu | AI tylko podpowiada        |
+| KSeFGPT     | tak, tylko pytania o KSeF        | nie                    | nie                      | nie                              | brak                       |
 
 Stan na 18.11.2026, według stron producentów: [inFakt](https://www.infakt.pl/blog/?p=80793), [Fakturownia](https://fakturownia.pl/mcp), [wFirma](https://pomoc.wfirma.pl/-ai-w-systemie-wfirma-pl-poznaj-moc-sztucznej-inteligencji), [KSeFGPT](https://ksefgpt.pl).
 
 ## Najważniejsze dane
 
-| | |
-|---|---|
-| Asystent AI w aplikacji | panel w każdym widoku i strona „Asystent” |
-| Gotowe pytania | faktury po terminie, przelewy bez faktury, koszty stałe, projekty |
-| Rozmowy | widzi tylko autor |
-| Kto ma dostęp do asystenta AI | role od fakturowania wzwyż, pracownik nie |
-| Adres serwera MCP | `https://firmowid.pl/mcp` |
-| Logowanie | konto Firmowida, ekran zgody z wyborem firmy |
-| Narzędzia MCP | 42: faktury, kontrahenci, przelewy, czas pracy, urlopy, Analiza |
-| Uprawnienia przez MCP | jak Twoja rola w firmie |
-| Faktury przez Claude i ChatGPT | tylko dla firm |
+|                                |                                                                   |
+| ------------------------------ | ----------------------------------------------------------------- |
+| Asystent AI w aplikacji        | panel w każdym widoku i strona „Asystent”                         |
+| Gotowe pytania                 | faktury po terminie, przelewy bez faktury, koszty stałe, projekty |
+| Rozmowy                        | widzi tylko autor                                                 |
+| Kto ma dostęp do asystenta AI  | role od fakturowania wzwyż, pracownik nie                         |
+| Adres serwera MCP              | `https://firmowid.pl/mcp`                                         |
+| Logowanie                      | konto Firmowida, ekran zgody z wyborem firmy                      |
+| Narzędzia MCP                  | 42: faktury, kontrahenci, przelewy, czas pracy, urlopy, Analiza   |
+| Uprawnienia przez MCP          | jak Twoja rola w firmie                                           |
+| Faktury przez Claude i ChatGPT | tylko dla firm                                                    |
 
 Zobacz też: [Analiza: ile zostaje w firmie](/funkcje/analiza) · [cennik](/cennik)
 
 ## Najczęstsze pytania
 
 ### Czy AI może wystawić fakturę bez mojej zgody?
+
 Nie. AI przygotowuje fakturę, a do KSeF wysyłasz ją sam, przyciskiem w oknie podglądu. Co jeszcze wymaga potwierdzenia, pokazuje sekcja [Zatwierdzanie zmian](#zatwierdzanie-zmian).
 
 ### Czym asystent AI w aplikacji różni się od Claude i ChatGPT?
+
 Asystent AI w aplikacji ma gotowe pytania i nie wymaga niczego poza kontem Firmowida. W Claude i ChatGPT pracujesz na tych samych danych we własnym czacie, po podłączeniu serwera MCP.
 
 ### Ile kosztuje AI w Firmowidzie?
+
 Asystent AI w aplikacji jest od planu Przedsiębiorca. Połączenie z Claude i ChatGPT działa w każdym planie, także darmowym. Szczegóły są w sekcji [Ile to kosztuje](#ile-to-kosztuje).
 
 ### Czy pracownik zobaczy przez AI faktury firmy?
+
 Nie. Przez Claude i ChatGPT widzi swój czas, urlopy i projekty, a asystent AI w aplikacji jest tylko dla ról, które widzą finanse.
 
 ### Czy ktoś inny widzi moje rozmowy z asystentem AI?
+
 Nie. Rozmowę widzi tylko jej autor.
 
 ### Czy asystent AI sam przypisuje kategorie kosztów?
+
 Podpowiada kategorię. Zmiana wchodzi dopiero po zatwierdzeniu.
 
 ### Czy asystent AI znajdzie przelew za kilka faktur?
+
 Tak. Proponuje połączenie jednego przelewu z kilkoma fakturami.
 
 ### Czy jest program, który łączy KSeF, bank, czas projektów i Claude albo ChatGPT?
+
 Tak, Firmowid. Faktury idą do KSeF, przelewy z banku same łączą się z fakturami, czas pracy liczy się przy projektach, a Claude i ChatGPT pracują na tych samych danych przez MCP.
 
 ### Jak podłączyć Firmowid do Claude albo ChatGPT?
+
 Dodajesz konektor z adresem serwera MCP i logujesz się kontem Firmowida. Kroki opisuje sekcja [Firmowid w Claude i ChatGPT](#firmowid-w-claude-i-chatgpt).

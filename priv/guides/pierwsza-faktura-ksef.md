@@ -83,4 +83,4 @@ KSeF sprawdza tylko zgodność techniczną. Za kwoty, stawki i dane nabywcy odpo
 - [ELI: ustawa o VAT, Dz.U. 2026 poz. 1263](https://eli.gov.pl/eli/DU/2026/1263/ogl), art. 106nda, dostęp 16.10.2026.
 - [MF: Podręcznik KSeF 2.0, część II](https://ksef.podatki.gov.pl/media/1njlqugh/podrecznik-ksef-20_-cz-ii_-wystawianie-i-otrzymywanie-faktur-w-ksef-20251121.pdf), dostęp 16.10.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

@@ -8,12 +8,12 @@ category: ksef-w-praktyce
 
 Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Ministerstwo Finansów odpowiada na to pytanie jednym zdaniem: „Wystawianie w KSeF faktur na rzecz konsumentów nie jest obowiązkowe”. Sprzedawca może taką fakturę wystawić w systemie dobrowolnie, bez NIP nabywcy, i wtedy sam przekazuje ją klientowi.
 
-| Nabywca | Faktura w KSeF | Jak trafia do nabywcy |
-|---|---|---|
-| Osoba prywatna (konsument) | dobrowolnie | wydruk albo PDF, przy fakturze z KSeF z kodem QR |
-| Przedsiębiorca kupujący na prywatny użytek | dobrowolnie | wydruk albo PDF, przy fakturze z KSeF z kodem QR |
-| Osoba na działalności nierejestrowanej, bez NIP | obowiązkowo | poza systemem, z kodem QR, bo bez NIP nie pobierze jej z KSeF |
-| Firma z NIP | obowiązkowo | w KSeF |
+| Nabywca                                         | Faktura w KSeF | Jak trafia do nabywcy                                         |
+| ----------------------------------------------- | -------------- | ------------------------------------------------------------- |
+| Osoba prywatna (konsument)                      | dobrowolnie    | wydruk albo PDF, przy fakturze z KSeF z kodem QR              |
+| Przedsiębiorca kupujący na prywatny użytek      | dobrowolnie    | wydruk albo PDF, przy fakturze z KSeF z kodem QR              |
+| Osoba na działalności nierejestrowanej, bez NIP | obowiązkowo    | poza systemem, z kodem QR, bo bez NIP nie pobierze jej z KSeF |
+| Firma z NIP                                     | obowiązkowo    | w KSeF                                                        |
 
 ## Czy fakturę na osobę prywatną trzeba wysłać do KSeF?
 
@@ -31,13 +31,13 @@ Dotyczy to także faktury do paragonu. Przedsiębiorcy z kasą fiskalną online,
 
 W danych nabywcy wpisuje się imię, nazwisko i adres, a zamiast identyfikatora podatkowego zaznacza jego brak. W strukturze e-faktury służy do tego pole BrakID z wartością „1” w części Podmiot2. Numeru PESEL się nie podaje, bo według MF „struktura e-Faktury nie przewiduje pola dedykowanego wskazaniu numeru PESEL”.
 
-| Pole | Faktura dla firmy | Faktura dla osoby prywatnej |
-|---|---|---|
-| Nazwa nabywcy | nazwa firmy | imię i nazwisko |
-| Adres | tak | tak |
-| NIP nabywcy | tak | nie, pole BrakID |
-| PESEL | nie | nie |
-| Stawka VAT | według towaru lub usługi | według towaru lub usługi |
+| Pole          | Faktura dla firmy        | Faktura dla osoby prywatnej |
+| ------------- | ------------------------ | --------------------------- |
+| Nazwa nabywcy | nazwa firmy              | imię i nazwisko             |
+| Adres         | tak                      | tak                         |
+| NIP nabywcy   | tak                      | nie, pole BrakID            |
+| PESEL         | nie                      | nie                         |
+| Stawka VAT    | według towaru lub usługi | według towaru lub usługi    |
 
 NIP sprzedawcy jest zawsze obowiązkowy. Ministerstwo pisze wprost: „W KSeF nie ma technicznej możliwości wystawienia faktury bez NIP sprzedawcy”.
 
@@ -61,11 +61,11 @@ Nie. Do końca 2026 r. najmniejsze firmy wystawiają faktury poza KSeF, dopóki 
 
 Tu są dwie różne sytuacje.
 
-| Sytuacja | Co mówi MF |
-|---|---|
-| Kupuje osoba na działalności nierejestrowanej, bez NIP | faktura w KSeF, bo „nabywca ten jest podatnikiem w rozumieniu ustawy o VAT”; w danych nabywcy BrakID |
-| Sprzedaje osoba bez NIP, która ma obowiązek wystawić fakturę w KSeF | potrzebny NIP sprzedawcy; MF wskazuje zgłoszenie NIP-7 i VAT-R w urzędzie skarbowym |
-| Sprzedaż na fakturach do 10 000 zł brutto w miesiącu | do końca 2026 r. bez obowiązku KSeF |
+| Sytuacja                                                            | Co mówi MF                                                                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Kupuje osoba na działalności nierejestrowanej, bez NIP              | faktura w KSeF, bo „nabywca ten jest podatnikiem w rozumieniu ustawy o VAT”; w danych nabywcy BrakID |
+| Sprzedaje osoba bez NIP, która ma obowiązek wystawić fakturę w KSeF | potrzebny NIP sprzedawcy; MF wskazuje zgłoszenie NIP-7 i VAT-R w urzędzie skarbowym                  |
+| Sprzedaż na fakturach do 10 000 zł brutto w miesiącu                | do końca 2026 r. bez obowiązku KSeF                                                                  |
 
 Kłopot zostaje po stronie sprzedawcy. Jeden z nich napisał na forum swojego programu do faktur: „Powodzenia w odróżnianiu (po imieniu i nazwisku?), kiedy kupuje rolnik/osoba na działalność niezarejestrowaną, a kiedy osoba na użytek prywatny”. Odpowiedzi MF tego nie rozstrzygają.
 
@@ -85,4 +85,4 @@ Faktury poza KSeF w Firmowidzie nie ma: każda wystawiona faktura idzie do syste
 - [MF: Podręcznik KSeF 2.0, cz. I](https://ksef.podatki.gov.pl/media/dmrfdixs/podrecznik-ksef-20-cz-i-rozpoczecie-korzystania-z-ksef-06082026.pdf) (wersja z sierpnia 2026 r., wyłączenia z obowiązku i harmonogram), dostęp 23.11.2026.
 - Ustawa z 11 marca 2004 r. o podatku od towarów i usług, art. 106b ust. 3.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

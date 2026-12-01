@@ -10,51 +10,51 @@ Ministerstwo Finansów udostępnia do KSeF Aplikację Podatnika w przeglądarce,
 
 ## Porównanie
 
-| Rozwiązanie | Faktury w KSeF | Cena | Połączenie z KSeF | Wpłaty od klientów |
-|---|---|---|---|---|
-| **Aplikacja Podatnika KSeF (MF)** | wystawianie, odbiór, UPO, uprawnienia | bezpłatna | login.gov.pl, podpis albo pieczęć kwalifikowana | nie |
-| **Aplikacja mobilna KSeF (MF)** | wystawianie faktur i korekt, tryb offline | bezpłatna | mObywatel, mojeID, e-dowód albo profil zaufany | nie |
-| **e-mikrofirma (MF)** | wystawianie, odbiór, przeniesienie do ewidencji VAT | bezpłatna | login.gov.pl albo mObywatel | nie |
-| **Pekao, Księgowość z Żubrem** | wystawianie, wysyłka i pobieranie | pakiet Self Service w promocji za 0 zł nawet do 24 mies. | certyfikat KSeF z portalu MF | automatyczne rozliczanie wpłat na rachunek w Pekao, zależnie od pakietu |
-| **PKO BP, e-Księgowość** | zapowiedź: pobieranie, wystawianie i przesyłanie | brak na stronie | certyfikat KSeF | brak informacji |
-| **Firmowid, plan Darmowy** | wysyłka i pobieranie bez limitu | 0 zł | token albo certyfikat KSeF | 1 konto przez Open Banking z automatycznym dopasowaniem przelewów |
+| Rozwiązanie                       | Faktury w KSeF                                      | Cena                                                     | Połączenie z KSeF                               | Wpłaty od klientów                                                      |
+| --------------------------------- | --------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
+| **Aplikacja Podatnika KSeF (MF)** | wystawianie, odbiór, UPO, uprawnienia               | bezpłatna                                                | login.gov.pl, podpis albo pieczęć kwalifikowana | nie                                                                     |
+| **Aplikacja mobilna KSeF (MF)**   | wystawianie faktur i korekt, tryb offline           | bezpłatna                                                | mObywatel, mojeID, e-dowód albo profil zaufany  | nie                                                                     |
+| **e-mikrofirma (MF)**             | wystawianie, odbiór, przeniesienie do ewidencji VAT | bezpłatna                                                | login.gov.pl albo mObywatel                     | nie                                                                     |
+| **Pekao, Księgowość z Żubrem**    | wystawianie, wysyłka i pobieranie                   | pakiet Self Service w promocji za 0 zł nawet do 24 mies. | certyfikat KSeF z portalu MF                    | automatyczne rozliczanie wpłat na rachunek w Pekao, zależnie od pakietu |
+| **PKO BP, e-Księgowość**          | zapowiedź: pobieranie, wystawianie i przesyłanie    | brak na stronie                                          | certyfikat KSeF                                 | brak informacji                                                         |
+| **Firmowid, plan Darmowy**        | wysyłka i pobieranie bez limitu                     | 0 zł                                                     | token albo certyfikat KSeF                      | 1 konto przez Open Banking z automatycznym dopasowaniem przelewów       |
 
 ## Czy trzeba kupować program do KSeF?
 
 Za samo wystawianie i odbieranie faktur w KSeF nie trzeba płacić ani złotówki, bo [Aplikacja Podatnika KSeF](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-20/), aplikacja mobilna i e-mikrofirma są bezpłatne, a ministerstwo nie publikuje w nich limitu dokumentów.
 
-| Potrzeba | Narzędzia MF | Program do faktur |
-|---|---|---|
-| Wystawianie i odbiór faktur w KSeF | tak | tak |
-| UPO, uprawnienia, korekty | tak | zwykle tak |
-| Tryb offline24 i kody QR | aplikacja mobilna, z certyfikatem KSeF typu 2 | zależy od programu |
-| Przeniesienie faktur do ewidencji VAT | e-mikrofirma | w programach z księgowością |
-| Informacja, kto zapłacił | nie | w programach połączonych z bankiem |
-| Kilka osób wystawiających faktury | uprawnienia nadawane w Aplikacji Podatnika | osobne konta użytkowników |
-| Cena | 0 zł | plan za 0 zł z limitem, bez limitu albo abonament |
+| Potrzeba                              | Narzędzia MF                                  | Program do faktur                                 |
+| ------------------------------------- | --------------------------------------------- | ------------------------------------------------- |
+| Wystawianie i odbiór faktur w KSeF    | tak                                           | tak                                               |
+| UPO, uprawnienia, korekty             | tak                                           | zwykle tak                                        |
+| Tryb offline24 i kody QR              | aplikacja mobilna, z certyfikatem KSeF typu 2 | zależy od programu                                |
+| Przeniesienie faktur do ewidencji VAT | e-mikrofirma                                  | w programach z księgowością                       |
+| Informacja, kto zapłacił              | nie                                           | w programach połączonych z bankiem                |
+| Kilka osób wystawiających faktury     | uprawnienia nadawane w Aplikacji Podatnika    | osobne konta użytkowników                         |
+| Cena                                  | 0 zł                                          | plan za 0 zł z limitem, bez limitu albo abonament |
 
 ## Aplikacja mobilna KSeF
 
 Aplikację Mobilną KSeF Ministerstwo Finansów udostępnia bezpłatnie od 1 lutego 2026 r. Łączy się tylko z produkcyjnym KSeF.
 
-| Funkcja | W aplikacji mobilnej |
-|---|---|
-| Wystawianie faktur i korekt | tak |
-| Kopie robocze faktur | tak |
-| Zapisani nabywcy, rachunki bankowe i profile przedsiębiorcy | tak |
-| Wyszukiwanie i pobieranie faktur wysłanych do KSeF | tak |
-| Wystawianie bez internetu i w czasie niedostępności KSeF | tak, z wcześniej pobranym certyfikatem KSeF typu 2 |
-| Podgląd szczegółów załącznika do faktury | nie |
-| Wystawianie faktur z załącznikiem | nie, tylko programy zintegrowane z API |
-| Wersja testowa do ćwiczeń | nie, tylko produkcyjna |
+| Funkcja                                                     | W aplikacji mobilnej                               |
+| ----------------------------------------------------------- | -------------------------------------------------- |
+| Wystawianie faktur i korekt                                 | tak                                                |
+| Kopie robocze faktur                                        | tak                                                |
+| Zapisani nabywcy, rachunki bankowe i profile przedsiębiorcy | tak                                                |
+| Wyszukiwanie i pobieranie faktur wysłanych do KSeF          | tak                                                |
+| Wystawianie bez internetu i w czasie niedostępności KSeF    | tak, z wcześniej pobranym certyfikatem KSeF typu 2 |
+| Podgląd szczegółów załącznika do faktury                    | nie                                                |
+| Wystawianie faktur z załącznikiem                           | nie, tylko programy zintegrowane z API             |
+| Wersja testowa do ćwiczeń                                   | nie, tylko produkcyjna                             |
 
 Logowanie idzie przez login.gov.pl: mObywatel, mojeID, e-dowód albo profil zaufany.
 
-| Kto się loguje | Skąd ma uprawnienia w KSeF |
-|---|---|
-| Właściciel JDG | z automatu, po NIP powiązanym z PESEL |
-| Pracownik firmy | nadaje je właściciel w Aplikacji Podatnika KSeF |
-| Biuro rachunkowe | nadaje je właściciel na NIP biura |
+| Kto się loguje   | Skąd ma uprawnienia w KSeF                      |
+| ---------------- | ----------------------------------------------- |
+| Właściciel JDG   | z automatu, po NIP powiązanym z PESEL           |
+| Pracownik firmy  | nadaje je właściciel w Aplikacji Podatnika KSeF |
+| Biuro rachunkowe | nadaje je właściciel na NIP biura               |
 
 Środowisko testowe działa tylko w przeglądarkowej Aplikacji Podatnika KSeF.
 
@@ -66,11 +66,11 @@ Limitu nie ma w żadnym z opisów narzędzi ministerstwa. Na pytanie, czy trzeba
 
 ## Czym się różni Aplikacja Podatnika KSeF od aplikacji mobilnej?
 
-| Narzędzie | Gdzie działa | Do czego według MF |
-|---|---|---|
-| Aplikacja Podatnika KSeF | przeglądarka | faktury, uprawnienia, tokeny, certyfikaty, UPO |
-| Aplikacja Mobilna KSeF | smartfon | wystawianie i odbieranie faktur, wersje robocze |
-| e-mikrofirma | e-Urząd Skarbowy | faktury i ewidencja VAT |
+| Narzędzie                | Gdzie działa     | Do czego według MF                              |
+| ------------------------ | ---------------- | ----------------------------------------------- |
+| Aplikacja Podatnika KSeF | przeglądarka     | faktury, uprawnienia, tokeny, certyfikaty, UPO  |
+| Aplikacja Mobilna KSeF   | smartfon         | wystawianie i odbieranie faktur, wersje robocze |
+| e-mikrofirma             | e-Urząd Skarbowy | faktury i ewidencja VAT                         |
 
 Aplikacja Podatnika ma trzy wersje: testową od 3 listopada 2025 r., przedprodukcyjną od 15 listopada 2025 r. i produkcyjną od 1 lutego 2026 r. Fakturę da się w tych narzędziach także zapisać i wydrukować. Podręcznik: „E-Fakturę można pobrać (np. w postaci pliku pdf) także w bezpłatnych narzędziach oferowanych przez MF”.
 
@@ -78,12 +78,12 @@ Aplikacja Podatnika ma trzy wersje: testową od 3 listopada 2025 r., przedproduk
 
 Tak. Na stronie ministerstwa: „Aplikacja e-mikrofirma została zintegrowana z KSeF”. Istniejące konto trzeba z KSeF powiązać, a potem faktury z systemu trafiają do ewidencji VAT „bez konieczności ręcznego przepisywania danych”.
 
-| Pytanie | Odpowiedź MF |
-|---|---|
-| Gdzie jest e-mikrofirma | w e-Urzędzie Skarbowym |
-| Jak się zalogować | login.gov.pl albo mObywatel |
-| Logowanie danymi podatkowymi | nie działa |
-| Numery KSeF w JPK_VAT | ewidencja zasilana danymi faktur |
+| Pytanie                      | Odpowiedź MF                     |
+| ---------------------------- | -------------------------------- |
+| Gdzie jest e-mikrofirma      | w e-Urzędzie Skarbowym           |
+| Jak się zalogować            | login.gov.pl albo mObywatel      |
+| Logowanie danymi podatkowymi | nie działa                       |
+| Numery KSeF w JPK_VAT        | ewidencja zasilana danymi faktur |
 
 ## Moduły KSeF w bankach
 

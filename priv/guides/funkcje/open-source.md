@@ -28,26 +28,26 @@ Kod leży w [repozytorium Firmowida na GitHubie](https://github.com/Alergeek-Ven
 
 ## firmowid.pl czy własny serwer
 
-| | firmowid.pl | Własny serwer |
-|---|---|---|
-| Kod | ten sam, z gałęzi `main` | ten sam, budujesz z gałęzi `main` |
-| Opłata | plan Darmowy 0 zł, płatne plany od 9 do 149 zł netto miesięcznie | brak opłaty licencyjnej, płacisz za serwer |
-| Aktualizacje i kopie zapasowe | robimy my | robisz Ty albo Twój administrator |
-| KSeF | Profil Zaufany, certyfikat albo token | tak samo |
-| Bank | w cenie planu | własne konto w GoCardless |
-| Asystent AI i opisy faktur | w cenie planu | własny klucz OpenAI |
-| Odczyt faktur ze zdjęć i PDF | w cenie planu | własny klucz Reducto |
-| E-maile do klientów | w cenie planu | własny klucz Resend |
-| Limity planu | według wybranego planu | ustawienie organizacji w Twojej bazie danych |
+|                               | firmowid.pl                                                      | Własny serwer                                |
+| ----------------------------- | ---------------------------------------------------------------- | -------------------------------------------- |
+| Kod                           | ten sam, z gałęzi `main`                                         | ten sam, budujesz z gałęzi `main`            |
+| Opłata                        | plan Darmowy 0 zł, płatne plany od 9 do 149 zł netto miesięcznie | brak opłaty licencyjnej, płacisz za serwer   |
+| Aktualizacje i kopie zapasowe | robimy my                                                        | robisz Ty albo Twój administrator            |
+| KSeF                          | Profil Zaufany, certyfikat albo token                            | tak samo                                     |
+| Bank                          | w cenie planu                                                    | własne konto w GoCardless                    |
+| Asystent AI i opisy faktur    | w cenie planu                                                    | własny klucz OpenAI                          |
+| Odczyt faktur ze zdjęć i PDF  | w cenie planu                                                    | własny klucz Reducto                         |
+| E-maile do klientów           | w cenie planu                                                    | własny klucz Resend                          |
+| Limity planu                  | według wybranego planu                                           | ustawienie organizacji w Twojej bazie danych |
 
 Bez kluczy do zewnętrznych usług program też działa. Wyłączone są wtedy tylko funkcje, które z nich korzystają, na przykład pobieranie przelewów z banku.
 
 ## Czego potrzebujesz
 
-| Krok | Gdzie | Co |
-|---|---|---|
-| Serwer | Twój serwer albo VPS | Linux z Dockerem albo Podmanem, a obok PostgreSQL, magazyn plików zgodny z S3 i Gotenberg do PDF-ów |
-| Konfiguracja | README i `env.template` | klucze szyfrowania, adres bazy i środowisko KSeF `prod`, a dla banku, AI i e-maili własne klucze |
+| Krok              | Gdzie                          | Co                                                                                                                  |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Serwer            | Twój serwer albo VPS           | Linux z Dockerem albo Podmanem, a obok PostgreSQL, magazyn plików zgodny z S3 i Gotenberg do PDF-ów                 |
+| Konfiguracja      | README i `env.template`        | klucze szyfrowania, adres bazy i środowisko KSeF `prod`, a dla banku, AI i e-maili własne klucze                    |
 | Połączenie z KSeF | ustawienia firmy w Firmowidzie | Profil Zaufany, certyfikat albo token, jak na firmowid.pl: [Jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef) |
 
 Gotowego instalatora ani wydań z numerem wersji nie ma. Instalację budujesz z gałęzi `main` i sam decydujesz, kiedy ją aktualizujesz.
@@ -70,26 +70,30 @@ Pytania zadajesz, a pomysły zgłaszasz w [Dyskusjach na GitHubie](https://githu
 
 ## Najważniejsze dane
 
-| | |
-|---|---|
-| Licencja | AGPL-3.0-or-later |
-| Technologia | Elixir, Phoenix LiveView, Ash Framework |
-| Baza danych | PostgreSQL |
-| Wydania z numerem wersji | nie, instalacja z gałęzi `main` |
-| Opłata licencyjna | 0 zł |
+|                          |                                         |
+| ------------------------ | --------------------------------------- |
+| Licencja                 | AGPL-3.0-or-later                       |
+| Technologia              | Elixir, Phoenix LiveView, Ash Framework |
+| Baza danych              | PostgreSQL                              |
+| Wydania z numerem wersji | nie, instalacja z gałęzi `main`         |
+| Opłata licencyjna        | 0 zł                                    |
 
 Zobacz też: [Polskie programy open source do faktur i KSeF](/poradnik/polskie-programy-open-source-do-faktur) · [Cennik](/cennik) · [Wszystkie funkcje](/funkcje)
 
 ## Najczęstsze pytania
 
 ### Czy wersja open source jest okrojona?
+
 Nie. Na GitHubie jest ten sam kod, który działa na firmowid.pl.
 
 ### Ile kosztuje własna instalacja?
+
 Licencja nic nie kosztuje. Płacisz za serwer i za zewnętrzne usługi, z których chcesz korzystać, na przykład połączenie z bankiem albo asystenta AI.
 
 ### Czy na własnym serwerze działa KSeF?
+
 Tak. Firma łączy się z KSeF tak samo jak na firmowid.pl: Profilem Zaufanym, certyfikatem albo tokenem.
 
 ### Gdzie zadać pytanie o instalację?
+
 W [Dyskusjach na GitHubie](https://github.com/Alergeek-Ventures/firmowid/discussions).

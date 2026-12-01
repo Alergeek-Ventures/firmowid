@@ -8,13 +8,13 @@ category: ksef-w-praktyce
 
 Faktury zaliczkowe wystawia się w KSeF. Struktura e-faktury ma dla nich rodzaj ZAL, a dla faktury po dostawie albo usłudze, którą MF nazywa rozliczającą, rodzaj ROZ. Ta druga musi według ministerstwa zawierać „numery KSeF faktur wystawionych przed wydaniem towaru lub wykonaniem usługi (tj. numer KSeF faktur zaliczkowych)”.
 
-| Dokument | Oznaczenie | Kiedy |
-|---|---|---|
-| Faktura zaliczkowa | ZAL | zapłata przed dostawą albo usługą |
-| Faktura rozliczająca (końcowa) | ROZ | po dostawie albo usłudze |
-| Faktura końcowa „zerowa” | ROZ | zaliczka 100%, dobrowolnie |
-| Korekta faktury zaliczkowej | KOR_ZAL | błąd albo zwrot zaliczki |
-| Korekta faktury rozliczającej | KOR_ROZ | błąd w fakturze końcowej |
+| Dokument                       | Oznaczenie | Kiedy                             |
+| ------------------------------ | ---------- | --------------------------------- |
+| Faktura zaliczkowa             | ZAL        | zapłata przed dostawą albo usługą |
+| Faktura rozliczająca (końcowa) | ROZ        | po dostawie albo usłudze          |
+| Faktura końcowa „zerowa”       | ROZ        | zaliczka 100%, dobrowolnie        |
+| Korekta faktury zaliczkowej    | KOR_ZAL    | błąd albo zwrot zaliczki          |
+| Korekta faktury rozliczającej  | KOR_ROZ    | błąd w fakturze końcowej          |
 
 ## Czy fakturę zaliczkową trzeba wysyłać do KSeF?
 
@@ -22,10 +22,10 @@ Trzeba, gdy nabywcą jest firma. Pytanie o faktury zaliczkowe i końcowe zadała
 
 ## Kiedy wystawia się fakturę zaliczkową?
 
-| Sytuacja | Termin albo zasada | Podstawa |
-|---|---|---|
-| Otrzymano zaliczkę | faktura do 15. dnia miesiąca następującego po miesiącu wpłaty | art. 106i ust. 2 ustawy o VAT |
-| Faktura przed wpłatą | najwcześniej 60 dni przed otrzymaniem zapłaty | art. 106i ust. 7 ustawy o VAT |
+| Sytuacja                                            | Termin albo zasada                                                                             | Podstawa                       |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| Otrzymano zaliczkę                                  | faktura do 15. dnia miesiąca następującego po miesiącu wpłaty                                  | art. 106i ust. 2 ustawy o VAT  |
+| Faktura przed wpłatą                                | najwcześniej 60 dni przed otrzymaniem zapłaty                                                  | art. 106i ust. 7 ustawy o VAT  |
 | Zaliczka i dostawa albo usługa w tym samym miesiącu | można nie wystawiać faktury zaliczkowej, tylko jedną fakturę z datą i kwotą otrzymanej zapłaty | art. 106b ust. 1a ustawy o VAT |
 
 W tym trzecim przypadku dane o wpłacie trafiają do sekcji ZaliczkaCzesciowa zwykłej faktury.
@@ -34,13 +34,13 @@ W tym trzecim przypadku dane o wpłacie trafiają do sekcji ZaliczkaCzesciowa zw
 
 Nie ma w niej pozycji sprzedaży. Podręcznik wymienia wśród jej cech „wypełniony element Zamowienie” oraz „pominięty element FaWiersz”, czyli zamiast tego, co sprzedano, opisuje się to, co zamówiono.
 
-| Element | Co zawiera |
-|---|---|
-| RodzajFaktury | ZAL |
-| Data otrzymania zapłaty | pole P_6, gdy różni się od daty wystawienia |
-| Kwota należności ogółem (P_15) | kwota otrzymanej zaliczki |
-| Zamowienie | nazwa towaru lub usługi, ilość, wartość netto, stawka i kwota podatku, wartość zamówienia brutto |
-| FakturaZaliczkowa | numery KSeF wcześniejszych faktur zaliczkowych, jeśli ta jest ostatnia i razem pokrywają całą zapłatę |
+| Element                        | Co zawiera                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| RodzajFaktury                  | ZAL                                                                                                   |
+| Data otrzymania zapłaty        | pole P_6, gdy różni się od daty wystawienia                                                           |
+| Kwota należności ogółem (P_15) | kwota otrzymanej zaliczki                                                                             |
+| Zamowienie                     | nazwa towaru lub usługi, ilość, wartość netto, stawka i kwota podatku, wartość zamówienia brutto      |
+| FakturaZaliczkowa              | numery KSeF wcześniejszych faktur zaliczkowych, jeśli ta jest ostatnia i razem pokrywają całą zapłatę |
 
 Podatek liczy się od otrzymanej kwoty brutto. MF podaje wzór: kwota podatku równa się kwocie zapłaty pomnożonej przez stawkę i podzielonej przez sumę 100 i stawki. Przy zaliczce 1 230 zł i stawce 23% daje to 230 zł VAT.
 
@@ -56,11 +56,11 @@ Nie trzeba. O sprzedawcy, który dostał całą zapłatę z góry i wystawił na
 
 ## Kilka zaliczek do jednego zamówienia
 
-| Przypadek | Zasada z podręcznika MF |
-|---|---|
-| Kilka faktur zaliczkowych, które razem pokrywają całą cenę | ostatnia podaje numery KSeF poprzednich |
-| Zaliczki nie pokrywają całej ceny | faktura rozliczająca z numerami KSeF wszystkich faktur zaliczkowych |
-| Jedna faktura na kilka wpłat | sekcja ZaliczkaCzesciowa, do 31 wpłat z datą i kwotą każdej |
+| Przypadek                                                  | Zasada z podręcznika MF                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| Kilka faktur zaliczkowych, które razem pokrywają całą cenę | ostatnia podaje numery KSeF poprzednich                             |
+| Zaliczki nie pokrywają całej ceny                          | faktura rozliczająca z numerami KSeF wszystkich faktur zaliczkowych |
+| Jedna faktura na kilka wpłat                               | sekcja ZaliczkaCzesciowa, do 31 wpłat z datą i kwotą każdej         |
 
 Numery wpisuje się w części FakturaZaliczkowa. Podręcznik podaje limit: „Element FakturaZaliczkowa może wystąpić w fakturze do 100 razy”.
 
@@ -72,11 +72,11 @@ Nie, bo żadnej faktury z numerem KSeF nie da się anulować. Błąd albo zwrot 
 
 [Firmowid](/ksef), nasz program do faktur, wystawia fakturę zaliczkową w prostym wariancie: na zapłatę otrzymaną z góry. W kreatorze przy tym rodzaju faktury jest podpowiedź: „Opłacone z góry: w następnym kroku podasz datę otrzymania zapłaty, bez terminu płatności”. Faktura od razu ma status opłaconej.
 
-| Co | W Firmowidzie |
-|---|---|
-| Faktura zaliczkowa (ZAL) | tak, na zapłatę otrzymaną z góry |
-| Faktura rozliczająca (ROZ) | nie |
-| Korekta faktury zaliczkowej (KOR_ZAL) | nie |
+| Co                                    | W Firmowidzie                    |
+| ------------------------------------- | -------------------------------- |
+| Faktura zaliczkowa (ZAL)              | tak, na zapłatę otrzymaną z góry |
+| Faktura rozliczająca (ROZ)            | nie                              |
+| Korekta faktury zaliczkowej (KOR_ZAL) | nie                              |
 
 Przy zaliczce 100% to wystarcza, bo faktura końcowa nie jest wtedy obowiązkowa. Przy zaliczkach częściowych fakturę rozliczającą trzeba wystawić w innym narzędziu. Korekty też: program odpowiada na próbę komunikatem „Firmowid nie pozwala edytować ani korygować faktury zaliczkowej”.
 
@@ -88,4 +88,4 @@ Przy zaliczce 100% to wystarcza, bo faktura końcowa nie jest wtedy obowiązkowa
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 23.11.2026.
 - Ustawa z 11 marca 2004 r. o podatku od towarów i usług, art. 106b ust. 1a, art. 106f, art. 106i ust. 2 i 7.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

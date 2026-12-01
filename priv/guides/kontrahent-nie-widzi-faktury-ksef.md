@@ -8,14 +8,14 @@ category: ksef-w-praktyce
 
 Ministerstwo Finansów podaje w odpowiedziach na pytania podatników, że KSeF nie sprawdza danych kontrahenta, więc faktura z błędnym NIP nabywcy zostaje przyjęta i trafia do firmy, do której ten numer należy, a właściwy klient jej nie widzi.
 
-| Przyczyna | Co widzi wystawca | Co zrobić |
-|---|---|---|
-| Błędny NIP nabywcy | faktura ma numer KSeF | [korekta do zera](/poradnik/korekta-faktury-ksef) i nowa faktura z poprawnym NIP |
-| Plik odrzucony przez KSeF | brak numeru KSeF, komunikat o błędzie | poprawić plik i wysłać ponownie, bez korekty |
-| Faktura offline24 jeszcze niewysłana | brak numeru KSeF | wysłać najpóźniej następnego dnia roboczego ([tryb offline](/poradnik/tryb-offline-ksef)) |
-| Nabywca to osoba prywatna albo firma z zagranicy | faktura w KSeF, nabywca bez dostępu | przekazać PDF z kodem QR |
-| Biuro rachunkowe nabywcy | faktura w systemie | nabywca nadaje biuru uprawnienie do przeglądania faktur |
-| Brak powiadomień z KSeF | faktura w systemie | wysłać klientowi PDF albo link |
+| Przyczyna                                        | Co widzi wystawca                     | Co zrobić                                                                                 |
+| ------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Błędny NIP nabywcy                               | faktura ma numer KSeF                 | [korekta do zera](/poradnik/korekta-faktury-ksef) i nowa faktura z poprawnym NIP          |
+| Plik odrzucony przez KSeF                        | brak numeru KSeF, komunikat o błędzie | poprawić plik i wysłać ponownie, bez korekty                                              |
+| Faktura offline24 jeszcze niewysłana             | brak numeru KSeF                      | wysłać najpóźniej następnego dnia roboczego ([tryb offline](/poradnik/tryb-offline-ksef)) |
+| Nabywca to osoba prywatna albo firma z zagranicy | faktura w KSeF, nabywca bez dostępu   | przekazać PDF z kodem QR                                                                  |
+| Biuro rachunkowe nabywcy                         | faktura w systemie                    | nabywca nadaje biuru uprawnienie do przeglądania faktur                                   |
+| Brak powiadomień z KSeF                          | faktura w systemie                    | wysłać klientowi PDF albo link                                                            |
 
 ## Co sprawdzić po stronie klienta
 

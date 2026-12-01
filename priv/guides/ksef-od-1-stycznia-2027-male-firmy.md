@@ -12,14 +12,14 @@ Ostatni etap wdrożenia KSeF Ministerstwo Finansów wyznaczyło na 1 stycznia 20
 
 Z końcem 2026 r. kończy się okres, w którym najmniejsze firmy mogły wystawiać faktury poza KSeF, o ile suma faktur objętych obowiązkiem nie przekraczała w danym miesiącu [10 000 zł brutto](/poradnik/limit-10000-ksef). Kończy się też okres, w którym faktury można było wystawiać przy użyciu kas rejestrujących, a paragon z NIP nabywcy do 450 zł brutto uznawano za fakturę uproszczoną. Od 1 stycznia 2027 r. fakturę dla przedsiębiorcy wystawia się więc w KSeF bez względu na wysokość sprzedaży i formę prawną firmy, co ministerstwo zaznacza w swoich wyjaśnieniach. Poza systemem zostają tylko wyjątki z rozporządzenia, takie jak bilety jednorazowe na przejazd czy faktury za płatną autostradę. Dotyczy to również podatników zwolnionych z VAT, bo według MF w systemie wystawia fakturę każdy podatnik, czynny i zwolniony, który ma obowiązek jej wystawienia. Faktury dla osób prywatnych, które nie prowadzą działalności, można nadal wystawiać poza KSeF. Ministerstwo ilustruje ten obowiązek przykładem kwiaciarki, która wystawia trzy faktury w miesiącu, każdą na kwotę od 1 500 do 2 500 zł, i którą KSeF obejmie właśnie od 1 stycznia 2027 r.
 
-| | Do 31 grudnia 2026 r. | Od 1 stycznia 2027 r. |
-|---|---|---|
-| Faktury dla firm przy sprzedaży do 10 000 zł brutto w miesiącu | poza KSeF albo w KSeF | w KSeF |
-| Faktura z kasy rejestrującej dla firmy | poza KSeF | w KSeF |
-| Paragon z NIP do 450 zł brutto | faktura uproszczona | fakturę dla firmy wystawia się w KSeF |
-| Faktura dla osoby prywatnej | poza KSeF | poza KSeF, dobrowolnie w KSeF |
-| Odbieranie faktur od dostawców | przez KSeF od 1 lutego 2026 r. | przez KSeF |
-| Numer KSeF w tytule przelewu | nie | tak, między czynnymi podatnikami VAT |
+|                                                                | Do 31 grudnia 2026 r.          | Od 1 stycznia 2027 r.                 |
+| -------------------------------------------------------------- | ------------------------------ | ------------------------------------- |
+| Faktury dla firm przy sprzedaży do 10 000 zł brutto w miesiącu | poza KSeF albo w KSeF          | w KSeF                                |
+| Faktura z kasy rejestrującej dla firmy                         | poza KSeF                      | w KSeF                                |
+| Paragon z NIP do 450 zł brutto                                 | faktura uproszczona            | fakturę dla firmy wystawia się w KSeF |
+| Faktura dla osoby prywatnej                                    | poza KSeF                      | poza KSeF, dobrowolnie w KSeF         |
+| Odbieranie faktur od dostawców                                 | przez KSeF od 1 lutego 2026 r. | przez KSeF                            |
+| Numer KSeF w tytule przelewu                                   | nie                            | tak, między czynnymi podatnikami VAT  |
 
 ## Czy firma zwolniona z VAT też wystawia faktury w KSeF?
 
@@ -73,4 +73,4 @@ Art. 106ni ustawy o VAT przewiduje karę do 100% kwoty podatku z faktury, a przy
 - [Sejm: druk nr 3245, przebieg prac](https://www.sejm.gov.pl/Sejm10.nsf/PrzebiegProc.xsp?nr=3245), dostęp 20.11.2026.
 - Art. 106ni i art. 108g ustawy z 11 marca 2004 r. o podatku od towarów i usług.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

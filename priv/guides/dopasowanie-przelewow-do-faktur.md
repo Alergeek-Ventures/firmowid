@@ -13,23 +13,23 @@ O tym, od kiedy KSeF obowiązuje poszczególne firmy, pisaliśmy już [w poradni
 Można to zrobić wyciągiem MT940, CSV lub XML, wgrywanym ręcznie po pobraniu z bankowości elektronicznej, albo przez Open Banking, gdzie historię rachunku pobiera uprawniony dostawca po zgodzie właściciela konta. Przy rozliczaniu bierze się pod uwagę kwotę wpłaty, numer rachunku nadawcy oraz treść wpisaną w tytule przelewu.
 
 ![Dwie drogi informacji o wpłacie do programu do faktur. Import pliku: eksport wyciągu MT940, CSV lub XML i ręczne wgranie. Open Banking: zgoda właściciela konta i pobranie historii przez AISP wpisanego do rejestru KNF. Przy rozliczaniu liczy się kwota wpłaty, numer rachunku nadawcy i tytuł przelewu.](/images/guides/skad-program-wie-o-wplacie-import-open-banking.webp)
-*Numer KSeF potwierdza przyjęcie faktury, nie zapłatę. Informacja o wpłacie jest w banku.*
+_Numer KSeF potwierdza przyjęcie faktury, nie zapłatę. Informacja o wpłacie jest w banku._
 
 ## Porównanie programów
 
 ![Osiem programów do faktur w kolejności alfabetycznej, z podziałem na połączenie z bankiem i import pliku. Open Banking przez GoCardless mają Firmowid (29 banków i fintechów) i Mobilna Faktura (2300+ banków UE). Afaktury i Fakturoza importują MT940 (Fakturoza w planie Darmowym 1 wyciąg miesięcznie), a wFirma CSV, MT940 i XML.](/images/guides/jak-transakcje-trafiaja-do-programu-do-faktur.webp)
-*Źródła: strony producentów, dostęp 22.10–5.11.2026.*
+_Źródła: strony producentów, dostęp 22.10–5.11.2026._
 
-| Program | Jak wchodzą transakcje | Jak łączy z fakturą | Tani albo darmowy próg | Główne ograniczenie |
-|---|---|---|---|---|
-| [Firmowid](/funkcje/bank) | Open Banking (GoCardless); strona podaje 29 banków i fintechów | automatyczne parowanie przelewów | Darmowy: 1 konto bankowe, faktury i KSeF bez limitu | brak księgowości i magazynu |
-| wFirma | integracja z bankiem oraz import CSV, MT940 i XML | automatyczne parowanie i sugestie, ręcznie albo nocą | stały plan 0 zł niepotwierdzony; test 30 dni | odbiór KSeF dopiero w pakiecie księgowym; cena dynamiczna |
-| Fakturownia | Kontomatik albo import pliku | automatyczne łączenie płatności z fakturami | Micro: 3 faktury sprzedażowe / mies. | powyżej 3 faktur plan płatny |
-| Mobilna Faktura | Open Banking PSD2 przez GoCardless, 2300+ banków UE; także CSV/MT940 | automatyczne dopasowanie transakcji do faktur | Free: 3 faktury / mies., bez połączenia z bankiem | oficjalny cennik opisuje znacznie szerszy system niż samo fakturowanie |
-| Afaktury | import MT940 | automatyczne przypisanie wpłat i aktualizacja statusów | Free: 3 dokumenty i 10 PDF / mies. | Open Banking niepotwierdzony |
-| ING Księgowość | historia transakcji z kont ING | podpowiada pasujące przelewy; łączenie bywa ręczne | fakturowanie 0 zł dla klientów ING | poza ING cena i limit niepodane |
-| SaldeoSMART | automatyczne pobieranie przez Banqup | łączenie transakcji z fakturami, także kilku faktur jedną wpłatą | cennik niepubliczny | narzędzie raczej dla większych firm i biur |
-| Fakturoza | import MT940 | dopasowanie po numerze faktury lub KSeF, rachunku, NIP i kwocie | Darmowy: 5 faktur sprzedaży / mies., 1 wyciąg MT940 / mies. | więcej faktur i wyciągów w płatnym planie Firma |
+| Program                   | Jak wchodzą transakcje                                               | Jak łączy z fakturą                                              | Tani albo darmowy próg                                      | Główne ograniczenie                                                    |
+| ------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [Firmowid](/funkcje/bank) | Open Banking (GoCardless); strona podaje 29 banków i fintechów       | automatyczne parowanie przelewów                                 | Darmowy: 1 konto bankowe, faktury i KSeF bez limitu         | brak księgowości i magazynu                                            |
+| wFirma                    | integracja z bankiem oraz import CSV, MT940 i XML                    | automatyczne parowanie i sugestie, ręcznie albo nocą             | stały plan 0 zł niepotwierdzony; test 30 dni                | odbiór KSeF dopiero w pakiecie księgowym; cena dynamiczna              |
+| Fakturownia               | Kontomatik albo import pliku                                         | automatyczne łączenie płatności z fakturami                      | Micro: 3 faktury sprzedażowe / mies.                        | powyżej 3 faktur plan płatny                                           |
+| Mobilna Faktura           | Open Banking PSD2 przez GoCardless, 2300+ banków UE; także CSV/MT940 | automatyczne dopasowanie transakcji do faktur                    | Free: 3 faktury / mies., bez połączenia z bankiem           | oficjalny cennik opisuje znacznie szerszy system niż samo fakturowanie |
+| Afaktury                  | import MT940                                                         | automatyczne przypisanie wpłat i aktualizacja statusów           | Free: 3 dokumenty i 10 PDF / mies.                          | Open Banking niepotwierdzony                                           |
+| ING Księgowość            | historia transakcji z kont ING                                       | podpowiada pasujące przelewy; łączenie bywa ręczne               | fakturowanie 0 zł dla klientów ING                          | poza ING cena i limit niepodane                                        |
+| SaldeoSMART               | automatyczne pobieranie przez Banqup                                 | łączenie transakcji z fakturami, także kilku faktur jedną wpłatą | cennik niepubliczny                                         | narzędzie raczej dla większych firm i biur                             |
+| Fakturoza                 | import MT940                                                         | dopasowanie po numerze faktury lub KSeF, rachunku, NIP i kwocie  | Darmowy: 5 faktur sprzedaży / mies., 1 wyciąg MT940 / mies. | więcej faktur i wyciągów w płatnym planie Firma                        |
 
 ## Kiedy Open Banking ma sens
 

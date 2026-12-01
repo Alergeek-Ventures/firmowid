@@ -24,11 +24,11 @@ Ministerstwo: „Co do zasady każdy podatnik (czynny i zwolniony), który ma ob
 
 ## Co daje KSeF firmie?
 
-| Korzyść | Jak opisuje ją MF |
-|---|---|
+| Korzyść       | Jak opisuje ją MF                                           |
+| ------------- | ----------------------------------------------------------- |
 | Szybszy obieg | „faktury trafiają do odbiorcy niemal w czasie rzeczywistym” |
-| Archiwum | „Stały dostęp do faktur przez 10 lat” |
-| Zwrot VAT | „w 40 dni zamiast 60” |
+| Archiwum      | „Stały dostęp do faktur przez 10 lat”                       |
+| Zwrot VAT     | „w 40 dni zamiast 60”                                       |
 
 ## Czy KSeF sprawdza kontrahenta?
 
@@ -57,4 +57,4 @@ MF wymienia dwie drogi: „programów finansowo-księgowych, o ile są zintegrow
 - [MF: Aplikacja Podatnika KSeF 2.0](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-20/), dostęp 11.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 11.11.2026 i 24.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

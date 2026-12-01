@@ -10,27 +10,27 @@ W cenniku wFirmy z 23 listopada 2026 r. pakiet Księgowość kosztuje 60 zł net
 
 ## Ile kosztuje wFirma?
 
-| Pakiet | Cena netto za miesiąc | Co zawiera według cennika |
-|---|---|---|
-| Fakturowanie i CRM | 0 zł | fakturowanie, CRM, projekty i zadania, magazyn mini |
-| Księgowość | 60 zł | KPiR, ryczałt, JPK_V7, e-Deklaracje i e-ZUS, Płatności i Bank |
-| Kadry, płace i ubezpieczenia | 60 zł | kadry, płace, deklaracje do ZUS |
-| Magazyn | 40 zł | stany magazynowe online |
-| Pełna księgowość | 139 zł | księga handlowa |
+| Pakiet                       | Cena netto za miesiąc | Co zawiera według cennika                                     |
+| ---------------------------- | --------------------- | ------------------------------------------------------------- |
+| Fakturowanie i CRM           | 0 zł                  | fakturowanie, CRM, projekty i zadania, magazyn mini           |
+| Księgowość                   | 60 zł                 | KPiR, ryczałt, JPK_V7, e-Deklaracje i e-ZUS, Płatności i Bank |
+| Kadry, płace i ubezpieczenia | 60 zł                 | kadry, płace, deklaracje do ZUS                               |
+| Magazyn                      | 40 zł                 | stany magazynowe online                                       |
+| Pełna księgowość             | 139 zł                | księga handlowa                                               |
 
 Ceny dotyczą rozliczenia rocznego. Nowe konto ma „30 dni za darmo”. O KSeF producent pisze: „Wystawiaj i wysyłaj do KSeF faktury sprzedaży bez dodatkowych kosztów i limitów”.
 
 ## Jakie programy zamiast wFirmy?
 
-| Program | Faktury w KSeF | Cena | Stan na |
-|---|---|---|---|
-| Aplikacja Podatnika KSeF (MF) | wysyłka i odbiór | bezpłatna | 23.11.2026 |
-| iFirma | w każdym pakiecie | 0 zł do 3 faktur, potem 12,50 zł | 23.11.2026 |
-| Fakturownia Micro | wysyłka i odbiór | 0 zł, 3 faktury miesięcznie | 11.11.2026 |
-| inFakt | w najtańszym planie | 9,90 zł przy płatności rocznej | 3.11.2026 |
-| Firmowid Darmowy | wysyłka i pobieranie bez limitu | 0 zł | 23.11.2026 |
-| Firmowid Mini | wysyłka i pobieranie bez limitu | 9 zł, rocznie 7 zł | 30.11.2026 |
-| Firmowid Przedsiębiorca | wysyłka i pobieranie bez limitu | 29 zł, rocznie 23 zł | 23.11.2026 |
+| Program                       | Faktury w KSeF                  | Cena                             | Stan na    |
+| ----------------------------- | ------------------------------- | -------------------------------- | ---------- |
+| Aplikacja Podatnika KSeF (MF) | wysyłka i odbiór                | bezpłatna                        | 23.11.2026 |
+| iFirma                        | w każdym pakiecie               | 0 zł do 3 faktur, potem 12,50 zł | 23.11.2026 |
+| Fakturownia Micro             | wysyłka i odbiór                | 0 zł, 3 faktury miesięcznie      | 11.11.2026 |
+| inFakt                        | w najtańszym planie             | 9,90 zł przy płatności rocznej   | 3.11.2026  |
+| Firmowid Darmowy              | wysyłka i pobieranie bez limitu | 0 zł                             | 23.11.2026 |
+| Firmowid Mini                 | wysyłka i pobieranie bez limitu | 9 zł, rocznie 7 zł               | 30.11.2026 |
+| Firmowid Przedsiębiorca       | wysyłka i pobieranie bez limitu | 29 zł, rocznie 23 zł             | 23.11.2026 |
 
 Ceny netto za miesiąc. Więcej planów za 0 zł jest w tekście [darmowe programy do faktur z KSeF](/poradnik/darmowe-programy-ksef).
 
@@ -42,17 +42,17 @@ W rozmowach z przedsiębiorcami słyszymy, że wFirmę ludzie odbierają jako mn
 
 [Firmowid](/ksef), nasz program, oferuje kompleksową analizę rentowności wraz z narzędziami do zarządzania firmą: faktury, KSeF, mierzenie czasu, rentowność projektów, delegacje, urlopy, dokumenty.
 
-| Co | wFirma | Firmowid |
-|---|---|---|
-| Faktury i KSeF | tak | tak |
-| KPiR, ryczałt, JPK_V7, ZUS | tak, pakiet Księgowość | nie |
-| Kadry i płace | tak, osobny pakiet | nie |
-| Magazyn | tak | nie |
-| Czas pracy i projekty | projekty i zadania, ewidencja czasu pracy | tak, w planie Darmowym do 3 projektów |
-| Rentowność projektu | brak informacji w cenniku | tak |
-| Bank | „Płatności i Bank” w pakiecie Księgowość | dopasowanie przelewów, od planu Darmowego |
-| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość | MCP dla Claude i wtyczka w ChatGPT, w każdym planie |
-| Publiczne API | tak, bezpłatnie do 1000 dokumentów miesięcznie | [tak, w każdym planie](/funkcje/api) |
+| Co                            | wFirma                                         | Firmowid                                            |
+| ----------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| Faktury i KSeF                | tak                                            | tak                                                 |
+| KPiR, ryczałt, JPK_V7, ZUS    | tak, pakiet Księgowość                         | nie                                                 |
+| Kadry i płace                 | tak, osobny pakiet                             | nie                                                 |
+| Magazyn                       | tak                                            | nie                                                 |
+| Czas pracy i projekty         | projekty i zadania, ewidencja czasu pracy      | tak, w planie Darmowym do 3 projektów               |
+| Rentowność projektu           | brak informacji w cenniku                      | tak                                                 |
+| Bank                          | „Płatności i Bank” w pakiecie Księgowość       | dopasowanie przelewów, od planu Darmowego           |
+| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość       | MCP dla Claude i wtyczka w ChatGPT, w każdym planie |
+| Publiczne API                 | tak, bezpłatnie do 1000 dokumentów miesięcznie | [tak, w każdym planie](/funkcje/api)                |
 
 Jak liczyć wynik na zleceniu, opisuje tekst [rentowność projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa).
 
@@ -64,12 +64,12 @@ Firmowid po połączeniu z KSeF pobiera faktury z ostatnich 30 dni. Potem sprawd
 
 ## Kiedy zostać przy wFirmie?
 
-| Potrzeba | Gdzie |
-|---|---|
-| KPiR albo ryczałt | wFirma |
+| Potrzeba                    | Gdzie  |
+| --------------------------- | ------ |
+| KPiR albo ryczałt           | wFirma |
 | JPK_V7, e-Deklaracje, e-ZUS | wFirma |
-| Kadry i płace | wFirma |
-| Magazyn | wFirma |
+| Kadry i płace               | wFirma |
+| Magazyn                     | wFirma |
 
 Firmowid tego nie robi.
 

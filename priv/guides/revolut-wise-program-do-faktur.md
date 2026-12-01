@@ -8,14 +8,14 @@ category: bank-i-platnosci
 
 GoCardless, przez który [Firmowid](/funkcje/bank) łączy się z bankami, ma na liście Revolut i Wise obok PKO BP, Pekao, mBanku i ING, więc konto w euro z Wise podłącza się tak samo jak firmowe konto w polskim banku, przez Open Banking.
 
-| Instytucja | Rodzaj | Połączenie w Firmowidzie |
-|---|---|---|
-| Revolut | konto wielowalutowe | Open Banking |
-| Wise | konto wielowalutowe | Open Banking |
-| PayPal | płatności online | Open Banking |
-| Stripe | płatności kartą | Open Banking |
-| PKO BP | bank | Open Banking |
-| mBank | bank | Open Banking |
+| Instytucja | Rodzaj              | Połączenie w Firmowidzie |
+| ---------- | ------------------- | ------------------------ |
+| Revolut    | konto wielowalutowe | Open Banking             |
+| Wise       | konto wielowalutowe | Open Banking             |
+| PayPal     | płatności online    | Open Banking             |
+| Stripe     | płatności kartą     | Open Banking             |
+| PKO BP     | bank                | Open Banking             |
+| mBank      | bank                | Open Banking             |
 
 ## Waluty
 

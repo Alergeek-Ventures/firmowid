@@ -10,26 +10,26 @@ iFirma daje program do faktur za 0 zł, ale z limitem. Cennik z 23 listopada 202
 
 ## Ile kosztuje iFirma?
 
-| Pakiet | Cena netto za miesiąc | Uwagi z cennika |
-|---|---|---|
-| Aplikacja, faktury online | od 0 zł | do 3 faktur miesięcznie |
-| Faktura+ | 12,50 zł | powyżej 3 faktur, płatność za 12 miesięcy |
-| Sprzedaż online | 29 zł | do 100 zamówień miesięcznie za darmo |
-| Biuro rachunkowe, uproszczona księgowość | od 149 zł | KPiR lub ryczałt |
-| Biuro rachunkowe, pełna księgowość | od 650 zł | księgi handlowe |
+| Pakiet                                   | Cena netto za miesiąc | Uwagi z cennika                           |
+| ---------------------------------------- | --------------------- | ----------------------------------------- |
+| Aplikacja, faktury online                | od 0 zł               | do 3 faktur miesięcznie                   |
+| Faktura+                                 | 12,50 zł              | powyżej 3 faktur, płatność za 12 miesięcy |
+| Sprzedaż online                          | 29 zł                 | do 100 zamówień miesięcznie za darmo      |
+| Biuro rachunkowe, uproszczona księgowość | od 149 zł             | KPiR lub ryczałt                          |
+| Biuro rachunkowe, pełna księgowość       | od 650 zł             | księgi handlowe                           |
 
 Na górze strony producent pisze: „Pełna integracja z KSeF w każdym pakiecie”.
 
 ## Jaki program do faktur jest bez limitu?
 
-| Program | Faktury za 0 zł | Stan na |
-|---|---|---|
-| Aplikacja Podatnika KSeF (MF) | bez limitu | 23.11.2026 |
-| Firmowid Darmowy | bez limitu | 23.11.2026 |
-| ProFak, na komputer | bez limitu | 11.11.2026 |
-| KsefInvoice, na komputer | bez limitu | 11.11.2026 |
-| Fakturownia Micro | 3 miesięcznie | 11.11.2026 |
-| wFirma, Fakturowanie i CRM | limitu nie podano | 23.11.2026 |
+| Program                       | Faktury za 0 zł   | Stan na    |
+| ----------------------------- | ----------------- | ---------- |
+| Aplikacja Podatnika KSeF (MF) | bez limitu        | 23.11.2026 |
+| Firmowid Darmowy              | bez limitu        | 23.11.2026 |
+| ProFak, na komputer           | bez limitu        | 11.11.2026 |
+| KsefInvoice, na komputer      | bez limitu        | 11.11.2026 |
+| Fakturownia Micro             | 3 miesięcznie     | 11.11.2026 |
+| wFirma, Fakturowanie i CRM    | limitu nie podano | 23.11.2026 |
 
 O wFirmie producent pisze tylko: „Wystawiaj i wysyłaj do KSeF faktury sprzedaży bez dodatkowych kosztów i limitów”. Plany na 5 i 10 dokumentów: [alternatywa dla Fakturowni](/poradnik/alternatywa-dla-fakturowni).
 
@@ -37,12 +37,12 @@ O wFirmie producent pisze tylko: „Wystawiaj i wysyłaj do KSeF faktury sprzeda
 
 W [Firmowidzie](/ksef), naszym programie, faktury sprzedaży i KSeF mają w cenniku wpis „bez limitu” w każdym planie. Najlepsze to MCP, możliwość pytania AI o finanse firmy.
 
-| Plan Firmowida | Cena netto za miesiąc | Najważniejsze limity |
-|---|---|---|
-| Darmowy | 0 zł | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, MCP, [publiczne API](/funkcje/api) |
-| Mini | 9 zł, rocznie 7 zł | 3 użytkowników, 2 konta bankowe, 10 projektów |
-| Przedsiębiorca | 29 zł, rocznie 23 zł | 5 użytkowników, 3 konta bankowe, wnioski urlopowe, umowy |
-| Firma | 149 zł, rocznie 119 zł | bez limitów, delegacje |
+| Plan Firmowida | Cena netto za miesiąc  | Najważniejsze limity                                                                           |
+| -------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| Darmowy        | 0 zł                   | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, MCP, [publiczne API](/funkcje/api) |
+| Mini           | 9 zł, rocznie 7 zł     | 3 użytkowników, 2 konta bankowe, 10 projektów                                                  |
+| Przedsiębiorca | 29 zł, rocznie 23 zł   | 5 użytkowników, 3 konta bankowe, wnioski urlopowe, umowy                                       |
+| Firma          | 149 zł, rocznie 119 zł | bez limitów, delegacje                                                                         |
 
 W cenniku iFirmy „Integracja z kontami bankowymi” ma dopisek „NOWOŚĆ”.
 
@@ -50,13 +50,13 @@ iFirmę ludzie odbierają jako mniej intuicyjną, zbyt przeciążoną. Tak mówi
 
 ## Czego Firmowid nie ma?
 
-| Funkcja iFirmy | W Firmowidzie |
-|---|---|
-| KPiR, ryczałt, deklaracje | nie |
-| Obsługa przez biuro rachunkowe | nie |
-| Integrator e-commerce i Allegro | nie |
-| Drukarki fiskalne | nie |
-| Magazyn | nie |
+| Funkcja iFirmy                  | W Firmowidzie |
+| ------------------------------- | ------------- |
+| KPiR, ryczałt, deklaracje       | nie           |
+| Obsługa przez biuro rachunkowe  | nie           |
+| Integrator e-commerce i Allegro | nie           |
+| Drukarki fiskalne               | nie           |
+| Magazyn                         | nie           |
 
 W cenniku Firmowida jest za to „Paczka ZIP dla biura księgowego”.
 
@@ -66,11 +66,11 @@ Tak, oczywiście. Można mieć KSeF, z którego korzystają oba programy. Rozlic
 
 ## Kiedy zostać przy iFirmie?
 
-| Sytuacja | Co w iFirmie |
-|---|---|
-| Do 3 faktur miesięcznie | 0 zł |
-| Więcej faktur, nic poza tym | Faktura+ 12,50 zł |
-| Księgi prowadzi biuro rachunkowe iFirmy | od 149 zł |
+| Sytuacja                                  | Co w iFirmie          |
+| ----------------------------------------- | --------------------- |
+| Do 3 faktur miesięcznie                   | 0 zł                  |
+| Więcej faktur, nic poza tym               | Faktura+ 12,50 zł     |
+| Księgi prowadzi biuro rachunkowe iFirmy   | od 149 zł             |
 | Sklep internetowy, Allegro, kasa fiskalna | Integrator e-commerce |
 
 ![Ile faktur miesięcznie można wystawić za 0 zł: iFirma i Fakturownia Micro po 3, Aplikacja Podatnika KSeF, Firmowid Darmowy oraz programy na komputer ProFak i KsefInvoice bez limitu. Powyżej 3 faktur iFirma wymaga pakietu Faktura+ za 12,50 zł netto miesięcznie przy płatności za 12 miesięcy.](/images/guides/alternatywa-dla-ifirmy-bez-limitu.webp)

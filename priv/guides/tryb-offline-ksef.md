@@ -17,7 +17,7 @@ Na taką okoliczność jest tryb offline24, opisany w art. 106nda ustawy o VAT. 
 Inaczej jest wtedy, gdy nie działa sam KSeF, a Ministerstwo Finansów ogłosi niedostępność systemu w Biuletynie Informacji Publicznej. Wtedy faktury wystawione w czasie przerwy trzeba dosłać do KSeF w następnym dniu roboczym po jej zakończeniu. Jeśli w tym czasie MF ogłosi jeszcze awarię KSeF, termin wydłuża się do 7 dni roboczych od jej zakończenia. Przy awarii całkowitej, o której ministerstwo informuje w radiu, telewizji i prasie, faktur do KSeF się nie dosyła.
 
 ![Cztery sytuacje i terminy dosłania faktury do KSeF. Tryb offline24: następny dzień roboczy po dniu wystawienia. Niedostępność ogłoszona w BIP: następny dzień roboczy po zakończeniu przerwy. Awaria KSeF: 7 dni roboczych od zakończenia. Awaria całkowita: faktur się nie dosyła.](/images/guides/tryb-offline-ksef-terminy-dosylania-faktur.webp)
-*Terminy według Ministerstwa Finansów, stan na listopad 2026.*
+_Terminy według Ministerstwa Finansów, stan na listopad 2026._
 
 ## W programie do faktur
 
@@ -26,7 +26,7 @@ W praktyce większość programów do faktur, w tym nasz [Firmowid](/ksef), pozw
 ## Najczęstsze pytania
 
 ![Cztery zasady dla faktury wystawionej offline: internet nie jest potrzebny w chwili wystawienia, datą wystawienia jest data z pola P_1, podatnik VAT odbiera fakturę przez KSeF, a konsument i kontrahent zagraniczny dostają ją z kodami QR OFFLINE i CERTYFIKAT. Korektę wystawia się po nadaniu numeru KSeF.](/images/guides/faktura-offline-ksef-data-klient-korekta.webp)
-*Najczęstsze pytania w skrócie.*
+_Najczęstsze pytania w skrócie._
 
 ### Czy przy trybie offline24 trzeba mieć internet w chwili wystawiania faktury?
 

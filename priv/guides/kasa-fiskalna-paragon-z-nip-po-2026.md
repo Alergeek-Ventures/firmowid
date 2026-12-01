@@ -22,11 +22,11 @@ Firma, która dotąd wydawała klientom firmowym paragony z NIP albo faktury z k
 
 Dla firmy tylko wtedy, gdy na paragonie jest NIP nabywcy. Tak stanowi art. 106b ust. 5 ustawy o VAT.
 
-| Paragon | Faktura dla firmy | Przepis |
-|---|---|---|
+| Paragon                 | Faktura dla firmy                       | Przepis                |
+| ----------------------- | --------------------------------------- | ---------------------- |
 | z NIP, do 450 zł brutto | nie, do 31.12.2026 paragon jest fakturą | art. 106e ust. 5 pkt 3 |
-| z NIP, powyżej 450 zł | tak | art. 106b ust. 5 |
-| bez NIP | nie | art. 106b ust. 5 i 6 |
+| z NIP, powyżej 450 zł   | tak                                     | art. 106b ust. 5       |
+| bez NIP                 | nie                                     | art. 106b ust. 5 i 6   |
 
 Ministerstwo dostało pytanie „Czy trzeba wystawiać faktury do paragonów w KSeF?”. Odpowiedziało, że do 31 grudnia 2026 r. można wystawiać „faktury elektroniczne lub faktury w postaci papierowej przy zastosowaniu kas rejestrujących”, i dodało: „Po tym okresie wszystkie faktury będą wystawiane przy użyciu KSeF”.
 
@@ -44,4 +44,4 @@ W odpowiedzi o zakupach paliwa MF pisze, że „do końca 2026 r. mogą być wys
 - Ustawa z 11 marca 2004 r. o podatku od towarów i usług, art. 106b ust. 5 i 6 oraz art. 106e ust. 5 pkt 3.
 - [MF: Poniżej 10 000 zł](https://ksef.podatki.gov.pl/ponizej-10-000-zl/), dostęp 10.11.2026.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

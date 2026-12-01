@@ -28,13 +28,13 @@ category: analiza
 
 ## Co znaczą liczby
 
-| Liczba | Co zawiera | Czego nie zawiera |
-|---|---|---|
-| Przychody | opłacone faktury sprzedażowe (brutto, po korektach), zwroty na fakturach kosztowych, wpływy bez faktury oznaczone jako pominięte | faktur nieopłaconych |
-| Koszty | opłacone faktury kosztowe, wydatki bez faktury oznaczone jako pominięte, przelewy wynagrodzeń | przelewów między własnymi rachunkami, wpisów z kategorią „Pominięte” |
-| Wynik | przychody minus koszty | podatków do zapłaty |
-| „X ze 100” | ile złotych z każdych 100 zł przychodu poszło na daną kategorię | |
-| „Poza sumą: nieopłacone faktury” | faktury przyjęte w KSeF, które czekają na zapłatę | nie wpływają na wynik |
+| Liczba                           | Co zawiera                                                                                                                       | Czego nie zawiera                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Przychody                        | opłacone faktury sprzedażowe (brutto, po korektach), zwroty na fakturach kosztowych, wpływy bez faktury oznaczone jako pominięte | faktur nieopłaconych                                                 |
+| Koszty                           | opłacone faktury kosztowe, wydatki bez faktury oznaczone jako pominięte, przelewy wynagrodzeń                                    | przelewów między własnymi rachunkami, wpisów z kategorią „Pominięte” |
+| Wynik                            | przychody minus koszty                                                                                                           | podatków do zapłaty                                                  |
+| „X ze 100”                       | ile złotych z każdych 100 zł przychodu poszło na daną kategorię                                                                  |                                                                      |
+| „Poza sumą: nieopłacone faktury” | faktury przyjęte w KSeF, które czekają na zapłatę                                                                                | nie wpływają na wynik                                                |
 
 Przykład ze zrzutu wyżej: z każdych 100 zł przychodu zostało 7 zł, a 93 zł to koszty. Na zrzucie wszystkie stoją jeszcze w kategorii „Do przypisania”; po przypisaniu kategorii zobaczysz, ile z tych 93 zł poszło na wynagrodzenia, lokal czy oprogramowanie.
 

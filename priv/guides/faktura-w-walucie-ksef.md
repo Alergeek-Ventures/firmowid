@@ -8,13 +8,13 @@ category: ksef-w-praktyce
 
 Fakturę w euro, dolarach albo innej walucie wystawia się w KSeF tak jak złotową. Rozdział podręcznika KSeF 2.0 o fakturze walutowej zaczyna się od zdania: „Struktura logiczna FA(3) umożliwia podatnikom wystawianie faktur w walucie obcej”. W złotych musi być podana tylko kwota podatku.
 
-| Co | Pole w FA(3) | Wartość |
-|---|---|---|
-| Waluta faktury | KodWaluty | kod ISO 4217, np. EUR |
-| Netto i VAT przy stawce 23% | P_13_1 i P_14_1 | w walucie obcej |
-| VAT 23% w złotych | P_14_1W | w PLN |
-| Kurs dla pozycji | KursWaluty | do 6 miejsc po kropce |
-| Kurs na fakturze zaliczkowej | KursWalutyZ | do 6 miejsc po kropce |
+| Co                           | Pole w FA(3)    | Wartość               |
+| ---------------------------- | --------------- | --------------------- |
+| Waluta faktury               | KodWaluty       | kod ISO 4217, np. EUR |
+| Netto i VAT przy stawce 23%  | P_13_1 i P_14_1 | w walucie obcej       |
+| VAT 23% w złotych            | P_14_1W         | w PLN                 |
+| Kurs dla pozycji             | KursWaluty      | do 6 miejsc po kropce |
+| Kurs na fakturze zaliczkowej | KursWalutyZ     | do 6 miejsc po kropce |
 
 ## Czy w KSeF można wystawić fakturę w euro?
 
@@ -26,11 +26,11 @@ Dla stawek 8% i 5% są osobne pola, P_14_2W i P_14_3W. Podręcznik wymienia też
 
 Kurs wynika z art. 31a ustawy o VAT, a nie z przepisów o KSeF.
 
-| Kiedy powstaje faktura | Kurs do przeliczenia |
-|---|---|
-| W dniu powstania obowiązku podatkowego albo później | średni NBP z ostatniego dnia roboczego przed tym dniem |
-| Przed powstaniem obowiązku podatkowego | średni NBP z ostatniego dnia roboczego przed dniem wystawienia |
-| Wybór podatnika | kurs Europejskiego Banku Centralnego z tych samych dni |
+| Kiedy powstaje faktura                              | Kurs do przeliczenia                                           |
+| --------------------------------------------------- | -------------------------------------------------------------- |
+| W dniu powstania obowiązku podatkowego albo później | średni NBP z ostatniego dnia roboczego przed tym dniem         |
+| Przed powstaniem obowiązku podatkowego              | średni NBP z ostatniego dnia roboczego przed dniem wystawienia |
+| Wybór podatnika                                     | kurs Europejskiego Banku Centralnego z tych samych dni         |
 
 Sam kurs można pokazać w pliku faktury. Podręcznik: „Dodatkowo, na fakturze możliwe jest wskazanie kursu waluty właściwego dla danej pozycji faktury”. Służy do tego pole KursWaluty w wierszu, a na fakturze zaliczkowej KursWalutyZ.
 
@@ -48,12 +48,12 @@ Podręcznik podaje, od kiedy liczy się odbiór: „za datę otrzymania tej fakt
 
 Na forum jednego z programów do faktur padło pytanie: „Gdzie wpisać nip zagraniczny, jeśli do KSEF przechodzi 10 cyfr, a np wczesniej pisalismy DE123456789 lub dla Holandii łącznie 14 z przedrostkiem NL?”. Pole NIP jest tylko dla numerów polskich. Zagraniczne mają własne pola w danych nabywcy.
 
-| Nabywca | Pola | Zapis według MF |
-|---|---|---|
-| Polska firma | NIP | 9999999999, bez kresek |
-| Firma z UE, WDT albo usługa z art. 28b | KodUE i NrVatUE | DE i 9999999999 |
-| Firma spoza UE | KodKraju i NrID | kod kraju i numer |
-| Bez identyfikatora | BrakID | 1 |
+| Nabywca                                | Pola            | Zapis według MF        |
+| -------------------------------------- | --------------- | ---------------------- |
+| Polska firma                           | NIP             | 9999999999, bez kresek |
+| Firma z UE, WDT albo usługa z art. 28b | KodUE i NrVatUE | DE i 9999999999        |
+| Firma spoza UE                         | KodKraju i NrID | kod kraju i numer      |
+| Bez identyfikatora                     | BrakID          | 1                      |
 
 Prefiks „PL” sprzedawcy też ma własne miejsce. Podręcznik: „kod należy wyodrębnić w osobnym polu Podmiot1/PrefiksPodatnika”. Zapis PL9999999999 w polu NIP podaje jako nieprawidłowy.
 
@@ -61,10 +61,10 @@ Prefiks „PL” sprzedawcy też ma własne miejsce. Podręcznik: „kod należy
 
 Podręcznik potwierdza: „W KSeF można wystawić m.in. faktury dokumentujące transakcje tj. WDT i eksport towarów”. Różnią się oznaczeniem stawki 0%.
 
-| Transakcja | Stawka w wierszu (P_12) | Suma sprzedaży |
-|---|---|---|
-| Eksport towarów | 0 EX | P_13_6_3 |
-| WDT | 0 WDT | P_13_6_2 |
+| Transakcja      | Stawka w wierszu (P_12) | Suma sprzedaży |
+| --------------- | ----------------------- | -------------- |
+| Eksport towarów | 0 EX                    | P_13_6_3       |
+| WDT             | 0 WDT                   | P_13_6_2       |
 
 Usługi dla firm z Unii opisuje tekst [faktura dla klienta z UE w KSeF](/poradnik/faktura-dla-firmy-z-ue-ksef).
 
@@ -88,4 +88,4 @@ Czego nie ma. Dla polskiej firmy z NIP pole waluty jest zablokowane i zostaje PL
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 23.11.2026.
 - Ustawa z 11 marca 2004 r. o podatku od towarów i usług, art. 31a i art. 106e ust. 11.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

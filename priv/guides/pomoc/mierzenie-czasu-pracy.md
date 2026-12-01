@@ -54,11 +54,11 @@ Kilka sesji z rzędu z tym samym tytułem i projektem lista zwija w jeden wiersz
 
 Jedna osoba nie może mieć dwóch sesji w tym samym czasie. Jeżeli nowy wpis pokrywa się z wcześniejszymi, pojawia się okno „Nakładające się sesje” z listą zmian w układzie „Przed:” i „Po:”.
 
-| Sytuacja | Co zaproponuje Firmowid |
-|---|---|
-| Stara sesja obejmuje cały nowy wpis | „Podzielona” na część przed i po nowym wpisie |
-| Stara sesja mieści się w nowym wpisie | „Usunięta” |
-| Stara sesja nachodzi tylko końcem albo początkiem | „Skrócona” |
+| Sytuacja                                          | Co zaproponuje Firmowid                       |
+| ------------------------------------------------- | --------------------------------------------- |
+| Stara sesja obejmuje cały nowy wpis               | „Podzielona” na część przed i po nowym wpisie |
+| Stara sesja mieści się w nowym wpisie             | „Usunięta”                                    |
+| Stara sesja nachodzi tylko końcem albo początkiem | „Skrócona”                                    |
 
 „Zapisz i dostosuj sesje” wprowadza wszystkie zmiany naraz, a „Anuluj” zostawia godziny bez zmian.
 
@@ -72,12 +72,12 @@ W oknie edycji taka sesja ma osobny wiersz dla początku i dla końca. Ikona kos
 
 ## Limity, o których warto wiedzieć
 
-| Co | Jak działa |
-|---|---|
-| Zapomniany licznik | zatrzymuje się sam po 12 godzinach |
-| Wpis ręczny | najwyżej 24 godziny |
-| Przełom miesiąca | sesja musi zacząć się i skończyć w tym samym miesiącu |
-| Dokładność | do minuty |
+| Co                          | Jak działa                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| Zapomniany licznik          | zatrzymuje się sam po 12 godzinach                                           |
+| Wpis ręczny                 | najwyżej 24 godziny                                                          |
+| Przełom miesiąca            | sesja musi zacząć się i skończyć w tym samym miesiącu                        |
+| Dokładność                  | do minuty                                                                    |
 | Miesiąc z wysłaną ewidencją | bez dodawania, zmiany i usuwania sesji; trwającą sesję nadal można zatrzymać |
 
 Granica miesiąca liczona jest w czasie uniwersalnym (UTC). Sesję z pierwszych godzin nocy pierwszego dnia miesiąca program może więc zaliczyć do miesiąca poprzedniego.

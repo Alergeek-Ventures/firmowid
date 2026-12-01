@@ -12,22 +12,22 @@ Od 1 kwietnia 2026 r., gdy KSeF objął większość firm, do wystawiania e-fakt
 
 Dane w tabeli pochodzą z cenników i stron producentów; działania KSeF w tych programach nie testowaliśmy, a „brak informacji” oznacza, że oferta o danej funkcji milczy.
 
-| Program | Co jest za 0 zł | Limit dokumentów | KSeF | Ograniczenia planu 0 zł |
-|---|---|---|---|---|
-| **Aplikacja Podatnika KSeF 2.0** | narzędzie MF | brak opublikowanego limitu | wysyłka, odbiór, UPO, korekty, tryb offline | brak banku, czasu pracy, automatyzacji |
-| **e-mikrofirma** | narzędzie MF w e-Urzędzie Skarbowym | brak opublikowanego limitu | wystawianie i odbiór, przenoszenie do ewidencji VAT | brak banku, projektów, magazynu |
-| **Firmowid Darmowy** | 0 zł bez limitu czasu, bez karty | faktury sprzedaży bez limitu | wysyłka i pobieranie bez limitu | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, OCR 10/mies.; brak księgowości i magazynu |
-| **Faktura.pl DARMOWY** | 0 zł bez limitu czasu | w planie 0 zł bez faktur VAT i bez nielimitowanej sprzedaży | tylko pobieranie i podgląd faktur z KSeF, bez wysyłki | wysyłka do KSeF i faktury bez limitu dopiero w planie BASIC (18,99 zł netto/mies. w cyklu 3-letnim) |
-| **Fakturownia Micro** | 0 zł | 3 faktury sprzedaży / mies.; koszty bez limitu | wysyłka i odbiór, automatycznie albo na żądanie | 1 użytkownik, bez połączenia z bankiem; powyżej 3 faktur plan płatny |
-| **IFIRMA** | od 0 zł | 3 faktury / mies. | wysyłka i odbiór | powyżej 3 faktur plan Faktura+; księgowość płatna |
-| **PolskaFaktura FREE** | 0 zł, bez karty | 3 dokumenty sprzedaży / mies., korekty wliczają się do limitu | pełna obsługa; koszty pobierane raz dziennie | API: brak informacji |
-| **FakturaXL** | 0 zł bez limitu czasu | 10 dokumentów sprzedaży i kosztów łącznie / mies. | wysyłka ręczna, zbiorcza i automatyczna; pobieranie | bank, czas pracy: brak informacji |
-| **Comarch Betterfly eFaktury** | 0 zł | 10 dokumentów łącznie | wystawianie, wysyłka, tryb offline | bez limitu w planie Plus za 4,99 zł netto/mies. |
-| **Biuromat Free** | 0 zł, bez karty | 10 faktur / mies. | wysyłka i odbiór | 2 konta; bank, czas pracy: brak informacji |
-| **ELISOFT Faktury 2026** | program na Windows | 10 dokumentów / mies. | wystawianie; odbiór: brak informacji | bank: brak informacji |
-| **ProFak** | program na komputer, bezpłatna licencja | bez limitu faktur i stanowisk | wysyłka i odbiór przez API albo XML | brak magazynu; kod publiczny, licencja własna opisana w README, nie open source |
-| **KsefInvoice** | program na komputer | brak opublikowanego limitu i opłat za dokument | wysyłka i odbiór | nie jest open source; import z banku: brak informacji |
-| **Fakturoza Darmowy** | 0 zł bez limitu czasu | 5 faktur sprzedaży / mies.; koszty z KSeF bez limitu | wysyłka, tryb offline i automatyczny odbiór kosztów | 1 użytkownik, 1 wyciąg MT940 / mies., stopka Fakturozy |
+| Program                          | Co jest za 0 zł                         | Limit dokumentów                                              | KSeF                                                  | Ograniczenia planu 0 zł                                                                               |
+| -------------------------------- | --------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Aplikacja Podatnika KSeF 2.0** | narzędzie MF                            | brak opublikowanego limitu                                    | wysyłka, odbiór, UPO, korekty, tryb offline           | brak banku, czasu pracy, automatyzacji                                                                |
+| **e-mikrofirma**                 | narzędzie MF w e-Urzędzie Skarbowym     | brak opublikowanego limitu                                    | wystawianie i odbiór, przenoszenie do ewidencji VAT   | brak banku, projektów, magazynu                                                                       |
+| **Firmowid Darmowy**             | 0 zł bez limitu czasu, bez karty        | faktury sprzedaży bez limitu                                  | wysyłka i pobieranie bez limitu                       | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, OCR 10/mies.; brak księgowości i magazynu |
+| **Faktura.pl DARMOWY**           | 0 zł bez limitu czasu                   | w planie 0 zł bez faktur VAT i bez nielimitowanej sprzedaży   | tylko pobieranie i podgląd faktur z KSeF, bez wysyłki | wysyłka do KSeF i faktury bez limitu dopiero w planie BASIC (18,99 zł netto/mies. w cyklu 3-letnim)   |
+| **Fakturownia Micro**            | 0 zł                                    | 3 faktury sprzedaży / mies.; koszty bez limitu                | wysyłka i odbiór, automatycznie albo na żądanie       | 1 użytkownik, bez połączenia z bankiem; powyżej 3 faktur plan płatny                                  |
+| **IFIRMA**                       | od 0 zł                                 | 3 faktury / mies.                                             | wysyłka i odbiór                                      | powyżej 3 faktur plan Faktura+; księgowość płatna                                                     |
+| **PolskaFaktura FREE**           | 0 zł, bez karty                         | 3 dokumenty sprzedaży / mies., korekty wliczają się do limitu | pełna obsługa; koszty pobierane raz dziennie          | API: brak informacji                                                                                  |
+| **FakturaXL**                    | 0 zł bez limitu czasu                   | 10 dokumentów sprzedaży i kosztów łącznie / mies.             | wysyłka ręczna, zbiorcza i automatyczna; pobieranie   | bank, czas pracy: brak informacji                                                                     |
+| **Comarch Betterfly eFaktury**   | 0 zł                                    | 10 dokumentów łącznie                                         | wystawianie, wysyłka, tryb offline                    | bez limitu w planie Plus za 4,99 zł netto/mies.                                                       |
+| **Biuromat Free**                | 0 zł, bez karty                         | 10 faktur / mies.                                             | wysyłka i odbiór                                      | 2 konta; bank, czas pracy: brak informacji                                                            |
+| **ELISOFT Faktury 2026**         | program na Windows                      | 10 dokumentów / mies.                                         | wystawianie; odbiór: brak informacji                  | bank: brak informacji                                                                                 |
+| **ProFak**                       | program na komputer, bezpłatna licencja | bez limitu faktur i stanowisk                                 | wysyłka i odbiór przez API albo XML                   | brak magazynu; kod publiczny, licencja własna opisana w README, nie open source                       |
+| **KsefInvoice**                  | program na komputer                     | brak opublikowanego limitu i opłat za dokument                | wysyłka i odbiór                                      | nie jest open source; import z banku: brak informacji                                                 |
+| **Fakturoza Darmowy**            | 0 zł bez limitu czasu                   | 5 faktur sprzedaży / mies.; koszty z KSeF bez limitu          | wysyłka, tryb offline i automatyczny odbiór kosztów   | 1 użytkownik, 1 wyciąg MT940 / mies., stopka Fakturozy                                                |
 
 Spośród ofert bez limitu i bez opłat zostały w listopadzie aplikacja ministerstwa, ProFak, KsefInvoice i nasz Firmowid. Faktura.pl, która przy poprzednim sprawdzeniu 26 października dawała w planie DARMOWY faktury bez limitu, 11 listopada miała w nim już tylko pobieranie i podgląd dokumentów z KSeF, a wysyłkę w płatnym planie BASIC. W tym samym okresie Fakturoza obniżyła darmowy limit z 30 do 5 faktur sprzedaży miesięcznie.
 
@@ -55,14 +55,14 @@ Grafik z czterema fakturami w listopadzie, z których jedną musiał poprawić, 
 
 Ceny z 23 listopada 2026 r., najtańszy plan bez limitu faktur:
 
-| Program | Plan | Cena netto miesięcznie |
-|---|---|---|
-| Comarch Betterfly | Plus | 4,99 zł, także przy płatności co miesiąc |
-| PolskaFaktura | PRO | 11 zł (strona nie podaje, czy netto) |
-| Fakturownia | Start | 12,49 zł przy płatności za rok |
-| IFIRMA | Faktura+ | 12,50 zł przy płatności za rok |
-| Faktura.pl | BASIC | 18,99 zł przy umowie na 36 miesięcy |
-| Fakturoza | Firma | 39,99 zł, przy płatności rocznej 31,99 zł |
+| Program           | Plan     | Cena netto miesięcznie                    |
+| ----------------- | -------- | ----------------------------------------- |
+| Comarch Betterfly | Plus     | 4,99 zł, także przy płatności co miesiąc  |
+| PolskaFaktura     | PRO      | 11 zł (strona nie podaje, czy netto)      |
+| Fakturownia       | Start    | 12,49 zł przy płatności za rok            |
+| IFIRMA            | Faktura+ | 12,50 zł przy płatności za rok            |
+| Faktura.pl        | BASIC    | 18,99 zł przy umowie na 36 miesięcy       |
+| Fakturoza         | Firma    | 39,99 zł, przy płatności rocznej 31,99 zł |
 
 Biuromat ma jeszcze plan Premium za 5 zł miesięcznie, tyle że z limitem 100 faktur, a plan bez limitu wycenia indywidualnie.
 
@@ -71,7 +71,7 @@ Biuromat ma jeszcze plan Premium za 5 zł miesięcznie, tyle że z limitem 100 f
 Darmowy plan i okres próbny to dwie różne rzeczy, choć w cennikach wyglądają podobnie. Plan za 0 zł nie ma daty końcowej. Okres próbny ma i po nim albo płacisz, albo tracisz część funkcji.
 
 ![Plan darmowy nie ma daty końcowej, a okres próbny po wskazanym dniu kończy się płatnością albo utratą części funkcji.](/images/guides/darmowy-plan-czy-okres-probny.webp)
-*Sprawdź datę końcową, zanim założysz konto.*
+_Sprawdź datę końcową, zanim założysz konto._
 
 Przed założeniem konta sprawdź w cenniku pięć rzeczy: czy 0 zł jest bezterminowe, czy „bez limitu” obejmuje też wysyłkę i pobieranie z KSeF, ilu użytkowników i ile kont bankowych wchodzi w plan i ile dokumentów miesięcznie odczyta OCR.
 

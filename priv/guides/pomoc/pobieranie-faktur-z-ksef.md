@@ -14,10 +14,10 @@ Aktywne połączenie z KSeF. Jak je ustawić, opisuje instrukcja [Jak połączy�
 
 ## Co Firmowid pobiera
 
-| Rodzaj | Które dokumenty | Gdzie je znajdziesz |
-|---|---|---|
-| Faktury kosztowe | wszystkie faktury zakupu, na których Twoja firma jest nabywcą | „Faktury”, filtr „Zakupowe” |
-| Faktury sprzedażowe | faktury VAT i korekty wystawione poza Firmowidem | „Faktury”, filtr „Sprzedażowe” |
+| Rodzaj              | Które dokumenty                                               | Gdzie je znajdziesz            |
+| ------------------- | ------------------------------------------------------------- | ------------------------------ |
+| Faktury kosztowe    | wszystkie faktury zakupu, na których Twoja firma jest nabywcą | „Faktury”, filtr „Zakupowe”    |
+| Faktury sprzedażowe | faktury VAT i korekty wystawione poza Firmowidem              | „Faktury”, filtr „Sprzedażowe” |
 
 Faktur, które wystawiłeś w Firmowidzie, program nie pobiera drugi raz. Rozpoznaje je po numerze KSeF.
 
@@ -27,11 +27,11 @@ Pobrana faktura sprzedażowa jest od razu zablokowana do edycji, tak samo jak fa
 
 ## Kiedy i z jakiego okresu
 
-| Zdarzenie | Zakres pobierania |
-|---|---|
-| Pierwsze połączenie z KSeF | ostatnie 30 dni |
-| Automat co 2 godziny | wszystko, co KSeF zapisał od ostatnio pobranej faktury; gdy nie ma jeszcze żadnej, ostatnie 60 dni |
-| Przycisk „Pobierz faktury z KSeF” | to samo co automat |
+| Zdarzenie                         | Zakres pobierania                                                                                  |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Pierwsze połączenie z KSeF        | ostatnie 30 dni                                                                                    |
+| Automat co 2 godziny              | wszystko, co KSeF zapisał od ostatnio pobranej faktury; gdy nie ma jeszcze żadnej, ostatnie 60 dni |
+| Przycisk „Pobierz faktury z KSeF” | to samo co automat                                                                                 |
 
 Starszych faktur z interfejsu nie pobierzesz. Jeśli potrzebujesz dokumentu kosztowego sprzed tego okresu, wgraj go jako plik.
 

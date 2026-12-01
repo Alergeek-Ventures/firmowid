@@ -8,10 +8,10 @@ category: bank-i-platnosci
 
 Kilka faktur można opłacić jednym przelewem. KSeF tego nie reguluje, bo według Ministerstwa Finansów „nie jest systemem służącym do dokonywania płatności za faktury”. Od 1 stycznia 2027 r. zmienia się tylko tytuł takiego przelewu między czynnymi podatnikami VAT.
 
-| Przelew | Tytuł od 2027 r. |
-|---|---|
-| Za 2 albo 3 faktury | numery KSeF albo identyfikator zbiorczy |
-| Za więcej faktur | identyfikator zbiorczy, do 500 faktur |
+| Przelew                | Tytuł od 2027 r.                               |
+| ---------------------- | ---------------------------------------------- |
+| Za 2 albo 3 faktury    | numery KSeF albo identyfikator zbiorczy        |
+| Za więcej faktur       | identyfikator zbiorczy, do 500 faktur          |
 | Z ratą jednej z faktur | identyfikator zbiorczy, kwota raty opcjonalnie |
 
 Kogo ten obowiązek obejmuje, opisuje tekst [numer KSeF w przelewie od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027)
@@ -28,11 +28,11 @@ Nie. Przelew trafia na jedno konto, a identyfikator zbiorczy też ma jednego spr
 
 Na pytanie o częściową płatność MF odpowiada: „System umożliwia zawarcie w treści faktury informacji o płatności za fakturę, w tym o płatności częściowej”. Chodzi o wpłaty sprzed wystawienia faktury. Schemat FA(3) ma na nie trzy pola.
 
-| Pole | Opis w schemacie |
-|---|---|
-| Zaplacono | „1 - zapłacono” |
-| ZnacznikZaplatyCzesciowej | „1 - zapłacono w części” |
-| ZaplataCzesciowa | „Dane zapłat częściowych”, do 100 wpisów |
+| Pole                      | Opis w schemacie                         |
+| ------------------------- | ---------------------------------------- |
+| Zaplacono                 | „1 - zapłacono”                          |
+| ZnacznikZaplatyCzesciowej | „1 - zapłacono w części”                 |
+| ZaplataCzesciowa          | „Dane zapłat częściowych”, do 100 wpisów |
 
 Późniejsze raty faktury w KSeF nie zmieniają. Rata może za to wejść do przelewu zbiorczego. MF: „w ramach identyfikatora zbiorczego można wskazać dodatkowo kwotę (np. kwotę płatności częściowej – raty), walutę oraz opis faktury. Nie jest to jednak obowiązkowe”.
 
@@ -44,11 +44,11 @@ Nie widać. MF: „KSeF służy do wystawiania, przesyłania, odbierania i przec
 
 ## Tytuł przelewu w nietypowych sytuacjach
 
-| Sytuacja | Co w tytule według MF |
-|---|---|
-| Płaci faktor | numer KSeF albo identyfikator zbiorczy |
-| Awaria KSeF w dniu płatności | numery KSeF faktur |
-| Tytuł ma 140 znaków | kilka numerów albo identyfikator |
+| Sytuacja                     | Co w tytule według MF                  |
+| ---------------------------- | -------------------------------------- |
+| Płaci faktor                 | numer KSeF albo identyfikator zbiorczy |
+| Awaria KSeF w dniu płatności | numery KSeF faktur                     |
+| Tytuł ma 140 znaków          | kilka numerów albo identyfikator       |
 
 O faktorze ministerstwo pisze: „jeśli w imieniu nabywcy, płatności dokonuje podmiot trzeci to również powinien podać numer KSeF lub zbiorczy identyfikator”.
 
@@ -72,4 +72,4 @@ Czego nie ma. Program nie liczy, ile zostało do zapłaty. Faktura z jedną przy
 - Struktura logiczna FA(3), element Platnosc: pola Zaplacono, ZnacznikZaplatyCzesciowej i ZaplataCzesciowa (schemat MF).
 - Ustawa z 11 marca 2004 r. o podatku od towarów i usług, art. 108g.
 
-*To informacja ogólna, nie porada podatkowa.*
+_To informacja ogólna, nie porada podatkowa._

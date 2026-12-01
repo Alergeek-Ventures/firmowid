@@ -8,13 +8,13 @@ category: firma-uslugowa
 
 Przy umowie zlecenia nie prowadzi się ewidencji czasu pracy z Kodeksu pracy. Potwierdza się liczbę godzin. Ustawa o minimalnym wynagrodzeniu za pracę mówi o tym w art. 8b: „strony określają w umowie sposób potwierdzania liczby godzin wykonania zlecenia lub świadczenia usług”.
 
-| Co | Zasada | Podstawa |
-|---|---|---|
-| Sposób potwierdzania godzin | zapisany w umowie | art. 8b ust. 1 |
-| Umowa nic o tym nie mówi | informacja od zleceniobiorcy przed wypłatą | art. 8b ust. 2 |
-| Przechowywanie dokumentów | 3 lata | art. 8c |
-| Minimalna stawka godzinowa w 2026 r. | 31,40 zł | rozporządzenie Rady Ministrów |
-| Minimalna stawka godzinowa w 2027 r. | 32,30 zł | rozporządzenie Rady Ministrów |
+| Co                                   | Zasada                                     | Podstawa                      |
+| ------------------------------------ | ------------------------------------------ | ----------------------------- |
+| Sposób potwierdzania godzin          | zapisany w umowie                          | art. 8b ust. 1                |
+| Umowa nic o tym nie mówi             | informacja od zleceniobiorcy przed wypłatą | art. 8b ust. 2                |
+| Przechowywanie dokumentów            | 3 lata                                     | art. 8c                       |
+| Minimalna stawka godzinowa w 2026 r. | 31,40 zł                                   | rozporządzenie Rady Ministrów |
+| Minimalna stawka godzinowa w 2027 r. | 32,30 zł                                   | rozporządzenie Rady Ministrów |
 
 [Pobierz wzór: informacja o liczbie godzin wykonania zlecenia (PDF)](/templates/wzor-informacja-o-liczbie-godzin-zlecenia.pdf)
 
@@ -24,12 +24,12 @@ Obowiązkowe jest potwierdzanie liczby godzin, a nie konkretny formularz. Gdy um
 
 ## Czym różni się ewidencja godzin zlecenia od ewidencji czasu pracy?
 
-| | Umowa o pracę | Umowa zlecenia |
-|---|---|---|
-| Przepis | art. 149 Kodeksu pracy | art. 8b ustawy o minimalnym wynagrodzeniu |
-| Kto prowadzi | pracodawca | strony, tak jak zapisały w umowie |
-| Po co | wynagrodzenie i świadczenia z pracy | kontrola minimalnej stawki godzinowej |
-| Od kiedy | od dawna | od 1 stycznia 2017 r. |
+|              | Umowa o pracę                       | Umowa zlecenia                            |
+| ------------ | ----------------------------------- | ----------------------------------------- |
+| Przepis      | art. 149 Kodeksu pracy              | art. 8b ustawy o minimalnym wynagrodzeniu |
+| Kto prowadzi | pracodawca                          | strony, tak jak zapisały w umowie         |
+| Po co        | wynagrodzenie i świadczenia z pracy | kontrola minimalnej stawki godzinowej     |
+| Od kiedy     | od dawna                            | od 1 stycznia 2017 r.                     |
 
 ## Czy ewidencja godzin musi być na papierze i z podpisem?
 
@@ -37,12 +37,12 @@ Nie musi być na papierze. Ustawa dopuszcza trzy formy: pisemną, elektroniczną
 
 ## Jak zapisać w umowie sposób potwierdzania godzin?
 
-| Sposób | Jak wygląda |
-|---|---|
-| Informacja miesięczna | zleceniobiorca podpisuje liczbę godzin za miesiąc |
-| Lista dzienna | daty i godziny, podpis raz w miesiącu |
-| Raport z licznika czasu | wydruk albo PDF z programu |
-| E-mail | liczba godzin wysłana przed wypłatą |
+| Sposób                  | Jak wygląda                                       |
+| ----------------------- | ------------------------------------------------- |
+| Informacja miesięczna   | zleceniobiorca podpisuje liczbę godzin za miesiąc |
+| Lista dzienna           | daty i godziny, podpis raz w miesiącu             |
+| Raport z licznika czasu | wydruk albo PDF z programu                        |
+| E-mail                  | liczba godzin wysłana przed wypłatą               |
 
 Umowa ustna tego nie wyłącza. Ustawa wymaga wtedy, żeby zleceniodawca przed rozpoczęciem zlecenia potwierdził zleceniobiorcy „ustalenia co do sposobu potwierdzania liczby godzin wykonania zlecenia lub świadczenia usług”.
 
@@ -50,13 +50,13 @@ Umowa ustna tego nie wyłącza. Ustawa wymaga wtedy, żeby zleceniodawca przed r
 
 Ustawa nie podaje wzoru. W praktyce wystarczają dane, po których da się dopasować godziny do umowy i wypłaty.
 
-| Pole | Po co |
-|---|---|
+| Pole                           | Po co                |
+| ------------------------------ | -------------------- |
 | Imię i nazwisko zleceniobiorcy | kto wykonał zlecenie |
-| Data umowy | której umowy dotyczy |
-| Okres | zwykle miesiąc |
-| Liczba godzin | podstawa wypłaty |
-| Data i podpis | potwierdzenie |
+| Data umowy                     | której umowy dotyczy |
+| Okres                          | zwykle miesiąc       |
+| Liczba godzin                  | podstawa wypłaty     |
+| Data i podpis                  | potwierdzenie        |
 
 ## Jak długo przechowywać ewidencję godzin zleceniobiorcy?
 
@@ -87,4 +87,4 @@ Czego nie ma. Podpis składa się poza programem, na stronie podpis.gov.pl, a Fi
 - [Zielona Linia: Wynagrodzenie minimalne w 2027 r.](https://zielonalinia.gov.pl/wynagrodzenie-minimalne-w-2027-r/) (stan prawny na 12.10.2026), dostęp 24.11.2026.
 - [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 23.11.2026.
 
-*To informacja ogólna, nie porada prawna.*
+_To informacja ogólna, nie porada prawna._

@@ -16,23 +16,23 @@ Klient dostaje fakturę, a do niej łatwo wygenerować raport godzin z projektu.
 
 Godziny wpisuje się w pozycji faktury tak jak każdą inną usługę.
 
-| Co | Pole w FA(3) | Opis w schemacie |
-|---|---|---|
-| Nazwa usługi | P_7 | „Nazwa (rodzaj) towaru lub usługi” |
-| Jednostka, np. godz. | P_8A | „Miara dostarczonych towarów lub zakres wykonanych usług” |
-| Liczba godzin | P_8B | „Ilość (liczba) dostarczonych towarów lub zakres wykonanych usług” |
-| Stawka za godzinę | P_9A | „cena jednostkowa netto” |
+| Co                   | Pole w FA(3) | Opis w schemacie                                                   |
+| -------------------- | ------------ | ------------------------------------------------------------------ |
+| Nazwa usługi         | P_7          | „Nazwa (rodzaj) towaru lub usługi”                                 |
+| Jednostka, np. godz. | P_8A         | „Miara dostarczonych towarów lub zakres wykonanych usług”          |
+| Liczba godzin        | P_8B         | „Ilość (liczba) dostarczonych towarów lub zakres wykonanych usług” |
+| Stawka za godzinę    | P_9A         | „cena jednostkowa netto”                                           |
 
 Liczba godzin nie musi być całkowita. Schemat opisuje to pole tak: „Wartość numeryczna 22 znaki max, w tym 6 po przecinku”.
 
 ## Jak wpisać niepełną godzinę?
 
-| Czas pracy | Na fakturze |
-|---|---|
-| 15 minut | 0,25 godz. |
-| 30 minut | 0,5 godz. |
-| 45 minut | 0,75 godz. |
-| 1 godz. 20 min | 1,33 godz. |
+| Czas pracy     | Na fakturze |
+| -------------- | ----------- |
+| 15 minut       | 0,25 godz.  |
+| 30 minut       | 0,5 godz.   |
+| 45 minut       | 0,75 godz.  |
+| 1 godz. 20 min | 1,33 godz.  |
 
 ## Czy do faktury w KSeF można dołączyć raport godzin?
 
@@ -52,12 +52,12 @@ Licznik czasu w [Firmowidzie](/funkcje/czas-pracy) działa w projekcie. Pole z t
 
 ## Inne programy
 
-| Program | Czas pracy w projektach | KSeF | Faktura przez asystenta AI |
-|---|---|---|---|
-| Firmowid | tak | tak | tak, po potwierdzeniu |
-| Fakturownia | w module Zadania | tak | MCP do odczytu |
-| inFakt | nie | tak | MCP we wszystkich planach |
-| Kadromierz, RCPonline | tak | nie | nie |
+| Program               | Czas pracy w projektach | KSeF | Faktura przez asystenta AI |
+| --------------------- | ----------------------- | ---- | -------------------------- |
+| Firmowid              | tak                     | tak  | tak, po potwierdzeniu      |
+| Fakturownia           | w module Zadania        | tak  | MCP do odczytu             |
+| inFakt                | nie                     | tak  | MCP we wszystkich planach  |
+| Kadromierz, RCPonline | tak                     | nie  | nie                        |
 
 MCP jest dostępny w każdym planie, także w [Darmowym](/cennik).
 
