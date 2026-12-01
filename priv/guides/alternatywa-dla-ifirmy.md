@@ -39,7 +39,7 @@ W [Firmowidzie](/ksef), naszym programie, faktury sprzedaży i KSeF mają w cenn
 
 | Plan Firmowida | Cena netto za miesiąc | Najważniejsze limity |
 |---|---|---|
-| Darmowy | 0 zł | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, MCP |
+| Darmowy | 0 zł | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, MCP, [publiczne API](/funkcje/api) |
 | Mini | 9 zł, rocznie 7 zł | 3 użytkowników, 2 konta bankowe, 10 projektów |
 | Przedsiębiorca | 29 zł, rocznie 23 zł | 5 użytkowników, 3 konta bankowe, wnioski urlopowe, umowy |
 | Firma | 149 zł, rocznie 119 zł | bez limitów, delegacje |
