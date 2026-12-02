@@ -30,7 +30,7 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
     <.legal_page>
       <h1 class="text-4xl font-bold">{gettext("Privacy Policy")}</h1>
       <p class="text-sm text-grey-600">
-        {gettext("Last updated: September 30, 2026")}
+        {gettext("Last updated: December 3, 2026")}
       </p>
 
       <h2>{gettext("§1. Data Controller")}</h2>
@@ -123,6 +123,11 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
       <p>
         {gettext(
           "Information about account creation and use of selected features helps us better understand users’ needs and develop Firmowid. For this purpose, we use PostHog. This information is linked to the user account and, when organization features are used, to the organization as well. Analytics does not include invoice contents or counterparty data. This analytics activity does not use analytics cookies and is independent of cookie settings."
+        )}
+      </p>
+      <p>
+        {gettext(
+          "To know how many people sign up, we also count visits to the sign-up page, sign-up attempts with their outcome (for example, a password that is too short or an email address that already has an account) and sign-ups with Google, without linking them to anyone: each such record has its own random identifier and contains no email address, form contents, IP address or location. These records, and the information about a newly created account, note whether analytics cookies were accepted, rejected or not yet chosen. After “Reject” we do not collect these anonymous records."
         )}
       </p>
 
@@ -222,7 +227,12 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
         </li>
         <li>
           <strong>{gettext("Analytics cookies (PostHog)")}</strong> {gettext(
-            "— help analyze use of the Service in the browser. They are optional and are stored after consent. Before a choice is made, analytics does not persist data in the browser or link it to an account. Choosing “Reject” disables this form of analytics. Cookie settings apply to browser analytics; account-related analytics is described in §3."
+            "— help analyze use of the Service in the browser. They are optional and are stored after consent. Before a choice is made, we count page views and clicks anonymously and only in the browser’s memory: nothing is stored in the browser, and the data is not linked to an account and contains no location or ad click identifiers. Choosing “Reject” disables this form of analytics. Cookie settings apply to browser analytics; account-related analytics is described in §3."
+          )}
+        </li>
+        <li>
+          <strong>{gettext("Support conversation (PostHog)")}</strong> {gettext(
+            "— when a user sends a message through the help form, the browser stores the identifier of that conversation so that our reply can reach them. Without a message, it is stored only after consent to analytics cookies."
           )}
         </li>
         <li>
