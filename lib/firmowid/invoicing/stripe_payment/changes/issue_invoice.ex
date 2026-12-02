@@ -90,9 +90,10 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
     end
   end
 
-  # The invoice computes its VAT on each line's net and rounds only its total, while Stripe may
-  # round the tax of each line, so the two can differ by a grosz. An invoice showing another
-  # amount than the buyer paid is not issued: the error rolls it back.
+  # The invoice computes its VAT on each line's net and rounds only its total to hundredths, while
+  # Stripe rounds the tax of each line to the currency's smallest unit, so the two can differ by a
+  # grosz, or by a fraction of a yen in a zero-decimal currency. An invoice showing another amount
+  # than the buyer paid is not issued: the error rolls it back.
   defp adds_up(gross, amount) do
     if Decimal.eq?(gross, amount),
       do: :ok,

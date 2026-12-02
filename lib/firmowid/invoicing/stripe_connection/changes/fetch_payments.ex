@@ -66,7 +66,7 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
         %{
           payment_intent_id: payment["id"],
           paid_at: DateTime.from_unix!(created),
-          amount: StripeTerms.pln(payment["amount_received"]),
+          amount: StripeTerms.amount(payment["amount_received"], payment["currency"]),
           currency: String.upcase(payment["currency"])
         },
         scope: scope
@@ -117,7 +117,7 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
             refund_id: refund["id"],
             payment_intent_id: refund["payment_intent"],
             refunded_at: DateTime.from_unix!(refund["created"]),
-            amount: StripeTerms.pln(refund["amount"]),
+            amount: StripeTerms.amount(refund["amount"], refund["currency"]),
             currency: String.upcase(refund["currency"])
           },
           scope: scope
