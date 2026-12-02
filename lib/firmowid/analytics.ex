@@ -39,6 +39,9 @@ defmodule Firmowid.Analytics do
     :other
   ]
 
+  # Where a counterparty came from: a form the user filled in, or a suggestion they accepted.
+  @counterparty_sources [:form, :invoice_creator, :suggestion]
+
   @doc """
   Synchronizes the current account email to its PostHog person profile, independently of browser consent.
 
@@ -152,13 +155,15 @@ defmodule Firmowid.Analytics do
               :sales_invoice_correction_opened,
               :bank_connection_completed,
               :time_entry_created,
-              :counterparty_created,
               :counterparty_updated,
               :leave_request_created,
               :delegation_created
             ] do
     if properties == %{}, do: {:ok, %{}}, else: :error
   end
+
+  defp validate_properties(:counterparty_created, %{source: source}) when source in @counterparty_sources,
+    do: {:ok, %{"source" => Atom.to_string(source)}}
 
   defp validate_properties(:onboarding_completed, %{heard_from: source}) when source in @heard_from_sources,
     do: {:ok, %{"heard_from" => Atom.to_string(source)}}
