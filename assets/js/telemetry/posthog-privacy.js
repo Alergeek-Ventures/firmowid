@@ -1,4 +1,12 @@
+import { consentAccepted } from "./consent";
 import { sanitizeTelemetryUrl } from "./privacy.js";
+
+// Click identifiers posthog-js stores as campaign params. UTM parameters stay.
+const AD_CLICK_KEYS = [
+  "gad_source", "mc_cid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "fbclid",
+  "msclkid", "twclid", "li_fat_id", "igshid", "ttclid", "rdt_cid", "epik", "qclid",
+  "sccid", "oppref", "bfcid", "irclid", "_kx",
+];
 
 const URL_PROPERTIES = [
   "$current_url", "$initial_current_url", "$referrer", "$initial_referrer",
@@ -74,6 +82,14 @@ function sanitizeElementsChain(chain) {
 function sanitizeProperties(properties) {
   if (!plainObject(properties)) return null;
   const result = sanitizeNested(properties);
+  if (!consentAccepted()) {
+    for (const key of AD_CLICK_KEYS) {
+      delete result[key];
+      delete result[`$initial_${key}`];
+      delete result[`$session_entry_${key}`];
+    }
+    result.$geoip_disable = true;
+  }
   for (const key of URL_PROPERTIES) {
     if (!(key in result)) continue;
     const url = sanitizeTelemetryUrl(result[key], { output: "absolute" });
