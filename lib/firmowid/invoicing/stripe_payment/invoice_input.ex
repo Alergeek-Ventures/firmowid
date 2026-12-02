@@ -7,7 +7,8 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   - a Stripe invoice it paid (also a Checkout that creates invoices): its lines and buyer;
   - a Checkout Session: its line items, its shipping and the details the buyer typed;
   - a shop's own checkout: the payment intent's line items and its shipping amount, which carries
-    no tax, so a shop sends taxed shipping as a line;
+    no tax, so a shop sends taxed shipping as a line, and its discounts and tax on the lines too,
+    as an order's are not split across them;
   - none of these: one line named by the payment's description.
 
   The last two take the buyer of the payment's customer or of the card's billing details.
@@ -63,11 +64,15 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
            request.("/v1/payment_intents/#{payment_intent_id}", %{
              expand: ["customer", "customer.tax_ids", "latest_charge"]
            }),
-         {:ok, {lines, buyer, metadata}} <- source(payment, request),
+         {:ok, {lines, buyer, metadata, problem}} <- source(payment, request),
          {:ok, invoice?} <- invoice?(metadata, lines, buyer, settings, request) do
       cond do
         not invoice? ->
           {:ok, :skip}
+
+        # Only a payment that gets an invoice needs its lines to be right.
+        problem ->
+          {:error, problem}
 
         settings.is_vat_payer and Enum.any?(lines, &is_nil(&1.tax)) ->
           {:ok, :untaxed}
@@ -138,8 +143,8 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
           {[], []} -> payment_source(payment, request)
         end
 
-      with {:ok, {lines, buyer}} <- source,
-           do: {:ok, {lines, buyer, metadata(invoice_payments, sessions, payment)}}
+      with {:ok, {lines, buyer, problem}} <- source,
+           do: {:ok, {lines, buyer, metadata(invoice_payments, sessions, payment), problem}}
     end
   end
 
@@ -161,7 +166,7 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
         tax_ids: invoice["customer_tax_ids"] || []
       }
 
-      {:ok, {Enum.map(lines, &invoice_line/1) ++ shipping_line(invoice["shipping_cost"]), buyer}}
+      {:ok, {Enum.map(lines, &invoice_line/1) ++ shipping_line(invoice["shipping_cost"]), buyer, nil}}
     end
   end
 
@@ -207,7 +212,7 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
         tax_ids: details["tax_ids"] || []
       }
 
-      {:ok, {Enum.map(items, &session_line/1) ++ shipping_line(session["shipping_cost"]), buyer}}
+      {:ok, {Enum.map(items, &session_line/1) ++ shipping_line(session["shipping_cost"]), buyer, nil}}
     end
   end
 
@@ -248,9 +253,24 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
             |> Enum.concat(payment_shipping_line(payment["amount_details"]))
         end
 
-      {:ok, {lines, payment_buyer(payment)}}
+      {:ok, {lines, payment_buyer(payment), order_problem(payment["amount_details"], items)}}
     end
   end
+
+  # Stripe can state an order's discount or tax, or a mismatch with its amount, without saying which
+  # lines they belong to. Firmowid does not split them across the lines, so the shop sends them on
+  # the lines. Without line items the description's line is already what the buyer paid after an
+  # order's discount, but it still has no tax.
+  defp order_problem(%{"error" => %{} = error}, _items),
+    do: "Stripe's line items of the payment do not add up: #{error["message"] || error["code"]}"
+
+  defp order_problem(%{"discount_amount" => discount}, [_item | _rest]) when is_integer(discount) and discount > 0,
+    do: "the payment's discount is the whole order's; send it as the discount of its line items"
+
+  defp order_problem(%{"tax" => %{"total_tax_amount" => tax}}, _items) when is_integer(tax) and tax > 0,
+    do: "the payment's tax is the whole order's; send it as the tax of its line items"
+
+  defp order_problem(_amount_details, _items), do: nil
 
   # A line item gives the net unit cost, the discount of the whole line and the tax on what is left;
   # the invoice keeps the discount apart from the unit cost, as Stripe does. A zero tax is no tax
@@ -313,12 +333,20 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
 
   defp item(%{name: name}, _currency) when name in [nil, ""], do: {:error, "a Stripe line has no description"}
 
+  # FA(3) takes a line's name of up to 512 characters (P_7); KSeF would reject a longer one.
+  defp item(%{name: name} = line, currency) do
+    # The XSD counts code points, not graphemes.
+    if length(String.to_charlist(name)) > 512,
+      do: {:error, "a Stripe line's name is longer than the 512 characters KSeF takes: #{String.slice(name, 0, 60)}…"},
+      else: priced_item(line, currency)
+  end
+
   # Only a company outside VAT gets here with an untaxed line.
-  defp item(%{tax: nil} = line, currency), do: {:ok, item(line, line.gross, "zw", currency)}
+  defp priced_item(%{tax: nil} = line, currency), do: {:ok, item(line, line.gross, "zw", currency)}
 
   # Stripe gives the net it charged its tax on, so the line keeps it. Stripe rounds the tax to
   # the currency's smallest unit, so the rate is the one nearest to it.
-  defp item(%{tax: {tax, taxed}} = line, currency) do
+  defp priced_item(%{tax: {tax, taxed}} = line, currency) do
     rate = Enum.min_by(@rates, &abs(taxed * &1 - tax * 100))
     {:ok, item(line, taxed, Integer.to_string(rate), currency)}
   end

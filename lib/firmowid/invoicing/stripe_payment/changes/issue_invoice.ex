@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
   use Ash.Resource.Change
 
   alias Ash.Resource.Change.Context
+  alias Firmowid.Billing.StripeTerms
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
@@ -83,7 +84,7 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
            ),
          {:ok, %{rounded_gross_value: gross}} <-
            Ash.load(invoice, :rounded_gross_value, scope: scope),
-         :ok <- adds_up(gross, payment.amount) do
+         :ok <- adds_up(gross, payment.amount, payment.currency) do
       Ash.Changeset.force_change_attribute(changeset, :status, :invoiced)
     else
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
@@ -92,10 +93,11 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
 
   # The invoice computes its VAT on each line's net and rounds only its total to hundredths, while
   # Stripe rounds the tax of each line to the currency's smallest unit, so the two can differ by a
-  # grosz, or by a fraction of a yen in a zero-decimal currency. An invoice showing another amount
-  # than the buyer paid is not issued: the error rolls it back.
-  defp adds_up(gross, amount) do
-    if Decimal.eq?(gross, amount),
+  # grosz. An invoice showing another amount than the buyer paid is not issued: the error rolls it
+  # back. In a zero-decimal currency the buyer can only pay whole units, so the invoice's
+  # 1228.77 JPY is the 1229 JPY Stripe took.
+  defp adds_up(gross, amount, currency) do
+    if Decimal.eq?(StripeTerms.round_amount(gross, currency), amount),
       do: :ok,
       else: {:error, "the invoice adds up to #{gross}, Stripe took #{amount}"}
   end

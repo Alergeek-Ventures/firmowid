@@ -230,7 +230,7 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
            ),
          {:ok, %{rounded_gross_value: gross}} <-
            Ash.load(correction, :rounded_gross_value, scope: scope),
-         :ok <- adds_up(gross, kept) do
+         :ok <- adds_up(gross, kept, refund.currency) do
       Ash.Changeset.force_change_attribute(changeset, :status, :corrected)
     else
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
@@ -292,10 +292,10 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
     |> Map.put(:discount, nil)
   end
 
-  # Like the invoice of the payment: a correction showing another amount than the buyer kept is
-  # not issued.
-  defp adds_up(gross, kept) do
-    if Decimal.eq?(gross, kept),
+  # Like the invoice of the payment: a correction showing another amount than the buyer kept, in
+  # what the currency can be paid in, is not issued.
+  defp adds_up(gross, kept, currency) do
+    if Decimal.eq?(StripeTerms.round_amount(gross, currency), kept),
       do: :ok,
       else: {:error, "the correction adds up to #{gross}, the buyer kept #{kept}"}
   end
