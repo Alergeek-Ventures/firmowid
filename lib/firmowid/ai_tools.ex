@@ -64,7 +64,9 @@ defmodule Firmowid.AiTools do
 
   # Another system's order is issued over the API without anyone confirming it, so a store can
   # invoice its orders; MCP issues an invoice only after the user confirms it in its widget.
-  @api_only [:issue_sales_invoice_from_api]
+  # A store with its own Stripe checkout asks what became of its own payment; the people using MCP
+  # or the assistant see their Stripe payments in the app instead.
+  @api_only [:issue_sales_invoice_from_api, :get_stripe_payment]
 
   # These act on the signed-in person's own time, leave and profile. A company API key belongs to
   # no person, so it is not given them.

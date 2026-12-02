@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SkippedKsefSalesInvoice
+  alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Ksef
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -187,6 +188,34 @@ defmodule Firmowid.Invoicing do
         :ksef_submission_status,
         sales_invoice_items: [:net_value, :vat_value, :gross_value]
       ]
+    end
+
+    # Only the public API exposes it (`Firmowid.AiTools.api/0`): a store with its own Stripe
+    # checkout asks what became of its payment.
+    tool :get_stripe_payment, StripePayment, :read do
+      annotations title: "Get Stripe payment",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Look up what Firmowid did with a payment of the organization's connected Stripe account, " <>
+                    "by its payment intent id (pi_...). status is pending while the invoice is being issued, " <>
+                    "invoiced once it is issued, skipped when the payment's firmowid_invoice metadata is skip " <>
+                    "(without it, its products' metadata decides) or, without either, for a buyer without a tax ID " <>
+                    "when the company does not invoice private persons, untaxed when Stripe charged no tax on a line of a VAT payer's " <>
+                    "payment, or failed with the reason in error. " <>
+                    "The company can still have a skipped or failed payment invoiced, which makes it pending again. " <>
+                    "sales_invoice is the payment's invoice with its id, number, KSeF number and KSeF submission " <>
+                    "status. An invoiced payment whose invoice has no number and the KSeF status failed was " <>
+                    "rejected by KSeF and waits for the company to correct it. Fields without a value are left out. " <>
+                    "A payment Firmowid has not recorded yet is not found. Requires the admin role: a key with any " <>
+                    "other role finds no payment. This tool never changes anything."
+
+      get_by [:payment_intent_id]
+      action_parameters []
+      select [:payment_intent_id, :paid_at, :amount, :currency, :status, :error]
+      load sales_invoice: [:id, :invoice_number, :ksef_number, :ksef_submission_status]
+      load_strict? true
     end
 
     tool :create_sales_invoice_draft, SalesInvoice, :draft do
@@ -406,7 +435,7 @@ defmodule Firmowid.Invoicing do
         args: [:stripe_account_id]
     end
 
-    resource Firmowid.Invoicing.StripePayment do
+    resource StripePayment do
       define :record_stripe_payment, action: :record
       define :list_stripe_payments, action: :list
       define :get_stripe_payment, action: :read, get_by: [:id]
