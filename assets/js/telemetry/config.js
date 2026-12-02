@@ -1,3 +1,5 @@
+import { consentAccepted } from "./consent";
+
 const SCRIPT_SELECTOR = "script[data-telemetry-config='true']";
 
 // The server writes every value as a data attribute, so each one arrives as a
@@ -42,10 +44,15 @@ function currentUserProperties(config) {
 function analyticsContextProperties(config) {
   return {
     surface: config.publicMarketing ? "landing" : "app",
-    auth_state: config.currentUserId ? "identified" : "anonymous"
+    // Only a visitor who accepted analytics and is signed in is really identified.
+    auth_state: config.currentUserId && consentAccepted() ? "identified" : "anonymous"
   };
 }
 
 export const telemetryConfig = readTelemetryConfig();
 export const telemetryUserProperties = currentUserProperties(telemetryConfig);
-export const telemetryContextProperties = analyticsContextProperties(telemetryConfig);
+
+/** Super properties for this page, recomputed so a mid-page consent updates auth_state. */
+export function telemetryContextProperties() {
+  return analyticsContextProperties(telemetryConfig);
+}

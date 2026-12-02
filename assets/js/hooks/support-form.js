@@ -1,8 +1,16 @@
 import posthog from "posthog-js";
 
+import { enableConversations } from "../telemetry/posthog";
+
 export const SupportForm = {
   mounted() {
     this.handleEvent("support:submit", async ({ message, email }) => {
+      // Start Conversations for the visitor's own support request when analytics consent is
+      // pending. Without PostHog on the page (cookies rejected earlier) it stays unavailable.
+      if (!posthog.conversations?.isAvailable()) {
+        await enableConversations();
+      }
+
       if (!posthog.conversations?.isAvailable()) {
         this.pushEventTo(this.el, "support_ticket_failed", { reason: "unavailable" });
         return;

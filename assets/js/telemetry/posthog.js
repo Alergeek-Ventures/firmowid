@@ -55,6 +55,7 @@ function posthogOptions() {
     person_profiles: "identified_only",
     disable_session_recording: true,
     disable_surveys: true,
+    disable_conversations: !consentAccepted(),
     advanced_disable_feature_flags: true,
   };
 }
@@ -82,9 +83,50 @@ function registerInternalTraffic(instance = posthog) {
   }
 }
 
+// Conversations stay off until the visitor accepts analytics, and PostHog hands its remote
+// config to each extension only once. Keep that result so a late start can replay it.
+let conversationsRemoteConfig;
+
+function rememberConversationsRemoteConfig(instance = posthog) {
+  const conversations = instance.conversations;
+  if (!conversations) return;
+
+  const onRemoteConfig = conversations.onRemoteConfig.bind(conversations);
+  conversations.onRemoteConfig = (result) => {
+    conversationsRemoteConfig = result;
+    return onRemoteConfig(result);
+  };
+}
+
+function startConversations(instance = posthog) {
+  instance.set_config({ disable_conversations: false });
+
+  if (conversationsRemoteConfig) {
+    instance.conversations.onRemoteConfig(conversationsRemoteConfig);
+  }
+}
+
+/**
+ * Start Conversations when it never loaded and wait until it can send. The support form
+ * calls it for the visitor's own help request, including before they accept analytics.
+ */
+export async function enableConversations() {
+  const conversations = posthogInitialized && posthog.conversations;
+  if (!conversations) return false;
+
+  startConversations();
+
+  for (let attempt = 0; attempt < 100 && !conversations.isAvailable(); attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  return conversations.isAvailable();
+}
+
 function applyIdentifiedState(instance = posthog) {
   if (consentAccepted()) {
     instance.set_config({ persistence: "localStorage+cookie" });
+    startConversations(instance);
   }
 
   const previousUserId = instance.get_property("$user_id");
@@ -97,7 +139,7 @@ function applyIdentifiedState(instance = posthog) {
     instance.resetGroups();
   }
 
-  instance.register(telemetryContextProperties);
+  instance.register(telemetryContextProperties());
   registerInternalTraffic(instance);
 
   if (!consentAccepted()) {
@@ -183,6 +225,7 @@ export function bootPosthog() {
     return;
   }
 
+  rememberConversationsRemoteConfig();
   posthog.init(telemetryConfig.posthogApiKey, posthogOptions());
   posthogInitialized = true;
 }
@@ -201,6 +244,8 @@ export function acceptPosthog() {
 
 export function optOutPosthog() {
   if (!posthogInitialized) return;
+  // reset() replays the remote config, which would start Conversations again and store its id.
+  posthog.set_config({ disable_conversations: true });
   posthog.reset();
   posthog.opt_out_capturing();
 }
