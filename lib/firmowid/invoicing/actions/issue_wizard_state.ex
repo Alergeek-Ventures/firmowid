@@ -51,7 +51,12 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
           if input.arguments.draft do
             Invoicing.draft_sales_invoice(%{input: attrs}, opts)
           else
-            Invoicing.issue_sales_invoice(%{input: attrs}, opts)
+            Invoicing.issue_sales_invoice(
+              %{input: attrs},
+              Keyword.update(opts, :context, %{analytics_source: :wizard}, fn context ->
+                Map.put(context, :analytics_source, :wizard)
+              end)
+            )
           end
 
         with {:ok, invoice} <- result do

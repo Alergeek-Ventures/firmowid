@@ -335,12 +335,14 @@ defmodule FirmowidUI.Invoicing.Issuance do
   end
 
   defp issue_document(%{kind: :invoice} = issuance, scope) do
+    context = Map.put(issuance.context, :analytics_source, :assistant)
+
     case action_arguments(issuance)["invoice_id"] do
       nil ->
         Invoicing.issue_sales_invoice(
           %{input: confirmed_input(issuance), confirmation_id: issuance.confirmation_id},
           scope: scope,
-          context: issuance.context
+          context: context
         )
 
       draft_id ->
@@ -348,7 +350,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
           Invoicing.finalize_sales_invoice_draft(draft, %{input: confirmed_input(issuance)},
             scope: scope,
             private_arguments: %{expected_review: Preview.review_snapshot(issuance.invoice)},
-            context: issuance.context
+            context: context
           )
         end
     end

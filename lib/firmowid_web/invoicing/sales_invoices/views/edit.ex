@@ -783,7 +783,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
             String.trim(form_params["invoice_number"])
           )
 
-        Invoicing.finalize_sales_invoice_draft(invoice, %{input: input}, scope: scope)
+        Invoicing.finalize_sales_invoice_draft(invoice, %{input: input},
+          scope: scope,
+          context: %{analytics_source: :draft}
+        )
       else
         {:error, form}
       end

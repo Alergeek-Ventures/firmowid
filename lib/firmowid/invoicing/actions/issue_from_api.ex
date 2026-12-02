@@ -119,7 +119,13 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
 
     Invoicing.issue_sales_invoice(
       %{input: invoice_input},
-      Keyword.put(opts, :private_arguments, %{external_id: arguments.external_id})
+      opts
+      |> Keyword.update(
+        :context,
+        %{analytics_source: :api, warn_on_transaction_hooks?: false},
+        &Map.merge(&1, %{analytics_source: :api, warn_on_transaction_hooks?: false})
+      )
+      |> Keyword.put(:private_arguments, %{external_id: arguments.external_id})
     )
   end
 end

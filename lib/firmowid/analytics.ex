@@ -11,7 +11,9 @@ defmodule Firmowid.Analytics do
   """
 
   alias Firmowid.Core
+  alias Firmowid.Core.ServiceAccount
   alias Firmowid.Core.User
+  alias Firmowid.SystemActor
 
   @doc """
   Stamps every event with `"$geoip_disable" => true`, so PostHog skips its GeoIP
@@ -52,6 +54,9 @@ defmodule Firmowid.Analytics do
     :other
   ]
 
+  # Where an issued invoice came from: the way its issuer used the app, or the process that issued it.
+  @invoice_sources [:wizard, :draft, :assistant, :api, :stripe, :billing]
+
   @doc """
   Synchronizes the current account email to its PostHog person profile, independently of browser consent.
 
@@ -77,8 +82,11 @@ defmodule Firmowid.Analytics do
   def identify_user(_user), do: :ok
 
   @doc """
-  Captures an allowlisted organization-scoped event of the acting user, ignoring invalid
-  inputs or telemetry failures.
+  Captures an allowlisted organization-scoped event of the acting user, ignoring invalid inputs
+  or telemetry failures.
+
+  An automatic process or a company API key has no person behind it, so its issued invoice carries
+  the organization as the distinct ID and creates no person profile for it.
 
   Nothing is captured in a superuser's session as the user (see `Firmowid.Core.impersonator_id/1`).
   """
@@ -102,6 +110,16 @@ defmodule Firmowid.Analytics do
     :ok
   rescue
     _ -> :ok
+  end
+
+  def capture_business_event(:invoice_created, %SystemActor{org_id: organization_id}, organization_id, properties)
+      when not is_nil(organization_id) and is_map(properties) do
+    capture_organization_event(:invoice_created, organization_id, properties)
+  end
+
+  def capture_business_event(:invoice_created, %ServiceAccount{}, organization_id, properties)
+      when not is_nil(organization_id) and is_map(properties) do
+    capture_organization_event(:invoice_created, organization_id, properties)
   end
 
   def capture_business_event(_event, _actor, _organization_id, _properties), do: :ok
@@ -148,6 +166,28 @@ defmodule Firmowid.Analytics do
     _ -> :ok
   end
 
+  # An automatic process or a company API key has no person, so PostHog gets the organization as
+  # the distinct ID and keeps the event out of person profiles while still attributing it to the
+  # organization group.
+  defp capture_organization_event(event, organization_id, properties) do
+    with {:ok, event_name} <- Map.fetch(@event_names, event),
+         {:ok, safe_properties} <- validate_properties(event, properties),
+         true <- enabled?() do
+      properties =
+        safe_properties
+        |> Map.put("$process_person_profile", false)
+        |> Map.put("$groups", %{"organization" => to_string(organization_id)})
+
+      PostHog.bare_capture(event_name, "organization:" <> to_string(organization_id), properties)
+    end
+
+    :ok
+  rescue
+    _ -> :ok
+  catch
+    :exit, _ -> :ok
+  end
+
   defp impersonated?(%User{} = user), do: not is_nil(Core.impersonator_id(user))
   defp impersonated?(_user), do: false
 
@@ -159,7 +199,6 @@ defmodule Firmowid.Analytics do
 
   defp validate_properties(event, properties)
        when event in [
-              :invoice_created,
               :sales_invoice_creator_opened,
               :sales_invoice_edit_opened,
               :sales_invoice_correction_opened,
@@ -172,6 +211,11 @@ defmodule Firmowid.Analytics do
             ] do
     if properties == %{}, do: {:ok, %{}}, else: :error
   end
+
+  defp validate_properties(:invoice_created, %{source: source}) when source in @invoice_sources,
+    do: {:ok, %{"source" => Atom.to_string(source)}}
+
+  defp validate_properties(:invoice_created, _properties), do: :error
 
   defp validate_properties(:onboarding_completed, %{heard_from: source}) when source in @heard_from_sources,
     do: {:ok, %{"heard_from" => Atom.to_string(source)}}
