@@ -170,18 +170,10 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
       |> Enum.to_list()
     end
 
-    defp waiting_telemetry(conn) do
-      Regex.run(
-        ~r{<template id="telemetry-script">(<script[^>]*></script>)</template>},
-        conn |> get(~p"/") |> html_response(200),
-        capture: :all_but_first
-      )
-    end
-
-    test "loads the telemetry script only for a visitor who accepted analytics", %{conn: conn} do
+    test "loads the telemetry script unless the visitor refused analytics", %{conn: conn} do
       put_posthog(true)
 
-      assert [] == telemetry_scripts(conn)
+      assert [_script] = telemetry_scripts(conn)
       assert [] == telemetry_scripts(put_req_cookie(conn, "cookie_consent", "rejected"))
       assert [script] = telemetry_scripts(put_req_cookie(conn, "cookie_consent", "accepted"))
 
@@ -199,20 +191,6 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
       put_posthog(false)
 
       assert [] == telemetry_scripts(put_req_cookie(conn, "cookie_consent", "accepted"))
-    end
-
-    test "keeps the script inert until a visitor without a choice accepts", %{conn: conn} do
-      put_posthog(true)
-
-      assert [script] = waiting_telemetry(conn)
-      assert script =~ Endpoint.static_path("/assets/landing_preview.js")
-      assert script =~ ~s(data-posthog-api-key="phc_example")
-
-      refute waiting_telemetry(put_req_cookie(conn, "cookie_consent", "accepted"))
-      refute waiting_telemetry(put_req_cookie(conn, "cookie_consent", "rejected"))
-
-      put_posthog(false)
-      refute waiting_telemetry(conn)
     end
 
     for {name, path} <- [{"home page", "/"}, {"KSeF page", "/ksef"}] do
@@ -270,12 +248,9 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
       put_posthog(true)
       page = fn conn -> conn |> get(~p"/ksef") |> html_response(200) end
 
-      assert page.(conn) =~ ~s(<template id="telemetry-script"><script)
       refute page.(conn) =~ "__TELEMETRY_SCRIPT__"
-
-      accepted = page.(put_req_cookie(conn, "cookie_consent", "accepted"))
-      assert accepted =~ Endpoint.static_path("/assets/landing_preview.js")
-      refute accepted =~ "<template"
+      assert page.(conn) =~ Endpoint.static_path("/assets/landing_preview.js")
+      assert page.(put_req_cookie(conn, "cookie_consent", "accepted")) =~ "landing_preview"
 
       refute page.(put_req_cookie(conn, "cookie_consent", "rejected")) =~ "landing_preview"
     end
