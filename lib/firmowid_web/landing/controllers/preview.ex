@@ -10,12 +10,12 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   compile time with the replacement lists in `priv/landing/translations`, and the
   page follows the language chosen in the session. The KSeF page is Polish only.
 
-  A visitor who has accepted analytics also gets the `landing_preview.js`
-  telemetry script on the home page and the KSeF page, with the settings the
-  root layout gives the other pages. It reports clicks on the calls to action
-  and, on the home page, the steps and result of the cost calculator. A visitor who has not chosen yet sees the
-  cookie banner and gets the script inside an inert `<template>`, which the
-  page starts only after "accept". Whoever refused gets no telemetry script.
+  The home page and the KSeF page load the `landing_preview.js` telemetry script
+  with the settings the root layout gives the other pages. Before a choice in the
+  cookie banner it counts page views anonymously, like the other public pages;
+  after "accept" it also reports clicks on the calls to action and, on the home
+  page, the steps and result of the cost calculator. Whoever refused gets no
+  telemetry script.
   """
   use FirmowidWeb, :controller
 
@@ -129,7 +129,6 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   end
 
   # The script reads its settings from its own data attributes, as on every other page.
-  # Without a choice it waits in a template, which the browser neither fetches nor runs.
   defp telemetry_script(conn) do
     user = conn.assigns[:current_user]
     settings = Application.get_env(:firmowid, :frontend_observability, [])
@@ -138,11 +137,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
     if Keyword.get(settings, :posthog_enabled, false) and not impersonating?(user) do
       tag = telemetry_script_tag(user, conn.assigns[:current_org], settings)
 
-      case conn.cookies["cookie_consent"] do
-        "accepted" -> tag
-        nil -> ~s(<template id="telemetry-script">#{tag}</template>)
-        _refused -> ""
-      end
+      if conn.cookies["cookie_consent"] == "rejected", do: "", else: tag
     else
       ""
     end
