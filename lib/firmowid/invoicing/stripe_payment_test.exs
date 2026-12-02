@@ -85,6 +85,20 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
       assert [] = SalesInvoice.read!(scope: admin)
     end
 
+    test "paid with BLIK is invoiced as a mobile payment" do
+      admin = company!(invoice_consumers: true)
+      outside_vat!(admin)
+
+      # A BLIK payment made in the sandbox once: a BLIK payment is approved a few seconds after it
+      # is made, so it is not made by the test.
+      record!(admin, "pi_3UiAB2Gfxhcx7v9J0sOsFgAk", "123.00")
+
+      assert [%{status: :invoiced}] = Invoicing.list_stripe_payments!(scope: admin).results
+
+      assert [%{payment_method: :mobile, payment_description: nil}] =
+               SalesInvoice.read!(scope: admin)
+    end
+
     test "of a buyer without a tax ID is skipped when the company does not invoice private persons" do
       admin = company!(invoice_consumers: false)
 
@@ -270,6 +284,12 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
     )
 
     Scope.new!(admin, organization_id)
+  end
+
+  defp outside_vat!(%Scope{tenant: organization_id}) do
+    organization_id
+    |> Core.get_organization!(authorize?: false)
+    |> Ash.Seed.update!(%{is_vat_payer: false})
   end
 
   # Records the refund as the check of Stripe's events does; the queued KSeF submission of the

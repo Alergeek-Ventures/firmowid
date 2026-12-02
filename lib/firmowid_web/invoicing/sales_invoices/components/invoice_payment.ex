@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Finances.BankAccount
+  alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions
 
   @doc """
@@ -128,7 +129,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
         type="select"
         options={
           payment_method_options(
-            @payment_form.params["payment_description"],
+            @payment_form.params["payment_description"] || draft_description(@invoice),
             @optional_payment_method?
           )
         }
@@ -331,6 +332,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
     </div>
     """
   end
+
+  # The draft of a Stripe payment's invoice KSeF returned keeps a payment method named as text on
+  # itself, not in the form's params; choosing a coded method drops it when the draft is saved.
+  defp draft_description(%SalesInvoice{invoice_number: nil, payment_description: description}), do: description
+
+  defp draft_description(_invoice), do: nil
 
   # An imported invoice can state its payment method as free text (FA(3) OpisPlatnosci) without a
   # code. It stays the selected option with an empty code, so a correction keeps it unless the

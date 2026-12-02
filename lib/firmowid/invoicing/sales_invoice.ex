@@ -459,8 +459,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Set only by :issue_from_api, which first checks that no invoice has it.
       argument :external_id, :string, public?: false
 
+      # Set only by the invoice of a Stripe payment made by a method FA(3) has no code for, such as
+      # Przelewy24 or PayPal: the invoice names it (PlatnoscInna) instead of a payment method.
+      argument :payment_description, :string, public?: false
+
       change Changes.ApplyInvoiceInput
       change set_attribute(:external_id, arg(:external_id)), where: present(:external_id)
+
+      change set_attribute(:payment_description, arg(:payment_description)),
+        where: present(:payment_description)
+
+      change set_attribute(:payment_method, nil), where: present(:payment_description)
 
       change set_attribute(:id, arg(:confirmation_id)) do
         where present(:confirmation_id)
@@ -1507,6 +1516,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Corrections are issued only by :correct, which links them to the invoice they correct.
       validate attribute_does_not_equal(:ksef_invoice_kind, :kor),
         message: gettext_noop("Choose a VAT or an advance invoice.")
+
+      # A payment method named as text (FA(3) OpisPlatnosci), such as Przelewy24 on the draft of a
+      # Stripe payment's invoice KSeF returned, gives way to a coded one chosen instead.
+      change set_attribute(:payment_description, nil), where: present(:payment_method)
 
       change Changes.PrepareInvoiceSeller
       change Changes.PayOnIssue
