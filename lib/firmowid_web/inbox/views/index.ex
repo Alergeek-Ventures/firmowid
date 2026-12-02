@@ -351,7 +351,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
       {:ok, nil} ->
         %{title: last.title, project_id: last.project_id, is_remote: last.is_remote}
-        |> Session.start(scope: scope, load: [:project])
+        |> Session.start(scope: scope, load: [:project], context: %{analytics_source: :timer})
         |> session_changed(socket)
     end
   end

@@ -40,6 +40,8 @@ defmodule FirmowidMcp.Router do
       )
       # The verified client app, for the analytics of its tool calls (FirmowidMcp.Telemetry).
       |> Map.put(:mcp_client, ClientLogo.app(get_in(conn.assigns, [:oauth_claims, "client_id"])))
+      # A session the member creates through an MCP tool call names this path in analytics.
+      |> Map.put(:analytics_source, :mcp)
 
     conn
     |> Ash.PlugHelpers.set_context(context)

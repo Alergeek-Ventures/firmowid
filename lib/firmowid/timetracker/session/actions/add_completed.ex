@@ -22,7 +22,13 @@ defmodule Firmowid.Timetracker.Session.Actions.AddCompleted do
     input.arguments.sessions
     |> Enum.with_index()
     |> Enum.reduce_while({:ok, []}, fn {attrs, index}, {:ok, sessions} ->
-      case add(attrs, member_id, context.actor, opts) do
+      case add(
+             attrs,
+             member_id,
+             context.actor,
+             opts,
+             Map.take(input.context, [:analytics_source])
+           ) do
         {:ok, session} -> {:cont, {:ok, [session | sessions]}}
         {:error, error} -> {:halt, {:error, Ash.Error.set_path(error, [:sessions, index])}}
       end
@@ -33,7 +39,10 @@ defmodule Firmowid.Timetracker.Session.Actions.AddCompleted do
     end
   end
 
-  defp add(attrs, member_id, actor, opts) do
+  # The outer action's own context is not forwarded to the inner create, so its analytics source is.
+  defp add(attrs, member_id, actor, opts, source_context) do
+    opts = Keyword.put(opts, :context, Map.merge(opts[:context] || %{}, source_context))
+
     changeset =
       attrs
       |> Map.put(:member_id, member_id)
