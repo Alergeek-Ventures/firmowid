@@ -19,6 +19,7 @@ defmodule Firmowid.Billing.Payment.Changes.IssueAdvanceInvoice do
   use Ash.Resource.Change
 
   alias Ash.Resource.Change.Context
+  alias Firmowid.Analytics
   alias Firmowid.Billing.Payment.AdvanceInvoice
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Invoicing
@@ -34,6 +35,7 @@ defmodule Firmowid.Billing.Payment.Changes.IssueAdvanceInvoice do
     changeset
     |> Ash.Changeset.before_transaction(&read_stripe_invoice/1)
     |> Ash.Changeset.before_action(&issue/1)
+    |> Ash.Changeset.after_transaction(&capture_invoice_created/2)
   end
 
   defp read_stripe_invoice(changeset) do
@@ -64,6 +66,21 @@ defmodule Firmowid.Billing.Payment.Changes.IssueAdvanceInvoice do
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end
+
+  # The trigger runs outside a transaction, so this runs after the payment and its invoice commit.
+  defp capture_invoice_created(_changeset, {:ok, %{invoiced_at: invoiced_at} = payment} = result)
+       when not is_nil(invoiced_at) do
+    Analytics.capture_business_event(
+      :invoice_created,
+      %SystemActor{org_id: payment.organization_id, role: :sales_invoice_processor},
+      payment.organization_id,
+      %{source: :billing}
+    )
+
+    result
+  end
+
+  defp capture_invoice_created(_changeset, result), do: result
 
   defp issuer_scope(payment) do
     Scope.new!(
