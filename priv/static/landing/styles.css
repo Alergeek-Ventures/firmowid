@@ -66,7 +66,8 @@ h2{font-size:clamp(30px,4.2vw,52px);line-height:1.08;font-weight:700;letter-spac
 .nav__links{display:flex;align-items:center;gap:6px}
 .nav__links>a:not(.btn){padding:8px 14px;font-weight:500;font-size:15px;border-radius:4px}
 .nav__links>a:not(.btn):hover{color:var(--r600)}
-.lang{position:relative}
+.nav__links>.btn{margin-left:4px}
+.lang{position:relative;border-bottom:0}
 .lang summary{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:4px;font-weight:500;font-size:15px;list-style:none;cursor:pointer}
 .lang summary::-webkit-details-marker{display:none}
 .lang summary::after{content:none}
