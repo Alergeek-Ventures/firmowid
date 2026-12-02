@@ -44,13 +44,17 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   def success(conn, activity, user, token) do
     visitor = PosthogVisitor.from_conn(conn)
-    capture_registration(activity, user, visitor)
 
     user =
       user
       |> Core.load_member(selected_organization_id(user))
       |> Ash.load!(:access_block, actor: user)
 
+    capture_registration(activity, user, visitor, conn)
+    sign_in_or_deny(conn, activity, user, token)
+  end
+
+  defp sign_in_or_deny(conn, activity, user, token) do
     case user.access_block do
       nil -> sign_in(conn, activity, user, token)
       block -> deny_sign_in(conn, user, block)
@@ -59,12 +63,33 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   # A rejected cookie banner suppresses only the anonymous events (see Firmowid.Analytics);
   # the account-linked account_created is still sent with its consent.
-  defp capture_registration({:password, :register}, user, visitor) do
+  defp capture_registration({:password, :register}, user, visitor, _conn) do
     Analytics.capture_registration_submitted(%{outcome: :success}, visitor)
     Analytics.capture_account_created(user, :password, visitor)
   end
 
-  defp capture_registration(_activity, _user, _visitor), do: :ok
+  # A Google callback of an already signed-in visitor is the settings flow: it connects or
+  # re-authorizes Google for that account instead of being a sign-up attempt, so only the
+  # account_created event below is relevant to it (and that is skipped for existing accounts).
+  # A blocked account is reported as blocked; account_created is sent either way.
+  defp capture_registration({:google, :callback}, user, visitor, conn) do
+    skipped? = Ash.Resource.get_metadata(user, :upsert_skipped)
+
+    if is_nil(conn.assigns[:current_user]) do
+      result =
+        cond do
+          user.access_block -> :access_blocked
+          skipped? -> :signed_in
+          true -> :account_created
+        end
+
+      Analytics.capture_google_auth_completed(%{result: result}, visitor)
+    end
+
+    if !skipped?, do: Analytics.capture_account_created(user, :google, visitor)
+  end
+
+  defp capture_registration(_activity, _user, _visitor, _conn), do: :ok
 
   # Keeps the member the sign-in action selected: Google sign-in imports the avatar
   # into the other members too, which makes the most recently updated one (the
@@ -96,8 +121,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   end
 
   # Only an existing account signs in here. A password registration and a Google login
-  # that created the account (its upsert was not skipped) report account_created instead,
-  # and a password reset is not a sign-in.
+  # that created the account (its upsert was not skipped, see capture_registration/4)
+  # report account_created instead, and a password reset is not a sign-in.
   defp maybe_capture_user_signed_in({:password, :sign_in}, user), do: Analytics.capture_user_signed_in(user, :password)
 
   defp maybe_capture_user_signed_in({:google, :callback}, user) do
@@ -155,7 +180,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   end
 
   def failure(conn, activity, reason) do
-    capture_registration_failure(activity, reason, PosthogVisitor.from_conn(conn))
+    capture_registration_failure(activity, reason, PosthogVisitor.from_conn(conn), conn)
 
     {message, path} = failure_message_and_path(activity, reason)
 
@@ -167,12 +192,19 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> redirect(to: path)
   end
 
-  defp capture_registration_failure({:password, :register}, reason, visitor) do
+  defp capture_registration_failure({:password, :register}, reason, visitor, _conn) do
     outcome = if duplicate_email?(reason), do: :email_taken, else: :other
     Analytics.capture_registration_submitted(%{outcome: outcome}, visitor)
   end
 
-  defp capture_registration_failure(_activity, _reason, _visitor), do: :ok
+  defp capture_registration_failure({:google, _phase}, reason, visitor, conn) do
+    if is_nil(conn.assigns[:current_user]) do
+      result = if unconfirmed_user_error?(reason), do: :password_account_exists, else: :error
+      Analytics.capture_google_auth_completed(%{result: result}, visitor)
+    end
+  end
+
+  defp capture_registration_failure(_activity, _reason, _visitor, _conn), do: :ok
 
   # The sign-up page shows a taken email under its field instead of in a toast.
   defp put_failure_flash(conn, {:password, :register}, reason, message) do

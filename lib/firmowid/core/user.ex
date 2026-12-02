@@ -28,7 +28,6 @@ defmodule Firmowid.Core.User do
   alias Firmowid.Checks.OrganizationMemberAdmin
   alias Firmowid.Checks.RecentSignIn
   alias Firmowid.Checks.SystemActorRole
-  alias Firmowid.Core.Changes.CaptureGoogleRegistration
   alias Firmowid.Core.Member
   alias Firmowid.Core.Secrets
   alias Firmowid.Core.Services.GoogleAvatarImporter
@@ -339,7 +338,6 @@ defmodule Firmowid.Core.User do
 
       change AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenChange
       change AshAuthentication.Strategy.OAuth2.IdentityChange
-      change CaptureGoogleRegistration
     end
 
     # ── Profile management ──────────────────────────────────────────

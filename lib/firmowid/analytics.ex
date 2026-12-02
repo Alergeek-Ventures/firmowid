@@ -92,6 +92,14 @@ defmodule Firmowid.Analytics do
 
   @consent_values %{accepted: "accepted", rejected: "rejected", undecided: "undecided"}
   @registration_outcomes [:success, :email_taken, :password_too_short, :other]
+  @google_auth_pages [:registration, :login]
+  @google_auth_results [
+    :account_created,
+    :signed_in,
+    :password_account_exists,
+    :access_blocked,
+    :error
+  ]
 
   @doc """
   Synchronizes the current account email to its PostHog person profile, independently of browser consent.
@@ -205,10 +213,6 @@ defmodule Firmowid.Analytics do
 
   def capture_account_created(_user, _method, _visitor), do: :ok
 
-  @doc false
-  @spec capture_account_created(map(), :password | :google) :: :ok
-  def capture_account_created(user, method), do: capture_account_created(user, method, %{consent: :undecided})
-
   @doc """
   Captures a view of the sign-up page, anonymously and only for the first connected mount.
 
@@ -242,6 +246,34 @@ defmodule Firmowid.Analytics do
   end
 
   def capture_registration_submitted(_properties, _visitor), do: :ok
+
+  @doc """
+  Captures a visitor starting Google from the sign-up or sign-in page, anonymously.
+
+  A visitor who rejected the cookie banner is not captured at all.
+  """
+  @spec capture_google_auth_started(map(), visitor()) :: :ok
+  def capture_google_auth_started(%{page: page}, visitor) when page in @google_auth_pages do
+    capture_anonymous_event("google_auth_started", %{"page" => Atom.to_string(page)}, visitor)
+  end
+
+  def capture_google_auth_started(_properties, _visitor), do: :ok
+
+  @doc """
+  Captures how a Google sign-up or sign-in attempt ended, anonymously.
+
+  A visitor who rejected the cookie banner is not captured at all.
+  """
+  @spec capture_google_auth_completed(map(), visitor()) :: :ok
+  def capture_google_auth_completed(%{result: result}, visitor) when result in @google_auth_results do
+    capture_anonymous_event(
+      "google_auth_completed",
+      %{"result" => Atom.to_string(result)},
+      visitor
+    )
+  end
+
+  def capture_google_auth_completed(_properties, _visitor), do: :ok
 
   @doc "Captures a successful sign-in after account access has been granted."
   @spec capture_user_signed_in(map(), :password | :google) :: :ok

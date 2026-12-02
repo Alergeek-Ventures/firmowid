@@ -70,10 +70,10 @@ defmodule FirmowidWeb.Auth.Views.Login do
       <%!-- The box belongs to the password form, so the browser shows the Google
       button that carries it while it is ticked. --%>
       <div class="[body:has(#remember-me:checked)_&]:hidden">
-        <.google_button label={gettext("Log in with Google")} />
+        <.google_button label={gettext("Log in with Google")} page={:login} />
       </div>
       <div class="hidden [body:has(#remember-me:checked)_&]:block">
-        <.google_button label={gettext("Log in with Google")} remember_me />
+        <.google_button label={gettext("Log in with Google")} page={:login} remember_me />
       </div>
     </.auth_page>
     """

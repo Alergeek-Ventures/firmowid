@@ -98,6 +98,10 @@ defmodule FirmowidWeb.Core.Router do
     plug FirmowidWeb.Auth.Utilities.GoogleRememberMe
   end
 
+  pipeline :google_auth_started do
+    plug FirmowidWeb.Auth.Plugs.GoogleAuthStarted
+  end
+
   pipeline :health do
     ## Authentication routes (Ash Authentication)
     # Consent must be registered before `forward "/oauth"` below. Phoenix
@@ -156,7 +160,7 @@ defmodule FirmowidWeb.Core.Router do
 
   scope "/", FirmowidWeb do
     ## MCP resource server
-    pipe_through [:browser, :google_remember_me]
+    pipe_through [:browser, :google_remember_me, :google_auth_started]
 
     auth_routes(AuthController, Firmowid.Core.User, path: "/auth")
   end
