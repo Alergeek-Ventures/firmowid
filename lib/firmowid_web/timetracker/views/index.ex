@@ -19,7 +19,6 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   alias Firmowid.Timetracker.TrimPlan
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Infrastructure.Utilities.LocalTime
-  alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Infrastructure.Utilities.QueryParams
   alias FirmowidWeb.Timetracker.Utilities.GroupedSessionForm
   alias FirmowidWeb.Timetracker.Utilities.Navigation
@@ -511,17 +510,16 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     scope = socket.assigns.ash_scope
     socket = assign(socket, is_form_extended: false)
 
-    result = OverlapResolver.create_session(attrs, scope)
+    result = OverlapResolver.create_session(attrs, scope, context: %{analytics_source: :form})
 
     handle_new_session_save_result(result, socket)
   end
 
   # A session added with its times may land anywhere in the list: it is shown and lit up.
   defp handle_new_session_save_result({:ok, session}, socket) do
-    socket
-    |> PosthogBusinessEvents.capture(:time_entry_created)
-    |> then(&if(session.end_datetime, do: jump_to_session(&1, session.id), else: &1))
-    |> then(&handle_session_save_result({:ok, session}, &1))
+    socket = if session.end_datetime, do: jump_to_session(socket, session.id), else: socket
+
+    handle_session_save_result({:ok, session}, socket)
   end
 
   defp handle_new_session_save_result(result, socket), do: handle_session_save_result(result, socket)
@@ -872,7 +870,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
           OverlapResolver.execute_update(actions, session, attrs, scope)
 
         _new_session ->
-          OverlapResolver.execute(actions, attrs, scope)
+          OverlapResolver.execute(actions, attrs, scope, context: %{analytics_source: :form})
       end
 
     socket = assign(socket, trim_plan: nil)

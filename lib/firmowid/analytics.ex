@@ -39,6 +39,10 @@ defmodule Firmowid.Analytics do
     :other
   ]
 
+  # Where a time entry came from: the time tracking form, the inbox timer, the assistant, an MCP
+  # client, or one of the APIs.
+  @time_entry_sources [:form, :timer, :assistant, :mcp, :api]
+
   @doc """
   Synchronizes the current account email to its PostHog person profile, independently of browser consent.
 
@@ -151,7 +155,6 @@ defmodule Firmowid.Analytics do
               :sales_invoice_edit_opened,
               :sales_invoice_correction_opened,
               :bank_connection_completed,
-              :time_entry_created,
               :counterparty_created,
               :counterparty_updated,
               :leave_request_created,
@@ -159,6 +162,9 @@ defmodule Firmowid.Analytics do
             ] do
     if properties == %{}, do: {:ok, %{}}, else: :error
   end
+
+  defp validate_properties(:time_entry_created, %{source: source}) when source in @time_entry_sources,
+    do: {:ok, %{"source" => Atom.to_string(source)}}
 
   defp validate_properties(:onboarding_completed, %{heard_from: source}) when source in @heard_from_sources,
     do: {:ok, %{"heard_from" => Atom.to_string(source)}}

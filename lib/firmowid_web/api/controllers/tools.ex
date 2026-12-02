@@ -26,7 +26,7 @@ defmodule FirmowidWeb.Api.Controllers.Tools do
         context = %{
           actor: actor,
           tenant: tenant,
-          context: Ash.PlugHelpers.get_context(conn) || %{}
+          context: Map.put(Ash.PlugHelpers.get_context(conn) || %{}, :analytics_source, :api)
         }
 
         case AshAi.Tools.execute(tool, conn.body_params, context, encode?: false) do
