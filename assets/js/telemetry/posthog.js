@@ -1,6 +1,7 @@
 import posthog from "posthog-js";
 
 import { consentAccepted } from "./consent";
+import { internalTraffic } from "./internal";
 import {
   telemetryConfig,
   telemetryContextProperties,
@@ -58,21 +59,6 @@ function posthogOptions() {
     disable_conversations: !consentAccepted(),
     advanced_disable_feature_flags: true,
   };
-}
-
-const INTERNAL_TRAFFIC_KEY = "fw_internal";
-
-// Team members mark their browser with ?internal=1 (and clear it with ?internal=0)
-// so their own visits can be filtered out of dashboards via is_internal.
-function internalTraffic() {
-  try {
-    const flag = new URLSearchParams(window.location.search).get("internal");
-    if (flag === "1") window.localStorage.setItem(INTERNAL_TRAFFIC_KEY, "1");
-    if (flag === "0") window.localStorage.removeItem(INTERNAL_TRAFFIC_KEY);
-    return window.localStorage.getItem(INTERNAL_TRAFFIC_KEY) === "1";
-  } catch (_error) {
-    return false;
-  }
 }
 
 function registerInternalTraffic(instance = posthog) {

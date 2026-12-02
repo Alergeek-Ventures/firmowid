@@ -1,4 +1,5 @@
 import { consentAccepted, consentRejected } from "./telemetry/consent";
+import { internalTraffic } from "./telemetry/internal";
 import {
   acceptPosthog,
   bootPosthog,
@@ -12,6 +13,9 @@ import {
 
 export function initTelemetry() {
   initSentry();
+  // The team-browser switch is ours, not PostHog's: honour ?internal=1 and ?internal=0
+  // even when PostHog never boots.
+  internalTraffic();
 
   if (consentRejected()) {
     return;

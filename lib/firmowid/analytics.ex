@@ -3,9 +3,13 @@ defmodule Firmowid.Analytics do
   Captures allowlisted server-side events and synchronizes user identity in PostHog.
 
   Uses stable user/organization IDs and approved properties. Identity sync explicitly
-  permits the current account email for person profiles and flag management.
-  Browser consent controls browser telemetry separately; server-side events do not
-  use cookies.
+  permits the current account email for person profiles and flag management. Anonymous
+  events use one fresh random ID each and create no person profile.
+
+  Server events also read the visitor's cookie-banner answer and the team-browser marker,
+  which the browser stores in first-party cookies (see
+  FirmowidWeb.Infrastructure.Utilities.PosthogVisitor). Browser telemetry keeps its own
+  consent gates.
 
   Business events carry only allowlisted properties.
 
@@ -85,10 +89,10 @@ defmodule Firmowid.Analytics do
   @type consent :: :accepted | :rejected | :undecided
 
   @typedoc """
-  What a server event may say about the visitor behind it: their cookie-banner answer
-  (see FirmowidWeb.Infrastructure.Utilities.PosthogVisitor).
+  What a server event may say about the visitor behind it: their consent and whether the
+  browser belongs to the team (see FirmowidWeb.Infrastructure.Utilities.PosthogVisitor).
   """
-  @type visitor :: %{consent: consent()}
+  @type visitor :: %{consent: consent(), internal?: boolean()}
 
   @consent_values %{accepted: "accepted", rejected: "rejected", undecided: "undecided"}
   @registration_outcomes [:success, :email_taken, :password_too_short, :other]
@@ -312,7 +316,8 @@ defmodule Firmowid.Analytics do
   end
 
   defp visitor_properties(visitor) when is_map(visitor) do
-    %{"consent" => Map.get(@consent_values, visitor[:consent], "undecided")}
+    properties = %{"consent" => Map.get(@consent_values, visitor[:consent], "undecided")}
+    if visitor[:internal?], do: Map.put(properties, "is_internal", true), else: properties
   end
 
   defp validate_registration_page_viewed(%{returned_after_error: returned?, referrer_path: referrer_path})
