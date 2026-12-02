@@ -6,9 +6,10 @@ import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
 import topbar from "topbar";
 
+import { consentStatus } from "./telemetry/consent";
 import { sanitizeTelemetryUrl } from "./telemetry/privacy";
 
-// The LiveView socket carries no referer, so it passes what the page view needs.
+// The LiveView socket carries no referer or cookies, so it passes what the server events need.
 // The path is already sanitized here and sanitized again on the server.
 function referrerPath() {
   if (!document.referrer) return null;
@@ -27,6 +28,7 @@ function connectParams(csrfToken) {
     _csrf_token: csrfToken,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     referrer_path: referrerPath(),
+    consent: consentStatus(),
   };
 }
 

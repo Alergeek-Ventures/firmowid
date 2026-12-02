@@ -77,6 +77,20 @@ defmodule Firmowid.Analytics do
   # client, or one of the APIs.
   @time_entry_sources [:form, :timer, :assistant, :mcp, :api]
 
+  @typedoc """
+  The visitor's cookie-banner answer, as the server could read it.
+
+  "undecided" covers both a visitor who has not answered and a value we do not know.
+  """
+  @type consent :: :accepted | :rejected | :undecided
+
+  @typedoc """
+  What a server event may say about the visitor behind it: their cookie-banner answer
+  (see FirmowidWeb.Infrastructure.Utilities.PosthogVisitor).
+  """
+  @type visitor :: %{consent: consent()}
+
+  @consent_values %{accepted: "accepted", rejected: "rejected", undecided: "undecided"}
   @registration_outcomes [:success, :email_taken, :password_too_short, :other]
 
   @doc """
@@ -168,20 +182,43 @@ defmodule Firmowid.Analytics do
 
   def capture_onboarding_step(_step, _organization_id), do: :ok
 
-  @doc "Captures a successful password or Google account registration, without requiring an organization."
-  @spec capture_account_created(map(), :password | :google) :: :ok
-  def capture_account_created(%{id: user_id}, method) when not is_nil(user_id) and method in [:password, :google] do
-    capture_account_event("account_created", user_id, method, %{})
+  @doc """
+  Reads the cookie-banner answer from the cookie_consent cookie value (written by
+  assets/js/telemetry/consent.js), or from the connect parameter carrying it.
+  """
+  @spec consent_status(term()) :: consent()
+  def consent_status("accepted"), do: :accepted
+  def consent_status("rejected"), do: :rejected
+  def consent_status(_value), do: :undecided
+
+  @doc """
+  Captures a successful password or Google account registration, without requiring an organization.
+
+  The event stays account-linked, so it is sent even after the visitor rejected analytics and
+  carries "consent" => "rejected" instead.
+  """
+  @spec capture_account_created(map(), :password | :google, visitor()) :: :ok
+  def capture_account_created(%{id: user_id}, method, visitor)
+      when not is_nil(user_id) and method in [:password, :google] and is_map(visitor) do
+    capture_account_event("account_created", user_id, method, visitor_properties(visitor))
   end
 
-  def capture_account_created(_user, _method), do: :ok
+  def capture_account_created(_user, _method, _visitor), do: :ok
 
-  @doc "Captures a view of the sign-up page, anonymously and only for the first connected mount."
-  @spec capture_registration_page_viewed(map()) :: :ok
-  def capture_registration_page_viewed(properties) do
+  @doc false
+  @spec capture_account_created(map(), :password | :google) :: :ok
+  def capture_account_created(user, method), do: capture_account_created(user, method, %{consent: :undecided})
+
+  @doc """
+  Captures a view of the sign-up page, anonymously and only for the first connected mount.
+
+  A visitor who rejected the cookie banner is not captured at all.
+  """
+  @spec capture_registration_page_viewed(map(), visitor()) :: :ok
+  def capture_registration_page_viewed(properties, visitor) do
     case validate_registration_page_viewed(properties) do
       {:ok, safe_properties} ->
-        capture_anonymous_event("registration_page_viewed", safe_properties)
+        capture_anonymous_event("registration_page_viewed", safe_properties, visitor)
 
       :error ->
         :ok
@@ -192,14 +229,19 @@ defmodule Firmowid.Analytics do
   Captures a sign-up attempt that the form itself rejected, with the reason it did.
 
   A valid form is submitted to the controller, which captures the attempt there with its real
-  outcome (see FirmowidWeb.Auth.Controllers.AuthController).
+  outcome (see FirmowidWeb.Auth.Controllers.AuthController). A visitor who rejected the cookie
+  banner is not captured at all.
   """
-  @spec capture_registration_submitted(map()) :: :ok
-  def capture_registration_submitted(%{outcome: outcome}) when outcome in @registration_outcomes do
-    capture_anonymous_event("registration_submitted", %{"outcome" => Atom.to_string(outcome)})
+  @spec capture_registration_submitted(map(), visitor()) :: :ok
+  def capture_registration_submitted(%{outcome: outcome}, visitor) when outcome in @registration_outcomes do
+    capture_anonymous_event(
+      "registration_submitted",
+      %{"outcome" => Atom.to_string(outcome)},
+      visitor
+    )
   end
 
-  def capture_registration_submitted(_properties), do: :ok
+  def capture_registration_submitted(_properties, _visitor), do: :ok
 
   @doc "Captures a successful sign-in after account access has been granted."
   @spec capture_user_signed_in(map(), :password | :google) :: :ok
@@ -219,17 +261,26 @@ defmodule Firmowid.Analytics do
   def capture_user_signed_in(_user, _method), do: :ok
 
   # One fresh random ID per event keeps anonymous events unlinkable, and no person profile is
-  # created for them.
-  defp capture_anonymous_event(event, properties) do
-    properties = Map.put(properties, "$process_person_profile", false)
+  # created for them. A rejected cookie banner suppresses them entirely.
+  defp capture_anonymous_event(event, properties, visitor) do
+    if visitor.consent != :rejected do
+      properties =
+        properties
+        |> Map.merge(visitor_properties(visitor))
+        |> Map.put("$process_person_profile", false)
 
-    if enabled?(), do: PostHog.bare_capture(event, Ash.UUID.generate(), properties)
+      if enabled?(), do: PostHog.bare_capture(event, Ash.UUID.generate(), properties)
+    end
 
     :ok
   rescue
     _ -> :ok
   catch
     :exit, _ -> :ok
+  end
+
+  defp visitor_properties(visitor) when is_map(visitor) do
+    %{"consent" => Map.get(@consent_values, visitor[:consent], "undecided")}
   end
 
   defp validate_registration_page_viewed(%{returned_after_error: returned?, referrer_path: referrer_path})
