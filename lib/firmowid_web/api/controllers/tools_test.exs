@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
+  alias Firmowid.Invoicing.StripePayment
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Workers.SubmissionWorker
   alias Firmowid.LocalDate
@@ -208,6 +209,93 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
 
     assert %{"id" => ^id} = view_only |> call(:get_sales_invoice, %{id: id}) |> json_response(200)
     assert %{"error" => "forbidden"} = view_only |> issue(paid_order()) |> json_response(403)
+  end
+
+  describe "get_stripe_payment" do
+    test "tells an admin key what became of its company's payment, never of another company's", %{
+      conn: conn,
+      admin: admin,
+      organization_id: organization_id
+    } do
+      %{"id" => invoice_id, "invoice_number" => number} =
+        conn |> issue(paid_order()) |> json_response(200)
+
+      # A Stripe payment's invoice takes the payment's id.
+      stripe_payment!(organization_id, "pi_invoiced", status: :invoiced, id: invoice_id)
+
+      stripe_payment!(organization_id, "pi_failed",
+        status: :failed,
+        error: "the invoice adds up to 1.00, Stripe took 2.00"
+      )
+
+      # The same payment intent can be recorded by two companies connected to one Stripe account.
+      other_organization_id = admin_fixture().member.organization_id
+      stripe_payment!(other_organization_id, "pi_invoiced", status: :skipped)
+      stripe_payment!(other_organization_id, "pi_other", status: :invoiced)
+
+      admin_key = with_key(build_conn(), admin, :admin)
+
+      assert %{
+               "payment_intent_id" => "pi_invoiced",
+               "status" => "invoiced",
+               "sales_invoice" => %{
+                 "id" => ^invoice_id,
+                 "invoice_number" => ^number,
+                 "ksef_submission_status" => "submitting"
+               }
+             } =
+               admin_key
+               |> call(:get_stripe_payment, %{payment_intent_id: "pi_invoiced"})
+               |> json_response(200)
+
+      assert %{"status" => "failed", "error" => "the invoice adds up to 1.00, Stripe took 2.00"} =
+               admin_key
+               |> call(:get_stripe_payment, %{payment_intent_id: "pi_failed"})
+               |> json_response(200)
+
+      assert admin_key
+             |> call(:get_stripe_payment, %{payment_intent_id: "pi_other"})
+             |> json_response(422)
+    end
+
+    test "is not answered for a key without the admin role", %{
+      conn: conn,
+      admin: admin,
+      organization_id: organization_id
+    } do
+      stripe_payment!(organization_id, "pi_failed",
+        status: :failed,
+        error: "Stripe did not answer"
+      )
+
+      assert %{"status" => "failed"} =
+               build_conn()
+               |> with_key(admin, :admin)
+               |> call(:get_stripe_payment, %{payment_intent_id: "pi_failed"})
+               |> json_response(200)
+
+      assert %{"error" => "operation_failed"} =
+               conn
+               |> call(:get_stripe_payment, %{payment_intent_id: "pi_failed"})
+               |> json_response(422)
+    end
+  end
+
+  defp stripe_payment!(organization_id, payment_intent_id, attributes) do
+    Ash.Seed.seed!(
+      StripePayment,
+      Map.merge(
+        %{
+          organization_id: organization_id,
+          payment_intent_id: payment_intent_id,
+          paid_at: DateTime.utc_now(),
+          amount: Decimal.new("120.54"),
+          currency: "PLN"
+        },
+        Map.new(attributes)
+      ),
+      tenant: organization_id
+    )
   end
 
   test "describes the MCP tools and the API-only one in OpenAPI", %{conn: conn} do
