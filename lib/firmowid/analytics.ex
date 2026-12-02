@@ -77,6 +77,8 @@ defmodule Firmowid.Analytics do
   # client, or one of the APIs.
   @time_entry_sources [:form, :timer, :assistant, :mcp, :api]
 
+  @registration_outcomes [:success, :email_taken, :password_too_short, :other]
+
   @doc """
   Synchronizes the current account email to its PostHog person profile, independently of browser consent.
 
@@ -169,10 +171,35 @@ defmodule Firmowid.Analytics do
   @doc "Captures a successful password or Google account registration, without requiring an organization."
   @spec capture_account_created(map(), :password | :google) :: :ok
   def capture_account_created(%{id: user_id}, method) when not is_nil(user_id) and method in [:password, :google] do
-    capture_account_event("account_created", user_id, method)
+    capture_account_event("account_created", user_id, method, %{})
   end
 
   def capture_account_created(_user, _method), do: :ok
+
+  @doc "Captures a view of the sign-up page, anonymously and only for the first connected mount."
+  @spec capture_registration_page_viewed(map()) :: :ok
+  def capture_registration_page_viewed(properties) do
+    case validate_registration_page_viewed(properties) do
+      {:ok, safe_properties} ->
+        capture_anonymous_event("registration_page_viewed", safe_properties)
+
+      :error ->
+        :ok
+    end
+  end
+
+  @doc """
+  Captures a sign-up attempt that the form itself rejected, with the reason it did.
+
+  A valid form is submitted to the controller, which captures the attempt there with its real
+  outcome (see FirmowidWeb.Auth.Controllers.AuthController).
+  """
+  @spec capture_registration_submitted(map()) :: :ok
+  def capture_registration_submitted(%{outcome: outcome}) when outcome in @registration_outcomes do
+    capture_anonymous_event("registration_submitted", %{"outcome" => Atom.to_string(outcome)})
+  end
+
+  def capture_registration_submitted(_properties), do: :ok
 
   @doc "Captures a successful sign-in after account access has been granted."
   @spec capture_user_signed_in(map(), :password | :google) :: :ok
@@ -191,7 +218,28 @@ defmodule Firmowid.Analytics do
 
   def capture_user_signed_in(_user, _method), do: :ok
 
-  defp capture_account_event(event, user_id, method, properties \\ %{}) do
+  # One fresh random ID per event keeps anonymous events unlinkable, and no person profile is
+  # created for them.
+  defp capture_anonymous_event(event, properties) do
+    properties = Map.put(properties, "$process_person_profile", false)
+
+    if enabled?(), do: PostHog.bare_capture(event, Ash.UUID.generate(), properties)
+
+    :ok
+  rescue
+    _ -> :ok
+  catch
+    :exit, _ -> :ok
+  end
+
+  defp validate_registration_page_viewed(%{returned_after_error: returned?, referrer_path: referrer_path})
+       when is_boolean(returned?) and (is_binary(referrer_path) or is_nil(referrer_path)) do
+    {:ok, %{"returned_after_error" => returned?, "referrer_path" => referrer_path}}
+  end
+
+  defp validate_registration_page_viewed(_properties), do: :error
+
+  defp capture_account_event(event, user_id, method, properties) do
     if enabled?() do
       properties =
         Map.merge(properties, %{
