@@ -26,17 +26,19 @@ defmodule Firmowid.Timetracker.OverlapResolver do
     * `trim_actions` — list of actions from `TrimPlan.compute/3`
     * `new_session_attrs` — attributes for the new session to create
     * `scope` — `%Firmowid.Scope{}` struct (actor + tenant)
+    * `opts` — options for creating the new session, such as its `:context` with the `:analytics_source`
 
   ## Returns
 
     * `{:ok, new_session}` — all operations succeeded
     * `{:error, reason}` — transaction rolled back, reason is the first failure
   """
-  @spec execute([trim_action()], map(), Scope.t()) ::
+  @spec execute([trim_action()], map(), Scope.t(), keyword()) ::
           {:ok, map()} | {:error, term()}
-  def execute(trim_actions, new_session_attrs, scope) do
+  def execute(trim_actions, new_session_attrs, scope, opts \\ []) do
     member_id = new_session_attrs[:member_id] || scope.actor.member.id
-    run(trim_actions, member_id, fn -> create_session!(new_session_attrs, scope) end, scope)
+
+    run(trim_actions, member_id, fn -> create_session!(new_session_attrs, scope, opts) end, scope)
   end
 
   @doc """
@@ -62,8 +64,9 @@ defmodule Firmowid.Timetracker.OverlapResolver do
   defp run(trim_actions, member_id, finish, scope) do
     # Ash doesn't provide a built-in primitive for atomically executing
     # heterogeneous actions (mixed updates + deletes + creates). Each individual
-    # Ash call below runs inside this shared transaction via savepoints.
-    Ash.DataLayer.transaction(
+    # Ash call below runs inside this shared transaction via savepoints, and
+    # Ash.transact sends their notifications only once the whole transaction commits.
+    Ash.transact(
       Session,
       fn ->
         SynchronizeSubmittedMonth.lock_member!(member_id, scope: scope)
@@ -113,19 +116,22 @@ defmodule Firmowid.Timetracker.OverlapResolver do
   Creates a session using the appropriate action based on the attributes.
 
   Uses `:create` when explicit times are provided (historical entry),
-  or `:start` when no times are given (start a running session).
+  or `:start` when no times are given (start a running session). `opts` go to that action;
+  the caller names the analytics source of the session there.
   """
-  @spec create_session(map(), Scope.t()) :: {:ok, map()} | {:error, term()}
-  def create_session(attrs, scope) do
+  @spec create_session(map(), Scope.t(), keyword()) :: {:ok, map()} | {:error, term()}
+  def create_session(attrs, scope, opts \\ []) do
+    action_opts = Keyword.put(opts, :scope, scope)
+
     if attrs[:end_datetime] || attrs[:start_datetime] do
-      Session.create(attrs, scope: scope)
+      Session.create(attrs, action_opts)
     else
-      Session.start(Map.take(attrs, [:title, :project_id, :is_remote]), scope: scope)
+      Session.start(Map.take(attrs, [:title, :project_id, :is_remote]), action_opts)
     end
   end
 
-  defp create_session!(attrs, scope) do
-    case create_session(attrs, scope) do
+  defp create_session!(attrs, scope, opts) do
+    case create_session(attrs, scope, opts) do
       {:ok, session} -> session
       {:error, error} -> Ash.DataLayer.rollback(Session, error)
     end
