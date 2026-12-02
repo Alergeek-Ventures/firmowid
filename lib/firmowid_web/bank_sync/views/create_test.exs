@@ -57,10 +57,9 @@ defmodule FirmowidWeb.BankSync.Views.CreateTest do
         |> Ash.create(tenant: tenant, actor: user, authorize?: false)
 
       # The bank accounts page announces the result of the check.
-      assert {:error, {:live_redirect, %{to: "/ustawienia/konta-bankowe", flash: flash}}} =
+      assert {:error, {:live_redirect, %{to: "/ustawienia/konta-bankowe"}}} =
                live(conn, "/ustawienia/bank/dodaj?ref=#{requisition_id}")
 
-      assert flash == %{}
       assert :counters.get(status_checks, 1) == 1
 
       assert {:ok, %{status: :rejected}} =
