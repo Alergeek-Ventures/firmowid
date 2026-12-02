@@ -152,6 +152,10 @@ defmodule Firmowid.SystemActor do
     email (see `Firmowid.Core.Changes.SendWelcomeEmail`). Bound to `org_id`, it lists
     that organization's admins with their member names and reads its KSeF connection
     status and its bank accounts.
+
+  - `:onboarding_tracker` — reports the completed steps of a company's setup after the
+    change commits (see `Firmowid.Analytics.capture_onboarding_step/2`). Bound to
+    `org_id`, it reads that organization's owner and whether its onboarding is pending.
   """
 
   @type role ::
@@ -190,6 +194,7 @@ defmodule Firmowid.SystemActor do
           | :billing
           | :stripe_invoicing
           | :welcome_mailer
+          | :onboarding_tracker
 
   @enforce_keys [:org_id, :role]
   defstruct [:org_id, :role, :blob_id, :user_id]

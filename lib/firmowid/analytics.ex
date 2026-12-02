@@ -8,9 +8,13 @@ defmodule Firmowid.Analytics do
   use cookies.
 
   Business events carry only allowlisted properties.
+
+  A step of a company's setup is reported from a background job, which has no session: such an
+  event cannot tell that a superuser is behind the change (see `capture_onboarding_step/2`).
   """
 
   alias Firmowid.Core
+  alias Firmowid.Core.Organization
   alias Firmowid.Core.ServiceAccount
   alias Firmowid.Core.User
   alias Firmowid.SystemActor
@@ -39,10 +43,21 @@ defmodule Firmowid.Analytics do
     payroll_rates_updated: "payroll_rates_updated",
     counterparty_created: "counterparty_created",
     counterparty_updated: "counterparty_updated",
+    onboarding_started: "onboarding_started",
+    onboarding_step_completed: "onboarding_step_completed",
+    onboarding_step_viewed: "onboarding_step_viewed",
     onboarding_completed: "onboarding_completed",
     leave_request_created: "leave_request_created",
     delegation_created: "delegation_created"
   }
+
+  # The steps of the setup a company reports as completed. A step the owner skipped completes
+  # nothing; the funnel shows it as the step that was not finished.
+  @onboarding_steps [:ksef, :bank]
+
+  # The steps of the setup a company can be shown, in the order it walks them. The last one a
+  # company reached shows where it stopped, even when the skipped steps left no other trace.
+  @onboarding_viewed_steps [:ksef, :bank, :plan, :gotowe]
 
   # Where the owner finishing the onboarding heard about Firmowid.
   @heard_from_sources [
@@ -100,19 +115,11 @@ defmodule Firmowid.Analytics do
 
   def capture_business_event(event, %User{id: user_id} = actor, organization_id, properties)
       when is_atom(event) and not is_nil(organization_id) and is_map(properties) do
-    with {:ok, event_name} <- Map.fetch(@event_names, event),
-         {:ok, safe_properties} <- validate_properties(event, properties),
-         false <- impersonated?(actor),
-         true <- enabled?() do
-      properties =
-        safe_properties
-        |> Map.merge(%{"surface" => "app", "auth_state" => "identified"})
-        |> Map.put("$groups", %{"organization" => to_string(organization_id)})
-
-      PostHog.bare_capture(event_name, to_string(user_id), properties)
+    if impersonated?(actor) do
+      :ok
+    else
+      capture_user_event(event, user_id, organization_id, properties)
     end
-
-    :ok
   rescue
     _ -> :ok
   end
@@ -128,6 +135,36 @@ defmodule Firmowid.Analytics do
   end
 
   def capture_business_event(_event, _actor, _organization_id, _properties), do: :ok
+
+  @doc """
+  Captures one completed step of a company's setup, attributed to the company's owner.
+
+  Only a company whose onboarding is still pending counts; one that already finished reports
+  nothing, so connecting another bank account later is not a step of the setup.
+
+  The step happens in a background job that runs as a system actor and knows no session, so,
+  unlike `capture_business_event/4`, a superuser's impersonation cannot be detected here.
+  """
+  @spec capture_onboarding_step(atom(), term()) :: :ok
+  def capture_onboarding_step(step, organization_id) when step in @onboarding_steps do
+    actor = %SystemActor{org_id: organization_id, role: :onboarding_tracker}
+
+    case Core.get_organization(organization_id, actor: actor) do
+      {:ok, %Organization{owner_id: owner_id, onboarding_completed_at: nil}} ->
+        capture_user_event(:onboarding_step_completed, owner_id, organization_id, %{step: step})
+
+      _ ->
+        :ok
+    end
+  rescue
+    # The step is reported from the action's own job (a KSeF session, a bank status check),
+    # which must not fail and retry because of telemetry.
+    _ -> :ok
+  catch
+    :exit, _ -> :ok
+  end
+
+  def capture_onboarding_step(_step, _organization_id), do: :ok
 
   @doc "Captures a successful password or Google account registration, without requiring an organization."
   @spec capture_account_created(map(), :password | :google) :: :ok
@@ -193,6 +230,23 @@ defmodule Firmowid.Analytics do
     :exit, _ -> :ok
   end
 
+  defp capture_user_event(event, user_id, organization_id, properties) do
+    with {:ok, event_name} <- Map.fetch(@event_names, event),
+         {:ok, safe_properties} <- validate_properties(event, properties),
+         true <- enabled?() do
+      properties =
+        safe_properties
+        |> Map.merge(%{"surface" => "app", "auth_state" => "identified"})
+        |> Map.put("$groups", %{"organization" => to_string(organization_id)})
+
+      PostHog.bare_capture(event_name, to_string(user_id), properties)
+    end
+
+    :ok
+  rescue
+    _ -> :ok
+  end
+
   defp impersonated?(%User{} = user), do: not is_nil(Core.impersonator_id(user))
   defp impersonated?(_user), do: false
 
@@ -225,6 +279,14 @@ defmodule Firmowid.Analytics do
 
   defp validate_properties(:time_entry_created, %{source: source}) when source in @time_entry_sources,
     do: {:ok, %{"source" => Atom.to_string(source)}}
+
+  defp validate_properties(:onboarding_started, properties) when properties == %{}, do: {:ok, %{}}
+
+  defp validate_properties(:onboarding_step_completed, %{step: step}) when step in @onboarding_steps,
+    do: {:ok, %{"step" => Atom.to_string(step)}}
+
+  defp validate_properties(:onboarding_step_viewed, %{step: step}) when step in @onboarding_viewed_steps,
+    do: {:ok, %{"step" => Atom.to_string(step)}}
 
   defp validate_properties(:onboarding_completed, %{heard_from: source}) when source in @heard_from_sources,
     do: {:ok, %{"heard_from" => Atom.to_string(source)}}

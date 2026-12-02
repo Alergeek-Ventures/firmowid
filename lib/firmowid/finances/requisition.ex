@@ -7,7 +7,10 @@ defmodule Firmowid.Finances.Requisition do
   Tracks the lifecycle of a bank connection request.
   """
   use Ash.Resource,
-    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
+    simple_notifiers: [
+      Firmowid.Core.Notifiers.InboxChanged,
+      Firmowid.Finances.Notifiers.OnboardingStepCompleted
+    ],
     domain: Firmowid.Finances,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
