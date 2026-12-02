@@ -482,6 +482,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.SendOfflineInvoice
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice
+      # Captures the analytics event for the path that issued the invoice, once it is committed.
+      change Changes.CaptureInvoiceCreated
 
       validate present(:invoice_number) do
         message gettext_noop("Choose an invoice number before issuing the invoice.")
@@ -674,6 +676,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.SendOfflineInvoice
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice
+      # Captures the analytics event for the path that issued the invoice, once it is committed.
+      change Changes.CaptureInvoiceCreated
 
       validate Validations.InvoiceDraft
 

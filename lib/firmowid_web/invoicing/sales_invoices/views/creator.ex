@@ -1170,10 +1170,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
              %{invoice_number: invoice_number, should_send_emails: should_send_emails},
              scope: scope
            ) do
-      {:noreply,
-       socket
-       |> PosthogBusinessEvents.capture(:invoice_created)
-       |> push_navigate(to: Navigation.sales_invoice_summary_path(invoice))}
+      {:noreply, push_navigate(socket, to: Navigation.sales_invoice_summary_path(invoice))}
     else
       {:error, :missing_invoice_number} ->
         {:noreply, put_flash(socket, :error, get_error_message(:missing_invoice_number))}

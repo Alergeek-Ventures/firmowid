@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
   use Ash.Resource.Change
 
   alias Ash.Resource.Change.Context
+  alias Firmowid.Analytics
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Core
   alias Firmowid.Invoicing
@@ -33,6 +34,7 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
     changeset
     |> Ash.Changeset.before_transaction(&read_payment/1)
     |> Ash.Changeset.before_action(&issue/1)
+    |> Ash.Changeset.after_transaction(&capture_invoice_created/2)
   end
 
   defp read_payment(%{data: payment} = changeset) do
@@ -90,6 +92,21 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end
+
+  # The trigger runs outside a transaction, so this runs after the payment and its invoice commit.
+  # The invoice's own hook would run while this transaction is still open, before the amount check.
+  defp capture_invoice_created(_changeset, {:ok, %{status: :invoiced} = payment} = result) do
+    Analytics.capture_business_event(
+      :invoice_created,
+      %SystemActor{org_id: payment.organization_id, role: :sales_invoice_processor},
+      payment.organization_id,
+      %{source: :stripe}
+    )
+
+    result
+  end
+
+  defp capture_invoice_created(_changeset, result), do: result
 
   # The invoice computes its VAT on each line's net and rounds only its total to hundredths, while
   # Stripe rounds the tax of each line to the currency's smallest unit, so the two can differ by a
