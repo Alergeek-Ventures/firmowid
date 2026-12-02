@@ -155,6 +155,53 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
       assert %{name: "Książka", vat_rate: "8", discount: nil} = book
     end
 
+    test "in yen is invoiced in whole yen" do
+      admin = company!(invoice_consumers: true)
+
+      {:ok, %{"id" => payment_intent_id, "status" => "succeeded"}} =
+        StripeTerms.request(:post, "/v1/payment_intents", %{
+          amount: 1230,
+          currency: "jpy",
+          payment_method_types: ["card"],
+          payment_method_data: %{
+            type: "card",
+            card: %{token: "tok_visa"},
+            billing_details: %{
+              name: "Jan Kowalski",
+              address: %{
+                line1: "ul. Przykładowa 1",
+                postal_code: "00-001",
+                city: "Warszawa",
+                country: "PL"
+              }
+            }
+          },
+          amount_details: %{
+            line_items: [
+              %{
+                product_name: "Kubek",
+                quantity: 1,
+                unit_cost: 1000,
+                tax: %{total_tax_amount: 230}
+              }
+            ]
+          },
+          confirm: true
+        })
+
+      record!(admin, payment_intent_id, "1230", "JPY")
+
+      assert [%{status: :invoiced}] = Invoicing.list_stripe_payments!(scope: admin).results
+
+      assert [invoice] =
+               SalesInvoice.read!(scope: admin, load: [:gross_value, :sales_invoice_items])
+
+      assert invoice.currency == "JPY"
+      assert Decimal.eq?(invoice.gross_value, 1230)
+      assert [%{vat_rate: "23"} = item] = invoice.sales_invoice_items
+      assert Decimal.eq?(item.unit_price, 1000)
+    end
+
     test "of a buyer without a tax ID is skipped when the company does not invoice private persons" do
       admin = company!(invoice_consumers: false)
 
@@ -361,8 +408,8 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
             refund_id: refund["id"],
             payment_intent_id: refund["payment_intent"],
             refunded_at: DateTime.from_unix!(refund["created"]),
-            amount: StripeTerms.pln(refund["amount"]),
-            currency: "PLN"
+            amount: StripeTerms.amount(refund["amount"], refund["currency"]),
+            currency: String.upcase(refund["currency"])
           },
           scope: scope
         )
@@ -379,7 +426,7 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
 
   # Records the payment as the check of Stripe's events does. Manual mode keeps the queued KSeF
   # submission of the issued invoice from running against the API.
-  defp record!(%Scope{tenant: organization_id}, payment_intent_id, amount) do
+  defp record!(%Scope{tenant: organization_id}, payment_intent_id, amount, currency \\ "PLN") do
     scope =
       Scope.new!(%SystemActor{org_id: organization_id, role: :stripe_invoicing}, organization_id)
 
@@ -390,7 +437,7 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
             payment_intent_id: payment_intent_id,
             paid_at: DateTime.utc_now(),
             amount: amount,
-            currency: "PLN"
+            currency: currency
           },
           scope: scope
         )

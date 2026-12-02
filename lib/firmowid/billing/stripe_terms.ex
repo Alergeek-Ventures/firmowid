@@ -3,7 +3,7 @@ defmodule Firmowid.Billing.StripeTerms do
   Firmowid's boundary with Stripe: the API calls the billing code makes, and how Firmowid's
   billing terms map onto Stripe's. A plan's recurring price is found by its lookup key
   `firmowid_<plan>_<monthly|yearly>` (gross PLN, no price ids in configuration), amounts
-  travel in grosze and Stripe's times are read as Warsaw days.
+  travel in the currency's smallest unit (`amount/2`) and Stripe's times are read as Warsaw days.
 
   Every call reads Stripe's objects as string-keyed maps (`response_as: :map`). Stripe's
   subscription statuses are read as Firmowid's lifecycle (`lifecycle/1`).
@@ -107,6 +107,16 @@ defmodule Firmowid.Billing.StripeTerms do
   @doc "Converts grosze from Stripe to a PLN amount."
   @spec pln(integer()) :: Decimal.t()
   def pln(grosze), do: grosze |> Decimal.new() |> Decimal.div(100) |> Decimal.round(2)
+
+  # Stripe gives these currencies' amounts in whole units; every other one, ISK and UGX included,
+  # in hundredths (https://docs.stripe.com/currencies#zero-decimal and #special-cases).
+  @zero_decimal ~w(bif clp djf gnf jpy kmf krw mga pyg rwf vnd vuv xaf xof xpf)
+
+  @doc "Converts an amount from Stripe, in its currency's smallest unit, to the currency's main unit."
+  @spec amount(integer(), String.t()) :: Decimal.t()
+  def amount(minor, currency) do
+    if String.downcase(currency) in @zero_decimal, do: Decimal.new(minor), else: pln(minor)
+  end
 
   @doc "Returns the Warsaw day of a Unix time from Stripe."
   @spec warsaw_date(integer()) :: Date.t()

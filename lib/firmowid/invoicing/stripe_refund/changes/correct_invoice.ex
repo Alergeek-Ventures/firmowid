@@ -103,13 +103,13 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
   defp refunded(refund, request) do
     with {:ok, refunds} <-
            StripeTerms.list(request, "/v1/refunds", %{payment_intent: refund.payment_intent_id}) do
-      grosze =
+      refunded =
         refunds
         |> Enum.drop_while(&(&1["id"] != refund.refund_id))
         |> Enum.filter(&(&1["status"] == "succeeded"))
         |> Enum.sum_by(& &1["amount"])
 
-      {:ok, StripeTerms.pln(grosze)}
+      {:ok, StripeTerms.amount(refunded, refund.currency)}
     end
   end
 
@@ -157,8 +157,18 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
         end
       end)
       |> case do
-        :unmatched -> {:ok, {:manual, :credit_note_lines}}
-        credited -> {:ok, {:correct, add_shipping(credited, note, length(invoice_lines)), kept}}
+        :unmatched ->
+          {:ok, {:manual, :credit_note_lines}}
+
+        credited ->
+          credited =
+            credited
+            |> add_shipping(note, length(invoice_lines))
+            |> Map.new(fn {position, {net, units}} ->
+              {position, {StripeTerms.amount(net, note["currency"]), units}}
+            end)
+
+          {:ok, {:correct, credited, kept}}
       end
     end
   end
@@ -248,8 +258,8 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
       :error ->
         {:ok, fields(item)}
 
-      {:ok, {grosze, units}} ->
-        lower(item, StripeTerms.pln(grosze), units)
+      {:ok, {net, units}} ->
+        lower(item, net, units)
     end
   end
 

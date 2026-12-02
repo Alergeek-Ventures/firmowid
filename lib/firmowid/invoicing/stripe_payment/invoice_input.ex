@@ -73,7 +73,8 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
           {:ok, :untaxed}
 
         true ->
-          with {:ok, items} <- items(lines), do: {:ok, input(payment, items, buyer)}
+          with {:ok, items} <- items(lines, payment["currency"]),
+               do: {:ok, input(payment, items, buyer)}
       end
     end
   end
@@ -301,38 +302,38 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
     %{name: details["name"], email: details["email"], address: details["address"], tax_ids: []}
   end
 
-  defp items(lines) do
+  defp items(lines, currency) do
     Enum.reduce_while(lines, {:ok, []}, fn line, {:ok, items} ->
-      case item(line) do
+      case item(line, currency) do
         {:ok, item} -> {:cont, {:ok, items ++ [item]}}
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
   end
 
-  defp item(%{name: name}) when name in [nil, ""], do: {:error, "a Stripe line has no description"}
+  defp item(%{name: name}, _currency) when name in [nil, ""], do: {:error, "a Stripe line has no description"}
 
   # Only a company outside VAT gets here with an untaxed line.
-  defp item(%{tax: nil} = line), do: {:ok, item(line, StripeTerms.pln(line.gross), "zw")}
+  defp item(%{tax: nil} = line, currency), do: {:ok, item(line, line.gross, "zw", currency)}
 
   # Stripe gives the net it charged its tax on, so the line keeps it. Stripe rounds the tax to
-  # the grosz, so the rate is the one nearest to it.
-  defp item(%{tax: {tax, taxed}} = line) do
+  # the currency's smallest unit, so the rate is the one nearest to it.
+  defp item(%{tax: {tax, taxed}} = line, currency) do
     rate = Enum.min_by(@rates, &abs(taxed * &1 - tax * 100))
-    {:ok, item(line, StripeTerms.pln(taxed), Integer.to_string(rate))}
+    {:ok, item(line, taxed, Integer.to_string(rate), currency)}
   end
 
   # Only a payment intent's line item states its discount (FA(3) P_10); the other sources give
   # what is left after theirs.
-  defp item(line, net, vat_rate) do
+  defp item(line, net, vat_rate, currency) do
     discount = Map.get(line, :discount, 0)
 
     %{
       name: line.name,
       quantity: Decimal.new(line.quantity),
       unit: "szt.",
-      unit_price: Decimal.div(Decimal.add(net, StripeTerms.pln(discount)), line.quantity),
-      discount: if(discount > 0, do: StripeTerms.pln(discount)),
+      unit_price: Decimal.div(StripeTerms.amount(net + discount, currency), line.quantity),
+      discount: if(discount > 0, do: StripeTerms.amount(discount, currency)),
       vat_rate: vat_rate
     }
   end
