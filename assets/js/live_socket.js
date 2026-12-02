@@ -6,15 +6,36 @@ import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
 import topbar from "topbar";
 
+import { sanitizeTelemetryUrl } from "./telemetry/privacy";
+
+// The LiveView socket carries no referer, so it passes what the page view needs.
+// The path is already sanitized here and sanitized again on the server.
+function referrerPath() {
+  if (!document.referrer) return null;
+
+  try {
+    if (new URL(document.referrer).origin !== window.location.origin) return null;
+  } catch (_error) {
+    return null;
+  }
+
+  return sanitizeTelemetryUrl(document.referrer, { output: "pathname" }) || null;
+}
+
+function connectParams(csrfToken) {
+  return {
+    _csrf_token: csrfToken,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    referrer_path: referrerPath(),
+  };
+}
+
 export function startLiveSocket(hooks) {
   const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content");
 
   const liveSocket = new LiveSocket("/live", Socket, {
     longPollFallbackMs: 2500,
-    params: {
-      _csrf_token: csrfToken,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    },
+    params: () => connectParams(csrfToken),
     hooks,
     dom: {
       // A loaded avatar stays shown when LiveView patches it (the mark is set in the root layout).
