@@ -2,6 +2,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   @moduledoc false
   use FirmowidWeb, :html
 
+  import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
   import FirmowidWeb.Invoicing.Components.StatusButton
@@ -50,6 +51,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     default: nil,
     doc: "changes with every reload of the list, so the rows on screen read their projects again"
 
+  attr :expanded_group_ids, :any,
+    default: MapSet.new(),
+    doc: "the ids of the transaction groups whose rows are shown"
+
   @invoice_columns ["party", "issue_date", "due_date", "status", "amount"]
   @transaction_columns ["party", "value_date", "booking_date", "status", "amount"]
 
@@ -95,6 +100,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       |> assign_new(:by_month, fn -> false end)
       |> assign_new(:more_loading, fn -> false end)
       |> assign_new(:name_first_month, fn -> false end)
+      |> assign_new(:expanded_group_ids, fn -> MapSet.new() end)
 
     ~H"""
     <%!-- The hook keeps rows in place itself when rows load above, so the browser must not as well.
@@ -189,6 +195,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             return_to={@return_to}
             can_write_invoicing={@can_write_invoicing}
             name_first_month={@name_first_month}
+            expanded_group_ids={@expanded_group_ids}
           />
           <.placeholder_rows :if={@more_loading} columns={columns(@mode, @projects)} by_month={false} />
         </tbody>
@@ -360,6 +367,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       columns={@columns}
       return_to={@return_to}
       can_write_invoicing={@can_write_invoicing}
+      expanded_group_ids={@expanded_group_ids}
     />
     """
   end
@@ -1143,27 +1151,24 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     default: nil,
     doc: "changes with every reload of the list, so the rows on screen read their projects again"
 
+  attr :expanded_group_ids, :any, required: true
+
   defp group_row(assigns) do
-    assigns = assign(assigns, :bank_badge, bank_badge_for_group(assigns.group))
+    assigns =
+      assigns
+      |> assign(:bank_badges, bank_badges_for_group(assigns.group))
+      |> assign(:expanded, MapSet.member?(assigns.expanded_group_ids, assigns.group.id))
 
     ~H"""
     <tr
       id={"#{@group.id}-row"}
-      class={["cursor-pointer duration-200", mobile_row_styles(false)]}
-      phx-click={
-        JS.toggle_class("rotate-90", to: "#chevron-#{@group.id}")
-        |> JS.toggle_class("opacity-50", to: "##{@group.id}-row")
-        |> JS.toggle(
-          to: "[data-group-transactions='#{@group.id}']",
-          in: {"ease-out duration-200", "opacity-0", "opacity-100"},
-          out: {"ease-out duration-150", "opacity-100", "opacity-0"}
-        )
-      }
+      class={["cursor-pointer", mobile_row_styles(false)]}
+      phx-click={JS.push("toggle-group", value: %{id: @group.id})}
     >
       <td
         :for={column <- @columns}
         class={[
-          "bg-white py-2 transition-[opacity,background-color,color] duration-200 ease-out",
+          "bg-white py-2",
           mobile_cell_styles(column),
           column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
           column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
@@ -1175,23 +1180,41 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       >
         <div class={[
           column == "party" && party_width_styles(@projects),
-          column != "amount" && "w-full truncate"
+          column not in ["party", "amount"] && "w-full truncate"
         ]}>
           <%= if column == "party" do %>
             <div class="flex min-w-0 items-center gap-2.5">
-              <.bank_badge bank={@bank_badge} size="mini" class="shrink-0" />
-              <span class="min-w-0 truncate">
-                <span>{@group.party}</span>
+              <.bank_badge
+                :for={bank_badge <- @bank_badges}
+                bank={bank_badge}
+                size="mini"
+                class="shrink-0"
+              />
+              <%!-- A real button, so the group also opens from the keyboard. Only the name
+                   gives way to the width; the chevron and the count stay in sight. --%>
+              <.button
+                variant="unstyled"
+                type="button"
+                id={"#{@group.id}-toggle"}
+                phx-click={JS.push("toggle-group", value: %{id: @group.id})}
+                aria-expanded={to_string(@expanded)}
+                class="flex min-w-0 flex-1 items-center gap-1.5 text-left max-md:flex-wrap max-md:gap-y-0"
+              >
+                <span class="min-w-0 truncate">{@group.party}</span>
                 <span
                   id={"chevron-#{@group.id}"}
-                  class="mx-1 inline-flex size-4 items-center justify-center transition-transform"
+                  class={[
+                    "flex size-4 shrink-0 items-center justify-center transition-transform duration-200",
+                    @expanded && "rotate-90"
+                  ]}
+                  aria-hidden="true"
                 >
                   <.icon name="hero-chevron-right" class="size-3" />
                 </span>
-                <span class="text-sm text-grey-700 opacity-50">
+                <span class="shrink-0 text-sm whitespace-nowrap text-grey-700 opacity-50">
                   {pluralize_transaction_count(@group.count)}
                 </span>
-              </span>
+              </.button>
             </div>
           <% else %>
             <.render_group_cell
@@ -1204,34 +1227,45 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         </div>
       </td>
     </tr>
-    <!-- Group transaction rows (hidden by default) -->
-    <%= for transaction <- @group.transactions do %>
-      <tr
-        data-group-transactions={@group.id}
-        class={["hidden max-md:[[style*='block']]:grid!", mobile_row_styles(false)]}
-      >
-        <td
-          :for={column <- @columns}
-          class={[
-            "bg-white py-2 transition-[opacity,background-color,color] duration-200 ease-out",
-            mobile_cell_styles(column),
-            column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
-            column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
-            String.ends_with?(column, "date") && "font-light",
-            column == "amount" && "rounded-r-md",
-            column == "amount" && transaction.direction == :income &&
-              "bg-teal-200! text-teal-800",
-            column == "amount" && transaction.direction != :income &&
-              "bg-rust-200! text-rust-700"
-          ]}
-        >
-          <div class={[
-            column == "party" && party_width_styles(@projects),
-            column != "amount" && "w-full truncate"
-          ]}>
-            <%= if column == "party" do %>
-              <div class="flex items-center gap-2">
-                <.icon name="hero-arrow-turn-down-right" class="size-3 text-grey-700 opacity-50" />
+    <%!-- A closed group has no rows at all, so none can stay on screen behind its chevron. --%>
+    <%= if @expanded do %>
+      <%= for transaction <- @group.transactions do %>
+        <tr id={"#{@group.id}-#{transaction.id}"} class={mobile_row_styles(false)}>
+          <td
+            :for={column <- @columns}
+            class={[
+              "bg-white py-2",
+              mobile_cell_styles(column),
+              column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
+              column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
+              String.ends_with?(column, "date") && "font-light",
+              column == "amount" && "rounded-r-md",
+              column == "amount" && transaction.direction == :income &&
+                "bg-teal-200! text-teal-800",
+              column == "amount" && transaction.direction != :income &&
+                "bg-rust-200! text-rust-700"
+            ]}
+          >
+            <div class={[
+              column == "party" && party_width_styles(@projects),
+              column != "amount" && "w-full truncate"
+            ]}>
+              <%= if column == "party" do %>
+                <div class="flex items-center gap-2">
+                  <.icon
+                    name="hero-arrow-turn-down-right"
+                    class="size-3 shrink-0 text-grey-700 opacity-50"
+                  />
+                  <.render_cell
+                    projects={@projects}
+                    projects_loaded_at={@projects_loaded_at}
+                    column={column}
+                    invoicing_entry={transaction}
+                    return_to={@return_to}
+                    can_write_invoicing={@can_write_invoicing}
+                  />
+                </div>
+              <% else %>
                 <.render_cell
                   projects={@projects}
                   projects_loaded_at={@projects_loaded_at}
@@ -1240,20 +1274,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
                   return_to={@return_to}
                   can_write_invoicing={@can_write_invoicing}
                 />
-              </div>
-            <% else %>
-              <.render_cell
-                projects={@projects}
-                projects_loaded_at={@projects_loaded_at}
-                column={column}
-                invoicing_entry={transaction}
-                return_to={@return_to}
-                can_write_invoicing={@can_write_invoicing}
-              />
-            <% end %>
-          </div>
-        </td>
-      </tr>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
     <% end %>
     """
   end
@@ -1266,70 +1291,44 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
-  defp render_group_cell(%{column: column, group: _group} = assigns) when column in ["value_date", "booking_date"] do
+  # Each date column names the latest date of its own kind among the group's transactions.
+  defp render_group_cell(%{column: "value_date"} = assigns) do
+    ~H"""
+    <.date_value date={@group.value_date} />
+    """
+  end
+
+  defp render_group_cell(%{column: "booking_date"} = assigns) do
     ~H"""
     <.date_value date={@group.date} />
     """
   end
 
-  defp render_group_cell(%{column: column, group: _group} = assigns)
-       when column in ["issue_date", "due_date", "project"] do
+  defp render_group_cell(%{column: column} = assigns) when column in ["issue_date", "due_date", "project"] do
     ~H"""
     """
   end
 
+  # A group holds only transactions still waiting to be matched, so skipping its button
+  # skips them all, and each one then shows as its own row with its undo button.
   defp render_group_cell(%{column: "status"} = assigns) do
-    # Check if we're in unmatched filter by checking columns
-    assigns =
-      assigns
-      |> assign(:is_unmatched, "status" in assigns.columns)
-      |> assign(:all_skipped, Enum.all?(assigns.group.transactions, & &1.skip_invoicing))
-
     ~H"""
-    <%= cond do %>
-      <% not @is_unmatched -> %>
-      <% @all_skipped -> %>
-        <div class="flex w-32 flex-row gap-2 overflow-hidden">
-          <div
-            id={"#{@group.id}-label"}
-            class={[
-              "flex h-6 flex-row items-center justify-center rounded-md bg-moss-200 p-2 text-xs text-moss-700 transition-[opacity,background-color,color] duration-200 ease-out",
-              @can_write_invoicing && "w-20",
-              !@can_write_invoicing && "w-full"
-            ]}
-          >
-            <.icon name="hero-credit-card-mini" class="size-4" />
-          </div>
-          <.status_button
-            :if={@can_write_invoicing}
-            id={"#{@group.id}-button"}
-            phx-click={
-              JS.push("toggle-skip-invoicing-group",
-                value: %{transaction_ids: Enum.map(@group.transactions, & &1.id)}
-              )
-            }
-            icon="hero-arrow-uturn-left-micro"
-            class="transition-[opacity,background-color,color,scale] duration-200 ease-out"
-          />
-        </div>
-      <% true -> %>
-        <div class="flex w-32 flex-row gap-2 overflow-hidden">
-          <div class="flex h-6 w-10 flex-row items-center justify-center rounded-md bg-brick-200 p-2 text-xs text-brick-700 transition-[opacity,background-color,color] duration-200 ease-out">
-            <.icon name="hero-credit-card-mini" class="size-4" />
-          </div>
-          <.status_button
-            :if={@can_write_invoicing}
-            id={"#{@group.id}-button"}
-            phx-click={
-              JS.push("toggle-skip-invoicing-group",
-                value: %{transaction_ids: Enum.map(@group.transactions, & &1.id)}
-              )
-            }
-            label={gettext("Skip")}
-            class="transition-[opacity,background-color,color,scale] duration-200 ease-out"
-          />
-        </div>
-    <% end %>
+    <div class="flex w-32 flex-row gap-2 overflow-hidden">
+      <div class="flex h-6 w-10 flex-row items-center justify-center rounded-md bg-brick-200 p-2 text-xs text-brick-700">
+        <.icon name="hero-credit-card-mini" class="size-4" />
+      </div>
+      <.status_button
+        :if={@can_write_invoicing}
+        id={"#{@group.id}-button"}
+        phx-click={
+          JS.push("toggle-skip-invoicing-group",
+            value: %{transaction_ids: Enum.map(@group.transactions, & &1.id)}
+          )
+        }
+        label={gettext("Skip")}
+        class="transition-[opacity,background-color,color,scale] duration-200 ease-out"
+      />
+    </div>
     """
   end
 
@@ -1380,11 +1379,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     ngettext("%{count} transaction", "%{count} transactions", count)
   end
 
-  defp bank_badge_for_group(%TransactionGroup{transactions: transactions}) do
-    case transactions |> Enum.map(&BankBadges.badge_for_transaction/1) |> Enum.uniq() do
-      [bank_badge] -> bank_badge
-      _ -> "Default"
-    end
+  # A group may hold transactions of several accounts; each of their banks is named.
+  defp bank_badges_for_group(%TransactionGroup{transactions: transactions}) do
+    transactions |> Enum.map(&BankBadges.badge_for_institution/1) |> Enum.uniq()
   end
 
   defp income_for_entry(%Transaction{} = transaction), do: transaction.direction == :income

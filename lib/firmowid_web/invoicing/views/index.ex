@@ -130,6 +130,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       |> assign(:page_title, "Fakturowanie")
       |> assign(:projects_column, nil)
       |> assign(:projects_loaded_at, nil)
+      # A group's rows stay on the server, so a filter change or a reload of the list
+      # leaves the group as the reader opened it.
+      |> assign(:expanded_group_ids, MapSet.new())
 
     active_months =
       get_active_months(socket.assigns.ash_scope) ++
@@ -326,6 +329,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         can_write_invoicing={can_write_invoicing?(@current_user)}
         projects={@projects_column}
         projects_loaded_at={@projects_loaded_at}
+        expanded_group_ids={@expanded_group_ids}
       />
 
       <div
@@ -447,8 +451,21 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     {:noreply, socket}
   end
 
+  # The group opens and closes on the server: its rows exist only while it is open, and
+  # the chevron follows the same state, so neither can drift from the other.
+  def handle_event("toggle-group", %{"id" => id}, socket) do
+    toggle = fn expanded ->
+      if MapSet.member?(expanded, id),
+        do: MapSet.delete(expanded, id),
+        else: MapSet.put(expanded, id)
+    end
+
+    {:noreply, update(socket, :expanded_group_ids, toggle)}
+  end
+
+  # The group's button skips every one of its transactions, whether or not some were skipped already.
   def handle_event("toggle-skip-invoicing-group", %{"transaction_ids" => transaction_ids}, socket) do
-    socket = Enum.reduce(transaction_ids, socket, &do_toggle_skip(&2, &1, "transaction"))
+    socket = Enum.reduce(transaction_ids, socket, &skip_transaction(&2, &1))
     {:noreply, socket}
   end
 
@@ -654,20 +671,8 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   end
 
   defp do_toggle_skip(socket, id, "transaction") do
-    scope = socket.assigns.ash_scope
-    tx = Finances.get_transaction!(id, scope: scope)
-
-    updated_transaction =
-      Finances.set_transaction_skip_invoicing!(tx, %{skip_invoicing: !tx.skip_invoicing},
-        load: [:reconciliation_status],
-        scope: scope
-      )
-
-    update_entry(
-      socket,
-      id,
-      Map.take(updated_transaction, [:skip_invoicing, :reconciliation_status])
-    )
+    tx = Finances.get_transaction!(id, scope: socket.assigns.ash_scope)
+    set_transaction_skip(socket, tx, !tx.skip_invoicing)
   end
 
   defp do_toggle_skip(socket, id, "cost_invoice") do
@@ -686,6 +691,25 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       SalesInvoice.toggle_skip!(invoice, scope: scope, load: [:reconciliation_status])
 
     update_entry(socket, id, Map.take(updated_invoice, [:skip_invoicing, :reconciliation_status]))
+  end
+
+  defp skip_transaction(socket, id) do
+    tx = Finances.get_transaction!(id, scope: socket.assigns.ash_scope)
+    set_transaction_skip(socket, tx, true)
+  end
+
+  defp set_transaction_skip(socket, tx, skip?) do
+    updated_transaction =
+      Finances.set_transaction_skip_invoicing!(tx, %{skip_invoicing: skip?},
+        load: [:reconciliation_status, :groupable?],
+        scope: socket.assigns.ash_scope
+      )
+
+    update_entry(
+      socket,
+      tx.id,
+      Map.take(updated_transaction, [:skip_invoicing, :reconciliation_status, :groupable?])
+    )
   end
 
   # Until every entry arrives, the newest months show the change; the read in flight may have
@@ -707,20 +731,44 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     )
   end
 
-  # A row may also sit inside a group of one party's transactions.
+  # A grouped transaction may split its group or empty it, and an unskipped one may join a
+  # group. Then the list is read back as its transactions and grouped again, so the counts,
+  # sums and rows are current without waiting for the next read. Any other change, like an
+  # invoice or a single skipped transaction, keeps its row where it is.
   defp update_entries(entries, id, changes) do
     update = fn
       %{id: ^id} = entry -> Map.merge(entry, changes)
       other -> other
     end
 
-    Enum.map(entries, fn
-      %TransactionGroup{} = group ->
-        %{group | transactions: Enum.map(group.transactions, update)}
+    entries =
+      Enum.map(entries, fn
+        %TransactionGroup{} = group ->
+          %{group | transactions: Enum.map(group.transactions, update)}
 
-      entry ->
-        update.(entry)
-    end)
+        entry ->
+          update.(entry)
+      end)
+
+    if regroup_entries?(entries, id, changes) do
+      entries
+      |> Enum.flat_map(fn
+        %TransactionGroup{transactions: transactions} -> transactions
+        {:month, _month} -> []
+        entry -> [entry]
+      end)
+      |> with_month_separators()
+    else
+      entries
+    end
+  end
+
+  defp regroup_entries?(entries, id, changes) do
+    changes[:groupable?] == true or
+      Enum.any?(entries, fn
+        %TransactionGroup{transactions: transactions} -> Enum.any?(transactions, &(&1.id == id))
+        _entry -> false
+      end)
   end
 
   # Analysis members assign entries to the projects active in the month, behind the analysis flag.
@@ -921,61 +969,87 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   defp group_cost_transactions_by_party(entries) do
     {transactions, other_entries} = Enum.split_with(entries, &match?(%Transaction{}, &1))
+    # A matched or skipped transaction stays a row of its own, where its undo button is.
+    {groupable, standalone} = Enum.split_with(transactions, & &1.groupable?)
 
-    # Group by the raw counterparty within each direction. The display fallback is
+    # Group by the counterparty, direction and currency, ignoring the spelling: the bank may
+    # write the same party with another case or spacing. The display fallback is
     # intentionally not used here, as unrelated transactions must not share a group.
-    {groups, ungrouped} =
-      transactions
-      |> Enum.group_by(&{if(&1.direction == :expense, do: :cost, else: :income), &1.counterparty_name})
-      |> Enum.split_with(fn {_kind_and_party, txns} ->
-        length(txns) >= 2 and Enum.all?(txns, & &1.groupable?) and
-          same_currency_transactions?(txns)
-      end)
+    {groups, leftover} =
+      groupable
+      |> Enum.group_by(&{kind_for_transaction(&1), party_key(&1), currency_of(&1)})
+      |> Enum.split_with(fn {_group_key, txns} -> length(txns) >= 2 end)
 
     group_structs =
-      Enum.map(groups, fn {{kind, party}, txns} -> build_transaction_group(kind, party, txns) end)
+      Enum.map(groups, fn {{kind, _party_key, currency}, txns} ->
+        build_transaction_group(kind, currency, txns)
+      end)
 
-    order_entries_for_display(group_structs ++ Enum.flat_map(ungrouped, &elem(&1, 1)) ++ other_entries)
+    order_entries_for_display(group_structs ++ Enum.flat_map(leftover, &elem(&1, 1)) ++ standalone ++ other_entries)
   end
 
-  defp same_currency_transactions?([first | rest]) do
-    currency = Money.to_currency_code(first.amount)
-    Enum.all?(rest, &(Money.to_currency_code(&1.amount) == currency))
+  defp currency_of(%Transaction{amount: amount}), do: amount |> Money.to_currency_code() |> Atom.to_string()
+
+  defp kind_for_transaction(%Transaction{direction: :expense}), do: :cost
+  defp kind_for_transaction(%Transaction{}), do: :income
+
+  defp party_key(%Transaction{counterparty_name: name}) do
+    name |> String.trim() |> String.downcase() |> String.replace(~r/\s+/u, " ")
   end
 
-  defp build_transaction_group(kind, party, transactions) do
+  defp build_transaction_group(kind, currency, transactions) do
     total =
       Enum.reduce(transactions, Decimal.new(0), fn transaction, acc ->
         signed_amount = transaction.signed_amount
         Decimal.add(acc, Money.to_decimal(signed_amount))
       end)
 
-    currency =
-      transactions
-      |> List.first()
-      |> then(&(&1.amount |> Money.to_currency_code() |> Atom.to_string()))
+    # Newest first, same-day rows by id as the read orders them, so the first transaction
+    # really is the newest and names the group.
+    transactions =
+      Enum.sort(transactions, fn a, b ->
+        case Date.compare(a.booking_date, b.booking_date) do
+          :gt -> true
+          :lt -> false
+          :eq -> a.id <= b.id
+        end
+      end)
 
-    # Use LATEST date for sorting
-    latest_transaction = Enum.max_by(transactions, & &1.booking_date, Date)
+    first_transaction = List.first(transactions)
 
     id =
-      transaction_group_id(kind, party, Date.beginning_of_month(latest_transaction.booking_date))
+      transaction_group_id(
+        kind,
+        party_key(first_transaction),
+        Date.beginning_of_month(first_transaction.booking_date),
+        currency
+      )
 
     %TransactionGroup{
       id: id,
-      party: party,
+      # The bank may spell the party differently in each transaction; the newest one names the group.
+      party: String.trim(first_transaction.counterparty_name),
       total: total,
       count: length(transactions),
       currency: currency,
-      date: latest_transaction.booking_date,
+      date: first_transaction.booking_date,
+      value_date: transactions |> Enum.map(& &1.value_date) |> Enum.max(Date),
       transactions: transactions
     }
   end
 
-  # A party's transactions are grouped within each month, and the list shows the same
-  # party's group in many months, each needing its own id.
-  defp transaction_group_id(kind, party, month) do
-    "group-#{kind}-#{:erlang.phash2({kind, party, month})}"
+  # A party's transactions are grouped within each month and currency, and the list shows
+  # the same party's group in many months, each needing its own id.
+  defp transaction_group_id(kind, party, month, currency) do
+    # A digest, as the party is unbounded text: short enough for a DOM id, stable for the
+    # same group, and long enough that two groups never share it.
+    digest =
+      :sha256
+      |> :crypto.hash(:erlang.term_to_binary({kind, party, month, currency}))
+      |> Base.url_encode64(padding: false)
+      |> binary_part(0, 22)
+
+    "group-#{kind}-#{digest}"
   end
 
   # Unordered: the list orders its entries once they are grouped by party.
