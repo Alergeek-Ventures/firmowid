@@ -118,6 +118,14 @@ defmodule Firmowid.Billing.StripeTerms do
     if String.downcase(currency) in @zero_decimal, do: Decimal.new(minor), else: pln(minor)
   end
 
+  @doc "Rounds an amount to what Stripe can charge in the currency: whole units or hundredths."
+  @spec round_amount(Decimal.t(), String.t()) :: Decimal.t()
+  def round_amount(amount, currency) do
+    if String.downcase(currency) in @zero_decimal,
+      do: Decimal.round(amount, 0),
+      else: Decimal.round(amount, 2)
+  end
+
   @doc "Returns the Warsaw day of a Unix time from Stripe."
   @spec warsaw_date(integer()) :: Date.t()
   def warsaw_date(unix), do: unix |> DateTime.from_unix!() |> LocalDate.of()

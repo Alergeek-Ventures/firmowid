@@ -155,12 +155,12 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
       assert %{name: "Książka", vat_rate: "8", discount: nil} = book
     end
 
-    test "in yen is invoiced in whole yen" do
+    test "in yen is invoiced in whole yen, with its VAT unrounded" do
       admin = company!(invoice_consumers: true)
 
       {:ok, %{"id" => payment_intent_id, "status" => "succeeded"}} =
         StripeTerms.request(:post, "/v1/payment_intents", %{
-          amount: 1230,
+          amount: 1229,
           currency: "jpy",
           payment_method_types: ["card"],
           payment_method_data: %{
@@ -181,7 +181,7 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
               %{
                 product_name: "Kubek",
                 quantity: 1,
-                unit_cost: 1000,
+                unit_cost: 999,
                 tax: %{total_tax_amount: 230}
               }
             ]
@@ -189,7 +189,7 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
           confirm: true
         })
 
-      record!(admin, payment_intent_id, "1230", "JPY")
+      record!(admin, payment_intent_id, "1229", "JPY")
 
       assert [%{status: :invoiced}] = Invoicing.list_stripe_payments!(scope: admin).results
 
@@ -197,9 +197,26 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
                SalesInvoice.read!(scope: admin, load: [:gross_value, :sales_invoice_items])
 
       assert invoice.currency == "JPY"
-      assert Decimal.eq?(invoice.gross_value, 1230)
+      # 23% of 999 JPY is 229.77 JPY; Stripe charged 230, as a yen cannot be split.
+      assert Decimal.eq?(invoice.gross_value, "1228.77")
       assert [%{vat_rate: "23"} = item] = invoice.sales_invoice_items
-      assert Decimal.eq?(item.unit_price, 1000)
+      assert Decimal.eq?(item.unit_price, 999)
+    end
+
+    test "with the order's discount instead of its lines' fails with the reason" do
+      admin = company!(invoice_consumers: true)
+
+      # Made in the sandbox once: Kubek 100.00 zł with 23.00 zł tax, less a 20.00 zł order discount.
+      assert capture_log(fn -> record!(admin, "pi_3UiJk5Gfxhcx7v9J0ZreTL94", "103.00") end) =~
+               "the payment's discount is the whole order's"
+
+      assert [%{status: :pending}] = Invoicing.list_stripe_payments!(scope: admin).results
+      assert [] = SalesInvoice.read!(scope: admin)
+
+      # A private person's payment the company does not invoice is skipped all the same.
+      other = company!(invoice_consumers: false)
+      record!(other, "pi_3UiJk5Gfxhcx7v9J0ZreTL94", "103.00")
+      assert [%{status: :skipped}] = Invoicing.list_stripe_payments!(scope: other).results
     end
 
     test "of a buyer without a tax ID is skipped when the company does not invoice private persons" do
