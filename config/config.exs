@@ -278,7 +278,11 @@ config :phoenix, :json_library, Jason
 
 config :posthog,
   enable: false,
-  enable_error_tracking: false
+  enable_error_tracking: false,
+  # PostHog's GeoIP transformation would otherwise attribute every server event to
+  # the server's location. before_send is the only hook that sees every event,
+  # including SDK-generated `$feature_flag_called`, whose allowlist drops global properties.
+  before_send: &Firmowid.Analytics.disable_geoip/1
 
 config :sentry,
   before_send: {Firmowid.Sentry, :before_send},
