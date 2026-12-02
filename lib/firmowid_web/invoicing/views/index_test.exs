@@ -341,8 +341,9 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
 
       updated_html = render(view)
 
+      # Skipping the group splits it at once: each transaction shows as its own row.
       assert updated_html =~ "Grouped Party"
-      assert updated_html =~ "2 transakcje"
+      refute updated_html =~ "2 transakcje"
       refute updated_html =~ ~s(#{group_button_id}">Pomiń)
 
       skipped_tx1 = Finances.get_transaction!(tx1.id, scope: scope_for(user))
@@ -385,7 +386,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       html = render(view)
 
       group_row_ids =
-        ~r/<tr id="(group-[^"]+)-row" class="cursor-pointer duration-200/
+        ~r/<tr id="(group-[^"]+)-row" class="cursor-pointer/
         |> Regex.scan(html,
           capture: :all_but_first
         )
