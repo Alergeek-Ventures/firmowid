@@ -27,22 +27,7 @@ defmodule Firmowid.MixProject do
           # The vault uses authenticated AES-GCM, never the affected AES-CTR cipher.
           "CVE-2026-95105",
           # Encrypted fields use Cloak.Ecto.Binary, not the affected PBKDF2 field.
-          "CVE-2026-94206",
-          # mdex 0.15.0 fixes these but is younger than the 24 h security release age
-          # (published 2026-11-30 17:46 UTC); remove them, and their osv-scanner.toml
-          # entries, with the bump to 0.15.0. They cover MDEx.stream/2, :auto_close,
-          # to_slack/2 and Quill Delta output; we only call parse_document!/2 and
-          # to_html!/2 without :auto_close.
-          "CVE-2026-129522",
-          "CVE-2026-131906",
-          "CVE-2026-134915",
-          "CVE-2026-134916",
-          "CVE-2026-135699",
-          "CVE-2026-135775",
-          "CVE-2026-136129",
-          "CVE-2026-136130",
-          "CVE-2026-136268",
-          "CVE-2026-137162"
+          "CVE-2026-94206"
         ]
       ],
 
@@ -186,7 +171,7 @@ defmodule Firmowid.MixProject do
       {:cachex, "~> 4.0"},
       {:csv, "~> 3.2"},
       {:lucide_icons, "~> 2.0"},
-      {:eqrcode, "~> 0.2.1"},
+      {:eqrcode, "~> 0.3.0"},
       {:usage_rules, "~> 1.3.0", only: [:dev]},
       {:canonical_tailwind, "~> 0.1", only: [:dev, :test], runtime: false},
       {:depscheck, "~> 1.0.11", only: [:dev, :test], runtime: false},
