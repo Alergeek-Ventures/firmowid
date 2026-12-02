@@ -99,6 +99,62 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
                SalesInvoice.read!(scope: admin)
     end
 
+    test "of a custom checkout is invoiced with its line items' products, discounts and rates" do
+      admin = company!(invoice_consumers: true)
+
+      {:ok, %{"id" => payment_intent_id, "status" => "succeeded"}} =
+        StripeTerms.request(:post, "/v1/payment_intents", %{
+          amount: 27_540,
+          currency: "pln",
+          payment_method_types: ["card"],
+          payment_method_data: %{
+            type: "card",
+            card: %{token: "tok_visa"},
+            billing_details: %{
+              name: "Jan Kowalski",
+              address: %{
+                line1: "ul. Przykładowa 1",
+                postal_code: "00-001",
+                city: "Warszawa",
+                country: "PL"
+              }
+            }
+          },
+          amount_details: %{
+            line_items: [
+              %{
+                product_name: "Kubek",
+                quantity: 2,
+                unit_cost: 10_000,
+                discount_amount: 2000,
+                tax: %{total_tax_amount: 4140}
+              },
+              %{
+                product_name: "Książka",
+                quantity: 1,
+                unit_cost: 5000,
+                tax: %{total_tax_amount: 400}
+              }
+            ]
+          },
+          confirm: true
+        })
+
+      record!(admin, payment_intent_id, "275.40")
+
+      assert [%{status: :invoiced}] = Invoicing.list_stripe_payments!(scope: admin).results
+
+      assert [invoice] =
+               SalesInvoice.read!(scope: admin, load: [:gross_value, :sales_invoice_items])
+
+      assert Decimal.eq?(invoice.gross_value, "275.40")
+
+      assert [mug, book] = Enum.sort_by(invoice.sales_invoice_items, & &1.index)
+      assert %{name: "Kubek", vat_rate: "23"} = mug
+      assert Decimal.eq?(mug.unit_price, "100") and Decimal.eq?(mug.discount, "20")
+      assert %{name: "Książka", vat_rate: "8", discount: nil} = book
+    end
+
     test "of a buyer without a tax ID is skipped when the company does not invoice private persons" do
       admin = company!(invoice_consumers: false)
 

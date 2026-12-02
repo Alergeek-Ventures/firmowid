@@ -795,6 +795,11 @@ msgstr ""
 msgid "A payment confirmation alone is not enough. If you attach a transfer or card payment confirmation, add a document showing what the payment was for, e.g. a booking."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "A payment from your own checkout, a PaymentIntent without a Stripe invoice or Checkout, takes its invoice lines from %{field}:"
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "A plan change applies to the current and future months. The historical snapshot below stays unchanged."
@@ -12145,6 +12150,11 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Send each product with its net unit price and its tax amount."
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/controls.ex
 #, elixir-autogen, elixir-format
 msgid "Send message"
@@ -12153,6 +12163,11 @@ msgstr ""
 #: lib/firmowid_web/auth/views/forgot_password.ex
 #, elixir-autogen, elixir-format
 msgid "Send password reset instructions"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Send shipping as a line too, with its tax."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -12887,6 +12902,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Street, building and/or flat number, postal code, city"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Stripe accepts only whole quantities: send a fractional quantity as 1 and write it in the product name, for example “Coffee 1.5 kg”."
 msgstr ""
 
 #: lib/firmowid_web/settings/controllers/stripe_app.ex

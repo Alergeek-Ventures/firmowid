@@ -2,12 +2,15 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   @moduledoc """
   What a successful Stripe payment puts on its invoice, read from the company's Stripe account.
 
-  A payment comes from one of three places, tried in this order:
+  A payment comes from one of four places, tried in this order:
 
   - a Stripe invoice it paid (also a Checkout that creates invoices): its lines and buyer;
   - a Checkout Session: its line items, its shipping and the details the buyer typed;
-  - neither: one line named by the payment's description, and the buyer of its customer or of
-    the card's billing details.
+  - a shop's own checkout: the payment intent's line items and its shipping amount, which carries
+    no tax, so a shop sends taxed shipping as a line;
+  - none of these: one line named by the payment's description.
+
+  The last two take the buyer of the payment's customer or of the card's billing details.
 
   Every line carries what the buyer paid for it. Its VAT rate is the one Stripe charged (the KSeF
   rate nearest to Stripe's tax over the taxed amount). Firmowid does not guess a rate: a VAT
@@ -131,7 +134,7 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
         case {invoice_payments, sessions} do
           {[%{"invoice" => invoice} | _rest], _sessions} -> invoice_source(invoice, request)
           {[], [session | _rest]} -> session_source(session, request)
-          {[], []} -> {:ok, {[payment_line(payment)], payment_buyer(payment)}}
+          {[], []} -> payment_source(payment, request)
         end
 
       with {:ok, {lines, buyer}} <- source,
@@ -225,6 +228,55 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   defp tax(%{"amount_tax" => tax, "amount_total" => gross}) when tax > 0, do: {tax, gross - tax}
   defp tax(_untaxed), do: nil
 
+  defp payment_source(payment, request) do
+    with {:ok, items} <-
+           StripeTerms.list(
+             request,
+             "/v1/payment_intents/#{payment["id"]}/amount_details_line_items"
+           ) do
+      lines =
+        case items do
+          [] ->
+            [payment_line(payment)]
+
+          # A line worth nothing, such as free shipping, has no tax to show and is left out.
+          items ->
+            items
+            |> Enum.map(&payment_intent_line/1)
+            |> Enum.reject(&(&1.gross == 0))
+            |> Enum.concat(payment_shipping_line(payment["amount_details"]))
+        end
+
+      {:ok, {lines, payment_buyer(payment)}}
+    end
+  end
+
+  # A line item gives the net unit cost, the discount of the whole line and the tax on what is left;
+  # the invoice keeps the discount apart from the unit cost, as Stripe does. A zero tax is no tax
+  # charged, as on a Stripe invoice's line.
+  defp payment_intent_line(item) do
+    discount = item["discount_amount"] || 0
+    taxed = item["unit_cost"] * item["quantity"] - discount
+
+    line = %{
+      name: item["product_name"],
+      quantity: item["quantity"],
+      discount: discount,
+      product: nil
+    }
+
+    case get_in(item, ["tax", "total_tax_amount"]) do
+      tax when tax in [nil, 0] -> Map.merge(line, %{gross: taxed, tax: nil})
+      tax -> Map.merge(line, %{gross: taxed + tax, tax: {tax, taxed}})
+    end
+  end
+
+  # Stripe takes no tax with the payment intent's shipping amount, which can also be missing.
+  defp payment_shipping_line(%{"shipping" => %{"amount" => gross}}) when is_integer(gross) and gross > 0,
+    do: [%{name: "Wysyłka", quantity: 1, gross: gross, tax: nil, product: nil}]
+
+  defp payment_shipping_line(_none), do: []
+
   defp payment_line(payment) do
     %{
       name: payment["description"] || "Płatność #{payment["id"]}",
@@ -270,12 +322,17 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
     {:ok, item(line, StripeTerms.pln(taxed), Integer.to_string(rate))}
   end
 
+  # Only a payment intent's line item states its discount (FA(3) P_10); the other sources give
+  # what is left after theirs.
   defp item(line, net, vat_rate) do
+    discount = Map.get(line, :discount, 0)
+
     %{
       name: line.name,
       quantity: Decimal.new(line.quantity),
       unit: "szt.",
-      unit_price: Decimal.div(net, line.quantity),
+      unit_price: Decimal.div(Decimal.add(net, StripeTerms.pln(discount)), line.quantity),
+      discount: if(discount > 0, do: StripeTerms.pln(discount)),
       vat_rate: vat_rate
     }
   end
