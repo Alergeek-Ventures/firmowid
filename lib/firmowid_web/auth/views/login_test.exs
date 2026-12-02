@@ -42,8 +42,8 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
       {:ok, lv, _html} = live(conn, ~p"/zaloguj")
 
       assert has_element?(lv, "#remember-me[type=checkbox]")
-      assert has_element?(lv, ~s|a[href="/auth/user/google"]|)
-      assert has_element?(lv, ~s|a[href="/auth/user/google?remember_me=true"]|)
+      assert has_element?(lv, ~s|a[href="/auth/user/google?strona=zaloguj"]|)
+      assert has_element?(lv, ~s|a[href="/auth/user/google?strona=zaloguj&remember_me=true"]|)
     end
   end
 

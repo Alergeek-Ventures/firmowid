@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   import FirmowidWeb.Auth.Components.ClientLogo, only: [connection_logos: 1]
   import Phoenix.Component, except: [link: 1]
 
+  alias FirmowidWeb.Auth.Utilities.Navigation
   alias Phoenix.LiveView.Rendered
 
   @doc "Renders the page with its title above the content."
@@ -47,6 +48,11 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   @spec google_button(map()) :: Rendered.t()
   attr :label, :string, required: true
 
+  attr :page, :atom,
+    values: [:registration, :login],
+    required: true,
+    doc: "the page the button is on, sent with the attempt so both are counted apart"
+
   attr :remember_me, :boolean,
     default: false,
     doc: "the sign-in page's \"Remember me\" box (see `FirmowidWeb.Auth.Utilities.GoogleRememberMe`)"
@@ -54,9 +60,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   def google_button(assigns) do
     ~H"""
     <.link
-      redirect={
-        if @remember_me, do: ~p"/auth/user/google?remember_me=true", else: ~p"/auth/user/google"
-      }
+      redirect={Navigation.google_auth_path(@page, @remember_me)}
       kind="button"
       variant="outline"
       class="mt-8 w-full gap-3 bg-white text-sm font-medium shadow-sm"

@@ -80,7 +80,7 @@ defmodule FirmowidWeb.Auth.Views.Registration do
         </.link>
       </p>
 
-      <.google_button label={gettext("Sign up with Google")} />
+      <.google_button label={gettext("Sign up with Google")} page={:registration} />
     </.auth_page>
     """
   end
