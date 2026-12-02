@@ -78,17 +78,22 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
       |> redirect(to: return_to)
 
     Analytics.identify_user(user)
-
-    case activity do
-      {method, _phase} when method in [:password, :google] ->
-        Analytics.capture_user_signed_in(user, method)
-
-      _ ->
-        :ok
-    end
+    maybe_capture_user_signed_in(activity, user)
 
     conn
   end
+
+  # Only an existing account signs in here. A password registration and a Google login
+  # that created the account (its upsert was not skipped, see `CaptureGoogleRegistration`)
+  # report `account_created` instead, and a password reset is not a sign-in.
+  defp maybe_capture_user_signed_in({:password, :sign_in}, user), do: Analytics.capture_user_signed_in(user, :password)
+
+  defp maybe_capture_user_signed_in({:google, :callback}, user) do
+    if Ash.Resource.get_metadata(user, :upsert_skipped),
+      do: Analytics.capture_user_signed_in(user, :google)
+  end
+
+  defp maybe_capture_user_signed_in(_activity, _user), do: :ok
 
   defp maybe_put_sign_in_toast(conn, {:password, :reset}),
     do: LiveToast.put_toast(conn, :success, gettext("Password changed successfully"))
