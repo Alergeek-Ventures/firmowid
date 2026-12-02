@@ -13,6 +13,19 @@ defmodule Firmowid.Analytics do
   alias Firmowid.Core
   alias Firmowid.Core.User
 
+  @doc """
+  Stamps every event with `"$geoip_disable" => true`, so PostHog skips its GeoIP
+  transformation for events sent by our server.
+
+  Configured once as PostHog's `:before_send`, which runs for every event the SDK
+  queues, including SDK-generated `$feature_flag_called` events, whose property
+  allowlist drops global properties.
+  """
+  @spec disable_geoip(map()) :: map()
+  def disable_geoip(%{properties: properties} = event) do
+    %{event | properties: Map.put(properties, "$geoip_disable", true)}
+  end
+
   @event_names %{
     invoice_created: "invoice_created",
     sales_invoice_creator_opened: "sales_invoice_creator_opened",
