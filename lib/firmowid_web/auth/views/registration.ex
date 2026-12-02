@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Auth.Views.Registration do
   alias Firmowid.Core
   alias Firmowid.Core.User
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
+  alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Infrastructure.Utilities.TelemetryPath
 
   def render(assigns) do
@@ -27,40 +28,46 @@ defmodule FirmowidWeb.Auth.Views.Registration do
           )
       }
     >
-      <.simple_form
-        for={@form}
-        id="registration_form"
-        phx-submit="save"
-        phx-change="validate"
-        phx-trigger-action={@trigger_submit}
-        action={~p"/auth/user/password/register"}
-        method="post"
-      >
-        <.input
-          id={@form[:email].id}
-          name={@form[:email].name}
-          value={@form[:email].value}
-          errors={email_errors(@form[:email], @email_error)}
-          type="email"
-          label={gettext("Email")}
-          required
-        />
-        <.input
-          id={@form[:password].id}
-          name={@form[:password].name}
-          value={@form[:password].value}
-          errors={password_errors(@form[:password])}
-          type="password"
-          label={gettext("Password")}
-          required
-        />
+      <div id="registration-consent-sync" phx-hook="ConsentSync">
+        <.simple_form
+          for={@form}
+          id="registration_form"
+          phx-submit="save"
+          phx-change="validate"
+          phx-trigger-action={@trigger_submit}
+          action={~p"/auth/user/password/register"}
+          method="post"
+        >
+          <.input
+            id={@form[:email].id}
+            name={@form[:email].name}
+            value={@form[:email].value}
+            errors={email_errors(@form[:email], @email_error)}
+            type="email"
+            label={gettext("Email")}
+            required
+          />
+          <.input
+            id={@form[:password].id}
+            name={@form[:password].name}
+            value={@form[:password].value}
+            errors={password_errors(@form[:password])}
+            type="password"
+            label={gettext("Password")}
+            required
+          />
 
-        <:actions>
-          <.button variant="special" phx-disable-with={gettext("Creating account...")} class="w-full">
-            {gettext("Create account")}
-          </.button>
-        </:actions>
-      </.simple_form>
+          <:actions>
+            <.button
+              variant="special"
+              phx-disable-with={gettext("Creating account...")}
+              class="w-full"
+            >
+              {gettext("Create account")}
+            </.button>
+          </:actions>
+        </.simple_form>
+      </div>
 
       <p class="mt-4 text-center">
         {gettext("Already have an account?")}
@@ -98,6 +105,7 @@ defmodule FirmowidWeb.Auth.Views.Registration do
       |> assign(:form, form)
       |> assign(:email_error, email_error)
       |> assign(:returned_after_error, not is_nil(email) or not is_nil(email_error))
+      |> assign(:visitor, PosthogVisitor.from_connect_params(get_connect_params(socket)))
       |> assign(no_padding: true)
       |> assign(:page_title, gettext("Sign up"))
       |> assign(:connecting_client, PendingAuthorization.client(session))
@@ -111,13 +119,23 @@ defmodule FirmowidWeb.Auth.Views.Registration do
     form = AshPhoenix.Form.validate(socket.assigns.form, user_params)
 
     if !form.source.valid? do
-      Analytics.capture_registration_submitted(%{outcome: submission_outcome(form)})
+      Analytics.capture_registration_submitted(
+        %{outcome: submission_outcome(form)},
+        socket.assigns.visitor
+      )
     end
 
     {:noreply,
      socket
      |> assign(:form, form)
      |> assign(:trigger_submit, form.source.valid?)}
+  end
+
+  # The banner in the root layout cannot push to this view, so a hook forwards its answer
+  # (see assets/js/hooks/consent_sync.js). Keep the event properties honest for this attempt.
+  def handle_event("consent_changed", %{"consent" => consent}, socket) do
+    visitor = %{socket.assigns.visitor | consent: Analytics.consent_status(consent)}
+    {:noreply, assign(socket, :visitor, visitor)}
   end
 
   def handle_event("validate", %{"user" => user_params}, socket) do
@@ -138,10 +156,13 @@ defmodule FirmowidWeb.Auth.Views.Registration do
     params = get_connect_params(socket)
 
     if connected?(socket) and params["_mounts"] == 0 do
-      Analytics.capture_registration_page_viewed(%{
-        returned_after_error: socket.assigns.returned_after_error,
-        referrer_path: referrer_path(params)
-      })
+      Analytics.capture_registration_page_viewed(
+        %{
+          returned_after_error: socket.assigns.returned_after_error,
+          referrer_path: referrer_path(params)
+        },
+        socket.assigns.visitor
+      )
     end
   end
 

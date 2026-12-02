@@ -14,6 +14,7 @@ import { CopyToClipboard } from "./copy_to_clipboard";
 import { PaperPlane } from "./paper_plane";
 import { UIHooks } from "../ui/hooks";
 import { CookieConsent } from "./cookie_consent";
+import { ConsentSync } from "./consent_sync";
 import { DownloadPdf } from "./download_pdf";
 import { LandingNavbarTheme } from "./landing_navbar_theme";
 import { LandingHero } from "./landing_hero";
@@ -46,6 +47,7 @@ export const Hooks = {
   CopyToClipboard,
   PaperPlane,
   CookieConsent,
+  ConsentSync,
   DownloadPdf,
   LandingNavbarTheme,
   LandingHero,

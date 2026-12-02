@@ -5,6 +5,13 @@ import {
 } from "../telemetry/consent";
 import { acceptTelemetry, optOutTelemetry } from "../telemetry";
 
+// The banner lives in the root layout, outside every LiveView, so it cannot push to one. It
+// announces the answer on the window and a hook inside the LiveView passes it on (see
+// assets/js/hooks/consent_sync.js).
+function announce(consent) {
+  window.dispatchEvent(new CustomEvent("fw:consent-changed", { detail: { consent } }));
+}
+
 /**
  * CookieConsent Hook
  *
@@ -28,6 +35,7 @@ export const CookieConsent = {
       .querySelector("#cookie-consent-accept")
       .addEventListener("click", () => {
         acceptConsent();
+        announce("accepted");
         acceptTelemetry();
         this.el.classList.add("hidden");
       });
@@ -36,6 +44,7 @@ export const CookieConsent = {
       .querySelector("#cookie-consent-reject")
       .addEventListener("click", () => {
         rejectConsent();
+        announce("rejected");
         optOutTelemetry();
         this.el.classList.add("hidden");
       });

@@ -21,6 +21,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Core.Member
   alias FirmowidWeb.Infrastructure.Plugs.Locale
   alias FirmowidWeb.Infrastructure.UserAuth
+  alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   require Logger
@@ -42,7 +43,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   end
 
   def success(conn, activity, user, token) do
-    capture_registration(activity, user)
+    visitor = PosthogVisitor.from_conn(conn)
+    capture_registration(activity, user, visitor)
 
     user =
       user
@@ -55,12 +57,14 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     end
   end
 
-  defp capture_registration({:password, :register}, user) do
-    Analytics.capture_registration_submitted(%{outcome: :success})
-    Analytics.capture_account_created(user, :password)
+  # A rejected cookie banner suppresses only the anonymous events (see Firmowid.Analytics);
+  # the account-linked account_created is still sent with its consent.
+  defp capture_registration({:password, :register}, user, visitor) do
+    Analytics.capture_registration_submitted(%{outcome: :success}, visitor)
+    Analytics.capture_account_created(user, :password, visitor)
   end
 
-  defp capture_registration(_activity, _user), do: :ok
+  defp capture_registration(_activity, _user, _visitor), do: :ok
 
   # Keeps the member the sign-in action selected: Google sign-in imports the avatar
   # into the other members too, which makes the most recently updated one (the
@@ -151,7 +155,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   end
 
   def failure(conn, activity, reason) do
-    capture_registration_failure(activity, reason)
+    capture_registration_failure(activity, reason, PosthogVisitor.from_conn(conn))
 
     {message, path} = failure_message_and_path(activity, reason)
 
@@ -163,12 +167,12 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> redirect(to: path)
   end
 
-  defp capture_registration_failure({:password, :register}, reason) do
+  defp capture_registration_failure({:password, :register}, reason, visitor) do
     outcome = if duplicate_email?(reason), do: :email_taken, else: :other
-    Analytics.capture_registration_submitted(%{outcome: outcome})
+    Analytics.capture_registration_submitted(%{outcome: outcome}, visitor)
   end
 
-  defp capture_registration_failure(_activity, _reason), do: :ok
+  defp capture_registration_failure(_activity, _reason, _visitor), do: :ok
 
   # The sign-up page shows a taken email under its field instead of in a toast.
   defp put_failure_flash(conn, {:password, :register}, reason, message) do
