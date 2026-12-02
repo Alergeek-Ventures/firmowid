@@ -19,6 +19,7 @@ defmodule Firmowid.Invoicing.Counterparty do
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
+    simple_notifiers: [Firmowid.Invoicing.Notifiers.CounterpartyCreated],
     fragments: [
       Firmowid.Invoicing.Counterparty.VatIdCheck,
       Firmowid.Invoicing.Counterparty.RegisterNumbers

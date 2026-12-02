@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
       |> AshPhoenix.Form.for_create(:create,
         scope: scope,
         as: "counterparty",
+        context: %{analytics_source: creation_source(params)},
         params: %{"country" => "PL"}
       )
       |> to_form()
@@ -78,15 +79,11 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
   def handle_event("save", %{"counterparty" => params}, socket) do
     case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
       {:ok, counterparty} ->
-        event =
-          case socket.assigns.live_action do
-            :new -> :counterparty_created
-            :edit -> :counterparty_updated
-          end
+        socket = capture_update(socket, socket.assigns.live_action)
 
         {:noreply,
          push_navigate(
-           PosthogBusinessEvents.capture(socket, event),
+           socket,
            to: save_destination(counterparty, socket.assigns.live_action, socket.assigns.params)
          )}
 
@@ -161,6 +158,18 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
 
   defp assign_navigation(socket, counterparty, params),
     do: assign(socket, :cancel_path, cancel_path(socket.assigns.live_action, counterparty, params))
+
+  defp capture_update(socket, :edit), do: PosthogBusinessEvents.capture(socket, :counterparty_updated)
+
+  defp capture_update(socket, :new), do: socket
+
+  # The invoice creator links here with its own path as the return destination. Every other entry
+  # point is the counterparty list, the review page or the keyboard shortcut.
+  defp creation_source(params) do
+    if InvoicingNavigation.sales_invoice_creator_return_path(params["powrot_do"]),
+      do: :invoice_creator,
+      else: :form
+  end
 
   defp assign_form_view(socket, counterparty, form, params) do
     socket

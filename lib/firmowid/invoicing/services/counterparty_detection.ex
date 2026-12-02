@@ -337,7 +337,10 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   def create_and_link(group, scope) do
     Ash.transact([Counterparty, SalesInvoice], fn ->
       with {:ok, counterparty} <-
-             Invoicing.create_counterparty(proposed_attributes(group), scope: scope),
+             Invoicing.create_counterparty(proposed_attributes(group),
+               scope: scope,
+               context: %{analytics_source: :suggestion}
+             ),
            :ok <- link_invoices(group, counterparty.id, scope) do
         counterparty
       end
