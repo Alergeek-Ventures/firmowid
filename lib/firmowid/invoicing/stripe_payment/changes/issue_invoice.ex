@@ -67,6 +67,8 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
 
   defp issue(%{data: payment, context: %{invoice_input: input}} = changeset) do
     scope = scope(payment, :sales_invoice_processor)
+    # A payment method without an FA(3) code is not part of an editable invoice's input.
+    {payment_description, input} = Map.pop(input, :payment_description)
 
     with {:ok, invoice_number} <-
            SalesInvoice.get_next_number(LocalDate.today(), nil, nil, scope: scope),
@@ -76,7 +78,8 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
                confirmation_id: payment.id,
                input: Map.put(input, :invoice_number, invoice_number)
              },
-             scope: scope
+             scope: scope,
+             private_arguments: %{payment_description: payment_description}
            ),
          {:ok, %{rounded_gross_value: gross}} <-
            Ash.load(invoice, :rounded_gross_value, scope: scope),

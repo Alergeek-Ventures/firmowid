@@ -22,12 +22,25 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   (its payment intent's, Checkout Session's or Stripe invoice's, the payment intent's winning) comes
   first; without it, the products it sold decide, and products that disagree are an error, so the
   company sets it on the payment. The invoice is issued as paid on the day of the payment, by the
-  method the charge names. KSeF delivers it to a Polish company; any other buyer gets it by email.
+  method the charge names: a card, BLIK as a mobile payment, any other method by its name
+  (`:payment_description`, which `Changes.IssueInvoice` passes on). KSeF delivers it to a Polish
+  company; any other buyer gets it by email.
   """
 
   alias Firmowid.Billing.StripeTerms
 
   @rates [23, 8, 5]
+
+  # The names of Stripe's payment methods without an FA(3) code that Polish shops offer; another
+  # one keeps Stripe's own name.
+  @method_names %{
+    "p24" => "Przelewy24",
+    "paypal" => "PayPal",
+    "klarna" => "Klarna",
+    "revolut_pay" => "Revolut Pay",
+    "link" => "Link",
+    "customer_balance" => "Saldo klienta w Stripe"
+  }
 
   @doc """
   Returns the `:issue` input (without the invoice number) for the payment intent, `:skip` for a
@@ -57,9 +70,7 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
           {:ok, :untaxed}
 
         true ->
-          with {:ok, items} <- items(lines),
-               {:ok, method} <- payment_method(payment["latest_charge"]["payment_method_details"]),
-               do: {:ok, input(payment, items, buyer, method)}
+          with {:ok, items} <- items(lines), do: {:ok, input(payment, items, buyer)}
       end
     end
   end
@@ -270,40 +281,38 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   end
 
   # How the buyer paid, as the charge says. A card in a wallet (Apple Pay, Google Pay, Link) is a
-  # card; BLIK, also through Przelewy24, is a mobile payment (FA(3) code 7); Przelewy24's banks and
-  # a bank transfer to Stripe are transfers. Another method is not guessed at.
-  defp payment_method(%{"type" => "card"}), do: {:ok, :card}
-  defp payment_method(%{"type" => "blik"}), do: {:ok, :mobile}
-  defp payment_method(%{"type" => "p24", "p24" => %{"bank" => "blik"}}), do: {:ok, :mobile}
+  # card, and BLIK, also through Przelewy24, a mobile payment (FA(3) code 7). Any other method is
+  # named rather than coded: a transfer code would put the company's own account on the invoice,
+  # though the buyer paid Stripe.
+  defp payment_method(%{"type" => "card"}), do: %{payment_method: :card}
+  defp payment_method(%{"type" => "blik"}), do: %{payment_method: :mobile}
 
-  defp payment_method(%{"type" => type}) when type in ["p24", "customer_balance"], do: {:ok, :transfer}
+  defp payment_method(%{"type" => "p24", "p24" => %{"bank" => "blik"}}), do: %{payment_method: :mobile}
 
-  defp payment_method(%{"type" => type}),
-    do: {:error, "Firmowid does not know which payment method a Stripe #{type} payment is on an invoice"}
+  defp payment_method(%{"type" => type}), do: %{payment_description: Map.get(@method_names, type, type)}
 
-  defp input(payment, items, buyer, method) do
+  defp input(payment, items, buyer) do
     case buyer.tax_ids do
-      [] -> Map.merge(common(payment, items, buyer, method), individual(buyer.name))
-      [tax_id | _rest] -> Map.merge(common(payment, items, buyer, method), company(buyer, tax_id))
+      [] -> Map.merge(common(payment, items, buyer), individual(buyer.name))
+      [tax_id | _rest] -> Map.merge(common(payment, items, buyer), company(buyer, tax_id))
     end
   end
 
   # The payment of a Stripe invoice can be made long after its payment intent was created; the
   # charge is the moment the buyer paid.
-  defp common(payment, items, buyer, method) do
+  defp common(payment, items, buyer) do
     paid_on = StripeTerms.warsaw_date(payment["latest_charge"]["created"])
 
-    %{
+    Map.merge(payment_method(payment["latest_charge"]["payment_method_details"]), %{
       currency: String.upcase(payment["currency"]),
       sale_date: paid_on,
       paid_on: paid_on,
-      payment_method: method,
       buyer_address: address(buyer.address),
       buyer_country: country(buyer),
       buyer_email: buyer.email,
       should_send_emails: by_email?(buyer),
       sales_invoice_items: items
-    }
+    })
   end
 
   # Only a Polish company receives its invoices from KSeF; a private person or a foreign buyer
