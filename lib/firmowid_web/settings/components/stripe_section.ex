@@ -466,6 +466,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
             {gettext("A refund in Stripe becomes a correction of its invoice, sent to KSeF too.")}
           </p>
           <.invoice_metadata />
+          <.own_checkout />
         </.aside_disclosure>
         <.aside_disclosure id="stripe-limits" title={gettext("Issue these invoices by hand")}>
           <.limit_items />
@@ -1255,6 +1256,35 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         <li>
           {gettext(
             "Any other value stops the payment with an error, so no invoice reaches KSeF by mistake."
+          )}
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  # What a shop with its own checkout sends to Stripe so its payments get their products as lines.
+  defp own_checkout(assigns) do
+    assigns =
+      assign(assigns,
+        intro:
+          "A payment from your own checkout, a PaymentIntent without a Stripe invoice or Checkout, takes its invoice lines from %{field}:"
+          |> gettext(field: "__FIELD__")
+          |> String.split("__FIELD__", parts: 2)
+          |> List.to_tuple()
+      )
+
+    ~H"""
+    <div id="stripe-own-checkout" class="flex flex-col gap-1.5 text-sm/snug text-grey-600">
+      <p>
+        {elem(@intro, 0)}<.metadata_code>amount_details.line_items</.metadata_code>{elem(@intro, 1)}
+      </p>
+      <ul class="flex list-disc flex-col gap-1.5 ps-5">
+        <li>{gettext("Send each product with its net unit price and its tax amount.")}</li>
+        <li>{gettext("Send shipping as a line too, with its tax.")}</li>
+        <li>
+          {gettext(
+            "Stripe accepts only whole quantities: send a fractional quantity as 1 and write it in the product name, for example “Coffee 1.5 kg”."
           )}
         </li>
       </ul>
