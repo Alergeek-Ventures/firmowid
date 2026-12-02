@@ -8300,6 +8300,10 @@ msgid "Last sign-in: none recorded."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Last updated: December 3, 2026"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Last updated: September 30, 2026"
@@ -13073,6 +13077,11 @@ msgctxt "avatar menu"
 msgid "Superadmin panel"
 msgstr ""
 
+#: lib/firmowid_web/landing/views/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Support conversation (PostHog)"
+msgstr ""
+
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Support request sent"
@@ -14862,6 +14871,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "To find out about a new invoice, you have to log in to KSeF. Firmowid downloads documents continuously, and paid plans email you as soon as a new invoice arrives."
+msgstr ""
+
+#: lib/firmowid_web/landing/views/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "To know how many people sign up, we also count visits to the sign-up page, sign-up attempts with their outcome (for example, a password that is too short or an email address that already has an account) and sign-ups with Google, without linking them to anyone: each such record has its own random identifier and contains no email address, form contents, IP address or location. These records, and the information about a newly created account, note whether analytics cookies were accepted, rejected or not yet chosen. After “Reject” we do not collect these anonymous records."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -17940,7 +17954,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "— help analyze use of the Service in the browser. They are optional and are stored after consent. Before a choice is made, analytics does not persist data in the browser or link it to an account. Choosing “Reject” disables this form of analytics. Cookie settings apply to browser analytics; account-related analytics is described in §3."
+msgid "— help analyze use of the Service in the browser. They are optional and are stored after consent. Before a choice is made, we count page views and clicks anonymously and only in the browser’s memory: nothing is stored in the browser, and the data is not linked to an account and contains no location or ad click identifiers. Choosing “Reject” disables this form of analytics. Cookie settings apply to browser analytics; account-related analytics is described in §3."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
@@ -17956,6 +17970,11 @@ msgstr ""
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "— stores information about consent to or refusal of analytics cookies. Validity: 1 year."
+msgstr ""
+
+#: lib/firmowid_web/landing/views/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "— when a user sends a message through the help form, the browser stores the identifier of that conversation so that our reply can reach them. Without a message, it is stored only after consent to analytics cookies."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
