@@ -12,7 +12,10 @@ defmodule Firmowid.Ksef.Credential do
   """
 
   use Ash.Resource,
-    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
+    simple_notifiers: [
+      Firmowid.Core.Notifiers.InboxChanged,
+      Firmowid.Ksef.Notifiers.OnboardingStepCompleted
+    ],
     domain: Firmowid.Ksef,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],

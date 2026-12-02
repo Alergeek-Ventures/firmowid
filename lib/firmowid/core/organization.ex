@@ -9,6 +9,7 @@ defmodule Firmowid.Core.Organization do
   use Ash.Resource,
     domain: Firmowid.Core,
     authorizers: [Ash.Policy.Authorizer],
+    simple_notifiers: [Firmowid.Core.Notifiers.OnboardingStarted],
     fragments: [
       Firmowid.Core.Organization.Persistence,
       Firmowid.Core.Organization.NipCheck,
@@ -260,8 +261,9 @@ defmodule Firmowid.Core.Organization do
       authorize_if action_type(:read)
     end
 
-    # The digest asks its organization whether to say it is the last one after the trial.
-    bypass [{SystemActorRole, roles: [:ksef_digest]}, action(:read)] do
+    # The digest asks its organization whether to say it is the last one after the trial, and the
+    # onboarding tracker whether its setup is still pending (see Firmowid.Analytics).
+    bypass [{SystemActorRole, roles: [:ksef_digest, :onboarding_tracker]}, action(:read)] do
       authorize_if expr(id == ^actor(:org_id))
     end
 

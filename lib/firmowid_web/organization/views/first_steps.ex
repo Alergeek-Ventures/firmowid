@@ -584,6 +584,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   @impl true
   def handle_params(params, _uri, socket) do
+    previous_step = socket.assigns[:step]
+
     socket =
       socket
       |> assign(:step, step(params, socket.assigns))
@@ -591,7 +593,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
     socket = if socket.assigns.step == :bank, do: assign_institutions(socket), else: socket
 
-    {:noreply, socket}
+    {:noreply, capture_step_viewed(socket, previous_step)}
   end
 
   @impl true
@@ -692,6 +694,18 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   # ── State ────────────────────────────────────────────────────────────
+
+  # The last step a company reached is where its setup stopped: a skipped step leaves no other
+  # trace. A patch within the page reports the change of step only, while a reload or a reconnect
+  # may report the same one again, and the static render reports nothing.
+  defp capture_step_viewed(socket, previous_step) do
+    if connected?(socket) and socket.assigns.step != previous_step and
+         UserAuth.first_steps_pending?(socket.assigns.current_user, socket.assigns.current_org) do
+      PosthogBusinessEvents.capture(socket, :onboarding_step_viewed, %{step: socket.assigns.step})
+    else
+      socket
+    end
+  end
 
   # Without a step in the URL, the owner continues where the setup stopped.
   defp step(%{"krok" => "ksef"}, _assigns), do: :ksef
