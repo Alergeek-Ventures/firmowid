@@ -1023,6 +1023,13 @@ defmodule FirmowidWeb.Settings.Views.Index do
         %Broadcast{topic: "requisition:" <> _, payload: %Notification{resource: Requisition, action: %{name: action}}},
         socket
       ) do
+    socket =
+      if action == :accept do
+        PosthogBusinessEvents.capture(socket, :bank_connection_completed)
+      else
+        socket
+      end
+
     {toast_type, message} =
       case action do
         :accept ->

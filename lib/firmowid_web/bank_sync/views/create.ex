@@ -14,7 +14,6 @@ defmodule FirmowidWeb.BankSync.Views.Create do
   alias Firmowid.ErrorKind
   alias Firmowid.Finances
   alias FirmowidWeb.Core.Endpoint
-  alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
 
   require Logger
 
@@ -154,14 +153,18 @@ defmodule FirmowidWeb.BankSync.Views.Create do
   end
 
   # The bank accounts page shows the check running and announces its result.
+  # Checking from the connected render keeps the status check after the accounts
+  # page (which records the acceptance) has a chance to subscribe.
   defp handle_bank_return(socket, %{"ref" => requisition_id}) do
-    requisition_id
-    |> Finances.check_requisition_now(scope: socket.assigns.ash_scope)
-    |> pending_requisition_handled()
+    if connected?(socket) do
+      requisition_id
+      |> Finances.check_requisition_now(scope: socket.assigns.ash_scope)
+      |> pending_requisition_handled()
 
-    socket
-    |> PosthogBusinessEvents.capture(:bank_connection_completed)
-    |> push_navigate(to: ~p"/ustawienia/konta-bankowe")
+      push_navigate(socket, to: ~p"/ustawienia/konta-bankowe")
+    else
+      socket
+    end
   end
 
   defp handle_bank_return(socket, _params), do: socket
