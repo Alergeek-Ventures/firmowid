@@ -1,8 +1,8 @@
 ---
 title: "Faktury ze Stripe w KSeF: płatności, zwroty i korekty automatycznie"
 description: "Stripe nie wysyła faktur do KSeF. Jak wystawiać faktury do płatności Stripe, co ze zwrotami, osobami prywatnymi i kasą fiskalną. Porównanie integracji, stan na 1.12.2026."
-published: 2026-12-03
-updated: 2026-12-03
+published: 2026-12-05
+updated: 2026-12-05
 category: bank-i-platnosci
 ---
 
