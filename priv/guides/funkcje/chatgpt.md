@@ -6,6 +6,9 @@ updated: 2026-12-04
 landing:
   kicker: "Funkcje · ChatGPT"
   note: "Ty klikasz, nie czat"
+  cta:
+    label: "Dodaj do ChatGPT"
+    href: "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
   facts:
     - label: "Plugin"
       value: "oficjalny, w katalogu ChatGPT"
