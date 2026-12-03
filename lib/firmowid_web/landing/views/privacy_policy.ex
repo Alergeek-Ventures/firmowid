@@ -232,7 +232,7 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
         </li>
         <li>
           <strong>{gettext("Support conversation (PostHog)")}</strong> {gettext(
-            "— when a user sends a message through the help form, the browser stores the identifier of that conversation so that our reply can reach them. Without a message, it is stored only after consent to analytics cookies."
+            "— when a user sends a message through the help form, the browser stores an identifier of the conversation. Without consent to analytics cookies, the message is sent with a new identifier that is not linked to the user’s earlier activity on the page."
           )}
         </li>
         <li>

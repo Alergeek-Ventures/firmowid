@@ -18015,7 +18015,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "— when a user sends a message through the help form, the browser stores the identifier of that conversation so that our reply can reach them. Without a message, it is stored only after consent to analytics cookies."
+msgid "— when a user sends a message through the help form, the browser stores an identifier of the conversation. Without consent to analytics cookies, the message is sent with a new identifier that is not linked to the user’s earlier activity on the page."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
