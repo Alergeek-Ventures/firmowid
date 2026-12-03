@@ -90,7 +90,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [KSeF w banku, aplikacja Ministerstwa Finansów czy program do faktur?](https://firmowid.pl/poradnik/ksef-w-banku-aplikacja-mf-czy-program): Czy trzeba kupować program do KSeF, co potrafi aplikacja mobilna MF i porównanie narzędzi MF, modułów KSeF w Pekao i PKO oraz programu do faktur.
 - [Alternatywa dla Fakturowni za darmo](https://firmowid.pl/poradnik/alternatywa-dla-fakturowni): Plan Micro Fakturowni i 10 darmowych alternatyw z KSeF w tabeli, ceny sprawdzone 11.11.2026.
 - [Faktury ze Stripe w KSeF: płatności, zwroty i korekty automatycznie](https://firmowid.pl/poradnik/faktury-ze-stripe-ksef): Czy płatność Stripe wymaga faktury w KSeF, zwroty jako korekty, kasa fiskalna przy usługach dla osób prywatnych i porównanie integracji: Firmowid wystawia fakturę do każdej płatności i korektę do zwrotu w każdym planie, także Darmowym.
-- [Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI](https://firmowid.pl/poradnik/faktura-w-chatgpt-ksef): Porównanie inFaktu, Fakturowni, Fakturni, Mobilnej Faktury, KSeFGPT i darmowej wtyczki Firmowida w katalogu ChatGPT: faktura i korekta do KSeF po kliknięciu w oknie podglądu, a poza fakturami przelewy, czas pracy, urlopy i rentowność projektów.
+- [Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI](https://firmowid.pl/poradnik/faktura-w-chatgpt-ksef): Porównanie inFaktu, Fakturowni, Fakturni, Mobilnej Faktury, KSeFGPT i darmowego pluginu Firmowida w katalogu ChatGPT: faktura i korekta do KSeF po kliknięciu w oknie podglądu, a poza fakturami przelewy, czas pracy, urlopy i rentowność projektów.
 
 ## Asystent AI
 
