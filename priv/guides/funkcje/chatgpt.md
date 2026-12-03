@@ -1,5 +1,5 @@
 ---
-title: "Faktury KSeF w ChatGPT: oficjalny plugin Firmowida"
+title: "Faktury KSeF w ChatGPT"
 description: "Fakturę przygotowujesz w rozmowie z ChatGPT, a do KSeF wysyłasz ją kliknięciem w oknie Firmowida. Plugin działa w darmowym ChatGPT i w planie Darmowym."
 published: 2026-12-03
 updated: 2026-12-03
@@ -33,7 +33,7 @@ Piszesz do ChatGPT tak, jak do człowieka. Firmowid dokłada do rozmowy dane Two
 
 |                           | Cena            |
 | ------------------------- | --------------- |
-| Firmowid, plan Darmowy    | 0 zł, bez karty |
+| Plan Darmowy Firmowida    | 0 zł, bez karty |
 | ChatGPT, plan Free        | 0 zł            |
 | Faktury i wysyłka do KSeF | bez limitu      |
 
@@ -41,14 +41,23 @@ Płatne plany Firmowida dodają między innymi więcej banków i asystenta AI w 
 
 ## Jak dodać Firmowida do ChatGPT
 
-Plugin instalujesz w ChatGPT i łączysz z kontem Firmowida. Tę samą kartę otworzysz z aplikacji: Ustawienia → Integracje → „Dodaj do ChatGPT”, a wszystkie ekrany po kolei opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
+**1. Znajdź plugin.** Otwórz [kartę pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) albo wpisz „Firmowid” w wyszukiwarce w sekcji „Wtyczki” w ChatGPT.
 
-| Krok             | Gdzie                      | Co                                                                                                                                    | Ekran                                                                                                                                   |
-| ---------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Znajdź plugin    | ChatGPT · Wtyczki          | [karta pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) albo „Firmowid” w wyszukiwarce | ![Wyszukiwarka pluginów w ChatGPT z pluginem Firmowid na liście](/images/guides/funkcje/chatgpt-krok-1-szukaj.webp)                     |
-| Zainstaluj       | karta pluginu              | przycisk „Zainstaluj wtyczkę”                                                                                                         | ![Karta pluginu Firmowid w ChatGPT z przyciskiem „Zainstaluj wtyczkę”](/images/guides/funkcje/chatgpt-krok-2-zainstaluj.webp)           |
-| Połącz z kontem  | okno pluginu i ekran zgody | „Połącz aplikację Firmowid”, logowanie kontem Firmowida albo nowe konto, potem wybór firmy i „Zezwól”                                 | ![Przyciski „Połącz aplikację Firmowid” i „Anuluj” w oknie pluginu w ChatGPT](/images/guides/funkcje/chatgpt-krok-3-polacz.webp)        |
-| Napisz polecenie | rozmowa w ChatGPT          | @Firmowid i pytanie, na przykład o faktury po terminie                                                                                | ![Pole rozmowy w ChatGPT z oznaczeniem Firmowid i pytaniem o faktury po terminie](/images/guides/funkcje/chatgpt-krok-4-polecenie.webp) |
+![Krok 1: plugin Firmowid w wyszukiwarce wtyczek w ChatGPT](/images/guides/funkcje/chatgpt-krok-1-szukaj.webp)
+
+**2. Zainstaluj.** Na karcie pluginu kliknij „Zainstaluj wtyczkę”.
+
+![Krok 2: przycisk „Zainstaluj wtyczkę” na karcie pluginu Firmowid](/images/guides/funkcje/chatgpt-krok-2-zainstaluj.webp)
+
+**3. Połącz z kontem.** Kliknij „Połącz aplikację Firmowid” i zaloguj się kontem Firmowida albo załóż nowe. Na ekranie zgody wybierz firmę i kliknij „Zezwól”.
+
+![Krok 3: przyciski „Połącz aplikację Firmowid” i „Anuluj” w oknie pluginu](/images/guides/funkcje/chatgpt-krok-3-polacz.webp)
+
+**4. Napisz polecenie.** W rozmowie wpisz @Firmowid i pytanie, na przykład o faktury po terminie.
+
+![Krok 4: pole rozmowy w ChatGPT z oznaczeniem Firmowid i pytaniem o faktury po terminie](/images/guides/funkcje/chatgpt-krok-4-polecenie.webp)
+
+Tę samą kartę otworzysz z aplikacji: Ustawienia → Integracje → „Dodaj do ChatGPT”. Wszystkie ekrany po kolei opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
 ## Polecenia na start
 
