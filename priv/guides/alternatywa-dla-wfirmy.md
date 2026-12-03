@@ -42,17 +42,17 @@ W rozmowach z przedsiębiorcami słyszymy, że wFirmę ludzie odbierają jako mn
 
 [Firmowid](/ksef), nasz program, oferuje kompleksową analizę rentowności wraz z narzędziami do zarządzania firmą: faktury, KSeF, mierzenie czasu, rentowność projektów, delegacje, urlopy, dokumenty.
 
-| Co                            | wFirma                                         | Firmowid                                            |
-| ----------------------------- | ---------------------------------------------- | --------------------------------------------------- |
-| Faktury i KSeF                | tak                                            | tak                                                 |
-| KPiR, ryczałt, JPK_V7, ZUS    | tak, pakiet Księgowość                         | nie                                                 |
-| Kadry i płace                 | tak, osobny pakiet                             | nie                                                 |
-| Magazyn                       | tak                                            | nie                                                 |
-| Czas pracy i projekty         | projekty i zadania, ewidencja czasu pracy      | tak, w planie Darmowym do 3 projektów               |
-| Rentowność projektu           | brak informacji w cenniku                      | tak                                                 |
-| Bank                          | „Płatności i Bank” w pakiecie Księgowość       | dopasowanie przelewów, od planu Darmowego           |
-| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość       | MCP dla Claude i wtyczka w ChatGPT, w każdym planie |
-| Publiczne API                 | tak, bezpłatnie do 1000 dokumentów miesięcznie | [tak, w każdym planie](/funkcje/api)                |
+| Co                            | wFirma                                         | Firmowid                                                               |
+| ----------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
+| Faktury i KSeF                | tak                                            | tak                                                                    |
+| KPiR, ryczałt, JPK_V7, ZUS    | tak, pakiet Księgowość                         | nie                                                                    |
+| Kadry i płace                 | tak, osobny pakiet                             | nie                                                                    |
+| Magazyn                       | tak                                            | nie                                                                    |
+| Czas pracy i projekty         | projekty i zadania, ewidencja czasu pracy      | tak, w planie Darmowym do 3 projektów                                  |
+| Rentowność projektu           | brak informacji w cenniku                      | tak                                                                    |
+| Bank                          | „Płatności i Bank” w pakiecie Księgowość       | dopasowanie przelewów, od planu Darmowego                              |
+| Pytania do AI o finanse firmy | oznaczenie „AI” przy pakiecie Księgowość       | MCP dla Claude i [plugin w ChatGPT](/funkcje/chatgpt), w każdym planie |
+| Publiczne API                 | tak, bezpłatnie do 1000 dokumentów miesięcznie | [tak, w każdym planie](/funkcje/api)                                   |
 
 Jak liczyć wynik na zleceniu, opisuje tekst [rentowność projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa).
 

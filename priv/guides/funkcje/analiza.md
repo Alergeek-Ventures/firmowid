@@ -99,7 +99,7 @@ Te same dane są dostępne w Claude i ChatGPT. Tam zapytasz też o rzeczy, któr
 - Jakie są prognozy na kolejne miesiące?
 - Co się stanie z wynikiem na koniec roku, jeśli zmienimy jeden czynnik?
 
-Jak podłączyć Claude: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp).
+Jak podłączyć Claude: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp). W ChatGPT wystarczy [plugin Firmowida](/funkcje/chatgpt).
 
 ## Ile to kosztuje
 
