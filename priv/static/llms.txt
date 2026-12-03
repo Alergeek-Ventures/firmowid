@@ -25,7 +25,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Program do ewidencji czasu pracy w projektach](https://firmowid.pl/funkcje/czas-pracy): Czasośledź mierzy czas pracy w projektach. Godziny trafiają do miesięcznej ewidencji, kosztu projektu i raportu wypłat, w tym samym programie co faktury i bank.
 - [Zespół: role, wnioski urlopowe online i dokumenty pracowników](https://firmowid.pl/funkcje/zespol): Firmowid dla małego zespołu: cztery role, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie z innymi programami.
 - [Rozliczenie delegacji online: polecenie, zaliczka, diety](https://firmowid.pl/funkcje/delegacje): Delegacje w Firmowidzie: wniosek, polecenie wyjazdu, zaliczka, paragony, diety krajowe i zagraniczne, podpis Profilem Zaufanym. Pięć kroków w jednym programie.
-- [Asystent AI w programie do faktur: w aplikacji, w Claude i w ChatGPT](https://firmowid.pl/funkcje/claude-chatgpt-mcp): Asystent AI w Firmowidzie przygotowuje faktury i szuka przelewów do faktur. Te same dane masz w Claude i ChatGPT przez serwer MCP. Każdą fakturę zatwierdzasz sam.
+- [Asystent AI w programie do faktur: w aplikacji i przez MCP](https://firmowid.pl/funkcje/claude-chatgpt-mcp): Asystent AI w Firmowidzie przygotowuje faktury, szuka do nich przelewów i liczy zysk z projektu. Te same dane masz w Claude przez serwer MCP i w ChatGPT przez plugin. Każdą fakturę zatwierdzasz sam.
 - [Program do faktur z KSeF z publicznym API](https://firmowid.pl/funkcje/api): Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 48 operacji, OpenAPI, każdy plan.
 - [Faktury KSeF w ChatGPT: oficjalny plugin Firmowida](https://firmowid.pl/funkcje/chatgpt): Fakturę przygotowujesz w rozmowie z ChatGPT, a do KSeF wysyłasz ją kliknięciem w oknie Firmowida. Plugin działa w darmowym ChatGPT i w planie Darmowym.
 
@@ -40,7 +40,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Ewidencja godzin w Firmowidzie: jak pobrać PDF, podpisać i wysłać](https://firmowid.pl/pomoc/ewidencja-godzin): Miesięczne zestawienie godzin do umowy zlecenia w czterech krokach, podpis na podpis.gov.pl, blokada miesiąca oraz prośba o korektę.
 - [Analiza: jak czytać Podsumowanie i Trendy](https://firmowid.pl/pomoc/analiza-podsumowanie-i-trendy): Co znaczą liczby w Analizie Firmowida: przychody, koszty, wynik, miesiąc domknięty, pasek 100 zł i nieopłacone faktury poza sumą.
 - [Narzędzia MCP Firmowida: pełna lista](https://firmowid.pl/pomoc/narzedzia-mcp): 42 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna.
-- [Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku](https://firmowid.pl/pomoc/podlaczenie-claude-chatgpt): Wtyczka w ChatGPT, adres serwera MCP dla Claude, logowanie kontem Firmowida, ekran zgody z wyborem firmy, pierwsze polecenia i co się dzieje z zapisami.
+- [Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku](https://firmowid.pl/pomoc/podlaczenie-claude-chatgpt): Plugin w ChatGPT z linkiem do karty, adres serwera MCP dla Claude, logowanie kontem Firmowida, ekran zgody z wyborem firmy, pierwsze polecenia i co się dzieje z zapisami.
 
 ## Poradnik
 
