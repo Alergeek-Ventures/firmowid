@@ -1,18 +1,18 @@
 ---
 title: "Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku"
-description: "W ChatGPT instalujesz wtyczkę Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
+description: "W ChatGPT instalujesz plugin Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-03
 category: claude-i-chatgpt
 ---
 
-Firmowid podłączasz do ChatGPT jako wtyczkę z katalogu, a do Claude, Cursora i innych programów adresem serwera MCP: `https://firmowid.pl/mcp`. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Hasła do KSeF ani do banku AI nie dostaje.
+Firmowid podłączasz do ChatGPT jako plugin z katalogu, a do Claude, Cursora i innych programów adresem serwera MCP: `https://firmowid.pl/mcp`. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Hasła do KSeF ani do banku AI nie dostaje.
 
 **Co trzeba mieć:** konto w Firmowidzie z dostępem do firmy oraz konto w Claude, ChatGPT albo innym programie, który obsługuje serwery MCP.
 
 ## Krok 1. Dodaj Firmowid w swoim programie
 
-**ChatGPT.** Firmowid jest tam oficjalną wtyczką (plugin). W Firmowidzie otwórz Ustawienia → Integracje i kliknij „Dodaj do ChatGPT”, a potem zainstaluj wtyczkę w ChatGPT.
+**ChatGPT.** Firmowid jest tam oficjalnym pluginem. Otwórz [kartę pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) i kliknij „Zainstaluj wtyczkę”. Do tej karty prowadzi też przycisk „Dodaj do ChatGPT” w Firmowidzie: Ustawienia → Integracje. Zrzuty z każdego ekranu ChatGPT są na stronie [Faktury KSeF w ChatGPT](/funkcje/chatgpt).
 
 **Claude, Cursor i inne programy.** W ustawieniach programu znajdź miejsce na własny serwer MCP. W Claude nazywa się to konektorem. Wklej adres:
 
