@@ -20,14 +20,14 @@ defmodule Firmowid.Assistant.Actions.Respond do
 
     case ToolPolicy.fresh_scope(conversation) do
       {:ok, scope} ->
-        stream(conversation, scope, opts)
+        stream(conversation, scope, opts, tool_context(changeset))
 
       {:error, :actor_tenant_mismatch} ->
         {:ok, Conversation.fail!(conversation, %{reason: "access_revoked"}, opts)}
     end
   end
 
-  defp stream(conversation, scope, opts) do
+  defp stream(conversation, scope, opts, tool_context) do
     tools = ToolPolicy.tools(scope)
 
     messages =
@@ -47,7 +47,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
         actor: scope.actor,
         tenant: scope.tenant,
         # Only the analytics source, never the worker's private AshOban authorization context.
-        context: %{analytics_source: :assistant},
+        context: tool_context,
         system_prompt: fn _opts -> Prompt.system(scope.actor) end,
         approve_tool_call: fn call, _context -> ToolPolicy.approve(call, tools) end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
@@ -63,6 +63,22 @@ defmodule Firmowid.Assistant.Actions.Respond do
     case result do
       {:error, _reason} = error -> error
       state -> finish(state, opts)
+    end
+  end
+
+  # A superuser's session as the user reports nothing for that user, and the worker's actor
+  # carries no token claims, so the queued job says whether it was started under impersonation.
+  defp tool_context(changeset) do
+    if impersonated?(changeset), do: %{}, else: %{analytics_source: :assistant}
+  end
+
+  defp impersonated?(changeset) do
+    case changeset.context do
+      %{ash_oban: %{job: %Oban.Job{args: args}}} ->
+        args |> Map.get("metadata", %{}) |> Map.get("impersonated?", false)
+
+      _ ->
+        false
     end
   end
 

@@ -290,7 +290,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
       assert denied.status == :running
       assert [%{args: args}] = all_enqueued(worker: Respond)
-      assert args["metadata"] == %{"run_id" => denied.run_id}
+      assert args["metadata"] == %{"run_id" => denied.run_id, "impersonated?" => false}
     end)
   end
 
