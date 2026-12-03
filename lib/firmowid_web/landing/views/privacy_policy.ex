@@ -127,7 +127,7 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
       </p>
       <p>
         {gettext(
-          "To know how many people sign up, we also count visits to the sign-up page, sign-up attempts with their outcome (for example, a password that is too short or an email address that already has an account) and sign-ups with Google, without linking them to anyone: each such record has its own random identifier and contains no email address, form contents, IP address or location. These records, and the information about a newly created account, note whether analytics cookies were accepted, rejected or not yet chosen. After “Reject” we do not collect these anonymous records."
+          "To know how many people sign up, we also count visits to the sign-up page (with the page of our site the visitor came from), sign-up attempts with their outcome (for example, a password that is too short or an email address that already has an account), and sign-ups and sign-ins with Google, without linking them to anyone: each such record has its own random identifier and contains no email address, form contents, IP address or location. These records, and the information about a newly created account, note whether analytics cookies were accepted, rejected or not yet chosen. After “Reject” we do not collect these anonymous records."
         )}
       </p>
 
@@ -242,7 +242,7 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
         </li>
         <li>
           <strong>{gettext("Preference cookie (cookie_consent)")}</strong> {gettext(
-            "— stores information about consent to or refusal of analytics cookies. Validity: 1 year."
+            "— stores information about consent to or refusal of analytics cookies. Validity: 1 year. After a refusal, the analytics tool also remembers it in the browser’s local storage, so that it does not start again."
           )}
         </li>
       </ul>
