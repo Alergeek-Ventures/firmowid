@@ -236,9 +236,10 @@ export function optOutPosthog() {
   posthog.opt_out_capturing();
 }
 
-function resetPosthog() {
+export function resetPosthog() {
   posthog.reset();
-  // reset() drops super properties; keep the team-browser marker after logout.
+  // reset() drops super properties; keep the page's surface and the team-browser marker.
+  posthog.register(telemetryContextProperties());
   registerInternalTraffic();
 }
 
