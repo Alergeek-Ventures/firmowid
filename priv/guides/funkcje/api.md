@@ -163,7 +163,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Gdzie w aplikacji    | Ustawienia → Integracje → REST API                     |
 | Plan                 | każdy, także Darmowy                                   |
 
-Zobacz też: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp) · [lista operacji z opisami](/pomoc/narzedzia-mcp) · [faktura dla osoby prywatnej w KSeF](/poradnik/faktura-dla-osoby-prywatnej-ksef) · [kod źródłowy](/open-source)
+Zobacz też: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp) · [plugin w ChatGPT](/funkcje/chatgpt) · [lista operacji z opisami](/pomoc/narzedzia-mcp) · [faktura dla osoby prywatnej w KSeF](/poradnik/faktura-dla-osoby-prywatnej-ksef) · [kod źródłowy](/open-source)
 
 ## Najczęstsze pytania
 

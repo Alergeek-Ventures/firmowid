@@ -70,4 +70,4 @@ MCP jest dostępny w każdym planie, także w [Darmowym](/cennik).
 - Struktura logiczna FA(3), opisy pól P_7, P_8A, P_8B, P_9A i elementu OkresFa (schemat MF).
 - [Biznes.gov.pl: Jak wystawiać faktury VAT](https://www.biznes.gov.pl/pl/portal/00239) (aktualizacja 01.07.2026), dostęp 24.11.2026.
 - Cenniki i opisy funkcji Fakturowni, inFaktu, Kadromierza i RCPonline, stan na listopad 2026.
-- Więcej o łączeniu programu z asystentem AI: [faktury w KSeF z ChatGPT i Claude](/funkcje/claude-chatgpt-mcp).
+- Więcej o łączeniu programu z asystentem AI: [faktury w KSeF z ChatGPT i Claude](/funkcje/claude-chatgpt-mcp) oraz [plugin Firmowida w ChatGPT](/funkcje/chatgpt).
