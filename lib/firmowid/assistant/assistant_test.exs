@@ -236,7 +236,7 @@ defmodule Firmowid.AssistantTest do
       assert approved.approvals == %{call["id"] => "approve"}
 
       assert [%{args: args}] = all_enqueued(worker: Respond)
-      assert args["metadata"] == %{"run_id" => approved.run_id}
+      assert args["metadata"] == %{"run_id" => approved.run_id, "impersonated?" => false}
       assert args["primary_key"] == %{"id" => conversation.id}
       assert args["tenant"] == scope.tenant
 

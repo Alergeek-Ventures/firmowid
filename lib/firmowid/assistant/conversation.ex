@@ -9,6 +9,7 @@ defmodule Firmowid.Assistant.Conversation do
 
   alias Firmowid.Assistant
   alias Firmowid.Assistant.Changes.AppendMessage
+  alias Firmowid.Assistant.Changes.MarkImpersonation
   alias Firmowid.Assistant.Changes.RecordApproval
   alias Firmowid.Assistant.Changes.SetAnalysisSubject
   alias Firmowid.Assistant.Changes.SetSubject
@@ -40,7 +41,14 @@ defmodule Firmowid.Assistant.Conversation do
         queue :assistant
         actor_persister :none
         default_actor %{assistant_worker?: true}
-        read_metadata fn record -> %{run_id: record.run_id} end
+
+        read_metadata fn record ->
+          %{
+            run_id: record.run_id,
+            impersonated?: Ash.Resource.get_metadata(record, :impersonated?) || false
+          }
+        end
+
         where expr(status == :running)
         worker_read_action :read_for_job
         on_error :fail
@@ -111,6 +119,7 @@ defmodule Firmowid.Assistant.Conversation do
       change transition_state(:running)
       change AppendMessage, only_when_valid?: true
       change set_attribute(:run_id, &Ash.UUID.generate/0)
+      change MarkImpersonation
       change run_oban_trigger(:respond)
     end
 
@@ -157,6 +166,7 @@ defmodule Firmowid.Assistant.Conversation do
       change set_attribute(:approvals, %{})
       change set_attribute(:error, nil)
       change set_attribute(:run_id, &Ash.UUID.generate/0)
+      change MarkImpersonation
       change run_oban_trigger(:respond)
     end
 
@@ -171,6 +181,7 @@ defmodule Firmowid.Assistant.Conversation do
       change RecordApproval, only_when_valid?: true
       change set_attribute(:error, nil)
       change set_attribute(:run_id, &Ash.UUID.generate/0)
+      change MarkImpersonation
       change run_oban_trigger(:respond)
     end
 
