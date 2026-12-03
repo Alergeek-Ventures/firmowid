@@ -1,6 +1,7 @@
 import posthog from "posthog-js";
 
-import { enableConversations } from "../telemetry/posthog";
+import { consentAccepted, consentRejected } from "../telemetry/consent";
+import { enableConversations, resetPosthog } from "../telemetry/posthog";
 
 export const SupportForm = {
   mounted() {
@@ -16,6 +17,13 @@ export const SupportForm = {
         return;
       }
 
+      // While the cookie choice is open the page's events are unlinked and short-lived, and a
+      // help request carries their email: send it with fresh ids and reset again once answered.
+      // After a rejection PostHog already dropped the identity and captures nothing, so a reset
+      // would only clear the stored refusal.
+      const undecided = !consentAccepted() && !consentRejected();
+      if (undecided) resetPosthog();
+
       try {
         const response = await posthog.conversations.sendMessage(message, { email }, true);
 
@@ -29,6 +37,8 @@ export const SupportForm = {
       } catch (error) {
         console.warn("PostHog Support ticket creation failed", error);
         this.pushEventTo(this.el, "support_ticket_failed", { reason: "failed" });
+      } finally {
+        if (undecided) resetPosthog();
       }
     });
   },
