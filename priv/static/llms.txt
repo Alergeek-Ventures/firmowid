@@ -27,6 +27,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Rozliczenie delegacji online: polecenie, zaliczka, diety](https://firmowid.pl/funkcje/delegacje): Delegacje w Firmowidzie: wniosek, polecenie wyjazdu, zaliczka, paragony, diety krajowe i zagraniczne, podpis Profilem Zaufanym. Pięć kroków w jednym programie.
 - [Asystent AI w programie do faktur: w aplikacji, w Claude i w ChatGPT](https://firmowid.pl/funkcje/claude-chatgpt-mcp): Asystent AI w Firmowidzie przygotowuje faktury i szuka przelewów do faktur. Te same dane masz w Claude i ChatGPT przez serwer MCP. Każdą fakturę zatwierdzasz sam.
 - [Program do faktur z KSeF z publicznym API](https://firmowid.pl/funkcje/api): Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 48 operacji, OpenAPI, każdy plan.
+- [Faktury KSeF w ChatGPT: oficjalny plugin Firmowida](https://firmowid.pl/funkcje/chatgpt): Fakturę przygotowujesz w rozmowie z ChatGPT, a do KSeF wysyłasz ją kliknięciem w oknie Firmowida. Plugin działa w darmowym ChatGPT i w planie Darmowym.
 
 ## Pomoc
 
