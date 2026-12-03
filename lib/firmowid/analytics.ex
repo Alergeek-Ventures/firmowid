@@ -304,6 +304,8 @@ defmodule Firmowid.Analytics do
         properties
         |> Map.merge(visitor_properties(visitor))
         |> Map.put("$process_person_profile", false)
+        |> Map.put("surface", "app")
+        |> Map.put("auth_state", "anonymous")
 
       if enabled?(), do: PostHog.bare_capture(event, Ash.UUID.generate(), properties)
     end
@@ -355,6 +357,8 @@ defmodule Firmowid.Analytics do
         safe_properties
         |> Map.put("$process_person_profile", false)
         |> Map.put("$groups", %{"organization" => to_string(organization_id)})
+        |> Map.put("surface", "app")
+        |> Map.put("auth_state", "system")
 
       PostHog.bare_capture(event_name, "organization:" <> to_string(organization_id), properties)
     end
