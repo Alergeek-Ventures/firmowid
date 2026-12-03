@@ -21,7 +21,7 @@ defmodule Firmowid.Timetracker do
     routes do
       base_route "/sessions", Session do
         index :list_user_sessions
-        get(:get_current, route: "/current")
+        get :get_current, route: "/current"
         post(:start)
         post(:stop_current, route: "/current/stop")
         patch(:update, read_action: :current_session)
