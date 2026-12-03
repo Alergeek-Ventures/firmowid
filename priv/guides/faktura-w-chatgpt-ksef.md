@@ -1,6 +1,6 @@
 ---
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
-description: "Faktura z ChatGPT do KSeF: porównanie inFaktu, Fakturowni, Fakturni, Mobilnej Faktury, KSeFGPT i darmowego pluginu Firmowida w katalogu ChatGPT. Stan na 1.12.2026."
+description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
 updated: 2026-12-04
 category: ai-api-i-open-source
@@ -14,21 +14,21 @@ Niżej porównujemy programy do faktur, które działają w ChatGPT, i pokazujem
 
 ## Jakie programy do fakturowania działają w ChatGPT?
 
-Stan na 1 grudnia 2026 r.:
+Fakturę z rozmowy wystawi już kilka programów. Różnią się tym, co jeszcze udostępniają ChatGPT: przelewy z banku, czas pracy i zysk z projektu. Stan na 3 grudnia 2026 r., według stron producentów:
 
-| Program         | Faktura z czatu        | Do KSeF            | Okno w czacie | Koszt           |
-| --------------- | ---------------------- | ------------------ | ------------- | --------------- |
-| Firmowid        | tak                    | po kliknięciu      | tak           | 0 zł            |
-| inFakt          | tak                    | tak                | nie           | plan płatny     |
-| Fakturnia       | tak                    | osobnym poleceniem | brak danych   | brak danych     |
-| Mobilna Faktura | szkic                  | w panelu WWW       | nie           | także plan Free |
-| Fakturownia     | nie, odczyt            | nie                | nie           | w cenie planu   |
-| KSeFGPT         | tak, we własnym czacie | tak                | nie dotyczy   | od 99 zł/mies.  |
-| wFirma, iFirma  | nakładki innych firm   | różnie             | nie           | różnie          |
+| Program         | Faktura do KSeF z rozmowy       | Jak zatwierdzasz fakturę                   | Przelewy z banku               | Czas pracy | Zysk z projektu | Najtańszy plan z AI     |
+| --------------- | ------------------------------- | ------------------------------------------ | ------------------------------ | ---------- | --------------- | ----------------------- |
+| Firmowid        | tak                             | przyciskiem pod podglądem faktury w czacie | tak, łączy je z fakturami      | tak        | tak             | 0 zł                    |
+| inFakt          | tak                             | odpowiedzią w rozmowie                     | nie                            | nie        | nie             | płatny, brak planu 0 zł |
+| Fakturnia       | tak, wysyłka osobnym poleceniem | odpowiedzią w rozmowie                     | nie, tylko oznaczenie zapłaty  | nie        | nie             | brak danych             |
+| Mobilna Faktura | tylko szkic                     | w panelu programu                          | propozycje rozliczenia wpływów | nie        | nie             | 0 zł                    |
+| Fakturownia     | nie, tylko odczyt               | nie dotyczy                                | nie                            | nie        | nie             | 0 zł, tylko odczyt      |
 
-Firmowid i inFakt mają aplikacje w katalogu ChatGPT. Fakturnia ma własny konektor, Mobilna Faktura i Fakturownia serwer MCP.
+Trzy ostatnie kolumny pokazują, jakie dane program oddaje ChatGPT, a nie co ma w samej aplikacji.
 
-Okno w czacie to podgląd faktury w takim wyglądzie jak w programie, z numerem i przyciskiem do zatwierdzenia. Programy bez okna proszą o potwierdzenie w rozmowie, np. słowami „tak, wystaw”.
+„Przycisk pod podglądem” oznacza, że w rozmowie otwiera się okno Firmowida z gotową fakturą: numer, nabywca, pozycje i kwoty wyglądają tak jak w programie, a pod spodem jest przycisk wysyłki do KSeF. W programach bez takiego okna ChatGPT opisuje fakturę tekstem i czeka na odpowiedź, np. „tak, wystaw”.
+
+Firmowid i inFakt mają pluginy w katalogu ChatGPT. Fakturnia ma własny konektor, Mobilna Faktura i Fakturownia serwer MCP. KSeFGPT to osobny czat w cenie od 99 zł miesięcznie, a nie plugin w ChatGPT. wFirma i iFirma własnego połączenia z ChatGPT nie mają, są do nich tylko nakładki innych firm.
 
 ## Czym różni się plugin od konektora MCP?
 
@@ -70,7 +70,7 @@ Plugin Firmowida ma 48 narzędzi, a faktury to tylko jedna z grup. Przykładowe 
 | Projekty        | „ile zostało nam z projektu Lipa w tym kwartale?”                    |
 | Podatki         | „ile VAT i ZUS zapłacę za grudzień?”                                 |
 
-Ostatnie dwa wiersze to dane z Analizy i prognozy podatków. Pokazują, ile zostaje w firmie z każdego projektu i klienta, bo czas pracy, faktury i wpłaty z banku są w jednym miejscu. Pozostałe programy z tabeli czasu pracy ani rentowności projektów nie prowadzą, więc AI nie ma ich skąd wziąć.
+Ostatnie dwa wiersze to dane z Analizy i prognozy podatków. Pokazują, ile zostaje w firmie z każdego projektu i klienta, bo czas pracy, faktury i wpłaty z banku są w jednym miejscu. Żaden z pozostałych programów z tabeli nie wymienia czasu pracy ani zysku z projektu wśród danych dostępnych dla AI.
 
 ## Jakie narzędzia ma plugin Firmowida w ChatGPT?
 
@@ -117,7 +117,7 @@ Firmowid to nasz program dla małych firm usługowych. Pokazuje, ile zostaje z k
 
 Ekrany instalacji i gotowe polecenia pokazuje strona [plugin Firmowida w ChatGPT](/funkcje/chatgpt). O Claude i asystencie AI w aplikacji piszemy na stronie [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp). Podłączenie krok po kroku: [jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
-![Faktura w ChatGPT: porównanie programów z KSeF. Firmowid ma darmowy plugin w katalogu ChatGPT, wystawia fakturę i korektę do KSeF po kliknięciu w oknie podglądu i daje AI także przelewy, czas pracy, urlopy i rentowność projektów. inFakt wystawia po potwierdzeniu w rozmowie, Mobilna Faktura tworzy szkic, Fakturownia tylko czyta.](/images/guides/faktura-w-chatgpt-ksef-porownanie.webp)
+![Co program udostępnia ChatGPT, stan na 3 grudnia 2026 r. Firmowid: faktura do KSeF zatwierdzana przyciskiem pod podglądem, przelewy z banku, czas pracy i zysk z projektu. inFakt i Fakturnia: faktura zatwierdzana odpowiedzią w rozmowie. Mobilna Faktura: szkic faktury i propozycje rozliczenia wpływów. Fakturownia: tylko odczyt.](/images/guides/faktura-w-chatgpt-ksef-porownanie.webp)
 
 ## Źródła
 

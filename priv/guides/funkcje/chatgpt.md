@@ -126,7 +126,7 @@ Stan na 3.12.2026, według katalogu pluginów ChatGPT i stron producentów: [inF
 | Ponowne logowanie     | po 30 dniach bez użycia                                 |
 | Druga firma           | osobne połączenie i osobna zgoda                        |
 
-Zobacz też: [asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp) · [lista narzędzi](/pomoc/narzedzia-mcp) · [cennik](/cennik)
+Zobacz też: [porównanie programów, które wystawiają faktury z ChatGPT](/poradnik/faktura-w-chatgpt-ksef) · [asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp) · [lista narzędzi](/pomoc/narzedzia-mcp) · [cennik](/cennik)
 
 ## Najczęstsze pytania
 
