@@ -23,7 +23,13 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
       assign(socket,
         widget: widget,
         # Replaced with the signed tool input once the session is authorized.
-        issuance: Issuance.new(kind, %{}, nil, McpInvoicing.action_context()),
+        issuance:
+          Issuance.new(
+            kind,
+            %{},
+            nil,
+            Map.put(McpInvoicing.action_context(), :analytics_source, :mcp)
+          ),
         footer_logo_url: FirmowidMcp.endpoint().url() <> "/images/invoice_firmowid_logo.png"
       )
 

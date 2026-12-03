@@ -335,7 +335,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
   end
 
   defp issue_document(%{kind: :invoice} = issuance, scope) do
-    context = Map.put(issuance.context, :analytics_source, :assistant)
+    context = Map.put_new(issuance.context, :analytics_source, :assistant)
 
     case action_arguments(issuance)["invoice_id"] do
       nil ->
