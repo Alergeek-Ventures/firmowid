@@ -1,12 +1,24 @@
 ---
 title: "Które programy dopasowują przelewy do faktur: import to nie Open Banking"
-description: "Import MT940 to nie Open Banking. Porównanie programów, które łączą przelewy z fakturami, i limitów ich darmowych planów."
+description: "Jak automatycznie sprawdzać, które faktury są opłacone: import MT940 a Open Banking, porównanie programów, które łączą przelewy z fakturami, i ich darmowych planów."
 published: 2026-11-06
-updated: 2026-11-11
+updated: 2026-12-04
 category: bank-i-platnosci
 ---
 
 O tym, od kiedy KSeF obowiązuje poszczególne firmy, pisaliśmy już [w poradniku o terminach](/poradnik/co-to-jest-ksef-i-e-faktura), dlatego tu tylko krótko przypomnimy najważniejsze. Faktury kosztowe odbiera się przez system od 1 lutego 2026 r., a większość przedsiębiorców wystawia w nim faktury od 1 kwietnia. Nadanie numeru KSeF potwierdza przyjęcie dokumentu przez system, lecz nie oznacza, że nabywca zapłacił należność. Informacja o wpłacie nadal znajduje się w banku i stamtąd trzeba ją dostarczyć do programu do faktur.
+
+## Jak automatycznie sprawdzać, które faktury są już opłacone?
+
+Bez zaglądania do wyciągu da się to robić tylko w programie, który sam pobiera historię rachunku i sam przypina wpłatę do faktury. Import pliku też oszczędza czytania wyciągu wiersz po wierszu, ale status faktury jest wtedy tak aktualny jak ostatni wgrany plik. Bez żadnego z tych rozwiązań zostaje porównywanie listy faktur z bankiem na własną rękę, co przy kilkudziesięciu fakturach w miesiącu zjada sporo czasu.
+
+| Sposób                    | Co trzeba zrobić                                          | Kiedy faktura dostaje status „opłacona” |
+| ------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| Ręczne porównanie         | położyć obok siebie wyciąg i listę faktur                 | kiedy sam to zaznaczysz                 |
+| Import MT940, CSV lub XML | co jakiś czas pobrać plik z banku i wgrać go do programu  | po wgraniu pliku                        |
+| Open Banking              | raz na kilka miesięcy potwierdzić w banku zgodę na dostęp | po kolejnym pobraniu transakcji         |
+
+Najwięcej kłopotu sprawiają przelewy z tytułem „zapłata za usługę” albo za dwie faktury naraz, bo tu żaden automat nie ma pewności. Takie pary i tak ktoś musi zatwierdzić.
 
 ## Skąd program bierze informacje o wpłacie
 
@@ -35,6 +47,24 @@ _Źródła: strony producentów, dostęp 22.10–5.11.2026._
 
 O tym, kto może pobierać informacje z rachunku bankowego, rozstrzyga ustawa z 19 sierpnia 2011 r. o usługach płatniczych, zmieniona przy wdrożeniu dyrektywy PSD2. Przewidziano w niej AISP, czyli dostawcę świadczącego usługę dostępu do informacji o rachunku. Działalność ta jest regulowana i wymaga wpisu do rejestru prowadzonego przez Komisję Nadzoru Finansowego, lecz nie zezwolenia KNF. Dostęp działa, jak można się domyślić, wyłącznie przez internet i tylko wtedy, gdy sam rachunek jest dostępny online. Po zgodzie właściciela konta AISP przekazuje historię do programu do faktur; ręczny eksport MT940 albo CSV nie jest wtedy potrzebny przy każdej kolejnej synchronizacji. Za dzień rozpoczęcia działalności AISP uważa się dzień dokonania wpisu do rejestru.
 
+## Opłacone i nieopłacone faktury w Firmowidzie
+
+[Firmowid](/funkcje/bank), nasz program, pobiera transakcje z banku przez Open Banking i co godzinę próbuje połączyć je z fakturami sprzedażowymi i kosztowymi. Sam łączy tylko pary, co do których prawie nie ma wątpliwości. Przy pozostałych strona faktury pokazuje pasujące przelewy z przyciskiem „Zatwierdź”, więc ostatnie słowo należy do Ciebie.
+
+| Miejsce w programie | Co tam widać                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Lista faktur        | plakietka „Komplet” przy fakturze z przypiętym przelewem; filtr „Niedopasowane” z liczbą pozycji bez pary w miesiącu |
+| Karta kontrahenta   | filtry „Nieopłacone” i „Opłacone”, czyli od razu widać, który klient zalega                                          |
+| Skrzynka            | „Zaległa faktura sprzedażowa” z kwotą, terminem i liczbą dni zwłoki                                                  |
+
+Fakturę zapłaconą gotówką albo na inne konto oznacza się przyciskiem „Pomiń”, a program uznaje ją za rozliczoną poza systemem. Przelew za kilka faktur rozlicza asystent AI, o czym piszemy w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
+
+O zaległości można też zapytać w ChatGPT albo Claude. Po podłączeniu [pluginu Firmowida w ChatGPT](/funkcje/chatgpt) lub [serwera MCP](/funkcje/claude-chatgpt-mcp) wystarczy napisać na przykład „pokaż faktury sprzedażowe po terminie, których nikt jeszcze nie zapłacił”. Asystent filtruje faktury po statusie płatności i terminie, a przelew przypina dopiero wtedy, gdy się na to zgodzisz. W planie Darmowym działa to z jednym kontem bankowym.
+
+## Czy numer KSeF w tytule przelewu ułatwi dopasowanie?
+
+Tak, od 2027 r. Czynni podatnicy VAT, którzy płacą sobie nawzajem, zaczną podawać w tytule numer KSeF faktury. Ten numer nie powtarza się w całym systemie, więc program nie musi zgadywać, czy „FV 12/11” to faktura z tego roku, czy z ubiegłego. Kogo obowiązek omija i jak wygląda tytuł przelewu zbiorczego, wyjaśnia tekst o [numerze KSeF w przelewie od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027)
+
 ## Źródła
 
 - [Komisja Nadzoru Finansowego, „Informacje ogólne: działalność AISP”](https://www.knf.gov.pl/dla_rynku/procesy_licencyjne/platniczy/AISP/Informacje_Ogolne_Dzialalnosc_AISP); dostęp 5.11.2026.
@@ -46,3 +76,5 @@ O tym, kto może pobierać informacje z rachunku bankowego, rozstrzyga ustawa z 
 - [ING Księgowość](https://www.ingksiegowosc.pl/fakturowanie/integracja-z-bankowoscia); dostęp 25.10.2026.
 - [SaldeoSMART](https://www.saldeosmart.pl/automatyzacja-rozliczen-i-rozrachunkow); dostęp 24.10.2026.
 - [Fakturoza](https://fakturoza.pl/); dostęp 11.11.2026.
+- Napisy w aplikacji Firmowid, stan 4.12.2026.
+- Art. 108g ustawy z 11 marca 2004 r. o podatku od towarów i usług.
