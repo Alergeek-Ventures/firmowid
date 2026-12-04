@@ -1,12 +1,28 @@
 ---
 title: "Darmowa aplikacja KSeF i program do faktur za 0 zł: 14 ofert"
-description: "Za 0 zł wystawisz e-faktury w Aplikacji Podatnika KSeF i e-mikrofirmie. Porównanie 14 darmowych programów: limity faktur, wysyłka do KSeF. Stan 11.11.2026."
+description: "Program do faktur z KSeF bez abonamentu: narzędzia MF, plany za 0 zł i licencje na komputer. Porównanie 14 darmowych programów: limity faktur, wysyłka do KSeF."
 published: 2026-10-30
-updated: 2026-11-23
+updated: 2026-12-04
 category: wybor-programu
 ---
 
 Od 1 kwietnia 2026 r., gdy KSeF objął większość firm, do wystawiania e-faktur wystarczają bezpłatne narzędzia Ministerstwa Finansów, a darmowe plany programów w chmurze mają zwykle limit od 3 do 10 dokumentów miesięcznie. Bez limitu faktur działa za 0 zł tylko kilka ofert, które ograniczają w zamian liczbę użytkowników, kont bankowych albo funkcji, i jedną z nich jest plan Darmowy naszego Firmowida, bez księgowości. Poniżej zestawienie czternastu ofert sprawdzonych 11 listopada 2026 r.
+
+## Program do faktur z KSeF bez miesięcznego abonamentu
+
+Kto nie chce co miesiąc płacić za program, ma do wyboru trzy drogi. Narzędzia ministerstwa i plany za 0 zł nic nie kosztują, a programy instalowane na komputerze opłaca się raz albo raz w roku.
+
+| Rodzaj                                  | Przykłady                                                  | Koszt                                            | Na co uważać                                               |
+| --------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------- |
+| Narzędzia MF                            | Aplikacja Podatnika KSeF, aplikacja mobilna, e-mikrofirma  | 0 zł                                             | same faktury, bez wpłat z banku i bez projektów            |
+| Plan za 0 zł bez limitu faktur          | Firmowid Darmowy                                           | 0 zł bez daty końcowej                           | 2 użytkowników, 1 konto bankowe                            |
+| Plan za 0 zł z limitem                  | Fakturownia Micro, IFIRMA, FakturaXL i inne z tabeli niżej | 0 zł                                             | od 3 do 10 dokumentów miesięcznie                          |
+| Program na komputer, licencja na zawsze | ELFIK, ProFak, KsefInvoice                                 | ProFak i KsefInvoice 0 zł, ELFIK płatna licencja | w ELFIK-u wersja Mini za 0 zł tylko pobiera faktury z KSeF |
+| Program na komputer, licencja roczna    | Faktura VAT RAFSOFT                                        | od 99 zł netto rocznie                           | tylko Windows, licencję odnawia się po roku                |
+
+„Bez abonamentu” nie zawsze znaczy „za darmo”. Roczna licencja RAFSOFT w wersji START kosztuje mniej niż rok planu Start w Fakturowni, ale program działa na tym komputerze z Windows, na którym go zainstalowano. ELFIK pobiera opłatę raz, a od drugiego roku opieka techniczna z aktualizacjami kosztuje 80 zł netto rocznie. Gdy MF zmienia wymagania techniczne KSeF, program na komputerze trzeba zaktualizować, więc warto sprawdzić, czy aktualizacje są w cenie.
+
+W przeglądarce bez abonamentu i bez limitu faktur pracuje się w planie Darmowym naszego Firmowida. Faktury można w nim wystawiać także z czatu, bo [plugin Firmowida w ChatGPT](/funkcje/chatgpt) działa w tym planie.
 
 ## Porównanie
 
@@ -95,3 +111,5 @@ Strony i cenniki sprawdzone 21–26.10.2026, ponownie 11.11.2026 (poza FakturaXL
 - KsefInvoice: https://www.ksefinvoice.pl/ ; dostęp 11.11.2026
 - Faktura.pl: https://faktura.pl/cennik/ ; dostęp 11.11.2026
 - Fakturoza: https://fakturoza.pl/ ; dostęp 11.11.2026
+- ELFIK: https://elfik.pro/cennik/ ; dostęp 4.12.2026
+- Faktura VAT RAFSOFT: https://www.rafsoft.net/program-do-faktur-ksef/ ; https://www.rafsoft.net/program-faktura-vat-start/ ; dostęp 4.12.2026
