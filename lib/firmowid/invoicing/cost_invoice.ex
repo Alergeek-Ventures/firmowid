@@ -30,6 +30,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
 
     * `:is_ksef_imported` — whether the invoice was imported from KSeF
     * `:is_deletable` — whether the invoice can be deleted (not KSeF-imported)
+    * `:reconciliation_status` — `:matched`, `:skipped` or `:pending`, as the `:list` filter
     * `:effective_amount` — Money total including correction deltas
     * `:effective_seller_display_name`, etc. — latest correction snapshot fields
 
@@ -892,6 +893,19 @@ defmodule Firmowid.Invoicing.CostInvoice do
     calculate :is_deletable,
               :boolean,
               expr(not is_ksef_imported)
+
+    calculate :reconciliation_status,
+              :atom,
+              expr(
+                cond do
+                  exists(transactions, true) -> :matched
+                  skip_invoicing == true -> :skipped
+                  true -> :pending
+                end
+              ) do
+      description "Payment matching with bank transactions, the same states as the list's reconciliation filter."
+      constraints one_of: [:pending, :matched, :skipped]
+    end
 
     calculate :amount_value, :decimal, expr(amount[:amount])
 

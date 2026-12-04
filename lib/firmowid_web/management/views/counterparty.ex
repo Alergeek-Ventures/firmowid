@@ -11,10 +11,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   alias Ash.Notifier.Notification
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Calculations.CooperationValue
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.EuVatNumber
-  alias Firmowid.Invoicing.Services.CounterpartyInvoiceSuggestions
-  alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
@@ -90,33 +89,6 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
      |> LiveToast.put_toast(:success, gettext("Identifier copied"))}
   end
 
-  def handle_event("connect_suggested_invoice", %{"invoice_id" => invoice_id}, socket) do
-    scope = socket.assigns.ash_scope
-    counterparty = socket.assigns.counterparty
-
-    with {:ok, invoice} when not is_nil(invoice) <-
-           Invoicing.get_sales_invoice(invoice_id, scope: scope),
-         {:ok, _updated_invoice} <-
-           Invoicing.attach_suggested_sales_invoice_counterparty(invoice, counterparty.id, scope: scope) do
-      {:noreply,
-       socket
-       |> assign_counterparty_page(counterparty)
-       |> LiveToast.put_toast(
-         :success,
-         gettext("The invoice has been linked to the counterparty")
-       )}
-    else
-      {:ok, nil} ->
-        {:noreply, put_flash(socket, :error, gettext("Invoice not found"))}
-
-      {:error, %Ash.Error.Invalid{errors: [%{message: message} = error | _rest]}} ->
-        {:noreply, put_flash(socket, :error, Inputs.translate_error({message, Map.get(error, :vars, [])}))}
-
-      {:error, _error} ->
-        {:noreply, put_flash(socket, :error, gettext("Could not link the invoice to the counterparty"))}
-    end
-  end
-
   def handle_event("increase_invoice_limit", _params, socket) do
     new_limit = socket.assigns.invoice_limit + invoice_limit()
     {:noreply, assign(socket, :invoice_limit, new_limit)}
@@ -168,14 +140,6 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           "col-start-2",
           if(@counterparty.archived_at, do: "mt-5", else: "mt-3")
         ]}
-      />
-
-      <.suggested_invoices_section
-        :if={@suggested_invoices != []}
-        counterparty={@counterparty}
-        suggested_invoices={@suggested_invoices}
-        params={@params}
-        class="col-start-2"
       />
 
       <.invoices_section
@@ -395,24 +359,29 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         <div class="space-y-6">
           <h3 class="text-base/tight font-medium text-grey-900">{gettext("Statistics")}</h3>
 
-          <div class="space-y-1">
-            <p class="text-sm/snug text-grey-700">{gettext("Total paid")}</p>
-            <p class="text-xl/tight font-medium text-teal-700">
-              {money_to_string(@stats.cooperation_value, @stats.currency)}
+          <div :for={kind <- @stats.kinds} class="space-y-4">
+            <p class="flex items-center gap-2 text-sm/snug font-medium text-grey-900">
+              <span class={kind_dot_styles(kind.kind)} aria-hidden="true"></span>
+              {kind_heading(kind.kind)}
             </p>
-          </div>
 
-          <div class="grid grid-cols-2 gap-5">
             <div class="space-y-1">
-              <p class="text-sm/snug text-grey-700">{gettext("Number of invoices")}</p>
-              <p class="text-base/snug text-black">{@stats.invoices_count}</p>
+              <p class="text-sm/snug text-grey-700">{pgettext("invoice amount", "Paid")}</p>
+              <p class={kind_total_styles(kind.kind)}>
+                {money_to_string(kind.paid)}
+              </p>
             </div>
 
-            <div class="space-y-1">
-              <p class="text-sm/snug text-grey-700">{gettext("Average invoice amount")}</p>
-              <p class="text-base/snug text-black">
-                {money_to_string(@stats.average_value, @stats.currency)}
-              </p>
+            <div class="grid grid-cols-2 gap-5">
+              <div class="space-y-1">
+                <p class="text-sm/snug text-grey-700">{gettext("Number of invoices")}</p>
+                <p class="text-base/snug text-black">{kind.count}</p>
+              </div>
+
+              <div class="space-y-1">
+                <p class="text-sm/snug text-grey-700">{gettext("Average invoice amount")}</p>
+                <p class="text-base/snug text-black">{money_to_string(kind.average)}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -685,9 +654,10 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           {gettext("No invoices for the selected filter.")}
         </div>
       <% else %>
-        <div class="grid grid-cols-[220px_1fr_140px_123px_min-content] gap-x-6 gap-y-2">
+        <div class="grid grid-cols-[220px_min-content_1fr_140px_123px_min-content] gap-x-6 gap-y-2">
           <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm/snug text-grey-500">
             <p>{gettext("Invoice number")}</p>
+            <p><span class="sr-only">{gettext("Type")}</span></p>
             <p class="text-left">{gettext("Issue date")}</p>
             <p class="text-right">{gettext("Amount")}</p>
             <p class="text-center">{gettext("Status")}</p>
@@ -702,28 +672,25 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               <.link
                 kind="unstyled"
                 navigate={
-                  InvoicingNavigation.sales_invoice_show_path(
-                    invoice.id,
-                    Navigation.counterparty_path(@counterparty.id, @params)
-                  )
+                  invoice_path(invoice, Navigation.counterparty_path(@counterparty.id, @params))
                 }
                 class="hover:underline"
               >
-                {invoice.invoice_number}
+                {invoice.number}
               </.link>
+              <span class={kind_chip_styles(invoice.kind)}>
+                {kind_label(invoice.kind)}
+              </span>
               <p class="text-left">{format_date(invoice.issue_date)}</p>
               <p class="text-right">{money_to_string(invoice.amount)}</p>
               <div class="flex justify-center"><.invoice_status_badge invoice={invoice} /></div>
               <.link
                 kind="unstyled"
                 navigate={
-                  InvoicingNavigation.sales_invoice_show_path(
-                    invoice.id,
-                    Navigation.counterparty_path(@counterparty.id, @params)
-                  )
+                  invoice_path(invoice, Navigation.counterparty_path(@counterparty.id, @params))
                 }
                 class="text-grey-500 hover:text-grey-700"
-                aria-label={gettext("Open invoice %{number}", number: invoice.invoice_number)}
+                aria-label={gettext("Open invoice %{number}", number: invoice.number)}
               >
                 <Lucideicons.chevron_right class="size-4" />
               </.link>
@@ -744,69 +711,6 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     """
   end
 
-  attr :counterparty, :map, required: true
-  attr :suggested_invoices, :list, required: true
-  attr :params, :map, default: %{}
-  attr :class, :any, default: nil
-
-  defp suggested_invoices_section(assigns) do
-    ~H"""
-    <section class={["rounded-lg bg-white p-6", @class]}>
-      <div class="mb-4 flex items-start justify-between gap-4">
-        <div class="space-y-1">
-          <h3 class="text-lg font-medium text-grey-700">{gettext("Suggested invoices to link")}</h3>
-          <p class="text-sm/snug text-grey-700">
-            {gettext("Found by NIP / VAT ID:")}
-            <span class="font-medium text-black">{@counterparty.tax_id}</span>
-          </p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-[1fr_180px_140px_140px_min-content] gap-x-6 gap-y-2">
-        <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm/snug text-grey-500">
-          <p>{gettext("Invoice number")}</p>
-          <p>{gettext("Buyer identifier")}</p>
-          <p class="text-right">{gettext("Issue date")}</p>
-          <p class="text-right">{gettext("Amount")}</p>
-        </div>
-
-        <div class="col-span-full grid grid-cols-subgrid gap-y-2">
-          <div
-            :for={invoice <- @suggested_invoices}
-            :key={invoice.id}
-            class="col-span-full grid grid-cols-subgrid items-center rounded-sm bg-grey-50 px-2 py-3"
-          >
-            <.link
-              kind="unstyled"
-              navigate={
-                InvoicingNavigation.sales_invoice_show_path(
-                  invoice.id,
-                  Navigation.counterparty_path(@counterparty.id, @params)
-                )
-              }
-              class="hover:underline"
-            >
-              {invoice_label(invoice)}
-            </.link>
-            <p class="truncate">{invoice.buyer_id || "—"}</p>
-            <p class="text-right">{format_date(invoice.issue_date)}</p>
-            <p class="text-right">{money_to_string(invoice.amount)}</p>
-            <.button
-              type="button"
-              variant="outline"
-              size="small"
-              phx-click="connect_suggested_invoice"
-              phx-value-invoice_id={invoice.id}
-            >
-              {pgettext("suggested invoice", "Link")}
-            </.button>
-          </div>
-        </div>
-      </div>
-    </section>
-    """
-  end
-
   defp assign_counterparty_page(socket, counterparty, invoice_filter \\ nil) do
     scope = socket.assigns.ash_scope
     invoice_filter = invoice_filter || socket.assigns[:invoice_filter] || :all
@@ -815,67 +719,158 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     counterparty =
       Ash.load!(counterparty, [:display_label, :cooperation_value, :tax_id_type], scope: scope)
 
-    stats_invoices = list_counterparty_invoices(counterparty.id, :all, scope)
-    visible_invoices = list_counterparty_invoices(counterparty.id, invoice_filter, scope)
-    suggested_invoices = CounterpartyInvoiceSuggestions.list_for_counterparty(counterparty, scope)
+    sales_invoices = list_sales_invoices(counterparty.id, scope)
+    cost_invoices = list_cost_invoices(counterparty.id, scope)
+    invoices = invoice_rows(sales_invoices, cost_invoices)
 
     socket
     |> assign(:counterparty, counterparty)
     |> assign(:vat_id, vat_id_status(counterparty))
     |> assign(:invoice_filter, invoice_filter)
-    |> assign(:suggested_invoices, suggested_invoices)
-    |> assign(:stats, build_stats(counterparty, stats_invoices))
-    |> assign(:invoices, visible_invoices)
+    |> assign(:stats, build_stats(counterparty, sales_invoices, cost_invoices))
+    |> assign(:invoices, filter_invoices(invoices, invoice_filter))
     |> assign(:page_title, counterparty.display_label)
     |> assign(:invoice_limit, invoice_limit)
   end
 
-  defp list_counterparty_invoices(counterparty_id, invoice_filter, scope) do
-    %{submission: :confirmed}
-    |> maybe_put_reconciliation(invoice_filter)
-    |> Invoicing.list_sales_invoices!(
+  defp list_sales_invoices(counterparty_id, scope) do
+    Invoicing.list_sales_invoices!(%{submission: :confirmed},
       scope: scope,
       query: [filter: [counterparty_id: counterparty_id]],
       load: [:amount, :reconciliation_status]
     )
   end
 
-  defp maybe_put_reconciliation(args, :unpaid), do: Map.put(args, :reconciliation, :pending)
-  defp maybe_put_reconciliation(args, :paid), do: Map.put(args, :reconciliation, :matched)
-  defp maybe_put_reconciliation(args, :all), do: args
+  # Linked corrections are folded into their original's effective amount.
+  defp list_cost_invoices(counterparty_id, scope) do
+    Invoicing.list_cost_invoices!(%{merge_corrections: true},
+      scope: scope,
+      query: [filter: [counterparty_id: counterparty_id]],
+      load: [:effective_amount, :effective_sale_date, :reconciliation_status]
+    )
+  end
 
-  defp build_stats(counterparty, invoices) do
-    paid_invoices = Enum.filter(invoices, &(&1.reconciliation_status == :matched))
+  defp invoice_rows(sales_invoices, cost_invoices) do
+    sales =
+      for invoice <- sales_invoices,
+          do: %{
+            id: invoice.id,
+            kind: :sales,
+            number: invoice.invoice_number,
+            issue_date: invoice.issue_date,
+            amount: invoice.amount,
+            reconciliation_status: invoice.reconciliation_status
+          }
 
-    count = length(paid_invoices)
+    costs =
+      for invoice <- cost_invoices,
+          do: %{
+            id: invoice.id,
+            kind: :cost,
+            number: invoice.invoice_identifier || gettext("Cost invoice"),
+            issue_date: invoice.issue_date,
+            amount: invoice.effective_amount,
+            reconciliation_status: invoice.reconciliation_status
+          }
 
-    {total, currency} =
-      case counterparty.cooperation_value do
-        %{total: total, currency: currency} -> {total, currency}
-        _ -> {nil, nil}
-      end
+    Enum.sort(sales ++ costs, &newer?/2)
+  end
 
-    average_value =
-      case total do
-        total when not is_nil(total) and count > 0 ->
-          Decimal.div(total, Decimal.new(count))
+  # A cost invoice read from a document may have no issue date; it goes last.
+  defp newer?(%{issue_date: nil}, _other), do: false
+  defp newer?(_invoice, %{issue_date: nil}), do: true
+  defp newer?(invoice, other), do: Date.compare(invoice.issue_date, other.issue_date) != :lt
 
-        _ ->
-          nil
-      end
+  defp filter_invoices(invoices, :all), do: invoices
+
+  defp filter_invoices(invoices, :unpaid), do: Enum.filter(invoices, &(&1.reconciliation_status == :pending))
+
+  defp filter_invoices(invoices, :paid), do: Enum.filter(invoices, &(&1.reconciliation_status == :matched))
+
+  defp invoice_path(%{kind: :sales, id: id}, return_to), do: InvoicingNavigation.sales_invoice_show_path(id, return_to)
+
+  defp invoice_path(%{kind: :cost, id: id}, return_to), do: InvoicingNavigation.cost_invoice_show_path(id, return_to)
+
+  # One block per kind the counterparty has invoices of; sales when it has none.
+  defp build_stats(counterparty, sales_invoices, cost_invoices) do
+    paid_sales = Enum.filter(sales_invoices, &(&1.reconciliation_status == :matched))
+    paid_costs = Enum.filter(cost_invoices, &(&1.reconciliation_status == :matched))
+
+    cost_total =
+      paid_costs
+      |> Enum.map(
+        &%{
+          effective_amount: &1.effective_amount,
+          sale_date: conversion_date(&1)
+        }
+      )
+      |> CooperationValue.total()
+      |> negate()
+
+    sales =
+      kind_stats(
+        :sales,
+        counterparty.cooperation_value,
+        length(sales_invoices),
+        length(paid_sales)
+      )
+
+    costs = kind_stats(:cost, cost_total, length(cost_invoices), length(paid_costs))
 
     %{
-      cooperation_value: total,
-      currency: currency,
-      invoices_count: length(invoices),
-      average_value: average_value,
-      last_invoice_date: paid_invoices |> Enum.map(& &1.issue_date) |> Enum.max(Date, fn -> nil end)
+      kinds:
+        cond do
+          cost_invoices == [] -> [sales]
+          sales_invoices == [] -> [costs]
+          true -> [sales, costs]
+        end,
+      last_invoice_date:
+        (paid_sales ++ paid_costs)
+        |> Enum.map(& &1.issue_date)
+        |> Enum.reject(&is_nil/1)
+        |> Enum.max(Date, fn -> nil end)
     }
   end
 
-  defp invoice_label(%{invoice_number: invoice_number}) when invoice_number not in [nil, ""], do: invoice_number
+  # A cost invoice read from a document may have neither date; its rate is then the day it was added.
+  defp conversion_date(invoice),
+    do: invoice.effective_sale_date || invoice.issue_date || DateTime.to_date(invoice.inserted_at)
 
-  defp invoice_label(_invoice), do: gettext("Draft without a number")
+  # The average is over paid invoices, like the paid total.
+  defp kind_stats(kind, nil, count, _paid_count), do: %{kind: kind, paid: nil, count: count, average: nil}
+
+  defp kind_stats(kind, %{total: total, currency: currency}, count, paid_count) do
+    paid = Money.new!(currency, total)
+
+    %{
+      kind: kind,
+      paid: paid,
+      count: count,
+      average: if(paid_count > 0, do: Money.div!(paid, paid_count))
+    }
+  end
+
+  # Costs are stored negative.
+  defp negate(nil), do: nil
+  defp negate(%{total: total} = paid), do: %{paid | total: Decimal.negate(total)}
+
+  defp kind_heading(:sales), do: gettext("Sales")
+  defp kind_heading(:cost), do: gettext("Costs")
+
+  defp kind_label(:sales), do: pgettext("invoice side filter", "Sales")
+  defp kind_label(:cost), do: pgettext("invoice side filter", "Purchase")
+
+  defp kind_dot_styles(:sales), do: "size-2 rounded-full bg-teal-700"
+  defp kind_dot_styles(:cost), do: "size-2 rounded-full bg-rust-700"
+
+  defp kind_total_styles(:sales), do: "text-xl/tight font-medium text-teal-700"
+  defp kind_total_styles(:cost), do: "text-xl/tight font-medium text-rust-700"
+
+  defp kind_chip_styles(:sales),
+    do: "rounded-full bg-teal-100 px-3 py-0.5 text-center text-xs/snug whitespace-nowrap text-teal-700"
+
+  defp kind_chip_styles(:cost),
+    do: "rounded-full bg-rust-100 px-3 py-0.5 text-center text-xs/snug whitespace-nowrap text-rust-700"
 
   defp invoice_status(:pending), do: {pgettext("invoice payment status", "unpaid"), "bg-rust-100 text-rust-700"}
 
@@ -885,16 +880,6 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   defp money_to_string(nil), do: "—"
   defp money_to_string(%Money{} = amount), do: Money.to_string!(amount)
-
-  defp money_to_string(nil, _currency), do: "—"
-
-  defp money_to_string(amount, currency) when not is_nil(currency) do
-    currency
-    |> Money.new(amount)
-    |> Money.to_string!()
-  end
-
-  defp money_to_string(_amount, _currency), do: "—"
 
   defp format_date(nil), do: "—"
   defp format_date(date), do: Calendar.strftime(date, "%d.%m.%Y")

@@ -514,10 +514,6 @@ defmodule Firmowid.Invoicing do
       define :preview_sales_invoice, action: :preview_invoice
       define :preview_sales_invoice_correction, action: :preview_correction
 
-      define :attach_suggested_sales_invoice_counterparty,
-        action: :attach_suggested_counterparty,
-        args: [:counterparty_id]
-
       define :link_sales_invoice_counterparty,
         action: :link_counterparty,
         args: [:counterparty_id]
