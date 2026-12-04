@@ -13,8 +13,9 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias AshAuthentication.Errors.AuthenticationFailed
   alias AshAuthentication.Errors.UnconfirmedUser
   alias AshAuthentication.Strategy.RememberMe.Plug.Helpers
+  alias Assent.HTTPAdapter.HTTPRequest
   alias Assent.HTTPAdapter.HTTPResponse
-  alias Assent.InvalidResponseError
+  alias Assent.HTTPAdapter.InvalidResponseError
   alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.Member
@@ -237,7 +238,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp auth_failure_reason(%InvalidResponseError{response: %HTTPResponse{} = response}) do
     "#{inspect(InvalidResponseError)} http_status=#{response.status}" <>
-      " oauth_endpoint=#{google_oauth_endpoint(response.request_url)}" <>
+      " oauth_endpoint=#{google_oauth_endpoint(assent_request_url(response))}" <>
       " response_kind=#{term_type(response.body)} oauth_error=#{oauth_error_code(response.body)}"
   end
 
@@ -254,6 +255,9 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> Enum.uniq()
     |> Enum.join(",")
   end
+
+  defp assent_request_url(%HTTPResponse{request: %HTTPRequest{url: url}}), do: url
+  defp assent_request_url(_response), do: nil
 
   # Only fixed endpoint labels and OAuth error codes may leave the response.
   # Assent can also fail decoding before it attaches the request URL.
