@@ -8879,6 +8879,11 @@ msgstr ""
 msgid "NIP is required"
 msgstr ""
 
+#: lib/firmowid/invoicing/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "NIP is required for a Polish company"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
@@ -16801,6 +16806,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "business trip status"
 msgid "cancelled"
+msgstr ""
+
+#: lib/firmowid/invoicing/validations/keep_invoiced_tax_id.ex
+#, elixir-autogen, elixir-format
+msgid "cannot be changed because this counterparty already has invoices. Archive it and add a new one with the correct details. Invoices that carry the new counterparty's number will be linked to it automatically; the current ones stay with the archived counterparty."
 msgstr ""
 
 #: lib/firmowid/delegations/delegation.ex

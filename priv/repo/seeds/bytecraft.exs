@@ -9,6 +9,7 @@ defmodule Firmowid.Seeds.Bytecraft do
   alias Firmowid.Core.Organization, as: CoreOrganization
   alias Firmowid.Core.User, as: CoreUser
   alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Ksef.Credential
   alias Firmowid.Seeds.Helpers
   alias Firmowid.Timetracker.Project
@@ -398,7 +399,14 @@ defmodule Firmowid.Seeds.Bytecraft do
   defp get_or_seed_counterparty!(org_id, attrs) do
     case find_counterparty(org_id, attrs) do
       nil ->
-        Ash.Seed.seed!(Counterparty, Map.put(attrs, :organization_id, org_id), tenant: org_id)
+        # Seeding skips the create action, which stores the identifier invoices are linked by.
+        attrs =
+          Map.merge(attrs, %{
+            organization_id: org_id,
+            normalized_tax_id: IdentifierNormalization.normalize_tax_id(attrs[:tax_id], attrs[:country])
+          })
+
+        Ash.Seed.seed!(Counterparty, attrs, tenant: org_id)
 
       counterparty ->
         ensure_counterparty_country!(counterparty, attrs[:country], org_id)
