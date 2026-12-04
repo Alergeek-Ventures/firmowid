@@ -1,20 +1,23 @@
 defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   @moduledoc """
-  Finds buyers of issued sales invoices that have no counterparty yet and
-  proposes, for each of them, either an existing counterparty to link or a new
-  one prefilled from the invoices and the public registers: the VAT white
-  list, or GUS for a NIP the white list does not know.
+  Finds the buyers of issued sales invoices and the sellers of cost invoices that
+  have no counterparty yet and proposes, for each of them, either an existing
+  counterparty to link or a new one prefilled from the invoices and the public
+  registers: the VAT white list, or GUS for a NIP the white list does not know.
 
-  Buyers are grouped by PESEL, by tax ID (with country and type) or, without
-  either, by a name stripped of legal forms. An existing counterparty matches
-  by the same identifier, or by the same stripped name when neither side has a
-  conflicting identifier.
+  Buyers and sellers are grouped by PESEL, by tax ID (with country and type) or,
+  without either, by a name stripped of legal forms, so a company that both buys
+  and sells is one group. Sellers are companies; a seller read from a document has
+  no country, so a valid Polish NIP counts as Polish. An existing counterparty
+  matches by the same identifier, or by the same stripped name when neither side
+  has a conflicting identifier.
   """
 
   alias Firmowid.Core.Nip
   alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.VatApiClient
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.IdentifierNormalization
@@ -30,13 +33,14 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
           vat_status: String.t() | nil,
           source: :white_list | :gus
         }
+  @type invoice :: %{id: String.t(), kind: :sales | :cost, number: String.t() | nil}
   @type group :: %{
           optional(:overrides) => map(),
           key: String.t(),
           buyer: map(),
-          invoice_ids: [String.t()],
-          invoice_numbers: [String.t()],
+          invoices: [invoice()],
           last_issue_date: Date.t() | nil,
+          last_from_ksef?: boolean(),
           totals: [Money.t()],
           match: %{counterparty: Counterparty.t(), reason: :identifier | :name} | nil,
           registry: registry() | nil,
@@ -76,7 +80,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   # buyers with the most invoices first.
   @generation_limit 25
 
-  @doc "Groups the unlinked buyers of issued invoices, most invoices first."
+  @doc "Groups the unlinked buyers of issued invoices and sellers of cost invoices, most invoices first."
   @spec list(Scope.t()) :: [group()]
   def list(%Scope{} = scope) do
     counterparties =
@@ -84,18 +88,62 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
     scope
     |> unlinked_invoices()
-    |> Enum.group_by(&group_key/1)
-    |> Enum.map(fn {key, invoices} -> build_group(key, invoices, counterparties) end)
-    |> Enum.sort_by(&{-length(&1.invoice_ids), &1.buyer.label})
+    |> Enum.group_by(& &1.group_key)
+    |> Enum.map(fn {key, entries} -> build_group(key, entries, counterparties) end)
+    |> Enum.sort_by(&{-length(&1.invoices), &1.buyer.label})
   end
 
+  # Newest first, so each group's first entry is its latest invoice.
   defp unlinked_invoices(scope) do
-    %{submission: :confirmed}
-    |> SalesInvoice.query_to_list(scope: scope)
-    |> Ash.Query.filter(is_nil(counterparty_id))
-    |> Ash.Query.sort(issue_date: :desc)
-    |> Ash.Query.load(:amount)
-    |> then(&SalesInvoice.list!(query: &1, scope: scope))
+    sales =
+      %{submission: :confirmed}
+      |> SalesInvoice.query_to_list(scope: scope)
+      |> Ash.Query.filter(is_nil(counterparty_id))
+      |> Ash.Query.load(:amount)
+      |> then(&SalesInvoice.list!(query: &1, scope: scope))
+      |> Enum.map(&sales_entry/1)
+
+    costs =
+      %{}
+      |> CostInvoice.query_to_list(scope: scope)
+      |> Ash.Query.filter(is_nil(counterparty_id))
+      |> Ash.Query.select(~w(invoice_identifier issue_date amount ksef_number seller seller_display_name seller_nip
+           seller_country_code seller_address seller_email seller_phone)a)
+      |> then(&CostInvoice.list!(query: &1, scope: scope))
+      |> Enum.map(&cost_entry/1)
+
+    Enum.sort_by(sales ++ costs, &(&1.issue_date || ~D[0001-01-01]), {:desc, Date})
+  end
+
+  defp sales_entry(invoice) do
+    party = buyer(invoice)
+
+    %{
+      id: invoice.id,
+      kind: :sales,
+      number: invoice.invoice_number,
+      issue_date: invoice.issue_date,
+      amount: invoice.amount,
+      ksef?: true,
+      party: party,
+      group_key: group_key(party)
+    }
+  end
+
+  defp cost_entry(invoice) do
+    party = seller(invoice)
+
+    %{
+      id: invoice.id,
+      kind: :cost,
+      number: invoice.invoice_identifier,
+      issue_date: invoice.issue_date,
+      # Costs are stored negative, and a correction that lowers one positive.
+      amount: Money.negate!(invoice.amount),
+      ksef?: not is_nil(invoice.ksef_number),
+      party: party,
+      group_key: group_key(party)
+    }
   end
 
   @doc "The buyer groups skipped on the list, by group key."
@@ -118,7 +166,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     {waiting, skipped_keys} =
       scope
       |> unlinked_invoices()
-      |> Enum.map(&group_key/1)
+      |> Enum.map(& &1.group_key)
       |> Enum.uniq()
       |> Enum.split_with(&(not Map.has_key?(skipped, &1)))
 
@@ -269,10 +317,16 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   defp source_hash(input), do: input |> :erlang.phash2() |> Integer.to_string()
 
-  @doc "The NIP to look up in the public registers: Polish companies with a valid NIP."
+  @doc """
+  The NIP to look up in the public registers: Polish companies with a valid NIP that are
+  buyers. A seller known only from cost invoices is not looked up: its invoices carry its
+  registered data, and the white list allows few requests a day.
+  """
   @spec registry_nip(group()) :: String.t() | nil
-  def registry_nip(%{buyer: %{type: :company, country: "PL", tax_id: tax_id}}) when is_binary(tax_id) do
-    if Nip.valid?(tax_id), do: Nip.normalize_digits(tax_id)
+  def registry_nip(%{buyer: %{type: :company, country: "PL", tax_id: tax_id}, invoices: invoices})
+      when is_binary(tax_id) do
+    if Nip.valid?(tax_id) and Enum.any?(invoices, &(&1.kind == :sales)),
+      do: Nip.normalize_digits(tax_id)
   end
 
   def registry_nip(_group), do: nil
@@ -326,7 +380,9 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   @doc "Links every invoice of the group to the counterparty, all or none."
   @spec link(group(), String.t(), Scope.t()) :: :ok | {:error, term()}
   def link(group, counterparty_id, scope) do
-    case Ash.transact(SalesInvoice, fn -> link_invoices(group, counterparty_id, scope) end) do
+    case Ash.transact([SalesInvoice, CostInvoice], fn ->
+           link_invoices(group, counterparty_id, scope)
+         end) do
       {:ok, :ok} -> :ok
       {:error, _error} = error -> error
     end
@@ -335,7 +391,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   @doc "Creates the proposed counterparty and links the group's invoices to it, all or none."
   @spec create_and_link(group(), Scope.t()) :: {:ok, Counterparty.t()} | {:error, term()}
   def create_and_link(group, scope) do
-    Ash.transact([Counterparty, SalesInvoice], fn ->
+    Ash.transact([Counterparty, SalesInvoice, CostInvoice], fn ->
       with {:ok, counterparty} <-
              Invoicing.create_counterparty(proposed_attributes(group), scope: scope),
            :ok <- link_invoices(group, counterparty.id, scope) do
@@ -346,8 +402,8 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   # A new counterparty has already linked the invoices that carry its identifiers.
   defp link_invoices(group, counterparty_id, scope) do
-    Enum.reduce_while(group.invoice_ids, :ok, fn invoice_id, :ok ->
-      with {:ok, invoice} <- Invoicing.get_sales_invoice(invoice_id, scope: scope),
+    Enum.reduce_while(group.invoices, :ok, fn %{id: id, kind: kind}, :ok ->
+      with {:ok, invoice} <- get_invoice(kind, id, scope),
            {:ok, _invoice} <- link_invoice(invoice, counterparty_id, scope) do
         {:cont, :ok}
       else
@@ -356,10 +412,16 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     end)
   end
 
+  defp get_invoice(:sales, id, scope), do: Invoicing.get_sales_invoice(id, scope: scope)
+  defp get_invoice(:cost, id, scope), do: Invoicing.get_cost_invoice(id, scope: scope)
+
   defp link_invoice(%{counterparty_id: counterparty_id} = invoice, counterparty_id, _scope), do: {:ok, invoice}
 
-  defp link_invoice(invoice, counterparty_id, scope),
+  defp link_invoice(%SalesInvoice{} = invoice, counterparty_id, scope),
     do: Invoicing.link_sales_invoice_counterparty(invoice, counterparty_id, scope: scope)
+
+  defp link_invoice(%CostInvoice{} = invoice, counterparty_id, scope),
+    do: Invoicing.link_cost_invoice_counterparty(invoice, counterparty_id, scope: scope)
 
   @doc "Removes legal forms and punctuation, for comparing names."
   @spec normalize_name(String.t() | nil) :: String.t() | nil
@@ -374,32 +436,31 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     |> present()
   end
 
-  defp group_key(invoice) do
+  defp group_key(party) do
     cond do
-      pesel = IdentifierNormalization.normalize_pesel(invoice.buyer_pesel) ->
+      pesel = IdentifierNormalization.normalize_pesel(party.pesel) ->
         "pesel:#{pesel}"
 
-      tax_id = identifier(%{pesel: nil, tax_id: invoice.buyer_id, country: invoice.buyer_country}) ->
-        "tax:#{invoice.buyer_country}:#{invoice.buyer_type}:#{tax_id}"
+      tax_id = identifier(%{party | pesel: nil}) ->
+        "tax:#{party.country}:#{party.type}:#{tax_id}"
 
       true ->
-        "name:#{invoice.buyer_country}:#{invoice.buyer_type}:#{normalize_name(buyer_label(invoice))}"
+        "name:#{party.country}:#{party.type}:#{normalize_name(party.label)}"
     end
   end
 
-  defp build_group(key, [latest | _] = invoices, counterparties) do
-    buyer =
-      latest
-      |> buyer()
-      |> Map.put(:label, buyer_label(latest))
+  # The buyer data of a sales invoice was typed for this firm, so it wins over a seller's.
+  defp build_group(key, [latest | _] = entries, counterparties) do
+    buyer = Enum.find(entries, latest, &(&1.kind == :sales)).party
 
     %{
       key: key,
       buyer: buyer,
-      invoice_ids: Enum.map(invoices, & &1.id),
-      invoice_numbers: Enum.map(invoices, & &1.invoice_number),
+      invoices: Enum.map(entries, &Map.take(&1, [:id, :kind, :number])),
       last_issue_date: latest.issue_date,
-      totals: totals(invoices),
+      last_from_ksef?: latest.ksef?,
+      # Sales and costs of one firm add up to neither a turnover nor a balance.
+      totals: if(length(Enum.uniq_by(entries, & &1.kind)) == 1, do: totals(entries), else: []),
       match: match(buyer, counterparties),
       registry: nil,
       cleaned: nil
@@ -408,6 +469,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   defp buyer(invoice) do
     %{
+      label: buyer_label(invoice),
       type: invoice.buyer_type,
       # Placeholders like "-" mean the invoice had no identifier.
       tax_id: if(invoice.buyer_id && invoice.buyer_id =~ ~r/[[:alnum:]]/u, do: invoice.buyer_id),
@@ -426,6 +488,31 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     }
   end
 
+  # A seller is a company. Without a country, as when read from a document, a valid
+  # Polish NIP counts as Polish; other sellers leave the country to the user.
+  defp seller(invoice) do
+    tax_id =
+      if invoice.seller_nip && invoice.seller_nip =~ ~r/[[:alnum:]]/u, do: invoice.seller_nip
+
+    %{
+      label: present(invoice.seller_display_name) || present(invoice.seller) || "",
+      type: :company,
+      tax_id: tax_id,
+      pesel: nil,
+      full_name: invoice.seller,
+      given_name: nil,
+      surname: nil,
+      display_name: invoice.seller_display_name,
+      address: invoice.seller_address,
+      country: present(invoice.seller_country_code) || if(tax_id && Nip.valid?(tax_id), do: "PL"),
+      is_different_mail_address: false,
+      mail_address: nil,
+      mail_country: nil,
+      email: invoice.seller_email,
+      phone: invoice.seller_phone
+    }
+  end
+
   defp buyer_label(invoice) do
     present(invoice.buyer_display_name) || present(invoice.buyer_full_name) ||
       String.trim("#{invoice.buyer_given_name} #{invoice.buyer_surname}")
@@ -439,9 +526,13 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     |> Enum.map(fn {_currency, amounts} -> Enum.reduce(amounts, &Money.add!/2) end)
   end
 
+  # A seller of unknown country may match a counterparty of any.
   defp match(buyer, counterparties) do
     candidates =
-      Enum.filter(counterparties, &(&1.type == buyer.type and &1.country == buyer.country))
+      Enum.filter(
+        counterparties,
+        &(&1.type == buyer.type and (is_nil(buyer.country) or &1.country == buyer.country))
+      )
 
     cond do
       counterparty = Enum.find(candidates, &same_identifier?(&1, buyer)) ->
@@ -456,7 +547,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   end
 
   defp same_identifier?(counterparty, buyer) do
-    case identifier(buyer) do
+    case identifier(in_country(buyer, counterparty)) do
       nil -> false
       identifier -> identifier == identifier(counterparty)
     end
@@ -464,6 +555,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   # A shared name links only when the identifiers do not contradict it.
   defp same_name?(counterparty, buyer) do
+    buyer = in_country(buyer, counterparty)
     name = normalize_name(buyer.label)
 
     conflicting? =
@@ -476,6 +568,11 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     not is_nil(name) and not conflicting? and
       name in [normalize_name(counterparty.full_name), normalize_name(counterparty.display_label)]
   end
+
+  # A seller of unknown country is compared in the counterparty's, so "IE6388047V" is "6388047V".
+  defp in_country(%{country: nil} = buyer, counterparty), do: %{buyer | country: counterparty.country}
+
+  defp in_country(buyer, _counterparty), do: buyer
 
   defp identifier(%{pesel: pesel, tax_id: tax_id, country: country}) do
     case IdentifierNormalization.normalize_pesel(pesel) do

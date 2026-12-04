@@ -1,9 +1,9 @@
 defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   @moduledoc """
-  Buyers of issued invoices without a counterparty (Figma "Nowi kontrahenci"), each with a
-  proposal to link an existing counterparty or create one prefilled from the invoices and the
-  public registers (the VAT white list, or GUS). Skipped buyers stay below, apart from the ones
-  waiting.
+  Buyers of issued invoices and sellers of cost invoices without a counterparty (Figma "Nowi
+  kontrahenci"), each with a proposal to link an existing counterparty or create one prefilled
+  from the invoices and the public registers (the VAT white list, or GUS). Skipped ones stay
+  below, apart from the ones waiting.
   """
   use FirmowidWeb, :live_view
 
@@ -11,12 +11,14 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.Fields, only: [field_row: 1]
   import FirmowidWeb.DesignSystem.Components.IconButton
+  import FirmowidWeb.DesignSystem.Components.SearchableSelect
   import FirmowidWeb.Management.Components.ListToolbar
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Error.Invalid
   alias Firmowid.Core.Nip
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
@@ -25,7 +27,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
 
-  @editable ~w(display_name full_name given_name surname tax_id address email)
+  @editable ~w(display_name full_name given_name surname tax_id address email country)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -121,6 +123,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
       :ok ->
         {:noreply,
          socket
+         |> clear_flash(:error)
          |> drop_group(group.key)
          |> unskip(group.key)
          |> LiveToast.put_toast(
@@ -133,11 +136,24 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
     end
   end
 
+  # A seller read from a document comes without a country, which the user picks under "Check".
   defp create(group, socket) do
+    if Map.has_key?(CounterpartyDetection.proposed_attributes(group), :country) do
+      create_and_link(group, socket)
+    else
+      {:noreply,
+       socket
+       |> update(:expanded, &MapSet.put(&1, group.key))
+       |> put_flash(:error, gettext("Select the counterparty's country before adding it."))}
+    end
+  end
+
+  defp create_and_link(group, socket) do
     case CounterpartyDetection.create_and_link(group, socket.assigns.ash_scope) do
       {:ok, counterparty} ->
         {:noreply,
          socket
+         |> clear_flash(:error)
          |> drop_group(group.key)
          |> unskip(group.key)
          |> LiveToast.put_toast(
@@ -396,8 +412,15 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   # Figma "Do przejrzenia" and "Pominięte": the buyer, its invoices in one line, and the
   # decision. "Check" opens what the proposal is made of; a skipped buyer is greyed out.
   defp row(assigns) do
+    {sales_invoices, cost_invoices} =
+      Enum.split_with(assigns.group.invoices, &(&1.kind == :sales))
+
     assigns =
-      assign(assigns, :attributes, CounterpartyDetection.proposed_attributes(assigns.group))
+      assign(assigns,
+        attributes: CounterpartyDetection.proposed_attributes(assigns.group),
+        sales_invoices: sales_invoices,
+        cost_invoices: cost_invoices
+      )
 
     ~H"""
     <article
@@ -626,6 +649,20 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                     placeholder={gettext("name@company.com")}
                   />
                   <.field label={gettext("Address")} field={f[:address]} class="col-span-full" />
+                  <%!-- A seller read from a document comes without a country. --%>
+                  <.field_row
+                    :if={is_nil(@group.buyer.country)}
+                    label={gettext("Country")}
+                    for={f[:country].id}
+                    class="gap-1.5!"
+                  >
+                    <.searchable_select
+                      field={f[:country]}
+                      options={CountryCodes.country_options()}
+                      prompt={gettext("Select a country")}
+                      required
+                    />
+                  </.field_row>
                 </.form>
               </section>
 
@@ -651,22 +688,41 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                 </.link>
               </section>
 
-              <%!-- Figma "Faktury": the numbers as sales chips. --%>
-              <section class="flex flex-col gap-2.5">
+              <%!-- Figma "Faktury": the numbers as chips, teal for sales and rust for costs. --%>
+              <section :if={@sales_invoices != []} class="flex flex-col gap-2.5">
                 <h4 class={section_label_styles()}>
-                  {gettext("Sales invoices · %{count}", count: length(@group.invoice_numbers))}
+                  {gettext("Sales invoices · %{count}", count: length(@sales_invoices))}
                 </h4>
                 <%!-- Each chip opens its invoice in a new tab; Cmd/Ctrl-click keeps it in the background. --%>
                 <ul class="flex flex-wrap gap-2">
-                  <li :for={{id, number} <- Enum.zip(@group.invoice_ids, @group.invoice_numbers)}>
+                  <li :for={invoice <- @sales_invoices}>
                     <.link
                       kind="unstyled"
-                      redirect={InvoicingNavigation.sales_invoice_show_path(id)}
+                      redirect={InvoicingNavigation.sales_invoice_show_path(invoice.id)}
                       target="_blank"
                       rel="noopener"
                       class="block rounded-full bg-teal-200 px-4 py-1 text-sm/[1.35] text-teal-700 transition-colors hover:bg-teal-300 focus-visible:outline-2 focus-visible:outline-teal-700"
                     >
-                      {number}
+                      {invoice.number}
+                    </.link>
+                  </li>
+                </ul>
+              </section>
+
+              <section :if={@cost_invoices != []} class="flex flex-col gap-2.5">
+                <h4 class={section_label_styles()}>
+                  {gettext("Cost invoices · %{count}", count: length(@cost_invoices))}
+                </h4>
+                <ul class="flex flex-wrap gap-2">
+                  <li :for={invoice <- @cost_invoices}>
+                    <.link
+                      kind="unstyled"
+                      redirect={InvoicingNavigation.cost_invoice_show_path(invoice.id)}
+                      target="_blank"
+                      rel="noopener"
+                      class="block rounded-full bg-rust-200 px-4 py-1 text-sm/[1.35] text-rust-700 transition-colors hover:bg-rust-300 focus-visible:outline-2 focus-visible:outline-rust-700"
+                    >
+                      {invoice.number || gettext("Cost invoice")}
                     </.link>
                   </li>
                 </ul>
@@ -778,34 +834,50 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   # Figma "Do przejrzenia": the identifier, the invoices, the amount and when the last one came;
   # a skipped buyer shows when it was skipped instead.
   defp meta_parts(group, skipped) do
-    count = length(group.invoice_ids)
-    amount = Enum.map_join(group.totals, " + ", &Money.to_string!(&1, fractional_digits: 2))
+    count = length(group.invoices)
     date = group.last_issue_date && Calendar.strftime(group.last_issue_date, "%d.%m.%Y")
 
     Enum.reject(
       [
         identifier_label(group.buyer),
-        if(count == 1,
-          do: gettext("sales invoice %{number}", number: hd(group.invoice_numbers)),
-          else: ngettext("%{count} sales invoice", "%{count} sales invoices", count)
-        ),
-        if(count == 1, do: amount, else: gettext("%{amount} in total", amount: amount)),
-        cond do
-          skipped ->
-            gettext("skipped %{date}", date: Calendar.strftime(skipped.skipped_on, "%d.%m.%Y"))
-
-          is_nil(date) ->
-            nil
-
-          count == 1 ->
-            gettext("KSeF, %{date}", date: date)
-
-          true ->
-            gettext("last: KSeF, %{date}", date: date)
-        end
+        invoices_label(group.invoices),
+        amount_label(group.totals, count),
+        if(skipped,
+          do: gettext("skipped %{date}", date: Calendar.strftime(skipped.skipped_on, "%d.%m.%Y")),
+          else: date_label(date, count, group.last_from_ksef?)
+        )
       ],
       &is_nil/1
     )
+  end
+
+  # A group of sales and costs has no total.
+  defp amount_label([], _count), do: nil
+
+  defp amount_label(totals, count) do
+    amount = Enum.map_join(totals, " + ", &Money.to_string!(&1, fractional_digits: 2))
+    if count == 1, do: amount, else: gettext("%{amount} in total", amount: amount)
+  end
+
+  defp date_label(nil, _count, _ksef?), do: nil
+  defp date_label(date, 1, false), do: date
+  defp date_label(date, _count, false), do: gettext("last: %{date}", date: date)
+  defp date_label(date, 1, true), do: gettext("KSeF, %{date}", date: date)
+  defp date_label(date, _count, true), do: gettext("last: KSeF, %{date}", date: date)
+
+  defp invoices_label([%{kind: :sales, number: number}]), do: gettext("sales invoice %{number}", number: number)
+
+  defp invoices_label([%{kind: :cost, number: number}]) when is_binary(number),
+    do: gettext("cost invoice %{number}", number: number)
+
+  defp invoices_label(invoices) do
+    count = length(invoices)
+
+    case Enum.uniq_by(invoices, & &1.kind) do
+      [%{kind: :sales}] -> ngettext("%{count} sales invoice", "%{count} sales invoices", count)
+      [%{kind: :cost}] -> ngettext("%{count} cost invoice", "%{count} cost invoices", count)
+      _both -> ngettext("%{count} invoice", "%{count} invoices", count)
+    end
   end
 
   # A Polish NIP in the usual 123-456-78-90 grouping; other identifiers as on the invoice.

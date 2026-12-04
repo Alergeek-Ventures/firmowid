@@ -180,6 +180,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} cost invoice"
 msgid_plural "%{count} cost invoices"
@@ -230,6 +231,13 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "%{count} document"
 msgid_plural "%{count} documents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} invoice"
+msgid_plural "%{count} invoices"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -4063,6 +4071,7 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Cost invoice"
 msgstr ""
@@ -4085,6 +4094,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Cost invoices in one place, without retyping"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "Cost invoices · %{count}"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/monthly_results.ex
@@ -4648,6 +4662,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Country"
 msgstr ""
@@ -12120,6 +12135,7 @@ msgstr ""
 
 #: lib/firmowid_web/delegations/views/delegation_form.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Select a country"
 msgstr ""
@@ -12129,6 +12145,11 @@ msgstr ""
 #: lib/firmowid/invoicing/sales_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "Select at least one transaction."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "Select the counterparty's country before adding it."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
@@ -16890,6 +16911,11 @@ msgstr ""
 msgid "correct the invoice by hand: the credit note has lines the invoice does not have"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "cost invoice %{number}"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "cost invoices"
@@ -17192,6 +17218,11 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/validate_name_fields.ex
 #, elixir-autogen, elixir-format
 msgid "last name is required"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "last: %{date}"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
