@@ -8,7 +8,6 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.InvoicingFixtures
@@ -577,109 +576,6 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
       assert {:error, %Invalid{}} = Invoicing.destroy_sales_invoice(invoice, scope: scope)
       assert Invoicing.get_sales_invoice!(invoice.id, scope: scope).ksef_number
-    end
-  end
-
-  describe "attach_suggested_counterparty/2" do
-    for ksef_number <- [nil, "5261040828-20260110-ABCDEF123456-AB"] do
-      @ksef_number ksef_number
-
-      test "allows internal attachment without changing KSeF XML when ksef_number is #{inspect(ksef_number)}" do
-        user = admin_fixture()
-        scope = scope_for(user)
-
-        invoice =
-          user
-          |> create_sales_invoice!(Map.put(base_invoice_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
-          |> Ash.Seed.update!(%{locked_at: DateTime.utc_now(:second), ksef_number: @ksef_number})
-
-        original_xml = issued_invoice_xml(invoice, scope)
-
-        counterparty = company_counterparty_fixture(user, %{tax_id: "123456789", country: "DE"})
-
-        assert {:ok, updated} =
-                 Invoicing.attach_suggested_sales_invoice_counterparty(
-                   invoice,
-                   counterparty.id,
-                   scope: scope
-                 )
-
-        refetched = Invoicing.get_sales_invoice!(updated.id, scope: scope)
-        assert refetched.counterparty_id == counterparty.id
-        assert refetched.locked_at == invoice.locked_at
-        assert refetched.ksef_number == invoice.ksef_number
-        assert issued_invoice_xml(refetched, scope) == original_xml
-
-        assert {:error, %Invalid{}} =
-                 Invoicing.revise_sales_invoice_draft(
-                   refetched,
-                   %{buyer_full_name: "Changed buyer"},
-                   scope: scope
-                 )
-
-        assert {:error, %Invalid{}} = Invoicing.destroy_sales_invoice(refetched, scope: scope)
-      end
-    end
-
-    test "rejects attach when invoice no longer matches suggestion predicate" do
-      user = admin_fixture()
-      scope = scope_for(user)
-
-      counterparty = company_counterparty_fixture(user, %{tax_id: "123456789", country: "DE"})
-
-      non_matching_invoice =
-        create_sales_invoice!(
-          user,
-          Map.merge(base_invoice_attrs(), %{
-            buyer_id: "PL9999999999",
-            buyer_country: "PL",
-            buyer_type: :company,
-            sales_invoice_items: [base_item_attrs(%{})]
-          })
-        )
-
-      assert {:error, %Invalid{}} =
-               Invoicing.attach_suggested_sales_invoice_counterparty(
-                 non_matching_invoice,
-                 counterparty.id,
-                 scope: scope
-               )
-
-      refetched = Invoicing.get_sales_invoice!(non_matching_invoice.id, scope: scope)
-      assert is_nil(refetched.counterparty_id)
-    end
-
-    test "rejects attaching already linked invoice to another counterparty" do
-      user = admin_fixture()
-      scope = scope_for(user)
-
-      original_counterparty =
-        company_counterparty_fixture(user, %{tax_id: "123456789", country: "DE"})
-
-      other_counterparty =
-        company_counterparty_fixture(user, %{tax_id: "987654321", country: "DE"})
-
-      invoice =
-        create_sales_invoice!(
-          user,
-          Map.merge(base_invoice_attrs(), %{
-            buyer_id: "123456789",
-            buyer_country: "DE",
-            buyer_type: :company,
-            counterparty_id: original_counterparty.id,
-            sales_invoice_items: [base_item_attrs(%{})]
-          })
-        )
-
-      assert {:error, %Invalid{}} =
-               Invoicing.attach_suggested_sales_invoice_counterparty(
-                 invoice,
-                 other_counterparty.id,
-                 scope: scope
-               )
-
-      refetched = Invoicing.get_sales_invoice!(invoice.id, scope: scope)
-      assert refetched.counterparty_id == original_counterparty.id
     end
   end
 
@@ -1402,21 +1298,5 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       locked_at: DateTime.utc_now(:second),
       share_token: share_token
     })
-  end
-
-  defp company_counterparty_fixture(user, overrides) do
-    attrs =
-      Map.merge(
-        %{
-          type: :company,
-          tax_id: "123456789",
-          full_name: "Counterparty GmbH",
-          address: "Counterpartystrasse 1, 10115 Berlin",
-          country: "DE"
-        },
-        overrides
-      )
-
-    Ash.Seed.seed!(Counterparty, Map.put(attrs, :organization_id, user.member.organization_id))
   end
 end

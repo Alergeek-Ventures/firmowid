@@ -710,51 +710,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.ExpectPayment
     end
 
-    update :attach_suggested_counterparty do
-      description "Attach an unassigned invoice to a currently suggested counterparty without changing its issued buyer data, including when locked for KSeF."
-      require_atomic? false
-      accept []
-
-      argument :counterparty_id, :uuid_v7, allow_nil?: false
-
-      # Enforce suggestion eligibility atomically at write time.
-      change filter(
-               expr(
-                 is_nil(counterparty_id) and
-                   exists(
-                     Counterparty,
-                     id == ^arg(:counterparty_id) and
-                       type == parent(buyer_type) and
-                       country == parent(buyer_country) and
-                       ((not is_nil(pesel) and
-                           pesel != "" and
-                           not is_nil(parent(buyer_pesel)) and
-                           parent(buyer_pesel) != "" and
-                           fragment(
-                             "regexp_replace(coalesce(?, ''), '\\D', '', 'g')",
-                             parent(buyer_pesel)
-                           ) ==
-                             fragment("regexp_replace(coalesce(?, ''), '\\D', '', 'g')", pesel)) or
-                          ((is_nil(pesel) or pesel == "") and
-                             not is_nil(tax_id) and
-                             tax_id != "" and
-                             not is_nil(parent(buyer_id)) and
-                             parent(buyer_id) != "" and
-                             fragment(
-                               "regexp_replace(upper(coalesce(?, '')), '[^0-9A-Z]', '', 'g')",
-                               parent(buyer_id)
-                             ) ==
-                               fragment(
-                                 "regexp_replace(upper(coalesce(?, '')), '[^0-9A-Z]', '', 'g')",
-                                 tax_id
-                               )))
-                   )
-               )
-             )
-
-      change {Changes.AttachSuggestedCounterparty, []}
-    end
-
     update :link_counterparty do
       description "Link an unassigned invoice or draft to a counterparty, one the user confirmed, also when only the buyer name matches, or one saved with the buyer's identifiers. Keeps the issued buyer data."
       require_atomic? false

@@ -2484,11 +2484,6 @@ msgstr ""
 msgid "Buyer"
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgid "Buyer identifier"
-msgstr ""
-
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Buyer type"
@@ -4071,6 +4066,7 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Cost invoice"
@@ -4105,6 +4101,7 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Costs"
 msgstr ""
@@ -4319,11 +4316,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #, elixir-autogen, elixir-format
 msgid "Could not issue the invoice."
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgid "Could not link the invoice to the counterparty"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
@@ -5398,11 +5390,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "Draft version"
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgid "Draft without a number"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/profile_tab.ex
@@ -6619,11 +6606,6 @@ msgstr ""
 msgid "Found a bug or have an idea? Share it with us — we read every message."
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgid "Found by NIP / VAT ID:"
-msgstr ""
-
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Four roles: employee, invoicing, accounting, admin"
@@ -7604,7 +7586,6 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/shared_page/not_found.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
-#: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice not found"
 msgstr ""
@@ -8413,12 +8394,6 @@ msgstr ""
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Limited company"
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgctxt "suggested invoice"
-msgid "Link"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -10444,6 +10419,7 @@ msgid "Paid"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice amount"
 msgid "Paid"
@@ -11098,6 +11074,7 @@ msgid "Pupil or student"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/filter_bar.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice side filter"
 msgid "Purchase"
@@ -11782,11 +11759,13 @@ msgid "Sale date:"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Sales"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/filter_bar.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice side filter"
 msgid "Sales"
@@ -13062,11 +13041,6 @@ msgctxt "toast title"
 msgid "Success"
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgid "Suggested invoices to link"
-msgstr ""
-
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Suggested names"
@@ -13933,11 +13907,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice has been deleted."
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgid "The invoice has been linked to the counterparty"
 msgstr ""
 
 #: lib/firmowid/invoicing/sales_invoice/email_recipient_eligibility.ex
@@ -15011,7 +14980,6 @@ msgid "Total hours"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparties.html.heex
-#: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Total paid"
 msgstr ""
@@ -15216,6 +15184,7 @@ msgid "Two people. One office in Krakow."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
