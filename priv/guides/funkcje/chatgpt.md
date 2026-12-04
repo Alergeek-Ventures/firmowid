@@ -2,7 +2,7 @@
 title: "Faktury KSeF w ChatGPT"
 description: "Fakturę przygotowujesz w rozmowie z ChatGPT, a do KSeF wysyłasz ją kliknięciem w oknie Firmowida. Plugin działa w darmowym ChatGPT i w planie Darmowym."
 published: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 landing:
   kicker: "Funkcje · ChatGPT"
   note: "Ty klikasz, nie czat"
@@ -101,16 +101,7 @@ ChatGPT widzi tyle, na ile pozwala Twoja rola w firmie. Hasła do KSeF ani do ba
 
 ## Firmowid a inne programy w ChatGPT
 
-Fakturę z ChatGPT wystawi też inFakt. Firmowid oddaje ChatGPT więcej danych firmy: przelewy z banku, czas pracy i zysk z projektu.
-
-| Program     | Plugin w katalogu ChatGPT | Jak zatwierdzasz fakturę                   | Przelewy, czas pracy i zysk z projektu w ChatGPT | Plan za 0 zł      |
-| ----------- | ------------------------- | ------------------------------------------ | ------------------------------------------------ | ----------------- |
-| Firmowid    | tak                       | przyciskiem pod podglądem faktury w czacie | tak                                              | tak               |
-| inFakt      | tak                       | odpowiedzią w rozmowie                     | nie                                              | nie               |
-| Fakturownia | nie, MCP tylko do odczytu | nie dotyczy                                | nie                                              | tak, tylko odczyt |
-| wFirma      | nie                       | nie dotyczy                                | nie                                              | nie dotyczy       |
-
-Stan na 3.12.2026, według katalogu pluginów ChatGPT i stron producentów: [inFakt](https://infakt.ai/mcp), [Fakturownia](https://fakturownia.pl/mcp), [wFirma](https://pomoc.wfirma.pl/-ai-w-systemie-wfirma-pl-poznaj-moc-sztucznej-inteligencji).
+Fakturę z ChatGPT wystawi też inFakt, ale w płatnym planie i z potwierdzeniem odpowiedzią w rozmowie. Fakturownia daje ChatGPT swoje dane tylko do odczytu. Firmowid wystawia fakturę w planie Darmowym i oddaje ChatGPT także przelewy z banku, czas pracy i zysk z projektu. Pozostałe programy porównuje poradnik [Faktura w ChatGPT: które programy wystawiają ją do KSeF](/poradnik/faktura-w-chatgpt-ksef).
 
 ## Najważniejsze dane
 
@@ -142,17 +133,9 @@ Tak. Działa w planie Free, także w Polsce.
 
 Tak. Jest w katalogu pluginów ChatGPT pod nazwą „Firmowid”, a jego autorem jest Alergeek Ventures sp. z o.o.
 
-### Czym plugin Firmowida różni się od Fakturowni w ChatGPT?
+### Czym plugin Firmowida różni się od inFaktu i Fakturowni w ChatGPT?
 
-Fakturownia udostępnia ChatGPT swoje dane tylko do odczytu, więc faktury z rozmowy tam nie wystawisz. Z Firmowidem wystawisz fakturę i korektę, a do KSeF wyślesz je kliknięciem w oknie podglądu. Porównanie jest w tabeli [Firmowid a inne programy w ChatGPT](#firmowid-a-inne-programy-w-chatgpt).
-
-### Czym Firmowid różni się od inFaktu w ChatGPT?
-
-inFakt też ma plugin, ale fakturę potwierdzasz tam odpowiedzią w rozmowie i potrzebujesz płatnego planu. W Firmowidzie przed wysyłką widzisz podgląd faktury w oknie, a plugin działa w planie Darmowym. ChatGPT dostaje też przelewy z banku, czas pracy i zysk z projektu.
-
-### Czy wFirma i iFirma mają plugin do ChatGPT?
-
-Własnego pluginu nie mają. Z ChatGPT łączą je tylko narzędzia firm trzecich.
+Fakturownia daje ChatGPT dane tylko do odczytu, więc faktury z rozmowy tam nie wystawisz. inFakt wystawia fakturę w płatnym planie, a potwierdzasz ją odpowiedzią w rozmowie. W Firmowidzie przed wysyłką widzisz podgląd faktury w oknie, a plugin działa w planie Darmowym. Więcej programów, także wFirmę i iFirmę, porównuje [poradnik o fakturach w ChatGPT](/poradnik/faktura-w-chatgpt-ksef).
 
 ### Co Firmowid robi w ChatGPT poza fakturami?
 
