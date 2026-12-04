@@ -36,9 +36,10 @@ jobs:
   deploy:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.sentry-release.result == 'success' || inputs.content-only) }}
     needs: sentry-release
-    # The production deploy credentials stay off selenge, whose runners share a kernel
-    # with pull request jobs. The job only calls Infisical and Coolify, so it needs no devenv.
-    runs-on: ubuntu-latest
+    # Coolify's API is reachable only over the tailnet, and only from selenge's runners, so
+    # the production deploy credentials run on a runner that shares a kernel with pull
+    # request jobs. The job only calls Infisical and Coolify: a small runner is enough.
+    runs-on: selenge-small
     environment: production
 
     steps:
