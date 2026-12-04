@@ -344,17 +344,22 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     end)
   end
 
+  # A new counterparty has already linked the invoices that carry its identifiers.
   defp link_invoices(group, counterparty_id, scope) do
     Enum.reduce_while(group.invoice_ids, :ok, fn invoice_id, :ok ->
       with {:ok, invoice} <- Invoicing.get_sales_invoice(invoice_id, scope: scope),
-           {:ok, _invoice} <-
-             Invoicing.link_sales_invoice_counterparty(invoice, counterparty_id, scope: scope) do
+           {:ok, _invoice} <- link_invoice(invoice, counterparty_id, scope) do
         {:cont, :ok}
       else
         {:error, _error} = error -> {:halt, error}
       end
     end)
   end
+
+  defp link_invoice(%{counterparty_id: counterparty_id} = invoice, counterparty_id, _scope), do: {:ok, invoice}
+
+  defp link_invoice(invoice, counterparty_id, scope),
+    do: Invoicing.link_sales_invoice_counterparty(invoice, counterparty_id, scope: scope)
 
   @doc "Removes legal forms and punctuation, for comparing names."
   @spec normalize_name(String.t() | nil) :: String.t() | nil

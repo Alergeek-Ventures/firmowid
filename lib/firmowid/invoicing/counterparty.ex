@@ -3,15 +3,17 @@
 # removing it cleanly requires shared action/calc extraction used by multiple resources.
 defmodule Firmowid.Invoicing.Counterparty do
   @moduledoc """
-  Ash resource for counterparties (buyers) linked to sales invoices.
+  Ash resource for counterparties: the buyers of sales invoices and the sellers of cost invoices.
 
-  Stores buyer information reusable across invoices. Supports full CRUD,
+  Stores their details reusable across invoices. Invoices are linked to the counterparty
+  their identifiers name, both when an invoice is saved and when a counterparty is. Supports full CRUD,
   ParadeDB full-text search, and type-specific validations (NIP, EU VAT, etc.).
 
   ## Calculations
 
     * `:display_label` — human-friendly name (display_name > full_name > given_name surname)
     * `:tax_id_type` — `:nip | :eu_vat | :other_id | :optional_id | :no_id`
+    * `:has_invoices` — whether any sales or cost invoice is linked
 
 
   """
@@ -33,16 +35,21 @@ defmodule Firmowid.Invoicing.Counterparty do
   alias Firmowid.Invoicing.Changes.ClearIrrelevantBuyerFields
   alias Firmowid.Invoicing.Changes.EnqueueVatIdCheck
   alias Firmowid.Invoicing.Changes.EnqueueWebsiteLookup
+  alias Firmowid.Invoicing.Changes.LinkMatchingInvoices
   alias Firmowid.Invoicing.Changes.NormalizeBlankCounterpartyFields
   alias Firmowid.Invoicing.Changes.NormalizeCounterpartyTaxId
   alias Firmowid.Invoicing.Changes.ValidateCountryCode
   alias Firmowid.Invoicing.Counterparty.VatIdCheck
+  alias Firmowid.Invoicing.Validations.KeepInvoicedTaxId
   alias Firmowid.Invoicing.Validations.ValidateEuVatNumber
   alias Firmowid.Invoicing.Validations.ValidateNameFields
   alias Firmowid.Invoicing.Validations.ValidateTaxId
   alias Firmowid.Resource
 
   require Resource
+
+  @editable_fields ~w(type tax_id full_name given_name surname pesel display_name address country
+                      is_different_mail_address mail_address mail_country email phone description krs regon)a
 
   postgres do
     table "counterparties"
@@ -141,25 +148,7 @@ defmodule Firmowid.Invoicing.Counterparty do
     create :create do
       description "Create a reusable counterparty for invoicing."
 
-      accept [
-        :type,
-        :tax_id,
-        :full_name,
-        :given_name,
-        :surname,
-        :pesel,
-        :display_name,
-        :address,
-        :country,
-        :is_different_mail_address,
-        :mail_address,
-        :mail_country,
-        :email,
-        :phone,
-        :description,
-        :krs,
-        :regon
-      ]
+      accept @editable_fields
 
       change NormalizeBlankCounterpartyFields
       change {ValidateCountryCode, field: :country}
@@ -184,6 +173,12 @@ defmodule Firmowid.Invoicing.Counterparty do
 
       validate {ValidateNameFields,
                 type_field: :type, full_name_field: :full_name, given_name_field: :given_name, surname_field: :surname}
+
+      validate present(:tax_id),
+        where: [attribute_equals(:type, :company), attribute_equals(:country, "PL")],
+        message: gettext_noop("NIP is required for a Polish company")
+
+      change LinkMatchingInvoices
     end
 
     update :update do
@@ -192,25 +187,7 @@ defmodule Firmowid.Invoicing.Counterparty do
       # ValidateEuVatNumber checks the submitted number in Elixir.
       require_atomic? false
 
-      accept [
-        :type,
-        :tax_id,
-        :full_name,
-        :given_name,
-        :surname,
-        :pesel,
-        :display_name,
-        :address,
-        :country,
-        :is_different_mail_address,
-        :mail_address,
-        :mail_country,
-        :email,
-        :phone,
-        :description,
-        :krs,
-        :regon
-      ]
+      accept @editable_fields
 
       change NormalizeBlankCounterpartyFields
       change {ValidateCountryCode, field: :country}
@@ -226,6 +203,7 @@ defmodule Firmowid.Invoicing.Counterparty do
               ]}
 
       change NormalizeCounterpartyTaxId
+      validate KeepInvoicedTaxId
 
       # A changed number, country or KRS number has not been checked yet.
       change set_attribute(:vat_id_status, nil) do
@@ -252,6 +230,16 @@ defmodule Firmowid.Invoicing.Counterparty do
 
       validate {ValidateNameFields,
                 type_field: :type, full_name_field: :full_name, given_name_field: :given_name, surname_field: :surname}
+
+      # A cleared number of a counterparty with invoices already has KeepInvoicedTaxId's error.
+      validate present(:tax_id),
+        where: [attribute_equals(:type, :company), attribute_equals(:country, "PL")],
+        only_when_valid?: true,
+        message: gettext_noop("NIP is required for a Polish company")
+
+      change LinkMatchingInvoices do
+        where any([changing(:tax_id), changing(:country), changing(:pesel), changing(:type)])
+      end
     end
 
     update :record_website do
@@ -360,6 +348,7 @@ defmodule Firmowid.Invoicing.Counterparty do
     end
 
     has_many :sales_invoices, Firmowid.Invoicing.SalesInvoice
+    has_many :cost_invoices, Firmowid.Invoicing.CostInvoice
   end
 
   calculations do
@@ -380,6 +369,10 @@ defmodule Firmowid.Invoicing.Counterparty do
               {TaxIdType, pesel: :pesel, type: :type, country: :country}
 
     calculate :cooperation_value, :map, calculation: Firmowid.Invoicing.Calculations.CooperationValue
+
+    calculate :has_invoices,
+              :boolean,
+              expr(exists(sales_invoices, true) or exists(cost_invoices, true))
   end
 
   identities do

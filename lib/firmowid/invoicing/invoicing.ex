@@ -472,6 +472,10 @@ defmodule Firmowid.Invoicing do
       define :toggle_cost_invoice_skip, action: :toggle_skip
       define :destroy_cost_invoice, action: :destroy
 
+      define :link_cost_invoice_counterparty,
+        action: :link_counterparty,
+        args: [:counterparty_id]
+
       define :connect_cost_invoice_transactions,
         action: :connect_transactions,
         args: [:transaction_ids]

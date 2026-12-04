@@ -607,7 +607,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       change manage_relationship(:settlement_entries, type: :direct_control)
       change {Changes.ValidateCountryCode, field: :buyer_country}
-      change Changes.BindInvoiceCounterparty
+
+      change {Changes.BindInvoiceCounterparty,
+              tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
+
       # An advance invoice from other software documents a payment received like one issued here.
       change Changes.ExpectPayment
       # Last, to compare the saved invoice and its items with the KSeF document.
@@ -749,14 +752,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     update :link_counterparty do
-      description "Link an unassigned invoice to a counterparty the user confirmed, also when only the buyer name matches. Keeps the issued buyer data."
+      description "Link an unassigned invoice or draft to a counterparty, one the user confirmed, also when only the buyer name matches, or one saved with the buyer's identifiers. Keeps the issued buyer data."
       require_atomic? false
       accept []
 
       argument :counterparty_id, :uuid_v7, allow_nil?: false
 
-      # Drafts bind their counterparty from the buyer data when they are revised or finalized.
-      change filter(expr(is_nil(counterparty_id) and not is_nil(invoice_number)))
+      change filter(expr(is_nil(counterparty_id)))
       change {Changes.AttachSuggestedCounterparty, []}
     end
 
@@ -1535,7 +1537,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change manage_relationship(:settlement_entries, type: :direct_control)
       change Changes.SetItemNames
       change {Changes.ValidateCountryCode, field: :buyer_country}
-      change Changes.BindInvoiceCounterparty
+
+      change {Changes.BindInvoiceCounterparty,
+              tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
     end
 
     pipeline :buyer_tax_id do
