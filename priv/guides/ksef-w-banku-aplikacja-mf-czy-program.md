@@ -2,7 +2,7 @@
 title: "KSeF w banku, aplikacja Ministerstwa Finansów czy program do faktur?"
 description: "Bezpłatne narzędzia MF, moduł KSeF w banku i osobny program do faktur: co potrafi każde z nich i komu wystarczy przy kilku fakturach w miesiącu."
 published: 2026-11-12
-updated: 2026-11-27
+updated: 2026-12-04
 category: wybor-programu
 ---
 
@@ -32,6 +32,8 @@ Za samo wystawianie i odbieranie faktur w KSeF nie trzeba płacić ani złotówk
 | Informacja, kto zapłacił              | nie                                           | w programach połączonych z bankiem                |
 | Kilka osób wystawiających faktury     | uprawnienia nadawane w Aplikacji Podatnika    | osobne konta użytkowników                         |
 | Cena                                  | 0 zł                                          | plan za 0 zł z limitem, bez limitu albo abonament |
+
+Płatny program nie jest też konieczny, kiedy narzędzia MF przestają wystarczać, na przykład gdy chcesz widzieć w jednym miejscu faktury i wpłaty od klientów. Plan Darmowy [Firmowida](/ksef) nie ma limitu faktur ani daty końcowej i obejmuje jedno konto bankowe z automatycznym dopasowaniem przelewów. Pełne zestawienie ofert za 0 zł i programów bez abonamentu jest w tekście o [darmowych programach do KSeF](/poradnik/darmowe-programy-ksef).
 
 ## Aplikacja mobilna KSeF
 
