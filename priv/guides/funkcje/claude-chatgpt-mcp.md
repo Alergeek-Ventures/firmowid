@@ -1,8 +1,8 @@
 ---
-title: "Asystent AI w programie do faktur: w aplikacji i przez MCP"
-description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka do nich przelewów i liczy zysk z projektu. Te same dane masz w Claude i ChatGPT. Fakturę zatwierdzasz sam."
+title: "Asystent AI i serwer MCP: Firmowid w aplikacji, w Claude i w Cursorze"
+description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka do nich przelewów i liczy zysk z projektu. Przez serwer MCP te same dane masz w Claude, Cursorze i ChatGPT. Fakturę zatwierdzasz sam."
 published: 2026-11-18
-updated: 2026-12-03
+updated: 2026-12-04
 landing:
   kicker: "Funkcje · AI"
   note: "zmiany zatwierdzasz Ty"
