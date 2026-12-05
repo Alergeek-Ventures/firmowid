@@ -428,9 +428,12 @@ defmodule Firmowid.Core.User do
                  name: Ash.Changeset.get_argument(changeset, :name)
                }
 
-               # Restoring an archived membership keeps its name unless a new one is given.
+               # Restoring an archived membership keeps its name unless a new one is given,
+               # and clears the plan's archive marker so a higher plan does not restore it.
                upsert_fields =
-                 if attributes.name, do: [:role, :name, :archived_at], else: [:role, :archived_at]
+                 if attributes.name,
+                   do: [:role, :name, :archived_at, :suspended_by_plan_at],
+                   else: [:role, :archived_at, :suspended_by_plan_at]
 
                with {:ok, _member} <-
                       Member.create(attributes, Keyword.put(opts, :upsert_fields, upsert_fields)) do
