@@ -38,8 +38,10 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
      |> assign(:no_padding, true)
      |> assign(:search, "")
      |> assign(:expanded, MapSet.new())
+     |> assign(:details, MapSet.new())
      |> assign(:create_instead, MapSet.new())
      |> assign(:edits, %{})
+     |> assign(:country_options, CountryCodes.country_options())
      |> load_groups()}
   end
 
@@ -105,13 +107,19 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   end
 
   def handle_event("toggle_details", %{"key" => key}, socket) do
-    toggle = fn expanded ->
-      if MapSet.member?(expanded, key),
-        do: MapSet.delete(expanded, key),
-        else: MapSet.put(expanded, key)
-    end
+    expanded =
+      if MapSet.member?(socket.assigns.expanded, key),
+        do: MapSet.delete(socket.assigns.expanded, key),
+        else: MapSet.put(socket.assigns.expanded, key)
 
-    {:noreply, update(socket, :expanded, toggle)}
+    # Details stay in the page once opened, so closing keeps its animation; the rest
+    # stay out of the initial render, which matters with hundreds of proposals.
+    details =
+      if MapSet.member?(expanded, key),
+        do: MapSet.put(socket.assigns.details, key),
+        else: socket.assigns.details
+
+    {:noreply, assign(socket, expanded: expanded, details: details)}
   end
 
   def handle_event("search", %{"szukaj" => search}, socket) do
@@ -144,6 +152,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
       {:noreply,
        socket
        |> update(:expanded, &MapSet.put(&1, group.key))
+       |> update(:details, &MapSet.put(&1, group.key))
        |> put_flash(:error, gettext("Select the counterparty's country before adding it."))}
     end
   end
@@ -364,10 +373,13 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
 
           <.row
             :for={group <- @waiting}
+            :key={group.key}
             group={group}
             kind={proposal(group, @create_instead)}
             attention={attention(group, assigns)}
             expanded={MapSet.member?(@expanded, group.key)}
+            details={MapSet.member?(@details, group.key)}
+            country_options={@country_options}
           />
         </section>
 
@@ -379,10 +391,13 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
           </.group_header>
           <.row
             :for={group <- @skipped_groups}
+            :key={group.key}
             group={group}
             kind={proposal(group, @create_instead)}
             attention={attention(group, assigns)}
             expanded={MapSet.member?(@expanded, group.key)}
+            details={MapSet.member?(@details, group.key)}
+            country_options={@country_options}
             skipped={@skipped[group.key]}
           />
         </section>
@@ -407,6 +422,8 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   attr :kind, :atom, required: true
   attr :attention, :atom, default: nil
   attr :expanded, :boolean, required: true
+  attr :details, :boolean, required: true
+  attr :country_options, :list, required: true
   attr :skipped, :map, default: nil, doc: "the skip of a skipped buyer"
 
   # Figma "Do przejrzenia" and "Pominięte": the buyer, its invoices in one line, and the
@@ -417,7 +434,10 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
 
     assigns =
       assign(assigns,
-        attributes: CounterpartyDetection.proposed_attributes(assigns.group),
+        attributes:
+          if(assigns.kind == :create,
+            do: CounterpartyDetection.proposed_attributes(assigns.group)
+          ),
         sales_invoices: sales_invoices,
         cost_invoices: cost_invoices
       )
@@ -521,7 +541,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
           if(@expanded, do: "grid-rows-[1fr] opacity-100", else: "grid-rows-[0fr] opacity-0")
         ]}
       >
-        <div class="min-h-0 overflow-hidden">
+        <div :if={@details} class="min-h-0 overflow-hidden">
           <div class="pt-4 md:pl-14">
             <div class="flex flex-col gap-6 border-t border-grey-200 pt-5">
               <.notice
@@ -658,7 +678,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                   >
                     <.searchable_select
                       field={f[:country]}
-                      options={CountryCodes.country_options()}
+                      options={@country_options}
                       prompt={gettext("Select a country")}
                       required
                     />
