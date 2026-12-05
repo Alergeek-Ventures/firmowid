@@ -2,7 +2,7 @@ defmodule FirmowidWeb.Billing.Components.PlanNotice do
   @moduledoc """
   Tells a person that a feature belongs to a higher billing plan, in the place
   where the feature would be: a notice instead of a page or a form, a locked
-  button instead of the button that starts it.
+  button instead of the button that starts it, a line under a locked setting.
   """
 
   use FirmowidWeb, :html
@@ -53,6 +53,44 @@ defmodule FirmowidWeb.Billing.Components.PlanNotice do
   end
 
   @doc """
+  Renders one line under a setting the organization's plan does not include, which
+  stays in place, switched off: the plan that has it and, as in `plan_notice/1`, a link
+  to the subscription for the owner or a request to ask the owner for everyone else.
+  """
+  @spec plan_note(map()) :: Rendered.t()
+  attr :feature, :atom, required: true
+  attr :current_org, :map, required: true
+  attr :current_user, :map, required: true
+  attr :class, :any, default: nil
+  attr :rest, :global
+
+  def plan_note(assigns) do
+    assigns =
+      assigns
+      |> assign(:title, title(assigns.feature))
+      |> assign(:owner?, SettingsNavigation.visible?(:subscription, assigns))
+
+    ~H"""
+    <p
+      class={["flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm/snug text-grey-600", @class]}
+      {@rest}
+    >
+      <Lucideicons.lock class="size-4 shrink-0" aria-hidden="true" />
+      <span>{@title}</span>
+      <.link
+        :if={@owner?}
+        kind="text"
+        size="small"
+        navigate={SettingsNavigation.canonical_path(:subscription)}
+      >
+        {gettext("See the subscription")}
+      </.link>
+      <span :if={not @owner?}>{gettext("Ask the company owner to change the plan.")}</span>
+    </p>
+    """
+  end
+
+  @doc """
   Renders the button that starts a feature the organization's plan does not
   include: disabled, with a lock in its corner and the reason in a tooltip. The
   inner block is the button's usual icon and label.
@@ -92,4 +130,7 @@ defmodule FirmowidWeb.Billing.Components.PlanNotice do
     do: gettext("Adding employee contracts is available in the %{plan} plan.", plan: plan)
 
   defp title(:delegations, plan), do: gettext("Business trips are available in the %{plan} plan.", plan: plan)
+
+  defp title(:unbranded_invoices, plan),
+    do: gettext("Hiding the Firmowid logo on invoices is available in the %{plan} plan.", plan: plan)
 end

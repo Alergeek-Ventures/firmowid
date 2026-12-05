@@ -147,6 +147,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   attr :preview_type, :atom, required: true
   attr :potential_transactions, :list, default: []
   attr :show_vat_for_sales_invoice, :boolean, default: true
+  attr :firmowid_branding, :boolean, required: true
   attr :current_user, :map, required: true
   attr :return_to, :string, default: nil
   attr :scope, :map, required: true
@@ -562,6 +563,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                     currency_rate={Invoicing.get_currency_rate(invoice)}
                     show_vat={@show_vat_for_sales_invoice}
                     reference_invoice={invoice.reference_invoice}
+                    firmowid_branding={@firmowid_branding}
                   />
                 </InvoiceDetails.scalable_invoice_preview>
               </Phoenix.Component.link>

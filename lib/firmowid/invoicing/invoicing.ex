@@ -5,6 +5,7 @@ defmodule Firmowid.Invoicing do
   """
   use Ash.Domain, extensions: [AshAi]
 
+  alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Blobs
   alias Firmowid.Core
   alias Firmowid.Currencies.NbpApiClient
@@ -803,6 +804,20 @@ defmodule Firmowid.Invoicing do
   end
 
   def get_logo_url(_organization_id, _opts), do: nil
+
+  @doc """
+  Whether the organization's invoices carry Firmowid's logo and link. A company may
+  leave them off only while its plan includes `:unbranded_invoices`; after a move to
+  a lower plan they come back, and the choice applies again after a move up.
+  """
+  @spec firmowid_branding?(%{
+          required(:billing_plan) => PlanCatalog.plan(),
+          required(:hide_firmowid_branding) => boolean(),
+          optional(atom()) => term()
+        }) :: boolean()
+  def firmowid_branding?(%{billing_plan: plan, hide_firmowid_branding: hide?}) do
+    not (hide? and PlanCatalog.includes?(plan, :unbranded_invoices))
+  end
 
   @doc """
   Returns the currency exchange rate for a sales invoice.

@@ -606,6 +606,30 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
+  # The invoices card saves the Firmowid branding choice at once.
+  def handle_event("set_invoice_branding", %{"invoice_branding" => %{"hide_firmowid_branding" => hide}}, socket) do
+    %{current_org: organization, ash_scope: scope} = socket.assigns
+
+    case Core.update_organization_invoice_branding(organization, hide == "true", scope: scope) do
+      {:ok, updated} ->
+        LiveToast.send_toast(:success, gettext("Changes saved"))
+
+        {:noreply,
+         assign(socket, :current_org, %{
+           organization
+           | hide_firmowid_branding: updated.hide_firmowid_branding
+         })}
+
+      {:error, _error} ->
+        LiveToast.send_toast(
+          :error,
+          gettext("Could not save the changes. Refresh the page and try again.")
+        )
+
+        {:noreply, socket}
+    end
+  end
+
   def handle_event("save", %{"user" => user_params}, socket) do
     save_member_form(socket, merge_user_name_params(user_params), :editing_account_name)
   end
@@ -1210,6 +1234,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
             pending_requisitions={@pending_requisitions}
             uploads={@uploads}
             current_org={@current_org}
+            current_user={@current_user}
             organization_users={@organization_users}
             scope={@ash_scope}
           />

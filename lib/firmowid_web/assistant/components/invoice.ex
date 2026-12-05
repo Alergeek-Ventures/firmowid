@@ -58,6 +58,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
             show_vat={@issuance.show_vat}
             reference_invoice={@invoice.reference_invoice}
             footer_logo_data_uri={~p"/images/invoice_firmowid_logo.png"}
+            firmowid_branding={@issuance.firmowid_branding}
           />
         </div>
       </Button.button>

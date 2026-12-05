@@ -8,11 +8,14 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.KsefConnection
   import FirmowidUI.Components.Link
+  import FirmowidWeb.Billing.Components.PlanNotice, only: [plan_note: 1]
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
   import FirmowidWeb.Settings.Components.Helpers, only: [present: 1]
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Billing.PlanCatalog
+  alias Firmowid.Invoicing
   alias Firmowid.TimeFormatter
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Analysis.Utilities.Industry
@@ -39,6 +42,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :uploads, :map, required: true
   attr :ksef_fetching?, :boolean, required: true
   attr :current_org, :map, required: true
+  attr :current_user, :map, required: true
   attr :organization_users, :list, required: true
   attr :scope, :any, required: true
 
@@ -51,6 +55,12 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         :if={@section == :organization}
         company_form={@company_form}
         register={RegisterCheck.status(@current_org)}
+      />
+
+      <.invoice_branding_section
+        :if={@section == :organization}
+        current_org={@current_org}
+        current_user={@current_user}
       />
 
       <div :if={@section == :organization}>
@@ -221,6 +231,58 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         </.button>
       </div>
     </.form>
+    """
+  end
+
+  attr :current_org, :map, required: true
+  attr :current_user, :map, required: true
+
+  # Saved at once, like the legal form: the switch is the whole card. On a plan without
+  # the feature it stays in place, off and disabled, with the plan that has it.
+  defp invoice_branding_section(assigns) do
+    assigns =
+      assigns
+      |> assign(
+        :included?,
+        PlanCatalog.includes?(assigns.current_org.billing_plan, :unbranded_invoices)
+      )
+      |> assign(
+        :field,
+        to_form(
+          %{"hide_firmowid_branding" => not Invoicing.firmowid_branding?(assigns.current_org)},
+          as: :invoice_branding
+        )[:hide_firmowid_branding]
+      )
+
+    ~H"""
+    <section id="faktury" class={card_styles()}>
+      <h2 class="text-lg font-semibold text-grey-900">{gettext("Invoices")}</h2>
+      <%!-- Not replayed on reconnect: a recovered value would save again, or crash when disabled. --%>
+      <form
+        id="invoice-branding-form"
+        phx-change="set_invoice_branding"
+        phx-auto-recover="ignore"
+        class="flex flex-col gap-2"
+      >
+        <.switch
+          field={@field}
+          label={gettext("Hide the Firmowid logo and link on invoices")}
+          color="teal"
+          disabled={not @included?}
+        />
+        <p class="text-sm/snug text-grey-600">
+          {gettext(
+            "Invoices lose the footer “Invoice generated with Firmowid.pl”, and invoice emails to clients the note that the invoice was issued in Firmowid."
+          )}
+        </p>
+        <.plan_note
+          :if={not @included?}
+          feature={:unbranded_invoices}
+          current_org={@current_org}
+          current_user={@current_user}
+        />
+      </form>
+    </section>
     """
   end
 

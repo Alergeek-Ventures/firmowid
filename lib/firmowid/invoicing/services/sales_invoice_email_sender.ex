@@ -7,6 +7,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
 
   import Swoosh.Email
 
+  alias Firmowid.Core
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.EmailRecipientEligibility
   alias Firmowid.Invoicing.Services.Pdf
@@ -79,7 +81,14 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
 
   defp send_invoice_email_to_valid_recipient(invoice, delivery_type, recipient_email, idempotency_key, scope, ash_opts) do
     with {:ok, share_url} <- SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope),
-         {:ok, pdf_binary} <- Pdf.generate(invoice, scope: scope, include_internal_note: false),
+         {:ok, organization} <- Core.get_organization(invoice.organization_id, ash_opts),
+         firmowid_branding = Invoicing.firmowid_branding?(organization),
+         {:ok, pdf_binary} <-
+           Pdf.generate(invoice,
+             scope: scope,
+             include_internal_note: false,
+             firmowid_branding: firmowid_branding
+           ),
          {:ok, resend_response} <-
            deliver_email(
              invoice,
@@ -87,6 +96,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
              recipient_email,
              share_url,
              pdf_binary,
+             firmowid_branding,
              idempotency_key,
              ash_opts
            ) do
@@ -109,9 +119,24 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
     end
   end
 
-  defp deliver_email(invoice, delivery_type, recipient_email, share_url, pdf_binary, idempotency_key, ash_opts) do
+  defp deliver_email(
+         invoice,
+         delivery_type,
+         recipient_email,
+         share_url,
+         pdf_binary,
+         firmowid_branding,
+         idempotency_key,
+         ash_opts
+       ) do
     {subject, text_body, html_body} =
-      SalesInvoiceEmailContentBuilder.build(invoice, delivery_type, share_url, ash_opts)
+      SalesInvoiceEmailContentBuilder.build(
+        invoice,
+        delivery_type,
+        share_url,
+        firmowid_branding,
+        ash_opts
+      )
 
     pdf_attachment =
       Swoosh.Attachment.new({:data, pdf_binary},

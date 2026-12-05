@@ -25,16 +25,24 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   Builds localized email content for a sales invoice delivery type.
 
   The invoice must have `:amount_due`, `:is_paid_on_issue` and `:is_correction` loaded.
+  Without `firmowid_branding` the email leaves out the note that the invoice was
+  issued in Firmowid.
   """
-  @spec build(SalesInvoice.t(), :basic | :reminder | :invoice_correction, String.t(), keyword()) ::
+  @spec build(
+          SalesInvoice.t(),
+          :basic | :reminder | :invoice_correction,
+          String.t(),
+          boolean(),
+          keyword()
+        ) ::
           {String.t(), String.t(), String.t()}
-  def build(invoice, delivery_type, share_url, ash_opts) do
+  def build(invoice, delivery_type, share_url, firmowid_branding, ash_opts) do
     lang = content_language(invoice)
-    content = content(invoice, delivery_type, lang, share_url, ash_opts)
+    content = content(invoice, delivery_type, lang, share_url, firmowid_branding, ash_opts)
     {content.subject, text(content), to_html(html(content))}
   end
 
-  defp content(invoice, delivery_type, lang, share_url, ash_opts) do
+  defp content(invoice, delivery_type, lang, share_url, firmowid_branding, ash_opts) do
     seller = invoice.seller_display_name
     number = invoice.invoice_number
 
@@ -55,7 +63,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       transfer: if(paid?, do: nil, else: transfer(invoice, seller, lang)),
       invoice_number: number,
       share_url: if(share_url in [nil, ""], do: nil, else: share_url),
-      signup_url: url(~p"/zarejestruj")
+      signup_url: url(~p"/zarejestruj"),
+      firmowid_branding: firmowid_branding
     }
   end
 
@@ -218,7 +227,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
         </:right>
       </.columns>
       <:footer>
-        <.note :if={@content.lang == :pl}>
+        <.note :if={@content.lang == :pl and @content.firmowid_branding}>
           Fakturę wystawiono w Firmowidzie. Faktury z KSeF wystawisz w nim za darmo.
           <.link
             kind="unstyled"

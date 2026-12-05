@@ -76,6 +76,11 @@ defmodule Firmowid.Core do
 
       define :update_organization_plan_limit_decision, action: :update_plan_limit_decision
       define :update_organization_avatar, action: :update_avatar
+
+      define :update_organization_invoice_branding,
+        action: :update_invoice_branding,
+        args: [:hide_firmowid_branding]
+
       define :record_organization_nip_check, action: :record_nip_check
 
       define :remember_cash_accounting,

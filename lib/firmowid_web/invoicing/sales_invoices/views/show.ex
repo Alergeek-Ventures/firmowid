@@ -100,6 +100,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       preview_url={@preview_url}
       preview_type={@preview_type}
       show_vat_for_sales_invoice={@current_org.is_vat_payer}
+      firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
       potential_transactions={@potential_transactions}
       current_user={@current_user}
       return_to={@return_to}

@@ -28,7 +28,12 @@ defmodule Firmowid.Invoicing.Services.SalesInvoicePdf do
 
     with {:ok, base_pdf} <- SalesInvoiceBasePdf.generate(invoice, opts),
          {:ok, final_pdf} <-
-           InternalNote.maybe_insert(base_pdf, internal_note, include_internal_note) do
+           InternalNote.maybe_insert(
+             base_pdf,
+             internal_note,
+             include_internal_note,
+             Keyword.fetch!(opts, :firmowid_branding)
+           ) do
       {:ok, final_pdf}
     else
       {:error, reason} = error ->

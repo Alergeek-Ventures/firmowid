@@ -59,6 +59,7 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
        {gettext_noop("Invoices in 33 currencies"), [true, true, true, true]},
        {gettext_noop("Reverse charge for EU customers (automatic)"), [true, true, true, true]},
        {gettext_noop("ZIP package for your accountant"), [true, true, true, true]},
+       {gettext_noop("Invoices without the Firmowid logo"), :unbranded_invoices},
        {gettext_noop("Document OCR"), :monthly_ocr_documents}
      ]},
     {gettext_noop("Banking and payments"), [{gettext_noop("Email notifications"), :ksef_invoice_emails}]},

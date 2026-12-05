@@ -11,16 +11,18 @@ defmodule Firmowid.Invoicing.Services.PdfAugmentations.InternalNote do
   alias FirmowidWeb.Infrastructure.Utilities.PdfHelpers
 
   @doc """
-  Inserts the internal-note page after the first page when requested.
+  Inserts the internal-note page after the first page when requested, with Firmowid's
+  logo and name at its bottom when `firmowid_branding` is true.
   """
-  @spec maybe_insert(binary(), binary() | nil, boolean()) :: {:ok, binary()} | {:error, term()}
-  def maybe_insert(pdf_binary, _internal_note, false), do: {:ok, pdf_binary}
+  @spec maybe_insert(binary(), binary() | nil, boolean(), boolean()) ::
+          {:ok, binary()} | {:error, term()}
+  def maybe_insert(pdf_binary, _internal_note, false, _firmowid_branding), do: {:ok, pdf_binary}
 
-  def maybe_insert(pdf_binary, internal_note, true) when internal_note in [nil, ""] do
+  def maybe_insert(pdf_binary, internal_note, true, _firmowid_branding) when internal_note in [nil, ""] do
     {:ok, pdf_binary}
   end
 
-  def maybe_insert(pdf_binary, internal_note, true) when is_binary(internal_note) do
+  def maybe_insert(pdf_binary, internal_note, true, firmowid_branding) when is_binary(internal_note) do
     footer_logo_data_uri = PdfHelpers.file_to_data_uri(footer_logo_path())
 
     note_html =
@@ -29,7 +31,8 @@ defmodule Firmowid.Invoicing.Services.PdfAugmentations.InternalNote do
         :internal_note_page,
         %{
           internal_note: internal_note,
-          footer_logo_data_uri: footer_logo_data_uri
+          footer_logo_data_uri: footer_logo_data_uri,
+          firmowid_branding: firmowid_branding
         },
         page_margins: %{top: 32, bottom: 32, left: 32, right: 32}
       )

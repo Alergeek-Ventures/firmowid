@@ -24,8 +24,10 @@ defmodule Firmowid.Invoicing.Services.CostInvoicePdf do
     include_internal_note = Keyword.get(opts, :include_internal_note, true)
 
     with {:ok, base_pdf} <- generate_base_pdf(invoice, opts),
+         # The setting that hides Firmowid's branding covers the company's own invoices;
+         # a cost invoice's note page is the company's working copy.
          {:ok, final_pdf} <-
-           InternalNote.maybe_insert(base_pdf, invoice.internal_note, include_internal_note) do
+           InternalNote.maybe_insert(base_pdf, invoice.internal_note, include_internal_note, true) do
       {:ok, final_pdf}
     else
       {:error, reason} = error ->

@@ -6958,6 +6958,16 @@ msgstr ""
 msgid "Hide sessions"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Hide the Firmowid logo and link on invoices"
+msgstr ""
+
+#: lib/firmowid_web/billing/components/plan_notice.ex
+#, elixir-autogen, elixir-format
+msgid "Hiding the Firmowid logo on invoices is available in the %{plan} plan."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Higher rate — 32%"
@@ -7667,6 +7677,7 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/navigation.ex
 #: lib/firmowid_web/management/views/counterparty.ex
+#: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices"
 msgstr ""
@@ -7712,6 +7723,11 @@ msgstr ""
 msgid "Invoices linked to %{name}"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices lose the footer “Invoice generated with Firmowid.pl”, and invoice emails to clients the note that the invoice was issued in Firmowid."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices of Stripe payments go to KSeF, so connect the company to KSeF before Stripe."
@@ -7720,6 +7736,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices that reach KSeF automatically"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices without the Firmowid logo"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex

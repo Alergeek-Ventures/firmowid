@@ -17,7 +17,8 @@ defmodule Firmowid.Billing.PlanCatalog do
   @typedoc """
   What only some plans include. `:mcp` is the MCP server (ChatGPT, Claude and other
   clients), `:assistant` the in-app assistant, `:ksef_invoice_emails` the emails about
-  new purchase invoices in KSeF.
+  new purchase invoices in KSeF, `:unbranded_invoices` the setting that leaves Firmowid's
+  logo and link off the company's invoices.
   """
   @type feature ::
           :mcp
@@ -26,6 +27,7 @@ defmodule Firmowid.Billing.PlanCatalog do
           | :ksef_invoice_emails
           | :employee_contracts
           | :delegations
+          | :unbranded_invoices
 
   @type plan_rules :: %{
           plan: plan(),
@@ -53,7 +55,7 @@ defmodule Firmowid.Billing.PlanCatalog do
 
   @limited [:users, :bank_institutions, :active_projects]
 
-  @mini_features [:mcp, :ksef_invoice_emails]
+  @mini_features [:mcp, :ksef_invoice_emails, :unbranded_invoices]
 
   @przedsiebiorca_features [:assistant, :leave_requests, :employee_contracts | @mini_features]
 
