@@ -76,6 +76,18 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     "ab"
   ]
 
+  # Compiled once: a pattern per legal form would run twenty-two Unicode regexes over
+  # every name, and one alternation scans it a single time.
+  @legal_forms_alternation @legal_forms
+                           |> Enum.sort_by(&String.length/1, :desc)
+                           |> Enum.map_join("|", &Regex.escape/1)
+
+  @legal_form_anywhere Regex.compile!(
+                         "(^|[\\s,])(?:#{@legal_forms_alternation})(?=$|[\\s,])",
+                         "iu"
+                       )
+  @legal_form_at_end Regex.compile!("[\\s,]+(?:#{@legal_forms_alternation})[\\s,.]*$", "iu")
+
   # Model calls one page load may start; the rest are generated on later loads,
   # buyers with the most invoices first.
   @generation_limit 25
@@ -83,14 +95,42 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   @doc "Groups the unlinked buyers of issued invoices and sellers of cost invoices, most invoices first."
   @spec list(Scope.t()) :: [group()]
   def list(%Scope{} = scope) do
-    counterparties =
-      Invoicing.list_counterparties!(%{status: :all}, load: [:display_label], scope: scope)
+    groups =
+      scope
+      |> unlinked_invoices()
+      |> Enum.group_by(& &1.group_key)
 
-    scope
-    |> unlinked_invoices()
-    |> Enum.group_by(& &1.group_key)
-    |> Enum.map(fn {key, entries} -> build_group(key, entries, counterparties) end)
-    |> Enum.sort_by(&{-length(&1.invoices), &1.buyer.label})
+    # Nothing to match, so a page without proposals pays nothing for the index.
+    if Enum.empty?(groups) do
+      []
+    else
+      counterparties =
+        Invoicing.list_counterparties!(%{status: :all}, load: [:display_label], scope: scope)
+
+      index = index_counterparties(counterparties)
+
+      groups
+      |> Enum.map(fn {key, entries} -> build_group(key, entries, index) end)
+      |> Enum.sort_by(&{-length(&1.invoices), &1.buyer.label})
+    end
+  end
+
+  # Identifiers and names are normalized once per counterparty, not once per group
+  # comparison: with many sellers and counterparties the latter repeats the same regex
+  # work thousands of times. The list keeps the query order, so the first match is
+  # still the first as before.
+  defp index_counterparties(counterparties) do
+    Enum.map(counterparties, fn counterparty ->
+      %{
+        counterparty: counterparty,
+        identifier: identifier(counterparty),
+        names:
+          [counterparty.full_name, counterparty.display_label]
+          |> Enum.map(&normalize_name/1)
+          |> Enum.reject(&is_nil/1)
+          |> Enum.uniq()
+      }
+    end)
   end
 
   # Newest first, so each group's first entry is its latest invoice.
@@ -453,7 +493,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   end
 
   # The buyer data of a sales invoice was typed for this firm, so it wins over a seller's.
-  defp build_group(key, [latest | _] = entries, counterparties) do
+  defp build_group(key, [latest | _] = entries, index) do
     buyer = Enum.find(entries, latest, &(&1.kind == :sales)).party
 
     %{
@@ -464,7 +504,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
       last_from_ksef?: latest.ksef?,
       # Sales and costs of one firm add up to neither a turnover nor a balance.
       totals: if(length(Enum.uniq_by(entries, & &1.kind)) == 1, do: totals(entries), else: []),
-      match: match(buyer, counterparties),
+      match: match(buyer, index),
       registry: nil,
       cleaned: nil
     }
@@ -530,52 +570,54 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   end
 
   # A seller of unknown country may match a counterparty of any.
-  defp match(buyer, counterparties) do
+  defp match(buyer, index) do
     candidates =
-      Enum.filter(
-        counterparties,
-        &(&1.type == buyer.type and (is_nil(buyer.country) or &1.country == buyer.country))
-      )
+      Enum.filter(index, fn %{counterparty: counterparty} ->
+        counterparty.type == buyer.type and
+          (is_nil(buyer.country) or counterparty.country == buyer.country)
+      end)
+
+    identifiers = buyer_identifiers(buyer, candidates)
+    name = normalize_name(buyer.label)
 
     cond do
-      counterparty = Enum.find(candidates, &same_identifier?(&1, buyer)) ->
-        %{counterparty: counterparty, reason: :identifier}
+      entry = Enum.find(candidates, &same_identifier?(&1, identifiers)) ->
+        %{counterparty: entry.counterparty, reason: :identifier}
 
-      counterparty = Enum.find(candidates, &same_name?(&1, buyer)) ->
-        %{counterparty: counterparty, reason: :name}
+      entry = Enum.find(candidates, &same_name?(&1, identifiers, name)) ->
+        %{counterparty: entry.counterparty, reason: :name}
 
       true ->
         nil
     end
   end
 
-  defp same_identifier?(counterparty, buyer) do
-    case identifier(in_country(buyer, counterparty)) do
-      nil -> false
-      identifier -> identifier == identifier(counterparty)
-    end
+  # An identifier is compared in the counterparty's country: a seller of unknown
+  # country may carry, or omit, its country prefix on the invoice.
+  defp buyer_identifiers(buyer, candidates) do
+    candidates
+    |> Enum.map(& &1.counterparty.country)
+    |> Enum.uniq()
+    |> Map.new(&{&1, identifier(%{buyer | country: &1})})
+  end
+
+  defp same_identifier?(entry, identifiers) do
+    counterparty_identifier = Map.fetch!(identifiers, entry.counterparty.country)
+
+    not is_nil(counterparty_identifier) and counterparty_identifier == entry.identifier
   end
 
   # A shared name links only when the identifiers do not contradict it.
-  defp same_name?(counterparty, buyer) do
-    buyer = in_country(buyer, counterparty)
-    name = normalize_name(buyer.label)
-
+  defp same_name?(entry, identifiers, name) do
     conflicting? =
-      case {identifier(buyer), identifier(counterparty)} do
+      case {Map.fetch!(identifiers, entry.counterparty.country), entry.identifier} do
         {nil, _identifier} -> false
         {_identifier, nil} -> false
         {own, other} -> own != other
       end
 
-    not is_nil(name) and not conflicting? and
-      name in [normalize_name(counterparty.full_name), normalize_name(counterparty.display_label)]
+    not is_nil(name) and not conflicting? and name in entry.names
   end
-
-  # A seller of unknown country is compared in the counterparty's, so "IE6388047V" is "6388047V".
-  defp in_country(%{country: nil} = buyer, counterparty), do: %{buyer | country: counterparty.country}
-
-  defp in_country(buyer, _counterparty), do: buyer
 
   defp identifier(%{pesel: pesel, tax_id: tax_id, country: country}) do
     case IdentifierNormalization.normalize_pesel(pesel) do
@@ -605,10 +647,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   # Drops legal forms only from the end ("ACME LOGISTYKA SPÓŁKA Z O.O. SPÓŁKA KOMANDYTOWA"),
   # so "Example Corp, Inc d/b/a Brand" keeps its middle.
   defp short_name(full_name) do
-    stripped =
-      Enum.reduce(@legal_forms, full_name, fn form, acc ->
-        String.replace(acc, ~r/[\s,]+#{Regex.escape(form)}[\s,.]*$/iu, "")
-      end)
+    stripped = Regex.replace(@legal_form_at_end, full_name, "")
 
     case stripped do
       ^full_name -> full_name |> String.replace(~r/[\s,]+$/u, "") |> capitalize() |> present()
@@ -631,10 +670,8 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   end
 
   defp strip_legal_forms(name) do
-    @legal_forms
-    |> Enum.reduce(name, fn form, acc ->
-      String.replace(acc, ~r/(^|[\s,])#{Regex.escape(form)}(?=$|[\s,])/iu, " ")
-    end)
+    @legal_form_anywhere
+    |> Regex.replace(name, " ")
     |> String.replace(~r/\s+/u, " ")
   end
 

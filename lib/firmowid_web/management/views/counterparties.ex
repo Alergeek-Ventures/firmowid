@@ -88,6 +88,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
        :view,
        if(socket.assigns.view == :standard, do: :cooperation_value, else: :standard)
      )
+     |> assign_counterparties()
      |> assign_form()}
   end
 
@@ -105,9 +106,16 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
       |> Map.new()
 
+    # The cooperation value loads every invoice of every counterparty, so it is
+    # fetched only while its column is shown.
+    load = [
+      :display_label
+      | if(socket.assigns.view == :cooperation_value, do: [:cooperation_value], else: [])
+    ]
+
     counterparties =
       Invoicing.list_counterparties!(filters,
-        load: [:display_label, :cooperation_value],
+        load: load,
         scope: scope
       )
 
