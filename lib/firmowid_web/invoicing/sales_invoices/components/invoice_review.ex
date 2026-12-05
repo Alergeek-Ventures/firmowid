@@ -55,6 +55,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
                 currency_rate={@currency_rate}
                 show_vat={@organization.is_vat_payer}
                 logo_url={@logo_url}
+                firmowid_branding={Firmowid.Invoicing.firmowid_branding?(@organization)}
               />
             </div>
           </div>

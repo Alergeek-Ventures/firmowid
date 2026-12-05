@@ -230,6 +230,7 @@
                 reference_invoice={@reference_invoice}
                 currency_rate={Invoicing.get_currency_rate(@invoice)}
                 show_vat={@current_org.is_vat_payer}
+                firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                 logo_url={@logo_url}
               />
             </div>
@@ -249,6 +250,7 @@
                 reference_invoice={@invoice}
                 currency_rate={@currency_rate}
                 show_vat={@current_org.is_vat_payer}
+                firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                 logo_url={@logo_url}
               />
             </div>
@@ -262,6 +264,7 @@
               sales_invoice={@preview_invoice}
               currency_rate={@currency_rate}
               show_vat={@current_org.is_vat_payer}
+              firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
               logo_url={@logo_url}
               reference_invoice={@reference_invoice}
             />

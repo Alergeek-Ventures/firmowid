@@ -22,7 +22,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilderTest do
     share_url = "https://firmowid.example/faktury/FV-1"
 
     assert {"Faktura FV/1/2026", text, html} =
-             SalesInvoiceEmailContentBuilder.build(invoice, :basic, share_url, [])
+             SalesInvoiceEmailContentBuilder.build(invoice, :basic, share_url, true, [])
 
     assert html =~ "<!doctype html>"
     assert html =~ "Faktura od Acme &lt;sp. z o.o.&gt;"

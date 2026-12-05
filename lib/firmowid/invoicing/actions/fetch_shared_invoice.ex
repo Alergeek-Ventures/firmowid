@@ -1,13 +1,15 @@
 defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
   @moduledoc """
   Fetches the invoice chain a public share token authorizes, with the
-  organization's VAT display setting and a short-lived logo URL.
+  organization's VAT display setting, a short-lived logo URL and whether the
+  invoices carry Firmowid's branding (`Firmowid.Invoicing.firmowid_branding?/1`).
 
   The root invoice is found with an Ecto query: Ash multitenancy needs the
   tenant before querying, and the tenant is known only once the invoice is
-  found. Only the VAT display setting and that organization's own logo path
-  join the lookup; no general organization or blob read is granted. The chain
-  is then read through Ash with the discovered tenant and the root token.
+  found. Only the VAT display setting, the branding choice with the plan it
+  depends on and that organization's own logo path join the lookup; no general
+  organization or blob read is granted. The chain is then read through Ash with
+  the discovered tenant and the root token.
   """
 
   use Ash.Resource.Actions.Implementation
@@ -16,6 +18,7 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core.Organization
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.S3Client
@@ -30,14 +33,20 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
       |> join(:inner, [i], o in Organization, on: o.id == i.organization_id)
       |> join(:left, [i, o], b in Blob, on: b.id == o.avatar_blob_id and b.organization_id == i.organization_id)
       |> where([i], i.share_token == ^share_token and i.ksef_invoice_kind != :kor)
-      |> select([i, o, b], {i.id, i.organization_id, o.is_vat_payer, b.blob_path})
+      |> select([i, o, b], {
+        i.id,
+        i.organization_id,
+        o.is_vat_payer,
+        b.blob_path,
+        %{billing_plan: o.billing_plan, hide_firmowid_branding: o.hide_firmowid_branding}
+      })
       |> Firmowid.Repo.one(skip_organization_id: true)
 
     case root_invoice_row do
       nil ->
         {:ok, nil}
 
-      {root_invoice_id, org_id, show_vat, logo_path} ->
+      {root_invoice_id, org_id, show_vat, logo_path, branding} ->
         read_opts =
           opts
           |> Keyword.delete(:tenant)
@@ -56,7 +65,13 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
             url
           end
 
-        {:ok, %{invoice: List.first(chain), show_vat: show_vat, logo_url: logo_url}}
+        {:ok,
+         %{
+           invoice: List.first(chain),
+           show_vat: show_vat,
+           logo_url: logo_url,
+           firmowid_branding: Invoicing.firmowid_branding?(branding)
+         }}
     end
   end
 end

@@ -27,8 +27,12 @@ defmodule FirmowidUI.Invoicing.Components.Print do
 
   attr :internal_note, :string, required: true
   attr :footer_logo_data_uri, :string, default: nil
+  attr :firmowid_branding, :boolean, required: true
 
-  @doc "Renders an internal note on a separate A4 page with an optional embedded footer logo."
+  @doc """
+  Renders an internal note on a separate A4 page, with Firmowid's name and an optional
+  embedded logo at the bottom when the page carries Firmowid's branding.
+  """
   @spec internal_note_page(map()) :: Rendered.t()
   def internal_note_page(assigns) do
     ~H"""
@@ -36,7 +40,10 @@ defmodule FirmowidUI.Invoicing.Components.Print do
       <div class="flex h-full flex-col">
         <div class="mt-6 flex-1 text-sm/6 whitespace-pre-wrap text-grey-900">{@internal_note}</div>
 
-        <div class="flex w-full flex-col items-center justify-center print:absolute print:inset-x-0 print:bottom-0">
+        <div
+          :if={@firmowid_branding}
+          class="flex w-full flex-col items-center justify-center print:absolute print:inset-x-0 print:bottom-0"
+        >
           <%= if @footer_logo_data_uri do %>
             <img src={@footer_logo_data_uri} class="mb-2 size-8 object-contain" />
           <% end %>

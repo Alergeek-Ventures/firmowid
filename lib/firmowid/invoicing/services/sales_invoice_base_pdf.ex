@@ -11,7 +11,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
 
   @item_calcs [:net_value, :vat_value, :gross_value]
   @doc """
-  Generates the base sales-invoice PDF.
+  Generates the base sales-invoice PDF. `:firmowid_branding` is required: whether the
+  footer carries Firmowid's logo and link (`Firmowid.Invoicing.firmowid_branding?/1`).
   """
   @spec generate(SalesInvoice.t(), keyword()) :: {:ok, binary()} | {:error, term()}
   def generate(%SalesInvoice{} = invoice, opts) do
@@ -20,6 +21,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
     show_vat = Keyword.get(opts, :show_vat, true)
     ash_opts = [scope: Keyword.fetch!(opts, :scope)]
     logo_url = Keyword.get(opts, :logo_url)
+    firmowid_branding = Keyword.fetch!(opts, :firmowid_branding)
 
     logo_data_uri = PdfHelpers.url_to_data_uri(logo_url)
     footer_logo_data_uri = PdfHelpers.file_to_data_uri(footer_logo_path())
@@ -45,7 +47,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
             footer_logo_data_uri: footer_logo_data_uri,
             class: "mx-auto",
             body_chrome: false,
-            include_internal_note_page: false
+            include_internal_note_page: false,
+            firmowid_branding: firmowid_branding
           ],
           page_margins: %{top: 96, bottom: 204, left: 32, right: 32},
           first_page_margin_top: 64
@@ -69,7 +72,12 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
           PdfHelpers.render_pdf_html(
             InvoiceDocument,
             :sales_invoice_print_footer,
-            [layout: false, sales_invoice: invoice, footer_logo_data_uri: footer_logo_data_uri],
+            [
+              layout: false,
+              sales_invoice: invoice,
+              footer_logo_data_uri: footer_logo_data_uri,
+              firmowid_branding: firmowid_branding
+            ],
             page_margins: %{top: 64, bottom: 204, left: 32, right: 32}
           )
       )

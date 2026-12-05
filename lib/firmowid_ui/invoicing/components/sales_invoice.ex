@@ -972,15 +972,18 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :footer_logo_data_uri, :string, default: nil
   attr :invoice_type, :atom, required: true
   attr :page_counter, :boolean, default: false
+  attr :firmowid_branding, :boolean, required: true
 
   defp footer(assigns) do
     ~H"""
     <div class="flex items-end justify-start text-[8px]">
       <div class="flex items-end gap-0.5">
-        <%= if @footer_logo_data_uri do %>
-          <img src={@footer_logo_data_uri} class="size-10" />
-        <% else %>
-          <img src="/images/invoice_firmowid_logo.png" class="size-10" />
+        <%= if @firmowid_branding do %>
+          <%= if @footer_logo_data_uri do %>
+            <img src={@footer_logo_data_uri} class="size-10" />
+          <% else %>
+            <img src="/images/invoice_firmowid_logo.png" class="size-10" />
+          <% end %>
         <% end %>
         <p>
           <span :if={@page_counter} class="mb-0.5 block font-semibold">
@@ -992,19 +995,21 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             <span class="text-grey-400">/</span>
             <span class="totalPages text-grey-400"></span>
           </span>
-          {case @invoice_type do
-            :poland -> "Faktura wygenerowana za pomocą"
-            :foreign -> "Invoice from"
-          end}
-          <.link
-            kind="unstyled"
-            external="https://firmowid.pl"
-            target="_blank"
-            rel="noreferrer noopener"
-            class="font-black"
-          >
-            Firmowid.pl
-          </.link>
+          <%= if @firmowid_branding do %>
+            {case @invoice_type do
+              :poland -> "Faktura wygenerowana za pomocą"
+              :foreign -> "Invoice from"
+            end}
+            <.link
+              kind="unstyled"
+              external="https://firmowid.pl"
+              target="_blank"
+              rel="noreferrer noopener"
+              class="font-black"
+            >
+              Firmowid.pl
+            </.link>
+          <% end %>
         </p>
       </div>
     </div>
@@ -1098,6 +1103,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   attr :sales_invoice, :map, required: true
   attr :footer_logo_data_uri, :string, default: nil
+  attr :firmowid_branding, :boolean, required: true
 
   def sales_invoice_print_footer(assigns) do
     ~H"""
@@ -1106,6 +1112,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         footer_logo_data_uri={@footer_logo_data_uri}
         invoice_type={@sales_invoice.invoice_type}
         page_counter={true}
+        firmowid_branding={@firmowid_branding}
       />
       <.ksef_codes :if={ksef_codes?(@sales_invoice)} sales_invoice={@sales_invoice} />
     </div>
@@ -1122,6 +1129,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :body_chrome, :boolean, default: true
   attr :class, :any, default: nil
   attr :include_internal_note_page, :boolean, default: false
+
+  attr :firmowid_branding, :boolean,
+    required: true,
+    doc: "Whether the footer carries Firmowid's logo and link, see `Firmowid.Invoicing.firmowid_branding?/1`."
 
   @doc """
   Renders an invoice or correction as an A4 document, optionally followed by its internal note.
@@ -1219,10 +1230,11 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         </div>
       <% end %>
 
-      <div :if={@body_chrome} class="mt-auto mr-auto pt-4">
+      <div :if={@body_chrome && @firmowid_branding} class="mt-auto mr-auto pt-4">
         <.footer
           footer_logo_data_uri={@footer_logo_data_uri}
           invoice_type={@sales_invoice.invoice_type}
+          firmowid_branding
         />
       </div>
       <div
@@ -1237,6 +1249,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       :if={@include_internal_note_page && @sales_invoice.internal_note not in [nil, ""]}
       internal_note={@sales_invoice.internal_note}
       footer_logo_data_uri={@footer_logo_data_uri}
+      firmowid_branding={@firmowid_branding}
     />
     """
   end

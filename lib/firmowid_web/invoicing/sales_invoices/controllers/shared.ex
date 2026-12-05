@@ -37,7 +37,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Shared do
     {root_token, _correction_id} = split_pdf_token(token_string)
 
     case shared_invoice(root_token) do
-      {:ok, %{invoice: invoice, logo_url: logo_url, show_vat: show_vat}} ->
+      {:ok,
+       %{
+         invoice: invoice,
+         logo_url: logo_url,
+         show_vat: show_vat,
+         firmowid_branding: firmowid_branding
+       }} ->
         lang = resolve_lang(params, invoice)
 
         render(conn, :show,
@@ -48,7 +54,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Shared do
           lang: lang,
           buyer_display_name: invoice.buyer_display_name_label || "",
           currency_rate: Invoicing.get_currency_rate(invoice),
-          show_vat: show_vat
+          show_vat: show_vat,
+          firmowid_branding: firmowid_branding
         )
 
       :not_found ->
@@ -63,7 +70,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Shared do
   def pdf(conn, %{"token" => token_string}) do
     {root_token, correction_id} = split_pdf_token(token_string)
 
-    with {:ok, %{invoice: invoice, logo_url: logo_url, show_vat: show_vat}} <-
+    with {:ok,
+          %{
+            invoice: invoice,
+            logo_url: logo_url,
+            show_vat: show_vat,
+            firmowid_branding: firmowid_branding
+          }} <-
            shared_invoice(root_token),
          scope = build_anonymous_scope(invoice),
          {:ok, target_invoice} <- target_pdf_invoice(invoice, correction_id),
@@ -71,6 +84,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Shared do
            SalesInvoicePdf.generate(target_invoice,
              show_vat: show_vat,
              logo_url: logo_url,
+             firmowid_branding: firmowid_branding,
              include_internal_note: false,
              scope: scope
            ) do

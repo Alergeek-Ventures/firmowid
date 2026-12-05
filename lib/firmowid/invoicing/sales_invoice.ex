@@ -416,7 +416,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     action :by_share_token, :map do
-      description "Fetch the shared invoice chain, VAT display setting and logo URL authorized by its public token."
+      description "Fetch the shared invoice chain, VAT display setting, logo URL and Firmowid branding authorized by its public token."
       constraints preserve_nil_values?: true
       allow_nil? true
       argument :token, :string, allow_nil?: false

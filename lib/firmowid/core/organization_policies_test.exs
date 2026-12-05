@@ -37,6 +37,37 @@ defmodule Firmowid.Core.OrganizationPoliciesTest do
     end
   end
 
+  describe "update_invoice_branding policy" do
+    test "organization admin on the Free plan cannot hide Firmowid branding" do
+      admin = admin_fixture()
+      organization = Core.get_organization!(admin.member.organization_id, authorize?: false)
+
+      assert {:error, %Forbidden{}} =
+               Core.update_organization_invoice_branding(organization, true, scope: admin_scope(admin))
+    end
+
+    test "organization admin on the Mini plan can hide Firmowid branding" do
+      admin = admin_fixture(%{plan: :mini})
+      organization = Core.get_organization!(admin.member.organization_id, authorize?: false)
+
+      assert {:ok, updated_organization} =
+               Core.update_organization_invoice_branding(organization, true, scope: admin_scope(admin))
+
+      assert updated_organization.hide_firmowid_branding
+    end
+
+    test "employee on the Mini plan cannot hide Firmowid branding" do
+      admin = admin_fixture(%{plan: :mini})
+      employee = user_in_org_fixture(admin.member.organization_id)
+      organization = Core.get_organization!(admin.member.organization_id, authorize?: false)
+
+      scope = %Scope{actor: employee, tenant: admin.member.organization_id}
+
+      assert {:error, %Forbidden{}} =
+               Core.update_organization_invoice_branding(organization, true, scope: scope)
+    end
+  end
+
   describe "tenant isolation" do
     test "an admin cannot read or update another organization" do
       admin = admin_fixture()

@@ -128,6 +128,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
                 show_vat={@issuance.show_vat}
                 reference_invoice={@issuance.invoice.reference_invoice}
                 footer_logo_data_uri={@footer_logo_url}
+                firmowid_branding={@issuance.firmowid_branding}
               />
             </div>
           </div>

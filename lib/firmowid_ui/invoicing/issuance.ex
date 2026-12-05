@@ -60,6 +60,8 @@ defmodule FirmowidUI.Invoicing.Issuance do
     errors: [],
     submission_info: nil,
     show_vat: true,
+    # Whether the preview carries Firmowid's logo and link, as the issued invoice will.
+    firmowid_branding: true,
     # The invoice note and comment typed during review, kept apart from the loaded invoice so a
     # reload, also after one that failed, shows them again.
     edited_notes: nil
@@ -93,6 +95,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
         issuance
         | connection: connection,
           show_vat: organization.is_vat_payer,
+          firmowid_branding: Invoicing.firmowid_branding?(organization),
           errors: []
       }
 

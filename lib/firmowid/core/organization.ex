@@ -25,6 +25,7 @@ defmodule Firmowid.Core.Organization do
   alias Firmowid.Blobs.Validations.NotDocumentBlob
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
+  alias Firmowid.Checks.PlanIncludes
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core
   alias Firmowid.Core.Changes.CancelStripeSubscription
@@ -214,6 +215,11 @@ defmodule Firmowid.Core.Organization do
       pipe_through [:plan_change]
     end
 
+    update :update_invoice_branding do
+      description "Choose whether the company's invoices carry Firmowid's logo and link."
+      accept [:hide_firmowid_branding]
+    end
+
     update :update_plan_limit_decision do
       description "Record when admins must decide about usage above the plan limits, or that it fits the plan again."
       accept [:plan_limit_decision_on, :plan_limit_free_month_used_at]
@@ -332,6 +338,11 @@ defmodule Firmowid.Core.Organization do
       authorize_if expr(id == ^actor([:member, :organization_id]))
     end
 
+    policy [action(:update_invoice_branding), {ActorRole, role: :admin}] do
+      forbid_unless {PlanIncludes, feature: :unbranded_invoices}
+      authorize_if expr(id == ^actor([:member, :organization_id]))
+    end
+
     # Whoever issues an invoice records its cash accounting for the next one.
     policy [action(:remember_cash_accounting), {AtLeastRole, role: :accountant}] do
       authorize_if expr(id == ^actor([:member, :organization_id]))
@@ -429,6 +440,14 @@ defmodule Firmowid.Core.Organization do
     attribute :plan_limit_free_month_used_at, :utc_datetime_usec,
       public?: true,
       description: "When usage first went above a plan limit, which postponed the decision to the next month, once."
+
+    # The company's choice, kept when the plan drops; `Invoicing.firmowid_branding?/1`
+    # applies it only while the plan includes `:unbranded_invoices`.
+    attribute :hide_firmowid_branding, :boolean,
+      public?: true,
+      allow_nil?: false,
+      default: false,
+      description: "Whether the company asked to leave Firmowid's logo and link off its invoices."
 
     attribute :vat_exemption_type, :atom,
       public?: true,

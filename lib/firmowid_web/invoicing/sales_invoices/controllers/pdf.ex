@@ -78,7 +78,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
       logo_url: logo_url,
       logo_data_uri: nil,
       footer_logo_data_uri: nil,
-      include_internal_note_page: true
+      include_internal_note_page: true,
+      firmowid_branding: Invoicing.firmowid_branding?(conn.assigns.current_org)
     )
   end
 
@@ -100,6 +101,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
         case SalesInvoicePdf.generate(sales_invoice,
                show_vat: conn.assigns.current_org.is_vat_payer,
                logo_url: logo_url,
+               firmowid_branding: Invoicing.firmowid_branding?(conn.assigns.current_org),
                include_internal_note: include_internal_note,
                scope: conn.assigns.ash_scope
              ) do

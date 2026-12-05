@@ -266,6 +266,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
                   sales_invoice={previous_invoice}
                   currency_rate={@currency_rate}
                   show_vat={@current_org.is_vat_payer}
+                  firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                   reference_invoice={previous_invoice.reference_invoice}
                   logo_url={@logo_url}
                 />
@@ -299,6 +300,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
                 sales_invoice={@invoice}
                 currency_rate={@currency_rate}
                 show_vat={@current_org.is_vat_payer}
+                firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                 reference_invoice={@invoice.reference_invoice}
                 logo_url={@logo_url}
               />
