@@ -4,5 +4,11 @@
   "low": true,
   "report-type": "summary",
   "show-found": false,
-  "allowlist": []
+  "allowlist": [
+    // glob 7.2.3 reaches only the license-checker dev tool, through read-package-json 2,
+    // whose glob calls pass `cwd`, `nocase` and `mark`, never `ignore`. The advisory needs
+    // an absolute `ignore` pattern. The fix is in glob 14.0.6, whose promise API
+    // read-package-json 2 cannot call.
+    "GHSA-c6wh-w8c3-cv3g|license-checker>read-installed>read-package-json>glob"
+  ]
 }
