@@ -6,9 +6,9 @@
     "test": "e2e run"
   },
   "devDependencies": {
-    "@e2e-dev/web": "0.16.1",
+    "@e2e-dev/web": "0.17.0",
     "@openrouter/ai-sdk-provider": "3.1.0",
-    "ai": "7.0.181",
-    "e2e": "0.24.0"
+    "ai": "7.0.184",
+    "e2e": "0.25.0"
   }
 }
