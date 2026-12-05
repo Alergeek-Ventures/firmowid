@@ -16,9 +16,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.LiveView
 
-  @doc "What `Phoenix.LiveView.allow_upload/3` accepts as a cost invoice."
+  @doc """
+  What `Phoenix.LiveView.allow_upload/3` accepts as a cost invoice: a PDF or an
+  image of a type OpenAI reads.
+  """
   @spec upload_options() :: keyword()
-  def upload_options, do: [max_entries: 50, accept: ["application/pdf", "image/*"], auto_upload: true]
+  def upload_options, do: [max_entries: 50, accept: ~w(.pdf .png .jpg .jpeg .webp .gif), auto_upload: true]
 
   @doc """
   Assigns how many files of the `:file` upload are still being sent
@@ -37,6 +40,24 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
       currently_uploading_count: currently_uploading_count,
       processing_blobs_count: Blobs.get_processing_blobs_count(:cost_invoice, socket.assigns.ash_scope)
     )
+  end
+
+  @doc """
+  Drops each file of the `:file` upload that was rejected (too large or of a
+  wrong type) with a toast: left in place, it would hold back the files chosen
+  after it.
+  """
+  @spec cancel_rejected(LiveView.Socket.t()) :: LiveView.Socket.t()
+  def cancel_rejected(socket) do
+    Enum.reduce(socket.assigns.uploads.file.entries, socket, fn
+      %{valid?: false} = entry, socket ->
+        LiveToast.send_toast(:error, entry.client_name, title: gettext("Failed to upload the file"))
+
+        LiveView.cancel_upload(socket, :file, entry.ref)
+
+      _entry, socket ->
+        socket
+    end)
   end
 
   @doc """

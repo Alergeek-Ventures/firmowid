@@ -473,7 +473,10 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   @impl true
   def handle_event("upload", _, socket) do
-    socket = CostInvoiceUpload.assign_counts(socket)
+    socket =
+      socket
+      |> CostInvoiceUpload.cancel_rejected()
+      |> CostInvoiceUpload.assign_counts()
 
     {:noreply, socket}
   end

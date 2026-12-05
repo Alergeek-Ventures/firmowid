@@ -2,8 +2,8 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   @moduledoc """
   Processes a pending blob into a cost invoice by extracting metadata.
   """
-  alias Firmowid.Blobs.Utils.ProcessBlobHelpers
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Services.OpenAIDocumentExtraction
 
   require Logger
 
@@ -12,6 +12,7 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
 
   Guidelines:
   - Dates should be in YYYY-MM-DD format
+  - If the payment term is given as a number of days (e.g., "Termin płatności: 14 dni", "30 days net"), set due_date to the issue date plus that number of days
   - Currency should be a 3-letter ISO 4217 code (e.g., PLN, USD, EUR)
   - For Polish invoices: "Sprzedawca" = seller, "Data wystawienia" = issue date, "Data sprzedaży/dostawy" = sale date
   - If the invoice includes a KSeF number, extract it exactly as printed
@@ -28,20 +29,20 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
     type: "object",
     properties: %{
       document_type: %{type: "string", enum: ["cost_invoice", "invalid"]},
-      sale_date: %{type: "string", format: "date"},
-      issue_date: %{type: "string", format: "date"},
-      due_date: %{type: "string", format: "date"},
-      seller: %{type: "string"},
-      seller_nip: %{type: "string"},
-      seller_address: %{type: "string"},
-      ksef_number: %{type: "string"},
-      total_amount: %{type: "number"},
-      vat_amount: %{type: "number"},
-      currency: %{type: "string"},
-      invoice_identifier: %{type: "string"},
-      account_number: %{type: "string"},
+      sale_date: %{type: ["string", "null"], format: "date"},
+      issue_date: %{type: ["string", "null"], format: "date"},
+      due_date: %{type: ["string", "null"], format: "date"},
+      seller: %{type: ["string", "null"]},
+      seller_nip: %{type: ["string", "null"]},
+      seller_address: %{type: ["string", "null"]},
+      ksef_number: %{type: ["string", "null"]},
+      total_amount: %{type: ["number", "null"]},
+      vat_amount: %{type: ["number", "null"]},
+      currency: %{type: ["string", "null"]},
+      invoice_identifier: %{type: ["string", "null"]},
+      account_number: %{type: ["string", "null"]},
       items_list: %{
-        type: "array",
+        type: ["array", "null"],
         items: %{
           type: "object",
           properties: %{
@@ -49,11 +50,16 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
             quantity: %{type: "number"},
             price: %{type: "number"}
           },
-          required: ["name", "quantity", "price"]
+          required: ["name", "quantity", "price"],
+          additionalProperties: false
         }
       }
     },
-    required: ["document_type"]
+    required: ~w(
+      document_type sale_date issue_date due_date seller seller_nip seller_address ksef_number
+      total_amount vat_amount currency invoice_identifier account_number items_list
+    ),
+    additionalProperties: false
   }
 
   @required_cost_invoice_fields ~w(
@@ -67,8 +73,8 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
     items_list
   )
 
-  def run_processing(blob_url, blob, opts) do
-    with {:ok, extracted_metadata} <- extract_metadata(blob_url),
+  def run_processing(document, blob, opts) do
+    with {:ok, extracted_metadata} <- extract_metadata(document),
          extracted_metadata = maybe_fallback(extracted_metadata),
          :ok <- ensure_cost_invoice_document(extracted_metadata) do
       create_invoice(extracted_metadata, blob, opts)
@@ -78,10 +84,8 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
       {:error, error}
   end
 
-  defp extract_metadata(blob_url) do
-    ProcessBlobHelpers.reducto_client().extract(blob_url, @cost_invoice_schema,
-      system_prompt: @cost_invoice_system_prompt
-    )
+  defp extract_metadata(document) do
+    OpenAIDocumentExtraction.extract(document, @cost_invoice_schema, @cost_invoice_system_prompt)
   end
 
   defp ensure_cost_invoice_document(%{"document_type" => "cost_invoice"} = extracted_metadata) do

@@ -4,6 +4,7 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Blobs.Blob
+  alias Firmowid.S3Client
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -35,8 +36,8 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
 
   defp run_processing(blob, opts) do
     with {:ok, blob} <- ensure_processing(blob, opts),
-         {:ok, blob_url} <- load_blob_url(blob, opts),
-         :ok <- process_document_blob(blob.processing_target, blob_url, blob, opts),
+         {:ok, document} <- load_document(blob),
+         :ok <- process_document_blob(blob.processing_target, document, blob, opts),
          {:ok, _updated_blob} <- mark_succeeded(blob, opts) do
       :ok
     end
@@ -44,13 +45,13 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
 
   # Register new processing targets in process_document_blob and invalid_document_error_message functions
 
-  defp process_document_blob(:cost_invoice, blob_url, blob, opts),
-    do: Firmowid.Blobs.Utils.ProcessCostInvoiceBlob.run_processing(blob_url, blob, opts)
+  defp process_document_blob(:cost_invoice, document, blob, opts),
+    do: Firmowid.Blobs.Utils.ProcessCostInvoiceBlob.run_processing(document, blob, opts)
 
-  defp process_document_blob(:employment_contract, blob_url, blob, opts),
-    do: Firmowid.Blobs.Utils.ProcessEmploymentContractBlob.run_processing(blob_url, blob, opts)
+  defp process_document_blob(:employment_contract, document, blob, opts),
+    do: Firmowid.Blobs.Utils.ProcessEmploymentContractBlob.run_processing(document, blob, opts)
 
-  defp process_document_blob(_, _blob_url, _blob, _opts), do: {:error, :unsupported_processing_target}
+  defp process_document_blob(_, _document, _blob, _opts), do: {:error, :unsupported_processing_target}
 
   # Failures are stored as English msgids and translated where they are shown,
   # in the language of the person looking at them.
@@ -66,9 +67,19 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
     |> Ash.update(opts)
   end
 
-  defp load_blob_url(blob, opts) do
-    loaded = Ash.load!(blob, [:url], opts)
-    {:ok, loaded.url}
+  # The object key ends with the extension of the type the file was stored as. A file
+  # the browser gave an unknown type is stored as a download (`.bin`), though the
+  # upload accepted it by its name, which then tells the type.
+  defp load_document(blob) do
+    content_type =
+      case MIME.from_path(blob.blob_path) do
+        "application/octet-stream" -> MIME.from_path(blob.original_filename)
+        content_type -> content_type
+      end
+
+    with {:ok, data} <- S3Client.get_object(blob.blob_path) do
+      {:ok, %{data: data, content_type: content_type}}
+    end
   end
 
   defp mark_succeeded(blob, opts) do

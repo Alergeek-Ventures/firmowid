@@ -76,7 +76,6 @@ config :firmowid, :openai_api_key, "test-openai-api-key"
 # OpenaiEx clients fall back to api.openai.com. A closed local port fails at once,
 # so tests never wait for the real API; tests needing a response start a stub.
 config :firmowid, :openai_ex, base_url: "http://127.0.0.1:9/v1"
-config :firmowid, :reducto_api_key, "test-reducto-api-key"
 
 config :firmowid, :register_rate_limits, %{
   ceidg: %{every_ms: 0, max_wait_ms: 0},

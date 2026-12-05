@@ -58,10 +58,14 @@ defmodule Firmowid.Blobs.Changes.UploadToS3 do
       upload_path = Ash.Changeset.get_argument(changeset, :upload_path)
       content_type = Ash.Changeset.get_argument(changeset, :content_type)
       original_filename = Ash.Changeset.get_argument(changeset, :original_filename)
+      processing_target = Ash.Changeset.get_argument(changeset, :processing_target)
       organization_id = changeset.tenant
 
       served_type = served_type(content_type, original_filename)
-      {upload_path, blob_checksum} = UploadFingerprint.prepare_upload(upload_path, content_type)
+
+      {upload_path, blob_checksum} =
+        UploadFingerprint.prepare_upload(upload_path, content_type, processing_target)
+
       blob_path = "#{organization_id}/#{blob_id}.#{served_type |> MIME.extensions() |> hd()}"
 
       S3Client.upload_file!(upload_path, blob_path, content_type: sent_type(served_type))

@@ -626,8 +626,12 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
   end
 
   defp create_expense(kind, id, filename, content_type, path, start_date, end_date, scope) do
+    # The upload accepts the file by its extension; the type the browser reports may be
+    # empty or unusual, and OpenAI reads only the types it knows.
+    file_type = MIME.from_path(filename)
+
     extracted_details =
-      case DelegationExpenseExtractor.extract(path, kind, start_date, end_date) do
+      case DelegationExpenseExtractor.extract(path, file_type, kind, start_date, end_date) do
         {:ok, extracted_details} -> extracted_details
         # The extractor logs the failure; the employee fills in what the AI could not read.
         {:error, _reason} -> %{}

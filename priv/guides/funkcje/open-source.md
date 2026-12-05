@@ -2,7 +2,7 @@
 title: "Program do faktur KSeF open source na własny serwer"
 description: "Firmowid ma otwarty kod na licencji AGPL-3.0. Uruchomisz go na własnym serwerze bez opłaty licencyjnej. Co jest w kodzie i czym różni się od firmowid.pl."
 published: 2026-11-23
-updated: 2026-11-27
+updated: 2026-12-05
 path: /open-source
 landing:
   kicker: "Open source · AGPL-3.0"
@@ -36,7 +36,7 @@ Kod leży w [repozytorium Firmowida na GitHubie](https://github.com/Alergeek-Ven
 | KSeF                          | Profil Zaufany, certyfikat albo token                                                    | tak samo                                     |
 | Bank                          | w cenie planu                                                                            | własne konto w GoCardless                    |
 | Asystent AI i opisy faktur    | opisy i kategorie od AI w każdym planie, asystent AI w aplikacji od planu Przedsiębiorca | własny klucz OpenAI                          |
-| Odczyt faktur ze zdjęć i PDF  | w cenie planu                                                                            | własny klucz Reducto                         |
+| Odczyt faktur ze zdjęć i PDF  | w cenie planu, dokumenty czyta OpenAI                                                    | własny klucz OpenAI                          |
 | E-maile do klientów           | w cenie planu                                                                            | własny klucz Resend                          |
 | Limity planu                  | według wybranego planu                                                                   | ustawienie organizacji w Twojej bazie danych |
 

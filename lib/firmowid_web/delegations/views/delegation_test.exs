@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Delegations.Views.DelegationTest do
 
   import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
+  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
   import Phoenix.LiveViewTest
 
   alias Firmowid.Blobs.Blob
@@ -12,7 +13,6 @@ defmodule FirmowidWeb.Delegations.Views.DelegationTest do
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Delegations.DelegationExpense
   alias Firmowid.Delegations.PerDiem
-  alias Firmowid.Invoicing.Services.ReductoApiClientMock
   alias Firmowid.Scope
   alias FirmowidWeb.Delegations.Utilities.SettlementPresentation
 
@@ -576,17 +576,22 @@ defmodule FirmowidWeb.Delegations.Views.DelegationTest do
     assert completed_trip.arrival_local_datetime == ~N[2026-08-12 10:00:00]
   end
 
-  test "prefills category-specific expense details from the Reducto mock", %{conn: conn} do
-    previous_reducto_config = Application.get_env(:firmowid, :reducto_api_client)
-
-    Application.put_env(
-      :firmowid,
-      :reducto_api_client,
-      upload: [plug: ReductoApiClientMock],
-      extract: [plug: ReductoApiClientMock]
-    )
-
-    on_exit(fn -> restore_env(:reducto_api_client, previous_reducto_config) end)
+  test "prefills category-specific expense details read by OpenAI", %{conn: conn} do
+    stub_openai_document_extraction(fn request ->
+      {:ok,
+       request
+       |> get_in([
+         "text",
+         "format",
+         "schema",
+         "properties",
+         "details",
+         "properties",
+         "type",
+         "enum"
+       ])
+       |> read_expense()}
+    end)
 
     {user, delegation} = approved_delegation()
     upload_fixture = Path.expand("../../../test/fixtures/receipt.png", __DIR__)
@@ -620,41 +625,85 @@ defmodule FirmowidWeb.Delegations.Views.DelegationTest do
     refute has_element?(view, "input[id^='accommodation-locality-']")
   end
 
-  defmodule UnreadableTicketClient do
-    @moduledoc false
-
-    # A bank statement for a Dutch bus fare: the AI recognizes neither the document nor the route.
-    def extract_file(_path, _schema, _options),
-      do: {:ok, %{"document_number" => nil, "expense_amount" => nil, "details" => nil}}
+  defp read_expense(["transport"]) do
+    %{
+      "document_number" => "DEV/TRN/2026/001",
+      "expense_amount" => 123.45,
+      "details" => %{
+        "type" => "transport",
+        "transport_type" => "railway",
+        "trips" => [
+          %{
+            "departure_city" => "Wrocław",
+            "departure_datetime" => "2026-08-10T08:15:00",
+            "arrival_city" => "Kraków",
+            "arrival_datetime" => "2026-08-10T11:30:00"
+          }
+        ]
+      }
+    }
   end
 
-  defmodule PartlyReadTicketClient do
-    @moduledoc false
+  defp read_expense(["accommodation"]) do
+    %{
+      "document_number" => "DEV/NOC/2026/001",
+      "expense_amount" => 289.00,
+      "details" => %{
+        "type" => "accommodation",
+        "locality" => "Studencka 12, Kraków",
+        "arrival_date" => "2026-08-10",
+        "departure_date" => "2026-08-11",
+        "description" => "Nocleg służbowy"
+      }
+    }
+  end
 
-    def extract_file(_path, _schema, _options) do
-      {:ok,
-       %{
-         "document_number" => "GVB/1",
-         "expense_amount" => 3.4,
-         "details" => %{
-           "trips" => [
-             %{"departure_city" => nil, "arrival_city" => nil, "departure_datetime" => nil}
-           ]
-         }
-       }}
-    end
+  defp read_expense(["other"]) do
+    %{
+      "document_number" => "DEV/INN/2026/001",
+      "expense_amount" => 76.50,
+      "details" => %{
+        "type" => "other",
+        "description" => "Polisa ubezpieczeniowa podróży służbowej"
+      }
+    }
   end
 
   test "adds a ticket the AI could not read and saves its route, times and description by hand",
        %{
          conn: conn
        } do
-    previous_client = Application.get_env(:firmowid, :reducto_api_client_module)
-    on_exit(fn -> restore_env(:reducto_api_client_module, previous_client) end)
+    stub_openai_document_extraction(nil)
     upload_fixture = Path.expand("../../../test/fixtures/receipt.png", __DIR__)
 
-    for client <- [UnreadableTicketClient, PartlyReadTicketClient] do
-      Application.put_env(:firmowid, :reducto_api_client_module, client)
+    # A bank statement for a Dutch bus fare: the AI recognizes neither the document nor the route,
+    # or reads only the number and the amount.
+    for result <- [
+          {:ok,
+           %{
+             "document_number" => nil,
+             "expense_amount" => nil,
+             "details" => %{"type" => "transport", "transport_type" => "other", "trips" => []}
+           }},
+          {:ok,
+           %{
+             "document_number" => "GVB/1",
+             "expense_amount" => 3.4,
+             "details" => %{
+               "type" => "transport",
+               "transport_type" => "other",
+               "trips" => [
+                 %{
+                   "departure_city" => nil,
+                   "departure_datetime" => nil,
+                   "arrival_city" => nil,
+                   "arrival_datetime" => nil
+                 }
+               ]
+             }
+           }}
+        ] do
+      Application.put_env(:firmowid, :openai_document_result, result)
       {user, delegation} = approved_delegation()
       scope = %Scope{actor: user, tenant: user.member.organization_id}
       conn = log_in_user(conn, user)

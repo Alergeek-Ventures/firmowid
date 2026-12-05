@@ -50,7 +50,8 @@ defmodule Firmowid.Blobs.Changes.EnforceOcrLimit do
     checksum =
       UploadFingerprint.normalized_checksum(
         Ash.Changeset.get_argument(changeset, :upload_path),
-        Ash.Changeset.get_argument(changeset, :content_type)
+        Ash.Changeset.get_argument(changeset, :content_type),
+        Ash.Changeset.get_argument(changeset, :processing_target)
       )
 
     # Only whether the file exists is read, whoever may read it.

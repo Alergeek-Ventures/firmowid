@@ -6069,7 +6069,6 @@ msgstr ""
 msgid "Failed to unlink the invoices"
 msgstr ""
 
-#: lib/firmowid_web/inbox/views/index.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
 msgid "Failed to upload the file"

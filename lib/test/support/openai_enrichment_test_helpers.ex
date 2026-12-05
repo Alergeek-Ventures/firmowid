@@ -17,9 +17,24 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers do
     start_http_stub(__MODULE__.OpenAIExHttpStub, "/v1")
   end
 
-  @spec start_reducto_http_stub() :: {:ok, String.t()}
-  def start_reducto_http_stub do
-    start_http_stub(__MODULE__.ReductoHttpStub, "")
+  @doc """
+  Points OpenaiEx at a local stub that answers document reads with `result`:
+  the extracted map as `{:ok, map}`, `{:http_error, status, body}`, or a
+  function of the decoded request that returns either. Returns the stub's URL.
+  """
+  @spec stub_openai_document_extraction(term()) :: {:ok, String.t()}
+  def stub_openai_document_extraction(result) do
+    previous_openai_ex = Application.get_env(:firmowid, :openai_ex)
+    {:ok, base_url} = start_openai_ex_http_stub()
+    Application.put_env(:firmowid, :openai_ex, base_url: base_url)
+    Application.put_env(:firmowid, :openai_document_result, result)
+
+    ExUnit.Callbacks.on_exit(fn ->
+      Application.put_env(:firmowid, :openai_ex, previous_openai_ex)
+      Application.delete_env(:firmowid, :openai_document_result)
+    end)
+
+    {:ok, base_url}
   end
 
   defp start_http_stub(plug, path_suffix) do
@@ -79,68 +94,45 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers.OpenAIExHttpStub do
   def init(opts), do: opts
 
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
-  # Only the seller display name request sets `instructions`; descriptions get the default body.
+  # Only a document read sends a file or an image.
+  # Besides it, only the seller display name request sets `instructions`; descriptions get the default body.
   def call(%Plug.Conn{method: "POST", request_path: "/v1/responses"} = conn, _opts) do
     {:ok, body, conn} = read_body(conn)
 
-    response_json =
+    {status, response_json} =
       case Jason.decode!(body) do
+        %{"input" => [%{"content" => [%{"type" => type} | _]} | _]} = request
+        when type in ["input_file", "input_image"] ->
+          document_result(request)
+
         %{"instructions" => _} ->
-          %{"display_name" => "Upload Supplier Sp. z o.o.", "seller_activity" => ""}
-          |> Jason.encode!()
-          |> OpenAIEnrichmentTestHelpers.openai_responses_json()
+          {200,
+           %{"display_name" => "Upload Supplier Sp. z o.o.", "seller_activity" => ""}
+           |> Jason.encode!()
+           |> OpenAIEnrichmentTestHelpers.openai_responses_json()}
 
         _ ->
-          OpenAIEnrichmentTestHelpers.openai_responses_json()
+          {200, OpenAIEnrichmentTestHelpers.openai_responses_json()}
       end
 
     conn
     |> put_resp_content_type("application/json")
-    |> send_resp(200, response_json)
+    |> send_resp(status, response_json)
   end
 
   def call(conn, _opts) do
     send_resp(conn, 404, "not found")
   end
-end
 
-defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers.ReductoHttpStub do
-  @moduledoc """
-  Local HTTP stub for Reducto calls.
-  """
-
-  import Plug.Conn
-
-  @spec init(keyword()) :: keyword()
-  def init(opts), do: opts
-
-  @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
-  def call(%Plug.Conn{method: "POST", request_path: "/upload"} = conn, _opts) do
-    json(conn, %{"file_id" => "test-file-id"})
-  end
-
-  def call(%Plug.Conn{method: "POST", request_path: "/extract"} = conn, _opts) do
-    case Application.fetch_env!(:firmowid, :reducto_extract_result) do
-      {:ok, result} ->
-        json(conn, %{"result" => result})
-
-      {:error, reason} ->
-        json(conn, %{"error" => inspect(reason)})
-
-      {:http_error, status, body} ->
-        json(conn, status, body)
+  defp document_result(request) do
+    case Application.fetch_env!(:firmowid, :openai_document_result) do
+      result when is_function(result, 1) -> document_response(result.(request))
+      result -> document_response(result)
     end
   end
 
-  def call(conn, _opts) do
-    send_resp(conn, 404, "not found")
-  end
+  defp document_response({:ok, extracted}),
+    do: {200, extracted |> Jason.encode!() |> OpenAIEnrichmentTestHelpers.openai_responses_json()}
 
-  defp json(conn, body), do: json(conn, 200, body)
-
-  defp json(conn, status, body) do
-    conn
-    |> put_resp_content_type("application/json")
-    |> send_resp(status, Jason.encode!(body))
-  end
+  defp document_response({:http_error, status, body}), do: {status, Jason.encode!(body)}
 end

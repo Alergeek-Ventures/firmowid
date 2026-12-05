@@ -399,20 +399,10 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     end
   end
 
-  describe "cost invoice upload with mocked Reducto" do
+  describe "cost invoice upload with mocked OpenAI" do
     setup do
       previous_openai = Application.get_env(:firmowid, :openai_enrichment)
-      previous_openai_ex = Application.get_env(:firmowid, :openai_ex)
-      previous_extract_result = Application.get_env(:firmowid, :reducto_extract_result)
-      previous_reducto_config = Application.get_env(:firmowid, :reducto_api_client)
-      {:ok, openai_ex_base_url} = start_openai_ex_http_stub()
-      {:ok, reducto_base_url} = start_reducto_http_stub()
-
-      Application.put_env(
-        :firmowid,
-        :reducto_api_client,
-        base_url: reducto_base_url
-      )
+      {:ok, openai_ex_base_url} = stub_openai_document_extraction({:ok, cost_invoice_document()})
 
       Application.put_env(
         :firmowid,
@@ -420,14 +410,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
         base_url: openai_ex_base_url
       )
 
-      Application.put_env(:firmowid, :openai_ex, base_url: openai_ex_base_url)
-
-      on_exit(fn ->
-        restore_env(:openai_enrichment, previous_openai)
-        restore_env(:openai_ex, previous_openai_ex)
-        restore_env(:reducto_extract_result, previous_extract_result)
-        restore_env(:reducto_api_client, previous_reducto_config)
-      end)
+      on_exit(fn -> restore_env(:openai_enrichment, previous_openai) end)
 
       user = admin_fixture()
 
@@ -435,7 +418,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     end
 
     test "uploads a cost invoice and shows it in the list", %{conn: conn, user: user} do
-      put_reducto_extract_result({:ok, cost_invoice_document()})
+      put_document_result({:ok, cost_invoice_document()})
 
       {:ok, view, _html} =
         conn
@@ -465,11 +448,11 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       assert invoice.seller == "Upload Supplier Sp. z o.o."
     end
 
-    test "shows an invalid document toast when Reducto rejects the upload", %{
+    test "shows an invalid document toast when OpenAI rejects the upload", %{
       conn: conn,
       user: user
     } do
-      put_reducto_extract_result({:ok, %{"document_type" => "invalid"}})
+      put_document_result({:ok, %{"document_type" => "invalid"}})
 
       {:ok, view, _html} =
         conn
@@ -494,11 +477,11 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
                )
     end
 
-    test "shows an invalid document toast when Reducto omits required invoice data", %{
+    test "shows an invalid document toast when OpenAI omits required invoice data", %{
       conn: conn,
       user: user
     } do
-      put_reducto_extract_result({:ok, Map.delete(cost_invoice_document(), "total_amount")})
+      put_document_result({:ok, Map.delete(cost_invoice_document(), "total_amount")})
 
       {:ok, view, _html} =
         conn
@@ -518,17 +501,18 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       assert cost_invoices_for_upload_month(user) == []
     end
 
-    test "shows an invalid document toast when Reducto cannot process the file", %{
+    test "shows an invalid document toast when OpenAI cannot process the file", %{
       conn: conn,
       user: user
     } do
-      put_reducto_extract_result(
-        {:http_error, 415,
+      put_document_result(
+        {:http_error, 400,
          %{
            "error" => %{
-             "code" => 415,
-             "message" => "The document could not be processed. Verify the file is valid or try re-exporting it.",
-             "name" => "DOCUMENT_CORRUPT"
+             "message" => "The file you uploaded is badly formatted or corrupted. Please fix the file and try again.",
+             "type" => "invalid_request_error",
+             "param" => "input",
+             "code" => "invalid_file"
            }
          }}
       )
@@ -551,11 +535,21 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       refute rendered =~ "Wystąpił problem po naszej stronie"
     end
 
-    test "shows a processing error toast when Reducto fails unexpectedly", %{
+    test "shows a processing error toast when OpenAI fails unexpectedly", %{
       conn: conn,
       user: user
     } do
-      put_reducto_extract_result({:http_error, 401, %{"error" => "Invalid API key"}})
+      put_document_result(
+        {:http_error, 401,
+         %{
+           "error" => %{
+             "message" => "Incorrect API key provided.",
+             "type" => "invalid_request_error",
+             "param" => nil,
+             "code" => "invalid_api_key"
+           }
+         }}
+      )
 
       {:ok, view, _html} =
         conn
@@ -565,7 +559,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       render_async(view)
 
       subscribe_to_upload_notifications(user)
-      upload_invoice(view, "upload-reducto-error.png")
+      upload_invoice(view, "upload-openai-error.png")
       assert_cost_invoice_blob_failed(user)
 
       rendered = render(view)
@@ -579,7 +573,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       conn: conn,
       user: user
     } do
-      put_reducto_extract_result({:ok, cost_invoice_document()})
+      put_document_result({:ok, cost_invoice_document()})
 
       {:ok, view, _html} =
         conn
@@ -765,8 +759,8 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     |> render_upload(filename)
   end
 
-  defp put_reducto_extract_result(result) do
-    Application.put_env(:firmowid, :reducto_extract_result, result)
+  defp put_document_result(result) do
+    Application.put_env(:firmowid, :openai_document_result, result)
   end
 
   defp cost_invoices_for_upload_month(user) do

@@ -2,22 +2,16 @@ defmodule Firmowid.Blobs.Utils.ExtractedDocumentValidationTest do
   @moduledoc false
   use ExUnit.Case, async: false
 
+  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
+
   alias Firmowid.Blobs.Utils.ProcessCostInvoiceBlob
   alias Firmowid.Blobs.Utils.ProcessEmploymentContractBlob
 
-  setup do
-    previous_config = Application.get_env(:firmowid, :reducto_api_client)
-    previous_client = Application.get_env(:firmowid, :reducto_api_client_module)
-    previous_s3 = Application.get_env(:firmowid, :s3)
-    Application.delete_env(:firmowid, :reducto_api_client_module)
-    Application.put_env(:firmowid, :s3, host: "s3.example.com")
-    Application.put_env(:firmowid, :reducto_api_client, extract: [plug: {Req.Test, __MODULE__}])
+  @document %{data: "document", content_type: "application/pdf"}
 
-    on_exit(fn ->
-      restore_env(:reducto_api_client, previous_config)
-      restore_env(:reducto_api_client_module, previous_client)
-      restore_env(:s3, previous_s3)
-    end)
+  setup do
+    stub_openai_document_extraction(nil)
+    :ok
   end
 
   test "rejects incomplete contracts and invalid dates despite the document discriminator" do
@@ -37,14 +31,14 @@ defmodule Firmowid.Blobs.Utils.ExtractedDocumentValidationTest do
       stub_extract(metadata)
 
       assert {:error, :invalid_document} =
-               ProcessEmploymentContractBlob.run_processing("https://example.com/file", nil, [])
+               ProcessEmploymentContractBlob.run_processing(@document, nil, [])
     end
 
     for field <- ~w(salary_amount salary_currency) do
       stub_extract(Map.put(complete, field, nil))
 
       assert {:error, :missing_salary_metadata} =
-               ProcessEmploymentContractBlob.run_processing("https://example.com/file", nil, [])
+               ProcessEmploymentContractBlob.run_processing(@document, nil, [])
     end
   end
 
@@ -70,20 +64,16 @@ defmodule Firmowid.Blobs.Utils.ExtractedDocumentValidationTest do
       stub_extract(metadata)
 
       assert {:error, :invalid_document} =
-               ProcessCostInvoiceBlob.run_processing("https://example.com/file", nil, [])
+               ProcessCostInvoiceBlob.run_processing(@document, nil, [])
     end
   end
 
   defp stub_extract(metadata) do
-    Req.Test.stub(__MODULE__, fn conn ->
-      {:ok, body, conn} = Plug.Conn.read_body(conn)
-      schema = get_in(Jason.decode!(body), ["instructions", "schema"])
+    Application.put_env(:firmowid, :openai_document_result, fn request ->
+      schema = get_in(request, ["text", "format", "schema"])
       refute Map.has_key?(schema, "if")
       refute Map.has_key?(schema, "then")
-      Req.Test.json(conn, %{result: metadata})
+      {:ok, metadata}
     end)
   end
-
-  defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)
-  defp restore_env(key, value), do: Application.put_env(:firmowid, key, value)
 end

@@ -13,19 +13,10 @@ defmodule Firmowid.Blobs.PlanGatesTest do
 
   @moduletag :capture_log
 
+  # OpenAI answers with an error: the documents are created, nothing is read.
   setup do
-    previous_extract_result = Application.get_env(:firmowid, :reducto_extract_result)
-    previous_reducto_config = Application.get_env(:firmowid, :reducto_api_client)
-    {:ok, reducto_base_url} = start_reducto_http_stub()
-
-    # Reducto answers with an error: the documents are created, nothing is read.
-    Application.put_env(:firmowid, :reducto_extract_result, {:error, :stub})
-    Application.put_env(:firmowid, :reducto_api_client, base_url: reducto_base_url)
-
-    on_exit(fn ->
-      restore_env(:reducto_extract_result, previous_extract_result)
-      restore_env(:reducto_api_client, previous_reducto_config)
-    end)
+    stub_openai_document_extraction({:http_error, 500, %{"error" => %{"message" => "stub"}}})
+    :ok
   end
 
   describe "documents sent to OCR" do
@@ -39,7 +30,7 @@ defmodule Firmowid.Blobs.PlanGatesTest do
       for _ <- 1..9, do: seed_blob!(admin, :cost_invoice)
       assert Blobs.count_ocr_documents(scope: scope) == 9
 
-      # The tenth is read (and fails at the stubbed Reducto, which a month no longer counts).
+      # The tenth is read (and fails at the stubbed OpenAI, which a month no longer counts).
       assert {:ok, %Blob{}} = upload(scope, "tenth.txt", :cost_invoice)
 
       seed_blob!(admin, :cost_invoice)
@@ -68,7 +59,7 @@ defmodule Firmowid.Blobs.PlanGatesTest do
 
       seed_blob!(admin, :cost_invoice,
         processing_state: :failed,
-        blob_checksum: UploadFingerprint.normalized_checksum(path, "text/plain")
+        blob_checksum: UploadFingerprint.normalized_checksum(path, "text/plain", :cost_invoice)
       )
 
       assert {:error, error} =
@@ -149,7 +140,4 @@ defmodule Firmowid.Blobs.PlanGatesTest do
       )
     )
   end
-
-  defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)
-  defp restore_env(key, value), do: Application.put_env(:firmowid, key, value)
 end

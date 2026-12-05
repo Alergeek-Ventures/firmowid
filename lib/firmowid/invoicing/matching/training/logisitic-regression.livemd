@@ -6,8 +6,7 @@ System.put_env([
   {"AWS_SECRET_ACCESS_KEY", "your_secret_access_key"},
   {"GO_LIMITLESS_SECRET_ID", "your_secret_id"},
   {"GO_LIMITLESS_SECRET_KEY", "your_secret_key"},
-  {"OPENAI_API_KEY", "your_openai_api_key"},
-  {"REDUCTO_API_KEY", "your_reducto_api_key"}
+  {"OPENAI_API_KEY", "your_openai_api_key"}
 ])
 
 Mix.install(
