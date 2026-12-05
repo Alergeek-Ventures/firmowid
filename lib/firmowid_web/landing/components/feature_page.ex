@@ -78,12 +78,28 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
               </p>
               <div class="mt-8 flex flex-wrap gap-3">
                 <a
-                  href="/zarejestruj"
+                  :if={@landing.cta}
+                  href={@landing.cta.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   class="inline-flex min-h-14 items-center rounded-[4px] bg-[#0f0f0f] px-7 font-medium text-white transition hover:-translate-y-0.5 hover:bg-rust-700"
+                >
+                  {@landing.cta.label}
+                </a>
+                <a
+                  href="/zarejestruj"
+                  class={[
+                    "inline-flex min-h-14 items-center rounded-[4px] px-7 font-medium transition hover:-translate-y-0.5",
+                    if(@landing.cta,
+                      do: "border border-[#0f0f0f]/25 hover:border-rust-700 hover:text-rust-700",
+                      else: "bg-[#0f0f0f] text-white hover:bg-rust-700"
+                    )
+                  ]}
                 >
                   {@texts.cta_primary}
                 </a>
                 <a
+                  :if={!@landing.cta}
                   href="https://cal.com/franek-madej/firmowid"
                   target="_blank"
                   rel="noopener noreferrer"
