@@ -61,6 +61,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
   attr :advance?, :boolean, default: false
   attr :bank_accounts, :list, required: true
   attr :selected_bank_account, :map, required: false
+
+  attr :can_connect_account?, :boolean,
+    default: false,
+    doc: "whether the member may connect a bank account, which only the settings page does"
+
   attr :payment_form, Phoenix.HTML.Form, required: true
 
   attr :optional_payment_method?, :boolean,
@@ -162,6 +167,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
             {gettext("None of your accounts is connected.")}
           </p>
           <.link
+            :if={@can_connect_account?}
             kind="button"
             variant="tertiary"
             size="small"

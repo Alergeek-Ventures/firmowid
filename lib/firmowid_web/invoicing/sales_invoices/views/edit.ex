@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   alias Firmowid.Core
   alias Firmowid.ErrorKind
   alias Firmowid.Finances
+  alias Firmowid.Finances.Requisition
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.SalesInvoice
@@ -141,6 +142,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
          |> put_flash(:error, not_editable_message(invoice))
          |> push_navigate(to: Navigation.sales_invoice_show_path(invoice, return_to))}
 
+      # An issued invoice is edited through a correction, which the sales invoicing role does not issue.
+      not is_nil(invoice.invoice_number) and not Ash.can?({SalesInvoice, :correct}, scope) ->
+        {:ok,
+         socket
+         |> put_flash(:error, gettext("You cannot issue correction invoices."))
+         |> push_navigate(to: Navigation.sales_invoice_show_path(invoice, return_to))}
+
       true ->
         {:ok, mount_editable_invoice(socket, invoice, return_to)}
     end
@@ -182,6 +190,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       )
       |> assign_form_with_preview(ash_form)
       |> assign(:bank_accounts, bank_accounts)
+      |> assign(:can_connect_account?, Ash.can?({Requisition, :create_requisition}, scope))
       |> assign(
         :selected_bank_account,
         InvoicePayment.find_selected_bank_account(

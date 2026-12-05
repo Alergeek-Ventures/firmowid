@@ -126,6 +126,34 @@ defmodule Firmowid.Invoicing.Services.MonthDownloadEntriesTest do
     refute Enum.any?(entries, &String.starts_with?(&1.path, "sprzedazowe/"))
   end
 
+  test "build/3 gives someone who only issues invoices the sales invoices, is refused the costs" do
+    admin = admin_fixture()
+    org_id = admin.member.organization_id
+    scope = %Scope{actor: user_in_org_fixture(org_id, %{role: :sales_invoicing}), tenant: org_id}
+
+    blob = seed_blob!(org_id, "role.pdf", "service-role-pdf")
+    _cost = seed_cost_invoice!(org_id, blob.id, ~D[2026-03-05], "Role Cost")
+
+    _sales =
+      seed_sales_invoice!(org_id, ~D[2026-03-05], ~D[2026-03-05], "05/03/2026", "Role Buyer")
+
+    sales_only = %{
+      include_digital: false,
+      include_ksef: false,
+      include_photos: false,
+      include_sales: true
+    }
+
+    with_costs = %{sales_only | include_digital: true}
+
+    assert [%{path: "sprzedazowe/" <> _file}] =
+             MonthDownloadEntries.build(~D[2026-03-01], sales_only, scope)
+
+    assert_raise Ash.Error.Forbidden, fn ->
+      MonthDownloadEntries.build(~D[2026-03-01], with_costs, scope)
+    end
+  end
+
   defp seed_blob!(organization_id, filename, checksum) do
     Ash.Seed.seed!(Blob, %{
       blob_path: "/test/path/#{filename}",

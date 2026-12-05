@@ -43,6 +43,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   attr :return_to, :string, default: nil
   attr :can_write_invoicing, :boolean, default: true
 
+  attr :matching_visible, :boolean,
+    default: true,
+    doc:
+      "whether the member sees which entries are matched; without it a sales invoice shows only its draft and KSeF state"
+
   attr :projects, :map,
     default: nil,
     doc: "project column settings (`projects`, `colors`, `scope`, `can_write`), or nil to hide it"
@@ -93,6 +98,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       assigns
       |> assign_new(:return_to, fn -> nil end)
       |> assign_new(:can_write_invoicing, fn -> true end)
+      |> assign_new(:matching_visible, fn -> true end)
       |> assign_new(:projects, fn -> nil end)
       |> assign_new(:projects_loaded_at, fn -> nil end)
       |> assign_new(:load_newer, fn -> nil end)
@@ -194,6 +200,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             columns={columns(@mode, @projects)}
             return_to={@return_to}
             can_write_invoicing={@can_write_invoicing}
+            matching_visible={@matching_visible}
             name_first_month={@name_first_month}
             expanded_group_ids={@expanded_group_ids}
           />
@@ -367,6 +374,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       columns={@columns}
       return_to={@return_to}
       can_write_invoicing={@can_write_invoicing}
+      matching_visible={@matching_visible}
       expanded_group_ids={@expanded_group_ids}
     />
     """
@@ -381,6 +389,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       invoicing_entry={@entry}
       return_to={@return_to}
       can_write_invoicing={@can_write_invoicing}
+      matching_visible={@matching_visible}
     />
     """
   end
@@ -561,6 +570,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             invoicing_entry={@invoicing_entry}
             return_to={@return_to}
             can_write_invoicing={@can_write_invoicing}
+            matching_visible={@matching_visible}
           />
         </div>
       </td>
@@ -853,6 +863,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  # A member who does not see matching sees no status of an issued invoice.
+  defp render_cell(%{column: "status", status: nil} = assigns), do: ~H""
+
   defp render_cell(%{column: "status", status: "unmatched"} = assigns) do
     ~H"""
     <div
@@ -918,6 +931,14 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
 
     # rest of the cells are rendered more or less in the same way
+  end
+
+  defp render_cell(%{column: "status", matching_visible: false, invoicing_entry: %SalesInvoice{} = invoice} = assigns) do
+    assigns = assign(assigns, :status, sales_invoice_status(invoice, nil))
+
+    ~H"""
+    <.render_cell column={@column} status={@status} invoicing_entry={@invoicing_entry} />
+    """
   end
 
   defp render_cell(%{column: "status"} = assigns) do
@@ -1142,6 +1163,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   attr :columns, :list, required: true
   attr :return_to, :string, default: nil
   attr :can_write_invoicing, :boolean, default: true
+  attr :matching_visible, :boolean, default: true
 
   attr :projects, :map,
     default: nil,
@@ -1263,6 +1285,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
                     invoicing_entry={transaction}
                     return_to={@return_to}
                     can_write_invoicing={@can_write_invoicing}
+                    matching_visible={@matching_visible}
                   />
                 </div>
               <% else %>
@@ -1273,6 +1296,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
                   invoicing_entry={transaction}
                   return_to={@return_to}
                   can_write_invoicing={@can_write_invoicing}
+                  matching_visible={@matching_visible}
                 />
               <% end %>
             </div>

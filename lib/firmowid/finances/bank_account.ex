@@ -241,9 +241,11 @@ defmodule Firmowid.Finances.BankAccount do
       forbid_if always()
     end
 
-    # :invoicing and :accountant: read-only
-    policy [action(:read), {Firmowid.Checks.AtLeastRole, role: :invoicing}] do
-      authorize_if always()
+    # :invoicing and :accountant: read-only. :sales_invoicing reads the accounts it prints on
+    # its invoices; the transactions behind them stay forbidden by their own policies.
+    policy action(:read) do
+      authorize_if {Firmowid.Checks.AtLeastRole, role: :invoicing}
+      authorize_if {ActorRole, role: :sales_invoicing}
     end
 
     # User-facing writes: admin only. An admin switches accounts off when

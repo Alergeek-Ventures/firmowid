@@ -35,25 +35,31 @@ defmodule Firmowid.Invoicing.Services.MonthDownloadEntries do
     date_range_to = Date.end_of_month(month)
     ash_opts = [scope: scope]
 
+    # Cost invoices are read only when a cost file type is asked for: someone who may not read
+    # them can still download the sales invoices.
     cost_invoices =
-      %{
-        date_from: date_range_from,
-        date_to: date_range_to,
-        date_field: :any
-      }
-      |> Invoicing.query_to_list_cost_invoices(ash_opts)
-      |> Ash.Query.filter(not is_nil(blob_id))
-      |> Ash.Query.load([:effective_seller_display_name, blob: [:url]])
-      |> then(&Invoicing.list_cost_invoices!(Keyword.put(ash_opts, :query, &1)))
-      |> Enum.filter(&include_cost_invoice?(&1, include_opts))
-      |> Enum.map(fn document ->
-        file_name =
-          clean_filename(
-            "#{document.issue_date}_#{document.effective_seller_display_name}_#{String.slice(document.blob.blob_checksum, 0, 8)}"
-          )
+      if include_opts.include_digital or include_opts.include_ksef or include_opts.include_photos do
+        %{
+          date_from: date_range_from,
+          date_to: date_range_to,
+          date_field: :any
+        }
+        |> Invoicing.query_to_list_cost_invoices(ash_opts)
+        |> Ash.Query.filter(not is_nil(blob_id))
+        |> Ash.Query.load([:effective_seller_display_name, blob: [:url]])
+        |> then(&Invoicing.list_cost_invoices!(Keyword.put(ash_opts, :query, &1)))
+        |> Enum.filter(&include_cost_invoice?(&1, include_opts))
+        |> Enum.map(fn document ->
+          file_name =
+            clean_filename(
+              "#{document.issue_date}_#{document.effective_seller_display_name}_#{String.slice(document.blob.blob_checksum, 0, 8)}"
+            )
 
-        cost_download_entry(document, file_name)
-      end)
+          cost_download_entry(document, file_name)
+        end)
+      else
+        []
+      end
 
     sales_invoices =
       if include_opts.include_sales do

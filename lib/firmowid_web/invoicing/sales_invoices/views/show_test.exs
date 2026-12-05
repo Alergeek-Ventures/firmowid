@@ -52,6 +52,27 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     assert url =~ shared_invoice.share_token
   end
 
+  test "sales invoicing role sees neither the matching nor a correction of an issued invoice", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    user = user_in_org_fixture(admin.member.organization_id, %{role: :sales_invoicing})
+    invoice = admin |> sales_invoice_fixture!() |> Ash.Seed.update!(%{skip_invoicing: true})
+    conn = log_in_user(conn, user)
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+
+    # The role reads `skip_invoicing` as a forbidden field, which the skipped view would take for true.
+    refute has_element?(view, "[phx-click='toggle-invoicing']")
+    refute has_element?(view, "#edit-invoice-link")
+    refute has_element?(view, "#delete-invoice-modal")
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             live(conn, Navigation.sales_invoice_edit_path(invoice))
+
+    assert to == Navigation.sales_invoice_show_path(invoice)
+  end
+
   test "shows the KSeF submission result while the invoice is open", %{conn: conn} do
     admin = admin_fixture()
     invoice = sales_invoice_fixture!(admin)

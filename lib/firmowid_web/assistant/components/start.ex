@@ -36,6 +36,7 @@ defmodule FirmowidWeb.Assistant.Components.Start do
   end
 
   attr :conversation_id, :string, required: true
+  attr :role, :atom, required: true
   attr :history, :list, required: true, doc: "Conversations, the open one included."
 
   @doc "Renders the suggested questions and the conversations to return to."
@@ -50,10 +51,13 @@ defmodule FirmowidWeb.Assistant.Components.Start do
 
     ~H"""
     <div class="mx-auto flex flex-none flex-col gap-8 px-4 pbs-8 pbe-16 inline-full max-inline-3xl @min-[40rem]/assistant:px-6">
-      <div class="grid grid-cols-1 gap-2 @min-[40rem]/assistant:grid-cols-2">
+      <div
+        :if={Presentation.tiles(@role) != []}
+        class="grid grid-cols-1 gap-2 @min-[40rem]/assistant:grid-cols-2"
+      >
         <%!-- The cards follow each other in, 40 ms apart. --%>
         <Button.button
-          :for={{tile, index} <- Enum.with_index(Presentation.tiles())}
+          :for={{tile, index} <- Enum.with_index(Presentation.tiles(@role))}
           type="button"
           variant="unstyled"
           phx-click="suggestion"

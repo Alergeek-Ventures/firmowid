@@ -6,16 +6,22 @@ defmodule Firmowid.Invoicing.Changes.ExpectPayment do
 
   An invoice returned to a draft or deleted takes its expected payment back, so issuing it again
   expects the payment once and no expectation outlives its invoice.
+
+  The expectation follows from issuing the invoice, not from what its issuer may see, so it is
+  written as the sales invoice processor: someone who only issues invoices has no access to
+  payments.
   """
   use Ash.Resource.Change
 
   alias Firmowid.Finances
+  alias Firmowid.Scope
+  alias Firmowid.SystemActor
 
   @doc "Expects the payment of an issued invoice paid on issue, or withdraws it from an unnumbered or deleted one."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   @impl true
   def change(%{action_type: :destroy} = changeset, _opts, context) do
-    opts = Ash.Context.to_opts(context)
+    opts = processor_opts(context)
 
     # Before the invoice goes, while its links to the expectations still exist.
     Ash.Changeset.before_action(changeset, fn changeset ->
@@ -27,13 +33,22 @@ defmodule Firmowid.Invoicing.Changes.ExpectPayment do
   end
 
   def change(changeset, _opts, context) do
-    opts = Ash.Context.to_opts(context)
+    opts = processor_opts(context)
 
     Ash.Changeset.after_action(changeset, fn _changeset, invoice ->
       if invoice.invoice_number,
         do: expect(invoice, opts),
         else: withdraw(invoice, opts)
     end)
+  end
+
+  defp processor_opts(context) do
+    [
+      scope: %Scope{
+        actor: %SystemActor{org_id: context.tenant, role: :sales_invoice_processor},
+        tenant: context.tenant
+      }
+    ]
   end
 
   defp expect(invoice, opts) do

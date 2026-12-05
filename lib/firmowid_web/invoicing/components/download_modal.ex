@@ -12,11 +12,14 @@ defmodule FirmowidWeb.Invoicing.Components.DownloadModal do
   attr :icon_only, :boolean,
     doc: "a bare icon with the label as its tooltip, as in a toolbar, labelled once the toolbar has room"
 
+  attr :costs_visible, :boolean, doc: "whether the member sees cost documents, which are offered only then"
+
   @impl true
   def mount(socket) do
     socket =
       assign(socket,
         icon_only: false,
+        costs_visible: true,
         include_digital: true,
         include_ksef: false,
         include_photos: false,
@@ -83,6 +86,7 @@ defmodule FirmowidWeb.Invoicing.Components.DownloadModal do
         <div class="flex flex-col gap-8 p-4">
           <div class="flex flex-col gap-3">
             <.filter_checkbox
+              :if={@costs_visible}
               name="include_digital"
               label={gettext("Uploaded digital documents (PDF)")}
               checked={@include_digital}
@@ -95,12 +99,14 @@ defmodule FirmowidWeb.Invoicing.Components.DownloadModal do
               myself={@myself}
             />
             <.filter_checkbox
+              :if={@costs_visible}
               name="include_ksef"
               label={gettext("Cost invoices from KSeF (PDF generated from KSeF data)")}
               checked={@include_ksef}
               myself={@myself}
             />
             <.filter_checkbox
+              :if={@costs_visible}
               name="include_photos"
               label={gettext("Photos and scans of documents")}
               checked={@include_photos}
@@ -205,11 +211,19 @@ defmodule FirmowidWeb.Invoicing.Components.DownloadModal do
   end
 
   defp any_selected?(assigns) do
+    assigns = offered(assigns)
+
     assigns.include_digital || assigns.include_ksef || assigns.include_photos ||
       assigns.include_sales
   end
 
   defp download_href(month, assigns) do
-    Navigation.month_download_path(month, assigns)
+    Navigation.month_download_path(month, offered(assigns))
   end
+
+  # The cost options are hidden without access to costs, so they count as unselected.
+  defp offered(%{costs_visible: false} = assigns),
+    do: %{assigns | include_digital: false, include_ksef: false, include_photos: false}
+
+  defp offered(assigns), do: assigns
 end

@@ -14,7 +14,7 @@ defmodule Firmowid.Assistant.Prompt do
     # The member's display name: their name, or their email when they have none.
     name = if member.name in [nil, ""], do: to_string(user.email), else: member.name
 
-    """
+    base = """
     Jesteś asystentem Firmowid do rozliczeń finansowych, fakturowania, ewidencji czasu pracy
     i analizy przychodów i kosztów. Odpowiadaj po polsku.
     Dzisiaj jest #{today}.
@@ -96,5 +96,19 @@ defmodule Firmowid.Assistant.Prompt do
     powiodły się albo zakończyły się niepowodzeniem. Odczytaj aktualny stan i poproś użytkownika
     o nowy plan przed wprowadzeniem kolejnych zmian.
     """
+
+    base <> role_note(member.role)
   end
+
+  # Empty results would pass for answers, so this role is told what it cannot know.
+  defp role_note(:sales_invoicing) do
+    """
+    Ten użytkownik wystawia faktury sprzedażowe, ale nie ma dostępu do statusu płatności,
+    transakcji, dopasowań, faktur kosztowych ani analiz. Na pytania o nie (na przykład
+    o faktury po terminie lub nieopłacone) odpowiedz, że wykraczają poza uprawnienia jego roli.
+    Nie wnioskuj z pustych wyników narzędzi, że faktury są opłacone albo że czegoś brakuje.
+    """
+  end
+
+  defp role_note(_role), do: ""
 end

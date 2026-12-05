@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias AshAi.ChatUI.Tools
   alias Firmowid.Assistant
   alias Firmowid.Core
+  alias Firmowid.Core.UserRole
   alias Firmowid.Finances
   alias Firmowid.Invoicing
   alias Firmowid.Scope
@@ -23,9 +24,16 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   @cost_tools ~w(connect_cost_invoice_transactions disconnect_cost_invoice_transactions)
   @expected_tools ~w(connect_expected_transaction_transactions disconnect_expected_transaction_transactions)
 
-  @doc "Returns the same contextual prompt keys and text for display and submission."
-  @spec suggestions(map() | nil) :: [{String.t(), String.t()}]
-  def suggestions(%{type: "transaction"}) do
+  @doc """
+  Returns the same contextual prompt keys and text for display and submission. They all ask about
+  payments, costs or analysis, so a role without access to those gets none.
+  """
+  @spec suggestions(map() | nil, UserRole.t()) :: [{String.t(), String.t()}]
+  def suggestions(subject, role) do
+    if UserRole.at_least?(role, :invoicing), do: suggestions(subject), else: []
+  end
+
+  defp suggestions(%{type: "transaction"}) do
     [
       {"previous_month", gettext("This transaction paid several invoices from the previous month")},
       {"bulk_payment", gettext("This was a bulk payment for several documents")},
@@ -33,7 +41,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     ]
   end
 
-  def suggestions(%{type: type}) when type in ["sales_invoice", "cost_invoice"] do
+  defp suggestions(%{type: type}) when type in ["sales_invoice", "cost_invoice"] do
     [
       {"previous_month", gettext("This invoice covers all transactions from the previous month")},
       {"different_name", gettext("The transaction for this invoice has a different counterparty name")},
@@ -41,9 +49,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     ]
   end
 
-  def suggestions(%{type: type}) when type in ["employee", "project"], do: []
+  defp suggestions(%{type: type}) when type in ["employee", "project"], do: []
 
-  def suggestions(%{type: "analysis", view: "summary"}) do
+  defp suggestions(%{type: "analysis", view: "summary"}) do
     [
       {"largest_costs", gettext("What takes the most of my money?")},
       {"cut_costs", gettext("Where could I spend less?")},
@@ -51,7 +59,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     ]
   end
 
-  def suggestions(%{type: "analysis", view: "trends"}) do
+  defp suggestions(%{type: "analysis", view: "trends"}) do
     [
       {"weakest_month", gettext("Which month was the weakest and why?")},
       {"direction", gettext("Is my result getting better month by month?")},
@@ -59,7 +67,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     ]
   end
 
-  def suggestions(%{type: "analysis", view: "projects"}) do
+  defp suggestions(%{type: "analysis", view: "projects"}) do
     [
       {"best_project", gettext("Which project earns the most for an hour of work?")},
       {"losing_projects", gettext("Which projects lose money and why?")},
@@ -68,15 +76,20 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   end
 
   # Fixed scenarios the current tools answer.
-  def suggestions(nil) do
-    for tile <- tiles(), do: {tile.key, tile.question}
+  defp suggestions(nil) do
+    for tile <- all_tiles(), do: {tile.key, tile.question}
   end
 
-  @doc "Returns the empty screen's suggestion tiles: a question, one line of context and the prompt sent."
-  @spec tiles() :: [
+  @doc """
+  Returns the empty screen's suggestion tiles: a question, one line of context and the prompt sent.
+  All of them ask about payments, costs or projects, so a role without access to those gets none.
+  """
+  @spec tiles(UserRole.t()) :: [
           %{key: String.t(), title: String.t(), context: String.t(), question: String.t()}
         ]
-  def tiles do
+  def tiles(role), do: if(UserRole.at_least?(role, :invoicing), do: all_tiles(), else: [])
+
+  defp all_tiles do
     [
       %{
         key: "overdue",

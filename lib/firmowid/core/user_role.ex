@@ -6,27 +6,48 @@ defmodule Firmowid.Core.UserRole do
 
       :employee < :invoicing < :accountant < :admin
 
+  `:sales_invoicing` stands outside the hierarchy: it ranks as `:employee` and
+  gets its sales invoice and counterparty access from its own policies, so
+  every `AtLeastRole` policy above `:employee` keeps denying it.
+
   Used by Ash attribute constraints, `AtLeastRole` policy checks, and UI labels.
   """
 
   use Gettext, backend: Firmowid.Gettext
 
-  @type t :: :employee | :invoicing | :accountant | :admin
+  @type t :: :employee | :sales_invoicing | :invoicing | :accountant | :admin
 
-  @roles [:employee, :invoicing, :accountant, :admin]
+  @roles [:employee, :sales_invoicing, :invoicing, :accountant, :admin]
+
+  @hierarchy [:employee, :invoicing, :accountant, :admin]
 
   @labels %{
     employee: pgettext_noop("employee", "member role"),
+    sales_invoicing: pgettext_noop("invoice issuing", "member role"),
     invoicing: pgettext_noop("invoicing", "member role"),
     accountant: pgettext_noop("accounting", "member role"),
     admin: pgettext_noop("admin", "member role")
   }
 
   @doc """
-  Returns all organization roles from lowest to highest privilege.
+  Returns all organization roles in the order they are offered to choose from.
   """
   @spec roles() :: [t()]
   def roles, do: @roles
+
+  @doc """
+  Returns the role's position in the hierarchy, `:employee` being 0.
+  `:sales_invoicing` ranks as `:employee`.
+  """
+  @spec rank(t()) :: non_neg_integer()
+  def rank(:sales_invoicing), do: rank(:employee)
+  def rank(role) when role in @hierarchy, do: Enum.find_index(@hierarchy, &(&1 == role))
+
+  @doc """
+  Returns whether `role` ranks at least as high as `min_role`.
+  """
+  @spec at_least?(t(), t()) :: boolean()
+  def at_least?(role, min_role), do: rank(role) >= rank(min_role)
 
   @doc """
   Returns whether `role` is a known organization role.
@@ -56,6 +77,12 @@ defmodule Firmowid.Core.UserRole do
   def description(:employee) do
     gettext(
       "Basic access to the organization, including the Time Tracker (working time tracking). The ability to submit leave requests and upload documents."
+    )
+  end
+
+  def description(:sales_invoicing) do
+    gettext(
+      "Employee access plus issuing sales invoices and adding and editing counterparties, without access to cost invoices, bank transactions or payment status."
     )
   end
 

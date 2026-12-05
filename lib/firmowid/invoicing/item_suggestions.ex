@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.ItemSuggestions do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
+  alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.ItemSuggestions.Suggestion
@@ -57,6 +58,10 @@ defmodule Firmowid.Invoicing.ItemSuggestions do
     end
 
     policy {AtLeastRole, role: :invoicing} do
+      authorize_if action([:current, :for_counterparty])
+    end
+
+    policy {ActorRole, role: :sales_invoicing} do
       authorize_if action([:current, :for_counterparty])
     end
   end

@@ -5658,6 +5658,11 @@ msgstr ""
 msgid "Employee PPK rate (%)"
 msgstr ""
 
+#: lib/firmowid/core/user_role.ex
+#, elixir-autogen, elixir-format
+msgid "Employee access plus issuing sales invoices and adding and editing counterparties, without access to cost invoices, bank transactions or payment status."
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
@@ -16403,6 +16408,11 @@ msgstr ""
 msgid "You cannot archive your own account."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
+#, elixir-autogen, elixir-format
+msgid "You cannot issue correction invoices."
+msgstr ""
+
 #: lib/firmowid_web/organization/controllers/switch.ex
 #, elixir-autogen, elixir-format
 msgid "You do not belong to this organization."
@@ -17124,6 +17134,12 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/validate_vat_rate.ex
 #, elixir-autogen, elixir-format
 msgid "invalid VAT rate"
+msgstr ""
+
+#: lib/firmowid/core/user_role.ex
+#, elixir-autogen, elixir-format
+msgctxt "member role"
+msgid "invoice issuing"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex

@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.TransactionGroup
   alias Firmowid.Ksef
   alias FirmowidWeb.Analysis.Utilities.CategoryColors
@@ -54,11 +55,10 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     :sales_invoice_items,
     :buyer_display_name_label,
     :is_paid_on_issue,
-    :reconciliation_status,
-    :transactions,
     corrections: :sales_invoice_items,
     latest_correction: :sales_invoice_items
   ]
+  @sales_invoice_matching_loads [:reconciliation_status, :transactions]
 
   # A busy company has hundreds of rows a month, and rendering them takes seconds, so the
   # list shows a screenful and a margin, and adds as many again as either end comes into view.
@@ -92,13 +92,30 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     user = socket.assigns.current_user
     organization_id = user.member.organization_id
 
+    scope = socket.assigns.ash_scope
+
+    # The sales invoicing role issues invoices but neither uploads cost documents nor sees
+    # costs, transactions, which invoices are matched or the bank connections; their reads
+    # would be forbidden, and their broadcasts would carry what the role must not see.
+    socket =
+      assign(socket,
+        can_issue?: Ash.can?({SalesInvoice, :draft}, scope),
+        can_upload?: Ash.can?({CostInvoice, :create}, scope),
+        costs_visible?: Ash.can?({CostInvoice, :list}, scope),
+        matching_visible?: Ash.can?({SalesInvoiceTransaction, :read}, scope),
+        connections_visible?: Ash.can?({Requisition, :read}, scope)
+      )
+
     if connected?(socket) do
       # Ash PubSub — invoicing resources
-      Endpoint.subscribe("blob:created:#{organization_id}")
-      Endpoint.subscribe("blob:updated:#{organization_id}")
-      Endpoint.subscribe("blob:destroyed:#{organization_id}")
-      Endpoint.subscribe("cost_invoice:created:#{organization_id}")
-      Endpoint.subscribe("cost_invoice:updated:#{organization_id}")
+      if socket.assigns.costs_visible? do
+        Endpoint.subscribe("blob:created:#{organization_id}")
+        Endpoint.subscribe("blob:updated:#{organization_id}")
+        Endpoint.subscribe("blob:destroyed:#{organization_id}")
+        Endpoint.subscribe("cost_invoice:created:#{organization_id}")
+        Endpoint.subscribe("cost_invoice:updated:#{organization_id}")
+      end
+
       Endpoint.subscribe("sales_invoice:created:#{organization_id}")
       Endpoint.subscribe("sales_invoice:updated:#{organization_id}")
       Endpoint.subscribe("sales_invoice:destroyed:#{organization_id}")
@@ -106,15 +123,18 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       Endpoint.subscribe("transaction:updated:#{organization_id}")
       Endpoint.subscribe("expected_transaction:updated:#{organization_id}")
 
-      Endpoint.subscribe("requisition:linked:#{organization_id}")
-      Endpoint.subscribe("requisition:rejected:#{organization_id}")
-      Endpoint.subscribe("requisition:expired:#{organization_id}")
+      if socket.assigns.connections_visible? do
+        Endpoint.subscribe("requisition:linked:#{organization_id}")
+        Endpoint.subscribe("requisition:rejected:#{organization_id}")
+        Endpoint.subscribe("requisition:expired:#{organization_id}")
+      end
+
       # KSeF status (separate system)
       Ksef.subscribe_ksef_status(organization_id)
     end
 
     socket =
-      if can_write_invoicing?(user) do
+      if socket.assigns.can_upload? do
         allow_upload(
           socket,
           :file,
@@ -135,7 +155,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       |> assign(:expanded_group_ids, MapSet.new())
 
     active_months =
-      get_active_months(socket.assigns.ash_scope) ++
+      get_active_months(socket.assigns) ++
         [Date.beginning_of_month(Date.utc_today())]
 
     socket = assign(socket, :active_months, active_months)
@@ -224,13 +244,14 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
         <%!-- The picker scrolls to the month, and the filters sit beside it. --%>
         <FirmowidWeb.Invoicing.Components.FilterBar.inbox_filters
+          :if={@costs_visible?}
           params={@params}
           unmatched_count={unmatched_in_month(@unmatched_count, @visible_month)}
         />
       </div>
 
       <div
-        phx-drop-target={can_write_invoicing?(@current_user) && @uploads.file.ref}
+        phx-drop-target={@can_upload? && @uploads.file.ref}
         class="flex flex-row gap-3 max-md:contents"
       >
         <%!-- The download reads the month itself, so it shows while the rows load and
@@ -240,16 +261,17 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
             id="download-component"
             module={FirmowidWeb.Invoicing.Components.DownloadModal}
             month={@visible_month || @params.month}
+            costs_visible={@costs_visible?}
             icon_only
           />
         <% end %>
         <%!-- The bar's actions sit closer together than page actions elsewhere. --%>
         <.page_actions
-          :if={can_write_invoicing?(@current_user)}
+          :if={@can_issue? or @can_upload?}
           label={gettext("Add invoice")}
           class="md:gap-3! md:*:gap-3!"
         >
-          <:action>
+          <:action :if={@can_upload?}>
             <form id="upload-form" phx-change="upload" phx-submit="upload">
               <div class="hidden">
                 <.live_file_input upload={@uploads.file} />
@@ -290,7 +312,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
               </FirmowidUI.Components.Button.button>
             </form>
           </:action>
-          <:action>
+          <:action :if={@can_issue?}>
             <.link
               navigate={Navigation.sales_invoice_creator_path()}
               kind="button"
@@ -327,17 +349,18 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         }
         return_to={Navigation.invoicing_index_path(@params)}
         can_write_invoicing={can_write_invoicing?(@current_user)}
+        matching_visible={@matching_visible?}
         projects={@projects_column}
         projects_loaded_at={@projects_loaded_at}
         expanded_group_ids={@expanded_group_ids}
       />
 
       <div
-        :if={can_write_invoicing?(@current_user)}
+        :if={@can_upload?}
         id="file-drop-overlay"
         class="absolute -inset-3 z-20 hidden rounded-lg border-2 border-teal-200 bg-[#EDF5F599] opacity-60 transition-opacity"
         phx-hook="FileUploadDragNDrop"
-        phx-drop-target={can_write_invoicing?(@current_user) && @uploads.file.ref}
+        phx-drop-target={@uploads.file.ref}
       >
         <div class="sticky top-0 flex size-full max-h-dvh items-center justify-center">
           <div class="flex w-fit flex-col items-center gap-6 rounded-sm bg-teal-200 px-10 pt-6 pb-8 text-teal-700">
@@ -357,7 +380,10 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   @impl true
   def handle_params(params, _url, socket) do
-    parsed = Navigation.parse_invoicing_index_params(params)
+    parsed =
+      params
+      |> Navigation.parse_invoicing_index_params()
+      |> visible_list(socket.assigns.costs_visible?)
 
     # Without a list asked for, the page leads to the inbox; only the lists of invoices
     # and transactions stay here.
@@ -385,6 +411,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       {:noreply, socket}
     end
   end
+
+  # A member who does not see costs sees only the sales invoices, whichever list was asked for;
+  # the list still leads to the inbox when none was.
+  defp visible_list(%{filter: nil} = params, false), do: params
+  defp visible_list(params, false), do: %{params | filter: :invoices, subfilter: :sprzedazowe}
+  defp visible_list(params, true), do: params
 
   # The picker is live before the entries arrive; until then there is nothing to scroll to.
   @impl true
@@ -476,7 +508,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   def handle_info(%Broadcast{payload: %Notification{resource: ExpectedTransaction}}, socket) do
     active_months =
-      get_active_months(socket.assigns.ash_scope) ++
+      get_active_months(socket.assigns) ++
         [Date.beginning_of_month(Date.utc_today())]
 
     {:noreply, socket |> assign(:active_months, active_months) |> refetch_invoicing_entries()}
@@ -797,20 +829,27 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   # instead of reading them twice. A later read replaces the result of an earlier one.
   # The lists show every month, newest first.
   defp refetch_invoicing_entries(socket) do
-    %{params: %{filter: filter, subfilter: subfilter}} = socket.assigns
+    %{params: %{filter: filter, subfilter: subfilter}, matching_visible?: matching_visible?} =
+      socket.assigns
+
     scope = socket.assigns.ash_scope
 
     socket
     |> CostInvoiceUpload.assign_counts()
     |> start_unmatched_count(filter, scope)
     |> start_async(:invoicing_entries, fn ->
-      nil |> fetch_entries(nil, filter, subfilter, scope) |> with_month_separators()
+      nil
+      |> fetch_entries(nil, filter, subfilter, matching_visible?, scope)
+      |> with_month_separators()
     end)
   end
 
   # The "unmatched" filter of a list counts its entries still waiting to be matched, month by
   # month: invoices without a payment or transactions without a document. It shows only while
   # there is something on the other side to match them with.
+  defp start_unmatched_count(%{assigns: %{costs_visible?: false}} = socket, _filter, _scope),
+    do: assign(socket, :unmatched_count, %{})
+
   defp start_unmatched_count(socket, filter, scope) do
     start_async(socket, :unmatched_count, fn ->
       if unmatched_by_month(other_side(filter), scope) == %{},
@@ -906,14 +945,21 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   # current and previous months are read alongside to show first. A company whose entries
   # all fall within them has nothing to show sooner.
   defp read_newest_entries(socket) do
-    %{params: params, active_months: active_months, ash_scope: scope} = socket.assigns
+    %{
+      params: params,
+      active_months: active_months,
+      matching_visible?: matching_visible?,
+      ash_scope: scope
+    } =
+      socket.assigns
+
     from = Date.utc_today() |> Date.beginning_of_month() |> Date.shift(month: -1)
 
     if Date.before?(Enum.min(active_months, Date), from) do
       start_async(socket, :newest_entries, fn ->
         entries =
           from
-          |> fetch_entries(nil, params.filter, params.subfilter, scope)
+          |> fetch_entries(nil, params.filter, params.subfilter, matching_visible?, scope)
           |> with_month_separators()
 
         {params, entries}
@@ -1053,7 +1099,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   end
 
   # Unordered: the list orders its entries once they are grouped by party.
-  defp fetch_entries(from, to, filter, subfilter, scope) do
+  defp fetch_entries(from, to, filter, subfilter, matching_visible?, scope) do
     filter
     |> entry_reads(subfilter)
     |> Enum.flat_map(fn
@@ -1061,7 +1107,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         list_cost_invoices(from, to, args, scope)
 
       {:sales_invoices, args} ->
-        list_sales_invoices(from, to, args, scope)
+        list_sales_invoices(from, to, args, matching_visible?, scope)
 
       {:transactions, args} ->
         list_transactions(from, to, args, scope)
@@ -1103,11 +1149,11 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     )
   end
 
-  defp list_sales_invoices(from, to, extra_args, scope) do
+  defp list_sales_invoices(from, to, extra_args, matching_visible?, scope) do
     args = Map.merge(%{date_from: from, date_to: to, merge_corrections: true}, extra_args)
 
     Invoicing.list_sales_invoices!(args,
-      load: @sales_invoice_loads,
+      load: @sales_invoice_loads ++ if(matching_visible?, do: @sales_invoice_matching_loads, else: []),
       scope: scope,
       query: dated_only(from)
     )
@@ -1146,18 +1192,25 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     )
   end
 
-  defp get_active_months(scope) do
+  # Only the entries the member sees; the others' reads would be forbidden.
+  defp get_active_months(%{ash_scope: scope} = assigns) do
     sales_dates = Invoicing.list_sales_invoices!(query: [select: [:issue_date]], scope: scope)
-    cost_dates = Invoicing.list_cost_invoices!(query: [select: [:issue_date]], scope: scope)
 
-    transaction_dates =
-      Finances.list_transactions!(query: [select: [:booking_date]], scope: scope)
+    cost_dates =
+      if assigns.costs_visible?,
+        do: Invoicing.list_cost_invoices!(query: [select: [:issue_date]], scope: scope),
+        else: []
 
-    expected_dates =
-      Finances.list_expected_transactions!(%{fulfilled: false},
-        query: [select: [:date]],
-        scope: scope
-      )
+    {transaction_dates, expected_dates} =
+      if assigns.matching_visible? do
+        {Finances.list_transactions!(query: [select: [:booking_date]], scope: scope),
+         Finances.list_expected_transactions!(%{fulfilled: false},
+           query: [select: [:date]],
+           scope: scope
+         )}
+      else
+        {[], []}
+      end
 
     (Enum.map(sales_dates ++ cost_dates, & &1.issue_date) ++
        Enum.map(transaction_dates, & &1.booking_date) ++ Enum.map(expected_dates, & &1.date))

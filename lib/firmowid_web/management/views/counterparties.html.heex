@@ -71,6 +71,7 @@
     </form>
 
     <.switch
+      :if={@payments_visible?}
       class="flex-row-reverse max-md:hidden"
       field={@form[:view_cooperation_value]}
       phx-click="toggle_cooperation_value_view"
@@ -198,6 +199,7 @@
               {Calendar.strftime(counterparty.archived_at, "%d.%m.%Y")}
             </p>
             <.button
+              :if={@can_archive?}
               type="button"
               variant="tertiary"
               size="small"
@@ -207,6 +209,7 @@
             >
               {gettext("Restore")}
             </.button>
+            <span :if={!@can_archive?} class="max-md:hidden" />
           <% end %>
 
           <.link
@@ -227,7 +230,7 @@
     >
       <%= if @live_action == :archive do %>
         <.archive_summary counterparties={@counterparties} />
-        <.panel_card title={pgettext("counterparties archive", "Restoring")}>
+        <.panel_card :if={@can_archive?} title={pgettext("counterparties archive", "Restoring")}>
           <p class="text-sm/[1.35] text-grey-500">
             {gettext(
               "A restored counterparty returns to the active list with its whole history of invoices and transactions."

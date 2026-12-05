@@ -22,7 +22,8 @@ defmodule Firmowid.Seeds.Bytecraft do
     tomek: :accountant,
     sable: :employee,
     jules: :invoicing,
-    maren: :employee
+    maren: :employee,
+    wiki: :sales_invoicing
   }
 
   @profiles %{
@@ -67,6 +68,14 @@ defmodule Firmowid.Seeds.Bytecraft do
       birthday: ~D[1997-02-28],
       correspondence_address: "ul. Długa 45/2, 80-831 Gdańsk",
       residence_address: "ul. Długa 45/2, 80-831 Gdańsk"
+    },
+    wiki: %{
+      name: "Wiktoria Zielińska",
+      phone: "+48 506 700 800",
+      slack_url: "https://example.slack.com/team/U_WIKI_006",
+      birthday: ~D[1993-06-19],
+      correspondence_address: "ul. Półwiejska 12/3, 61-888 Poznań",
+      residence_address: "ul. Półwiejska 12/3, 61-888 Poznań"
     }
   }
 
@@ -120,6 +129,7 @@ defmodule Firmowid.Seeds.Bytecraft do
     sable = register.("sabina@biurocyfrowe.pl")
     jules = register.("julia@biurocyfrowe.pl")
     maren = register.("marek@biurocyfrowe.pl")
+    wiki = register.("wiktoria@biurocyfrowe.pl")
 
     kira = Ash.Seed.update!(kira, %{system_role: :superuser})
 
@@ -131,7 +141,9 @@ defmodule Firmowid.Seeds.Bytecraft do
 
     maren = Ash.Seed.update!(maren, %{system_role: :user})
 
-    %{kira: kira, tomek: tomek, sable: sable, jules: jules, maren: maren}
+    wiki = Ash.Seed.update!(wiki, %{system_role: :user})
+
+    %{kira: kira, tomek: tomek, sable: sable, jules: jules, maren: maren, wiki: wiki}
   end
 
   # ===========================================================================

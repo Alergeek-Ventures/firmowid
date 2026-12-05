@@ -22,6 +22,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Analysis.ProjectProfitability
   alias Firmowid.Analysis.TagDefinition
+  alias Firmowid.Core.UserRole
   alias FirmowidWeb.Analysis.Components.AskAssistant
   alias FirmowidWeb.Analysis.Components.FinancialOverview
   alias FirmowidWeb.Analysis.Components.FirstReview
@@ -37,8 +38,9 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   def mount(_params, _session, socket) do
     scope = socket.assigns.ash_scope
 
-    # Employees cannot read the invoices and transactions the dashboard aggregates.
-    if flag_enabled?(:analysis_dashboard, socket.assigns) and scope.actor.member.role != :employee do
+    # Employees and sales invoicing cannot read the invoices and transactions the dashboard aggregates.
+    if flag_enabled?(:analysis_dashboard, socket.assigns) and
+         UserRole.at_least?(scope.actor.member.role, :invoicing) do
       if connected?(socket) do
         Phoenix.PubSub.subscribe(Firmowid.PubSub, "analysis-classification:#{scope.tenant}")
       end

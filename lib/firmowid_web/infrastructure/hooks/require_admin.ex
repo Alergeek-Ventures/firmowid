@@ -4,8 +4,10 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireAdmin do
 
   An admin-only LiveView declares `on_mount {RequireAdmin, :default}`; a view
   shared with members uses `:managing_employee`, which requires the admin only on
-  the route under an employee. Both must run after `RequireOrganization`, which
-  assigns the user and organization.
+  the route under an employee, and the counterparty pages use `:counterparties`,
+  which also let in the sales invoicing role that adds the buyers it invoices.
+  All must run after `RequireOrganization`, which assigns the user and
+  organization.
   """
 
   use FirmowidWeb, :verified_routes
@@ -32,4 +34,13 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireAdmin do
     do: on_mount(:default, params, session, socket)
 
   def on_mount(:managing_employee, _params, _session, socket), do: {:cont, socket}
+
+  def on_mount(
+        :counterparties,
+        _params,
+        _session,
+        %{assigns: %{current_user: %{member: %{role: :sales_invoicing}}}} = socket
+      ), do: {:cont, socket}
+
+  def on_mount(:counterparties, params, session, socket), do: on_mount(:default, params, session, socket)
 end

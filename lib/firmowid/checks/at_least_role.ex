@@ -7,7 +7,9 @@ defmodule Firmowid.Checks.AtLeastRole do
 
       :employee < :invoicing < :accountant < :admin
 
-  The ordered list comes from `Firmowid.Core.UserRole.roles/0`.
+  The ranks come from `Firmowid.Core.UserRole.rank/1`, which ranks
+  `:sales_invoicing` as `:employee`: that role passes only `role: :employee`
+  policies and gets the rest of its access from explicit `ActorRole` policies.
 
   ## Options
 
@@ -36,12 +38,9 @@ defmodule Firmowid.Checks.AtLeastRole do
 
   @impl true
   def match?(actor, context, opts) do
-    case {role_index(ActorRole.role(actor, context)), role_index(Keyword.get(opts, :role))} do
-      {nil, _} -> {:ok, false}
-      {_, nil} -> {:ok, false}
-      {actor_index, minimum_index} -> {:ok, actor_index >= minimum_index}
+    case ActorRole.role(actor, context) do
+      nil -> {:ok, false}
+      role -> {:ok, UserRole.at_least?(role, Keyword.fetch!(opts, :role))}
     end
   end
-
-  defp role_index(role), do: Enum.find_index(UserRole.roles(), &(&1 == role))
 end

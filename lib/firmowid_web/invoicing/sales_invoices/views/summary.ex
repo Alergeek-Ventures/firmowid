@@ -67,6 +67,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
       |> assign(:previous_invoices, previous_invoices)
       |> assign(:submission_info, submission_info)
       |> assign(:can_resend?, can_resend?)
+      |> assign(:can_correct?, Ash.can?({SalesInvoice, :correct}, scope))
       |> assign(:currency_rate, currency_rate)
       |> assign(:return_to, return_to)
       |> assign(:page_title, gettext("Sales invoice"))
@@ -155,6 +156,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
         <div class="flex items-center gap-4">
           <%= cond do %>
             <% SubmissionInfo.failed?(@submission_info) -> %>
+            <% not can_edit?(@invoice, @can_correct?) -> %>
             <% SubmissionInfo.edit_unavailable?(@invoice, @submission_info) -> %>
               <span
                 id="edit-invoice-button-tooltip"
@@ -233,7 +235,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             {gettext("Send to KSeF again")}
           </FirmowidUI.Components.Button.button>
           <.link
-            :if={returned_to_draft?(@invoice, @submission_info)}
+            :if={
+              returned_to_draft?(@invoice, @submission_info) and can_edit?(@invoice, @can_correct?)
+            }
             navigate={Navigation.sales_invoice_edit_path(@invoice, @return_to)}
             kind="button"
             variant="special"
@@ -443,6 +447,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
   end
 
   defp get_previous_invoices(invoice, _scope), do: {[], invoice}
+
+  # An issued invoice is edited through a correction, which not every role issues (see `Edit`).
+  defp can_edit?(invoice, can_correct?), do: is_nil(invoice.invoice_number) or can_correct?
 
   defp load_invoice!(id, scope), do: SalesInvoice.by_id!(id, load: @invoice_loads, scope: scope)
 

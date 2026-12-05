@@ -13,22 +13,34 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
 
-  on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
+  on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :counterparties}
 
   @impl true
   def mount(_params, _session, socket) do
+    scope = socket.assigns.ash_scope
+
     {:ok,
      socket
      |> assign(:page_title, gettext("Counterparty management"))
      # The page spaces itself, as in the design (see `counterparties.html.heex`).
      |> assign(:no_padding, true)
-     |> assign(:suggestions, CounterpartyDetection.waiting_count(socket.assigns.ash_scope))
+     |> assign(:suggestions, suggestions(socket.assigns.current_user.member, scope))
+     # The sales invoicing role adds and edits counterparties but neither archives them
+     # nor sees which invoices are paid, which the total paid tells.
+     |> assign(:can_archive?, Ash.can?({Counterparty, :unarchive}, scope))
+     |> assign(:payments_visible?, Ash.can?({SalesInvoiceTransaction, :read}, scope))
      |> assign(:view, :standard)}
   end
+
+  # The new counterparties page is the admin's (`RequireAdmin`).
+  defp suggestions(%{role: :admin}, scope), do: CounterpartyDetection.waiting_count(scope)
+  defp suggestions(_member, _scope), do: %{waiting: 0, skipped: 0}
 
   @impl true
   def handle_params(params, _uri, socket) do
@@ -107,10 +119,13 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
       |> Map.new()
 
     # The cooperation value loads every invoice of every counterparty, so it is
-    # fetched only while its column is shown.
+    # fetched only while its column is shown, and only to who sees which invoices are paid.
     load = [
       :display_label
-      | if(socket.assigns.view == :cooperation_value, do: [:cooperation_value], else: [])
+      | if(socket.assigns.view == :cooperation_value and socket.assigns.payments_visible?,
+          do: [:cooperation_value],
+          else: []
+        )
     ]
 
     counterparties =

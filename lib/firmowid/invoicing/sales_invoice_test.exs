@@ -10,6 +10,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
+  alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.InvoiceRenderer
@@ -674,7 +675,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   end
 
   describe "issuance" do
-    for role <- [:admin, :accountant] do
+    for role <- [:admin, :accountant, :sales_invoicing] do
       @role role
       test "#{role} issues an earlier draft with today's date and queues KSeF using connection metadata" do
         admin = invoicing_admin_fixture()
@@ -718,7 +719,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
           }
         )
 
-        if @role == :accountant do
+        if @role != :admin do
           assert {:error, %Forbidden{}} = Ksef.get_credential(scope: scope)
         end
       end
@@ -746,6 +747,129 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
         refute_enqueued(worker: SubmissionWorker)
       end
+    end
+
+    test "sales_invoicing issues and deletes drafts but neither corrects, matches nor sees payments" do
+      admin = invoicing_admin_fixture()
+      organization_id = admin.member.organization_id
+      user = user_in_org_fixture(organization_id, %{role: :sales_invoicing})
+      scope = scope_for(user)
+      opts = [tenant: organization_id]
+      draft = create_draft!(user, %{input: issue_input()})
+      numbered = create_sales_invoice!(admin, base_invoice_attrs())
+
+      assert Ash.can?({SalesInvoice, :issue, %{}}, user, opts)
+      assert Ash.can?({draft, :destroy}, user, opts)
+      refute Ash.can?({numbered, :destroy}, user, opts)
+      refute Ash.can?({SalesInvoice, :correct, %{}}, user, opts)
+      refute Ash.can?({SalesInvoice, :cancel, %{}}, user, opts)
+      refute Ash.can?({numbered, :toggle_skip}, user, opts)
+      refute Ash.can?({numbered, :connect_transactions}, user, opts)
+      refute Ash.can?({SalesInvoice, :transaction_suggestions, %{}}, user, opts)
+
+      # Skipping an invoice settles it outside the bank, which is payment matching.
+      assert {:error, %Forbidden{}} =
+               Invoicing.draft_sales_invoice(
+                 %{input: Map.put(issue_input(), :skip_invoicing, true)},
+                 scope: scope
+               )
+
+      assert [_draft, _numbered] = Invoicing.list_sales_invoices!(scope: scope)
+      assert [] = Invoicing.list_sales_invoices!(%{reconciliation: :pending}, scope: scope)
+      assert [] = Invoicing.list_sales_invoices!(%{overdue_on: LocalDate.today()}, scope: scope)
+
+      assert %{
+               reconciliation_status: %Ash.ForbiddenField{},
+               skip_invoicing: %Ash.ForbiddenField{}
+             } =
+               Invoicing.get_sales_invoice!(numbered.id,
+                 load: [:reconciliation_status],
+                 scope: scope
+               )
+    end
+
+    test "sales_invoicing issues an invoice paid on issue, whose payment the system expects" do
+      admin = invoicing_admin_fixture()
+      user = user_in_org_fixture(admin.member.organization_id, %{role: :sales_invoicing})
+      InvoicingFixtures.connect_ksef!(admin.member.organization_id)
+      paid_on = Date.add(LocalDate.today(), -1)
+
+      input =
+        Map.merge(issue_input(), %{
+          invoice_number: "FV/#{System.unique_integer([:positive])}",
+          payment_method: :card,
+          paid_on: paid_on,
+          due_date: Date.add(paid_on, 14)
+        })
+
+      assert {:ok, invoice} =
+               Oban.Testing.with_testing_mode(:manual, fn ->
+                 Invoicing.issue_sales_invoice(%{input: input}, scope: scope_for(user))
+               end)
+
+      assert %{expected_transactions: [%{date: ^paid_on}]} =
+               Ash.load!(invoice, :expected_transactions, scope: scope_for(admin))
+    end
+
+    test "sales_invoicing issues an order's invoice through the API action, once per order" do
+      admin = invoicing_admin_fixture()
+      organization_id = admin.member.organization_id
+      user = user_in_org_fixture(organization_id, %{role: :sales_invoicing})
+      InvoicingFixtures.connect_ksef!(organization_id)
+      today = LocalDate.today()
+
+      order = %{
+        external_id: "order-#{System.unique_integer([:positive])}",
+        buyer_type: :individual,
+        buyer_given_name: "Anna",
+        buyer_surname: "Nowak",
+        buyer_address: "ul. Polna 1, 00-001 Warszawa",
+        items: [%{name: "Mug", quantity: "2", unit: "szt.", unit_price: "49.00", vat_rate: "23"}],
+        paid_on: today,
+        payment_method: :card
+      }
+
+      issue = fn ->
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          Invoicing.issue_sales_invoice_from_api(order, scope: scope_for(user))
+        end)
+      end
+
+      assert {:ok, %SalesInvoice{id: id, invoice_number: number}} = issue.()
+      assert number
+      assert {:ok, %SalesInvoice{id: ^id}} = issue.()
+
+      assert %{expected_transactions: [%{date: ^today}]} =
+               id
+               |> Invoicing.get_sales_invoice!(scope: scope_for(admin))
+               |> Ash.load!(:expected_transactions, scope: scope_for(admin))
+    end
+
+    test "sales_invoicing does not see the payment reminders sent for an invoice" do
+      admin = invoicing_admin_fixture()
+      organization_id = admin.member.organization_id
+      user = user_in_org_fixture(organization_id, %{role: :sales_invoicing})
+      invoice = create_sales_invoice!(admin, base_invoice_attrs())
+
+      for delivery_type <- [:basic, :reminder] do
+        Ash.Seed.seed!(SalesInvoiceEmailDelivery, %{
+          delivery_type: delivery_type,
+          status: :sent,
+          sales_invoice_id: invoice.id,
+          organization_id: organization_id
+        })
+      end
+
+      deliveries = fn actor ->
+        invoice.id
+        |> Invoicing.get_sales_invoice!(load: [:email_deliveries], scope: scope_for(actor))
+        |> Map.fetch!(:email_deliveries)
+        |> Enum.map(& &1.delivery_type)
+        |> Enum.sort()
+      end
+
+      assert deliveries.(admin) == [:basic, :reminder]
+      assert deliveries.(user) == [:basic]
     end
 
     test "rejects foreign invoices and a tenant that does not belong to the actor" do

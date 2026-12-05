@@ -89,7 +89,8 @@ defmodule Firmowid.Core.ApiKey do
 
       argument :role, :atom do
         allow_nil? false
-        constraints one_of: Firmowid.Core.UserRole.roles()
+        # The role that only issues invoices is for a person's own key, not for a company key.
+        constraints one_of: Firmowid.Core.UserRole.roles() -- [:sales_invoicing]
       end
 
       change manage_relationship(:role, :service_account, type: :create, value_is_key: :role)

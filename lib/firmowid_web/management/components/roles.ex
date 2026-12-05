@@ -243,7 +243,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
         class="size-5 shrink-0 appearance-none rounded-full border-2 border-grey-300 bg-white text-teal-700 checked:bg-teal-700 focus:outline-none"
       />
       <div>
-        <span class="font-medium capitalize">{UserRole.label(@role)}</span>
+        <span class="block font-medium first-letter:uppercase">{UserRole.label(@role)}</span>
         <p class="text-sm">{UserRole.description(@role)}</p>
       </div>
     </.label>

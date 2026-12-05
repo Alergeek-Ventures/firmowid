@@ -349,6 +349,11 @@ defmodule Firmowid.Core.Organization do
       authorize_if expr(id == ^actor(:organization_id))
     end
 
+    policy [action(:remember_cash_accounting), {ActorRole, role: :sales_invoicing}] do
+      authorize_if expr(id == ^actor([:member, :organization_id]))
+      authorize_if expr(id == ^actor(:organization_id))
+    end
+
     policy action(:update_billing_plan) do
       authorize_if actor_attribute_equals(:system_role, :superuser)
     end

@@ -86,9 +86,10 @@ defmodule Firmowid.Invoicing.WizardState.Item do
       forbid_if always()
     end
 
-    # :accountant and above: all actions
-    policy {Firmowid.Checks.AtLeastRole, role: :accountant} do
-      authorize_if always()
+    # :accountant and above, and :sales_invoicing: all actions
+    policy always() do
+      authorize_if {Firmowid.Checks.AtLeastRole, role: :accountant}
+      authorize_if {ActorRole, role: :sales_invoicing}
     end
   end
 

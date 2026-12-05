@@ -307,16 +307,17 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   Returns the default signed-in path for a user in the organization selected in
   their session (see `Firmowid.Core.load_member/2`).
 
-  Members with invoicing permissions (`:invoicing`, `:accountant`, `:admin`) are
-  redirected to invoicing hub, while other users land on time tracking, or on
-  their hours record in a company that does not bill by the hour.
+  Members with invoicing permissions (`:sales_invoicing`, `:invoicing`,
+  `:accountant`, `:admin`) are redirected to invoicing hub, while other users
+  land on time tracking, or on their hours record in a company that does not
+  bill by the hour.
   """
   @spec signed_in_path_for_user(User.t() | nil, binary() | nil) :: String.t()
   def signed_in_path_for_user(user, organization_id \\ nil)
 
   def signed_in_path_for_user(%User{} = user, organization_id) do
     case Core.load_member(user, organization_id).member do
-      %{role: role} when role in [:invoicing, :accountant, :admin] ->
+      %{role: role} when role in [:sales_invoicing, :invoicing, :accountant, :admin] ->
         ~p"/fakturowanie"
 
       # A company that does not bill by the hour hides time tracking; the hours record stays.
