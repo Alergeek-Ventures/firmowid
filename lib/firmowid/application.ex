@@ -10,6 +10,10 @@ defmodule Firmowid.Application do
 
   @impl true
   def start(_type, _args) do
+    # Localize briefly caches :en while resolving its default locale. Resolve it
+    # before starting any processes that may format values concurrently.
+    Localize.default_locale()
+
     # Increase backtrace depth from default 8 to 64 so that stacktraces
     # from deep framework calls (Ash, Ecto) include app-level caller frames.
     # Recommended by Ash creator: https://elixirforum.com/t/62934
