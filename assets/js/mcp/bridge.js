@@ -9,7 +9,12 @@ import { Tippy } from "../hooks/tippy";
 const root = document.getElementById("mcp-root");
 const status = document.getElementById("mcp-status");
 const messages = JSON.parse(document.getElementById("mcp-messages").textContent);
-const app = new App({ name: "Firmowid", version: "1.0.0" }, {});
+// Widget actions stay on the reviewed LiveView/MCP surfaces, not a second WebMCP surface.
+const app = new App(
+  { name: "Firmowid", version: "1.0.0" },
+  {},
+  { webMcpBridge: false },
+);
 const lifetime = new AbortController();
 let liveSocket;
 let mountData;
