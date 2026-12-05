@@ -1,6 +1,8 @@
 defmodule Firmowid.Delegations.CommandUpload do
   @moduledoc "Prepares order PDFs locally, keeping the stored file within 8 MB without changing page content."
 
+  alias Firmowid.Delegations.BoundedCommand
+
   @max_file_size 8_000_000
   @max_input_size 32_000_000
 
@@ -25,7 +27,7 @@ defmodule Firmowid.Delegations.CommandUpload do
     with :ok <- safe_to_rewrite(path) do
       {:ok, output_path} = Briefly.create(extname: ".pdf")
 
-      case System.cmd(
+      case BoundedCommand.run(
              "qpdf",
              [
                "--object-streams=generate",
@@ -35,17 +37,23 @@ defmodule Firmowid.Delegations.CommandUpload do
                path,
                output_path
              ],
-             stderr_to_stdout: true
+             120_000,
+             1_000_000
            ) do
-        {_output, 0} -> check_compressed_size(output_path)
-        {_output, _status} -> discard_compressed_file(output_path)
+        {:ok, _output, 0} -> check_compressed_size(output_path)
+        _error -> discard_compressed_file(output_path)
       end
     end
   end
 
   defp safe_to_rewrite(path) do
-    with {output, 0} <-
-           System.cmd("qpdf", ["--json", "--json-key=qpdf", "--json-key=encrypt", path], stderr_to_stdout: true),
+    with {:ok, output, 0} <-
+           BoundedCommand.run(
+             "qpdf",
+             ["--json", "--json-key=qpdf", "--json-key=encrypt", path],
+             60_000,
+             32_000_000
+           ),
          {:ok, document} <- Jason.decode(output) do
       cond do
         signature?(document) -> {:error, :signed}
