@@ -167,7 +167,14 @@ defmodule Firmowid.MixProject do
       {:ash_credo, "~> 0.12", only: [:dev, :test], runtime: false},
       {:credo_naming, "~> 2.1", only: [:dev, :test], runtime: false},
       {:ex_slop, "~> 0.4.0", only: [:dev, :test], runtime: false},
-      {:ex_dna, "~> 1.5.1", only: [:dev, :test], runtime: false},
+      # Fork of v1.5.4 that fingerprints without copying every fragment's AST out of a task:
+      # upstream's Credo check needs over 3 GiB and is OOM-killed on the 4 GiB CI runners.
+      # Return to Hex once a release includes elixir-vibe/ex_dna#16.
+      {:ex_dna,
+       github: "Alergeek-Ventures/ex_dna",
+       ref: "6da4bed3f4feb0ccd8595a660fc1c71c693f3122",
+       only: [:dev, :test],
+       runtime: false},
       {:cachex, "~> 4.0"},
       {:csv, "~> 3.2"},
       {:lucide_icons, "~> 2.0"},
