@@ -4,6 +4,7 @@ defmodule Firmowid.Invoicing.Services.OpenAIStructuredResponse do
   follows a schema, optionally after a required web search from Poland.
   """
 
+  alias Firmowid.OpenAIClient
   alias OpenaiEx.Responses
 
   @doc """
@@ -62,7 +63,7 @@ defmodule Firmowid.Invoicing.Services.OpenAIStructuredResponse do
           })
       end
 
-    case create_response(request, Keyword.get(opts, :receive_timeout, 60_000)) do
+    case OpenAIClient.create(Responses, request, Keyword.get(opts, :receive_timeout, 60_000)) do
       {:ok, response} ->
         response
         |> Map.fetch!("output")
@@ -71,34 +72,8 @@ defmodule Firmowid.Invoicing.Services.OpenAIStructuredResponse do
         |> Enum.map_join(&(&1["text"] || ""))
         |> Jason.decode()
 
-      # A connection error carries the request, and with it the documents sent.
-      {:error, error} ->
-        {:error, %{error | request: nil}}
-    end
-  end
-
-  # openai_ex logs an unexpected connection error with the whole request body,
-  # in the calling process, so the warnings of this call are not logged.
-  defp create_response(request, receive_timeout) do
-    Logger.put_process_level(self(), :error)
-    Responses.create(client(receive_timeout), request)
-  after
-    Logger.delete_process_level(self())
-  end
-
-  defp client(receive_timeout) do
-    openai =
-      :firmowid
-      |> Application.get_env(:openai_api_key)
-      |> OpenaiEx.new()
-      |> OpenaiEx.with_receive_timeout(receive_timeout)
-
-    case Application.get_env(:firmowid, :openai_ex, [])[:base_url] do
-      base_url when is_binary(base_url) and base_url != "" ->
-        OpenaiEx.with_base_url(openai, base_url)
-
-      _ ->
-        openai
+      {:error, _error} = error ->
+        error
     end
   end
 end

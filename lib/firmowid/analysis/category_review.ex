@@ -115,7 +115,7 @@ defmodule Firmowid.Analysis.CategoryReview do
   @doc """
   Pairs each entry with its counterparty key and its category with where it
   comes from: `:confirmed` by the owner in `rules`, else a `:certain` signal,
-  else the classifier (`:jev`), else `{nil, nil}`. Names on invoices with the
+  else the classifier (`:jev`, a historical name), else `{nil, nil}`. Names on invoices with the
   same NIP are one counterparty: they share the first of their keys, and a
   rule confirmed for any of them. So do the names the bank gives it on
   transfers paired with those invoices, which its other transfers carry

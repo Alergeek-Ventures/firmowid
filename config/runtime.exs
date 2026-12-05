@@ -117,7 +117,6 @@ config :firmowid,
   go_limitless_secret_id: System.get_env("GO_LIMITLESS_SECRET_ID"),
   go_limitless_secret_key: System.get_env("GO_LIMITLESS_SECRET_KEY"),
   openai_api_key: System.get_env("OPENAI_API_KEY") || Application.get_env(:firmowid, :openai_api_key),
-  typesafe_api_key: System.get_env("TYPESAFE_API_KEY"),
   google_client_id: System.get_env("GOOGLE_CLIENT_ID"),
   # use DATABASE_URL if set
   google_client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
