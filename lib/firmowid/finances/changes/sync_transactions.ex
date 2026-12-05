@@ -8,7 +8,8 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
 
   ## Requisition Expiration Detection
 
-  When GoCardless returns `:expired_eua`, this change cancels the sync and
+  When GoCardless returns `:expired_eua`, or no longer finds the account and its
+  requisition at all, this change cancels the sync and
   expires the parent requisition after the sync transaction rolls back,
   so expiration persists without recording a successful sync. Sync must run
   outside an existing transaction so the expiration can commit independently.
@@ -91,19 +92,26 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
         {:error, CancelJob.exception(reason: :bank_connection_expired)}
 
       {:error, :not_found} = error ->
-        log_missing_account(bank_account)
-        error
+        requisition = fetch_remote(bank_account.requisition_id, &ApiClient.get_requisition/1)
+        log_missing_account(bank_account, requisition)
+        missing_account_result(requisition, error)
 
       error ->
         error
     end
   end
 
+  # GoCardless no longer knows the whole connection, so no retry can bring the account
+  # back: the connection ends as an expired one does and the owner connects the bank again.
+  defp missing_account_result({:error, :not_found}, _error),
+    do: {:error, CancelJob.exception(reason: :bank_connection_expired)}
+
+  defp missing_account_result(_requisition, error), do: error
+
   # GoCardless answers 404 for the transactions of an account it no longer knows, without
   # saying why. The remote requisition and account show whether the connection was removed,
   # the account dropped from it, or the account itself is in an error state.
-  defp log_missing_account(bank_account) do
-    requisition = fetch_remote(bank_account.requisition_id, &ApiClient.get_requisition/1)
+  defp log_missing_account(bank_account, requisition) do
     account = fetch_remote(bank_account.gocardless_id, &ApiClient.get_account_status/1)
 
     Logger.warning(
