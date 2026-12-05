@@ -3,6 +3,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
   use Firmowid.DataCase, async: false
 
   import Firmowid.AccountsFixtures
+  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Blobs.Utils.ProcessEmploymentContractBlob
@@ -12,19 +13,10 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
-  setup do
-    previous_config = Application.get_env(:firmowid, :reducto_api_client)
-    previous_client = Application.get_env(:firmowid, :reducto_api_client_module)
-    previous_s3 = Application.get_env(:firmowid, :s3)
-    Application.delete_env(:firmowid, :reducto_api_client_module)
-    Application.put_env(:firmowid, :s3, host: "s3.example.com")
-    Application.put_env(:firmowid, :reducto_api_client, extract: [plug: {Req.Test, __MODULE__}])
+  @document %{data: "document", content_type: "application/pdf"}
 
-    on_exit(fn ->
-      restore_env(:reducto_api_client, previous_config)
-      restore_env(:reducto_api_client_module, previous_client)
-      restore_env(:s3, previous_s3)
-    end)
+  setup do
+    stub_openai_document_extraction(nil)
 
     admin = admin_fixture()
     employee = user_in_org_fixture(admin.member.organization_id)
@@ -281,7 +273,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
     })
 
     assert :ok =
-             ProcessEmploymentContractBlob.run_processing("https://example.com/document", blob, scope: processor_scope)
+             ProcessEmploymentContractBlob.run_processing(@document, blob, scope: processor_scope)
 
     assert {:ok, declarations} =
              Payroll.list_tax_declarations(%{member_id: employee.member.id},
@@ -318,7 +310,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
     })
 
     assert {:error, _} =
-             ProcessEmploymentContractBlob.run_processing("https://example.com/document", blob, scope: processor_scope)
+             ProcessEmploymentContractBlob.run_processing(@document, blob, scope: processor_scope)
 
     assert {:ok, []} =
              Payroll.list_employment_contracts(%{member_id: employee.member.id},
@@ -346,7 +338,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
     })
 
     assert :ok =
-             ProcessEmploymentContractBlob.run_processing("https://example.com/document", blob, scope: processor_scope)
+             ProcessEmploymentContractBlob.run_processing(@document, blob, scope: processor_scope)
 
     assert {:ok, [contract]} =
              Payroll.list_employment_contracts(%{member_id: employee.member.id},
@@ -369,7 +361,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
 
     assert :ok =
              ProcessEmploymentContractBlob.run_processing(
-               "https://example.com/document",
+               @document,
                unknown_rate_blob,
                scope: processor_scope
              )
@@ -396,7 +388,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
     })
 
     assert :ok =
-             ProcessEmploymentContractBlob.run_processing("https://example.com/document", blob, scope: processor_scope)
+             ProcessEmploymentContractBlob.run_processing(@document, blob, scope: processor_scope)
 
     assert {:ok, []} =
              MemberPayrollInput.list(
@@ -417,7 +409,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
     })
 
     assert :ok =
-             ProcessEmploymentContractBlob.run_processing("https://example.com/document", blob, scope: processor_scope)
+             ProcessEmploymentContractBlob.run_processing(@document, blob, scope: processor_scope)
 
     assert {:ok, [input]} =
              MemberPayrollInput.list(
@@ -444,7 +436,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
 
     assert :ok =
              ProcessEmploymentContractBlob.run_processing(
-               "https://example.com/document",
+               @document,
                foreign_blob,
                scope: processor_scope
              )
@@ -468,7 +460,7 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
 
     assert :ok =
              ProcessEmploymentContractBlob.run_processing(
-               "https://example.com/document",
+               @document,
                unknown_currency_blob,
                scope: processor_scope
              )
@@ -501,12 +493,6 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
   end
 
   defp stub_extract(metadata) do
-    Req.Test.stub(__MODULE__, fn conn ->
-      {:ok, _body, conn} = Plug.Conn.read_body(conn)
-      Req.Test.json(conn, %{result: metadata})
-    end)
+    Application.put_env(:firmowid, :openai_document_result, {:ok, metadata})
   end
-
-  defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)
-  defp restore_env(key, value), do: Application.put_env(:firmowid, key, value)
 end

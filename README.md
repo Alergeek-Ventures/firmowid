@@ -195,9 +195,9 @@ Wysłane maile zobaczysz w [`/mailbox`](http://localhost:4000/mailbox).
 ### Co działa bez kluczy zewnętrznych
 
 Większość aplikacji działa na danych testowych bez żadnych kluczy: PDF-y
-generuje lokalny Gotenberg, maile trafiają do lokalnej skrzynki, OCR dokumentów
-(Reducto) zwraca przykładowe dane z lokalnego mocka, a kursy walut są stałe. Bez
-kluczy API nie zadziałają: wzbogacanie faktur przez AI (OpenAI), synchronizacja
+generuje lokalny Gotenberg, maile trafiają do lokalnej skrzynki, a kursy walut
+są stałe. Bez kluczy API nie zadziałają: odczyt dokumentów i wzbogacanie faktur
+przez AI (OpenAI), synchronizacja
 z bankiem (GoCardless) i logowanie przez Google. Klucze możesz dopisać do `.env.worktree`; ich lista jest w
 `env.template` i w sekcji [Zmienne środowiskowe](#zmienne-środowiskowe).
 
@@ -492,8 +492,7 @@ Analityka i flagi funkcjonalności są obsługiwane przez PostHog.
 
 #### Usługi AI
 
-- `OPENAI_API_KEY` - klucz API OpenAI do wzbogacania faktur
-- `REDUCTO_API_KEY` - klucz API Reducto do OCR dokumentów
+- `OPENAI_API_KEY` - klucz API OpenAI do odczytu dokumentów i wzbogacania faktur
 
 #### Email
 

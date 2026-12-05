@@ -3,7 +3,7 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
   Extracts document number and amount from delegation expense uploads.
   """
 
-  alias Firmowid.Blobs.Utils.ProcessBlobHelpers
+  alias Firmowid.Invoicing.Services.OpenAIDocumentExtraction
 
   require Logger
 
@@ -26,61 +26,73 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
         items: %{
           type: "object",
           properties: %{
-            departure_city: %{type: "string"},
+            departure_city: %{type: ["string", "null"]},
             departure_datetime: %{
-              type: "string",
+              type: ["string", "null"],
               description: "Ticket local date and time; include an offset only if explicitly printed."
             },
-            arrival_city: %{type: "string"},
+            arrival_city: %{type: ["string", "null"]},
             arrival_datetime: %{
-              type: "string",
+              type: ["string", "null"],
               description: "Ticket local date and time; include an offset only if explicitly printed."
             }
-          }
+          },
+          required: ~w(departure_city departure_datetime arrival_city arrival_datetime),
+          additionalProperties: false
         }
       }
-    }
+    },
+    required: ~w(type transport_type trips),
+    additionalProperties: false
   }
 
   @accommodation_details_schema %{
     type: "object",
     properties: %{
       type: %{type: "string", enum: ["accommodation"]},
-      locality: %{type: "string"},
-      arrival_date: %{type: "string", format: "date"},
-      departure_date: %{type: "string", format: "date"},
-      description: %{type: "string"}
-    }
+      locality: %{type: ["string", "null"]},
+      arrival_date: %{type: ["string", "null"], format: "date"},
+      departure_date: %{type: ["string", "null"], format: "date"},
+      description: %{type: ["string", "null"]}
+    },
+    required: ~w(type locality arrival_date departure_date description),
+    additionalProperties: false
   }
 
   @other_details_schema %{
     type: "object",
     properties: %{
       type: %{type: "string", enum: ["other"]},
-      description: %{type: "string"}
-    }
+      description: %{type: ["string", "null"]}
+    },
+    required: ~w(type description),
+    additionalProperties: false
   }
 
   @schema %{
     type: "object",
     properties: %{
-      document_number: %{type: "string"},
-      expense_amount: %{type: "number", exclusiveMinimum: 0}
+      document_number: %{type: ["string", "null"]},
+      expense_amount: %{type: ["number", "null"], exclusiveMinimum: 0}
     },
-    required: ["document_number", "expense_amount", "details"]
+    required: ["document_number", "expense_amount", "details"],
+    additionalProperties: false
   }
 
   @doc """
   Returns extracted details or the reason extraction failed.
   """
-  @spec extract(Path.t(), :transport | :accommodation | :other, Date.t(), Date.t()) ::
+  @spec extract(Path.t(), String.t(), :transport | :accommodation | :other, Date.t(), Date.t()) ::
           {:ok, map()} | {:error, term()}
-  def extract(file_path, expense_type, start_date, end_date) do
+  def extract(file_path, content_type, expense_type, start_date, end_date) do
     schema = put_in(@schema, [:properties, :details], details_schema(expense_type))
 
-    with {:ok, metadata} <-
-           ProcessBlobHelpers.reducto_client().extract_file(file_path, schema,
-             system_prompt: system_prompt(expense_type, start_date, end_date)
+    with {:ok, data} <- read_upload(file_path),
+         {:ok, metadata} <-
+           OpenAIDocumentExtraction.extract(
+             %{data: data, content_type: content_type},
+             schema,
+             system_prompt(expense_type, start_date, end_date)
            ),
          {:ok, details} <- extracted_details(metadata, expense_type) do
       {:ok, details}
@@ -88,6 +100,10 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
       {:error, reason} -> extraction_error(reason)
     end
   end
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # file_path is the LiveView upload's temporary file, not a path from user input.
+  defp read_upload(file_path), do: File.read(file_path)
 
   defp details_schema(:transport), do: @transport_details_schema
   defp details_schema(:accommodation), do: @accommodation_details_schema
@@ -143,7 +159,7 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
 
   defp normalize_details(details, _expense_type), do: {:ok, details}
 
-  # Reducto returns null for fields it could not read. Omitting them keeps the attribute
+  # OpenAI returns null for fields it could not read. Omitting them keeps the attribute
   # defaults, so a partly read document is still added for the employee to complete.
   defp drop_nil_values(map), do: Map.reject(map, fn {_key, value} -> is_nil(value) end)
 
@@ -201,7 +217,7 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
        Expense category: accommodation.
        Include details with type "accommodation", locality, arrival_date, departure_date, and an optional description.
        The delegation's reported period is #{start_date} to #{end_date}. It is context only.
-       Extract every date exactly as it appears in the document. Do not adjust dates to fit the delegation period.
+       Return every date as YYYY-MM-DD with the day, month and year printed in the document. Do not adjust dates to fit the delegation period.
       """
   end
 

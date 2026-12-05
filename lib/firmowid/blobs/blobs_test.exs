@@ -247,24 +247,10 @@ defmodule Firmowid.Blobs.BlobsTest do
 
   describe "create_or_retry_cost_invoice_blob" do
     test "requeues processing for a duplicate failed cost invoice blob", %{scope: scope} do
-      previous_extract_result = Application.get_env(:firmowid, :reducto_extract_result)
-      previous_reducto_config = Application.get_env(:firmowid, :reducto_api_client)
-
-      configure_reducto_test_client()
-
-      on_exit(fn ->
-        restore_env(:reducto_extract_result, previous_extract_result)
-        restore_env(:reducto_api_client, previous_reducto_config)
-      end)
+      stub_openai_document_extraction({:ok, %{"document_type" => "invalid"}})
 
       {:ok, path} = Briefly.create()
       File.write!(path, "requeue me")
-
-      Application.put_env(
-        :firmowid,
-        :reducto_extract_result,
-        {:ok, %{"document_type" => "invalid"}}
-      )
 
       assert {:ok, %Blob{} = blob} =
                Blobs.create_or_retry_cost_invoice_blob(path, "text/plain", "retry-me.txt", scope: scope)
@@ -282,21 +268,7 @@ defmodule Firmowid.Blobs.BlobsTest do
     end
 
     test "recognizes a photo of an invoice uploaded again", %{scope: scope} do
-      previous_extract_result = Application.get_env(:firmowid, :reducto_extract_result)
-      previous_reducto_config = Application.get_env(:firmowid, :reducto_api_client)
-
-      configure_reducto_test_client()
-
-      on_exit(fn ->
-        restore_env(:reducto_extract_result, previous_extract_result)
-        restore_env(:reducto_api_client, previous_reducto_config)
-      end)
-
-      Application.put_env(
-        :firmowid,
-        :reducto_extract_result,
-        {:ok, %{"document_type" => "invalid"}}
-      )
+      stub_openai_document_extraction({:ok, %{"document_type" => "invalid"}})
 
       {:ok, path} = Briefly.create(extname: ".png")
       File.cp!("priv/static/images/favicon.png", path)
@@ -312,21 +284,15 @@ defmodule Firmowid.Blobs.BlobsTest do
       user: user,
       scope: scope
     } do
-      previous_extract_result = Application.get_env(:firmowid, :reducto_extract_result)
-      previous_reducto_config = Application.get_env(:firmowid, :reducto_api_client)
       previous_openai = Application.get_env(:firmowid, :openai_enrichment)
       ksef_number = "1234567890-20260819-ABCDEF123456-01"
 
-      configure_reducto_test_client()
-      {:ok, openai_base_url} = start_openai_ex_http_stub()
+      {:ok, openai_base_url} =
+        stub_openai_document_extraction({:ok, extracted_cost_invoice(ksef_number)})
 
       Application.put_env(:firmowid, :openai_enrichment, base_url: openai_base_url)
 
-      on_exit(fn ->
-        restore_env(:reducto_extract_result, previous_extract_result)
-        restore_env(:reducto_api_client, previous_reducto_config)
-        restore_env(:openai_enrichment, previous_openai)
-      end)
+      on_exit(fn -> restore_env(:openai_enrichment, previous_openai) end)
 
       existing_invoice =
         Ash.Seed.seed!(CostInvoice, %{
@@ -345,12 +311,6 @@ defmodule Firmowid.Blobs.BlobsTest do
           ksef_permanent_storage_date: ~N[2026-08-01 08:00:00],
           ksef_downloaded_at: DateTime.utc_now()
         })
-
-      Application.put_env(
-        :firmowid,
-        :reducto_extract_result,
-        {:ok, extracted_cost_invoice(ksef_number)}
-      )
 
       {:ok, path} = Briefly.create()
       File.write!(path, "matching KSeF invoice")
@@ -382,31 +342,6 @@ defmodule Firmowid.Blobs.BlobsTest do
       "items_list" => [%{"name" => "Usługa", "quantity" => 1, "price" => 50.0}],
       "ksef_number" => ksef_number
     }
-  end
-
-  defp configure_reducto_test_client do
-    Application.put_env(
-      :firmowid,
-      :reducto_api_client,
-      upload: [plug: {Req.Test, :reducto_api_client}],
-      extract: [plug: {Req.Test, :reducto_api_client}]
-    )
-
-    Req.Test.stub(:reducto_api_client, &stub_reducto_request/1)
-  end
-
-  defp stub_reducto_request(%{request_path: "/upload"} = conn) do
-    Req.Test.json(conn, %{"file_id" => "test-file-id"})
-  end
-
-  defp stub_reducto_request(%{request_path: "/extract"} = conn) do
-    case Application.fetch_env!(:firmowid, :reducto_extract_result) do
-      {:ok, result} ->
-        Req.Test.json(conn, %{"result" => result})
-
-      {:error, reason} ->
-        Req.Test.json(conn, %{"error" => inspect(reason)})
-    end
   end
 
   defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)

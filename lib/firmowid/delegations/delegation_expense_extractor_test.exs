@@ -2,26 +2,18 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractorTest do
   use ExUnit.Case, async: false
 
   import ExUnit.CaptureLog
+  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
   alias Firmowid.Delegations.DelegationExpense.Trip
   alias Firmowid.Delegations.DelegationExpenseExtractor
-  alias Firmowid.Invoicing.Services.ReductoApiClientMock
 
-  test "sends explicit category details schemas through the standard Extract request" do
-    previous_config = Application.get_env(:firmowid, :reducto_api_client)
-    previous_client = Application.get_env(:firmowid, :reducto_api_client_module)
-    Application.delete_env(:firmowid, :reducto_api_client_module)
+  setup do
+    stub_openai_document_extraction(nil)
+    :ok
+  end
 
-    Application.put_env(:firmowid, :reducto_api_client,
-      upload: [plug: {Req.Test, __MODULE__}],
-      extract: [plug: {Req.Test, __MODULE__}]
-    )
-
-    on_exit(fn ->
-      restore_env(:reducto_api_client, previous_config)
-      restore_env(:reducto_api_client_module, previous_client)
-    end)
-
+  test "sends strict category details schemas with the document" do
+    test_pid = self()
     path = Briefly.create!()
     File.write!(path, "expense document")
 
@@ -30,48 +22,59 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractorTest do
           accommodation: ~w(type locality arrival_date departure_date description),
           other: ~w(type description)
         ] do
-      Req.Test.stub(__MODULE__, fn
-        %{request_path: "/upload"} = conn ->
-          Req.Test.json(conn, %{file_id: "test-file"})
+      Application.put_env(:firmowid, :openai_document_result, fn request ->
+        send(test_pid, {:openai_request, request})
 
-        %{request_path: "/extract"} = conn ->
-          {:ok, body, conn} = Plug.Conn.read_body(conn)
-          request = Jason.decode!(body)
-          schema = get_in(request, ["instructions", "schema", "properties", "details"])
-          assert Enum.sort(Map.keys(schema["properties"])) == Enum.sort(fields)
-          assert schema["properties"]["type"]["enum"] == [Atom.to_string(category)]
-          refute Map.get(request["settings"], "deep_extract", false)
-
-          if category == :transport do
-            assert get_in(schema, ["properties", "transport_type", "enum"]) ==
-                     ["railway", "airplane", "bus", "other"]
-
-            assert schema["properties"]["trips"]["items"]["properties"]
-                   |> Map.keys()
-                   |> Enum.sort() ==
-                     ~w(arrival_city arrival_datetime departure_city departure_datetime)
-          end
-
-          Req.Test.json(conn, %{
-            result: %{
-              document_number: "EXP/1",
-              expense_amount: 10.5,
-              details: %{type: nil, description: nil}
-            }
-          })
+        {:ok,
+         %{
+           "document_number" => "EXP/1",
+           "expense_amount" => 10.5,
+           "details" => %{"type" => nil, "description" => nil}
+         }}
       end)
 
       assert {:ok, %{details: %{"_union_type" => union_type, "type" => details_type}}} =
-               DelegationExpenseExtractor.extract(path, category, ~D[2026-08-10], ~D[2026-08-11])
+               DelegationExpenseExtractor.extract(
+                 path,
+                 "application/pdf",
+                 category,
+                 ~D[2026-08-10],
+                 ~D[2026-08-11]
+               )
 
       assert union_type == Atom.to_string(category)
       assert details_type == Atom.to_string(category)
+
+      assert_received {:openai_request, request}
+
+      assert [
+               %{
+                 "content" => [
+                   %{"type" => "input_file", "file_data" => "data:application/pdf;base64," <> _}
+                 ]
+               }
+             ] =
+               request["input"]
+
+      assert request["text"]["format"]["strict"]
+      schema = get_in(request, ["text", "format", "schema", "properties", "details"])
+      assert Enum.sort(Map.keys(schema["properties"])) == Enum.sort(fields)
+      assert Enum.sort(schema["required"]) == Enum.sort(fields)
+      assert schema["properties"]["type"]["enum"] == [Atom.to_string(category)]
+
+      if category == :transport do
+        assert get_in(schema, ["properties", "transport_type", "enum"]) ==
+                 ["railway", "airplane", "bus", "other"]
+
+        assert schema["properties"]["trips"]["items"]["properties"]
+               |> Map.keys()
+               |> Enum.sort() ==
+                 ~w(arrival_city arrival_datetime departure_city departure_datetime)
+      end
     end
   end
 
   test "preserves ticket wall clocks through DST gaps, both overlap offsets and transatlantic flights" do
-    configure_req_mock()
-
     for {departure, arrival, local_departure, local_arrival, utc_departure, utc_arrival} <- [
           {"2026-03-29T02:30:00", "2026-03-29T03:30:00", ~N[2026-03-29 02:30:00], ~N[2026-03-29 03:30:00], nil, nil},
           {"2026-10-25T02:30:00+02:00", "2026-10-25T02:30:00+01:00", ~N[2026-10-25 02:30:00], ~N[2026-10-25 02:30:00],
@@ -100,8 +103,6 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractorTest do
   end
 
   test "reports invalid ticket timestamps without timezone guessing or silent fallback" do
-    configure_req_mock()
-
     for value <- [
           "2026-02-30T02:30:00",
           "2026-10-25T02:30:00 Europe/Warsaw",
@@ -118,72 +119,55 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractorTest do
     end
   end
 
-  defp configure_req_mock do
-    previous_config = Application.get_env(:firmowid, :reducto_api_client)
-    previous_client = Application.get_env(:firmowid, :reducto_api_client_module)
-    Application.delete_env(:firmowid, :reducto_api_client_module)
-
-    Application.put_env(:firmowid, :reducto_api_client,
-      upload: [plug: {Req.Test, __MODULE__}],
-      extract: [plug: {Req.Test, __MODULE__}]
-    )
-
-    on_exit(fn ->
-      restore_env(:reducto_api_client, previous_config)
-      restore_env(:reducto_api_client_module, previous_client)
-    end)
-  end
-
   defp stub_ticket(departure, arrival) do
-    Req.Test.stub(__MODULE__, fn
-      %{request_path: "/upload"} = conn ->
-        Req.Test.json(conn, %{file_id: "test-ticket"})
-
-      %{request_path: "/extract"} = conn ->
-        Req.Test.json(conn, %{
-          result: %{
-            document_number: "TICKET/1",
-            expense_amount: 100,
-            details: %{
-              trips: [
-                %{
-                  departure_city: "Warszawa",
-                  arrival_city: "Nowy Jork",
-                  departure_datetime: departure,
-                  arrival_datetime: arrival
-                }
-              ]
-            }
-          }
-        })
-    end)
+    Application.put_env(
+      :firmowid,
+      :openai_document_result,
+      {:ok,
+       %{
+         "document_number" => "TICKET/1",
+         "expense_amount" => 100,
+         "details" => %{
+           "type" => "transport",
+           "transport_type" => "airplane",
+           "trips" => [
+             %{
+               "departure_city" => "Warszawa",
+               "arrival_city" => "Nowy Jork",
+               "departure_datetime" => departure,
+               "arrival_datetime" => arrival
+             }
+           ]
+         }
+       }}
+    )
   end
 
   defp extract_ticket do
     path = Briefly.create!()
     File.write!(path, "ticket")
-    DelegationExpenseExtractor.extract(path, :transport, ~D[2026-09-10], ~D[2026-09-11])
+
+    DelegationExpenseExtractor.extract(
+      path,
+      "application/pdf",
+      :transport,
+      ~D[2026-09-10],
+      ~D[2026-09-11]
+    )
   end
 
-  defmodule UnavailableReductoClient do
-    @moduledoc false
+  test "returns the OpenAI error when extraction is unavailable" do
+    stub_openai_document_extraction({:http_error, 500, %{"error" => %{"message" => "The server had an error."}}})
 
-    def extract_file(_path, _schema, _options), do: {:error, :unavailable}
-  end
-
-  test "returns the Reducto error when extraction is unavailable" do
-    previous_client = Application.get_env(:firmowid, :reducto_api_client_module)
-    Application.put_env(:firmowid, :reducto_api_client_module, UnavailableReductoClient)
-
-    on_exit(fn ->
-      restore_env(:reducto_api_client_module, previous_client)
-    end)
+    path = Briefly.create!()
+    File.write!(path, "expense document")
 
     capture_log(fn ->
       for expense_type <- [:transport, :accommodation, :other] do
-        assert {:error, :unavailable} =
+        assert {:error, %OpenaiEx.Error{status_code: 500}} =
                  DelegationExpenseExtractor.extract(
-                   "/tmp/document.pdf",
+                   path,
+                   "application/pdf",
                    expense_type,
                    ~D[2026-08-10],
                    ~D[2026-08-11]
@@ -191,87 +175,4 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractorTest do
       end
     end)
   end
-
-  test "uses category-specific development data through the configured Reducto client pipeline" do
-    previous_reducto_config = Application.get_env(:firmowid, :reducto_api_client)
-
-    Application.put_env(
-      :firmowid,
-      :reducto_api_client,
-      upload: [plug: ReductoApiClientMock],
-      extract: [plug: ReductoApiClientMock]
-    )
-
-    path = Briefly.create!()
-    File.write!(path, "development document")
-
-    on_exit(fn ->
-      File.rm(path)
-      restore_env(:reducto_api_client, previous_reducto_config)
-    end)
-
-    for {expense_type, document_number, amount, details} <- [
-          {
-            :transport,
-            "DEV/TRN/2026/001",
-            "123.45",
-            %{
-              "type" => "transport",
-              "transport_type" => "railway",
-              "trips" => [
-                %{
-                  "departure_city" => "Wrocław",
-                  "departure_datetime" => nil,
-                  "departure_local_datetime" => ~N[2026-08-10 08:15:00],
-                  "arrival_city" => "Kraków",
-                  "arrival_datetime" => nil,
-                  "arrival_local_datetime" => ~N[2026-08-10 11:30:00]
-                }
-              ],
-              "_union_type" => "transport"
-            }
-          },
-          {
-            :accommodation,
-            "DEV/NOC/2026/001",
-            "289.00",
-            %{
-              "type" => "accommodation",
-              "locality" => "Studencka 12, Kraków",
-              "arrival_date" => "2026-08-10",
-              "departure_date" => "2026-08-11",
-              "description" => "Nocleg służbowy",
-              "_union_type" => "accommodation"
-            }
-          },
-          {
-            :other,
-            "DEV/INN/2026/001",
-            "76.50",
-            %{
-              "type" => "other",
-              "description" => "Polisa ubezpieczeniowa podróży służbowej",
-              "_union_type" => "other"
-            }
-          }
-        ] do
-      assert {:ok,
-              %{
-                document_number: ^document_number,
-                expense_amount: actual_amount,
-                details: ^details
-              }} =
-               DelegationExpenseExtractor.extract(
-                 path,
-                 expense_type,
-                 ~D[2026-08-10],
-                 ~D[2026-08-11]
-               )
-
-      assert Money.equal?(actual_amount, Money.new(:PLN, Decimal.new(amount)))
-    end
-  end
-
-  defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)
-  defp restore_env(key, value), do: Application.put_env(:firmowid, key, value)
 end

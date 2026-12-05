@@ -101,7 +101,7 @@ defmodule Firmowid.Blobs do
 
       {:error, %Invalid{} = error} ->
         if blob_checksum_conflict?(error) do
-          checksum = UploadFingerprint.normalized_checksum(path, content_type)
+          checksum = UploadFingerprint.normalized_checksum(path, content_type, :none)
 
           case find_blob_by_checksum(checksum, stored_file_opts(opts)) do
             {:ok, blob} -> {:ok, blob}
@@ -134,7 +134,7 @@ defmodule Firmowid.Blobs do
   Creates a cost-invoice blob or requeues processing for an existing failed one.
 
   Used by the manual upload flow where blobs are processed asynchronously via AshOban
-  (Reducto AI extraction). For KSeF invoices (already-parsed XML), use `create_blob/4`
+  (OpenAI extraction). For KSeF invoices (already-parsed XML), use `create_blob/4`
   with `find_blob_with_cost_invoice/2` for duplicate recovery instead.
   """
   @spec create_or_retry_cost_invoice_blob(String.t(), String.t(), String.t(), keyword()) ::
@@ -159,7 +159,7 @@ defmodule Firmowid.Blobs do
 
       {:error, %Invalid{} = error} ->
         if blob_checksum_conflict?(error) do
-          checksum = UploadFingerprint.normalized_checksum(path, content_type)
+          checksum = UploadFingerprint.normalized_checksum(path, content_type, :cost_invoice)
           handle_duplicate_cost_invoice_blob(checksum, scope)
         else
           {:error, error}

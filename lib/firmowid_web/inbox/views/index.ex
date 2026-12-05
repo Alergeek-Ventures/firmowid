@@ -237,19 +237,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   def handle_event("show_queue", _params, socket), do: {:noreply, assign(socket, showing_put_aside: false, swapped: true)}
 
   # The files upload on their own; `handle_progress/3` takes them from there.
-  # A rejected file (too large or of a wrong type) is dropped with a toast:
-  # left in place, it would hold back the files chosen after it.
   def handle_event("upload", _params, socket) do
-    socket =
-      Enum.reduce(socket.assigns.uploads.file.entries, socket, fn
-        %{valid?: false} = entry, socket ->
-          LiveToast.send_toast(:error, entry.client_name, title: gettext("Failed to upload the file"))
-
-          cancel_upload(socket, :file, entry.ref)
-
-        _entry, socket ->
-          socket
-      end)
+    socket = CostInvoiceUpload.cancel_rejected(socket)
 
     {:noreply, CostInvoiceUpload.assign_counts(socket)}
   end

@@ -1,7 +1,7 @@
 defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
   @moduledoc "Processes employee documents into contract, declaration, or monthly payroll records."
 
-  alias Firmowid.Blobs.Utils.ProcessBlobHelpers
+  alias Firmowid.Invoicing.Services.OpenAIDocumentExtraction
   alias Firmowid.Payroll
   alias Firmowid.Payroll.MemberPayrollInput
   alias Firmowid.Payroll.MemberTaxDeclaration
@@ -62,9 +62,9 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
           "invalid"
         ]
       },
-      starts_at: %{type: "string", format: "date"},
-      salary_amount: %{type: "number"},
-      salary_currency: %{type: "string"},
+      starts_at: %{type: ["string", "null"], format: "date"},
+      salary_amount: %{type: ["number", "null"]},
+      salary_currency: %{type: ["string", "null"]},
       hourly_rate_confirmed: %{type: ["boolean", "null"]},
       payout_day: %{type: ["integer", "null"], minimum: 1, maximum: 31},
       payout_month_offset: %{type: ["integer", "null"], enum: [0, 1, nil]},
@@ -102,7 +102,13 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
           copyright_costs: %{type: ["boolean", "null"]},
           ppk: %{type: ["string", "null"], enum: ["none", "participant", nil]},
           ppk_employee_rate: %{type: ["number", "null"]}
-        }
+        },
+        required: ~w(
+          received_on applies_from tax_residency pit2 employee_costs youth_relief pit0 tax_mode
+          request_year preferential student student_until other_employment own_employer sickness
+          copyright_costs ppk ppk_employee_rate
+        ),
+        additionalProperties: false
       },
       payroll_input: %{
         type: ["object", "null"],
@@ -121,10 +127,20 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
           standard_pay: %{type: ["boolean", "null"]},
           insurance_unchanged: %{type: ["boolean", "null"]}
         },
-        required: ["currency"]
+        required: ~w(
+          currency salary_month payout_date payout_date_basis gross prior_taxable_income
+          prior_social_base prior_exempt_income employer_ppk_income employer_ppk_date
+          single_payment standard_pay insurance_unchanged
+        ),
+        additionalProperties: false
       }
     },
-    required: ["document_type"]
+    required: ~w(
+      document_type starts_at salary_amount salary_currency hourly_rate_confirmed payout_day
+      payout_month_offset contract_type position signed_at bank_account_number tax_declaration
+      payroll_input
+    ),
+    additionalProperties: false
   }
 
   @tax_declaration_fields [
@@ -166,8 +182,8 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
 
   @payroll_fact_fields @payroll_input_fields -- [:currency, :salary_month]
 
-  def run_processing(blob_url, blob, opts) do
-    with {:ok, extracted_metadata} <- extract_metadata(blob_url) do
+  def run_processing(document, blob, opts) do
+    with {:ok, extracted_metadata} <- extract_metadata(document) do
       process_document(extracted_metadata, blob, opts)
     end
   rescue
@@ -175,9 +191,11 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
       {:error, error}
   end
 
-  defp extract_metadata(blob_url) do
-    ProcessBlobHelpers.reducto_client().extract(blob_url, @employment_contract_schema,
-      system_prompt: @employment_contract_system_prompt
+  defp extract_metadata(document) do
+    OpenAIDocumentExtraction.extract(
+      document,
+      @employment_contract_schema,
+      @employment_contract_system_prompt
     )
   end
 
