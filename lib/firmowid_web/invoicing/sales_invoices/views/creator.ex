@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.Core
   alias Firmowid.ErrorKind
   alias Firmowid.Finances
+  alias Firmowid.Finances.Requisition
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
@@ -87,6 +88,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     socket =
       socket
       |> assign(:bank_accounts, Finances.list_bank_accounts!(scope: socket.assigns.ash_scope))
+      |> assign(
+        :can_connect_account?,
+        Ash.can?({Requisition, :create_requisition}, socket.assigns.ash_scope)
+      )
       |> assign(
         :last_counterparties,
         Invoicing.list_counterparties!(%{status: :active, limit: 25},

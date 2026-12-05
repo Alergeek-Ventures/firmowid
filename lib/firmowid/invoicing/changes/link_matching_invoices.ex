@@ -19,7 +19,9 @@ defmodule Firmowid.Invoicing.Changes.LinkMatchingInvoices do
   @impl true
   def change(changeset, _opts, context) do
     Ash.Changeset.after_action(changeset, fn _changeset, counterparty ->
-      opts = Ash.Context.to_opts(context)
+      # Whether an invoice names this counterparty does not depend on who saves it: a user who
+      # cannot read cost invoices would otherwise leave them unlinked without a word.
+      opts = context |> Ash.Context.to_opts() |> Keyword.put(:authorize?, false)
 
       with {:ok, sales_notifications} <-
              link(

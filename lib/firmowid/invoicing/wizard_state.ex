@@ -26,6 +26,7 @@ defmodule Firmowid.Invoicing.WizardState do
   use Gettext, backend: Firmowid.Gettext
 
   alias AshMoney.Types.Money
+  alias Firmowid.Checks.ActorRole
   alias Firmowid.Invoicing.Actions.IssueWizardState
   alias Firmowid.Invoicing.Calculations
   alias Firmowid.Invoicing.Changes
@@ -261,7 +262,7 @@ defmodule Firmowid.Invoicing.WizardState do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 
-    bypass {Firmowid.Checks.ActorRole, role: :admin} do
+    bypass {ActorRole, role: :admin} do
       authorize_if always()
     end
 
@@ -271,8 +272,9 @@ defmodule Firmowid.Invoicing.WizardState do
     end
 
     policy always() do
-      description "Accountants can manage browser wizard state, including preview and issuance."
+      description "Accountants and those who issue sales invoices can manage browser wizard state, including preview and issuance."
       authorize_if {Firmowid.Checks.AtLeastRole, role: :accountant}
+      authorize_if {ActorRole, role: :sales_invoicing}
     end
   end
 

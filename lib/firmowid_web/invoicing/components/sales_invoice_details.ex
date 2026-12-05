@@ -101,7 +101,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       )
 
     cancelled? = Decimal.eq?(Money.to_decimal(latest_invoice_snapshot.amount), 0)
-    can_write_invoicing? = Ash.can?({SalesInvoice, :revise}, assigns.current_user)
 
     description =
       latest_invoice_snapshot.sales_invoice_items
@@ -132,20 +131,37 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         invoices_for_preview: Enum.reverse([invoice | invoice.corrections]),
         internal_notes: internal_notes,
         cancelled?: cancelled?,
-        show_timeline_button: show_timeline_button?(submission_info),
-        can_write_invoicing?: can_write_invoicing?,
-        # A draft is edited; an issued invoice only through a correction.
-        can_edit?: can_write_invoicing? and (invoice.is_draft or invoice.is_correctable),
-        can_cancel?: can_write_invoicing? and invoice.is_cancellable and not cancelled?
+        show_timeline_button: show_timeline_button?(submission_info)
       )
+      |> assign(permissions(invoice, cancelled?, assigns))
 
     {:ok, socket}
+  end
+
+  # The sales invoicing role edits drafts but issues no corrections, and deletes only an
+  # unnumbered draft, which the destroy policy decides for the invoice itself.
+  defp permissions(invoice, cancelled?, %{current_user: user, scope: scope}) do
+    can_write_invoicing? = Ash.can?({SalesInvoice, :revise}, user)
+    can_correct? = Ash.can?({SalesInvoice, :correct}, user)
+
+    %{
+      can_write_invoicing?: can_write_invoicing?,
+      # A draft is edited; an issued invoice only through a correction.
+      can_edit?: can_write_invoicing? and (invoice.is_draft or (invoice.is_correctable and can_correct?)),
+      can_cancel?: invoice.is_cancellable and not cancelled? and Ash.can?({SalesInvoice, :cancel}, user),
+      can_delete?: invoice.is_deletable and Ash.can?({invoice, :destroy}, scope)
+    }
   end
 
   attr :invoice, SalesInvoice, required: true
   attr :preview_url, :string, required: true
   attr :preview_type, :atom, required: true
   attr :potential_transactions, :list, default: []
+
+  attr :matching_visible?, :boolean,
+    required: true,
+    doc: "whether the member sees the invoice's payment matching, which the invoice's own fields do not tell"
+
   attr :show_vat_for_sales_invoice, :boolean, default: true
   attr :firmowid_branding, :boolean, required: true
   attr :current_user, :map, required: true
@@ -256,7 +272,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 <% end %>
 
                 <.button
-                  :if={@can_write_invoicing? and @invoice.is_deletable}
+                  :if={@can_delete?}
                   phx-click={show_modal("delete-invoice-modal")}
                   variant="tertiary"
                   size="small"
@@ -311,7 +327,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 </span>
               </.button>
 
-              <div :if={@can_write_invoicing? and @invoice.is_deletable} class="absolute">
+              <div :if={@can_delete?} class="absolute">
                 <.modal id="delete-invoice-modal" on_cancel={hide_modal("delete-invoice-modal")}>
                   <p>
                     {@delete_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@delete_after}
@@ -574,7 +590,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         <InvoiceDetails.main>
           <.live_component
             :if={
-              flag_enabled?(:analysis_dashboard, assigns) and
+              flag_enabled?(:analysis_dashboard, assigns) and @matching_visible? and
                 @invoice.reconciliation_status != :pending
             }
             module={FirmowidWeb.Analysis.Components.EntryCategories}
@@ -583,8 +599,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             scope={@scope}
             feature_flags={@feature_flags}
           />
+          <%!-- Without matching, `skip_invoicing` and the transactions are forbidden fields,
+               which a condition would take for true. --%>
           <%= cond do %>
-            <%!-- Paid when issued: there is no transaction to match or skip. --%>
+            <% not @matching_visible? -> %>
+              <%!-- Paid when issued: there is no transaction to match or skip. --%>
             <% @invoice.is_paid_on_issue -> %>
             <% @invoice.skip_invoicing -> %>
               <InvoiceDetails.invoice_skipped_view

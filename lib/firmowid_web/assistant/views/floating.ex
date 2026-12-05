@@ -105,6 +105,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
         <.conversation
           start?={!@conversation}
           name={@current_user.member.name}
+          role={@current_user.member.role}
           history={@history}
           subject={@subject}
           history_open?={false}
@@ -187,6 +188,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           more?={@history_more?}
         />
         <.conversation
+          role={@current_user.member.role}
           subject={@subject}
           history_open?={@history_open?}
           turns={@turns}
@@ -216,6 +218,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
 
   attr :start?, :boolean, default: false, doc: "The page's start screen, before a conversation."
   attr :name, :string, default: nil
+  attr :role, :atom, required: true
   attr :history, :list, default: []
   attr :subject, :map, required: true
   attr :history_open?, :boolean, required: true
@@ -253,6 +256,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
     </section>
     <Transcript.transcript
       start?={@start?}
+      role={@role}
       turns={@turns}
       subject={@subject}
       conversation_id={@conversation_id}
@@ -279,6 +283,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
     />
     <Start.suggestions
       :if={@start? and !@history_open?}
+      role={@role}
       conversation_id={@conversation_id}
       history={@history}
     />
@@ -367,7 +372,10 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
 
   def handle_event("suggestion", %{"key" => key, "conversation-id" => id}, socket) do
     in_rendered(socket, id, fn ->
-      socket.assigns.subject |> Presentation.suggestions() |> Map.new() |> Map.fetch!(key)
+      socket.assigns.subject
+      |> Presentation.suggestions(socket.assigns.current_user.member.role)
+      |> Map.new()
+      |> Map.fetch!(key)
     end)
   end
 

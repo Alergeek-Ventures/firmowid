@@ -2,6 +2,7 @@ defmodule FirmowidMcp.ToolsTest do
   @moduledoc """
   The tools an MCP client sees follow the billing plan: a Free plan company uses the
   tools its plan includes, and a tool only a paid plan adds is not listed nor callable.
+  They also follow the member's role.
   """
 
   use FirmowidWeb.ConnCase, async: true
@@ -31,7 +32,33 @@ defmodule FirmowidMcp.ToolsTest do
     assert "create_leave_request" in Enum.map(tools, & &1["name"])
   end
 
-  defp call(user, method, tool \\ "list_sales_invoices") do
+  test "someone who only issues invoices sees the sales invoice tools but no payments or costs" do
+    user = user_fixture(%{role: :sales_invoicing, plan: :przedsiebiorca})
+
+    assert %{"tools" => tools} =
+             call(user, "tools/list", nil, [
+               :list_sales_invoices,
+               :create_sales_invoice_draft,
+               :list_transactions,
+               :list_cost_invoices,
+               :suggest_sales_invoice_transactions
+             ])
+
+    names = Enum.map(tools, & &1["name"])
+
+    assert "list_sales_invoices" in names
+    assert "create_sales_invoice_draft" in names
+
+    for hidden <- [
+          "list_transactions",
+          "list_cost_invoices",
+          "suggest_sales_invoice_transactions"
+        ] do
+      refute hidden in names
+    end
+  end
+
+  defp call(user, method, tool \\ "list_sales_invoices", tools \\ [:list_sales_invoices, :create_leave_request]) do
     params =
       if method == "tools/call",
         do: %{"name" => tool, "arguments" => %{}},
@@ -48,7 +75,7 @@ defmodule FirmowidMcp.ToolsTest do
       |> put_req_header("mcp-protocol-version", "2025-03-26")
       |> Ash.PlugHelpers.set_actor(user)
       |> Ash.PlugHelpers.set_tenant(user.member.organization_id)
-      |> Router.call(Router.init(tools: [:list_sales_invoices, :create_leave_request], mcp_resources: []))
+      |> Router.call(Router.init(tools: tools, mcp_resources: []))
 
     assert conn.status == 200, conn.resp_body
     response = Jason.decode!(conn.resp_body)

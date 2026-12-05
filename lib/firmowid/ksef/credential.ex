@@ -25,6 +25,7 @@ defmodule Firmowid.Ksef.Credential do
   use Gettext, backend: Firmowid.Gettext
 
   alias AshOban.Checks.AshObanInteraction
+  alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.OrganizationAdmin
   alias Firmowid.Checks.SystemActorRole
@@ -418,6 +419,7 @@ defmodule Firmowid.Ksef.Credential do
     # The action itself answers only for the actor's own organization.
     policy action(:connection_status) do
       authorize_if {AtLeastRole, role: :invoicing}
+      authorize_if {ActorRole, role: :sales_invoicing}
       authorize_if {SystemActorRole, roles: [:sales_invoice_processor, :welcome_mailer]}
     end
   end

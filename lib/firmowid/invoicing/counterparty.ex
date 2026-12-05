@@ -24,7 +24,8 @@ defmodule Firmowid.Invoicing.Counterparty do
     simple_notifiers: [Firmowid.Invoicing.Notifiers.CounterpartyCreated],
     fragments: [
       Firmowid.Invoicing.Counterparty.VatIdCheck,
-      Firmowid.Invoicing.Counterparty.RegisterNumbers
+      Firmowid.Invoicing.Counterparty.RegisterNumbers,
+      Firmowid.Invoicing.Counterparty.CooperationValueAccess
     ]
 
   use Gettext, backend: Firmowid.Gettext
@@ -291,6 +292,13 @@ defmodule Firmowid.Invoicing.Counterparty do
     # :invoicing and :accountant: read
     policy [action_type(:read), {AtLeastRole, role: :invoicing}] do
       authorize_if always()
+    end
+
+    # :sales_invoicing keeps the counterparties of its invoices up to date; archiving one is
+    # removing it, which stays with the roles above.
+    policy {ActorRole, role: :sales_invoicing} do
+      authorize_if action_type(:read)
+      authorize_if action([:create, :update])
     end
 
     # :accountant: write

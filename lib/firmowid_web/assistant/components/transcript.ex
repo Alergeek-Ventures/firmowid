@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
 
   attr :turns, :list, required: true
   attr :subject, :map, required: true
+  attr :role, :atom, required: true
   attr :conversation_id, :string, required: true
   attr :status, :atom, required: true
   attr :error, :string, default: nil
@@ -42,12 +43,16 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
           @turns == [] && "flex-1"
         ]}
       >
-        <.tiles :if={@turns == [] and !@subject and !@start?} conversation_id={@conversation_id} />
+        <.tiles
+          :if={@turns == [] and !@subject and !@start?}
+          role={@role}
+          conversation_id={@conversation_id}
+        />
         <div :if={@turns == [] and @subject} class="flex flex-col gap-2 pbs-2">
           <h3 class="text-base/tight font-medium text-grey-900">{welcome_heading(@subject)}</h3>
           <div class="flex flex-col divide-y divide-grey-200">
             <Button.button
-              :for={{key, label} <- Presentation.suggestions(@subject)}
+              :for={{key, label} <- Presentation.suggestions(@subject, @role)}
               type="button"
               variant="unstyled"
               phx-click="suggestion"
@@ -152,6 +157,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
     """
   end
 
+  attr :role, :atom, required: true
   attr :conversation_id, :string, required: true
 
   # Fixed scenarios, vertically centred: two columns where there is room, one on a phone.
@@ -159,7 +165,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
     ~H"""
     <div class="my-auto grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3 py-4">
       <Button.button
-        :for={tile <- Presentation.tiles()}
+        :for={tile <- Presentation.tiles(@role)}
         type="button"
         variant="unstyled"
         phx-click="suggestion"

@@ -60,6 +60,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
   alias AshMoney.Types.Money
   alias AshOban.Checks.AshObanInteraction
+  alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.Organization
@@ -142,6 +143,21 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         FOR EACH ROW EXECUTE FUNCTION check_sales_invoice_entity_tag_taggable();
         """
       end
+    end
+  end
+
+  # Whether an invoice is paid or skipped stays hidden from those who only issue invoices.
+  field_policies do
+    # `reconciliation_status` is private; every other private field stays readable through `:*`.
+    private_fields :include
+
+    field_policy [:reconciliation_status, :skip_invoicing] do
+      forbid_if {ActorRole, role: :sales_invoicing}
+      authorize_if always()
+    end
+
+    field_policy :* do
+      authorize_if always()
     end
   end
 
@@ -1247,6 +1263,53 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Only system actors/AshOban may run scheduled reminder scans - users have no UI for this.
       policy action(:dispatch_overdue_sales_invoice_reminders) do
         forbid_if always()
+      end
+    end
+
+    # Issues invoices and edits drafts without seeing payments: no matching, skipping,
+    # corrections or cancellations, and the payment fields are hidden by the field policies.
+    policy_group {ActorRole, role: :sales_invoicing} do
+      policy action_type(:read) do
+        authorize_if always()
+      end
+
+      # These filters tell which invoices are paid.
+      policy action(:list) do
+        forbid_if expr(not is_nil(^arg(:reconciliation)) or not is_nil(^arg(:overdue_on)))
+        authorize_if always()
+      end
+
+      policy action_type([:create, :update, :destroy, :action]) do
+        authorize_if action([
+                       :draft,
+                       :issue,
+                       :issue_from_api,
+                       :revise,
+                       :finalize,
+                       :destroy,
+                       :denormalize_item_names,
+                       :freeze_offline_xml,
+                       :start_ksef_submission,
+                       :resend_to_ksef,
+                       :update_internal_note,
+                       :generate_share_token,
+                       :link_counterparty,
+                       :preview_invoice,
+                       :get_next_number,
+                       :validate_number,
+                       :wait_for_ksef_submissions
+                     ])
+      end
+
+      # Skipping settles an invoice outside the bank, which is payment matching.
+      policy action([:draft, :issue]) do
+        forbid_if changing_attributes(skip_invoicing: [to: true])
+        authorize_if always()
+      end
+
+      # Only a draft that never got a number.
+      policy action(:destroy) do
+        authorize_if expr(is_nil(invoice_number))
       end
     end
   end

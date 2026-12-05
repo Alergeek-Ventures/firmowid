@@ -189,7 +189,9 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
   def render(assigns) do
     assigns =
       assign(assigns,
-        roles: UserRole.roles(),
+        # Sales invoicing issues through its member's own key; a company key is for shops
+        # and integrations, which the role's limited access does not fit.
+        roles: UserRole.roles() -- [:sales_invoicing],
         validity_presets: @validity_presets,
         admin?: admin?(assigns.scope),
         api_example: api_example(),

@@ -4,9 +4,12 @@ defmodule Firmowid.Invoicing.CounterpartyTest do
 
   import Firmowid.AccountsFixtures
 
+  alias Ash.Error.Forbidden
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Scope
 
   @nip "1111111111"
@@ -51,6 +54,37 @@ defmodule Firmowid.Invoicing.CounterpartyTest do
         )
 
       assert invoice.counterparty_id == counterparty.id
+    end
+  end
+
+  describe "someone who only issues sales invoices" do
+    test "saves a counterparty that takes unreadable cost invoices, but cannot archive it", %{
+      scope: admin_scope,
+      organization_id: org_id
+    } do
+      user = user_in_org_fixture(org_id, %{role: :sales_invoicing})
+      scope = %Scope{actor: user, tenant: org_id}
+      cost = seed_cost_invoice!(org_id, %{seller_nip: @nip})
+
+      assert {:ok, counterparty} = create_counterparty(scope, @nip)
+
+      assert {:ok, _counterparty} =
+               Invoicing.update_counterparty(counterparty, %{phone: "+48 600 100 200"}, scope: scope)
+
+      assert [_counterparty] = Invoicing.list_counterparties!(%{}, scope: scope)
+      assert {:error, %Forbidden{}} = Invoicing.archive_counterparty(counterparty, scope: scope)
+
+      # The value counts the payments matched to invoices, which this role does not see.
+      paid = seed_sales_invoice!(org_id, %{buyer_id: @nip, counterparty_id: counterparty.id})
+      match_payment!(paid)
+
+      assert %{cooperation_value: %{currency: "PLN"}} =
+               Ash.load!(counterparty, :cooperation_value, scope: admin_scope)
+
+      assert %{cooperation_value: %Ash.ForbiddenField{}} =
+               Ash.load!(counterparty, :cooperation_value, scope: scope)
+
+      assert counterparty_id(CostInvoice, cost, admin_scope) == counterparty.id
     end
   end
 
@@ -106,6 +140,22 @@ defmodule Firmowid.Invoicing.CounterpartyTest do
         attrs
       )
     )
+  end
+
+  defp match_payment!(invoice) do
+    expected =
+      Ash.Seed.seed!(ExpectedTransaction, %{
+        date: ~D[2026-11-10],
+        amount: Money.new!("PLN", "123.00"),
+        description: "Payment",
+        organization_id: invoice.organization_id
+      })
+
+    Ash.Seed.seed!(SalesInvoiceExpectedTransaction, %{
+      sales_invoice_id: invoice.id,
+      expected_transaction_id: expected.id,
+      organization_id: invoice.organization_id
+    })
   end
 
   defp seed_cost_invoice!(organization_id, attrs) do

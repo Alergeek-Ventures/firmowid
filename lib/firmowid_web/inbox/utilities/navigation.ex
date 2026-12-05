@@ -101,7 +101,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         label: gettext("Invoices"),
         icon: "faktury",
         path: InvoicingNavigation.invoices_list_path(),
-        roles: @managers
+        roles: [:sales_invoicing | @managers]
       },
       %{
         id: :transactions,
@@ -117,7 +117,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         label: pgettext("sidebar", "Assistant"),
         icon: "asystent",
         path: AssistantNavigation.page_path(),
-        roles: @managers
+        roles: [:sales_invoicing | @managers]
       },
       %{
         id: :team,
@@ -133,7 +133,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
         label: pgettext("management navigation", "Counterparties"),
         icon: "company",
         path: ~p"/zarzadzanie/kontrahenci",
-        roles: [:admin]
+        roles: [:admin, :sales_invoicing]
       },
       %{
         id: :projects,

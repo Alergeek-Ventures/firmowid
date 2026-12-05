@@ -254,7 +254,7 @@ defmodule Firmowid.Invoicing do
 
       description "Replace the sales invoice's internal note only when the user asks. Pass null to clear it. " <>
                     "Maximum 10000 characters. Available for drafts and KSeF-submitted invoices; does not change " <>
-                    "the issued document or send the note to KSeF or the buyer. Requires an accountant or administrator."
+                    "the issued document or send the note to KSeF or the buyer. Requires an accountant, an administrator or a member who issues invoices."
 
       select [:id, :internal_note]
     end
@@ -312,7 +312,7 @@ defmodule Firmowid.Invoicing do
                     "the user approves the specific pair. Use it when the buyer on the invoice is the same company or " <>
                     "person as the counterparty but the tax ID or name differ (a brand, a typo, a renamed company). " <>
                     "The buyer data printed on the invoice stays unchanged. An invoice that already has a counterparty " <>
-                    "is not changed. Requires an accountant or administrator."
+                    "is not changed. Requires an accountant, an administrator or a member who issues invoices."
 
       select [:id, :invoice_number, :counterparty_id]
     end

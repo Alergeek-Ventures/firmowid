@@ -133,6 +133,7 @@
             advance?={@invoice.ksef_invoice_kind == :advance}
             bank_accounts={@bank_accounts}
             selected_bank_account={@selected_bank_account}
+            can_connect_account?={@can_connect_account?}
             payment_form={@form}
             optional_payment_method?={
               not is_nil(@invoice.invoice_number) and is_nil(@invoice.payment_method)

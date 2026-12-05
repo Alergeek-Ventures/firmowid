@@ -7,6 +7,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailDelivery do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
+  alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.IsSystemActor
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.SalesInvoice
@@ -109,6 +110,15 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailDelivery do
     # Allowed when loading through a SalesInvoice relationship.
     # Covers timeline rendering in the UI — users never read deliveries directly.
     policy accessing_from(SalesInvoice, :email_deliveries) do
+      authorize_if always()
+    end
+
+    # A payment reminder tells that the invoice was overdue, which this role does not see.
+    policy [
+      accessing_from(SalesInvoice, :email_deliveries),
+      {ActorRole, role: :sales_invoicing}
+    ] do
+      forbid_if expr(delivery_type == :reminder)
       authorize_if always()
     end
 

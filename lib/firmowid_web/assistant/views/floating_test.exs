@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.Conversation.Worker.Respond
   alias Firmowid.Assistant.Message
+  alias Firmowid.Assistant.Prompt
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -34,6 +35,26 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert render(view) =~ "Przedsiębiorca"
     refute has_element?(view, "#firmowid-assistant")
     refute has_element?(view, "#assistant-launcher")
+  end
+
+  test "the start screen suggests payment and cost questions only to roles that may see them", %{
+    conn: conn
+  } do
+    admin = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = admin.member.organization_id
+    issuer = user_in_org_fixture(organization_id, %{role: :sales_invoicing})
+    accountant = user_in_org_fixture(organization_id, %{role: :accountant})
+
+    {:ok, view, _html} = conn |> log_in_user(accountant) |> live(~p"/asystent")
+    assert has_element?(view, "button[phx-value-key=overdue]")
+
+    {:ok, view, _html} = conn |> log_in_user(issuer) |> live(~p"/asystent")
+    assert has_element?(view, "#firmowid-assistant")
+    refute has_element?(view, "button[phx-value-key=overdue]")
+    refute has_element?(view, "button[phx-value-key=accountant]")
+
+    assert Prompt.system(issuer) =~ "poza uprawnienia"
+    refute Prompt.system(accountant) =~ "poza uprawnienia"
   end
 
   test "a queued confirmation of the rendered old plan cannot approve a newer plan or unlink its payment",

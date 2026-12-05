@@ -12,22 +12,34 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   alias Ash.Notifier.Notification
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Calculations.CooperationValue
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.EuVatNumber
+  alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
 
-  on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
+  on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :counterparties}
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     # VatIdCheckWorker checks a saved number right away; show its result when it lands.
     if connected?(socket), do: Endpoint.subscribe("counterparty:vat_id_checked:#{id}")
 
-    {:ok, socket}
+    scope = socket.assigns.ash_scope
+
+    # The sales invoicing role adds and edits counterparties but neither archives them nor
+    # sees cost invoices or which invoices are paid, which the statistics and the filter tell.
+    {:ok,
+     assign(socket,
+       can_archive?: Ash.can?({Counterparty, :archive}, scope),
+       costs_visible?: Ash.can?({CostInvoice, :list}, scope),
+       payments_visible?: Ash.can?({SalesInvoiceTransaction, :read}, scope)
+     )}
   end
 
   @impl true
@@ -123,11 +135,17 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         class="col-start-1 row-start-1 self-center"
       />
 
-      <.page_header counterparty={@counterparty} params={@params} class="col-start-2 row-start-1" />
+      <.page_header
+        counterparty={@counterparty}
+        params={@params}
+        can_archive?={@can_archive?}
+        class="col-start-2 row-start-1"
+      />
 
       <.archive_notice
         :if={@counterparty.archived_at}
         counterparty={@counterparty}
+        can_archive?={@can_archive?}
         class="col-start-2 row-start-2 mt-3"
       />
 
@@ -148,6 +166,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         invoice_filter={@invoice_filter}
         invoices={@invoices}
         limit={@invoice_limit}
+        payments_visible?={@payments_visible?}
         class="col-start-2"
       />
     </div>
@@ -156,6 +175,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   attr :counterparty, :map, required: true
   attr :params, :map, default: %{}
+  attr :can_archive?, :boolean, required: true
   attr :class, :any, default: nil
 
   defp page_header(assigns) do
@@ -172,7 +192,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       </p>
 
       <div class="flex gap-4">
-        <%= if !@counterparty.archived_at do %>
+        <%= if @can_archive? and !@counterparty.archived_at do %>
           <.button variant="outline" type="button" phx-click="archive_counterparty">
             <.icon name="hero-archive-box-mini" class="size-5" /> {pgettext(
               "archive action",
@@ -194,6 +214,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   end
 
   attr :counterparty, :map, required: true
+  attr :can_archive?, :boolean, required: true
   attr :class, :any, default: nil
 
   defp archive_notice(assigns) do
@@ -211,6 +232,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       </p>
 
       <.button
+        :if={@can_archive?}
         variant="secondary"
         size="small"
         type="button"
@@ -230,12 +252,16 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     doc: "EU VAT number or NIP status from `vat_id_status/1`, nil when not applicable"
 
   attr :params, :map, default: %{}
-  attr :stats, :map, required: true
+
+  attr :stats, :map,
+    required: true,
+    doc: "nil when the member does not see which invoices are paid"
+
   attr :class, :any, default: nil
 
   defp details_and_stats(assigns) do
     ~H"""
-    <div class={["grid grid-cols-[1.5fr_0.95fr] gap-5", @class]}>
+    <div class={["grid gap-5", @stats && "grid-cols-[1.5fr_0.95fr]", @class]}>
       <div class="space-y-5">
         <section class="rounded-lg bg-white p-6 shadow-card">
           <div class="grid grid-cols-[minmax(0,265px)_minmax(0,322px)] gap-x-12 gap-y-6">
@@ -355,7 +381,10 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         </section>
       </div>
 
-      <section class="flex min-h-[318px] flex-col justify-between rounded-lg bg-white p-6 shadow-card">
+      <section
+        :if={@stats}
+        class="flex min-h-[318px] flex-col justify-between rounded-lg bg-white p-6 shadow-card"
+      >
         <div class="space-y-6">
           <h3 class="text-base/tight font-medium text-grey-900">{gettext("Statistics")}</h3>
 
@@ -617,6 +646,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   attr :invoices, :list, required: true
   attr :class, :any, default: nil
   attr :limit, :integer
+  attr :payments_visible?, :boolean, required: true
 
   defp invoices_section(assigns) do
     ~H"""
@@ -627,7 +657,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       <div class="mb-4 flex items-center justify-between gap-4">
         <h3 class="text-lg font-medium text-grey-700">{gettext("Invoices")}</h3>
 
-        <.filter_pills label={nil} class="max-md:w-auto">
+        <.filter_pills :if={@payments_visible?} label={nil} class="max-md:w-auto">
           <:pill
             :for={
               {value, label} <- [
@@ -654,13 +684,19 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           {gettext("No invoices for the selected filter.")}
         </div>
       <% else %>
-        <div class="grid grid-cols-[220px_min-content_1fr_140px_123px_min-content] gap-x-6 gap-y-2">
+        <div class={[
+          "grid gap-x-6 gap-y-2",
+          if(@payments_visible?,
+            do: "grid-cols-[220px_min-content_1fr_140px_123px_min-content]",
+            else: "grid-cols-[220px_min-content_1fr_140px_min-content]"
+          )
+        ]}>
           <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm/snug text-grey-500">
             <p>{gettext("Invoice number")}</p>
             <p><span class="sr-only">{gettext("Type")}</span></p>
             <p class="text-left">{gettext("Issue date")}</p>
             <p class="text-right">{gettext("Amount")}</p>
-            <p class="text-center">{gettext("Status")}</p>
+            <p :if={@payments_visible?} class="text-center">{gettext("Status")}</p>
           </div>
 
           <div class="col-span-full grid grid-cols-subgrid gap-y-2">
@@ -683,7 +719,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               </span>
               <p class="text-left">{format_date(invoice.issue_date)}</p>
               <p class="text-right">{money_to_string(invoice.amount)}</p>
-              <div class="flex justify-center"><.invoice_status_badge invoice={invoice} /></div>
+              <div :if={@payments_visible?} class="flex justify-center">
+                <.invoice_status_badge invoice={invoice} />
+              </div>
               <.link
                 kind="unstyled"
                 navigate={
@@ -713,31 +751,47 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   defp assign_counterparty_page(socket, counterparty, invoice_filter \\ nil) do
     scope = socket.assigns.ash_scope
-    invoice_filter = invoice_filter || socket.assigns[:invoice_filter] || :all
+    payments_visible? = socket.assigns.payments_visible?
     invoice_limit = socket.assigns[:invoice_limit] || invoice_limit()
 
-    counterparty =
-      Ash.load!(counterparty, [:display_label, :cooperation_value, :tax_id_type], scope: scope)
+    invoice_filter =
+      if payments_visible?,
+        do: invoice_filter || socket.assigns[:invoice_filter] || :all,
+        else: :all
 
-    sales_invoices = list_sales_invoices(counterparty.id, scope)
-    cost_invoices = list_cost_invoices(counterparty.id, scope)
+    counterparty =
+      Ash.load!(
+        counterparty,
+        [:display_label, :tax_id_type] ++
+          if(payments_visible?, do: [:cooperation_value], else: []),
+        scope: scope
+      )
+
+    sales_invoices = list_sales_invoices(counterparty.id, payments_visible?, scope)
+
+    cost_invoices =
+      if socket.assigns.costs_visible?, do: list_cost_invoices(counterparty.id, scope), else: []
+
     invoices = invoice_rows(sales_invoices, cost_invoices)
 
     socket
     |> assign(:counterparty, counterparty)
     |> assign(:vat_id, vat_id_status(counterparty))
     |> assign(:invoice_filter, invoice_filter)
-    |> assign(:stats, build_stats(counterparty, sales_invoices, cost_invoices))
+    |> assign(
+      :stats,
+      if(payments_visible?, do: build_stats(counterparty, sales_invoices, cost_invoices))
+    )
     |> assign(:invoices, filter_invoices(invoices, invoice_filter))
     |> assign(:page_title, counterparty.display_label)
     |> assign(:invoice_limit, invoice_limit)
   end
 
-  defp list_sales_invoices(counterparty_id, scope) do
+  defp list_sales_invoices(counterparty_id, payments_visible?, scope) do
     Invoicing.list_sales_invoices!(%{submission: :confirmed},
       scope: scope,
       query: [filter: [counterparty_id: counterparty_id]],
-      load: [:amount, :reconciliation_status]
+      load: [:amount] ++ if(payments_visible?, do: [:reconciliation_status], else: [])
     )
   end
 
@@ -759,6 +813,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             number: invoice.invoice_number,
             issue_date: invoice.issue_date,
             amount: invoice.amount,
+            # Not loaded for the sales invoicing role, which does not see payments.
             reconciliation_status: invoice.reconciliation_status
           }
 

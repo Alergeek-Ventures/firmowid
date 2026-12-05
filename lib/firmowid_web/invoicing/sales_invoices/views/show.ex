@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Ksef
   alias FirmowidUI.Components.Inputs
@@ -28,7 +29,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     :settlement_entries,
     :is_deletable,
     :buyer_display_name_label,
-    transactions: [:amount],
     sales_invoice_items: @item_calcs,
     corrections: [:amount, :email_deliveries, sales_invoice_items: @item_calcs],
     corrected_invoice: :corrections,
@@ -41,9 +41,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     current_user = socket.assigns.current_user
 
     scope = socket.assigns.ash_scope
+    # The sales invoicing role does not see which transactions pay an invoice; reading them
+    # would be forbidden.
+    matching_visible? = Ash.can?({SalesInvoiceTransaction, :read}, scope)
 
     sales_invoice =
-      case SalesInvoice.by_id(id, load: @detail_loads, scope: scope) do
+      case SalesInvoice.by_id(id, load: detail_loads(matching_visible?), scope: scope) do
         {:ok, invoice} ->
           invoice
 
@@ -60,8 +63,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
       {:ok, redirect(socket, to: redirect_path)}
     else
-      potential_transactions =
-        InvoiceMatching.get_potential_transactions_for_invoice(sales_invoice, scope)
+      potential_transactions = potential_transactions(sales_invoice, matching_visible?, scope)
 
       sales_invoice =
         then(sales_invoice, fn inv -> %{inv | corrections: AnnotatedCorrections.annotate(inv)} end)
@@ -78,6 +80,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
         socket
         |> assign(:invoice, sales_invoice)
         |> assign(:logo_url, logo_url)
+        |> assign(:matching_visible?, matching_visible?)
         |> assign(:potential_transactions, potential_transactions)
         |> assign(:preview_url, "")
         |> assign(:preview_type, :html)
@@ -102,6 +105,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       show_vat_for_sales_invoice={@current_org.is_vat_payer}
       firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
       potential_transactions={@potential_transactions}
+      matching_visible?={@matching_visible?}
       current_user={@current_user}
       return_to={@return_to}
       scope={@ash_scope}
@@ -113,7 +117,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   @impl true
   def handle_event("toggle-invoicing", _params, socket) do
     SalesInvoice.toggle_skip!(socket.assigns.invoice, scope: socket.assigns.ash_scope)
-    invoice = refresh_invoice(socket.assigns.invoice.id, socket.assigns.ash_scope)
+    invoice = refresh_invoice(socket)
 
     {:noreply, assign(socket, :invoice, invoice)}
   end
@@ -205,7 +209,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     scope = socket.assigns.ash_scope
 
     {:ok, url} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
-    updated_invoice = refresh_invoice(invoice.id, scope)
+    updated_invoice = refresh_invoice(socket)
 
     {:noreply,
      socket
@@ -216,18 +220,30 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
   defp assign_refreshed_invoice(socket) do
     scope = socket.assigns.ash_scope
-    invoice = refresh_invoice(socket.assigns.invoice.id, scope)
+    invoice = refresh_invoice(socket)
 
     assign(socket,
       invoice: invoice,
-      potential_transactions: InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+      potential_transactions: potential_transactions(invoice, socket.assigns.matching_visible?, scope)
     )
   end
 
-  defp refresh_invoice(id, scope) do
-    invoice = Invoicing.get_sales_invoice!(id, load: @detail_loads, scope: scope)
+  defp potential_transactions(invoice, true = _matching_visible?, scope),
+    do: InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+
+  defp potential_transactions(_invoice, false = _matching_visible?, _scope), do: []
+
+  defp refresh_invoice(socket) do
+    %{invoice: %{id: id}, matching_visible?: matching_visible?, ash_scope: scope} = socket.assigns
+
+    invoice =
+      Invoicing.get_sales_invoice!(id, load: detail_loads(matching_visible?), scope: scope)
+
     %{invoice | corrections: AnnotatedCorrections.annotate(invoice)}
   end
+
+  defp detail_loads(true = _matching_visible?), do: [{:transactions, [:amount]} | @detail_loads]
+  defp detail_loads(false = _matching_visible?), do: @detail_loads
 
   @impl true
   def handle_info(
@@ -241,7 +257,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   def handle_info({:ksef_invoice_status, %{invoice_id: invoice_id, status: status}}, socket) do
     # Handle KSeF submission status updates
     if socket.assigns.invoice.id == invoice_id do
-      invoice = refresh_invoice(invoice_id, socket.assigns.ash_scope)
+      invoice = refresh_invoice(socket)
 
       socket =
         socket
