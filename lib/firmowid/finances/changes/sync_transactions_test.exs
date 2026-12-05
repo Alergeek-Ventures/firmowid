@@ -495,6 +495,31 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
                :count
              ) == 0
     end
+
+    test "expires the connection when GoCardless no longer knows its requisition", ctx do
+      requisition = seed_requisition(ctx.org_id, :accepted)
+      bank_account = seed_bank_account_with_requisition(ctx.org_id, requisition.id)
+
+      for stub <- [:bank_data_transactions, :bank_data_requisition, :bank_data_account] do
+        Req.Test.stub(stub, fn conn ->
+          conn
+          |> Plug.Conn.put_status(404)
+          |> Req.Test.json(%{summary: "Not found.", status_code: 404})
+        end)
+      end
+
+      job = %Oban.Job{
+        args: %{"primary_key" => %{"id" => bank_account.id}, "tenant" => ctx.org_id},
+        attempt: 1,
+        max_attempts: 5
+      }
+
+      assert {:cancel, :bank_connection_expired} =
+               Oban.Testing.with_testing_mode(:manual, fn -> SyncTransactions.perform(job) end)
+
+      assert {:ok, %{status: :expired}} =
+               Finances.get_requisition(requisition.id, actor: ctx.user, tenant: ctx.org_id)
+    end
   end
 
   describe "fallback dedupe" do
