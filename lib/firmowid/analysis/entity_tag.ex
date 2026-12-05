@@ -9,7 +9,8 @@ defmodule Firmowid.Analysis.EntityTag do
   A tag's `kind` is `:project` (requires a `TagDefinition`), `:company` (the built-in
   "firma" category), `:taxes`, or `:internal` (excluded from calculations). Per-table database
   triggers enforce mutually exclusive categories: one or more project tags,
-  company, taxes, or internal. `assignment_source` separates human tags from automatic ones (`:jev`).
+  company, taxes, or internal. `assignment_source` separates human tags from automatic ones
+  (`:jev`, a historical name of the classifier's source).
   """
   use Ash.Resource,
     domain: Firmowid.Analysis,

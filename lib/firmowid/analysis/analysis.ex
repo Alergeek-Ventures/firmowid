@@ -426,7 +426,7 @@ defmodule Firmowid.Analysis do
   @spec classify_categories_later(integer(), boolean(), Scope.t()) ::
           {:ok, Oban.Job.t()} | {:error, :classification_unavailable | term()}
   def classify_categories_later(year, refresh, scope) do
-    key = Application.get_env(:firmowid, :typesafe_api_key)
+    key = Application.get_env(:firmowid, :openai_api_key)
 
     # A run is unique while it waits, runs or retries, so reloads triggered by
     # its own progress never queue another. A refresh may queue behind a running
