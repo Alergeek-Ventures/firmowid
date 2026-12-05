@@ -5,6 +5,7 @@ defmodule Firmowid.Core.OrganizationInviteTest do
   import Firmowid.AccountsFixtures
 
   alias Firmowid.Core
+  alias Firmowid.Scope
   alias Firmowid.SystemActor
 
   test "an expired invite cannot be consumed" do
@@ -71,6 +72,40 @@ defmodule Firmowid.Core.OrganizationInviteTest do
 
     assert {:ok, []} =
              Core.read_invite_by_code(%{invite_code: invite.invite_code}, actor: employee)
+  end
+
+  test "an invite clears the plan marker of a restored member, so a later manual archive survives an upgrade" do
+    owner = admin_fixture()
+    tenant = owner.member.organization_id
+    employee = user_in_org_fixture(tenant)
+    scope = Scope.new!(owner, tenant)
+
+    plan_archived = Core.archive_member!(employee.member, %{by_plan?: true}, scope: scope)
+
+    assert %{archived_at: %Date{}, suspended_by_plan_at: %DateTime{}} =
+             Repo.reload!(employee.member)
+
+    invite = Core.create_invite!(%{issued_by_id: owner.id}, actor: owner, tenant: tenant)
+
+    assert {:ok, _} =
+             Core.consume_invite(invite, %{name: "Jan Kowalski"}, actor: employee, tenant: tenant)
+
+    assert %{archived_at: nil, suspended_by_plan_at: nil} = Repo.reload!(employee.member)
+
+    Core.archive_member!(Repo.reload!(employee.member), scope: scope)
+
+    assert {:error, _} = Core.unarchive_member(plan_archived, %{by_plan?: true}, scope: scope)
+
+    organization = Core.get_organization!(tenant, authorize?: false)
+
+    assert {:ok, _} =
+             Core.update_organization_billing_plan(
+               organization,
+               %{billing_plan: :firma},
+               authorize?: false
+             )
+
+    assert Repo.reload!(employee.member).archived_at
   end
 
   defp active_members(user, organization_id) do

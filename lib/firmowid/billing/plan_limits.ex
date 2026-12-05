@@ -17,6 +17,7 @@ defmodule Firmowid.Billing.PlanLimits do
   runs it for every organization.
   """
 
+  alias Ash.Error.Invalid
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Billing.PlanLimitEmails
   alias Firmowid.Billing.SnapshotCalculator
@@ -324,9 +325,17 @@ defmodule Firmowid.Billing.PlanLimits do
         query: Ash.Query.filter(BankAccount, not is_nil(suspended_by_plan_at))
       )
 
-    with :ok <- each(members, &Core.unarchive_member(&1, scope: scope)),
+    with :ok <- each(members, &restore_member(&1, scope)),
          :ok <- each(projects, &Project.unarchive(&1, scope: scope)) do
       each(bank_accounts, &Finances.restore_bank_account_from_plan(&1, scope: scope))
+    end
+  end
+
+  defp restore_member(member, scope) do
+    case Core.unarchive_member(member, %{by_plan?: true}, scope: scope) do
+      {:error, %Invalid{errors: [%Ash.Error.Query.NotFound{}]}} -> {:ok, :skipped}
+      {:error, %Invalid{errors: [%Ash.Error.Changes.StaleRecord{}]}} -> {:ok, :skipped}
+      result -> result
     end
   end
 

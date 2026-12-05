@@ -195,11 +195,7 @@ defmodule Firmowid.Core.Member do
       description "Archive the member, cut their account's sessions and revoke the organization's pending invites."
       accept []
       require_atomic? false
-
-      argument :by_plan?, :boolean,
-        default: false,
-        description: "Whether the plan limit switches the member off, so a higher plan brings them back."
-
+      argument :by_plan?, :boolean, default: false
       validate Firmowid.Core.Validations.NotSelfArchive
 
       # Only an active member is archived: the stored row must still be active, so
@@ -210,6 +206,8 @@ defmodule Firmowid.Core.Member do
 
       change set_attribute(:suspended_by_plan_at, &DateTime.utc_now/0),
         where: [argument_equals(:by_plan?, true)]
+
+      change set_attribute(:suspended_by_plan_at, nil), where: argument_equals(:by_plan?, false)
 
       change after_action(fn _changeset, member, context ->
                opts = Ash.Context.to_opts(context)
@@ -226,8 +224,12 @@ defmodule Firmowid.Core.Member do
       description "Restore an archived member, making it one of their account's active members."
       accept []
       require_atomic? false
-
+      argument :by_plan?, :boolean, default: false
       change filter(expr(not is_nil(archived_at)))
+
+      change filter(expr(not is_nil(suspended_by_plan_at))),
+        where: argument_equals(:by_plan?, true)
+
       change set_attribute(:archived_at, nil)
       change set_attribute(:suspended_by_plan_at, nil)
     end
