@@ -54,11 +54,14 @@ defmodule FirmowidWeb.Core.Endpoint do
   #
   # You should set gzip to true if you are running phx.digest
   # when deploying your static files in production.
+  #
+  # llms.txt is Polish text, and a client that gets no charset may read it as Latin-1.
   plug Plug.Static,
     at: "/",
     from: :firmowid,
     gzip: false,
-    only: FirmowidWeb.static_paths()
+    only: FirmowidWeb.static_paths(),
+    content_types: %{"llms.txt" => "text/plain; charset=utf-8"}
 
   # Tidewave runs code in this app, so it answers only requests from this machine.
   if Code.ensure_loaded?(Tidewave) do
