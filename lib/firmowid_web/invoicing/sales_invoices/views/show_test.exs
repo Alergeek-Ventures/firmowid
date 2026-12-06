@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.KsefTestHelpers
@@ -336,6 +337,66 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
            )
   end
 
+  describe "revoking the invoice link" do
+    test "the old address and its PDF downloads answer like an unknown link", %{conn: conn} do
+      admin = admin_fixture()
+      invoice = shared_invoice_fixture!(admin)
+      token = invoice.share_token
+
+      correction =
+        admin
+        |> sales_invoice_fixture!()
+        |> Ash.Seed.update!(%{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+
+      assert build_conn() |> get(~p"/faktura/#{token}") |> html_response(200)
+
+      {:ok, view, _html} = live(log_in_user(conn, admin), ~p"/sprzedazowe/#{invoice.id}")
+      view |> element("#revoke-share-link-confirm") |> render_click()
+
+      refute has_element?(view, "#revoke-share-link-button")
+      assert has_element?(view, "#share-invoice-button")
+
+      # The same page as for a link that never existed, so nothing tells a revoked link apart.
+      unknown_link_page = build_conn() |> get(~p"/faktura/never-shared") |> html_response(404)
+
+      for path <- [
+            ~p"/faktura/#{token}",
+            ~p"/faktura/#{token}/pdf",
+            ~p"/faktura/#{token <> "." <> correction.id}/pdf"
+          ] do
+        assert build_conn() |> get(path) |> html_response(404) == unknown_link_page
+      end
+    end
+
+    test "sharing the invoice again copies a new link that works", %{conn: conn} do
+      admin = admin_fixture()
+      invoice = shared_invoice_fixture!(admin)
+
+      {:ok, view, _html} = live(log_in_user(conn, admin), ~p"/sprzedazowe/#{invoice.id}")
+      view |> element("#revoke-share-link-confirm") |> render_click()
+      view |> element("#share-invoice-button") |> render_click()
+
+      assert_push_event(view, "copy-to-clipboard", %{text: url})
+      refute url =~ invoice.share_token
+      assert build_conn() |> get(URI.parse(url).path) |> html_response(200)
+      assert has_element?(view, "#revoke-share-link-button")
+    end
+
+    test "a member without invoicing write permission cannot revoke it", %{conn: conn} do
+      admin = admin_fixture()
+      reader = user_in_org_fixture(admin.member.organization_id, %{role: :invoicing})
+      invoice = shared_invoice_fixture!(admin)
+
+      {:ok, view, _html} = live(log_in_user(conn, reader), ~p"/sprzedazowe/#{invoice.id}")
+      refute has_element?(view, "#revoke-share-link-button")
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               SalesInvoiceSharing.revoke_share_url_for_sales_invoice(invoice, scope_for(reader))
+
+      assert build_conn() |> get(~p"/faktura/#{invoice.share_token}") |> html_response(200)
+    end
+  end
+
   describe "cancellation" do
     setup do
       original_ksef_config = Application.fetch_env!(:firmowid, :ksef)
@@ -458,6 +519,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       load: [:gross_value, :buyer_display_name_label],
       scope: scope_for(admin)
     )
+  end
+
+  defp shared_invoice_fixture!(admin) do
+    admin
+    |> sales_invoice_fixture!()
+    |> Ash.Seed.update!(%{share_token: "shared-#{System.unique_integer([:positive])}"})
   end
 
   defp matching_transaction_fixture!(admin, invoice) do

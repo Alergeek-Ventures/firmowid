@@ -1,6 +1,6 @@
 defmodule Firmowid.Invoicing.Services.SalesInvoiceSharing do
   @moduledoc """
-  Builds absolute public share URLs for sales invoices.
+  Builds and revokes absolute public share URLs for sales invoices.
 
   Correction invoices share the root VAT invoice token, so every invoice in a
   correction chain resolves to the same public URL.
@@ -38,5 +38,18 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceSharing do
 
   def get_share_url_for_sales_invoice(%SalesInvoice{share_token: token}, %Scope{}) do
     {:ok, Endpoint.url() <> "/faktura/" <> token}
+  end
+
+  @doc """
+  Revokes the public share URL of the invoice's correction chain by removing the
+  root invoice's token, so the URL stops working for the invoice and all its
+  corrections. Sharing again generates a new token.
+  """
+  @spec revoke_share_url_for_sales_invoice(SalesInvoice.t(), Scope.t()) ::
+          {:ok, SalesInvoice.t()} | {:error, Ash.Error.t()}
+  def revoke_share_url_for_sales_invoice(%SalesInvoice{} = sales_invoice, %Scope{} = scope) do
+    sales_invoice
+    |> SalesInvoiceChain.root_invoice(scope: scope)
+    |> SalesInvoice.revoke_share_token(scope: scope)
   end
 end

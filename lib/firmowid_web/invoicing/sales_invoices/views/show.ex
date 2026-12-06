@@ -205,17 +205,40 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
   @impl true
   def handle_event("create_share_link", _params, socket) do
-    invoice = socket.assigns.invoice
+    # Read the token afresh: someone may have revoked the link since this page loaded.
+    invoice = refresh_invoice(socket)
     scope = socket.assigns.ash_scope
 
-    {:ok, url} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
-    updated_invoice = refresh_invoice(socket)
+    # The same check that shows the copy icon to a member who may create a link.
+    if invoice.share_token || Ash.can?({SalesInvoice, :revise}, socket.assigns.current_user) do
+      {:ok, url} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
+      updated_invoice = refresh_invoice(socket)
+
+      {:noreply,
+       socket
+       |> assign(:invoice, updated_invoice)
+       |> push_event("copy-to-clipboard", %{text: url})
+       |> put_flash(:info, gettext("Link copied to the clipboard."))}
+    else
+      {:noreply,
+       socket
+       |> assign(:invoice, invoice)
+       |> put_flash(:info, gettext("The invoice link has been revoked."))}
+    end
+  end
+
+  @impl true
+  def handle_event("revoke_share_link", _params, socket) do
+    {:ok, _root_invoice} =
+      SalesInvoiceSharing.revoke_share_url_for_sales_invoice(
+        socket.assigns.invoice,
+        socket.assigns.ash_scope
+      )
 
     {:noreply,
      socket
-     |> assign(:invoice, updated_invoice)
-     |> push_event("copy-to-clipboard", %{text: url})
-     |> put_flash(:info, gettext("Link copied to the clipboard."))}
+     |> assign(:invoice, refresh_invoice(socket))
+     |> put_flash(:info, gettext("The invoice link has been revoked."))}
   end
 
   defp assign_refreshed_invoice(socket) do

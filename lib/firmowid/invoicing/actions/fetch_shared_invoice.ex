@@ -52,26 +52,26 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
           |> Keyword.delete(:tenant)
           |> Keyword.put(:tenant, org_id)
 
-        chain =
-          SalesInvoiceChain.fetch_public_shared_chain!(
-            root_invoice_id,
-            share_token,
-            read_opts
-          )
+        case SalesInvoiceChain.fetch_public_shared_chain!(root_invoice_id, share_token, read_opts) do
+          # The link was revoked between the lookup above and this read.
+          [] ->
+            {:ok, nil}
 
-        logo_url =
-          if logo_path do
-            {:ok, url} = S3Client.presigned_get_url(logo_path, expires_in: 200)
-            url
-          end
+          [invoice | _corrections] ->
+            logo_url =
+              if logo_path do
+                {:ok, url} = S3Client.presigned_get_url(logo_path, expires_in: 200)
+                url
+              end
 
-        {:ok,
-         %{
-           invoice: List.first(chain),
-           show_vat: show_vat,
-           logo_url: logo_url,
-           firmowid_branding: Invoicing.firmowid_branding?(branding)
-         }}
+            {:ok,
+             %{
+               invoice: invoice,
+               show_vat: show_vat,
+               logo_url: logo_url,
+               firmowid_branding: Invoicing.firmowid_branding?(branding)
+             }}
+        end
     end
   end
 end

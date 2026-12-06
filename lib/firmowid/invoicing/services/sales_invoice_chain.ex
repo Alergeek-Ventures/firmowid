@@ -82,6 +82,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
     |> assemble_public_shared_chain()
   end
 
+  defp assemble_public_shared_chain([]), do: []
+
   defp assemble_public_shared_chain(invoices) do
     root = Enum.find(invoices, &is_nil(&1.corrected_invoice_id))
 

@@ -11887,6 +11887,21 @@ msgstr ""
 msgid "Revoke"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke invoice link"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke link"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke the invoice link?"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "Revoke the key %{name}? Programs that use it will lose access."
@@ -13953,6 +13968,16 @@ msgstr ""
 msgid "The counterparty's address has changed since the copied invoice."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The current link also opens this invoice's corrections, so it will stop working for them too."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you copy the link, or when the invoice or a payment reminder is emailed."
+msgstr ""
+
 #: lib/firmowid/invoicing/changes/prepare_invoice_seller.ex
 #, elixir-autogen, elixir-format
 msgid "The current organization was not found."
@@ -14248,6 +14273,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice items were copied, but the counterparty details need fixing — complete the form."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice link has been revoked."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
