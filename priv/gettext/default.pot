@@ -2240,7 +2240,6 @@ msgstr ""
 msgid "Bank account number copied"
 msgstr ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/settings/utilities/navigation.ex
 #, elixir-autogen, elixir-format
 msgid "Bank accounts"
@@ -2272,6 +2271,7 @@ msgstr ""
 msgid "Banking and payments"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #, elixir-autogen, elixir-format
 msgid "Banks"
@@ -10077,6 +10077,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "On-site sales"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "One bank includes all your accounts in it."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex

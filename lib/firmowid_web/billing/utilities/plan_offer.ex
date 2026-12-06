@@ -26,7 +26,7 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
 
   @key_rows [
     {gettext_noop("Users"), :users},
-    {gettext_noop("Bank accounts"), :bank_institutions},
+    {gettext_noop("Banks"), :bank_institutions},
     {gettext_noop("Time tracking"),
      [
        gettext_noop("up to 3 projects"),
@@ -35,6 +35,11 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
        gettext_noop("unlimited")
      ]},
     {gettext_noop("Leave requests with approval"), :leave_requests}
+  ]
+
+  # A label that needs a word of explanation on the pricing page, with that word.
+  @notes [
+    {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")}
   ]
 
   @sections [
@@ -92,6 +97,14 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
   @doc "Returns the rows that set the plans apart at a glance."
   @spec key_rows() :: [row()]
   def key_rows, do: localize(@key_rows)
+
+  @doc "Returns the explanations that go under some row labels, keyed by the label."
+  @spec notes() :: %{required(String.t()) => String.t()}
+  def notes do
+    Map.new(@notes, fn {label, note} ->
+      {Gettext.gettext(Firmowid.Gettext, label), Gettext.gettext(Firmowid.Gettext, note)}
+    end)
+  end
 
   @doc "Returns every feature of the plans, by titled section."
   @spec sections() :: [{String.t(), [row()]}]
