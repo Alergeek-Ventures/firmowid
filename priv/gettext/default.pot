@@ -13060,11 +13060,6 @@ msgstr ""
 
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
-msgid "Stanisław Madej"
-msgstr ""
-
-#: lib/firmowid/core/welcome_email.ex
-#, elixir-autogen, elixir-format
 msgid "Stanisław from Firmowid"
 msgstr ""
 

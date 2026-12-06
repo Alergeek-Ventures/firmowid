@@ -209,8 +209,6 @@ defmodule Firmowid.Core.WelcomeEmail do
 
   defp help_heading, do: gettext("Would you rather go through it together?")
 
-  defp signature_name, do: gettext("Stanisław Madej")
-
   defp html(content) do
     assigns =
       Map.merge(content, %{
@@ -272,7 +270,7 @@ defmodule Firmowid.Core.WelcomeEmail do
         class="ink"
         style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; font-weight:500; color:#{ink()};"}
       >
-        {signature_name()}
+        Stanisław Madej
       </p>
       <%!-- A real mailto link, so Apple Mail does not turn the address into a blue one. --%>
       <p style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; color:#{meta()};"}>
@@ -424,7 +422,7 @@ defmodule Firmowid.Core.WelcomeEmail do
 
     #{help}
 
-    #{signature_name()}
+    Stanisław Madej
     Firmowid · stanislaw@firmowid.pl
     """
   end
