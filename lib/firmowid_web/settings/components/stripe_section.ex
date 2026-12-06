@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.Settings.Components.Helpers, only: [local_date: 1]
   import FirmowidWeb.Settings.Components.Integrations, only: [integration_step: 1]
   import Phoenix.Component, except: [link: 1]
 
@@ -360,8 +361,6 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     |> Enum.chunk_by(fn {_kind, _record, at} -> local_date(at) end)
     |> Enum.map(fn [{_kind, _record, at} | _rest] = entries -> {local_date(at), entries} end)
   end
-
-  defp local_date(datetime), do: datetime |> DateTime.shift_zone!(@timezone) |> DateTime.to_date()
 
   defp today, do: @timezone |> DateTime.now!() |> DateTime.to_date()
 

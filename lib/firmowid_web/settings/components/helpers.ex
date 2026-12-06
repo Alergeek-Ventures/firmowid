@@ -9,6 +9,15 @@ defmodule FirmowidWeb.Settings.Components.Helpers do
 
   alias Phoenix.LiveView.Rendered
 
+  @timezone "Europe/Warsaw"
+
+  @doc """
+  Converts a stored UTC datetime to the calendar date the settings area shows, in
+  `Europe/Warsaw`.
+  """
+  @spec local_date(DateTime.t()) :: Date.t()
+  def local_date(datetime), do: datetime |> DateTime.shift_zone!(@timezone) |> DateTime.to_date()
+
   @doc "Renders a settings section with its title and, when given an `action`, its edit button."
   @spec settings_section(map()) :: Rendered.t()
   attr :title, :string, required: true

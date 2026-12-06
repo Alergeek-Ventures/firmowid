@@ -1,0 +1,204 @@
+defmodule Firmowid.Core.OauthConsentTest do
+  @moduledoc """
+  Checks that disconnecting a connected AI app takes its access away at once, and
+  only in the company the person chose.
+  """
+
+  use FirmowidWeb.ConnCase, async: true
+
+  import Firmowid.AccountsFixtures
+
+  alias AshAuthentication.Oauth2Server.PKCE
+  alias AshAuthentication.Oauth2Server.Register
+  alias Firmowid.Core
+  alias Firmowid.Core.OauthConsent
+  alias Firmowid.Oauth2Server
+
+  @redirect_uri "https://example.com/oauth/callback"
+
+  setup do
+    admin = admin_fixture(%{plan: :przedsiebiorca})
+    user = user_in_org_fixture(admin.member.organization_id)
+
+    {:ok, client, _response} =
+      Register.register(Oauth2Server, %{
+        "client_name" => "Connected apps #{System.unique_integer([:positive])}",
+        "redirect_uris" => [@redirect_uri],
+        "grant_types" => ["authorization_code", "refresh_token"],
+        "response_types" => ["code"],
+        "token_endpoint_auth_method" => "none"
+      })
+
+    %{user: user, organization_id: admin.member.organization_id, client: client}
+  end
+
+  test "disconnecting revokes the app's refresh token and stored access token at once", %{
+    user: user,
+    organization_id: organization_id,
+    client: client
+  } do
+    tokens = connect_app(user, client, organization_id)
+    assert mcp_status(tokens["access_token"]) == 200
+    assert [app] = Core.list_connected_apps(user)
+    assert app.consent.organization_id == organization_id
+
+    assert :ok = Core.disconnect_connected_app(user, app.consent)
+
+    assert mcp_status(tokens["access_token"]) == 401
+    assert %{"error" => "invalid_grant"} = refresh(tokens["refresh_token"], client, 400)
+    assert OauthConsent.list!(%{user_id: user.id}, authorize?: false) == []
+  end
+
+  test "a disconnect reaches one company and one person only", %{
+    user: user,
+    organization_id: first_id,
+    client: client
+  } do
+    other = user_in_org_fixture(first_id)
+
+    second_id =
+      %{nip: unique_nip(), name: "Druga firma", owner_name: "Druga"}
+      |> Core.create_organization!(actor: user)
+      |> Ash.Seed.update!(%{billing_plan: :przedsiebiorca})
+      |> Map.fetch!(:id)
+
+    first = connect_app(user, client, first_id)
+    second = connect_app(user, client, second_id)
+    someone_else = connect_app(other, client, first_id)
+
+    first_app =
+      Enum.find(Core.list_connected_apps(user), &(&1.consent.organization_id == first_id))
+
+    other_app =
+      Enum.find(Core.list_connected_apps(other), &(&1.consent.organization_id == first_id))
+
+    # Somebody else's connection is not the person's to disconnect.
+    assert {:error, %Ash.Error.Forbidden{}} =
+             Core.disconnect_connected_app(user, other_app.consent)
+
+    assert :ok = Core.disconnect_connected_app(user, first_app.consent)
+
+    assert mcp_status(first["access_token"]) == 401
+    assert mcp_status(second["access_token"]) == 200
+    assert mcp_status(someone_else["access_token"]) == 200
+    assert %{"access_token" => _} = refresh(second["refresh_token"], client, 200)
+    assert %{"access_token" => _} = refresh(someone_else["refresh_token"], client, 200)
+  end
+
+  test "after disconnecting, the app asks for consent again instead of issuing a code", %{
+    user: user,
+    organization_id: organization_id,
+    client: client
+  } do
+    verifier = verifier()
+    {conn, html} = consent_screen(user, client, verifier)
+
+    _tokens = conn |> approve(html, organization_id) |> exchange_code(client, verifier)
+
+    # An existing consent issues the code without the screen.
+    conn = log_in_user(build_conn(), user)
+    assert conn |> get(authorize_path(client, verifier)) |> redirected_to(302) =~ @redirect_uri
+
+    assert [app] = Core.list_connected_apps(user)
+    assert :ok = Core.disconnect_connected_app(user, app.consent)
+
+    conn = log_in_user(build_conn(), user)
+
+    assert conn |> get(authorize_path(client, verifier)) |> html_response(200) =~
+             "consent_request"
+  end
+
+  defp connect_app(user, client, organization_id) do
+    verifier = verifier()
+    {conn, html} = consent_screen(user, client, verifier)
+
+    conn |> approve(html, organization_id) |> exchange_code(client, verifier)
+  end
+
+  defp consent_screen(user, client, verifier) do
+    conn = log_in_user(build_conn(), user)
+    conn = get(conn, authorize_path(client, verifier))
+
+    {conn, html_response(conn, 200)}
+  end
+
+  defp authorize_path(client, verifier) do
+    "/oauth/authorize?" <>
+      URI.encode_query(%{
+        "client_id" => client.id,
+        "response_type" => "code",
+        "redirect_uri" => @redirect_uri,
+        "code_challenge" => PKCE.challenge(verifier),
+        "code_challenge_method" => "S256",
+        "scope" => "mcp"
+      })
+  end
+
+  defp approve(conn, html, organization_id) do
+    [_, consent_request] = Regex.run(~r/name="consent_request" value="([^"]+)"/, html)
+
+    conn =
+      conn
+      |> recycle()
+      |> post("/oauth/authorize", %{
+        "consent_request" => consent_request,
+        "action" => "approve",
+        "organization_id" => organization_id
+      })
+
+    conn
+    |> redirected_to(302)
+    |> URI.parse()
+    |> Map.fetch!(:query)
+    |> URI.decode_query()
+    |> Map.fetch!("code")
+  end
+
+  defp exchange_code(code, client, verifier) do
+    token_request(%{
+      "grant_type" => "authorization_code",
+      "code" => code,
+      "client_id" => client.id,
+      "code_verifier" => verifier
+    })
+  end
+
+  defp refresh(refresh_token, client, status) do
+    token_request(
+      %{
+        "grant_type" => "refresh_token",
+        "refresh_token" => refresh_token,
+        "client_id" => client.id
+      },
+      status
+    )
+  end
+
+  defp token_request(params, status \\ 200), do: build_conn() |> post("/oauth/token", params) |> json_response(status)
+
+  defp verifier, do: Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
+
+  # The MCP endpoint's answer to the access token: 200 while it authorizes a call.
+  defp mcp_status(token) do
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{token}")
+      |> put_req_header("accept", "application/json, text/event-stream")
+      |> put_req_header("content-type", "application/json")
+      |> post(
+        "/mcp",
+        Jason.encode!(%{
+          "jsonrpc" => "2.0",
+          "id" => 1,
+          "method" => "initialize",
+          "params" => %{
+            "protocolVersion" => "2025-03-26",
+            "capabilities" => %{},
+            "clientInfo" => %{"name" => "connected-apps", "version" => "1"}
+          }
+        })
+      )
+
+    conn.status
+  end
+end
