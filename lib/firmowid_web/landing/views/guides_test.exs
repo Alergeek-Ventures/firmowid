@@ -75,6 +75,22 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute time =~ texts.quote_franek_name
   end
 
+  test "a feature page with its own button puts it first in the hero", %{conn: conn} do
+    html = conn |> get(~p"/funkcje/chatgpt") |> html_response(200)
+    [hero | _] = String.split(html, ~s(<section class="border-y))
+
+    assert hero =~ "Dodaj do ChatGPT"
+    assert hero =~ ~s(href="https://chatgpt.com/plugins/)
+    assert hero =~ ~s(href="/zarejestruj")
+    refute hero =~ "cal.com"
+
+    bank = build_conn() |> get(~p"/funkcje/bank") |> html_response(200)
+    [bank_hero | _] = String.split(bank, ~s(<section class="border-y))
+
+    assert bank_hero =~ "cal.com"
+    refute bank_hero =~ "chatgpt.com/plugins"
+  end
+
   test "the time tracking feature page draws a running timer and compares prices", %{conn: conn} do
     html = conn |> get(~p"/funkcje/czas-pracy") |> html_response(200)
 

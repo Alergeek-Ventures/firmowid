@@ -6,7 +6,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
 
   Each file starts with YAML front matter (`title`, `description`, `published`,
   `updated` and, for guides and help articles, `category`; feature pages may add
-  `landing` with `kicker`, `note`, `facts`, `match`, the transfers paired with
+  `landing` with `kicker`, `note`, `facts`, `cta`, a `label` and an `href` for a
+  page whose first hero button leads outside Firmowid, `match`, the transfers paired with
   invoices drawn in the hero, `split`, the bar showing where each 100 zł of
   revenue went, and `timer`, the running timer with the month's
   hours by project drawn there, for their landing layout); the file name is the
@@ -57,6 +58,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           note: String.t() | nil,
           author: :stanislaw | :franek,
           facts: [%{label: String.t(), value: String.t()}],
+          cta: %{label: String.t(), href: String.t()} | nil,
           match: [
             %{
               payer: String.t(),
@@ -222,6 +224,11 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                   &%{label: Map.fetch!(&1, "label"), value: Map.fetch!(&1, "value")}
                 )
 
+              cta =
+                if cta = landing["cta"] do
+                  %{label: Map.fetch!(cta, "label"), href: Map.fetch!(cta, "href")}
+                end
+
               match =
                 Enum.map(
                   landing["match"] || [],
@@ -275,6 +282,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                 note: landing["note"],
                 author: quote_author.(landing["author"]),
                 facts: facts,
+                cta: cta,
                 match: match,
                 timer: timer,
                 split: split
