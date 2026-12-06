@@ -10,6 +10,7 @@ defmodule Firmowid.Mailer.Letter do
   transparent background.
   """
 
+  use Gettext, backend: Firmowid.Gettext
   use Phoenix.Component
 
   import Firmowid.Mailer.Components,
@@ -60,6 +61,7 @@ defmodule Firmowid.Mailer.Letter do
   attr :title, :string, required: true, doc: "Text in the header band."
   attr :preheader, :string, required: true
   attr :css, :string, default: "", doc: "Extra CSS of the email, e.g. its own dark-mode classes."
+  attr :lang, :string, default: "pl", doc: "Language of the email."
   slot :inner_block, required: true
   slot :footer, required: true
 
@@ -76,7 +78,7 @@ defmodule Firmowid.Mailer.Letter do
 
     ~H"""
     <!doctype html>
-    <html lang="pl">
+    <html lang={@lang}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -300,16 +302,33 @@ defmodule Firmowid.Mailer.Letter do
   attr :home_url, :string, required: true
   attr :help_url, :string, required: true
 
+  attr :lang, :string,
+    default: "pl",
+    doc: "Language of the email; given explicitly, so the emails without translations stay Polish."
+
   @doc "Footer line with the company and the links to the site and help."
   def company_line(assigns) do
+    assigns =
+      Gettext.with_locale(Firmowid.Gettext, assigns.lang, fn ->
+        assign(assigns,
+          company: gettext("Firmowid is a product of Alergeek Ventures Spółka z o.o."),
+          help: gettext("Help")
+        )
+      end)
+
     ~H"""
     <.footer_line>
-      Firmowid to produkt Alergeek Ventures Spółka z o.o.
+      {@company}
       <.footer_link href={@home_url}>firmowid.pl</.footer_link>
-      · <.footer_link href={@help_url}>Pomoc</.footer_link>
+      · <.footer_link href={@help_url}>{@help}</.footer_link>
     </.footer_line>
     """
   end
+
+  @doc "Language of an email to a recipient with this locale: Polish when they chose none."
+  @spec recipient_lang(:pl | :en | :uk | nil) :: String.t()
+  def recipient_lang(nil), do: "pl"
+  def recipient_lang(locale), do: Atom.to_string(locale)
 
   @doc """
   Glues the first word of every sentence to the next one with a no-break space, so a

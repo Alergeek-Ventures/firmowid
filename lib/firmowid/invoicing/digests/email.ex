@@ -2,9 +2,11 @@ defmodule Firmowid.Invoicing.Digests.Email do
   @moduledoc """
   Transactional email delivery for KSeF invoice digests: the new cost invoices with
   their sellers, amounts, due dates and whether a bank transfer already matches them.
-  The layout follows the "Maile" page of the Firmowid 3.0 Figma file.
+  The layout follows the "Maile" page of the Firmowid 3.0 Figma file. The email is in the
+  recipient's language (`:locale`), Polish when they chose none.
   """
 
+  use Gettext, backend: Firmowid.Gettext
   use Phoenix.Component
   use Phoenix.VerifiedRoutes, endpoint: FirmowidWeb.Core.Endpoint, router: FirmowidWeb.Core.Router
 
@@ -18,11 +20,6 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
   @max_visible_invoices 3
 
-  @trial_ended_heading "To ostatni taki mail"
-  @trial_ended_text "Minęło 60 dni okresu próbnego. Na planie Free nie wysyłamy już maili o nowych " <>
-                      "fakturach w KSeF ani o problemach z płatnościami ze Stripe. Faktury dalej " <>
-                      "same pobierają się do Firmowida, a maile wrócą z planem Mini."
-
   @type invoice_summary :: %{
           optional(:top_suggestions) => [map()],
           optional(:matched?) => boolean()
@@ -32,15 +29,18 @@ defmodule Firmowid.Invoicing.Digests.Email do
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_ksef_invoice_digest(user, invoices, opts \\ []) do
     invoice_summaries = Keyword.get(opts, :invoice_summaries, %{})
-    trial_ended? = Keyword.get(opts, :trial_ended?, false)
+    welcome_period_ended? = Keyword.get(opts, :welcome_period_ended?, false)
+    lang = recipient_lang(Keyword.get(opts, :locale))
 
     email =
-      new()
-      |> to(to_string(user.email))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
-      |> subject(digest_subject(length(invoices)))
-      |> html_body(html_email(invoices, invoice_summaries, trial_ended?))
-      |> text_body(text_email(invoices, invoice_summaries, trial_ended?))
+      Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+        new()
+        |> to(to_string(user.email))
+        |> from({"Firmowid", "piotr@firmowid.pl"})
+        |> subject(digest_subject(length(invoices)))
+        |> html_body(html_email(invoices, invoice_summaries, welcome_period_ended?, lang))
+        |> text_body(text_email(invoices, invoice_summaries, welcome_period_ended?))
+      end)
 
     with {:ok, _metadata} <- Mailer.deliver(email) do
       {:ok, email}
@@ -49,19 +49,23 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
   @spec render_html([CostInvoice.t() | map()], keyword()) :: String.t()
   def render_html(invoices, opts \\ []) do
-    html_email(
-      invoices,
-      Keyword.get(opts, :invoice_summaries, %{}),
-      Keyword.get(opts, :trial_ended?, false)
-    )
+    lang = recipient_lang(Keyword.get(opts, :locale))
+
+    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+      html_email(
+        invoices,
+        Keyword.get(opts, :invoice_summaries, %{}),
+        Keyword.get(opts, :welcome_period_ended?, false),
+        lang
+      )
+    end)
   end
 
-  defp digest_subject(1), do: "Nowa faktura w Firmowidzie"
+  defp digest_subject(1), do: gettext("New invoice in Firmowid")
 
-  defp digest_subject(count),
-    do: "#{count} #{polish_form(count, "nowa faktura", "nowe faktury", "nowych faktur")} w Firmowidzie"
+  defp digest_subject(count), do: ngettext("%{count} new invoice in Firmowid", "%{count} new invoices in Firmowid", count)
 
-  defp html_email(invoices, invoice_summaries, trial_ended?) do
+  defp html_email(invoices, invoice_summaries, welcome_period_ended?, lang) do
     rows = Enum.map(invoices, &row(&1, invoice_summary(invoice_summaries, &1)))
     visible = Enum.take(rows, @max_visible_invoices)
     invoices_url = url(~p"/fakturowanie")
@@ -71,22 +75,21 @@ defmodule Firmowid.Invoicing.Digests.Email do
       intro: intro(rows),
       rows: visible,
       remaining: length(rows) - length(visible),
-      button_label: if(length(rows) == 1, do: "Otwórz w Firmowidzie", else: "Otwórz faktury w Firmowidzie"),
+      button_label: if(length(rows) == 1, do: open_label(), else: gettext("Open the invoices in Firmowid")),
       invoices_url: invoices_url,
       invoices_label: String.replace(invoices_url, ~r{^https?://}, ""),
-      trial_ended?: trial_ended?,
-      trial_ended_heading: @trial_ended_heading,
-      trial_ended_text: @trial_ended_text,
+      welcome_period_ended?: welcome_period_ended?,
+      lang: lang,
       plans_url: url(~p"/ustawienia/abonament"),
       home_url: url(~p"/"),
       help_url: url(~p"/pomoc")
     }
 
     to_html(~H"""
-    <.letter title={@title} preheader={preheader(@rows, @remaining)}>
+    <.letter title={@title} preheader={preheader(@rows, @remaining)} lang={@lang}>
       <.paragraph>{typeset(@intro)}</.paragraph>
 
-      <.heading margin="32px 0 20px">Do sprawdzenia</.heading>
+      <.heading margin="32px 0 20px">{gettext("To check")}</.heading>
       <%= for {row, index} <- Enum.with_index(@rows) do %>
         <.divider :if={index > 0} margin="24px 0" />
         <.invoice_row row={row} />
@@ -100,23 +103,25 @@ defmodule Firmowid.Invoicing.Digests.Email do
         <.button href={@invoices_url}>{@button_label}</.button>
       </div>
 
-      <%= if @trial_ended? do %>
+      <%= if @welcome_period_ended? do %>
         <.divider />
-        <.heading margin="0 0 12px">{@trial_ended_heading}</.heading>
+        <.heading margin="0 0 12px">{welcome_period_ended_heading()}</.heading>
         <.paragraph>
-          {typeset(@trial_ended_text)}
-          <.text_link href={@plans_url}>Zobacz plany</.text_link>
+          {typeset(welcome_period_ended_text())}
+          <.text_link href={@plans_url}>{plans_label()}</.text_link>
         </.paragraph>
       <% end %>
 
       <:footer>
         <.footer_line>
-          Jeśli przycisk nie działa, otwórz
+          {gettext("If the button does not work, open")}
           <.footer_link href={@invoices_url}>{@invoices_label}</.footer_link>
         </.footer_line>
-        <.company_line home_url={@home_url} help_url={@help_url} />
+        <.company_line home_url={@home_url} help_url={@help_url} lang={@lang} />
         <.footer_line margin_bottom={0}>
-          Dostajesz tę wiadomość, bo masz włączone powiadomienia o fakturach z KSeF.
+          {gettext(
+            "You receive this email because you have notifications about invoices from KSeF turned on."
+          )}
         </.footer_line>
       </:footer>
     </.letter>
@@ -241,15 +246,16 @@ defmodule Firmowid.Invoicing.Digests.Email do
     }
   end
 
-  defp status(true, _suggestions), do: "Przelew dopasowany"
-  defp status(false, []), do: "Bez przelewu"
-  defp status(false, _suggestions), do: "Możliwy przelew"
+  defp status(true, _suggestions), do: gettext("Transfer matched")
+  defp status(false, []), do: gettext("No transfer")
+  defp status(false, _suggestions), do: gettext("Possible transfer")
 
   defp invoice_summary(invoice_summaries, invoice), do: Map.get(invoice_summaries, invoice.id, %{})
 
-  defp headline(1), do: "Masz nową fakturę z KSeF"
+  defp headline(1), do: gettext("You have a new invoice from KSeF")
 
-  defp headline(count), do: "Masz #{count} #{polish_form(count, "nową fakturę", "nowe faktury", "nowych faktur")} z KSeF"
+  defp headline(count),
+    do: ngettext("You have %{count} new invoice from KSeF", "You have %{count} new invoices from KSeF", count)
 
   defp intro(rows) do
     count = length(rows)
@@ -257,49 +263,51 @@ defmodule Firmowid.Invoicing.Digests.Email do
     "#{arrival(count)} #{matching(count, unmatched)}"
   end
 
-  defp arrival(1), do: "W KSeF pojawiła się nowa faktura kosztowa."
+  defp arrival(1), do: gettext("A new cost invoice has arrived in KSeF.")
 
-  defp arrival(count) do
-    verb = polish_form(count, "pojawiła się", "pojawiły się", "pojawiło się")
+  defp arrival(count),
+    do:
+      ngettext(
+        "%{count} new cost invoice has arrived in KSeF.",
+        "%{count} new cost invoices have arrived in KSeF.",
+        count
+      )
 
-    "W KSeF #{verb} #{count} #{polish_form(count, "nowa faktura kosztowa", "nowe faktury kosztowe", "nowych faktur kosztowych")}."
-  end
+  defp matching(1, 1), do: gettext("It has no matching transfer yet, so check whether it is waiting to be paid.")
 
-  defp matching(1, 1), do: "Nie ma jeszcze dopasowanego przelewu, więc sprawdź, czy nie czeka na zapłatę."
-
-  defp matching(1, 0), do: "Ma już dopasowany przelew."
+  defp matching(1, 0), do: gettext("It already has a matching transfer.")
 
   defp matching(count, count),
-    do: "Żadna nie ma jeszcze dopasowanego przelewu, więc sprawdź, czy któraś nie czeka na zapłatę."
+    do: gettext("None of them has a matching transfer yet, so check whether any of them is waiting to be paid.")
 
-  defp matching(_count, 0), do: "Wszystkie mają już dopasowany przelew."
+  defp matching(_count, 0), do: gettext("All of them already have a matching transfer.")
 
   defp matching(_count, _unmatched),
-    do: "Część nie ma jeszcze dopasowanego przelewu, więc sprawdź, czy któraś nie czeka na zapłatę."
+    do: gettext("Some have no matching transfer yet, so check whether any of them is waiting to be paid.")
 
-  defp remaining_line(count) do
-    verb = polish_form(count, "czeka", "czekają", "czeka")
-
-    "Jeszcze #{count} #{polish_form(count, "faktura", "faktury", "faktur")} #{verb} w Firmowidzie."
-  end
+  defp remaining_line(count),
+    do:
+      ngettext("%{count} more invoice is waiting in Firmowid.", "%{count} more invoices are waiting in Firmowid.", count)
 
   defp preheader(rows, 0), do: rows |> Enum.map_join(", ", & &1.seller) |> Kernel.<>(".")
 
-  defp preheader(rows, remaining), do: "#{Enum.map_join(rows, ", ", & &1.seller)} i jeszcze #{remaining}."
+  defp preheader(rows, remaining),
+    do:
+      gettext("%{sellers} and %{remaining} more.", sellers: Enum.map_join(rows, ", ", & &1.seller), remaining: remaining)
 
-  defp invoice_seller(invoice), do: invoice.seller_display_name || invoice.seller || "(bez nazwy)"
+  defp invoice_seller(invoice), do: invoice.seller_display_name || invoice.seller || gettext("(no name)")
 
-  defp items_line([]), do: "Brak pozycji do podglądu"
+  defp items_line([]), do: gettext("No items to preview")
   defp items_line([item]), do: item_label(item)
 
-  defp items_line([item | others]) do
-    count = length(others)
-
-    "#{item_label(item)} i #{count} #{polish_form(count, "inna pozycja", "inne pozycje", "innych pozycji")}"
-  end
+  defp items_line([item | others]),
+    do:
+      ngettext("%{item} and %{count} other item", "%{item} and %{count} other items", length(others),
+        item: item_label(item)
+      )
 
   defp item_label(item) do
-    name = Map.get(item, :name) || Map.get(item, "name") || "Pozycja bez nazwy"
+    name = Map.get(item, :name) || Map.get(item, "name") || gettext("Unnamed item")
     quantity = Map.get(item, :quantity) || Map.get(item, "quantity")
     if quantity, do: "#{name} × #{quantity}", else: name
   end
@@ -309,7 +317,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
     [
       Map.get(invoice, :invoice_identifier),
-      due_date && "termin #{Calendar.strftime(due_date, "%d.%m.%Y")}"
+      due_date && gettext("due %{date}", date: Calendar.strftime(due_date, "%d.%m.%Y"))
     ]
     |> Enum.reject(&is_nil/1)
     |> case do
@@ -318,7 +326,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
     end
   end
 
-  defp text_email(invoices, invoice_summaries, trial_ended?) do
+  defp text_email(invoices, invoice_summaries, welcome_period_ended?) do
     rows = Enum.map(invoices, &row(&1, invoice_summary(invoice_summaries, &1)))
     visible = Enum.take(rows, @max_visible_invoices)
     remaining = length(rows) - length(visible)
@@ -332,9 +340,11 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
     remaining_line = if remaining > 0, do: "\n\n" <> remaining_line(remaining), else: ""
 
-    trial_ended =
-      if trial_ended?,
-        do: "\n\n#{@trial_ended_heading}\n\n#{@trial_ended_text}\nZobacz plany: #{url(~p"/ustawienia/abonament")}",
+    welcome_period_ended =
+      if welcome_period_ended?,
+        do:
+          "\n\n#{welcome_period_ended_heading()}\n\n#{welcome_period_ended_text()}\n" <>
+            "#{plans_label()}: #{url(~p"/ustawienia/abonament")}",
         else: ""
 
     """
@@ -344,12 +354,19 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
     #{body}#{remaining_line}
 
-    Otwórz w Firmowidzie: #{url(~p"/fakturowanie")}#{trial_ended}
+    #{open_label()}: #{url(~p"/fakturowanie")}#{welcome_period_ended}
     """
   end
 
-  defp polish_form(1, one, _few, _many), do: one
-  defp polish_form(count, _one, _few, many) when rem(count, 100) in 12..14, do: many
-  defp polish_form(count, _one, few, _many) when rem(count, 10) in 2..4, do: few
-  defp polish_form(_count, _one, _few, many), do: many
+  defp open_label, do: gettext("Open in Firmowid")
+
+  defp plans_label, do: gettext("See the plans")
+
+  defp welcome_period_ended_heading, do: gettext("This is the last of these emails")
+
+  defp welcome_period_ended_text,
+    do:
+      gettext(
+        "The first 60 days, when every plan gets these emails, are over. On the Free plan we no longer send emails about new invoices in KSeF or about problems with payments from Stripe. Invoices still download to Firmowid on their own, and the emails will come back with the Mini plan."
+      )
 end

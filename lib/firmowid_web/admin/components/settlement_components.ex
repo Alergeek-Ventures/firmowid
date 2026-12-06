@@ -391,7 +391,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
     """
   end
 
-  attr :status, :atom, required: true, values: [:trial]
+  attr :status, :atom, required: true, values: [:welcome_period]
 
   def billing_status_badge(assigns) do
     ~H"""
@@ -407,9 +407,9 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
     end)
   end
 
-  defp billing_status_badge_label(:trial), do: gettext("trial period")
+  defp billing_status_badge_label(:welcome_period), do: gettext("welcome period")
 
-  defp billing_status_badge_styles(:trial) do
+  defp billing_status_badge_styles(:welcome_period) do
     "inline-flex items-center rounded-full bg-rust-100 px-3 py-1 text-sm/tight text-rust-700"
   end
 

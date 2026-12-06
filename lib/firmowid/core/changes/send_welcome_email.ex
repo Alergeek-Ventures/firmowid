@@ -53,7 +53,8 @@ defmodule Firmowid.Core.Changes.SendWelcomeEmail do
     end)
   end
 
-  defp recipient(admin), do: %{email: to_string(admin.email), first_name: first_name(admin.member.name)}
+  defp recipient(admin),
+    do: %{email: to_string(admin.email), first_name: first_name(admin.member.name), locale: admin.locale}
 
   # Only an account connected through the bank syncs the transfers the email promises;
   # an account added by hand does not.

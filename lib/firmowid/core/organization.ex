@@ -43,7 +43,7 @@ defmodule Firmowid.Core.Organization do
 
   require Resource
 
-  @trial_days 60
+  @welcome_period_days 60
 
   code_interface do
     define :destroy, action: :destroy
@@ -267,8 +267,8 @@ defmodule Firmowid.Core.Organization do
       authorize_if action_type(:read)
     end
 
-    # The digest asks its organization whether to say it is the last one after the trial, and the
-    # onboarding tracker whether its setup is still pending (see Firmowid.Analytics).
+    # The digest asks its organization whether to say it is the last one after the welcome
+    # period, and the onboarding tracker whether its setup is still pending (see Firmowid.Analytics).
     bypass [{SystemActorRole, roles: [:ksef_digest, :onboarding_tracker]}, action(:read)] do
       authorize_if expr(id == ^actor(:org_id))
     end
@@ -414,11 +414,12 @@ defmodule Firmowid.Core.Organization do
 
     # A new organization starts it on creation; the ones that existed before got the
     # moment the column was added (the migration's default).
-    attribute :trial_started_at, :utc_datetime_usec,
+    attribute :welcome_period_started_at, :utc_datetime_usec,
       public?: true,
       allow_nil?: false,
       default: &DateTime.utc_now/0,
-      description: "When the 60 days began in which every plan gets the emails about new KSeF invoices."
+      source: :trial_started_at,
+      description: "When the welcome period began: 60 days in which every plan gets the emails about new KSeF invoices."
 
     attribute :avatar_blob_id, :uuid, public?: true
 
@@ -516,16 +517,19 @@ defmodule Firmowid.Core.Organization do
   calculations do
     calculate :vat_eu, :string, expr("PL" <> nip)
 
-    calculate :trial_ends_at,
+    calculate :welcome_period_ends_at,
               :utc_datetime_usec,
-              expr(datetime_add(trial_started_at, ^@trial_days, :day))
+              expr(datetime_add(welcome_period_started_at, ^@welcome_period_days, :day))
 
-    calculate :on_trial?, :boolean, expr(trial_ends_at > now())
+    calculate :in_welcome_period?, :boolean, expr(welcome_period_ends_at > now())
 
     # The welcome email promises these emails for the first 60 days on every plan.
     calculate :ksef_invoice_emails?,
               :boolean,
-              expr(billing_plan in ^PlanCatalog.plans_including(:ksef_invoice_emails) or on_trial?)
+              expr(
+                billing_plan in ^PlanCatalog.plans_including(:ksef_invoice_emails) or
+                  in_welcome_period?
+              )
 
     # A paid plan nobody pays for: set by hand, not bought.
     calculate :plan_granted?,

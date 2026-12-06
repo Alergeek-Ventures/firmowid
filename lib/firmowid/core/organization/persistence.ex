@@ -6,7 +6,7 @@ defmodule Firmowid.Core.Organization.Persistence do
     table "organizations"
     repo Firmowid.Repo
 
-    migration_defaults trial_started_at: "fragment(\"now()\")"
+    migration_defaults welcome_period_started_at: "fragment(\"now()\")"
 
     custom_statements do
       statement :organizations_paradedb_search_idx do
