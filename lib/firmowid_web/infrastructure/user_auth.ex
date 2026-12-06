@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   alias Firmowid.Core
   alias Firmowid.Core.Member
   alias Firmowid.Core.Organization
+  alias Firmowid.Core.SupportAccess
   alias Firmowid.Core.User
   alias Firmowid.Scope
   alias FirmowidWeb.Organization.Utilities.Navigation, as: OrganizationNavigation
@@ -29,6 +30,42 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   """
   @spec organization_session_key() :: String.t()
   def organization_session_key, do: "organization_id"
+
+  @support_access_session_key "support_access_id"
+
+  @doc """
+  Session key of the support access row of an impersonated session (see
+  `Firmowid.Core.SupportAccess`).
+  """
+  @spec support_access_session_key() :: String.t()
+  def support_access_session_key, do: @support_access_session_key
+
+  @support_access_organization_session_key "support_access_organization_id"
+
+  @doc """
+  Session key of the organization the support access row belongs to.
+
+  It is fixed when the entry starts. The selected organization in the session is
+  only a preference and can change during the entry (the organization switcher,
+  a membership change), so the end never reads it from there.
+  """
+  @spec support_access_organization_session_key() :: String.t()
+  def support_access_organization_session_key, do: @support_access_organization_session_key
+
+  @doc """
+  Records the end of the impersonated session's support access when the session
+  names one. A session without an entry is left alone.
+  """
+  @spec end_support_access(Plug.Conn.t()) :: Plug.Conn.t()
+  def end_support_access(conn) do
+    with access_id when is_binary(access_id) <- get_session(conn, @support_access_session_key),
+         organization_id when is_binary(organization_id) <-
+           get_session(conn, @support_access_organization_session_key) do
+      SupportAccess.end_entry(access_id, organization_id)
+    end
+
+    conn
+  end
 
   @doc """
   Selects the user's usable member (see `Core.list_usable_members/1`) of the
@@ -92,8 +129,10 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   @spec validate_impersonated_session(Plug.Conn.t(), term()) :: Plug.Conn.t()
   def validate_impersonated_session(conn, _opts) do
     case conn.assigns[:current_user] do
+      # The owner's token was revoked (e.g. by a password change) or expired, so
+      # the session cannot end through `revoke_impersonated_session/1` below.
       nil ->
-        conn
+        end_support_access(conn)
 
       user ->
         user = put_token_claims(user, get_session(conn))
@@ -125,6 +164,7 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
 
   defp revoke_impersonated_session(conn) do
     conn
+    |> end_support_access()
     |> Helpers.revoke_session_tokens(:firmowid)
     |> clear_session()
     |> assign(:current_user, nil)

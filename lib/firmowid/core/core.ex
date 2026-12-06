@@ -3,9 +3,9 @@ defmodule Firmowid.Core do
   Core domain — accounts, organizations and their members.
 
   Owns the User, Member, Organization, OrganizationInvite, Token, UserIdentity,
-  OAuth, ApiKey, ServiceAccount and RegisteredCompany resources. Authentication flows (password, Google
-  OAuth, confirmation, password reset) are handled by `ash_authentication` on
-  the User resource.
+  OAuth, ApiKey, ServiceAccount, RegisteredCompany and SupportAccess resources.
+  Authentication flows (password, Google OAuth, confirmation, password reset) are
+  handled by `ash_authentication` on the User resource.
   """
   use Ash.Domain, extensions: [AshPhoenix, AshAi]
 
@@ -21,6 +21,7 @@ defmodule Firmowid.Core do
   alias Firmowid.Core.OrganizationExternalCleanup
   alias Firmowid.Core.OrganizationInvite
   alias Firmowid.Core.RegisteredCompany
+  alias Firmowid.Core.SupportAccess
   alias Firmowid.Core.User
   alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.KsefInvoiceDigestItem
@@ -175,6 +176,8 @@ defmodule Firmowid.Core do
       define :snooze_inbox_item, action: :snooze, args: [:item_id, :days]
       define :restore_inbox_item, action: :restore
     end
+
+    resource SupportAccess
   end
 
   authorization do

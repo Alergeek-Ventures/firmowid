@@ -1926,6 +1926,12 @@ msgstr ""
 msgid "Art. 82 sec. 3 (regulations of the Minister of Finance)"
 msgstr ""
 
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "support access"
+msgid "As"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
@@ -5899,6 +5905,12 @@ msgstr ""
 msgid "End of time abroad"
 msgstr ""
 
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "support access"
+msgid "Ended"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Enter a name"
@@ -6560,6 +6572,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid suggests %{category}. Keep it?"
+msgstr ""
+
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid team access to this organization"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
@@ -9371,6 +9388,11 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "No Firmowid team access to this organization has been recorded."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "No absence requests."
@@ -9903,6 +9925,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Not performed"
+msgstr ""
+
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "Not recorded, %{datetime} at the latest"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex
@@ -13166,6 +13193,12 @@ msgstr ""
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Start with the free plan. No card. No commitment. If the software is not for you, delete your account with one click."
+msgstr ""
+
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "support access"
+msgid "Started"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -16460,6 +16493,12 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Which transfers will the accountant ask about?"
+msgstr ""
+
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "support access"
+msgid "Who"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex

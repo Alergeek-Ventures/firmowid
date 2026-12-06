@@ -404,19 +404,27 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
         conn
 
       token ->
-        # Revoke the owner's token first; clear_session/2 then revokes the
-        # parked superuser token using the same authentication library path.
+        # Revoke the owner's token now and the superuser's parked one once it is
+        # back in the session: a session that does not return to the superuser
+        # (sign-out, a sign-in during the entry) must leave neither token usable.
         conn
+        |> UserAuth.end_support_access()
         |> AshAuthentication.Plug.Helpers.revoke_session_tokens(:firmowid)
         |> put_session(:user_token, token)
+        |> AshAuthentication.Plug.Helpers.revoke_session_tokens(:firmowid)
     end
   end
 
+  # A sign-in replaces the whole session. In an impersonated session that would
+  # drop the support access id and both tokens without recording the end, so end
+  # the entry and revoke the tokens first, exactly as sign-out does. Outside an
+  # impersonated session this is a no-op.
   defp renew_session(conn) do
     locale = get_session(conn, Locale.session_key())
     delete_csrf_token()
 
     conn
+    |> revoke_impersonated_session()
     |> configure_session(renew: true)
     |> Plug.Conn.clear_session()
     |> put_session(Locale.session_key(), locale)

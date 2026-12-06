@@ -179,6 +179,57 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
     """
   end
 
+  attr :accesses, :list, required: true
+
+  def support_access_panel(assigns) do
+    ~H"""
+    <section id="support-access" class="rounded-lg bg-white p-6 shadow-card">
+      <h2 class="text-lg/tight font-medium text-grey-900">
+        {gettext("Firmowid team access to this organization")}
+      </h2>
+      <p :if={@accesses == []} class="mt-3 text-sm/snug text-grey-700">
+        {gettext("No Firmowid team access to this organization has been recorded.")}
+      </p>
+      <div :if={@accesses != []} class="mt-4 divide-y divide-grey-200 text-sm/snug">
+        <div class="hidden gap-3 pb-2 font-medium text-grey-900 sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
+          <span>{pgettext("support access", "Who")}</span>
+          <span>{pgettext("support access", "As")}</span>
+          <span>{pgettext("support access", "Started")}</span>
+          <span>{pgettext("support access", "Ended")}</span>
+        </div>
+        <div
+          :for={access <- @accesses}
+          class="grid gap-1 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-3"
+        >
+          <div class="min-w-0 break-all">
+            <span class="text-grey-700 sm:hidden">{pgettext("support access", "Who")}: </span>
+            <span class="text-grey-900">{access.team_member_email}</span>
+          </div>
+          <div class="min-w-0 break-all">
+            <span class="text-grey-700 sm:hidden">{pgettext("support access", "As")}: </span>
+            <span class="text-grey-900">{access.owner_email}</span>
+          </div>
+          <div class="text-grey-700">
+            <span class="sm:hidden">{pgettext("support access", "Started")}: </span>
+            <span class="text-grey-900">{format_activity_datetime(access.started_at)}</span>
+          </div>
+          <div class="text-grey-700">
+            <span class="sm:hidden">{pgettext("support access", "Ended")}: </span>
+            <span :if={access.ended_at} class="text-grey-900">
+              {format_activity_datetime(access.ended_at)}
+            </span>
+            <span :if={!access.ended_at} class="text-grey-700">
+              {gettext("Not recorded, %{datetime} at the latest",
+                datetime: format_activity_datetime(access.expires_at)
+              )}
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+    """
+  end
+
   attr :rows, :list, required: true
 
   defp trace_rows(assigns) do
