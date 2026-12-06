@@ -5,15 +5,15 @@ defmodule Mix.Tasks.Check do
 
   Strict compilation runs first. Formatting and Credo then check only the files
   changed since the merge base with `origin/main`, followed by the oxfmt check of
-  every guide's Markdown (a fraction of a second), the translation catalog check
-  and tests. Compilation failure skips the remaining checks, which would compile
+  every guide's Markdown (a fraction of a second), generated design tokens, the
+  translation catalog check and tests. Compilation failure skips the remaining checks, which would compile
   implicitly; any other failure still runs every remaining check, so one run
   reports all problems. Each executed check reports elapsed time and
   its real subprocess exit status. Child output is shown only on failure or with
   --verbose.
 
-  Dialyzer, translation extraction, Sobelow, design tokens, the dependency
-  audits and full-tree formatting and Credo run only in CI, the final gate.
+  Dialyzer, translation extraction, Sobelow, the dependency audits and full-tree
+  formatting and Credo run only in CI, the final gate.
 
   ## Usage
 
@@ -89,6 +89,7 @@ defmodule Mix.Tasks.Check do
          &format_input?/1
        )},
       {"Markdown", ["cmd", "oxfmt", "--check", "priv/guides"]},
+      {"Design tokens", ["design.tokens", "--check"]},
       {"Translations", ["translations.check"]},
       {"Credo", scoped_args(["credo", "--strict"], changed, @credo_config_paths, &credo_input?/1)},
       test_check

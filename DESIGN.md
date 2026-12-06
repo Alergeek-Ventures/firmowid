@@ -681,25 +681,3 @@ through its `--adp-*` variables plus a few overrides. Figma: "Kalendarz okresu"
 ### Modals
 A white surface with a 6px radius, generous 40px padding, overlay shadow plus
 a faint ring, over a black/60 scrim. A low-contrast close "×" sits top right.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** colour by ledger side: rust (`rust-*` scale) for costs and purchases, teal (`teal-*` scale) for sales and revenue, everywhere from badges to switches.
-- **Do** use the black `special` or graphite `tertiary` button for actions that are neither cost nor sale.
-- **Do** prefer pastel tint plus deep-text pairs for secondary actions, pills and statuses.
-- **Do** keep surfaces flat: white on the `grey-100` canvas, separated by tone or a `grey-200` line.
-- **Do** keep body text at 14px Geist in graphite, and lift emphasis with weight, not colour.
-- **Do** use the 4px radius; 6px and 8px only in the places listed under Shapes, and pills only for filters, toggles and avatars.
-- **Do** take icons from the Figma set (`figma_icon`) and fall back to Lucide only when it has none.
-- **Do** change colours and text sizes in the DESIGN.md frontmatter and run `mix design.tokens`.
-- **Do** go through `FirmowidUI.Components.Button` and its variants instead of hand-rolled button classes.
-
-### Don't:
-- **Don't** use rust or teal decoratively or for neutral actions. Their meaning is the ledger side.
-- **Don't** rely on the default `variant="primary"` for neutral actions; it renders rust.
-- **Don't** introduce new zinc, gray or rose Tailwind palettes. Legacy fields still use them; new work uses the grey, red and green scales from this file's frontmatter.
-- **Don't** wrap lists, tables or forms in shadowed cards, and never nest cards. The overlay shadow belongs to floating overlays.
-- **Don't** edit `assets/css/design-tokens.css` by hand.
-- **Don't** add a second typeface to the app UI or use `font-logo` outside the wordmark. The handwriting face belongs to the landing page only.
-- **Don't** use solid red or green blocks for destructive or success buttons. Use the tint fills.

@@ -1,332 +1,110 @@
 # Firmowid agent's instructions
 
-This document contains instructions for AI agents working on this codebase.
-
-This is an Elixir LiveView app. It is focused on invoicing, bank accounts synchronization,
-and other tasks related to company management, like payroll or client's billing.
-
 ## Never publish private data
 
-This repository is public. NEVER publish private data from production, a
-production dump, a local copy of it, or anything a user shares: names of
-organizations, counterparties or people, NIPs, PESELs, bank account numbers,
-amounts, invoice, transaction and payroll details, card or transfer references,
-email addresses, phone numbers.
+This repository is public. Never publish private production or user-shared data in
+code, comments, fixtures, seeds, commits, branches, pull requests, screenshots or
+attachments. This includes names of organizations or people, tax and national ID
+numbers, bank accounts, amounts, business records, email addresses and phone numbers.
 
-- This covers code, comments, tests, fixtures, seeds, commit messages, branch
-  names, PR titles, descriptions and comments, screenshots and attachments.
-- Use made-up examples ("Acme Sp. z o.o.", "Jan Kowalski", "1234567890"), never
-  real samples. Describe results from real data without names, numbers or
-  amounts.
-- Before every push, PR or comment, check the diff, commit messages and texts
-  for such data. A leak cannot be undone by editing: GitHub keeps PR edit
-  history and force-pushed commits.
+Use made-up examples. Describe results from real data without identifying values.
+Before every push, PR or comment, check the complete diff and message: editing or
+force-pushing does not erase GitHub's history.
 
 ## Worktree autonomy
 
-Within the agreed task, you have full autonomy to edit files, modify local
-application data, and start, stop, or restart the development server without
-separate approval. Stay within your current worktree and its dedicated local
-services. Do not interfere with other worktrees or their processes, data, and
-services.
+Within the agreed task, edit files and local application data and restart this
+worktree's development server without separate approval. Do not interfere with
+other worktrees, their processes, data or services.
 
-Use `mix dev.status` to display the current worktree's service endpoints and
-check their health before deciding whether a restart is needed.
+- Use `mix dev.status` to inspect this worktree's services. Restart with
+  `mix dev.down && mix dev.up`; this recreates and reseeds its local database and
+  deletes data absent from the seeds.
+- Tidewave MCP targets this worktree and is the primary runtime inspection tool.
+  It never shows production; use the production-debugging skill for production.
+- The seeded sign-in is `kinga@biurocyfrowe.pl` / `kolejka123456`.
+  `/development` documents the sample data.
 
-Use `mix dev.down` and `mix dev.up` to restart the development environment.
-This clears the worktree's local database; `mix dev.up` automatically recreates
-it and runs the seeds. Any data not included in the seeds will be lost.
+MCP server definitions are shared across harnesses in `.mcp.json`,
+`.codex/config.toml` and `opencode.json`. Keep changes to all three in sync and
+check the tools actually available in the current session.
 
-Tidewave MCP always targets your current worktree. Use it as the primary tool
-for runtime inspection and debugging. Temporary unavailability during a restart
-is expected; report it if the connection remains unavailable after startup.
-It never shows production; for production issues follow the
-production-debugging skill.
+## Git
 
-Every coding agent gets the same MCP servers. Each harness reads its own file:
-`.mcp.json` (Claude Code), `.codex/config.toml` (Codex) and `opencode.json`
-(OpenCode); add, change or remove a server in all three. Local servers run
-through the pinned `mcp-remote` bridge, which reads `.server.port`, so they
-reach the current worktree. The remote servers in `opencode.json` (Sentry,
-PostHog, Figma, anonymized MCP) are not in the other two files, but a
-developer's machine may provide Sentry, PostHog and the anonymized production
-database to every harness globally, with a `gw-` prefix (`gw-sentry`,
-`gw-posthog`, `gw-firmowid-anonymized`). Check the tools you actually have
-before concluding that one is missing.
-
-## Local access and seed data
-
-The local database is seeded by default, so sample accounts and data are
-available for development and manual testing.
-
-- Sign in with `kinga@biurocyfrowe.pl` / `kolejka123456`.
-- Visit `/development` in the application for the full seed data guide.
-
-## Use git
-
-Complete the work and verify it first, then ask the user whether to commit the
-resulting changes. Do not ask about committing before starting the work, and do
-not decide to commit on your own. Commit only after the user explicitly approves.
-
-All commit messages must follow **Conventional Commits (Angular variant)**:
-
-- required format: `<type>(<scope>): <subject>`
-- `scope` is optional
-- do not use merge commits (`Merge branch ...`) - they are blocked in CI
-
-Examples:
-
-- `feat(payroll): add monthly summary action`
-- `fix: prevent duplicate invoice import`
-- `chore(ci): enforce conventional commits in workflow`
+Finish and verify the work, then ask before committing. Commit only after explicit
+user approval.
 
 ## Scope and simplicity
 
-- Make the smallest change that solves the stated problem. Do not add
-  mechanisms nobody asked for: rate limiting, audit trails, caching, retries,
-  extra tables, configuration, wrappers, behaviours for a single
-  implementation, diagnostics.
-- Handle only the data shapes the code, the data or the library contract can
-  actually produce. Do not guard against impossible cases.
-- Do not change unrelated files or configuration (`runtime.exs`, workflows,
-  `mix.exs`) along the way.
-- When fixing a pattern, search the repository for other instances and fix
-  them all, or list the remaining ones.
-- Do not create Markdown files, notes, summaries or scripts in the repository
-  unless asked. Explanations belong in the reply, rationale in the PR
-  description.
-- An instruction to clean up means improving the code, not deleting the work.
-  Ask when it is unclear what should go.
-- Before reporting, read your whole diff and remove anything you cannot justify
-  by the task: duplicated or dead code, unrelated formatting and comment moves.
-- If the work grows into several independent capabilities, propose splitting
-  it into separate PRs before continuing.
+Make the smallest change that solves the problem. Reuse existing mechanisms and
+handle data shapes the code, data or library contract can actually produce. Do not
+change unrelated files or add unrequested infrastructure, abstractions or tests.
 
-## Manual testing and good will
+When fixing a pattern, fix every instance or list the remainder. Do not create
+Markdown notes or scripts unless asked. Read the complete diff before reporting
+and remove anything outside the task. Propose separate PRs for independent work.
 
-While we employ a bunch of tools to analyze code and catch bugs early, it's
-still important to test your changes manually. This is especially true for
-changes that affect the user interface or are introducing something new.
+## Verification
 
-Always go above and beyond to make sure that whoever comes after you
-understands what you've done, that it works and that it's correct.
+For a narrow change, run its focused check first. Before pushing, run `mix check`
+once; `Mix.Tasks.Check` documents its scope. Format changed source files with
+`mix format <paths>` and guides with `oxfmt priv/guides`. Skipped checks are not
+evidence of success. CI is the final gate for its additional checks.
 
-For example, after changing an invoice form, open the application in a browser
-and click through the affected flow as a real user: fill in the form, submit it,
-check validation messages, and verify the saved invoice. Use browser interaction
-to validate the behavior, not just compilation or automated tests.
+Reproduce a bug before fixing it and observe the corrected flow afterward. Explain
+the root cause. For UI changes, click through the real flow in a browser and compare
+against the supplied reference or closest existing component. For production browser
+testing, first open `https://firmowid.pl/?internal=1` in each browser profile.
 
-- A bug fix is done only after you reproduced the failure before the change and
-  observed the working flow after it, in the browser or through Tidewave
-  (logs, `project_eval`). State that evidence in the report.
-- Explain the root cause, and for a regression why it appears now, before
-  changing code.
-- When the user reports the same error again, read the logs and the library
-  source in `deps/` before trying another fix. Inspect real values at runtime
-  instead of assuming their shape.
-- For UI work, compare the result with the reference the user gave (design,
-  PDF, an existing component) and copy styling from the closest existing
-  component.
-- When you test production (https://firmowid.pl) in a browser, open
-  `https://firmowid.pl/?internal=1` once first, in every new browser profile or
-  incognito session, so PostHog marks your browser as internal traffic and
-  excludes it from analytics.
+Tests must be fast and cover critical business paths, not development tooling,
+admin views, telemetry, analytics or glue code. Prefer `Phoenix.LiveViewTest` for
+user-facing behavior and capture expected logs with `capture_log`.
 
-## Automated Tests
+Let errors reach the endpoint, LiveView and Oban Sentry handlers. Do not report
+them manually at each call site, swallow them or rescue into fallback values.
+Handle errors only where there is a meaningful reaction, such as user validation.
 
-They have value, and we have these in our codebase, as part of our validation suite.
-They have to be super fast, test critical paths for regressions.
+## Domain contracts
 
-Do not **overtest**. We never want to be held back by outdated or inflexible
-tests.
+### Migrations
 
-- Do not add tests by default. Write them for critical business paths (money,
-  invoices and KSeF, authorization and tenancy, data integrity) and propose them
-  to the user before writing.
-- Do not test development tooling (`mix dev.*`, Mix tasks, tunnels), internal or
-  admin views, telemetry, analytics, proxies, lint rules or glue code. When the
-  user says no tests, remove the ones already written.
-- Prefer testing features the way a user uses them, through
-  `Phoenix.LiveViewTest` (see the phoenix-liveview-testing skill), over testing
-  internal functions.
-- Tests produce no log output; capture expected logs with `capture_log`.
+Use Ash/AshPostgres migration tooling; do not generate ordinary Ecto migrations.
+A manual migration is allowed only in an emergency, with the reason and follow-up
+documented in the PR. Edit an unmerged branch's migration in place rather than
+stacking a corrective migration.
 
+### Guides
 
-## Error reporting
+Pages under `/poradnik`, `/funkcje` and `/pomoc` live in `priv/guides` and compile
+into the release. `FirmowidWeb.Landing.Utilities.Guides` owns their front matter.
+Set `published` to the intended live date; do not move dates to the merge day.
+Update `llms.txt` in the same PR. Keep guide-only changes separate from code so they
+can use the short CI path.
 
-Let errors bubble up through the Elixir layers and reach the Sentry handlers at
-the boundary: `Sentry.PlugCapture` in the endpoint, the LiveView telemetry
-handler in `Firmowid.Sentry` and the Oban integration. Do not report errors to
-Sentry by hand at each call site.
+### Code style
 
-- Return `{:error, _}` up the call chain or let unexpected failures crash. Do
-  not swallow errors, rescue them into fallback values or turn them into
-  `:ok`.
-- Handle an error only where there is a meaningful reaction, such as a
-  validation message for the user.
+Follow the repository-organization skill for module and component placement.
+Prefer pure Elixir modules over `.heex` templates when practical. Public functions
+should have concise `@doc` and `@spec`.
 
-## Migrations Policy (Ash only)
+Fix Sobelow findings. Use a narrow `# sobelow_skip` only for a justified false
+positive, with a comment explaining why the concrete input and operation are safe;
+never disable a rule through configuration.
 
-Schema migrations must be managed through Ash/AshPostgres migration tooling.
+### Runtime data and dependencies
 
-- Use Ash migration/codegen flow (`mix ash.codegen`, `mix ash.migrate`, and
-  underlying `mix ash_postgres.generate_migrations`).
-- Do **not** generate direct Ecto migrations (`mix ecto.gen.migration`) in normal work.
-- Direct/manual Ecto migrations are allowed only in emergency incidents when Ash
-  tooling cannot express the change in time.
-- Every emergency manual migration must be explicitly documented in PR/commit notes,
-  with reason and follow-up plan to return to Ash-managed schema changes.
-- A migration that exists only on the current unmerged branch is edited or
-  regenerated in place. Do not stack a corrective migration on top of it.
+Keep runtime data out of git and use temporary directories that are cleaned up.
+Do not make `.gitignore` admit runtime data. Keep dependencies inside the repository
+and reproducible; do not install them globally.
 
-## Code Quality Verification
-
-Verify in proportion to the change and let CI be the final gate:
-
-- For a narrow change or a failing check, run the relevant task or focused test
-  directly (for example `mix test lib/path/to/feature_test.exs`). Fix the cause
-  before repeating the broader verification.
-- Before pushing, run `mix check` once. It compiles with warnings as errors,
-  checks formatting and Credo on the files changed since `origin/main`, validates
-  the translation catalogs and runs the whole test suite. Every check runs even
-  after another fails, so one run lists all problems.
-
-> Do not `tail` or `grep` the output - it's super compact, specifically for agents.
-
-CI runs every check on all files, including Dialyzer, translation extraction,
-Sobelow and the dependency audits, in about five minutes. These run only in CI:
-push and read its result instead of reproducing it locally. When CI reports a
-failure, run that one task (for example `mix credo --strict <path>`) to iterate.
-Skipped checks are not evidence of success. Verification does not auto-format source files: format the files you
-changed with `mix format <paths>`, since a full `mix format` takes about a
-minute, and guides with `oxfmt priv/guides`. Do not use `mix compile --force`; `mix compile` already reprints
-warnings from earlier compilations. Tests calling real external APIs are
-excluded by default; include them deliberately with `mix check --external` when
-credentials and external services are available.
-
-## Guides, feature and help pages
-
-The pages under `/poradnik`, `/funkcje` and `/pomoc` are Markdown files in
-`priv/guides`; `FirmowidWeb.Landing.Utilities.Guides` documents their front
-matter. They compile into the release, so an edit reaches production with a
-deploy.
-
-- Set `published` to the day the page should go live. Until that day in Poland
-  the page is missing from the lists and the sitemap and its address returns
-  404; then it appears without another deploy. Merge a finished page early
-  instead of moving its dates to the merge day. In development every page
-  shows. Its `llms.txt` entry goes in the same PR and links to a 404 until then.
-- A pull request that changes only `priv/guides/`, `priv/landing/`,
-  `priv/static/landing/`, `priv/static/images/guides/`,
-  `priv/static/images/landing/` or `priv/static/llms.txt` takes the short CI
-  path: the Markdown formatting check, the landing tests and the deploy, without
-  Credo, Dialyzer, the Docker check and the full test suite. Any other file runs
-  every check, so keep code changes in a separate PR.
-- Format the Markdown with `oxfmt priv/guides`; CI and `mix check` reject
-  unformatted guides.
-
-## Code Style Guidelines
-
-### Repository organization
-
-Consult the [repository-organization skill](.agents/skills/repository-organization/SKILL.md)
-when placing code, organizing modules, extracting shared components or reviewing architectural boundaries.
-
-### User-facing URL language
-
-- User-facing pathnames, query param keys, and human-readable query values must be
-  **Polish**.
-- Technical/internal endpoints may stay technical when they are not part of the
-  product UX (for example auth internals, admin routes, health checks, or external
-  callback payloads).
-- Keep canonical feature URLs in feature-owned navigation modules (for example
-  `FirmowidWeb.Invoicing.Navigation`).
-- Put shared parsing/encoding mechanics in `FirmowidWeb.Infrastructure.Utilities.*`.
-- Do not add compatibility aliases or English fallbacks unless the user explicitly
-  asks for a staged migration.
-
-### Pure Elixir Files Preference
-
-Avoid writing `.heex` templates. Sometimes, it's unavoidable, but prefer Elixir
-files, as they have access to Credo and will be linted / checked more rigorously.
-
-### Automated Test File Location
-
-Tests are colocated with the code they test — placed as close to the source files as
-possible inside `lib/`, not in a separate `test/` tree. This is followed across the
-entire codebase. Example: tests for `lib/firmowid/finances/transaction.ex` live
-at `lib/firmowid/finances/finances_test.exs`.
-
-### Module Documentation
-
-- All modules must have a concise `@moduledoc` describing their purpose
-- Public functions should have a concise `@doc` and `@spec`
-
-### Sobelow
-
-- All issues from Sobelow must be fixed - if it's a false positive, explain why
-- Never skip rules via config - use `# sobelow_skip` comments with explanations
-- When adding a skip comment, always explain WHY it's safe:
-
-```elixir
-# sobelow_skip ["Traversal.FileModule"]
-# file_path comes from scanning the project directory (filtered through gitignore),
-# not from user-controlled web input. This is a CLI tool indexing local files.
-defp read_file(file_path) do
-  File.read(file_path)
-end
-```
-
-- Try to refactor code to avoid violations when possible
-- Common false positives in this codebase:
-  - `Traversal.FileModule` - File operations on project files (not web input)
-  - `SQL.Query` - Hardcoded SQL with parameterized user input
-
-## Files That Must Never Be Committed
-
-Any sort of runtime data should be ignored. Preferably, we use a temporary
-directory for such purposes, given to us by the framework / language / library,
-that auto deletes itself after use.
-
-If not, `.gitignore` and clean it up afterwards.
-
-If you accidentally stage any of these files, unstage them immediately.
-Never modify `.gitignore` to allow committing runtime data.
-
-## Never leave repository boundaries
-
-Everything should be contained within the repository. Only other directory
-allowed is a temporary one - but then you should go through language / library.
-Installing external dependencies shouldn't happen globally and should be
-reproducible - note it down in README and PROGRESS.
-
-E.g. installing `osgrep` - not via `npm install -g` but rather create a new
-folder, gitignore it, install via local `npm install`. Write down the documentation
-in README (benchmarking section).
-
-# Documentation
-
-Always strive to use libraries, frameworks and packages in an optmial way.
-Follow best practices, good patterns and refactor code that's not doing that.
-
-## Online
-
-Use available tools or navigate to the documentation on websites. Verify APIs
-for the used versions of packages, check cookbooks, guides and examples to make
-sure you're "holding it right".
-
-- Never write a library call from memory. Check the installed version in
-  `mix.lock` and read its documentation (Tidewave `get_docs`, HexDocs) or its
-  source in `deps/` before using a function or option.
-- Before writing a client, wrapper or helper, check whether an installed
-  dependency already provides it.
-- Back claims about library behavior or configuration with a link or a
-  `deps/` path.
+Before using a library API, check the installed version in `mix.lock` and read its
+documentation or source in `deps/`. Check whether an installed dependency already
+provides a client or helper before writing one. Cite the documentation or source
+when reporting library behavior.
 
 ## Usage rules
 
-These are linked to installed dependencies, so should be exactly matching to
-the code you write.
+These links are generated from the installed dependency versions.
 
 <!-- usage-rules-start -->
 <!-- phoenix:ecto-start -->

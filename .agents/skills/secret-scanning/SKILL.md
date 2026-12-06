@@ -5,9 +5,9 @@ description: Use when adding or moving credential-like literals (passwords, toke
 
 # Secret scanning
 
-- CI scans the full git history with Betterleaks (`secret-scan` job in
-  `.github/workflows/elixir-build-and-test.yml`). Run the same scan locally
-  before pushing a change that adds or moves credential-like literals:
+- The `lint` job in `.github/workflows/ci.yml` scans the full git history with
+  Betterleaks. Run the same scan locally before pushing a change that adds or
+  moves credential-like literals:
 
   ```bash
   betterleaks git . --config .betterleaks.toml --validation=false --redact --no-banner --no-color
