@@ -2562,6 +2562,11 @@ msgstr ""
 msgid "Buyers without a tax ID"
 msgstr ""
 
+#: lib/firmowid_web/auth/components/auth_page.ex
+#, elixir-autogen, elixir-format
+msgid "By creating an account, you accept the %{terms} and confirm that you have read the %{privacy_policy}."
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "CEIDG showed the business with NIP %{number} as deregistered on %{date}."
@@ -7352,6 +7357,11 @@ msgstr ""
 msgid "If you agree to share your date of birth, choose the appropriate option from the list."
 msgstr ""
 
+#: lib/firmowid_web/auth/views/login.ex
+#, elixir-autogen, elixir-format
+msgid "If you do not have an account yet, logging in with Google creates one."
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #, elixir-autogen, elixir-format
 msgid "If you have an *invoice* for a ticket or a journey, add it as the main settlement document."
@@ -11165,6 +11175,12 @@ msgctxt "footer-policy-link"
 msgid "Privacy Policy"
 msgstr ""
 
+#: lib/firmowid_web/auth/components/auth_page.ex
+#, elixir-autogen, elixir-format
+msgctxt "terms-acceptance-link"
+msgid "Privacy Policy"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
@@ -13502,6 +13518,12 @@ msgstr ""
 #: lib/firmowid_web/landing/components/primitives.ex
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
+msgid "Terms of Service"
+msgstr ""
+
+#: lib/firmowid_web/auth/components/auth_page.ex
+#, elixir-autogen, elixir-format
+msgctxt "terms-acceptance-link"
 msgid "Terms of Service"
 msgstr ""
 

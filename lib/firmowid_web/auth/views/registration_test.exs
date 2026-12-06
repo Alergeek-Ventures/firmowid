@@ -5,13 +5,14 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
   import Phoenix.LiveViewTest
 
   alias Firmowid.Core
+  alias Firmowid.Core.Terms
   alias Firmowid.Scope
 
   describe "Registration page" do
     test "renders registration page", %{conn: conn} do
       {:ok, _lv, html} = live(conn, ~p"/zarejestruj")
 
-      assert html =~ "Stwórz konto"
+      assert html =~ "Załóż konto"
       assert html =~ "Zaloguj się"
     end
 
@@ -33,13 +34,13 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
         |> form("#registration_form", user: %{"email" => "", "password" => ""})
         |> render_submit()
 
-      assert result =~ "Stwórz konto"
+      assert result =~ "Załóż konto"
       assert result =~ "Hasło musi mieć co najmniej 8 znaków."
     end
   end
 
   describe "register user" do
-    test "creates account and logs the user in", %{conn: conn} do
+    test "creates account with the accepted terms and logs the user in", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/zarejestruj")
 
       email = unique_user_email()
@@ -48,6 +49,9 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       conn = follow_trigger_action(form, conn)
 
       assert redirected_to(conn) == ~p"/czasosledz"
+      user = Core.get_user_by_email!(email, authorize?: false)
+      assert user.terms_accepted_at
+      assert user.terms_accepted_version == Terms.version()
     end
 
     test "renders errors for duplicated email", %{conn: conn} do

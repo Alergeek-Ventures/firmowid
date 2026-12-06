@@ -48,7 +48,7 @@ test('Biuro Cyfrowe invoices a new company that signs up and receives it from KS
   await app.open('/zarejestruj');
   await screen.getByLabel('Email').fill(`e2e+${Date.now()}@nowafirma.example`);
   await screen.getByLabel('Hasło').fill('kolejka123456');
-  await screen.getByRole('button', 'Stwórz konto').tap();
+  await screen.getByRole('button', 'Załóż konto').tap();
 
   await expect(browser).toHaveURL('/organizacja');
   await screen.getByPlaceholder('Twoje imię i nazwisko').fill('Nowa Właścicielka');
