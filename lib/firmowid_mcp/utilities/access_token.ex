@@ -1,5 +1,5 @@
 defmodule FirmowidMcp.Utilities.AccessToken do
-  @moduledoc "Registers native OAuth JWTs for account-wide authentication revocation."
+  @moduledoc "Registers native OAuth JWTs for account-wide and per-app authentication revocation."
 
   alias Firmowid.Core.Token
   alias Firmowid.Core.User
@@ -7,11 +7,15 @@ defmodule FirmowidMcp.Utilities.AccessToken do
 
   @auth_context %{private: %{ash_authentication?: true}}
 
-  @doc "Stores a native JWT under the subject used by RevokeAuthentication."
+  @doc """
+  Stores a native JWT under the subject used by RevokeAuthentication, with the
+  claims a disconnect of its app filters it by.
+  """
   @spec store!(String.t(), User.t()) :: Token.t()
   def store!(token, user) do
     changeset =
-      Token.changeset_to_store_token(%{token: token, purpose: "oauth_access"},
+      Token.changeset_to_store_token(
+        %{token: token, purpose: "oauth_access", extra_data: claims(token)},
         context: @auth_context
       )
 
@@ -44,4 +48,13 @@ defmodule FirmowidMcp.Utilities.AccessToken do
   end
 
   def active?(_, _), do: false
+
+  # The client identifier the token exchange presented (a metadata document URL or
+  # a registered client's id) and the organization baked into the token, the pair
+  # `Firmowid.Core.OauthConsent.Changes.RevokeConnection` revokes.
+  defp claims(token) do
+    {:ok, claims} = AshAuthentication.Jwt.peek(token)
+
+    Map.take(claims, ["client_id", "tenant"])
+  end
 end

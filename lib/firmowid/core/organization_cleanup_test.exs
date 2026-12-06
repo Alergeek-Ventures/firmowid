@@ -265,8 +265,19 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
       assert [] == resource.list!(%{user_id: other.id}, scope: scope)
       assert [read] = resource.read!(scope: scope)
       assert read.id == own_record.id
-      assert [] == resource.read!(actor: owner)
-      assert [] == resource.list!(actor: owner)
+
+      if resource == OauthConsent do
+        # The person sees and disconnects their own connected AI apps, but the
+        # plain destroy, which leaves the app's tokens alive, stays cleanup-only.
+        assert [own] = resource.read!(actor: owner)
+        assert own.id == own_record.id
+        assert [own] = resource.list!(actor: owner)
+        assert own.id == own_record.id
+        assert {:error, %Ash.Error.Forbidden{}} = resource.destroy(own_record, actor: owner)
+      else
+        assert [] == resource.read!(actor: owner)
+        assert [] == resource.list!(actor: owner)
+      end
     end
 
     assert :ok = OrganizationCleanup.remove_account_oauth_dependents(scope)

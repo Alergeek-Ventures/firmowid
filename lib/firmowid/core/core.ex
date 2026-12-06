@@ -13,6 +13,7 @@ defmodule Firmowid.Core do
   alias Firmowid.Billing.Snapshot
   alias Firmowid.Core.Member
   alias Firmowid.Core.OauthAuthorizationCode
+  alias Firmowid.Core.OauthClient
   alias Firmowid.Core.OauthConsent
   alias Firmowid.Core.OauthRefreshToken
   alias Firmowid.Core.Organization
@@ -35,6 +36,10 @@ defmodule Firmowid.Core do
   require Ash.Query
 
   @impersonator_claim "impersonator_id"
+
+  # Reads the OAuth grant tables and client rows as the flows that maintain them
+  # do; callers narrow every query to the person's own consents first.
+  @internal_context %{private: %{ash_authentication?: true}}
 
   tools do
     tool :update_profile, User, :update_current_profile,
@@ -146,7 +151,7 @@ defmodule Firmowid.Core do
       define :destroy_service_account, action: :destroy
     end
 
-    resource Firmowid.Core.OauthClient
+    resource OauthClient
 
     resource OauthAuthorizationCode do
       define :get_oauth_authorization_code, action: :read, get_by: [:id]
@@ -226,6 +231,66 @@ defmodule Firmowid.Core do
   @spec usable_organization?(User.t(), Organization.t()) :: boolean()
   def usable_organization?(%User{} = user, %Organization{} = organization),
     do: user.system_role == :superuser or organization.billing_plan != :no_plan
+
+  @typedoc """
+  An AI app connected to the person's account: the consent it was granted, the
+  app the consent names, the company chosen then, and the last time the app
+  exchanged its refresh token for an access token.
+  """
+  @type connected_app :: %{
+          consent: OauthConsent.t(),
+          client: OauthClient.t() | nil,
+          organization_name: String.t() | nil,
+          last_active_at: DateTime.t() | nil
+        }
+
+  @doc """
+  Lists the AI apps connected to the person's account in all their companies, one
+  entry per consent.
+
+  The consents are the person's own: the read is authorized as them. The app
+  metadata and the last token exchange are read with the internal authentication
+  context, limited to the clients and companies those consents name; a client
+  whose metadata document stopped being used has no row and is reported as
+  `nil`.
+  """
+  @spec list_connected_apps(User.t()) :: [connected_app()]
+  def list_connected_apps(%User{} = user) do
+    consents = OauthConsent.list!(%{user_id: user.id}, actor: user)
+    clients = clients_by_id(consents)
+
+    organization_names =
+      Map.new(list_active_members(user), fn member ->
+        organization = member.organization
+        {member.organization_id, organization.display_name || organization.name}
+      end)
+
+    activity = last_activity(user, consents)
+
+    consents
+    |> Enum.map(
+      &%{
+        consent: &1,
+        client: Map.get(clients, &1.client_id),
+        organization_name: Map.get(organization_names, &1.organization_id),
+        last_active_at: Map.get(activity, {&1.client_id, &1.organization_id})
+      }
+    )
+    |> Enum.sort_by(fn app -> app.consent.granted_at end, {:desc, DateTime})
+  end
+
+  @doc """
+  Disconnects one of the person's connected AI apps: its live grants for that
+  company are revoked and the consent is removed, so the app loses access at
+  once.
+
+  The action authorizes the consent as the person's own. It sets no tenant: the
+  connection may be in a company other than the one the caller has open.
+  """
+  @spec disconnect_connected_app(User.t(), OauthConsent.t()) :: :ok | {:error, term()}
+  def disconnect_connected_app(%User{} = user, %OauthConsent{} = consent) do
+    Ash.destroy(consent, action: :disconnect, actor: user)
+  end
 
   @doc """
   Adds the user to the organization with the role, restoring an archived
@@ -430,6 +495,44 @@ defmodule Firmowid.Core do
       Organization.destroy(organization, opts)
     end
   end
+
+  # The app rows the consents name. A Client ID Metadata Document client whose
+  # document stopped being used loses its row after 30 days, so a consent may
+  # point at nothing.
+  defp clients_by_id([]), do: %{}
+
+  defp clients_by_id(consents) do
+    consents
+    |> Enum.map(& &1.client_id)
+    |> Enum.uniq()
+    |> then(&Ash.Query.filter(OauthClient, id in ^&1))
+    |> Ash.read!(context: @internal_context)
+    |> Map.new(&{&1.id, &1})
+  end
+
+  # A refresh-token row is written for the grant and for every rotation, and the
+  # expunger removes rotated and revoked rows a day after they stop being usable,
+  # so the newest row for an app and company is the last time it was active.
+  defp last_activity(%User{}, []), do: %{}
+
+  defp last_activity(%User{id: user_id}, consents) do
+    client_ids = Enum.map(consents, & &1.client_id)
+
+    OauthRefreshToken
+    |> Ash.Query.filter(user_id == ^user_id and client_id in ^client_ids)
+    |> Ash.read!(context: @internal_context)
+    |> Enum.reduce(%{}, fn token, latest ->
+      Map.update(
+        latest,
+        {token.client_id, token.organization_id},
+        token.inserted_at,
+        &later(&1, token.inserted_at)
+      )
+    end)
+  end
+
+  defp later(%DateTime{} = kept, %DateTime{} = candidate),
+    do: if(DateTime.after?(candidate, kept), do: candidate, else: kept)
 
   defp each_ok(items, fun) do
     Enum.reduce_while(items, :ok, fn item, :ok ->

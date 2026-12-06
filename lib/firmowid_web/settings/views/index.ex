@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
   import FirmowidWeb.Settings.Components.AccountTab
   import FirmowidWeb.Settings.Components.CompanyTab
+  import FirmowidWeb.Settings.Components.ConnectedApps
 
   import FirmowidWeb.Settings.Components.Integrations,
     only: [integrations_index: 1, integration_logo: 1]
@@ -187,8 +188,16 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
   # The catalog shows how many API keys the member sees; it is read again on every visit, so it
   # counts the keys created or revoked on the API subpage.
-  defp assign_tab_data(socket, :integrations),
-    do: assign(socket, :api_key_count, length(Core.list_api_keys!(scope: socket.assigns.ash_scope)))
+  defp assign_tab_data(socket, :integrations) do
+    assign(socket, :api_key_count, length(Core.list_api_keys!(scope: socket.assigns.ash_scope)))
+  end
+
+  # Only the AI assistants subpage renders the person's connected apps; it reads them on every
+  # visit, so a disconnect shows at once.
+  defp assign_connected_apps(socket, :mcp),
+    do: assign(socket, :connected_apps, Core.list_connected_apps(socket.assigns.current_user))
+
+  defp assign_connected_apps(socket, _integration), do: socket
 
   defp load_once(socket, loaded_key, load) do
     if Map.has_key?(socket.assigns, loaded_key), do: socket, else: load.(socket)
@@ -287,6 +296,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
       {:noreply,
        socket
        |> assign(:integration, integration)
+       |> assign_connected_apps(integration)
        |> assign(:stripe_filter, Navigation.stripe_history_filter(params))
        # Stripe's history is a list like the invoice list: white rows on the company layer's grey.
        |> assign(
@@ -422,6 +432,26 @@ defmodule FirmowidWeb.Settings.Views.Index do
         LiveToast.send_toast(:error, gettext("An error occurred while updating the picture."))
         {:noreply, socket}
     end
+  end
+
+  # The row is gone, so the app is disconnected. A second tab that lost the race
+  # for the user lock lands here too: its consume fails on the row the first tab
+  # removed, and the fresh list no longer names it.
+  defp disconnect_failed(socket, user, id) do
+    connected_apps = Core.list_connected_apps(user)
+
+    if Enum.any?(connected_apps, &(&1.consent.id == id)) do
+      LiveToast.send_toast(:error, gettext("Could not disconnect the app."))
+    else
+      LiveToast.send_toast(:info, gettext("The app has been disconnected."))
+    end
+
+    {:noreply, assign(socket, :connected_apps, connected_apps)}
+  end
+
+  defp disconnected(socket, connected_apps) do
+    LiveToast.send_toast(:info, gettext("The app has been disconnected."))
+    {:noreply, assign(socket, :connected_apps, connected_apps)}
   end
 
   def handle_event("delete_account", _params, socket) do
@@ -840,6 +870,23 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
+  def handle_event("disconnect_connected_app", %{"id" => id}, socket) do
+    user = socket.assigns.current_user
+    connected_apps = Core.list_connected_apps(user)
+
+    case Enum.find(connected_apps, &(&1.consent.id == id)) do
+      # Already disconnected: the person's intent is fulfilled.
+      nil ->
+        disconnected(socket, connected_apps)
+
+      %{consent: consent} ->
+        case Core.disconnect_connected_app(user, consent) do
+          :ok -> disconnected(socket, Core.list_connected_apps(user))
+          _error -> disconnect_failed(socket, user, id)
+        end
+    end
+  end
+
   def handle_event("search_leave_requests", %{"szukaj" => search}, socket) do
     {:noreply, assign(socket, :leave_search, search)}
   end
@@ -1252,6 +1299,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
             integrations={Navigation.integrations(@current_user.member.role)}
             api_key_count={@api_key_count}
           />
+          <.connected_apps :if={@integration == :mcp} apps={@connected_apps} />
           <.mcp_integration
             :if={@integration == :mcp}
             mcp_url={FirmowidWeb.Core.Endpoint.url() <> "/mcp"}

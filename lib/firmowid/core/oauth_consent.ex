@@ -8,6 +8,7 @@ defmodule Firmowid.Core.OauthConsent do
 
   alias Firmowid.Checks.AccountCleanup
   alias Firmowid.Core.Changes.RequireActiveOauthUser
+  alias Firmowid.Core.OauthConsent.Changes.RevokeConnection
   alias Firmowid.Resource
 
   require Resource
@@ -25,6 +26,7 @@ defmodule Firmowid.Core.OauthConsent do
     define :read, action: :read
     define :list, action: :list
     define :destroy, action: :destroy
+    define :disconnect, action: :disconnect
     define :grant, action: :grant
   end
 
@@ -48,6 +50,13 @@ defmodule Firmowid.Core.OauthConsent do
       change RequireActiveOauthUser
       change set_attribute(:granted_at, &DateTime.utc_now/0)
     end
+
+    destroy :disconnect do
+      description "Revoke the client's access in the consent's organization and remove the consent."
+      # The change runs several bulk operations before the row is destroyed.
+      require_atomic? false
+      change RevokeConnection
+    end
   end
 
   policies do
@@ -60,7 +69,23 @@ defmodule Firmowid.Core.OauthConsent do
       authorize_if actor_attribute_equals(:system_role, :superuser)
     end
 
-    policy action([:read, :list, :destroy]) do
+    # The cleanup system actor handles the records of the user it cleans up; a
+    # person reads and disconnects their own connected AI apps. Checks inside a
+    # policy are alternatives.
+    policy action([:read, :list]) do
+      authorize_if AccountCleanup
+      authorize_if expr(user_id == ^actor(:id))
+    end
+
+    # Only the consent's own user disconnects the app, so the revocation runs for
+    # the person who granted it.
+    policy action(:disconnect) do
+      authorize_if expr(user_id == ^actor(:id))
+    end
+
+    # Removing the row alone would leave the app's tokens alive, so only the
+    # account cleanup path, which revokes the user's OAuth records first, destroys it.
+    policy action(:destroy) do
       authorize_if AccountCleanup
     end
   end

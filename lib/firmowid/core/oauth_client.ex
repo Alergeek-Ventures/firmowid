@@ -18,6 +18,7 @@ defmodule Firmowid.Core.OauthClient do
 
   code_interface do
     define :read, action: :read
+    define :get, action: :read, get_by: [:id]
     define :destroy, action: :destroy
     define :register, action: :register
     define :register_cimd, action: :register_cimd

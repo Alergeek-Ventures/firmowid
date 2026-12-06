@@ -1808,6 +1808,11 @@ msgstr ""
 msgid "Approving..."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "Apps that have your permission to work with a company's data. Disconnecting an app immediately removes its access to that company's data."
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgctxt "month name after 'in'"
@@ -3749,6 +3754,16 @@ msgstr ""
 msgid "Connected %{time}"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "Connected apps"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "Connected on %{date}"
+msgstr ""
+
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
@@ -4336,6 +4351,11 @@ msgstr ""
 #: lib/firmowid/core/user.ex
 #, elixir-autogen, elixir-format
 msgid "Could not disconnect the Google account."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not disconnect the app."
 msgstr ""
 
 #: lib/firmowid_ui/ksef/connection.ex
@@ -5196,6 +5216,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
+msgid "Disconnect"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgctxt "connected app"
 msgid "Disconnect"
 msgstr ""
 
@@ -8445,6 +8471,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Last 3 mo."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "Last active on %{date}"
 msgstr ""
 
 #: lib/firmowid_web/management/views/projects.ex
@@ -13726,6 +13757,11 @@ msgstr ""
 msgid "The annual request not to withhold advances is recorded but not calculated."
 msgstr ""
 
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "The app has been disconnected."
+msgstr ""
+
 #: lib/firmowid_web/billing/components/plan_notice.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant is available in the %{plan} plan."
@@ -15615,6 +15651,11 @@ msgctxt "sales invoice items"
 msgid "Unit"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "Unknown app"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Unknown error"
@@ -16844,6 +16885,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "You have no assigned projects"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "You have no connected apps."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
