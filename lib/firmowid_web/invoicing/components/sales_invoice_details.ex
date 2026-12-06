@@ -207,8 +207,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               submission_info={@submission_info}
             />
           <% else %>
-            <div class="flex flex-row justify-between gap-4">
-              <div class="flex flex-row gap-3 xl:gap-4">
+            <div class="flex flex-row flex-wrap justify-end gap-4 xl:gap-x-2">
+              <div class="mr-auto flex flex-row gap-3 xl:gap-4">
                 <.link
                   :if={@can_write_invoicing?}
                   navigate={
@@ -426,26 +426,90 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 </.modal>
               </div>
 
-              <%!-- Only a writer can create the link; anyone can copy an existing one. --%>
-              <span
-                :if={@invoice.invoice_number && (@can_write_invoicing? or @invoice.share_token)}
-                id="share-invoice-button-container"
-                phx-hook="Tippy"
-                data-tippy-content={pgettext("share invoice tooltip", "Copy invoice link")}
-                data-tippy-delay="100"
-              >
-                <.button
-                  id="share-invoice-button"
-                  phx-hook="CopyToClipboard"
-                  variant={if @invoice.share_token, do: "primary", else: "tertiary"}
-                  accent="teal"
-                  size="small"
-                  phx-click="create_share_link"
-                  aria-label={gettext("Copy invoice link")}
+              <div :if={@can_write_invoicing? && @invoice.share_token} class="absolute">
+                <.modal id="revoke-share-link-modal" on_cancel={hide_modal("revoke-share-link-modal")}>
+                  <:header>
+                    <h3 id="revoke-share-link-modal-title" class="text-lg font-semibold text-grey-900">
+                      {gettext("Revoke the invoice link?")}
+                    </h3>
+                    <p id="revoke-share-link-modal-description" class="mt-3 text-sm text-grey-700">
+                      {gettext(
+                        "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you copy the link, or when the invoice or a payment reminder is emailed."
+                      )}
+                      <%!-- Corrections have no link of their own: they open under this invoice's link. --%>
+                      <span :if={@invoice.corrections != []}>
+                        {gettext(
+                          "The current link also opens this invoice's corrections, so it will stop working for them too."
+                        )}
+                      </span>
+                    </p>
+                  </:header>
+                  <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <.button
+                      type="button"
+                      variant="tertiary"
+                      size="small"
+                      phx-click={hide_modal("revoke-share-link-modal")}
+                    >
+                      {gettext("Cancel")}
+                    </.button>
+                    <.button
+                      id="revoke-share-link-confirm"
+                      type="button"
+                      variant="destructive"
+                      size="small"
+                      phx-click={
+                        JS.exec("data-cancel", to: "#revoke-share-link-modal")
+                        |> JS.push("revoke_share_link")
+                      }
+                    >
+                      {gettext("Revoke link")}
+                    </.button>
+                  </div>
+                </.modal>
+              </div>
+
+              <div class="flex gap-1">
+                <span
+                  :if={@can_write_invoicing? && @invoice.share_token}
+                  id="revoke-share-link-button-container"
+                  phx-hook="Tippy"
+                  data-tippy-content={gettext("Revoke invoice link")}
+                  data-tippy-delay="100"
                 >
-                  <Lucideicons.share_2 />
-                </.button>
-              </span>
+                  <.button
+                    id="revoke-share-link-button"
+                    type="button"
+                    variant="tertiary"
+                    size="small"
+                    phx-click={show_modal("revoke-share-link-modal")}
+                    aria-label={gettext("Revoke invoice link")}
+                  >
+                    <Lucideicons.link_2_off />
+                  </.button>
+                </span>
+
+                <%!-- Only a writer can create the link; anyone can copy an existing one. --%>
+                <span
+                  :if={@invoice.invoice_number && (@can_write_invoicing? or @invoice.share_token)}
+                  id="share-invoice-button-container"
+                  phx-hook="Tippy"
+                  data-tippy-content={pgettext("share invoice tooltip", "Copy invoice link")}
+                  data-tippy-delay="100"
+                >
+                  <.button
+                    id="share-invoice-button"
+                    phx-hook="CopyToClipboard"
+                    variant={if @invoice.share_token, do: "primary", else: "tertiary"}
+                    accent="teal"
+                    size="small"
+                    phx-click="create_share_link"
+                    aria-label={gettext("Copy invoice link")}
+                  >
+                    <Lucideicons.share_2 />
+                  </.button>
+                </span>
+              </div>
             </div>
 
             <div

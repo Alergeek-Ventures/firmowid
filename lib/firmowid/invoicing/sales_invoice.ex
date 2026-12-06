@@ -32,6 +32,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:destroy` — delete invoice (only if not KSeF-submitted)
     * `:toggle_skip` — toggle skip_invoicing flag
     * `:generate_share_token` — generate or return existing share token
+    * `:revoke_share_token` — remove the share token, so its public link stops working
     * `:start_ksef_submission` — lock an issued invoice while it is sent to KSeF
     * `:record_ksef_submission` — record the KSeF session, invoice reference, checksum and storage date
     * `:confirm_in_ksef` — record the KSeF number of an accepted invoice
@@ -202,6 +203,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     define :toggle_skip, action: :toggle_skip
     define :update_internal_note, args: [:internal_note], action: :update_internal_note
     define :generate_share_token, action: :generate_share_token
+    define :revoke_share_token, action: :revoke_share_token
     define :match_pending_invoices, args: [:signal]
     define :dispatch_ksef_confirmation, args: [:signal]
     define :start_ksef_submission, action: :start_ksef_submission
@@ -781,6 +783,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change {Changes.GenerateShareToken, []}
     end
 
+    update :revoke_share_token do
+      description "Remove the public share token, so the invoice's public link stops working."
+      accept []
+      change set_attribute(:share_token, nil)
+    end
+
     update :denormalize_item_names do
       description "Internal action to update the denormalized item_names field. Used by SetItemNames change to avoid recursion."
       require_atomic? false
@@ -1293,6 +1301,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :resend_to_ksef,
                        :update_internal_note,
                        :generate_share_token,
+                       :revoke_share_token,
                        :link_counterparty,
                        :preview_invoice,
                        :get_next_number,
