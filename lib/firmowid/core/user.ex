@@ -31,6 +31,7 @@ defmodule Firmowid.Core.User do
   alias Firmowid.Core.Member
   alias Firmowid.Core.Secrets
   alias Firmowid.Core.Services.GoogleAvatarImporter
+  alias Firmowid.Core.Terms
   alias Firmowid.Core.User.Actions.UpdateCurrentProfile
   alias Firmowid.Core.User.Changes.RevokeAuthentication
   alias Firmowid.Core.UserIdentity
@@ -660,6 +661,19 @@ defmodule Firmowid.Core.User do
 
   changes do
     change Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange, on: [:update]
+
+    # Creating an account accepts the current terms (see `Terms`). Google's action upserts on
+    # the email, and for an existing account the conflicting row is skipped
+    # (`upsert_condition expr(false)`); the two fields are not among its upsert fields either
+    # (the confirmation add-on adds only `confirmed_at`). So accounts created before keep
+    # both fields empty.
+    change set_attribute(:terms_accepted_at, &DateTime.utc_now/0),
+      on: [:create],
+      where: action_is([:register_with_password, :register_with_google])
+
+    change set_attribute(:terms_accepted_version, &Terms.version/0),
+      on: [:create],
+      where: action_is([:register_with_password, :register_with_google])
   end
 
   attributes do
@@ -682,6 +696,12 @@ defmodule Firmowid.Core.User do
 
     # The interface language the user chose; nil until they choose one.
     attribute :locale, :atom, public?: true, constraints: [one_of: [:pl, :en, :uk]]
+
+    # When the account accepted the Terms of Service and the Privacy Policy, on its
+    # creation, and which version (see `Firmowid.Core.Terms`); nil for accounts created
+    # before acceptance was recorded.
+    attribute :terms_accepted_at, :utc_datetime
+    attribute :terms_accepted_version, :string
 
     Resource.firmowid_timestamps()
   end

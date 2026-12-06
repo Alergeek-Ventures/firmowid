@@ -56,6 +56,8 @@ defmodule FirmowidWeb.Auth.Views.Registration do
             label={gettext("Password")}
             required
           />
+          <%!-- Above both ways of creating the account: this button and Google's below. --%>
+          <.terms_acceptance class="mb-4" />
 
           <:actions>
             <.button

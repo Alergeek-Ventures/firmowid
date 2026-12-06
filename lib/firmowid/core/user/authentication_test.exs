@@ -15,6 +15,7 @@ defmodule Firmowid.Core.User.AuthenticationTest do
   alias AshAuthentication.Strategy
   alias Ecto.Adapters.SQL.Sandbox
   alias Firmowid.Core
+  alias Firmowid.Core.Terms
   alias Firmowid.Core.Token
   alias Firmowid.Core.User
   alias Firmowid.Core.UserIdentity
@@ -41,6 +42,43 @@ defmodule Firmowid.Core.User.AuthenticationTest do
     assert [] = UserIdentity.read!(actor: user)
     assert Token.read!(context: @authentication_context) == tokens_before
     assert User.get!(user.id, actor: user).hashed_password == user.hashed_password
+  end
+
+  test "a new account created through Google records the accepted terms" do
+    user_info = %{"sub" => "google-new", "email" => unique_user_email(), "email_verified" => true}
+
+    assert {:ok, user} =
+             User.register_with_google(
+               user_info,
+               %{"access_token" => "test-google-token"},
+               context: @authentication_context
+             )
+
+    refute Ash.Resource.get_metadata(user, :upsert_skipped)
+    created = User.get!(user.id, actor: user)
+    assert created.terms_accepted_at
+    assert created.terms_accepted_version == Terms.version()
+  end
+
+  test "an existing account signing in through Google does not get the accepted terms" do
+    # Seeded without an action, like an account created before acceptance was recorded.
+    user =
+      User
+      |> Ash.Seed.seed!(%{email: unique_user_email(), confirmed_at: DateTime.utc_now()})
+      |> Core.load_member()
+
+    assert {:ok, signed_in} =
+             User.register_with_google(
+               google_user_info(user),
+               %{"access_token" => "test-google-token"},
+               context: @authentication_context
+             )
+
+    assert signed_in.id == user.id
+    assert Ash.Resource.get_metadata(signed_in, :upsert_skipped)
+    unchanged = User.get!(user.id, actor: user)
+    assert is_nil(unchanged.terms_accepted_at)
+    assert is_nil(unchanged.terms_accepted_version)
   end
 
   describe "confirmation of a password account" do

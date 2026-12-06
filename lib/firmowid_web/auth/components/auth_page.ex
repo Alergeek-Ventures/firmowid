@@ -1,7 +1,8 @@
 defmodule FirmowidWeb.Auth.Components.AuthPage do
   @moduledoc """
   The shared frame of the sign-in and sign-up pages: a centred column over the
-  figurine, and the Google button, so both pages look like one product.
+  figurine, the Google button and the sentence on accepting the terms, so both
+  pages look like one product.
   """
   use FirmowidWeb, :html
 
@@ -28,7 +29,8 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
 
   def auth_page(assigns) do
     ~H"""
-    <div class="relative flex h-screen w-screen items-center justify-center overflow-clip px-4">
+    <%!-- At least the window's height, so a taller page scrolls instead of being cut off. --%>
+    <div class="relative flex min-h-screen w-full items-center justify-center overflow-clip px-4">
       <img
         src="/images/figurine.png"
         alt=""
@@ -57,13 +59,17 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     default: false,
     doc: "the sign-in page's \"Remember me\" box (see `FirmowidWeb.Auth.Utilities.GoogleRememberMe`)"
 
+  attr :class, :any,
+    default: "mt-8",
+    doc: "the space above it, which depends on what stands there"
+
   def google_button(assigns) do
     ~H"""
     <.link
       redirect={Navigation.google_auth_path(@page, @remember_me)}
       kind="button"
       variant="outline"
-      class="mt-8 w-full gap-3 bg-white text-sm font-medium shadow-sm"
+      class={["w-full gap-3 bg-white text-sm font-medium shadow-sm", @class]}
     >
       <svg class="size-4" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path
@@ -87,4 +93,60 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     </.link>
     """
   end
+
+  @doc """
+  Renders the sentence that creating an account accepts the Terms of Service and the
+  Privacy Policy. Its links open in a new tab, so what the person typed stays.
+  """
+  @spec terms_acceptance(map()) :: Rendered.t()
+  attr :class, :any,
+    default: "mt-6",
+    doc: "the margins around it, which depend on what it stands between"
+
+  slot :inner_block, doc: "a sentence before the acceptance, in the same paragraph"
+
+  def terms_acceptance(assigns) do
+    # The link labels are separate messages, inflected to fit the sentence.
+    parts =
+      "By creating an account, you accept the %{terms} and confirm that you have read the %{privacy_policy}."
+      |> gettext(terms: "__TERMS__", privacy_policy: "__PRIVACY_POLICY__")
+      |> String.split(~r/__TERMS__|__PRIVACY_POLICY__/, include_captures: true)
+
+    assigns = assign(assigns, :parts, parts)
+
+    ~H"""
+    <p class={["text-center text-sm text-grey-600", @class]}>
+      {render_slot(@inner_block)}
+      <.terms_part :for={part <- @parts} part={part} />
+    </p>
+    """
+  end
+
+  attr :part, :string, required: true
+
+  # `inline-flex` drops the white space the link component puts around its label, which
+  # would otherwise show before the full stop, and keeps each label together.
+  defp terms_part(%{part: "__TERMS__"} = assigns) do
+    ~H"""
+    <.link
+      kind="unstyled"
+      redirect={~p"/regulamin"}
+      target="_blank"
+      class="inline-flex font-semibold text-rust-700 hover:underline"
+    >{pgettext("terms-acceptance-link", "Terms of Service")}</.link>
+    """
+  end
+
+  defp terms_part(%{part: "__PRIVACY_POLICY__"} = assigns) do
+    ~H"""
+    <.link
+      kind="unstyled"
+      redirect={~p"/polityka-prywatnosci"}
+      target="_blank"
+      class="inline-flex font-semibold text-rust-700 hover:underline"
+    >{pgettext("terms-acceptance-link", "Privacy Policy")}</.link>
+    """
+  end
+
+  defp terms_part(assigns), do: ~H"{@part}"
 end

@@ -67,13 +67,24 @@ defmodule FirmowidWeb.Auth.Views.Login do
         </.link>
       </p>
 
+      <%!-- Above the Google button, which may create the account, so that whenever the
+      button can be seen (also above the cookie banner) the sentence can too. --%>
+      <.terms_acceptance class="mt-8">
+        {gettext("If you do not have an account yet, logging in with Google creates one.")}
+      </.terms_acceptance>
+
       <%!-- The box belongs to the password form, so the browser shows the Google
       button that carries it while it is ticked. --%>
       <div class="[body:has(#remember-me:checked)_&]:hidden">
-        <.google_button label={gettext("Log in with Google")} page={:login} />
+        <.google_button label={gettext("Log in with Google")} page={:login} class="mt-3" />
       </div>
       <div class="hidden [body:has(#remember-me:checked)_&]:block">
-        <.google_button label={gettext("Log in with Google")} page={:login} remember_me />
+        <.google_button
+          label={gettext("Log in with Google")}
+          page={:login}
+          remember_me
+          class="mt-3"
+        />
       </div>
     </.auth_page>
     """
