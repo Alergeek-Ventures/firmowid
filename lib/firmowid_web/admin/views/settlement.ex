@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core
   alias Firmowid.Core.Organization
+  alias Firmowid.Core.SupportAccess
   alias FirmowidWeb.Admin.Components.SettlementComponents
   alias FirmowidWeb.Admin.Utilities.Navigation
   alias FirmowidWeb.Admin.Utilities.OrganizationActivity
@@ -23,6 +24,7 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
      |> assign(:selected_org, nil)
      |> assign(:delete_org_id, nil)
      |> assign(:activity, nil)
+     |> assign(:support_accesses, [])
      |> assign(:selected_month, nil)
      |> assign(:available_months, [])
      |> assign(:worksheet, nil)
@@ -206,6 +208,8 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
 
         <SettlementComponents.activity_panel activity={@activity} />
 
+        <SettlementComponents.support_access_panel accesses={@support_accesses} />
+
         <SettlementComponents.deletion_panel
           selected_org={@selected_org}
           delete_org_id={@delete_org_id}
@@ -246,6 +250,10 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
        |> assign(
          :activity,
          OrganizationActivity.load!(selected_org.id, socket.assigns.current_user)
+       )
+       |> assign(
+         :support_accesses,
+         SupportAccess.list_register(selected_org.id, socket.assigns.current_user)
        )
        |> assign(:selected_month, billing_context.selected_month)
        |> assign(:available_months, available_months)

@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Admin.Controllers.Impersonation do
   alias AshAuthentication.Phoenix.Controller, as: AuthenticationController
   alias AshAuthentication.Plug.Helpers
   alias Firmowid.Core
+  alias Firmowid.Core.SupportAccess
   alias FirmowidWeb.Admin.Utilities.Navigation
   alias FirmowidWeb.Infrastructure.UserAuth
 
@@ -39,11 +40,17 @@ defmodule FirmowidWeb.Admin.Controllers.Impersonation do
         load: [:owner]
       )
 
-    {:ok, token, _claims} = Jwt.token_for_user(owner, Core.impersonation_claims(superuser))
+    {:ok, token, claims} = Jwt.token_for_user(owner, Core.impersonation_claims(superuser))
+
+    # Writing the row is part of starting the entry: if it fails, the request
+    # fails and no impersonated session is created.
+    access = SupportAccess.record_entry!(superuser, owner, organization_id, claims)
 
     conn
     |> clear_session()
     |> put_session(@superuser_token_key, superuser.__metadata__.token)
+    |> put_session(UserAuth.support_access_session_key(), access.id)
+    |> put_session(UserAuth.support_access_organization_session_key(), organization_id)
     |> put_session(UserAuth.organization_session_key(), organization_id)
     |> sign_in(owner, token)
     |> redirect(to: UserAuth.signed_in_path_for_user(owner, organization_id))
@@ -58,9 +65,15 @@ defmodule FirmowidWeb.Admin.Controllers.Impersonation do
         redirect(conn, to: ~p"/")
 
       token ->
-        organization_id = get_session(conn, UserAuth.organization_session_key())
+        # The entry's organization, not the one selected meanwhile: the team
+        # member returns to the company they entered. A session without the
+        # entry's key (older sessions) falls back to the selected one.
+        organization_id =
+          get_session(conn, UserAuth.support_access_organization_session_key()) ||
+            get_session(conn, UserAuth.organization_session_key())
 
         conn
+        |> UserAuth.end_support_access()
         |> Helpers.revoke_session_tokens(:firmowid)
         |> clear_session()
         |> restore_superuser(token, organization_id)

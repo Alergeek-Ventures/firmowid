@@ -1,0 +1,119 @@
+defmodule FirmowidWeb.Admin.Controllers.ImpersonationTest do
+  @moduledoc """
+  Checks that entering a customer's account and ending that entry leave a register
+  of the team's access.
+  """
+
+  use FirmowidWeb.ConnCase, async: false
+
+  import Firmowid.AccountsFixtures
+
+  alias AshAuthentication.Jwt
+  alias AshAuthentication.Plug.Helpers
+  alias Firmowid.Core
+  alias Firmowid.Core.SupportAccess
+  alias FirmowidWeb.Infrastructure.UserAuth
+
+  test "entering an account records who entered, as whom, and the token's latest end", %{
+    conn: conn
+  } do
+    superuser = superuser_fixture()
+    owner = admin_fixture()
+    organization_id = owner.member.organization_id
+
+    signed_in =
+      conn
+      |> init_test_session(%{})
+      |> Helpers.store_in_session(superuser)
+      |> post("/admin/rozliczenia/#{organization_id}/impersonacja")
+
+    assert redirected_to(signed_in) == "/fakturowanie"
+
+    assert [access] = SupportAccess.list_register(organization_id, superuser)
+    assert access.team_member_id == superuser.id
+    assert access.team_member_email == to_string(superuser.email)
+    assert access.owner_id == owner.id
+    assert access.owner_email == to_string(owner.email)
+    assert access.organization_id == organization_id
+    assert %DateTime{} = access.started_at
+    assert access.ended_at == nil
+
+    {:ok, claims} = Jwt.peek(get_session(signed_in, :user_token))
+    assert DateTime.to_unix(access.expires_at) == claims["exp"]
+    assert claims["exp"] - claims["iat"] == 14 * 24 * 60 * 60
+  end
+
+  test "returning and signing out end the entry they belong to, once", %{conn: conn} do
+    superuser = superuser_fixture()
+    owner = admin_fixture()
+    organization_id = owner.member.organization_id
+
+    first_entry =
+      conn
+      |> init_test_session(%{})
+      |> Helpers.store_in_session(superuser)
+      |> post("/admin/rozliczenia/#{organization_id}/impersonacja")
+
+    [first] = SupportAccess.list_register(organization_id, superuser)
+    assert first.ended_at == nil
+
+    returned = delete(first_entry, "/admin/impersonacja")
+
+    assert redirected_to(returned) == "/admin/rozliczenia/#{organization_id}"
+    first = reload(first.id, organization_id, superuser)
+    assert %DateTime{} = first_ended_at = first.ended_at
+
+    second_entry = post(returned, "/admin/rozliczenia/#{organization_id}/impersonacja")
+    assert redirected_to(second_entry) == "/fakturowanie"
+
+    assert [second, reloaded_first] = SupportAccess.list_register(organization_id, superuser)
+    assert reloaded_first.id == first.id
+    assert reloaded_first.ended_at == first_ended_at
+    assert second.ended_at == nil
+
+    signed_out = delete(second_entry, "/wyloguj")
+
+    assert redirected_to(signed_out) == "/"
+    assert %DateTime{} = reload(second.id, organization_id, superuser).ended_at
+    assert reload(first.id, organization_id, superuser).ended_at == first_ended_at
+
+    assert :ok = SupportAccess.end_entry(first.id, organization_id)
+    assert reload(first.id, organization_id, superuser).ended_at == first_ended_at
+
+    # The owner's session can change the organization it prefers during the entry
+    # (the organization switcher); the row's organization is fixed when it starts.
+    second_company_id = admin_fixture().member.organization_id
+    Core.add_to_organization!(owner.id, second_company_id, :admin, nil)
+    another_superuser = superuser_fixture()
+
+    third_entry =
+      conn
+      |> init_test_session(%{})
+      |> Helpers.store_in_session(another_superuser)
+      |> post("/admin/rozliczenia/#{organization_id}/impersonacja")
+
+    third =
+      organization_id
+      |> SupportAccess.list_register(another_superuser)
+      |> Enum.find(&(&1.team_member_id == another_superuser.id))
+
+    switched =
+      post(third_entry, "/organizacja/przelacz", %{"organizacja" => second_company_id})
+
+    assert redirected_to(switched) == "/fakturowanie"
+    assert get_session(switched, UserAuth.organization_session_key()) == second_company_id
+
+    returned_after_switch = delete(switched, "/admin/impersonacja")
+
+    assert redirected_to(returned_after_switch) == "/admin/rozliczenia/#{organization_id}"
+    assert %DateTime{} = reload(third.id, organization_id, another_superuser).ended_at
+  end
+
+  defp superuser_fixture, do: Ash.Seed.update!(admin_fixture(), %{system_role: :superuser})
+
+  defp reload(access_id, organization_id, superuser) do
+    organization_id
+    |> SupportAccess.list_register(superuser)
+    |> Enum.find(&(&1.id == access_id))
+  end
+end

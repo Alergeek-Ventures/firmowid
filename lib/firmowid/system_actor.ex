@@ -125,6 +125,11 @@ defmodule Firmowid.SystemActor do
     (see `Firmowid.Core.Token.Changes.RecordSignIn`). Can run only that update on
     that account, blocked or not.
 
+  - `:support_access_recorder` — ends the team's entry into `org_id`'s account when
+    the server observes the impersonated session ending (see
+    `Firmowid.Core.SupportAccess`). It can read and end only that organization's
+    entries.
+
   - `:plan_limits` — keeps an organization within its plan (see
     `Firmowid.Billing.PlanLimits`). Records when its admins must decide, emails
     them, and switches members, projects and bank accounts above the limit off
@@ -189,6 +194,7 @@ defmodule Firmowid.SystemActor do
           | :avatar_cleanup
           | :actor_member_loader
           | :sign_in_recorder
+          | :support_access_recorder
           | :plan_limits
           | :tax_forecaster
           | :billing
