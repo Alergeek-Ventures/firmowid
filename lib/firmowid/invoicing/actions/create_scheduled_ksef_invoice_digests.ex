@@ -38,7 +38,7 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
     cross_tenant_actor = %SystemActor{org_id: nil, role: :cross_tenant_reader}
 
     created_count =
-      [actor: cross_tenant_actor, load: [:ksef_invoice_emails?, :trial_ends_at]]
+      [actor: cross_tenant_actor, load: [:ksef_invoice_emails?, :welcome_period_ends_at]]
       |> Firmowid.Core.list_organizations!()
       |> filter_organizations(organization_ids)
       |> Enum.reduce(0, fn organization, acc ->
@@ -105,12 +105,12 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
 
   defp email_digest?(%{ksef_invoice_emails?: true}), do: true
 
-  # Without the emails, one digest after the trial still goes out to say it was the last.
+  # Without the emails, one digest after the welcome period still goes out to say it was the last.
   defp email_digest?(organization) do
     actor = %SystemActor{org_id: organization.id, role: :ksef_digest}
 
     not (KsefInvoiceDigest
-         |> Ash.Query.filter(delivered_at >= ^organization.trial_ends_at)
+         |> Ash.Query.filter(delivered_at >= ^organization.welcome_period_ends_at)
          |> Ash.exists?(tenant: organization.id, actor: actor))
   end
 

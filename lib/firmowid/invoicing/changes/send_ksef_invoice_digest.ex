@@ -113,8 +113,9 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
       |> Enum.map(fn admin ->
         case Email.deliver_ksef_invoice_digest(admin, digest.cost_invoices,
                invoice_summaries: invoice_summaries,
-               # A digest sent without the emails is the last one after the trial.
-               trial_ended?: not digest.organization.ksef_invoice_emails?
+               # A digest sent without the emails is the last one after the welcome period.
+               welcome_period_ended?: not digest.organization.ksef_invoice_emails?,
+               locale: admin.locale
              ) do
           {:ok, _email} -> nil
           {:error, reason} -> {admin.id, ErrorKind.classify(reason)}

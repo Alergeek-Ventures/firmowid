@@ -35,7 +35,7 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
     case Core.get_organization(org_id,
            actor: socket.assigns.current_user,
            tenant: org_id,
-           load: [:on_trial?, owner: :member]
+           load: [owner: :member]
          ) do
       {:ok, selected_org} ->
         case load_page(socket, selected_org, params) do
@@ -159,7 +159,7 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
         Core.get_organization!(selected_org.id,
           actor: socket.assigns.current_user,
           tenant: selected_org.id,
-          load: [:on_trial?, owner: :member]
+          load: [owner: :member]
         )
 
       {:ok, reloaded_socket} =

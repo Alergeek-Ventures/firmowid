@@ -206,7 +206,10 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
                   navigate={Navigation.settlement_path(row.org.id, %{"miesiac" => @current_month})}
                   class="text-base/snug font-medium hover:underline"
                 >{short_org_name(row.org.name)}</.link>
-                <SettlementComponents.billing_status_badge :if={row.org.on_trial?} status={:trial} />
+                <SettlementComponents.billing_status_badge
+                  :if={row.org.in_welcome_period?}
+                  status={:welcome_period}
+                />
                 <.ksef_status_badge status={row.ksef_status} />
               </div>
               <p class="text-sm/snug text-grey-500">NIP: {row.org.nip}</p>
@@ -283,7 +286,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
     %{search: search, billing_plan: plan_filter}
     |> Core.query_to_list_organizations()
-    |> Ash.Query.load([:on_trial?])
+    |> Ash.Query.load([:in_welcome_period?])
     |> Ash.Query.sort(inserted_at: :desc, id: :desc)
     |> Ash.read!(actor: current_user, page: page_opts)
   end

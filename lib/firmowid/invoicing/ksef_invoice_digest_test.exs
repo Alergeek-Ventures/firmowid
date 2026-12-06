@@ -310,7 +310,7 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
   test "after its first 60 days the Free plan gets one last email, then digests without it" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
-    start_trial!(organization_id, DateTime.shift(DateTime.utc_now(), day: -61))
+    start_welcome_period!(organization_id, DateTime.shift(DateTime.utc_now(), day: -61))
     seed_ksef_credential!(organization_id)
 
     assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-LAST")
@@ -330,10 +330,10 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
   test "the Free plan gets the email in its first 60 days" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
-    start_trial!(organization_id, DateTime.shift(DateTime.utc_now(), day: -59))
+    start_welcome_period!(organization_id, DateTime.shift(DateTime.utc_now(), day: -59))
     seed_ksef_credential!(organization_id)
 
-    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-TRIAL")
+    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-WELCOME")
 
     assert %DateTime{} = latest_digest!(organization_id).delivered_at
 
@@ -507,10 +507,10 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     )
   end
 
-  defp start_trial!(organization_id, started_at) do
+  defp start_welcome_period!(organization_id, started_at) do
     organization_id
     |> Firmowid.Core.get_organization!(authorize?: false)
-    |> Ash.Seed.update!(%{trial_started_at: started_at})
+    |> Ash.Seed.update!(%{welcome_period_started_at: started_at})
   end
 
   defp create_free_plan_digest(organization_id, invoice_identifier) do
