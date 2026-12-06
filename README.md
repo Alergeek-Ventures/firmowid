@@ -313,7 +313,7 @@ automatycznymi w tym samym PR-ze. Więcej zasad (także dla agentów AI) jest w
 | Polecenie | Kiedy używać |
 | --- | --- |
 | `mix test lib/ścieżka/do/feature_test.exs` | Do sprawdzenia konkretnej zmiany lub regresji. |
-| `mix check` | Przed wypchnięciem: kompilacja, formatowanie i Credo zmienionych plików, katalogi tłumaczeń i wszystkie testy. |
+| `mix check` | Przed wypchnięciem: kompilacja, formatowanie Elixira i Markdown, zgodność tokenów designu, Credo zmienionych plików, katalogi tłumaczeń i wszystkie testy. |
 | `mix check --no-test` | Gdy testy są uruchamiane i weryfikowane osobno, np. w CI. |
 | `mix check --external` | Świadome włączenie testów korzystających z prawdziwych zewnętrznych API; wymaga dostępnych usług i danych dostępowych. |
 
@@ -322,7 +322,7 @@ plików automatycznie. Każdy wykonany krok pokazuje czas; błędy mają pełny 
 polecenia, a pominięte kroki są wyraźnie oznaczone. `--verbose` pokazuje również
 wynik poprawnie zakończonych kroków.
 
-Dialyzer, ekstrakcja tłumaczeń, Sobelow, tokeny designu, audyty zależności oraz
+Dialyzer, ekstrakcja tłumaczeń, Sobelow, audyty zależności oraz
 formatowanie i Credo całego drzewa działają tylko w CI, które jest ostateczną
 bramką.
 
@@ -384,37 +384,6 @@ Migracje schematu bazy danych muszą być zarządzane przez narzędzia Ash/AshPo
   `DESIGN.md`, potem `mix design.tokens` generuje
   `assets/css/design-tokens.css` (CI pilnuje zgodności). Fonty,
   odstępy i animacje są w `assets/css/theme.css`.
-
-### Skille agentów
-
-Własne skille projektu leżą w `.agents/skills` (Codex i OpenCode). Claude Code
-czyta tylko `.claude/skills`, dlatego każdy z nich ma tam symlink; po dodaniu
-nowego skilla uruchom `ln -s ../../.agents/skills/<nazwa> .claude/skills/<nazwa>`.
-
-#### Impeccable (skill UI)
-
-[Impeccable](https://github.com/pbakaus/impeccable) jest zainstalowany tak, jak
-zaleca jego instalator: osobny build na narzędzie w
-`.claude/skills/impeccable` (+ subagenty w `.claude/agents/impeccable-*.md`),
-`.agents/skills/impeccable` (Codex) i `.opencode/skills/impeccable`
-(+ `.opencode/commands/impeccable.md`). Buildy różnią się instrukcjami pod dane
-narzędzie, więc nie linkujemy ich między sobą. Wersję przypina paczka npm
-`impeccable` w `assets/`. Launcher skilla przy pierwszym użyciu pobiera
-pasujący silnik do `~/.impeccable/bin/<wersja>/` i weryfikuje jego sumę
-SHA-256; katalogi `scripts/bin/` są w `.gitignore`, tak jak u twórców.
-Telemetria i sprawdzanie aktualizacji są wyłączone w `.impeccable/config.json`.
-
-- Skan statyczny: `.agents/skills/impeccable/scripts/impeccable detect lib/firmowid_web/<feature>`
-  (pliki `.ex` sprawdza tylko regexami).
-- Skan działającej aplikacji wymaga Chromium (`IMPECCABLE_BROWSER=<ścieżka>`)
-  i obejmuje tylko strony bez logowania:
-  `.agents/skills/impeccable/scripts/impeccable detect http://localhost:<port>/`.
-- Aktualizacja: podnieś wersję w `assets/package.json`, uruchom
-  `npm install --prefix assets`, potem
-  `assets/node_modules/.bin/impeccable install --providers=claude,codex,opencode --scope=project --no-hooks -y --force`.
-  Instalator kopiuje silnik do `scripts/bin/` każdego skilla; usuń te kopie
-  (`rm -rf .claude/skills/impeccable/scripts/bin .agents/skills/impeccable/scripts/bin .opencode/skills/impeccable/scripts/bin`),
-  bo `mix usage_rules.sync` wczytuje wszystkie pliki z `.claude/skills`.
 
 ## Zmienne środowiskowe
 

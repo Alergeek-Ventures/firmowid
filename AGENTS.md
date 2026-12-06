@@ -21,7 +21,7 @@ other worktrees, their processes, data or services.
   `mix dev.down && mix dev.up`; this recreates and reseeds its local database and
   deletes data absent from the seeds.
 - Tidewave MCP targets this worktree and is the primary runtime inspection tool.
-  It never shows production; use the production-debugging skill for production.
+  It never shows production; do not use it for production incidents.
 - The seeded sign-in is `kinga@biurocyfrowe.pl` / `kolejka123456`.
   `/development` documents the sample data.
 
@@ -63,44 +63,6 @@ user-facing behavior and capture expected logs with `capture_log`.
 Let errors reach the endpoint, LiveView and Oban Sentry handlers. Do not report
 them manually at each call site, swallow them or rescue into fallback values.
 Handle errors only where there is a meaningful reaction, such as user validation.
-
-## Domain contracts
-
-### Migrations
-
-Use Ash/AshPostgres migration tooling; do not generate ordinary Ecto migrations.
-A manual migration is allowed only in an emergency, with the reason and follow-up
-documented in the PR. Edit an unmerged branch's migration in place rather than
-stacking a corrective migration.
-
-### Guides
-
-Pages under `/poradnik`, `/funkcje` and `/pomoc` live in `priv/guides` and compile
-into the release. `FirmowidWeb.Landing.Utilities.Guides` owns their front matter.
-Set `published` to the intended live date; do not move dates to the merge day.
-Update `llms.txt` in the same PR. Keep guide-only changes separate from code so they
-can use the short CI path.
-
-### Code style
-
-Follow the repository-organization skill for module and component placement.
-Prefer pure Elixir modules over `.heex` templates when practical. Public functions
-should have concise `@doc` and `@spec`.
-
-Fix Sobelow findings. Use a narrow `# sobelow_skip` only for a justified false
-positive, with a comment explaining why the concrete input and operation are safe;
-never disable a rule through configuration.
-
-### Runtime data and dependencies
-
-Keep runtime data out of git and use temporary directories that are cleaned up.
-Do not make `.gitignore` admit runtime data. Keep dependencies inside the repository
-and reproducible; do not install them globally.
-
-Before using a library API, check the installed version in `mix.lock` and read its
-documentation or source in `deps/`. Check whether an installed dependency already
-provides a client or helper before writing one. Cite the documentation or source
-when reporting library behavior.
 
 ## Usage rules
 
