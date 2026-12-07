@@ -97,7 +97,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdParty do
     attribute :customer_number, :string, public?: true, constraints: [max_length: 256]
     attribute :send_email, :boolean, allow_nil?: false, public?: true, default: false
 
-    # The factor's account the buyer pays to (FA(3) RachunekBankowyFaktora).
+    # The factor's account the buyer pays to (FA(3) RachunekBankowyFaktora), as an imported invoice
+    # states it; Firmowid issues no invoice naming a factor.
     attribute :account_number, :string, public?: true
     attribute :account_swift, :string, public?: true
     attribute :bank_name, :string, public?: true, constraints: [max_length: 256]

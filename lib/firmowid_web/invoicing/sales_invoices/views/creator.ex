@@ -315,8 +315,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       vat_exemption_type: vat_exemption_type,
       vat_exemption_basis: vat_exemption_basis,
       settlement_entries: Enum.map(base_invoice.settlement_entries, &Map.take(&1, [:kind, :amount, :reason])),
-      # Only the roles an invoice is issued with: the factor follows the organization's factoring
-      # agreement, and the seller-side roles of an imported invoice are not offered.
+      # Only the roles an invoice is issued with: the factor and the seller-side roles of an
+      # imported invoice are not offered.
       third_parties:
         for party <- base_invoice.third_parties, party.role in ThirdPartyRole.issuable() do
           Map.take(party, ThirdPartyInput.fields())

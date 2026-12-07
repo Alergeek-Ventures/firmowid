@@ -1513,6 +1513,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     # Public note visible on invoice/PDF and sent to KSeF (StopkaFaktury)
     attribute :invoice_note, :string, public?: true
+
     # Internal-only note, visible inside Firmowid only. Max 10_000 chars.
     attribute :internal_note, :string, public?: false
 
@@ -1624,7 +1625,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
               tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
 
       change Changes.PrepareThirdParties
-      change Changes.ApplyFactoring
       validate Validations.ValidateThirdParties
       change manage_relationship(:third_parties, type: :direct_control)
     end

@@ -46,6 +46,7 @@ defmodule Firmowid.Invoicing.WizardState do
     define :update_items, action: :update_items
     define :update_payment, action: :update_payment
     define :update_notes, action: :update_notes
+    define :update_third_parties, action: :update_third_parties
     define :populate_from_invoice, action: :populate_from_invoice
     define :destroy, action: :destroy
     define :issue, args: [:state_id]
@@ -126,9 +127,8 @@ defmodule Firmowid.Invoicing.WizardState do
       change {Changes.CastBasedOnInvoiceType, []}
       change set_attribute(:step, :items)
 
-      # The third parties of a copied invoice belong to its buyer, not to another one. A company is
-      # told by its NIP, a person typed in without a counterparty by the PESEL or name.
-      change set_attribute(:third_parties, []) do
+      # A new buyer, told by its counterparty, NIP or a person's PESEL or name, starts with its own parties.
+      change Changes.DefaultWizardThirdParties do
         where any([
                 changing(:counterparty_id),
                 changing(:buyer_type),
@@ -211,6 +211,12 @@ defmodule Firmowid.Invoicing.WizardState do
 
       validate {Validations.ValidateSellerAccountForTransfer,
                 payment_method_field: :payment_method, seller_account_field: :seller_account_number}
+    end
+
+    update :update_third_parties do
+      description "Replace the third parties the invoice will name (FA(3) Podmiot3); issuing validates them."
+      require_atomic? false
+      accept [:third_parties]
     end
 
     update :update_notes do

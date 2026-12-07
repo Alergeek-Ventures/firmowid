@@ -5,8 +5,8 @@ defmodule Firmowid.Invoicing.ThirdPartyRole do
   Each role but `:other` has an FA(3) code; `:other` is written as `RolaInna` with a description
   (`OpisRoli`). Roles on the buyer's side are the ones an invoice issued in Firmowid offers. Those on
   the seller's side (`:original_entity`, `:issuer`, `:local_government_issuer`,
-  `:vat_group_member_issuer`) come only from invoices imported from KSeF, and `:factor` from the
-  organization's factoring agreement.
+  `:vat_group_member_issuer`) and the factor come only from invoices imported from KSeF: Firmowid
+  reads them, but does not issue invoices naming them.
   """
   use Gettext, backend: Firmowid.Gettext
 
@@ -14,11 +14,14 @@ defmodule Firmowid.Invoicing.ThirdPartyRole do
     values: [
       factor: [
         label: gettext_noop("Factor"),
-        description: "Factor (1): the receivables of the invoice were assigned to it."
+        description:
+          "Factor (1): the receivables of the invoice were assigned to it. Only on invoices imported from KSeF."
       ],
       recipient: [
         label: gettext_noop("Recipient"),
-        description: "Recipient (2): a unit or branch of the buyer, or another company the invoice is meant for."
+        description:
+          "Recipient (2): a branch or unit of the buyer the invoice is meant for. Another recipient is stated " <>
+            "with the other role and the description \"Odbiorca\"."
       ],
       original_entity: [
         label: gettext_noop("Original entity"),

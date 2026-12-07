@@ -1,4 +1,4 @@
-defmodule Firmowid.Repo.Migrations.AddThirdPartiesAndFactoring do
+defmodule Firmowid.Repo.Migrations.AddThirdParties do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 
@@ -132,99 +132,6 @@ defmodule Firmowid.Repo.Migrations.AddThirdPartiesAndFactoring do
 
     create index(:counterparty_third_parties, [:organization_id, :party_id])
 
-    create table(:factoring_agreement_buyers, primary_key: false) do
-      add :id, :uuid, null: false, default: fragment("uuid_generate_v7()"), primary_key: true
-
-      add :inserted_at, :utc_datetime,
-        null: false,
-        default: fragment("(now() AT TIME ZONE 'utc')")
-
-      add :updated_at, :utc_datetime, null: false, default: fragment("(now() AT TIME ZONE 'utc')")
-
-      add :organization_id,
-          references(:organizations,
-            column: :id,
-            name: "factoring_agreement_buyers_organization_id_fkey",
-            type: :uuid,
-            prefix: "public",
-            on_delete: :delete_all
-          ),
-          null: false
-
-      add :factoring_agreement_id, :uuid, null: false
-
-      add :buyer_id,
-          references(:counterparties,
-            column: :id,
-            name: "factoring_agreement_buyers_buyer_id_fkey",
-            type: :uuid,
-            prefix: "public",
-            on_delete: :delete_all
-          ),
-          null: false
-    end
-
-    create unique_index(
-             :factoring_agreement_buyers,
-             [:organization_id, :factoring_agreement_id, :buyer_id],
-             name: "factoring_agreement_buyers_unique_buyer_index"
-           )
-
-    create table(:factoring_agreements, primary_key: false) do
-      add :id, :uuid, null: false, default: fragment("uuid_generate_v7()"), primary_key: true
-    end
-
-    alter table(:factoring_agreement_buyers) do
-      modify :factoring_agreement_id,
-             references(:factoring_agreements,
-               column: :id,
-               name: "factoring_agreement_buyers_factoring_agreement_id_fkey",
-               type: :uuid,
-               prefix: "public",
-               on_delete: :delete_all
-             )
-    end
-
-    alter table(:factoring_agreements) do
-      add :account_number, :text, null: false
-      add :account_swift, :text
-      add :bank_name, :text
-      add :applies_to, :text, null: false, default: "all_buyers"
-      add :cession_note, :text
-
-      add :inserted_at, :utc_datetime,
-        null: false,
-        default: fragment("(now() AT TIME ZONE 'utc')")
-
-      add :updated_at, :utc_datetime, null: false, default: fragment("(now() AT TIME ZONE 'utc')")
-
-      add :organization_id,
-          references(:organizations,
-            column: :id,
-            name: "factoring_agreements_organization_id_fkey",
-            type: :uuid,
-            prefix: "public",
-            on_delete: :delete_all
-          ),
-          null: false
-    end
-
-    create unique_index(:factoring_agreements, [:organization_id],
-             name: "factoring_agreements_one_per_organization_index"
-           )
-
-    alter table(:factoring_agreements) do
-      add :factor_id,
-          references(:counterparties,
-            column: :id,
-            name: "factoring_agreements_factor_id_fkey",
-            type: :uuid,
-            prefix: "public",
-            on_delete: :delete_all
-          ),
-          null: false
-    end
-
     alter table(:sales_invoice_email_deliveries) do
       add :sales_invoice_third_party_id,
           references(:sales_invoice_third_parties,
@@ -246,55 +153,6 @@ defmodule Firmowid.Repo.Migrations.AddThirdPartiesAndFactoring do
     alter table(:sales_invoice_email_deliveries) do
       remove :sales_invoice_third_party_id
     end
-
-    drop constraint(:factoring_agreements, "factoring_agreements_factor_id_fkey")
-
-    drop constraint(:factoring_agreements, "factoring_agreements_organization_id_fkey")
-
-    alter table(:factoring_agreements) do
-      remove :factor_id
-    end
-
-    drop_if_exists unique_index(:factoring_agreements, [:organization_id],
-                     name: "factoring_agreements_one_per_organization_index"
-                   )
-
-    alter table(:factoring_agreements) do
-      remove :organization_id
-      remove :updated_at
-      remove :inserted_at
-      remove :cession_note
-      remove :applies_to
-      remove :bank_name
-      remove :account_swift
-      remove :account_number
-    end
-
-    drop constraint(:factoring_agreement_buyers, "factoring_agreement_buyers_buyer_id_fkey")
-
-    drop constraint(
-           :factoring_agreement_buyers,
-           "factoring_agreement_buyers_factoring_agreement_id_fkey"
-         )
-
-    drop constraint(
-           :factoring_agreement_buyers,
-           "factoring_agreement_buyers_organization_id_fkey"
-         )
-
-    alter table(:factoring_agreement_buyers) do
-      modify :factoring_agreement_id, :uuid
-    end
-
-    drop table(:factoring_agreements)
-
-    drop_if_exists unique_index(
-                     :factoring_agreement_buyers,
-                     [:organization_id, :factoring_agreement_id, :buyer_id],
-                     name: "factoring_agreement_buyers_unique_buyer_index"
-                   )
-
-    drop table(:factoring_agreement_buyers)
 
     drop_if_exists index(:counterparty_third_parties, [:organization_id, :party_id])
 
