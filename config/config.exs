@@ -168,6 +168,10 @@ config :firmowid, Oban,
 config :firmowid, Packmatic.Source.URL, timeout: 30_000
 config :firmowid, :environment, config_env()
 config :firmowid, :gotenberg, base_url: "http://localhost:3000"
+# The public integrations page waits for the new legal texts (FIR-443). Shown in
+# development and tests so it can be reviewed; in production it stays hidden
+# until this flag is flipped.
+config :firmowid, :integrations_page_published, config_env() != :prod
 
 config :firmowid, :legal_entity, %{
   name: "Alergeek Ventures sp. z o.o.",

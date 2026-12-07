@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
 
   alias FirmowidWeb.Infrastructure.Plugs.Locale
   alias FirmowidWeb.Landing.Utilities.Guides
+  alias FirmowidWeb.Landing.Utilities.Integrations
   alias Phoenix.LiveView.Rendered
 
   @legal_entity Application.compile_env!(:firmowid, :legal_entity)
@@ -389,6 +390,14 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
                 class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
               >
                 {pgettext("footer-policy-link", "Privacy Policy")}
+              </.link>
+              <.link
+                :if={Integrations.published?()}
+                kind="unstyled"
+                redirect={~p"/integracje#top"}
+                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
+              >
+                {gettext("Integrations and providers")}
               </.link>
             </div>
           </div>
