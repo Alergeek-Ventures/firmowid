@@ -42,6 +42,16 @@ defmodule Firmowid.Core.Member.Management do
       filter expr(user_id == ^arg(:user_id))
     end
 
+    read :for_account_deletion do
+      description "Lock, by id, every membership deleting the account changes: its own and those in organizations it owns."
+      multitenancy :bypass
+
+      argument :user_id, :uuid, allow_nil?: false
+
+      filter expr(user_id == ^arg(:user_id) or exists(organization, owner_id == ^arg(:user_id)))
+      prepare build(select: [:id], sort: [id: :asc], lock: :for_update)
+    end
+
     read :list_management do
       description "List the organization's memberships for employee management, archived and closed accounts included."
 
@@ -101,6 +111,14 @@ defmodule Firmowid.Core.Member.Management do
       action([:read, :for_account_cleanup, :detach])
     ] do
       authorize_if expr(user_id == ^actor(:user_id))
+    end
+
+    # Deleting the account deletes the organizations it owns, with their members.
+    bypass [{SystemActorRole, roles: [:account_cleanup]}, action(:for_account_deletion)] do
+      authorize_if expr(
+                     user_id == ^actor(:user_id) or
+                       exists(organization, owner_id == ^actor(:user_id))
+                   )
     end
   end
 

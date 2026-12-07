@@ -1,25 +1,40 @@
 defmodule Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange do
   @moduledoc """
-  Revokes browser sessions and OAuth grants when an update sets a new password.
+  Revokes browser sessions, OAuth connections and personal API keys when an update
+  sets a new password.
 
   The password strategy hashes the new password in a `before_action` hook, so a
   `where: changing(:hashed_password)` condition is evaluated too early and never
-  matches. This change checks the hash after the action has run instead.
+  matches. This change checks the hash in hooks that run after it: a global change
+  runs after the action's changes, so its `before_action` follows the hashing one.
   """
 
   use Ash.Resource.Change
 
   alias Ash.Resource.Change.Context
+  alias Firmowid.Core.OauthConsent.Disconnection
   alias Firmowid.Core.User.Changes.RevokeAuthentication
 
   @doc false
   @impl true
   @spec change(Ash.Changeset.t(), keyword(), Context.t()) :: Ash.Changeset.t()
   def change(changeset, _opts, context) do
+    changeset
+    # Before the account row is written: ending the connections locks them before
+    # that row (see `Firmowid.Core.OauthConsent.Disconnection`).
+    |> Ash.Changeset.before_action(fn changeset ->
+      if Ash.Changeset.changing_attribute?(changeset, :hashed_password) do
+        case Disconnection.disconnect({:person, changeset.data.id}) do
+          :ok -> changeset
+          {:error, error} -> Ash.Changeset.add_error(changeset, error)
+        end
+      else
+        changeset
+      end
+    end)
     # Prepended so it runs before a password reset issues the new session token. The
     # reset token itself is left for the reset action, which revokes it afterwards.
-    Ash.Changeset.after_action(
-      changeset,
+    |> Ash.Changeset.after_action(
       fn changeset, user ->
         if Ash.Changeset.changing_attribute?(changeset, :hashed_password) do
           with :ok <- RevokeAuthentication.revoke(user, context, reset_token_jti(changeset)),
@@ -41,8 +56,18 @@ defmodule Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange do
     end
   end
 
+  # Global changes reach atomic updates such as recording a sign-in, which must stay
+  # atomic. One that sets a password, which the strategy can hash atomically, runs
+  # non-atomically instead: ending the connections needs the hooks above.
   @doc false
   @impl true
-  @spec atomic(Ash.Changeset.t(), keyword(), Context.t()) :: {:ok, Ash.Changeset.t()}
-  def atomic(changeset, opts, context), do: {:ok, change(changeset, opts, context)}
+  @spec atomic(Ash.Changeset.t(), keyword(), Context.t()) ::
+          {:ok, Ash.Changeset.t()} | {:not_atomic, String.t()}
+  def atomic(changeset, _opts, _context) do
+    if Ash.Changeset.changing_attribute?(changeset, :hashed_password) do
+      {:not_atomic, "A new password ends the OAuth connections in hooks."}
+    else
+      {:ok, changeset}
+    end
+  end
 end

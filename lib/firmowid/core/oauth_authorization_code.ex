@@ -1,5 +1,5 @@
 defmodule Firmowid.Core.OauthAuthorizationCode do
-  @moduledoc "OAuth authorization codes, including account-bound deletion cleanup."
+  @moduledoc "OAuth authorization codes, removed with their account or company."
   use Ash.Resource,
     otp_app: :firmowid,
     domain: Firmowid.Core,
@@ -7,7 +7,6 @@ defmodule Firmowid.Core.OauthAuthorizationCode do
     extensions: [AshAuthentication.Oauth2Server.AuthorizationCodeResource],
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Firmowid.Checks.AccountCleanup
   alias Firmowid.Core.Changes.RequireActiveOauthUser
   alias Firmowid.Core.Changes.RequireOauthConsent
   alias Firmowid.Resource
@@ -19,6 +18,7 @@ defmodule Firmowid.Core.OauthAuthorizationCode do
     repo Firmowid.Repo
 
     references do
+      reference :user, on_delete: :delete
       reference :organization, on_delete: :delete
     end
   end
@@ -89,10 +89,6 @@ defmodule Firmowid.Core.OauthAuthorizationCode do
   policies do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
-    end
-
-    policy action([:read, :list, :destroy]) do
-      authorize_if AccountCleanup
     end
   end
 

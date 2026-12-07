@@ -1,5 +1,5 @@
 defmodule Firmowid.Core.OrganizationCleanupTest do
-  @moduledoc "Checks account-scoped OAuth cleanup after the read/list split."
+  @moduledoc "Checks the cleanup that deleting an organization or an account runs."
   # One test adds a trigger to `requisitions`; its lock would stall concurrent tests writing there.
   use Firmowid.DataCase, async: false
 
@@ -15,7 +15,6 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
   alias Firmowid.Core.OauthConsent
   alias Firmowid.Core.OauthRefreshToken
   alias Firmowid.Core.Organization
-  alias Firmowid.Core.OrganizationCleanup
   alias Firmowid.Core.User
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Delegations.DelegationExpense
@@ -32,11 +31,12 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
-  alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
   alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.ProjectUser
   alias Phoenix.Socket.Broadcast
+
+  require Ash.Query
 
   test "membership disconnect is delivered after its surrounding Ash transaction" do
     owner = admin_fixture()
@@ -478,46 +478,25 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
     end
   end
 
-  test "account cleanup lists and deletes only its user's OAuth records" do
-    owner = user_fixture()
-    other = user_in_org_fixture(owner.member.organization_id)
-    own_records = seed_oauth_records(owner.id)
-    other_records = seed_oauth_records(other.id)
-    scope = cleanup_scope(owner.id)
+  test "deleting an account deletes its OAuth records, revoked ones too, and nobody else's" do
+    owner = admin_fixture()
+    employee = user_in_org_fixture(owner.member.organization_id)
+    [_code, _consent, refresh] = seed_oauth_records(employee.id)
+    other_records = seed_oauth_records(owner.id)
 
-    for own_record <- own_records do
-      resource = own_record.__struct__
-      assert [listed] = resource.list!(scope: scope)
-      assert listed.id == own_record.id
-      assert [] == resource.list!(%{user_id: other.id}, scope: scope)
-      assert [read] = resource.read!(scope: scope)
-      assert read.id == own_record.id
+    # Ending the connections keeps revoked refresh tokens; the account takes them along.
+    Ash.Seed.update!(refresh, %{revoked_at: DateTime.utc_now()})
 
-      if resource == OauthConsent do
-        # The person sees and disconnects their own connected AI apps, but the
-        # plain destroy, which leaves the app's tokens alive, stays cleanup-only.
-        assert [own] = resource.read!(actor: owner)
-        assert own.id == own_record.id
-        assert [own] = resource.list!(actor: owner)
-        assert own.id == own_record.id
-        assert {:error, %Ash.Error.Forbidden{}} = resource.destroy(own_record, actor: owner)
-      else
-        assert [] == resource.read!(actor: owner)
-        assert [] == resource.list!(actor: owner)
-      end
-    end
+    capture_log(fn ->
+      assert :ok = Core.destroy_user(employee, actor: with_session_claims(employee))
+    end)
 
-    assert :ok = OrganizationCleanup.remove_account_oauth_dependents(scope)
-
-    for own_record <- own_records do
-      resource = own_record.__struct__
-      assert [] == resource.list!(scope: scope)
+    for resource <- [OauthAuthorizationCode, OauthConsent, OauthRefreshToken] do
+      assert oauth_records(resource, employee.id) == []
     end
 
     for other_record <- other_records do
-      resource = other_record.__struct__
-      assert [remaining] = resource.list!(scope: cleanup_scope(other.id))
-
+      assert [remaining] = oauth_records(other_record.__struct__, owner.id)
       assert remaining.id == other_record.id
     end
   end
@@ -550,11 +529,10 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
     })
   end
 
-  defp cleanup_scope(user_id) do
-    %Scope{
-      actor: %SystemActor{org_id: nil, role: :account_cleanup, user_id: user_id},
-      tenant: nil
-    }
+  defp oauth_records(resource, user_id) do
+    resource
+    |> Ash.Query.filter(user_id == ^user_id)
+    |> Ash.read!(authorize?: false)
   end
 
   defp seed_oauth_records(user_id) do

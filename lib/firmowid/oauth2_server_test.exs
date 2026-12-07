@@ -238,7 +238,7 @@ defmodule Firmowid.Oauth2ServerTest do
 
     assert {:error, :invalid_code} = exchange_code(code, context)
     assert {:error, :revoked} = exchange_refresh(tokens.refresh_token, client)
-    assert_without_organization(tokens.access_token)
+    assert_revoked(tokens.access_token)
     assert_authenticated(other_tokens.access_token, other)
     assert {:ok, _tokens} = exchange_refresh(other_tokens.refresh_token, client)
     refute Authorize.consented?(Oauth2Server, user, client, "mcp")
@@ -246,6 +246,46 @@ defmodule Firmowid.Oauth2ServerTest do
     Core.unarchive_member!(archived, actor: admin, tenant: admin.member.organization_id)
     assert {:error, :invalid_code} = exchange_code(code, context)
     assert {:error, :revoked} = exchange_refresh(tokens.refresh_token, client)
+    assert_revoked(tokens.access_token)
+  end
+
+  test "ending a connection revokes its rotated refresh tokens and deletes its used codes",
+       context do
+    %{admin: admin, user: user, client: client, validated: validated} = context
+    Authorize.grant_consent!(Oauth2Server, user, client, "mcp")
+    code = Authorize.issue_code!(Oauth2Server, user, validated)
+    assert {:ok, tokens} = exchange_code(code, context)
+    assert {:ok, _rotated} = exchange_refresh(tokens.refresh_token, client)
+
+    Core.archive_member!(user.member, actor: admin, tenant: admin.member.organization_id)
+
+    assert {:error, :revoked} = exchange_refresh(tokens.refresh_token, client)
+    assert {:error, :invalid_code} = exchange_code(code, context)
+    assert [] = OauthAuthorizationCode.list!(%{user_id: user.id}, context: @auth_context)
+  end
+
+  test "leaving an organization revokes the access tokens issued for it and keeps another one's",
+       context do
+    %{admin: admin, user: user, validated: validated} = context
+    left_id = admin.member.organization_id
+
+    kept_id =
+      %{nip: unique_nip(), name: "Druga firma", owner_name: "Druga"}
+      |> Core.create_organization!(actor: user)
+      |> Map.fetch!(:id)
+
+    left = http_exchange(user, validated, context, left_id)
+    kept = http_exchange(user, validated, context, kept_id)
+    assert mcp_request(left["access_token"]).status == 200
+
+    archived = Core.archive_member!(user.member, actor: admin, tenant: left_id)
+
+    assert_revoked(left["access_token"])
+    assert mcp_request(kept["access_token"]).status == 200
+
+    # Restoring the member brings back none of the connection.
+    Core.unarchive_member!(archived, actor: admin, tenant: left_id)
+    assert_revoked(left["access_token"])
   end
 
   test "re-archiving an old membership keeps the grants of the organization the account works in now",
@@ -301,9 +341,10 @@ defmodule Firmowid.Oauth2ServerTest do
 
   defp register_exchange(result), do: result
 
-  defp http_exchange(user, validated, context) do
-    Authorize.grant_consent!(Oauth2Server, user, context.client, "mcp")
-    code = Authorize.issue_code!(Oauth2Server, user, validated)
+  defp http_exchange(user, validated, context, organization_id \\ nil) do
+    tenant = if organization_id, do: [tenant: organization_id], else: []
+    Authorize.grant_consent!(Oauth2Server, user, context.client, "mcp", tenant)
+    code = Authorize.issue_code!(Oauth2Server, user, validated, tenant)
 
     build_conn()
     |> post("/oauth/%74oken", %{
@@ -371,6 +412,12 @@ defmodule Firmowid.Oauth2ServerTest do
     assert Ash.PlugHelpers.get_actor(conn).id == user.id
     assert Ash.PlugHelpers.get_tenant(conn) == user.member.organization_id
     assert conn.assigns.oauth_claims["scope"] == "mcp"
+  end
+
+  defp assert_revoked(token) do
+    conn = mcp_request(token)
+    assert conn.status == 401
+    assert %{"message" => "Authentication required"} = json_response(conn, 401)
   end
 
   defp assert_without_organization(token) do

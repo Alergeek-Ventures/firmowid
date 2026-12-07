@@ -111,6 +111,7 @@ defmodule Firmowid.Core.Member do
     define :list_management, action: :list_management
     define :get, action: :read, get_by: [:id]
     define :list_for_account_cleanup, action: :for_account_cleanup, args: [:user_id]
+    define :lock_for_account_deletion, action: :for_account_deletion, args: [:user_id]
     define :detach, action: :detach
     define :destroy, action: :destroy
   end
