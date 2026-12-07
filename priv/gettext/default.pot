@@ -7184,6 +7184,11 @@ msgstr ""
 msgid "Generating PDF…"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Gets the invoice by e-mail"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Give the reason for changing the business trip dates..."
@@ -15471,6 +15476,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Things waiting for you."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Third parties"
 msgstr ""
 
 #: lib/firmowid/blobs/changes/process_document_blob.ex

@@ -141,7 +141,9 @@ defmodule Firmowid.Invoicing.Types.ThirdPartyInput do
 
     attribute :account_number, :string,
       public?: true,
-      description: "The factor's bank account (FA(3) RachunekBankowyFaktora), for the factor only."
+      description:
+        "The factor's bank account (FA(3) RachunekBankowyFaktora), for the factor only, so only on an imported " <>
+          "invoice and its corrections."
 
     attribute :account_swift, :string, public?: true
     attribute :bank_name, :string, public?: true, constraints: [max_length: 256]

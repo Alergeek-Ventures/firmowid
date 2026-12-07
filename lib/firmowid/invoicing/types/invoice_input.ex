@@ -75,8 +75,7 @@ defmodule Firmowid.Invoicing.Types.InvoiceInput do
             "Third parties of the invoice (FA(3) Podmiot3) besides the seller and the buyer, such as a recipient, " <>
               "a payer or a municipality's school, at most 100. A party with a NIP or internal ID gets the invoice " <>
               "in KSeF. Leave null to keep a draft's saved parties; a correction then keeps the corrected " <>
-              "invoice's, and its additional buyers cannot change. The factor comes from the organization's " <>
-              "factoring agreement."
+              "invoice's, and its additional buyers cannot change. Firmowid issues no invoice naming a factor."
         ]
       ]
     ]

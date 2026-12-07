@@ -6,8 +6,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
 
   A buyer may have many parties and a party may belong to many buyers. A default party
   (`is_default`) is added to each new invoice of the buyer (`:default_inputs`). Roles are those an
-  issued invoice offers (`ThirdPartyRole.issuable/0`); the factor comes from the organization's
-  `FactoringAgreement` instead.
+  issued invoice offers (`ThirdPartyRole.issuable/0`).
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,

@@ -11,10 +11,10 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
   ID is a valid NIP, a dash and five digits, a party e-mailed the invoice needs an address, and the
   contact data fits FA(3): a valid e-mail address and a phone of at most 16 characters.
 
-  A new invoice names only the roles on the buyer's side (`ThirdPartyRole.issuable/0`) and the
-  factor of the organization's factoring agreement (`Changes.ApplyFactoring`). A correction
-  (`correction?: true`) names no factor of its own: only the roles of the buyer's side and those of
-  the invoice it corrects, whose parties it may also state unchanged without these checks.
+  An invoice names only the roles on the buyer's side (`ThirdPartyRole.issuable/0`), so never a
+  factor. A correction (`correction?: true`) may also state the parties of the invoice it corrects
+  unchanged without these checks, such as the factor or a seller-side role of an imported invoice,
+  which it cannot change.
 
   Runs after `Changes.PrepareThirdParties`, on its attribute maps.
   """
@@ -40,13 +40,12 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
   def validate(changeset, opts, _context) do
     case Ash.Changeset.fetch_argument(changeset, :third_parties) do
       {:ok, parties} when is_list(parties) ->
-        allowed_roles = allowed_roles(changeset, opts)
         kept = kept_parties(changeset, opts)
 
         party_errors =
           parties
           |> Enum.reject(&(kept_form(&1) in kept))
-          |> Enum.flat_map(&party_errors(&1, allowed_roles))
+          |> Enum.flat_map(&party_errors/1)
 
         case party_errors ++ list_errors(parties) do
           [] -> :ok
@@ -55,21 +54,6 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
 
       _unchanged ->
         :ok
-    end
-  end
-
-  # A correction states a factor only when the corrected invoice did; it applies no agreement.
-  defp allowed_roles(changeset, opts) do
-    if opts[:correction?] do
-      case changeset.context[:invoice_reference] do
-        %{third_parties: parties} when is_list(parties) ->
-          ThirdPartyRole.issuable() ++ Enum.map(parties, & &1.role)
-
-        _reference ->
-          ThirdPartyRole.issuable()
-      end
-    else
-      [:factor | ThirdPartyRole.issuable()]
     end
   end
 
@@ -95,10 +79,10 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
     end)
   end
 
-  defp party_errors(party, allowed_roles) do
+  defp party_errors(party) do
     Enum.reject(
       [
-        role_error(party, allowed_roles),
+        role_error(party),
         description_error(party),
         share_error(party),
         name_error(party),
@@ -116,8 +100,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
     )
   end
 
-  defp role_error(%{role: role} = party, allowed_roles) do
-    if role not in allowed_roles do
+  defp role_error(%{role: role} = party) do
+    if role not in ThirdPartyRole.issuable() do
       error(party, :role, gettext_noop("Choose one of the roles the invoice offers."))
     end
   end

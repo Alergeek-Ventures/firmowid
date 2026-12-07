@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
+  alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
   alias Firmowid.Timetracker.Project
@@ -511,6 +512,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {gettext("VAT exemption"), &(&1.vat_exemption_type && VatExemption.label(&1.vat_exemption_type))},
       {gettext("Exemption basis"), & &1.vat_exemption_basis},
       {gettext("Invoice note"), & &1.invoice_note},
+      {gettext("Third parties"), &third_parties(&1.third_parties)},
       {gettext("Internal note"), & &1.internal_note},
       {gettext("Email the invoice to the counterparty after receiving the KSeF number"), &flag(&1.should_send_emails)}
     ]
@@ -521,6 +523,40 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     |> Enum.reject(fn {_label, before, later} -> before == later end)
     |> Enum.map(fn {label, before, later} -> change(label, before, later) end)
     |> Kernel.++(item_changes(saved, revised))
+  end
+
+  # Every field the review compares, so a revision changing any of them shows on the card.
+  defp third_parties(parties) do
+    Enum.map_join(parties, "; ", fn party ->
+      name =
+        if party.type == :individual,
+          do: Enum.join(Enum.reject([party.given_name, party.surname], &is_nil/1), " "),
+          else: party.full_name
+
+      details =
+        [
+          name,
+          party.internal_id,
+          party.tax_id,
+          party.country,
+          party.share && "#{party.share |> Decimal.normalize() |> Decimal.to_string(:normal)} %",
+          party.role_description,
+          party.address,
+          party.mail_address,
+          party.mail_country,
+          party.email,
+          party.send_email && gettext("Gets the invoice by e-mail"),
+          party.phone,
+          party.customer_number,
+          party.account_number,
+          party.account_swift,
+          party.bank_name
+        ]
+        |> Enum.reject(&(&1 in [nil, false, ""]))
+        |> Enum.join(", ")
+
+      "#{ThirdPartyRole.label(party.role)}: #{details}"
+    end)
   end
 
   defp item_changes(saved, revised) do

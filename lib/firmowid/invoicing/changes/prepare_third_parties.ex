@@ -5,7 +5,8 @@ defmodule Firmowid.Invoicing.Changes.PrepareThirdParties do
   to its counterparty.
 
   Blank texts become nil, fields of other roles are cleared (a description belongs to the other
-  role, a share to an additional buyer, an account to the factor) and a party without a
+  role, a share to an additional buyer, an account to the factor), so are the names of the other
+  type (a company's name, a person's given name and surname), and a party without a
   `send_email` choice is e-mailed when it is a recipient, payer, local government unit or VAT
   group member with an address. A party is bound like the buyer
   (`Firmowid.Invoicing.Changes.BindInvoiceCounterparty`): an explicit counterparty must belong to
@@ -100,6 +101,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareThirdParties do
       send_email: send_email(party.send_email, role, party.email)
     })
     |> clear_fields_of_other_roles(role)
+    |> clear_names_of_other_type()
     |> Map.reject(fn {field, value} -> field == :id and is_nil(value) end)
   end
 
@@ -161,6 +163,10 @@ defmodule Firmowid.Invoicing.Changes.PrepareThirdParties do
   defp send_email(nil, role, email), do: ThirdPartyInput.send_email_by_default?(role, email)
   defp send_email(value, _role, _email) when value in [true, "true"], do: true
   defp send_email(_value, _role, _email), do: false
+
+  # Like a counterparty's: a company is named by its name, a person by the given name and surname.
+  defp clear_names_of_other_type(%{type: :individual} = party), do: %{party | full_name: nil}
+  defp clear_names_of_other_type(party), do: %{party | given_name: nil, surname: nil}
 
   defp clear_fields_of_other_roles(party, role) do
     Enum.reduce(@role_fields, party, fn {field, roles}, party ->

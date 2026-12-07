@@ -560,15 +560,6 @@ defmodule Firmowid.Invoicing do
       define :default_third_party_inputs, action: :default_inputs, args: [:buyer_id]
     end
 
-    resource Firmowid.Invoicing.FactoringAgreement do
-      define :get_factoring_agreement, action: :current, not_found_error?: false
-      define :create_factoring_agreement, action: :create
-      define :update_factoring_agreement, action: :update
-      define :destroy_factoring_agreement, action: :destroy
-    end
-
-    resource Firmowid.Invoicing.FactoringAgreementBuyer
-
     resource Firmowid.Invoicing.WizardState.Item
 
     resource Firmowid.Invoicing.WizardState do

@@ -7,6 +7,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
 
   alias Ash.Error.Invalid
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.SalesInvoiceThirdParty
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.Services.SalesInvoiceImport
@@ -52,44 +53,31 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
     %{scope: %Scope{actor: user, tenant: user.member.organization_id}}
   end
 
-  test "a municipality's invoice names its school, a branch, an additional buyer and the factor in KSeF",
+  test "a municipality's invoice names its school, a branch and an additional buyer, and a factor is read back from KSeF",
        %{scope: scope, model: model} do
-    factor =
-      Invoicing.create_counterparty!(
-        %{
-          tax_id: @factor_nip,
-          full_name: "Faktor Przykładowy Sp. z o.o.",
-          address: "ul. Finansowa 2, 00-002 Warszawa",
-          country: "PL"
-        },
-        scope: scope
-      )
-
-    Invoicing.create_factoring_agreement!(
-      %{
-        factor_id: factor.id,
-        account_number: "61 1090 1014 0000 0712 1981 2874",
-        bank_name: "Bank Przykładowy S.A.",
-        cession_note: "Wierzytelność przelano na rzecz Faktor Przykładowy Sp. z o.o."
-      },
-      scope: scope
-    )
-
     invoice = issue!(scope, municipality_parties())
 
     assert [
              %{role: :local_government_unit, send_email: true},
              %{role: :recipient, internal_id: "1234563218-00001"},
-             %{role: :co_buyer},
-             %{
-               role: :factor,
-               counterparty_id: factor_id,
-               account_number: "61 1090 1014 0000 0712 1981 2874"
-             }
+             %{role: :co_buyer}
            ] = invoice.third_parties
 
-    assert factor_id == factor.id
-    assert invoice.invoice_note == "Wierzytelność przelano na rzecz Faktor Przykładowy Sp. z o.o."
+    # Firmowid issues no invoice naming a factor; one comes only with an imported document.
+    Ash.Seed.seed!(SalesInvoiceThirdParty, %{
+      organization_id: scope.tenant,
+      sales_invoice_id: invoice.id,
+      index: 3,
+      role: :factor,
+      tax_id: @factor_nip,
+      full_name: "Faktor Przykładowy Sp. z o.o.",
+      address: "ul. Finansowa 2, 00-002 Warszawa",
+      country: "PL",
+      account_number: "61 1090 1014 0000 0712 1981 2874",
+      bank_name: "Bank Przykładowy S.A."
+    })
+
+    invoice = Ash.load!(invoice, [:third_parties], scope: scope, reuse_values?: false)
 
     xml = invoice |> InvoiceRenderer.render_fa3(scope: scope) |> IO.iodata_to_binary()
 
@@ -147,7 +135,13 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
     assert [:local_government_unit, :co_buyer] == Enum.map(corrected.third_parties, & &1.role)
   end
 
-  test "a local government unit or VAT group member needs its NIP or internal ID", %{scope: scope} do
+  test "a new invoice names no factor, and a local government unit or VAT group member needs its NIP or internal ID",
+       %{scope: scope} do
+    factor = %{role: :factor, full_name: "Faktor Przykładowy Sp. z o.o.", country: "PL"}
+
+    assert {:error, %Invalid{errors: [%{field: :role, path: [:third_parties, 0]}]}} =
+             Invoicing.draft_sales_invoice(%{input: input([factor])}, scope: scope)
+
     unit = %{role: :vat_group_member, full_name: "Spółka Grupy Przykładowej", country: "PL"}
 
     assert {:error, %Invalid{errors: errors}} =
@@ -162,9 +156,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
              )
   end
 
-  test "another organization's counterparty is neither a buyer's party nor the factor", %{
-    scope: scope
-  } do
+  test "another organization's counterparty is not a buyer's party", %{scope: scope} do
     other = admin_fixture()
 
     foreign =
@@ -192,12 +184,6 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
     assert {:error, %Invalid{errors: [%{field: :party_id}]}} =
              Invoicing.create_counterparty_third_party(
                %{buyer_id: buyer.id, party_id: foreign.id, role: :recipient},
-               scope: scope
-             )
-
-    assert {:error, %Invalid{errors: [%{field: :factor_id}]}} =
-             Invoicing.create_factoring_agreement(
-               %{factor_id: foreign.id, account_number: "61 1090 1014 0000 0712 1981 2874"},
                scope: scope
              )
   end
