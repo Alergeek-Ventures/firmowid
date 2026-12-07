@@ -51,12 +51,12 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
       |> Ash.load!(:access_block, actor: user)
 
     capture_registration(activity, user, visitor, conn)
-    sign_in_or_deny(conn, activity, user, token)
+    sign_in_or_deny(conn, activity, user, token, visitor)
   end
 
-  defp sign_in_or_deny(conn, activity, user, token) do
+  defp sign_in_or_deny(conn, activity, user, token, visitor) do
     case user.access_block do
-      nil -> sign_in(conn, activity, user, token)
+      nil -> sign_in(conn, activity, user, token, visitor)
       block -> deny_sign_in(conn, user, block)
     end
   end
@@ -98,7 +98,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp selected_organization_id(_user), do: nil
 
-  defp sign_in(conn, activity, user, token) do
+  defp sign_in(conn, activity, user, token, visitor) do
     return_to =
       get_session(conn, :return_to) ||
         UserAuth.signed_in_path_for_user(user, selected_organization_id(user))
@@ -114,8 +114,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
       |> maybe_put_sign_in_toast(activity)
       |> redirect(to: return_to)
 
-    Analytics.identify_user(user)
-    maybe_capture_user_signed_in(activity, user)
+    Analytics.identify_user(user, visitor)
+    maybe_capture_user_signed_in(activity, user, visitor)
 
     conn
   end
@@ -123,14 +123,15 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   # Only an existing account signs in here. A password registration and a Google login
   # that created the account (its upsert was not skipped, see capture_registration/4)
   # report account_created instead, and a password reset is not a sign-in.
-  defp maybe_capture_user_signed_in({:password, :sign_in}, user), do: Analytics.capture_user_signed_in(user, :password)
+  defp maybe_capture_user_signed_in({:password, :sign_in}, user, visitor),
+    do: Analytics.capture_user_signed_in(user, :password, visitor)
 
-  defp maybe_capture_user_signed_in({:google, :callback}, user) do
+  defp maybe_capture_user_signed_in({:google, :callback}, user, visitor) do
     if Ash.Resource.get_metadata(user, :upsert_skipped),
-      do: Analytics.capture_user_signed_in(user, :google)
+      do: Analytics.capture_user_signed_in(user, :google, visitor)
   end
 
-  defp maybe_capture_user_signed_in(_activity, _user), do: :ok
+  defp maybe_capture_user_signed_in(_activity, _user, _visitor), do: :ok
 
   defp maybe_put_sign_in_toast(conn, {:password, :reset}),
     do: LiveToast.put_toast(conn, :success, gettext("Password changed successfully"))

@@ -6,9 +6,14 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PosthogVisitor do
   assets/js/telemetry/consent.js) and the team-browser marker in the fw_internal cookie (see
   assets/js/telemetry/internal.js). A LiveView cannot read cookies, so its socket gets the
   same values as connect parameters (see assets/js/live_socket.js).
+
+  A request also carries the visitor's address, but only from a valid `CF-Connecting-IP`
+  (see `FirmowidWeb.Infrastructure.Utilities.ClientIp`). Connect parameters come from the
+  browser, so a LiveView event has no address.
   """
 
   alias Firmowid.Analytics
+  alias FirmowidWeb.Infrastructure.Utilities.ClientIp
 
   @doc "Builds the visitor description from the request cookies."
   @spec from_conn(Plug.Conn.t()) :: Analytics.visitor()
@@ -17,7 +22,8 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PosthogVisitor do
 
     %{
       consent: Analytics.consent_status(conn.cookies["cookie_consent"]),
-      internal?: conn.cookies["fw_internal"] == "1"
+      internal?: conn.cookies["fw_internal"] == "1",
+      ip: ClientIp.from_conn(conn)
     }
   end
 
@@ -28,7 +34,8 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PosthogVisitor do
 
     %{
       consent: Analytics.consent_status(params["consent"]),
-      internal?: params["is_internal"] == true
+      internal?: params["is_internal"] == true,
+      ip: nil
     }
   end
 end

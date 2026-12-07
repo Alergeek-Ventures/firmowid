@@ -166,6 +166,11 @@ config :firmowid, Oban,
 
 # Packmatic URL source - increase connect timeout for batch downloads
 config :firmowid, Packmatic.Source.URL, timeout: 30_000
+
+# PostHog geolocation of browser and server events, and consent-gated session recordings.
+# Off in production until the new privacy policy and cookie texts take effect (FIR-443), which
+# also turns it on; the published texts still promise no location and no recordings.
+config :firmowid, :analytics_location_and_recordings, config_env() != :prod
 config :firmowid, :environment, config_env()
 config :firmowid, :gotenberg, base_url: "http://localhost:3000"
 # The public integrations page waits for the new legal texts (FIR-443). Shown in
@@ -283,10 +288,11 @@ config :phoenix, :json_library, Jason
 config :posthog,
   enable: false,
   enable_error_tracking: false,
-  # PostHog's GeoIP transformation would otherwise attribute every server event to
-  # the server's location. before_send is the only hook that sees every event,
-  # including SDK-generated `$feature_flag_called`, whose allowlist drops global properties.
-  before_send: &Firmowid.Analytics.disable_geoip/1
+  # PostHog's GeoIP transformation would otherwise attribute any event without a visitor IP to
+  # the server's location. before_send sees every server event, including SDK-generated
+  # `$feature_flag_called`, whose allowlist drops global properties; it removes `$ip` and stamps
+  # `$geoip_disable` whenever geolocation is off.
+  before_send: &Firmowid.Analytics.geoip/1
 
 config :sentry,
   before_send: {Firmowid.Sentry, :before_send},

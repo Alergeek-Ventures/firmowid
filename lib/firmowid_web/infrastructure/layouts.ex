@@ -251,6 +251,8 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
       not impersonating?(current_user)
   end
 
+  defp analytics_location_and_recordings?, do: Firmowid.Analytics.location_and_recordings?()
+
   @doc """
   Builds canonical URL for the currently rendered page.
   """

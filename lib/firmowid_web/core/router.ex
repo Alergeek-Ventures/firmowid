@@ -328,6 +328,7 @@ defmodule FirmowidWeb.Core.Router do
       on_mount: [
         Locale,
         {RequireOrganization, :default},
+        {FirmowidWeb.Infrastructure.Hooks.SessionRecording, :default},
         {FeatureFlags, :default},
         {RequireOrganization, :first_steps},
         {RequireOrganization, :plan_limit},

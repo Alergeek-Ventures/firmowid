@@ -19,6 +19,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   """
   use FirmowidWeb, :controller
 
+  alias Firmowid.Analytics
   alias Firmowid.Core
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Infrastructure.UserAuth
@@ -150,6 +151,8 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
       "data-telemetry-config": "true",
       "data-public-marketing": "true",
       "data-posthog-enabled": "true",
+      "data-analytics-location-and-recordings": to_string(Analytics.location_and_recordings?()),
+      "data-session-recording": "false",
       "data-posthog-api-key": Keyword.get(settings, :posthog_api_key, ""),
       "data-current-user-id": (user && user.id) || "",
       "data-current-user-role": member_field(user, :role),
