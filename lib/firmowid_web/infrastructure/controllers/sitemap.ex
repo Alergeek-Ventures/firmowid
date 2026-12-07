@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
 
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Landing.Utilities.Guides
+  alias FirmowidWeb.Landing.Utilities.Integrations
 
   @public_paths [
     "/",
@@ -28,7 +29,7 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
   # the configured endpoint URL, never request input; it is served as application/xml.
   def index(conn, _params) do
     entries =
-      Enum.map(@public_paths, &{&1, nil}) ++
+      Enum.map(public_paths(), &{&1, nil}) ++
         Enum.map(
           Guides.all() ++ Guides.in_section(:feature) ++ Guides.in_section(:help),
           &{&1.path, &1.updated}
@@ -55,5 +56,9 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
     |> put_resp_content_type("application/xml")
     |> put_resp_header("cache-control", "public, max-age=3600")
     |> send_resp(200, body)
+  end
+
+  defp public_paths do
+    if Integrations.published?(), do: @public_paths ++ ["/integracje"], else: @public_paths
   end
 end

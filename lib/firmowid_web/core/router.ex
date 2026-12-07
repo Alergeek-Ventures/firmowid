@@ -456,6 +456,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/funkcje", Landing.Views.Index, :features
       live "/funkcje/:slug", Guides, :feature
       live "/faq", Landing.Views.Index, :faq
+      live "/integracje", Landing.Views.Integrations
       live "/open-source", Guides, :open_source
       live "/poradnik", Guides, :index
       live "/poradnik/:slug", Guides, :show
