@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Auth.Components.ClientLogo, only: [client_logo: 1]
+  import FirmowidWeb.Settings.Components.Helpers, only: [settings_section: 1]
   import FirmowidWeb.Settings.Components.Integrations, only: [integration_step: 1]
   import Phoenix.Component, except: [link: 1]
 
@@ -26,96 +27,98 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
     assigns = assign(assigns, :chatgpt_app_url, @chatgpt_app_url)
 
     ~H"""
-    <section
-      id="mcp-integration"
-      class="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem]"
-    >
-      <div class="flex max-w-xl flex-col gap-8">
-        <ol class="space-y-8">
-          <.integration_step number={1} content_class="mbs-3">
-            <:title>{gettext("Add Firmowid to your assistant")}</:title>
-            <:content>
-              <ul class="divide-y divide-grey-200 border-y border-grey-200">
-                <li class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-                  <.client_logo app={:chatgpt} class="size-9 rounded-md p-2" />
-                  <span class="flex min-w-40 flex-1 flex-col">
-                    <span class="font-medium text-grey-900">ChatGPT</span>
-                    <span>{gettext("Install the Firmowid plugin there")}</span>
-                  </span>
-                  <.link
-                    kind="button"
-                    variant="special"
-                    size="small"
-                    external={@chatgpt_app_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {gettext("Add to ChatGPT")}
-                    <Lucideicons.arrow_up_right class="size-4" aria-hidden="true" />
-                  </.link>
-                </li>
-                <li class="flex flex-col gap-3 py-4">
-                  <span class="flex items-center gap-4">
-                    <.client_logo app={:claude} class="size-9 rounded-md p-2" />
-                    <span class="flex flex-col">
-                      <span class="font-medium text-grey-900">
-                        {gettext("Claude, Cursor and other programs")}
-                      </span>
-                      <span>{gettext("Add this MCP server; in Claude it is a custom connector")}</span>
+    <.settings_section title={gettext("Connect an assistant")} class="mbs-4">
+      <section
+        id="mcp-integration"
+        class="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_22rem]"
+      >
+        <div class="flex max-w-xl flex-col gap-8">
+          <ol class="space-y-8">
+            <.integration_step number={1} content_class="mbs-3">
+              <:title>{gettext("Add Firmowid to your assistant")}</:title>
+              <:content>
+                <ul class="divide-y divide-grey-200 border-y border-grey-200">
+                  <li class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+                    <.client_logo app={:chatgpt} class="size-9 rounded-md p-2" />
+                    <span class="flex min-w-40 flex-1 flex-col">
+                      <span class="font-medium text-grey-900">ChatGPT</span>
+                      <span>{gettext("Install the Firmowid plugin there")}</span>
                     </span>
-                  </span>
-                  <span class="flex items-center gap-2 sm:ps-13">
-                    <input
-                      id="mcp-url"
-                      type="text"
-                      readonly
-                      value={@mcp_url}
-                      title={@mcp_url}
-                      aria-label={gettext("MCP server address")}
-                      class="h-7.5 min-w-0 flex-1 truncate rounded-sm border border-grey-200 bg-grey-50 px-3 font-mono text-sm text-grey-900"
-                    />
-                    <.button
-                      id="copy-mcp-url"
-                      type="button"
-                      variant="tertiary"
+                    <.link
+                      kind="button"
+                      variant="special"
                       size="small"
-                      phx-hook="CopyToClipboard"
-                      data-copy-text={@mcp_url}
+                      external={@chatgpt_app_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
-                      <.figma_icon name="copy" class="size-4" />
-                      <span data-copy-label>{gettext("Copy")}</span>
-                      <span data-copy-done class="hidden">{gettext("Copied")}</span>
-                    </.button>
-                  </span>
-                </li>
-              </ul>
-            </:content>
-          </.integration_step>
-          <.integration_step number={2}>
-            <:title>{gettext("Sign in with your Firmowid account")}</:title>
-          </.integration_step>
-          <.integration_step number={3}>
-            <:title>{gettext("Choose the company")}</:title>
-            <:content>
-              {gettext(
-                "On the consent screen. The assistant works only in that company and can do what your role allows."
-              )}
-            </:content>
-          </.integration_step>
-        </ol>
+                      {gettext("Add to ChatGPT")}
+                      <Lucideicons.arrow_up_right class="size-4" aria-hidden="true" />
+                    </.link>
+                  </li>
+                  <li class="flex flex-col gap-3 py-4">
+                    <span class="flex items-center gap-4">
+                      <.client_logo app={:claude} class="size-9 rounded-md p-2" />
+                      <span class="flex flex-col">
+                        <span class="font-medium text-grey-900">
+                          {gettext("Claude, Cursor and other programs")}
+                        </span>
+                        <span>{gettext("Add this MCP server; in Claude it is a custom connector")}</span>
+                      </span>
+                    </span>
+                    <span class="flex items-center gap-2 sm:ps-13">
+                      <input
+                        id="mcp-url"
+                        type="text"
+                        readonly
+                        value={@mcp_url}
+                        title={@mcp_url}
+                        aria-label={gettext("MCP server address")}
+                        class="h-7.5 min-w-0 flex-1 truncate rounded-sm border border-grey-200 bg-grey-50 px-3 font-mono text-sm text-grey-900"
+                      />
+                      <.button
+                        id="copy-mcp-url"
+                        type="button"
+                        variant="tertiary"
+                        size="small"
+                        phx-hook="CopyToClipboard"
+                        data-copy-text={@mcp_url}
+                      >
+                        <.figma_icon name="copy" class="size-4" />
+                        <span data-copy-label>{gettext("Copy")}</span>
+                        <span data-copy-done class="hidden">{gettext("Copied")}</span>
+                      </.button>
+                    </span>
+                  </li>
+                </ul>
+              </:content>
+            </.integration_step>
+            <.integration_step number={2}>
+              <:title>{gettext("Sign in with your Firmowid account")}</:title>
+            </.integration_step>
+            <.integration_step number={3}>
+              <:title>{gettext("Choose the company")}</:title>
+              <:content>
+                {gettext(
+                  "On the consent screen. The assistant works only in that company and can do what your role allows."
+                )}
+              </:content>
+            </.integration_step>
+          </ol>
 
-        <p class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <.link kind="text" size="small" navigate={~p"/funkcje/claude-chatgpt-mcp"}>
-            {gettext("How it works")}
-          </.link>
-          <.link kind="text" size="small" navigate={~p"/pomoc/narzedzia-mcp"}>
-            {gettext("List of MCP tools")}
-          </.link>
-        </p>
-      </div>
+          <p class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <.link kind="text" size="small" navigate={~p"/funkcje/claude-chatgpt-mcp"}>
+              {gettext("How it works")}
+            </.link>
+            <.link kind="text" size="small" navigate={~p"/pomoc/narzedzia-mcp"}>
+              {gettext("List of MCP tools")}
+            </.link>
+          </p>
+        </div>
 
-      <.example_conversation />
-    </section>
+        <.example_conversation />
+      </section>
+    </.settings_section>
     """
   end
 

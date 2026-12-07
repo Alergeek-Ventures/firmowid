@@ -23,14 +23,19 @@ defmodule FirmowidWeb.Settings.Components.Helpers do
   attr :title, :string, required: true
   attr :action, :any, default: nil
   attr :action_label, :string, default: nil
+  attr :heading_class, :string, default: nil, doc: "Overrides the title's size classes."
   attr :class, :any, default: nil
   slot :inner_block, required: true
 
   def settings_section(assigns) do
+    assigns = assign(assigns, :heading_class, assigns.heading_class || "text-base leading-none")
+
     ~H"""
     <section class={["space-y-4", @class]}>
       <div class="flex min-h-8 items-center gap-1">
-        <h2 class="text-base leading-none font-medium text-grey-900">{@title}</h2>
+        <h2 class={["font-medium text-grey-900", @heading_class]}>
+          {@title}
+        </h2>
 
         <span
           :if={@action}
