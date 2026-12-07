@@ -21,19 +21,27 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
   @generic_send_failure_message gettext_noop("Failed to send the email message")
 
   @doc """
-  Sends a sales invoice email and returns attrs for the final delivery record.
+  Sends a sales invoice email to its buyer, or to the third party with `third_party_id`, and
+  returns attrs for the final delivery record.
 
   Resend sends at most one email per `idempotency_key` within 24 hours.
   """
-  @spec deliver(Ash.UUID.t(), atom(), String.t(), Scope.t()) ::
+  @spec deliver(Ash.UUID.t(), atom(), Ash.UUID.t() | nil, String.t(), Scope.t()) ::
           {:ok, map()} | {:error, map(), term()} | {:cancel, term()}
-  def deliver(sales_invoice_id, delivery_type, idempotency_key, %Scope{} = scope) do
+  def deliver(sales_invoice_id, delivery_type, third_party_id, idempotency_key, %Scope{} = scope) do
     ash_opts = [scope: scope]
+
+    delivery = %{
+      sales_invoice_id: sales_invoice_id,
+      sales_invoice_third_party_id: third_party_id,
+      delivery_type: delivery_type
+    }
 
     case SalesInvoice.by_id(
            sales_invoice_id,
            Keyword.put(ash_opts, :load, [
              :counterparty,
+             :third_parties,
              :amount_due,
              :is_paid_on_issue,
              :is_correction
@@ -43,39 +51,35 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
         {:cancel, :sales_invoice_not_found}
 
       {:ok, invoice} ->
-        send_invoice_email(invoice, delivery_type, idempotency_key, scope, ash_opts)
+        send_invoice_email(invoice, delivery, idempotency_key, scope, ash_opts)
 
       {:error, reason} ->
-        {:error,
-         %{
-           sales_invoice_id: sales_invoice_id,
-           delivery_type: delivery_type,
-           recipient_email: nil,
-           error_message: @generic_send_failure_message
-         }, reason}
+        {:error, Map.merge(delivery, %{recipient_email: nil, error_message: @generic_send_failure_message}), reason}
     end
   end
 
-  defp send_invoice_email(invoice, delivery_type, idempotency_key, scope, ash_opts) do
-    case EmailRecipientEligibility.fetch_valid_recipient_email(invoice, scope) do
+  defp send_invoice_email(invoice, delivery, idempotency_key, scope, ash_opts) do
+    case EmailRecipientEligibility.fetch_valid_recipient_email(
+           invoice,
+           delivery.sales_invoice_third_party_id,
+           scope
+         ) do
       {:ok, recipient_email} ->
-        send_invoice_email_to_valid_recipient(
-          invoice,
-          delivery_type,
+        invoice
+        |> send_invoice_email_to_valid_recipient(
+          delivery.delivery_type,
           recipient_email,
           idempotency_key,
           scope,
           ash_opts
         )
+        |> case do
+          {:ok, attrs} -> {:ok, Map.merge(delivery, attrs)}
+          {:error, attrs, reason} -> {:error, Map.merge(delivery, attrs), reason}
+        end
 
       {:error, reason, recipient_email} ->
-        {:error,
-         %{
-           sales_invoice_id: invoice.id,
-           delivery_type: delivery_type,
-           recipient_email: recipient_email,
-           error_message: reason
-         }, reason}
+        {:error, Map.merge(delivery, %{recipient_email: recipient_email, error_message: reason}), reason}
     end
   end
 

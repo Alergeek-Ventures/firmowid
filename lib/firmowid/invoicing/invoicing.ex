@@ -90,7 +90,7 @@ defmodule Firmowid.Invoicing do
                   destructive_hint: false,
                   open_world_hint: false
 
-      description "Read a single authorized sales invoice, its items, effective correction snapshot and KSeF status. " <>
+      description "Read a single authorized sales invoice, its items, third parties, effective correction snapshot and KSeF status. " <>
                     "Use this before preparing a correction or resuming a saved draft. This tool never changes the invoice."
 
       get_by [:id]
@@ -104,6 +104,7 @@ defmodule Firmowid.Invoicing do
         :gross_value,
         :ksef_submission_status,
         :effective_snapshot,
+        :third_parties,
         sales_invoice_items: [:net_value, :vat_value, :gross_value],
         latest_correction: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
         corrections: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
@@ -549,6 +550,24 @@ defmodule Firmowid.Invoicing do
     resource Firmowid.Invoicing.CostInvoiceTransaction
     resource Firmowid.Invoicing.SalesInvoiceItem
     resource Firmowid.Invoicing.SalesInvoiceSettlementEntry
+    resource Firmowid.Invoicing.SalesInvoiceThirdParty
+
+    resource Firmowid.Invoicing.CounterpartyThirdParty do
+      define :list_counterparty_third_parties, action: :list
+      define :create_counterparty_third_party, action: :create
+      define :update_counterparty_third_party, action: :update
+      define :destroy_counterparty_third_party, action: :destroy
+      define :default_third_party_inputs, action: :default_inputs, args: [:buyer_id]
+    end
+
+    resource Firmowid.Invoicing.FactoringAgreement do
+      define :get_factoring_agreement, action: :current, not_found_error?: false
+      define :create_factoring_agreement, action: :create
+      define :update_factoring_agreement, action: :update
+      define :destroy_factoring_agreement, action: :destroy
+    end
+
+    resource Firmowid.Invoicing.FactoringAgreementBuyer
 
     resource Firmowid.Invoicing.WizardState.Item
 

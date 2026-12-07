@@ -1,6 +1,10 @@
 defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
   @moduledoc """
   Dispatches sales invoice communication events to the email channel.
+
+  An invoice goes to its buyer when `should_send_emails` is set and to each third party with
+  `send_email`, every recipient in a delivery of its own. Reminders go to the same recipients, each
+  on its own cadence and stopped after its own last delivery failed.
   """
 
   alias Firmowid.ErrorKind
@@ -21,34 +25,58 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
           Scope.t()
         ) ::
           {:ok, :dispatched | :skipped} | {:error, term()}
-  def dispatch(%SalesInvoice{should_send_emails: false}, _event, _scope), do: {:ok, :skipped}
-
   # An invoice issued in offline24 mode went out when it was issued.
   def dispatch(%SalesInvoice{ksef_offline_xml: xml}, :ksef_confirmed, _scope) when is_binary(xml), do: {:ok, :skipped}
 
-  def dispatch(%SalesInvoice{should_send_emails: true} = invoice, event, scope)
-      when event in [:issued_offline, :ksef_confirmed] do
-    invoice.id
-    |> Invoicing.enqueue_sales_invoice_email(ksef_confirmation_delivery_type(invoice),
-      scope: scope
-    )
-    |> normalize_dispatch_result(invoice, scope, "KSeF confirmation")
-  end
+  def dispatch(%SalesInvoice{} = invoice, event, scope) do
+    invoice = Ash.load!(invoice, [:third_parties, :email_deliveries], scope: scope)
 
-  def dispatch(%SalesInvoice{should_send_emails: true} = invoice, :overdue_reminder, scope) do
-    invoice = Ash.load!(invoice, [:email_deliveries], scope: scope)
-
-    if should_dispatch_reminder?(invoice) do
-      invoice.id
-      |> Invoicing.enqueue_sales_invoice_email(:reminder, scope: scope)
-      |> normalize_dispatch_result(invoice, scope, "overdue reminder")
-    else
-      {:ok, :skipped}
+    case recipients(invoice) do
+      [] -> {:ok, :skipped}
+      recipients -> dispatch_to(invoice, event, recipients, scope)
     end
   end
 
-  defp should_dispatch_reminder?(%SalesInvoice{} = invoice) do
-    not last_email_delivery_failed?(invoice) and reminder_cadence_elapsed?(invoice)
+  # The buyer is nil; a third party is its ID.
+  defp recipients(invoice) do
+    buyer = if invoice.should_send_emails, do: [nil], else: []
+    buyer ++ for(%{send_email: true, id: id} <- invoice.third_parties, do: id)
+  end
+
+  defp dispatch_to(invoice, event, recipients, scope) when event in [:issued_offline, :ksef_confirmed] do
+    enqueue(
+      invoice,
+      ksef_confirmation_delivery_type(invoice),
+      recipients,
+      scope,
+      "KSeF confirmation"
+    )
+  end
+
+  defp dispatch_to(invoice, :overdue_reminder, recipients, scope) do
+    case Enum.filter(recipients, &should_dispatch_reminder?(invoice, &1)) do
+      [] -> {:ok, :skipped}
+      due -> enqueue(invoice, :reminder, due, scope, "overdue reminder")
+    end
+  end
+
+  defp enqueue(invoice, delivery_type, recipients, scope, event) do
+    Enum.reduce_while(recipients, {:ok, :dispatched}, fn third_party_id, result ->
+      invoice.id
+      |> Invoicing.enqueue_sales_invoice_email(delivery_type, %{third_party_id: third_party_id}, scope: scope)
+      |> normalize_dispatch_result(invoice, scope, event)
+      |> case do
+        {:ok, :dispatched} -> {:cont, result}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp should_dispatch_reminder?(invoice, recipient) do
+    deliveries =
+      Enum.filter(invoice.email_deliveries, &(&1.sales_invoice_third_party_id == recipient))
+
+    not last_email_delivery_failed?(deliveries) and reminder_cadence_elapsed?(deliveries)
   end
 
   defp normalize_dispatch_result({:ok, :enqueued}, _invoice, _scope, _event), do: {:ok, :dispatched}
@@ -61,8 +89,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
     {:error, reason}
   end
 
-  defp reminder_cadence_elapsed?(invoice) do
-    case last_sent_reminder_at(invoice) do
+  defp reminder_cadence_elapsed?(deliveries) do
+    case last_sent_reminder_at(deliveries) do
       nil ->
         true
 
@@ -71,15 +99,15 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
     end
   end
 
-  defp last_email_delivery_failed?(invoice) do
-    case last_email_delivery(invoice) do
+  defp last_email_delivery_failed?(deliveries) do
+    case last_email_delivery(deliveries) do
       %{status: :failed} -> true
       _delivery -> false
     end
   end
 
-  defp last_email_delivery(invoice) do
-    invoice.email_deliveries
+  defp last_email_delivery(deliveries) do
+    deliveries
     |> Enum.map(fn delivery -> {delivery, delivery_occurred_at(delivery)} end)
     |> Enum.reject(fn {_delivery, occurred_at} -> is_nil(occurred_at) end)
     |> Enum.max_by(fn {_delivery, occurred_at} -> occurred_at end, DateTime, fn -> nil end)
@@ -97,8 +125,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
     to_datetime(failed_at || inserted_at)
   end
 
-  defp last_sent_reminder_at(invoice) do
-    invoice.email_deliveries
+  defp last_sent_reminder_at(deliveries) do
+    deliveries
     |> Enum.filter(&(&1.delivery_type == :reminder and &1.status == :sent))
     |> Enum.map(&to_datetime(&1.sent_at || &1.inserted_at))
     |> Enum.reject(&is_nil/1)

@@ -29,6 +29,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.ThirdPartyRole
+  alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.Ksef
@@ -173,7 +175,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     item_calcs = [:net_value, :vat_value, :gross_value]
 
     case SalesInvoice.by_id(invoice_id,
-           load: [:counterparty, :settlement_entries, sales_invoice_items: item_calcs],
+           load: [
+             :counterparty,
+             :settlement_entries,
+             :third_parties,
+             sales_invoice_items: item_calcs
+           ],
            scope: scope
          ) do
       {:error, _} ->
@@ -308,6 +315,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       vat_exemption_type: vat_exemption_type,
       vat_exemption_basis: vat_exemption_basis,
       settlement_entries: Enum.map(base_invoice.settlement_entries, &Map.take(&1, [:kind, :amount, :reason])),
+      # Only the roles an invoice is issued with: the factor follows the organization's factoring
+      # agreement, and the seller-side roles of an imported invoice are not offered.
+      third_parties:
+        for party <- base_invoice.third_parties, party.role in ThirdPartyRole.issuable() do
+          Map.take(party, ThirdPartyInput.fields())
+        end,
       items: items
     }
 
@@ -928,7 +941,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
     base_invoice =
       SalesInvoice.by_id!(invoice_id,
-        load: [:counterparty, :sales_invoice_items, :settlement_entries],
+        load: [:counterparty, :sales_invoice_items, :settlement_entries, :third_parties],
         scope: scope
       )
 

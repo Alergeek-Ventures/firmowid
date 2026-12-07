@@ -126,6 +126,19 @@ defmodule Firmowid.Invoicing.WizardState do
       change {Changes.CastBasedOnInvoiceType, []}
       change set_attribute(:step, :items)
 
+      # The third parties of a copied invoice belong to its buyer, not to another one. A company is
+      # told by its NIP, a person typed in without a counterparty by the PESEL or name.
+      change set_attribute(:third_parties, []) do
+        where any([
+                changing(:counterparty_id),
+                changing(:buyer_type),
+                changing(:buyer_id),
+                changing(:buyer_pesel),
+                changing(:buyer_given_name),
+                changing(:buyer_surname)
+              ])
+      end
+
       validate {Validations.ValidateTaxId,
                 id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
 
@@ -245,7 +258,8 @@ defmodule Firmowid.Invoicing.WizardState do
         :internal_note,
         :vat_exemption_type,
         :vat_exemption_basis,
-        :settlement_entries
+        :settlement_entries,
+        :third_parties
       ]
 
       argument :items, {:array, :map}
@@ -356,6 +370,12 @@ defmodule Firmowid.Invoicing.WizardState do
 
     # Charges and deductions of the invoice's settlement (FA(3) Rozliczenie), in their order.
     attribute :settlement_entries, {:array, Firmowid.Invoicing.Types.SettlementEntryInput},
+      default: [],
+      allow_nil?: false,
+      public?: true
+
+    # Third parties of the invoice (FA(3) Podmiot3), in their order; issuing validates them.
+    attribute :third_parties, {:array, Firmowid.Invoicing.Types.ThirdPartyInput},
       default: [],
       allow_nil?: false,
       public?: true

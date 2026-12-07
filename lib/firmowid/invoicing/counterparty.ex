@@ -25,6 +25,7 @@ defmodule Firmowid.Invoicing.Counterparty do
     fragments: [
       Firmowid.Invoicing.Counterparty.VatIdCheck,
       Firmowid.Invoicing.Counterparty.RegisterNumbers,
+      Firmowid.Invoicing.Counterparty.ThirdParties,
       Firmowid.Invoicing.Counterparty.CooperationValueAccess
     ]
 
@@ -44,13 +45,14 @@ defmodule Firmowid.Invoicing.Counterparty do
   alias Firmowid.Invoicing.Counterparty.VatIdCheck
   alias Firmowid.Invoicing.Validations.KeepInvoicedTaxId
   alias Firmowid.Invoicing.Validations.ValidateEuVatNumber
+  alias Firmowid.Invoicing.Validations.ValidateInternalId
   alias Firmowid.Invoicing.Validations.ValidateNameFields
   alias Firmowid.Invoicing.Validations.ValidateTaxId
   alias Firmowid.Resource
 
   require Resource
 
-  @editable_fields ~w(type tax_id full_name given_name surname pesel display_name address country
+  @editable_fields ~w(type tax_id internal_id full_name given_name surname pesel display_name address country
                       is_different_mail_address mail_address mail_country email phone description krs regon)a
 
   postgres do
@@ -158,7 +160,7 @@ defmodule Firmowid.Invoicing.Counterparty do
 
       change {ClearIrrelevantBuyerFields,
               type_field: :type,
-              company_fields: [:full_name, :krs, :regon],
+              company_fields: [:internal_id, :full_name, :krs, :regon],
               individual_fields: [
                 :pesel,
                 :given_name,
@@ -179,9 +181,7 @@ defmodule Firmowid.Invoicing.Counterparty do
       validate {ValidateNameFields,
                 type_field: :type, full_name_field: :full_name, given_name_field: :given_name, surname_field: :surname}
 
-      validate present(:tax_id),
-        where: [attribute_equals(:type, :company), attribute_equals(:country, "PL")],
-        message: gettext_noop("NIP is required for a Polish company")
+      validate ValidateInternalId
 
       change LinkMatchingInvoices
     end
@@ -200,7 +200,7 @@ defmodule Firmowid.Invoicing.Counterparty do
 
       change {ClearIrrelevantBuyerFields,
               type_field: :type,
-              company_fields: [:full_name, :krs, :regon],
+              company_fields: [:internal_id, :full_name, :krs, :regon],
               individual_fields: [
                 :pesel,
                 :given_name,
@@ -240,10 +240,7 @@ defmodule Firmowid.Invoicing.Counterparty do
                 type_field: :type, full_name_field: :full_name, given_name_field: :given_name, surname_field: :surname}
 
       # A cleared number of a counterparty with invoices already has KeepInvoicedTaxId's error.
-      validate present(:tax_id),
-        where: [attribute_equals(:type, :company), attribute_equals(:country, "PL")],
-        only_when_valid?: true,
-        message: gettext_noop("NIP is required for a Polish company")
+      validate ValidateInternalId, only_when_valid?: true
 
       change LinkMatchingInvoices do
         where any([changing(:tax_id), changing(:country), changing(:pesel), changing(:type)])

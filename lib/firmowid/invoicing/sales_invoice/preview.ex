@@ -3,6 +3,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
 
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
+  alias Firmowid.Invoicing.SalesInvoiceThirdParty
+  alias Firmowid.Invoicing.Types.ThirdPartyInput
 
   @totals [:net_value, :vat_value, :gross_value]
   @invoice_calculations [
@@ -60,6 +62,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     |> Map.take(@review_fields)
     |> Map.put(:items, items_snapshot(invoice))
     |> Map.put(:settlement_entries, settlement_snapshot(invoice))
+    |> Map.put(:third_parties, third_parties_snapshot(invoice))
     |> Map.put(:reference_invoice, reference_snapshot(invoice.reference_invoice))
   end
 
@@ -80,6 +83,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
         invoice
         |> Map.merge(totals)
         |> Map.put(:settlement_entries, entries)
+        |> Map.put(:third_parties, third_parties(changeset, invoice))
         |> Map.put(:settlement_charges, settlement_sum(entries, :charge))
         |> Map.put(:settlement_deductions, settlement_sum(entries, :deduction))
         |> Map.put(:organization_id, opts[:tenant])
@@ -118,6 +122,29 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
       |> Map.take([:index, :kind, :amount, :reason])
       |> Map.update!(:amount, &Decimal.normalize/1)
     end)
+  end
+
+  defp third_parties_snapshot(invoice) do
+    Enum.map(invoice.third_parties, fn party ->
+      party
+      |> Map.take([:index | ThirdPartyInput.fields()])
+      |> Map.update!(:share, &(&1 && Decimal.normalize(&1)))
+    end)
+  end
+
+  # Given parties are already prepared by `Changes.PrepareThirdParties`. Without them a draft keeps
+  # its saved parties, and a new invoice has none.
+  defp third_parties(changeset, invoice) do
+    case Ash.Changeset.fetch_argument(changeset, :third_parties) do
+      {:ok, parties} when is_list(parties) ->
+        Enum.map(parties, &struct(SalesInvoiceThirdParty, Map.delete(&1, :id)))
+
+      _unchanged ->
+        case invoice.third_parties do
+          parties when is_list(parties) -> parties
+          %Ash.NotLoaded{} -> []
+        end
+    end
   end
 
   # Given entries are already prepared by `Changes.PrepareSettlementEntries`. Without them a

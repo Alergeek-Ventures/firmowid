@@ -19,6 +19,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailDelivery do
     table "sales_invoice_email_deliveries"
     repo Firmowid.Repo
 
+    references do
+      reference :sales_invoice_third_party, on_delete: :nilify
+    end
+
     custom_indexes do
       index [:organization_id, :sales_invoice_id]
     end
@@ -69,6 +73,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailDelivery do
 
       accept [
         :sales_invoice_id,
+        :sales_invoice_third_party_id,
         :delivery_type,
         :status,
         :recipient_email,
@@ -87,6 +92,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailDelivery do
       argument :delivery_type, :atom,
         allow_nil?: false,
         constraints: [one_of: [:basic, :reminder, :invoice_correction]]
+
+      argument :third_party_id, :uuid_v7, description: "The third party to e-mail instead of the buyer."
 
       run Firmowid.Invoicing.Actions.EnqueueSalesInvoiceEmail
     end
@@ -163,6 +170,13 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailDelivery do
 
     belongs_to :organization, Firmowid.Core.Organization do
       allow_nil? false
+    end
+
+    # The third party the e-mail went to; nil for the buyer.
+    belongs_to :sales_invoice_third_party, Firmowid.Invoicing.SalesInvoiceThirdParty do
+      allow_nil? true
+      public? true
+      attribute_writable? true
     end
   end
 end

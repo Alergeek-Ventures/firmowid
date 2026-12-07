@@ -45,7 +45,8 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
     :currency,
     :seller_account_number,
     :invoice_note,
-    :should_send_emails
+    :should_send_emails,
+    :third_parties
   ]
 
   @result_load [

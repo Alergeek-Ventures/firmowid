@@ -9,7 +9,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   outside `VatRate`, and corrections listing only differences instead of the state
   before and after. A line priced in gross gets the net unit price that reproduces it, and a
   descriptive payment term counts from the issue date. Split payment (`P_18A`) and another
-  payment method described by `OpisPlatnosci` are kept on the invoice.
+  payment method described by `OpisPlatnosci` are kept on the invoice, and so are third parties
+  (`Podmiot3`) in every role, with a factor's account (`RachunekBankowyFaktora`), unless they
+  state more than one contact, an EORI number or a buyer ID, or the buyer's `JST` and `GV`
+  markers disagree with their roles.
 
   It also reports the document's gross total (`P_15`, for a correction the change it
   makes), its VAT per rate group with any PLN conversion and, for a correction, the
@@ -20,6 +23,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   import SweetXml
 
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Ksef.VatRate
 
@@ -59,10 +63,14 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     "P_23" => "triangular procedure (P_23)",
     "PMarzy/P_PMarzy" => "margin scheme (P_PMarzy)"
   }
-  # Elements the sales invoice cannot keep: other parties, a correction of the seller's data or
-  # of the invoice number, the OSS procedure's rates and rarer tax markers.
+  # Elements the sales invoice cannot keep: an authorized party, a correction of the seller's data or
+  # of the invoice number, the OSS procedure's rates and rarer tax markers, and what a third party
+  # states beyond the data Firmowid keeps of it.
   @unsupported_elements [
-    {"Podmiot3", "third party (Podmiot3)"},
+    {"Podmiot3/IDNabywcy", "third party's buyer ID (IDNabywcy)"},
+    {"Podmiot3/NrEORI", "third party's EORI number (NrEORI)"},
+    {"Podmiot3/Adres/GLN", "third party's GLN"},
+    {"Podmiot3/AdresKoresp/GLN", "third party's correspondence GLN"},
     {"PodmiotUpowazniony", "authorized party (PodmiotUpowazniony)"},
     {"Fa/Podmiot1K", "correction of seller data (Podmiot1K)"},
     {"Fa/NrFaKorygowany", "corrected invoice number (NrFaKorygowany)"},
@@ -75,7 +83,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     {"Podmiot1/PrefiksPodatnika", "seller VAT prefix (PrefiksPodatnika)"}
   ]
   @unsupported_payment [
-    {"RachunekBankowyFaktora", "factoring account (RachunekBankowyFaktora)"},
+    {"RachunekBankowyFaktora/OpisRachunku", "factoring account description (OpisRachunku)"},
+    {"RachunekBankowyFaktora/RachunekWlasnyBanku", "factor's bank's own account (RachunekWlasnyBanku)"},
     {"Skonto", "cash discount (Skonto)"},
     {"RachunekBankowy/OpisRachunku", "bank account description (OpisRachunku)"},
     {"RachunekBankowy/RachunekWlasnyBanku", "bank's own account (RachunekWlasnyBanku)"},
@@ -110,6 +119,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          :ok <- supported_payment(doc),
          :ok <- no_unsupported_elements(doc),
          :ok <- single_seller_account(doc),
+         {:ok, third_parties} <- third_parties(doc),
          {:ok, payment_method} <- payment_method(text(doc, "/Faktura/Fa/Platnosc/FormaPlatnosci")) do
       issue_date = date(text(doc, "/Faktura/Fa/P_1"))
 
@@ -143,7 +153,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
          sales_invoice_items: items,
-         settlement_entries: settlement_entries
+         settlement_entries: settlement_entries,
+         third_parties: third_parties
        })}
     end
   rescue
@@ -249,14 +260,18 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # Firmowid keeps an address as one line, which FA(3) limits to 512 characters.
   defp addresses_fit(doc) do
-    paths = [
-      "/Faktura/Podmiot1/Adres",
-      "/Faktura/Podmiot2/Adres",
-      "/Faktura/Podmiot2/AdresKoresp"
-    ]
+    addresses =
+      Enum.map(
+        ["/Faktura/Podmiot1/Adres", "/Faktura/Podmiot2/Adres", "/Faktura/Podmiot2/AdresKoresp"],
+        &address(doc, &1)
+      ) ++
+        Enum.flat_map(
+          xpath(doc, tns(~x"/Faktura/Podmiot3"l)),
+          &[address(&1, "./Adres"), address(&1, "./AdresKoresp")]
+        )
 
     # XSD lengths count code points, not graphemes.
-    if Enum.all?(paths, &(length(String.to_charlist(address(doc, &1) || "")) <= 512)),
+    if Enum.all?(addresses, &(length(String.to_charlist(&1 || "")) <= 512)),
       do: :ok,
       else: {:error, {:unsupported, "address longer than one FA(3) address line"}}
   end
@@ -407,6 +422,173 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     if text(doc, "/Faktura/Fa/Platnosc/ZnacznikZaplatyCzesciowej") == "1",
       do: {:error, {:unsupported, "partial payment (ZaplataCzesciowa)"}},
       else: :ok
+  end
+
+  # FA(3) Podmiot3, in the document's order. Firmowid derives the buyer's JST and GV markers from
+  # the parties' roles and keeps one contact and the factor's one account, so a document stating
+  # them otherwise would change when corrected.
+  defp third_parties(doc) do
+    with {:ok, parties} <- doc |> xpath(tns(~x"/Faktura/Podmiot3"l)) |> map_ok(&third_party/1),
+         :ok <- markers_match_roles(doc, parties) do
+      parties
+      |> Enum.with_index()
+      |> Enum.map(fn {party, index} -> Map.put(party, :index, index) end)
+      |> factor_account(doc)
+    end
+  end
+
+  defp map_ok(nodes, fun) do
+    Enum.reduce_while(nodes, {:ok, []}, fn node, {:ok, results} ->
+      case fun.(node) do
+        {:ok, result} -> {:cont, {:ok, results ++ [result]}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp third_party(node) do
+    with {:ok, role, description} <- third_party_role(node),
+         {:ok, identity} <- third_party_identity(node),
+         :ok <- single_contact(node) do
+      share = decimal(text(node, "./Udzial"))
+
+      if share && role != :co_buyer do
+        {:error, {:unsupported, "share (Udzial) of a third party other than an additional buyer"}}
+      else
+        mail_address = address(node, "./AdresKoresp")
+
+        {:ok,
+         Map.merge(identity, %{
+           role: role,
+           role_description: description,
+           share: share,
+           address: address(node, "./Adres"),
+           mail_address: mail_address,
+           mail_country: mail_address && text(node, "./AdresKoresp/KodKraju"),
+           email: text(node, "./DaneKontaktowe/Email"),
+           phone: text(node, "./DaneKontaktowe/Telefon"),
+           customer_number: text(node, "./NrKlienta"),
+           # An invoice issued elsewhere was delivered by its issuer.
+           send_email: false
+         })}
+      end
+    end
+  end
+
+  defp third_party_role(node) do
+    case {text(node, "./Rola"), text(node, "./OpisRoli")} do
+      {nil, description} ->
+        {:ok, :other, description}
+
+      {code, _description} ->
+        case ThirdPartyRole.from_code(code) do
+          {:ok, role} -> {:ok, role, nil}
+          :error -> {:error, {:unsupported, "third party role #{code}"}}
+        end
+    end
+  end
+
+  # Like the buyer's: one country for the tax ID and the address, and a party in Poland without
+  # any identifier is a person.
+  defp third_party_identity(node) do
+    name = text(node, "./DaneIdentyfikacyjne/Nazwa")
+    {kind, tax_id, internal_id, id_country} = third_party_identifier(node)
+
+    with {:ok, country} <- third_party_country(kind, id_country, text(node, "./Adres/KodKraju")) do
+      if kind == :none and country == "PL" and is_binary(name) do
+        {given_names, [surname]} = name |> String.split() |> Enum.split(-1)
+
+        {:ok,
+         %{
+           type: :individual,
+           given_name: Enum.join(given_names, " "),
+           surname: surname,
+           tax_id: nil,
+           internal_id: nil,
+           country: country
+         }}
+      else
+        {:ok,
+         %{
+           type: :company,
+           full_name: name,
+           tax_id: tax_id,
+           internal_id: internal_id,
+           country: country
+         }}
+      end
+    end
+  end
+
+  defp third_party_country(kind, id_country, address_country) do
+    country = id_country || address_country
+
+    cond do
+      kind == :nr_id and CountryCodes.eu_country?(country) ->
+        {:error, {:unsupported, "EU third party identified by NrID"}}
+
+      not is_nil(id_country) and not is_nil(address_country) and id_country != address_country ->
+        {:error, {:unsupported, "third party tax ID country differs from address country"}}
+
+      true ->
+        {:ok, country}
+    end
+  end
+
+  defp third_party_identifier(node) do
+    id = "./DaneIdentyfikacyjne"
+
+    cond do
+      nip = text(node, "#{id}/NIP") -> {:nip, nip, nil, "PL"}
+      internal_id = text(node, "#{id}/IDWew") -> {:nip, nil, internal_id, "PL"}
+      vat_ue = text(node, "#{id}/NrVatUE") -> {:vat_ue, vat_ue, nil, text(node, "#{id}/KodUE")}
+      nr_id = text(node, "#{id}/NrID") -> {:nr_id, nr_id, nil, text(node, "#{id}/KodKraju")}
+      true -> {:none, nil, nil, nil}
+    end
+  end
+
+  defp single_contact(node) do
+    if length(xpath(node, tns(~x"./DaneKontaktowe"l))) > 1,
+      do: {:error, {:unsupported, "third party with several contacts (DaneKontaktowe)"}},
+      else: :ok
+  end
+
+  defp markers_match_roles(doc, parties) do
+    roles = MapSet.new(parties, & &1.role)
+
+    stated = {text(doc, "/Faktura/Podmiot2/JST") == "1", text(doc, "/Faktura/Podmiot2/GV") == "1"}
+    derived = {:local_government_unit in roles, :vat_group_member in roles}
+
+    if stated == derived,
+      do: :ok,
+      else: {:error, {:unsupported, "JST or GV marker without its third party (role 8 or 10)"}}
+  end
+
+  # The factor's account (RachunekBankowyFaktora) belongs to the document's one factor.
+  defp factor_account(parties, doc) do
+    accounts = xpath(doc, tns(~x"/Faktura/Fa/Platnosc/RachunekBankowyFaktora"l))
+
+    case {accounts, Enum.count(parties, &(&1.role == :factor))} do
+      {[], _factors} ->
+        {:ok, parties}
+
+      {[account], 1} ->
+        {:ok,
+         Enum.map(parties, fn
+           %{role: :factor} = party ->
+             Map.merge(party, %{
+               account_number: text(account, "./NrRB"),
+               account_swift: text(account, "./SWIFT"),
+               bank_name: text(account, "./NazwaBanku")
+             })
+
+           party ->
+             party
+         end)}
+
+      _accounts_and_factors ->
+        {:error, {:unsupported, "factoring account (RachunekBankowyFaktora) without one factor"}}
+    end
   end
 
   defp invoice_kind("VAT"), do: {:ok, :vat}

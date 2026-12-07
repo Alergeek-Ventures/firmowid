@@ -13,7 +13,16 @@ defmodule Firmowid.Invoicing.Changes.NormalizeBlankCounterpartyFields do
   def change(changeset, _opts, _context) do
     changeset =
       Enum.reduce(
-        [:tax_id, :country, :mail_address, :mail_country, :full_name, :given_name, :surname],
+        [
+          :tax_id,
+          :internal_id,
+          :country,
+          :mail_address,
+          :mail_country,
+          :full_name,
+          :given_name,
+          :surname
+        ],
         changeset,
         fn field, acc ->
           case Ash.Changeset.get_attribute(acc, field) do

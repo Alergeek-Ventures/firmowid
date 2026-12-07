@@ -24,7 +24,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   @doc """
   Builds localized email content for a sales invoice delivery type.
 
-  The invoice must have `:amount_due`, `:is_paid_on_issue` and `:is_correction` loaded.
+  The invoice must have `:amount_due`, `:is_paid_on_issue`, `:is_correction` and `:third_parties`
+  loaded.
   Without `firmowid_branding` the email leaves out the note that the invoice was
   issued in Firmowid.
   """
@@ -113,19 +114,30 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   defp lead(_type, :en, nil, _number, _buyer), do: "The PDF is attached."
   defp lead(_type, :en, seller, _number, _buyer), do: "From #{seller}. The PDF is attached."
 
-  defp transfer(%{payment_method: :transfer, seller_account_number: account} = invoice, seller, lang)
-       when is_binary(account) and account != "" do
-    account = if lang == :en, do: iban(account), else: account
+  defp transfer(%{payment_method: :transfer} = invoice, seller, lang) do
+    case payee(invoice, seller) do
+      {recipient, account, swift} when is_binary(account) and account != "" ->
+        %{
+          recipient: recipient,
+          account: if(lang == :en, do: iban(account), else: account),
+          swift: swift,
+          title: invoice.invoice_number
+        }
 
-    %{
-      recipient: seller,
-      account: account,
-      swift: invoice.seller_account_swift,
-      title: invoice.invoice_number
-    }
+      _no_account ->
+        nil
+    end
   end
 
   defp transfer(_invoice, _seller, _lang), do: nil
+
+  # A factored invoice is paid to the factor's account, as its cession note says.
+  defp payee(invoice, seller) do
+    case Enum.find(invoice.third_parties, &(&1.role == :factor and is_binary(&1.account_number))) do
+      nil -> {seller, invoice.seller_account_number, invoice.seller_account_swift}
+      factor -> {factor.full_name, factor.account_number, factor.account_swift}
+    end
+  end
 
   # A transfer from abroad needs the full IBAN. Polish account numbers are often
   # stored as the bare 26-digit NRB, so the country code is added and the
