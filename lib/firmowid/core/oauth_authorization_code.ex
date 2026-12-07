@@ -9,6 +9,7 @@ defmodule Firmowid.Core.OauthAuthorizationCode do
 
   alias Firmowid.Checks.AccountCleanup
   alias Firmowid.Core.Changes.RequireActiveOauthUser
+  alias Firmowid.Core.Changes.RequireOauthConsent
   alias Firmowid.Resource
 
   require Resource
@@ -57,6 +58,7 @@ defmodule Firmowid.Core.OauthAuthorizationCode do
       ]
 
       change RequireActiveOauthUser
+      change RequireOauthConsent
     end
 
     update :consume do

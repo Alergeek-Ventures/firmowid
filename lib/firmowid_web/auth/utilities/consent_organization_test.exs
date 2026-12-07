@@ -81,8 +81,10 @@ defmodule FirmowidWeb.Auth.Utilities.ConsentOrganizationTest do
     first = grant(context, first_id)
     second = grant(context, second_id)
 
-    # A grant issued before the organization was chosen works in the default one.
+    # A grant issued before the organization was chosen works in the default one:
+    # both its consent and its code carry no organization.
     legacy_verifier = verifier()
+    Authorize.grant_consent!(Oauth2Server, user, client, "mcp")
 
     {:ok, legacy} =
       Token.exchange_authorization_code(Oauth2Server, %{
