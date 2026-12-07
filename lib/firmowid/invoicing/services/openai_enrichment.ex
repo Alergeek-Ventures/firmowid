@@ -62,7 +62,9 @@ defmodule Firmowid.Invoicing.Services.OpenAIEnrichment do
     maybe_put_base_url(
       api_key: Application.get_env(:firmowid, :openai_api_key),
       max_completion_tokens: 1200,
-      reasoning_effort: :low
+      reasoning_effort: :low,
+      # Nothing is kept on OpenAI's side beyond its abuse-monitoring logs.
+      provider_options: [store: false]
     )
   end
 
