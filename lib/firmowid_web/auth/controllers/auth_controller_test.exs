@@ -104,7 +104,12 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
 
   test "an open LiveView ends when the impersonator is demoted", %{conn: conn} do
     {impersonated, superuser} = impersonate_owner(conn)
-    {:ok, view, _html} = live(impersonated, ~p"/skrzynka")
+
+    # The personal layer keeps the floating assistant, which mounts as a child
+    # LiveView with the entered user's session.
+    {:ok, view, html} = live(impersonated, ~p"/skrzynka?warstwa=ty")
+    assert html =~ "floating-assistant-"
+
     Ash.Seed.update!(superuser, %{system_role: :user})
 
     assert {:error, {:redirect, %{to: "/zaloguj"}}} =
@@ -256,7 +261,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
 
   defp impersonate_owner(conn) do
     superuser = Ash.Seed.update!(admin_fixture(), %{system_role: :superuser})
-    owner = admin_fixture()
+    owner = admin_fixture(%{plan: :przedsiebiorca})
 
     impersonated =
       conn

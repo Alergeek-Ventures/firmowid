@@ -9,6 +9,10 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   3. Loads avatar on user and organization via shared `UserAuth.load_scope_and_avatars/1`
   4. Assigns current_user, current_org, organizations (to switch between), ash_scope
 
+  `:child` is for a LiveView rendered with `live_render/3` inside a page (the
+  assistant): the same requirements without the navigation check. Never use it in
+  a router `live_session`.
+
   `:first_steps` sends the admin of a company still before its first steps back
   to its setup (see `UserAuth.first_steps_pending?/2`).
 
@@ -34,29 +38,15 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   alias Phoenix.LiveView.Socket
 
   def on_mount(:default, _params, session, socket) do
-    case socket.assigns[:current_user] &&
-           UserAuth.load_member(socket.assigns.current_user, session) do
-      nil ->
-        {:halt,
-         socket
-         |> LiveToast.put_toast(:notice, gettext("You must log in."))
-         |> redirect(to: ~p"/zaloguj")}
+    mount_member(session, socket, true)
+  end
 
-      {%{member: nil}, _organizations} ->
-        {:halt, redirect(socket, to: OrganizationNavigation.onboarding_path())}
-
-      {user, organizations} ->
-        {user, org, scope} = UserAuth.load_scope_and_avatars(user)
-
-        {:cont,
-         socket
-         |> assign(:current_user, user)
-         |> assign(:current_org, org)
-         |> assign(:organizations, organizations)
-         |> assign(:ash_scope, scope)
-         |> attach_access_hook(:ash_scope)
-         |> attach_impersonation_params_hook()}
-    end
+  # A child LiveView rendered inside a page (`Phoenix.LiveView.live_render/3`, see
+  # `FirmowidWeb.Assistant.Views.Floating`) cannot attach `:handle_params` hooks,
+  # so it gets the same requirements without them; its events and server messages
+  # are still checked.
+  def on_mount(:child, _params, session, socket) do
+    mount_member(session, socket, false)
   end
 
   # The plan limit page stays reachable, since `:plan_limit` holds a due admin there,
@@ -82,6 +72,32 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
     end
   end
 
+  defp mount_member(session, socket, navigation_check?) do
+    case socket.assigns[:current_user] &&
+           UserAuth.load_member(socket.assigns.current_user, session) do
+      nil ->
+        {:halt,
+         socket
+         |> LiveToast.put_toast(:notice, gettext("You must log in."))
+         |> redirect(to: ~p"/zaloguj")}
+
+      {%{member: nil}, _organizations} ->
+        {:halt, redirect(socket, to: OrganizationNavigation.onboarding_path())}
+
+      {user, organizations} ->
+        {user, org, scope} = UserAuth.load_scope_and_avatars(user)
+
+        {:cont,
+         socket
+         |> assign(:current_user, user)
+         |> assign(:current_org, org)
+         |> assign(:organizations, organizations)
+         |> assign(:ash_scope, scope)
+         |> attach_access_hook(:ash_scope)
+         |> attach_impersonation_hooks(navigation_check?)}
+    end
+  end
+
   @doc "Checks the current organization and role before LiveView or LiveComponent events."
   @spec attach_access_hook(Socket.t(), atom()) :: Socket.t()
   def attach_access_hook(socket, scope_assign) do
@@ -90,15 +106,34 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
     end)
   end
 
-  # LiveComponents cannot attach `:handle_params` hooks, so this belongs only in
-  # this LiveView `on_mount`, not in the shared event hook above.
-  defp attach_impersonation_params_hook(socket) do
-    UserAuth.maybe_attach_impersonation_hook(
-      socket,
+  # LiveComponents cannot attach `:handle_params` hooks, and a child LiveView
+  # refuses them, so only a page mounted at the router gets the navigation check.
+  defp attach_impersonation_hooks(socket, true) do
+    socket
+    |> attach_impersonation_info_hook()
+    |> UserAuth.maybe_attach_impersonation_hook(
       :impersonation_access,
       :handle_params,
       fn _params, _uri, socket ->
         ensure_organization_access(socket, Map.fetch!(socket.assigns, :ash_scope))
+      end
+    )
+  end
+
+  defp attach_impersonation_hooks(socket, false), do: attach_impersonation_info_hook(socket)
+
+  # A page left open keeps receiving server messages past the entry's hour, so
+  # those check the expiry only: they can be frequent (the assistant streams an
+  # answer) and the full check would reload the superuser and the member each time.
+  defp attach_impersonation_info_hook(socket) do
+    UserAuth.maybe_attach_impersonation_hook(
+      socket,
+      :impersonation_access,
+      :handle_info,
+      fn _message, socket ->
+        if UserAuth.entry_expired?(socket.assigns.current_user),
+          do: {:halt, redirect(socket, to: ~p"/zaloguj")},
+          else: {:cont, socket}
       end
     )
   end
