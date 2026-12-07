@@ -30,7 +30,7 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
   def render(assigns) do
     ~H"""
     <div id={@id}>
-      <.card class="relative z-10" dimmed={@user.member.archived_at}>
+      <.card class="relative z-10" dimmed={@member.archived_at}>
         <.card_header>
           {gettext("Transfer details")}
           <:actions>
@@ -62,7 +62,7 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
                   class="w-full"
                 />
               <% else %>
-                {@user.member.bank_account_number || gettext("No data")}
+                {@member.bank_account_number || gettext("No data")}
               <% end %>
             </.user_card_info>
             <div class={[
@@ -157,22 +157,21 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
         %{"hourly_rate" => hourly_rate, "bank_account_number" => bank_account_number} = params,
         socket
       ) do
-    %{user: user, scope: scope} = socket.assigns
+    %{member: member, scope: scope} = socket.assigns
 
     attributes = %{
       hourly_rate: hourly_rate,
-      member_id: user.member.id,
+      member_id: member.id,
       bank_account_number: bank_account_number
     }
 
     case Payroll.create_salary(attributes, scope: scope) do
       {:ok, %{member: member}} ->
-        updated_user = %{user | member: member}
-        send(self(), {:employee_updated, updated_user})
+        send(self(), {:employee_updated, member})
 
         {:noreply,
          socket
-         |> assign(:user, updated_user)
+         |> assign(:member, member)
          |> assign_salaries()
          |> assign(:editing, false)
          |> assign_form()}
@@ -196,10 +195,10 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
   end
 
   defp assign_salaries(socket) do
-    %{user: user, scope: scope} = socket.assigns
+    %{member: member, scope: scope} = socket.assigns
 
     hourly_rate =
-      %{user_id: user.id, active_at: Date.utc_today()}
+      %{member_id: member.id, active_at: Date.utc_today()}
       |> Payroll.list_salaries!(scope: scope)
       |> case do
         [] -> Decimal.new(0)
@@ -210,7 +209,7 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
     |> assign(:hourly_rate, hourly_rate)
     |> assign(
       :salary_history,
-      Payroll.list_salaries!(%{user_id: user.id}, scope: scope, load: [:ends_at])
+      Payroll.list_salaries!(%{member_id: member.id}, scope: scope, load: [:ends_at])
     )
   end
 
@@ -221,14 +220,14 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
   defp refusal_message(_error), do: gettext("Could not save the rate. Try again.")
 
   defp assign_form(socket) do
-    %{hourly_rate: hourly_rate, user: user} = socket.assigns
+    %{hourly_rate: hourly_rate, member: member} = socket.assigns
 
     assign(
       socket,
       :form,
       to_form(%{
         "hourly_rate" => hourly_rate,
-        "bank_account_number" => user.member.bank_account_number
+        "bank_account_number" => member.bank_account_number
       })
     )
   end

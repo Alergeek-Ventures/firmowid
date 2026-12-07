@@ -11,9 +11,10 @@ defmodule FirmowidWeb.Management.Components.DelegationOrderPdf do
 
   @doc "Returns the file name of an employee's business trip order, e.g. `Polecenie_wyjazdu_JK.pdf`."
   @spec filename(map()) :: String.t()
-  def filename(employee) do
+  def filename(member) do
     initials =
-      (employee.member.name || employee.email)
+      member.display_name
+      |> to_string()
       |> String.split()
       |> Enum.map_join(&String.first/1)
       |> String.upcase()
@@ -21,7 +22,7 @@ defmodule FirmowidWeb.Management.Components.DelegationOrderPdf do
     "Polecenie_wyjazdu_#{initials}.pdf"
   end
 
-  attr :employee, :map, required: true
+  attr :member, :map, required: true
   attr :employment_contract, :map, required: true
   attr :delegation, :map, required: true
   attr :footer_logo_data_uri, :string, required: true
@@ -42,7 +43,7 @@ defmodule FirmowidWeb.Management.Components.DelegationOrderPdf do
 
       <.section title="Dane pracownika" separated={false}>
         <.row label="Imię i nazwisko:">
-          <strong>{@employee.member.name || @employee.email}</strong>
+          <strong>{@member.display_name}</strong>
         </.row>
         <.row label="Stanowisko:">
           {(@employment_contract && @employment_contract.position) || "—"}

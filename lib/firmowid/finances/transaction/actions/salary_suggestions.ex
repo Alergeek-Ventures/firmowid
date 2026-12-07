@@ -56,10 +56,10 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
       name_parts: name_parts(transaction.creditor_name),
       account: AccountNumber.key(transaction.creditor_account),
       # Assigning a chosen salary re-checks it here, and a different account must not block that.
-      chosen?: not is_nil(arguments[:salary_user_id])
+      chosen?: not is_nil(arguments[:salary_member_id] || arguments[:salary_user_id])
     }
 
-    member_id = member_id(arguments[:salary_user_id], scope)
+    member_id = member_id(arguments[:salary_member_id], arguments[:salary_user_id], scope)
     no_months_reason = if arguments[:salary_month], do: :month_out_of_range, else: :no_logged_time
 
     with {:ok, months} <-
@@ -68,7 +68,7 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
              no_months_reason
            ),
          {:ok, candidates} <-
-           present(salaries(months, arguments[:salary_user_id], scope), :no_salaries),
+           present(salaries(months, member_id, scope), :no_salaries),
          {:ok, unpaid} <- present(reject_assigned(candidates, scope), :salaries_already_paid),
          {:ok, submitted} <-
            present(
@@ -101,15 +101,15 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
   defp present([], reason), do: {:none, reason}
   defp present(list, _reason), do: {:ok, list}
 
-  defp salaries(months, user_id, scope) do
+  defp salaries(months, member_id, scope) do
     Enum.flat_map(months, fn month ->
-      %{active_at: Date.end_of_month(month), user_id: user_id}
+      %{active_at: Date.end_of_month(month), member_id: member_id}
       |> Payroll.list_salaries!(
         load: [member: :user, monthly_amount: [month: month], payout_estimates: [month: month]],
-        query: [filter: [member: [archived_at: [is_nil: true]]]],
         scope: scope
       )
-      |> Enum.reject(&is_nil(&1.member.user))
+      # An archived membership still counts for the months it worked.
+      |> Enum.reject(&(not Payroll.paid_in_month?(&1.member, month)))
       |> Enum.map(&{&1, month})
     end)
   end
@@ -118,10 +118,10 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
     assigned =
       %{salary_assigned: true}
       |> Finances.list_transactions!(scope: scope)
-      |> MapSet.new(&{&1.salary_user_id, &1.salary_month})
+      |> MapSet.new(&{&1.salary_member_id, &1.salary_month})
 
     Enum.reject(candidates, fn {salary, month} ->
-      MapSet.member?(assigned, {salary.member.user_id, month})
+      MapSet.member?(assigned, {salary.member.id, month})
     end)
   end
 
@@ -138,12 +138,12 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
           submission_status: :submitted
         }
         |> Timetracker.list_hours_records!(load: [:member], scope: scope)
-        |> Enum.map(&{&1.member.user_id, month})
+        |> Enum.map(&{&1.member_id, month})
       end)
       |> MapSet.new()
 
     Enum.filter(candidates, fn {salary, month} ->
-      MapSet.member?(submitted, {salary.member.user_id, month})
+      MapSet.member?(submitted, {salary.member.id, month})
     end)
   end
 
@@ -199,10 +199,12 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
 
   defp candidate_months(_transaction, _month, _member_id, _scope), do: []
 
-  # Sessions and hours records belong to the member, salaries still to the user.
-  defp member_id(nil, _scope), do: nil
+  # Sessions and hours records belong to the member, so the chosen salary is looked up by member.
+  defp member_id(nil, nil, _scope), do: nil
 
-  defp member_id(user_id, scope) do
+  defp member_id(member_id, _user_id, _scope) when is_binary(member_id), do: member_id
+
+  defp member_id(nil, user_id, scope) do
     [member] = Member.list!(query: [filter: [user_id: user_id]], scope: scope)
     member.id
   end
@@ -213,7 +215,7 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
 
   defp expected_salary_month(date), do: Date.beginning_of_month(date)
 
-  defp suggestion(%{member: %{user: user}} = salary, month, amount, recipient) do
+  defp suggestion(%{member: member} = salary, month, amount, recipient) do
     estimate = PayoutEstimates.closest(salary.payout_estimates, Money.new!(:PLN, amount))
     expected_amount = if estimate, do: estimate.amount, else: salary.monthly_amount
     expected = Money.to_decimal(expected_amount)
@@ -223,12 +225,13 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
     within_tolerance? =
       Decimal.compare(expected, 0) == :gt and Decimal.compare(difference, tolerance) != :gt
 
-    if rank = rank(salary.member, recipient, within_tolerance?) do
+    if rank = rank(member, recipient, within_tolerance?) do
       [
         {rank,
          %{
-           user_id: user.id,
-           name: salary.member.name || to_string(user.email),
+           member_id: member.id,
+           user_id: member.user_id,
+           name: member.name || (member.user && to_string(member.user.email)) || "",
            month: month,
            expected_amount: expected_amount,
            payout_variant: if(estimate, do: estimate.variant),

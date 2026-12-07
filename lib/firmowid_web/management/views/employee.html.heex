@@ -7,34 +7,34 @@
   <div class="col-start-2 flex items-end justify-between gap-4 max-md:order-1 max-md:col-start-1">
     <div class="-mb-2 flex gap-6 px-6 max-md:min-w-0 max-md:overflow-x-auto">
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@employee.id}"}
+        patch={~p"/zarzadzanie/pracownicy/#{@member.id}"}
         active={@live_action == :projects}
       >
         {gettext("Projects and timesheet")}
       </.tab>
 
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@employee.id}/profil"}
+        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/profil"}
         active={@live_action == :profile}
       >
         {gettext("Employee profile")}
       </.tab>
 
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@employee.id}/dokumenty"}
+        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/dokumenty"}
         active={@live_action == :documents}
       >
         {pgettext("employee tab", "Documents")}
       </.tab>
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@employee.id}/urlopy"}
+        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/urlopy"}
         active={@live_action == :leaves}
       >
         {pgettext("employee tab", "Leave")}
       </.tab>
       <.tab
-        :if={@employee.member.delegations != []}
-        patch={~p"/zarzadzanie/pracownicy/#{@employee.id}/delegacje"}
+        :if={@member.delegations != []}
+        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/delegacje"}
         active={@live_action == :delegations}
       >
         {gettext("Business trips")}
@@ -46,27 +46,30 @@
     <div class="flex gap-3">
       <.avatar class="size-20 shrink-0 ring-1 ring-grey-200/50">
         <.avatar_image
-          :if={@employee.member.avatar_blob}
-          blob={@employee.member.avatar_blob}
+          :if={@member.avatar_blob}
+          blob={@member.avatar_blob}
           sizes="80px"
           alt={gettext("Avatar")}
         />
         <.avatar_fallback class="bg-teal-200 text-2xl text-teal-800">
-          {to_string(@employee.member.display_name || "")
+          {to_string(@member.display_name || "")
           |> String.slice(0, 1)
           |> String.upcase()}
         </.avatar_fallback>
       </.avatar>
       <div>
-        <h2 class="text-lg font-medium">{@employee.member.display_name}</h2>
+        <h2 class="text-lg font-medium">{@member.display_name}</h2>
+        <p :if={is_nil(@member.user_id)} class="text-sm/snug text-grey-600">
+          {gettext("Account closed")}
+        </p>
         <div
-          :if={@employee.member.slack_url not in [nil, ""]}
+          :if={@member.slack_url not in [nil, ""]}
           class="flex items-center gap-2 text-sm text-grey-700"
         >
           <img src="/images/slack.png" alt={gettext("Slack logo")} width={24} height={24} />
           <.link
             kind="unstyled"
-            external={@employee.member.slack_url}
+            external={@member.slack_url}
             target="_blank"
             class="border-b border-transparent transition-colors hover:border-grey-700"
           >
@@ -82,7 +85,7 @@
         </:trigger>
         <div class="mt-2 flex flex-col rounded bg-grey-100 p-2 shadow-md">
           <.button
-            disabled={@employee.member.archived_at}
+            disabled={@member.archived_at}
             type="button"
             variant="ghost"
             size="small"
@@ -97,17 +100,21 @@
       </.dropdown>
     </div>
     <div
-      :if={@employee.member.archived_at}
+      :if={@member.archived_at}
       class="flex flex-col items-center gap-4 rounded-lg bg-grey-200 p-4 text-grey-700 shadow-card"
     >
-      <p class="text-sm/snug text-balance">
+      <p :if={is_nil(@member.user_id)} class="text-sm/snug text-balance">
+        {gettext("The account was closed. Their employee records stay in the organization.")}
+      </p>
+      <p :if={not is_nil(@member.user_id)} class="text-sm/snug text-balance">
         {gettext(
           "The employee was archived on %{date}. They have no access to the organization until an administrator restores them.",
-          date: Firmowid.Cldr.Date.to_string!(@employee.member.archived_at, format: :long)
+          date: Firmowid.Cldr.Date.to_string!(@member.archived_at, format: :long)
         )}
       </p>
 
       <.button
+        :if={@member.user_id}
         type="button"
         variant="secondary"
         size="small"
@@ -116,16 +123,16 @@
         {gettext("Restore employee")}
       </.button>
     </div>
-    <.user_card_info :if={@employee.member.phone} label={gettext("Phone number")}>
-      {@employee.member.phone}
+    <.user_card_info :if={@member.phone} label={gettext("Phone number")}>
+      {@member.phone}
     </.user_card_info>
-    <.user_card_info label={gettext("Email address")}>
-      <span>{@employee.email}</span>
+    <.user_card_info :if={@member.user} label={gettext("Email address")}>
+      <span>{@member.user.email}</span>
       <.button
         id="copy-email"
         phx-hook="CopyToClipboard"
         phx-click="copy-email"
-        phx-value-email={@employee.email}
+        phx-value-email={@member.user.email}
         type="button"
         aria-label={gettext("Copy email address")}
         variant="icon"
@@ -135,15 +142,15 @@
       </.button>
     </.user_card_info>
     <.user_card_info
-      :if={@employee.member.bank_account_number != nil}
+      :if={@member.bank_account_number != nil}
       label={gettext("Bank account number")}
     >
-      <span>{@employee.member.bank_account_number}</span>
+      <span>{@member.bank_account_number}</span>
       <.button
         id="copy-bank-account-number"
         phx-hook="CopyToClipboard"
         phx-click="copy-bank-account-number"
-        phx-value-number={@employee.member.bank_account_number}
+        phx-value-number={@member.bank_account_number}
         type="button"
         variant="icon"
         class="h-6 w-7 duration-300"
@@ -152,10 +159,10 @@
       </.button>
     </.user_card_info>
 
-    <.user_card_info :if={not Enum.empty?(@employee.member.projects)} label={gettext("Projects")}>
+    <.user_card_info :if={not Enum.empty?(@member.projects)} label={gettext("Projects")}>
       <div class="mt-2 flex max-w-sm flex-wrap gap-2 text-sm/tight">
         <.link
-          :for={project <- @employee.member.projects}
+          :for={project <- @member.projects}
           kind="unstyled"
           navigate={Navigation.project_path(project.id, %{miesiac: @projects_filter_date})}
           class="rounded-full bg-teal-200 px-4 py-1 text-sm/snug text-teal-700 transition hover:bg-teal-300 hover:text-teal-800"
@@ -166,10 +173,10 @@
     </.user_card_info>
 
     <span
-      :if={@employee.member.shared_birthday != nil}
+      :if={@member.shared_birthday != nil}
       class="mt-auto inline-flex items-center gap-2 text-sm/snug text-grey-700"
     >
-      {format_shared_birthday(@employee.member.shared_birthday)}
+      {format_shared_birthday(@member.shared_birthday)}
       <.icon name="hero-cake" class="size-5" />
     </span>
   </.card>
@@ -180,7 +187,7 @@
         <.live_component
           module={FirmowidWeb.Management.Components.ProjectsTab}
           id="projects-tab"
-          user={@employee}
+          member={@member}
           date={@projects_filter_date}
           view={@projects_view}
           active_months={@active_months}
@@ -191,7 +198,7 @@
         <.live_component
           module={FirmowidWeb.Management.Components.ProfileTab}
           id="profile-tab"
-          user={@employee}
+          member={@member}
           scope={@ash_scope}
           feature_flags={@feature_flags}
         />
@@ -200,25 +207,25 @@
           module={FirmowidWeb.Documents.Components.DocumentsSection}
           id="documents-tab"
           current_org={@current_org}
-          user={@employee}
+          member={@member}
           scope={@ash_scope}
           feature_flags={@feature_flags}
           variant={:management}
-          dimmed={@employee.member.archived_at != nil}
+          dimmed={@member.archived_at != nil}
           current_contract_id={@current_contract && @current_contract.id}
         />
       <% :leaves -> %>
         <.live_component
           module={FirmowidWeb.Management.Components.LeavesTab}
           id="leaves-tab"
-          employee={@employee}
+          member={@member}
           scope={@ash_scope}
         />
       <% :delegations -> %>
         <.card>
           <FirmowidWeb.Management.Components.DelegationsTab.delegations_tab
-            employee_id={@employee.id}
-            delegations={@employee.member.delegations}
+            employee_id={@member.id}
+            delegations={@member.delegations}
           />
         </.card>
     <% end %>

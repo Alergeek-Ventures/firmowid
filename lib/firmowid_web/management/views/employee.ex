@@ -27,14 +27,13 @@ defmodule FirmowidWeb.Management.Views.Employee do
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
 
-  @employee_load [
-    member: [
-      :display_name,
-      :projects,
-      :shared_birthday,
-      delegations: [:cancellable?],
-      avatar_blob: [:url]
-    ]
+  @member_load [
+    :display_name,
+    :projects,
+    :shared_birthday,
+    :user,
+    delegations: [:cancellable?],
+    avatar_blob: [:url]
   ]
 
   @impl true
@@ -59,25 +58,33 @@ defmodule FirmowidWeb.Management.Views.Employee do
 
     selected_date = Navigation.parse_month(params)
 
-    user =
-      Core.get_org_user!(%{id: id}, scope: scope, load: @employee_load, not_found_error?: false)
+    member = Core.get_member!(id, scope: scope, load: @member_load, not_found_error?: false)
 
     socket =
-      if is_nil(user) do
-        push_navigate(socket,
-          to: Navigation.employees_path(:index, %{miesiac: Navigation.current_month()})
-        )
-      else
-        active_months = Timetracker.months_with_sessions(%{member_id: user.member.id}, scope)
-        {:ok, current_contract} = Payroll.load_current_contract(user.member.id, scope: scope)
+      cond do
+        member ->
+          active_months = Timetracker.months_with_sessions(%{member_id: member.id}, scope)
+          {:ok, current_contract} = Payroll.load_current_contract(member.id, scope: scope)
 
-        socket
-        |> assign(:employee, user)
-        |> assign(:active_months, active_months)
-        |> assign(:current_contract, current_contract)
-        |> assign(:projects_filter_date, selected_date)
-        |> assign(:projects_view, Navigation.parse_employee_projects_view(params["widok"]))
-        |> assign(:page_title, user.member.display_name)
+          socket
+          |> assign(:member, member)
+          |> assign(:active_months, active_months)
+          |> assign(:current_contract, current_contract)
+          |> assign(:projects_filter_date, selected_date)
+          |> assign(:projects_view, Navigation.parse_employee_projects_view(params["widok"]))
+          |> assign(:page_title, member.display_name || gettext("Employee"))
+
+        user =
+            Core.get_org_user!(%{id: id}, scope: scope, load: [:member], not_found_error?: false) ->
+          # Links sent before the screens moved to membership ids still carry the account id.
+          push_patch(socket,
+            to: Navigation.employee_action_path(socket.assigns.live_action, user.member.id, params)
+          )
+
+        true ->
+          push_navigate(socket,
+            to: Navigation.employees_path(:index, %{miesiac: Navigation.current_month()})
+          )
       end
 
     {:noreply, socket}
@@ -97,10 +104,10 @@ defmodule FirmowidWeb.Management.Views.Employee do
 
   @impl true
   def handle_event("change-month", %{"month" => month}, socket) do
-    %{employee: employee, projects_view: view} = socket.assigns
+    %{member: member, projects_view: view} = socket.assigns
     params = %{miesiac: month, widok: Navigation.encode_employee_projects_view(view)}
 
-    {:noreply, push_patch(socket, to: Navigation.employee_path(employee.id, params))}
+    {:noreply, push_patch(socket, to: Navigation.employee_path(member.id, params))}
   end
 
   def handle_event("change-year", %{"year" => year}, socket) do
@@ -109,9 +116,9 @@ defmodule FirmowidWeb.Management.Views.Employee do
   end
 
   def handle_event("archive_employee", _params, socket) do
-    case Core.archive_member(socket.assigns.employee.member, scope: socket.assigns.ash_scope) do
-      {:ok, _member} ->
-        {:noreply, assign_reloaded_employee(socket)}
+    case Core.archive_member(socket.assigns.member, scope: socket.assigns.ash_scope) do
+      {:ok, member} ->
+        {:noreply, assign_reloaded_employee(socket, member)}
 
       {:error, error} ->
         {:noreply, put_flash(socket, :error, humanize_ash_error(error))}
@@ -119,9 +126,9 @@ defmodule FirmowidWeb.Management.Views.Employee do
   end
 
   def handle_event("unarchive_employee", _params, socket) do
-    case Core.unarchive_member(socket.assigns.employee.member, scope: socket.assigns.ash_scope) do
-      {:ok, _member} ->
-        {:noreply, assign_reloaded_employee(socket)}
+    case Core.unarchive_member(socket.assigns.member, scope: socket.assigns.ash_scope) do
+      {:ok, member} ->
+        {:noreply, assign_reloaded_employee(socket, member)}
 
       {:error, error} ->
         {:noreply, put_flash(socket, :error, humanize_ash_error(error))}
@@ -151,8 +158,8 @@ defmodule FirmowidWeb.Management.Views.Employee do
 
         # The tab disappears with the employee's last trip, so show the profile instead.
         socket =
-          if socket.assigns.employee.member.delegations == [],
-            do: push_patch(socket, to: Navigation.employee_path(socket.assigns.employee.id)),
+          if socket.assigns.member.delegations == [],
+            do: push_patch(socket, to: Navigation.employee_path(socket.assigns.member.id)),
             else: socket
 
         {:noreply, LiveToast.put_toast(socket, :info, gettext("The business trip has been deleted."))}
@@ -179,12 +186,13 @@ defmodule FirmowidWeb.Management.Views.Employee do
      |> LiveToast.put_toast(:success, gettext("Email address copied"))}
   end
 
-  defp assign_reloaded_employee(socket) do
-    employee = Ash.load!(socket.assigns.employee, @employee_load, scope: socket.assigns.ash_scope)
+  defp assign_reloaded_employee(socket, member \\ nil) do
+    member_id = (member || socket.assigns.member).id
+    member = Core.get_member!(member_id, scope: socket.assigns.ash_scope, load: @member_load)
 
     socket
-    |> assign(:employee, employee)
-    |> assign(:page_title, employee.member.display_name)
+    |> assign(:member, member)
+    |> assign(:page_title, member.display_name || gettext("Employee"))
   end
 
   defp humanize_ash_error(%Ash.Error.Invalid{errors: [%{message: message} = error | _]}) when is_binary(message),
@@ -337,16 +345,12 @@ defmodule FirmowidWeb.Management.Views.Employee do
     {:noreply, socket}
   end
 
-  def handle_info({:employee_updated, user}, socket) do
+  def handle_info({:employee_updated, member}, socket) do
     {:noreply,
      assign(
        socket,
-       :employee,
-       Ash.load!(
-         user,
-         @employee_load,
-         scope: socket.assigns.ash_scope
-       )
+       :member,
+       Core.get_member!(member.id, scope: socket.assigns.ash_scope, load: @member_load)
      )}
   end
 end

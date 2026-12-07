@@ -7,10 +7,12 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
   import Phoenix.LiveViewTest
 
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Core
   alias Firmowid.Payroll
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
+  alias FirmowidWeb.HoursRecord.Components.Status, as: HoursRecordStatus
 
   setup %{conn: conn} do
     admin = admin_fixture()
@@ -124,6 +126,32 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
     render_hook(lv, "open-upload", %{})
 
     assert has_element?(lv, "#upload-form")
+  end
+
+  test "downloads the timesheet of a member with no name and no loaded account" do
+    admin = admin_fixture()
+    employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
+
+    member =
+      Core.get_member!(employee.member.id,
+        scope: %Scope{actor: admin, tenant: admin.member.organization_id}
+      )
+
+    html =
+      render_component(&HoursRecordStatus.hours_record_status/1,
+        hours_record: %{
+          id: Ash.UUID.generate(),
+          month: 12,
+          year: 2026,
+          submission_status: :submitted,
+          change_requested_at: nil,
+          change_request_reason: nil,
+          change_request_decision: nil
+        },
+        member: member
+      )
+
+    assert html =~ "Ewidencja_2026_12_"
   end
 
   defp create_employment_contract(employee) do

@@ -175,6 +175,29 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
     ~p"/zarzadzanie/pracownicy/#{employee_id}?#{encode_params(params)}"
   end
 
+  @doc "Builds the canonical employee details path for one tab, keeping the employee params."
+  @spec employee_action_path(atom(), Ash.UUID.t() | String.t(), map()) :: String.t()
+  def employee_action_path(live_action, employee_id, params \\ %{}) when is_binary(employee_id) and is_map(params) do
+    params = employee_params(params)
+
+    case live_action do
+      :projects ->
+        ~p"/zarzadzanie/pracownicy/#{employee_id}?#{encode_params(params)}"
+
+      :profile ->
+        ~p"/zarzadzanie/pracownicy/#{employee_id}/profil?#{encode_params(params)}"
+
+      :documents ->
+        ~p"/zarzadzanie/pracownicy/#{employee_id}/dokumenty?#{encode_params(params)}"
+
+      :leaves ->
+        ~p"/zarzadzanie/pracownicy/#{employee_id}/urlopy?#{encode_params(params)}"
+
+      :delegations ->
+        ~p"/zarzadzanie/pracownicy/#{employee_id}/delegacje?#{encode_params(params)}"
+    end
+  end
+
   @doc "Builds the canonical employee delegations path."
   @spec employee_delegations_path(Ash.UUID.t() | String.t()) :: String.t()
   def employee_delegations_path(employee_id) when is_binary(employee_id) do

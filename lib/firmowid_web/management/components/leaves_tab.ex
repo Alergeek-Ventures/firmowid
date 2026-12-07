@@ -35,12 +35,12 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
     scope = socket.assigns.scope
     year = socket.assigns.year
 
-    active_years = Timetracker.years_with_leave_requests(socket.assigns.employee.member.id, scope)
+    active_years = Timetracker.years_with_leave_requests(socket.assigns.member.id, scope)
 
     requests =
       Timetracker.list_leave_requests!(
         %{
-          member_id: socket.assigns.employee.member.id,
+          member_id: socket.assigns.member.id,
           start_date: Date.new!(year, 1, 1),
           end_date: Date.new!(year, 12, 31)
         },
@@ -53,7 +53,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
     others = LeavePresentation.filter_by_search(others, socket.assigns.search)
 
     leave_days =
-      socket.assigns.employee.member
+      socket.assigns.member
       |> Ash.load!([accepted_leave_days_for_year: %{year: year}], scope: scope)
       |> Map.get(:accepted_leave_days_for_year, 0)
 
@@ -70,7 +70,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
     <div class="flex h-full min-h-0 flex-col gap-6">
       <.card
         class="flex max-h-48 shrink-0 flex-col overflow-hidden"
-        dimmed={@employee.member.archived_at}
+        dimmed={@member.archived_at}
       >
         <div class="shrink-0">
           <.card_header>{gettext("Requests awaiting approval")}</.card_header>
@@ -91,7 +91,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         </div>
       </.card>
 
-      <.card class="relative z-10 flex min-h-0 flex-1 flex-col" dimmed={@employee.member.archived_at}>
+      <.card class="relative z-10 flex min-h-0 flex-1 flex-col" dimmed={@member.archived_at}>
         <div class="flex items-center justify-between gap-3">
           <.card_header>{gettext("Other requests")}</.card_header>
 

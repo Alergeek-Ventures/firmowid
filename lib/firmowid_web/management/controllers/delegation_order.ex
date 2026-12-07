@@ -16,14 +16,14 @@ defmodule FirmowidWeb.Management.Controllers.DelegationOrder do
     scope = conn.assigns.ash_scope
 
     with true <- conn.assigns.current_user.member.role == :admin,
-         {:ok, employee} <- Core.get_org_user(%{id: employee_id}, scope: scope, load: [:member]),
+         {:ok, member} <- find_member(employee_id, scope),
          {:ok, delegation} <- Delegations.get_delegation_by_reference(reference, scope: scope),
-         true <- delegation.member_id == employee.member.id do
-      {:ok, employment_contract} = Payroll.load_current_contract(employee.member.id, scope: scope)
-      {:ok, pdf} = render_pdf(employee, employment_contract, delegation)
+         true <- delegation.member_id == member.id do
+      {:ok, employment_contract} = Payroll.load_current_contract(member.id, scope: scope)
+      {:ok, pdf} = render_pdf(member, employment_contract, delegation)
 
       send_download(conn, {:binary, pdf},
-        filename: DelegationOrderPdf.filename(employee),
+        filename: DelegationOrderPdf.filename(member),
         content_type: "application/pdf"
       )
     else
@@ -39,12 +39,26 @@ defmodule FirmowidWeb.Management.Controllers.DelegationOrder do
     |> redirect(to: ~p"/zarzadzanie/pracownicy")
   end
 
-  defp render_pdf(employee, employment_contract, delegation) do
+  # Links sent before the screens moved to membership ids still carry the account id.
+  defp find_member(id, scope) do
+    case Core.get_member(id, scope: scope, load: [:display_name], not_found_error?: false) do
+      {:ok, %{} = member} ->
+        {:ok, member}
+
+      _missing ->
+        with {:ok, user} <-
+               Core.get_org_user(%{id: id}, scope: scope, load: [member: :display_name]) do
+          {:ok, user.member}
+        end
+    end
+  end
+
+  defp render_pdf(member, employment_contract, delegation) do
     html =
       PdfHelpers.render_pdf_html(
         DelegationOrderPdf,
         :order,
-        employee: employee,
+        member: member,
         employment_contract: employment_contract,
         delegation: delegation,
         footer_logo_data_uri:

@@ -204,19 +204,12 @@
                     </.avatar_fallback>
                   </.avatar>
                   <.link
-                    :if={user.user_id}
                     kind="unstyled"
-                    navigate={Navigation.employee_path(user.user_id, %{miesiac: @selected_date})}
+                    navigate={Navigation.employee_path(user.id, %{miesiac: @selected_date})}
                     class="min-w-0 leading-snug wrap-break-word underline decoration-grey-300 underline-offset-4 hover:decoration-current"
                   >
                     {user.member.name || user.email}
                   </.link>
-                  <span
-                    :if={is_nil(user.user_id)}
-                    class="min-w-0 leading-snug wrap-break-word"
-                  >
-                    {user.member.name || user.email}
-                  </span>
                 </div>
 
                 <p class="text-right text-grey-500 max-md:hidden">

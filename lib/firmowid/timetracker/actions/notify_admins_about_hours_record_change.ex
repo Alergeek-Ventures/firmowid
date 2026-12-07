@@ -45,7 +45,7 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
 
       month = Date.new!(record.year, record.month, 1)
 
-      url = employee_url(record.member.user_id, month)
+      url = employee_url(record.member_id, month)
 
       kind =
         case record.change_request_kind do
@@ -82,14 +82,9 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
     end)
   end
 
-  # A member whose account was closed has no employee page; the email then leads
-  # to the employees list and carries no reply address.
-  defp employee_url(nil, _month) do
-    Endpoint.url() <> Navigation.employees_path(:index)
-  end
-
-  defp employee_url(user_id, month) do
-    Endpoint.url() <> Navigation.employee_path(user_id, %{miesiac: month})
+  # Employee pages are keyed by membership, which outlives a closed account.
+  defp employee_url(member_id, month) do
+    Endpoint.url() <> Navigation.employee_path(member_id, %{miesiac: month})
   end
 
   defp reply_to_employee(email, nil), do: email

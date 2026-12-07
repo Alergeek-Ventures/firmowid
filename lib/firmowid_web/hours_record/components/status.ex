@@ -10,7 +10,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Status do
   import Phoenix.Component, except: [link: 1]
 
   attr :hours_record, :map, required: true
-  attr :user, :map, required: true
+  attr :member, :map, required: true
   attr :change_request_path, :string, default: nil
 
   def hours_record_status(%{hours_record: nil} = assigns) do
@@ -19,7 +19,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Status do
       <span class="flex h-6 w-27.75 min-w-0 items-center justify-between gap-2.5 rounded-sm bg-grey-200 px-2 text-caps-sm/tight font-medium text-grey-700 uppercase">
         {gettext("None")} <.figma_icon name="close" class="size-4" />
       </span>
-      <.tooltip id={"timesheet-missing-#{@user.id}"} text={gettext("No timesheet for this month")}>
+      <.tooltip id={"timesheet-missing-#{@member.id}"} text={gettext("No timesheet for this month")}>
         <.figma_icon name="brak_pliku" class="size-6 text-grey-400" />
       </.tooltip>
     </div>
@@ -52,11 +52,11 @@ defmodule FirmowidWeb.HoursRecord.Components.Status do
             {pgettext("hours record badge", "Record")} <.icon name="hero-check-micro" />
           <% end %>
         </span>
-        <.tooltip id={"timesheet-download-#{@user.id}"} text={gettext("Download timesheet")}>
+        <.tooltip id={"timesheet-download-#{@member.id}"} text={gettext("Download timesheet")}>
           <.link
             kind="unstyled"
             navigate={~p"/czasosledz/ewidencja/#{@hours_record.id}"}
-            download={"Ewidencja_#{@hours_record.year}_#{@hours_record.month}_#{@user.member.name || @user.email}.pdf"}
+            download={"Ewidencja_#{@hours_record.year}_#{@hours_record.month}_#{member_file_name(@member)}.pdf"}
             class="inline-flex shrink-0 cursor-pointer items-center justify-center p-0.5 text-grey-700 transition-colors hover:text-black"
             aria-label={gettext("Download timesheet")}
           >
@@ -79,5 +79,16 @@ defmodule FirmowidWeb.HoursRecord.Components.Status do
       </.link>
     </div>
     """
+  end
+
+  # A detached membership has no account, and a loaded membership may not carry
+  # its user, so only a loaded account can supply the email fallback.
+  defp member_file_name(%{name: name}) when is_binary(name) and name != "", do: name
+
+  defp member_file_name(member) do
+    case Map.get(member, :user) do
+      %{email: email} -> to_string(email)
+      _no_account -> ""
+    end
   end
 end

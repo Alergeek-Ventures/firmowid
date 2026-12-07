@@ -165,12 +165,12 @@ defmodule FirmowidWeb.Management.Components.Roles do
     """
   end
 
-  @doc "Renders the modal that changes the role of `user`."
+  @doc "Renders the modal that changes the role of `member`."
   @spec update_role_modal(map()) :: Rendered.t()
-  attr :user, :map, required: true
+  attr :member, :map, required: true
 
   def update_role_modal(assigns) do
-    current_role = assigns.user.member.role
+    current_role = assigns.member.role
 
     assigns =
       assigns
@@ -188,7 +188,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
         <h3 class="mb-8 text-xl font-medium">{gettext("Changing the role")}</h3>
         <p>
           {gettext("You are changing the role of user %{user}. Their current role is:",
-            user: present(@user.member.name || to_string(@user.email))
+            user: present(@member.display_name)
           )}
         </p>
       </:header>
@@ -199,7 +199,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
           id="update_role_form"
           class="flex flex-col gap-8"
         >
-          <input type="hidden" name="user_id" value={@user.id} />
+          <input type="hidden" name="member_id" value={@member.id} />
 
           <.role_row_input role={@current_role} checked />
           <.role_row_input :for={role <- @other_roles} role={role} />

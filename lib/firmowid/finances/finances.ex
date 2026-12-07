@@ -38,6 +38,7 @@ defmodule Firmowid.Finances do
         :remittance_information_unstructured,
         :internal_note,
         :salary_user_id,
+        :salary_member_id,
         :salary_month
       ]
 
@@ -81,7 +82,7 @@ defmodule Firmowid.Finances do
                     "A pending transaction stays unchanged; a matched one returns an error naming the conflict. " <>
                     "Requires an accountant or administrator."
 
-      select [:id, :booking_date, :amount, :salary_user_id, :salary_month]
+      select [:id, :booking_date, :amount, :salary_user_id, :salary_member_id, :salary_month]
       load [:reconciliation_status]
     end
 
@@ -173,13 +174,13 @@ defmodule Firmowid.Finances do
                   open_world_hint: false
 
       description "Settle one employee's monthly salary with a pending outgoing transfer, only after the user " <>
-                    "approves the specific match. Pass the transaction id, salary_user_id and salary_month (first " <>
+                    "approves the specific match. Pass the transaction id, salary_member_id (the employee membership) and salary_month (first " <>
                     "day of the month). Repeating an existing assignment succeeds without changes. Restore a skipped " <>
                     "transfer first. A salary month can be paid by one transfer only; conflicts with another " <>
                     "transfer, salary or invoice return an error naming them and change nothing. Requires an " <>
                     "administrator."
 
-      select [:id, :booking_date, :amount, :salary_user_id, :salary_month]
+      select [:id, :booking_date, :amount, :salary_user_id, :salary_member_id, :salary_month]
       load [:reconciliation_status]
     end
 
@@ -193,7 +194,7 @@ defmodule Firmowid.Finances do
       description "Remove a wrong salary assignment from a transfer when the user asks. The bank transaction stays " <>
                     "and becomes pending again. Requires an administrator."
 
-      select [:id, :booking_date, :amount, :salary_user_id, :salary_month]
+      select [:id, :booking_date, :amount, :salary_user_id, :salary_member_id, :salary_month]
       load [:reconciliation_status]
     end
   end

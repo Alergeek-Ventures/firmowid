@@ -120,6 +120,8 @@ defmodule Firmowid.Core do
       define :update_member_avatar, action: :update_avatar
       define :archive_member, action: :archive
       define :unarchive_member, action: :unarchive
+      define :get_member, action: :read, get_by: [:id]
+      define :list_management_members, action: :list_management
     end
 
     resource Firmowid.Core.Token

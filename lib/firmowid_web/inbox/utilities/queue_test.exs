@@ -47,7 +47,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
              )
   end
 
-  test "a leave request from a member without an account has no link" do
+  test "a leave request from a member without an account still leads to their page" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     scope = Scope.new!(admin, organization_id)
@@ -76,6 +76,6 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
       |> Enum.find(&(&1.id == "leave-#{leave_request.id}"))
 
     assert item.person == "Jan Kowalski"
-    refute Map.has_key?(item, :href)
+    assert item.href == "/zarzadzanie/pracownicy/#{member.id}/urlopy"
   end
 end

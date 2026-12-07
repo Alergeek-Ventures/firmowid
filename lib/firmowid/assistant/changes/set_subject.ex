@@ -3,7 +3,7 @@ defmodule Firmowid.Assistant.Changes.SetSubject do
   use Ash.Resource.Change
 
   alias Firmowid.Core
-  alias Firmowid.Core.User
+  alias Firmowid.Core.Member
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -40,8 +40,7 @@ defmodule Firmowid.Assistant.Changes.SetSubject do
   defp read_subject(:sales_invoice, id, opts), do: Invoicing.get_sales_invoice(id, opts)
   defp read_subject(:cost_invoice, id, opts), do: Invoicing.get_cost_invoice(id, opts)
 
-  defp read_subject(:employee, id, opts),
-    do: Core.get_org_user(%{id: id}, Keyword.put(opts, :load, member: :display_name))
+  defp read_subject(:employee, id, opts), do: Core.get_member(id, Keyword.put(opts, :load, [:display_name]))
 
   defp read_subject(:project, id, opts), do: Project.get(id, opts)
 
@@ -50,6 +49,6 @@ defmodule Firmowid.Assistant.Changes.SetSubject do
 
   defp subject_title(%SalesInvoice{} = invoice), do: invoice.invoice_number
   defp subject_title(%CostInvoice{} = invoice), do: invoice.invoice_identifier
-  defp subject_title(%User{} = employee), do: employee.member.display_name
+  defp subject_title(%Member{} = employee), do: employee.display_name
   defp subject_title(%Project{} = project), do: project.name
 end

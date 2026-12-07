@@ -418,7 +418,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
 
   defp refetch_documents(socket) do
     documents =
-      socket.assigns.user
+      socket.assigns.member
       |> build_documents(
         socket.assigns.scope,
         %{
@@ -448,18 +448,18 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
     end)
   end
 
-  defp build_documents(user, scope, %{search: search, type_filter: type_filter}) do
+  defp build_documents(member, scope, %{search: search, type_filter: type_filter}) do
     parsed = parse_search(search)
 
     contracts =
-      Payroll.list_employment_contracts!(%{member_id: user.member.id},
+      Payroll.list_employment_contracts!(%{member_id: member.id},
         scope: scope,
         load: [:blob]
       )
 
     hours_record_docs =
       if type_filter in [nil, "hours_record"] do
-        %{member_id: user.member.id}
+        %{member_id: member.id}
         |> maybe_add_month(parsed.month)
         |> maybe_add_year(parsed.year)
         |> Timetracker.list_hours_records!(scope: scope, load: [:blob])
@@ -506,7 +506,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
       if type_filter in [nil, "other"] do
         contract_blob_ids = MapSet.new(contracts, & &1.blob_id)
 
-        %{member_id: user.member.id, processing_target: :employment_contract}
+        %{member_id: member.id, processing_target: :employment_contract}
         |> Blobs.list_blobs!(scope: scope, load: [:url])
         |> Enum.filter(fn blob ->
           blob.processing_state == :succeeded and
@@ -616,7 +616,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
 
   defp handle_uploads(entries, socket) do
     scope = socket.assigns.scope
-    member_id = socket.assigns.user.member.id
+    member_id = socket.assigns.member.id
 
     Enum.each(entries, fn entry ->
       case consume_uploaded_entry(socket, entry, fn %{path: path} ->

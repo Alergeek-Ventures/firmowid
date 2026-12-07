@@ -51,4 +51,17 @@ defmodule Firmowid.Payroll do
     authorize :by_default
     require_actor? true
   end
+
+  @doc """
+  Whether the membership still takes part in the payroll of `month`.
+
+  A membership takes part in the month it was archived in, and none after it,
+  whether or not its account still exists; an active membership always does.
+  """
+  @spec paid_in_month?(Firmowid.Core.Member.t(), Date.t()) :: boolean()
+  def paid_in_month?(%{archived_at: nil}, _month), do: true
+
+  def paid_in_month?(%{archived_at: archived_at}, month) do
+    Date.compare(month, Date.beginning_of_month(archived_at)) != :gt
+  end
 end

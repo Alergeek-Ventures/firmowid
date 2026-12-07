@@ -218,7 +218,9 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
 
     assert {:ok, _view, html} = live(conn, ~p"/ustawienia/konto")
 
-    assert html =~ "Usuniemy Twoje konto i wszystkie przypisane do niego dane."
+    assert html =~
+             "Usuniemy Twoje konto. Dane pracownicze w firmach, których nie jesteś właścicielem, pozostaną w tych firmach."
+
     assert html =~ "Usuniemy też organizacje, których jesteś właścicielem"
   end
 
@@ -253,7 +255,9 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
 
     assert {:ok, _view, html} = live(conn, ~p"/ustawienia/konto")
 
-    assert html =~ "Usuniemy Twoje konto i wszystkie przypisane do niego dane."
+    assert html =~
+             "Usuniemy Twoje konto. Dane pracownicze w firmach, których nie jesteś właścicielem, pozostaną w tych firmach."
+
     refute html =~ "Usuniemy też organizacje"
   end
 

@@ -74,11 +74,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview("connect_transaction_salary", %{"id" => id, "input" => input}, scope) do
-    with %{"salary_user_id" => user_id, "salary_month" => month} <- input,
+    with %{"salary_month" => month} <- input,
          {:ok, month} <- parse(&Date.from_iso8601/1, month),
          {:ok, transaction} <- read(:transaction, id, scope),
          {:ok, before} <- salary(transaction, scope),
-         {:ok, later} <- salary(user_id, month, scope) do
+         {:ok, later} <- salary(input, month, scope) do
       {:ok, [{:transaction, id}], [change(gettext("Salary"), before, later)]}
     else
       _invalid -> :error
@@ -312,19 +312,42 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end)
   end
 
-  defp salary(%{salary_user_id: nil}, _scope), do: {:ok, nil}
+  defp salary(%{salary_member_id: nil}, _scope), do: {:ok, nil}
 
-  defp salary(%{salary_user_id: user_id, salary_month: month}, scope), do: salary(user_id, month, scope)
+  defp salary(%{salary_member_id: member_id, salary_month: month}, scope) when is_binary(member_id),
+    do: salary(member_id, month, scope)
 
-  defp salary(user_id, month, scope) do
+  defp salary(input, month, scope) when is_map(input) do
+    cond do
+      is_binary(input["salary_member_id"]) ->
+        salary(input["salary_member_id"], month, scope)
+
+      is_binary(input["salary_user_id"]) ->
+        salary_from_account(input["salary_user_id"], month, scope)
+
+      true ->
+        :error
+    end
+  end
+
+  defp salary(member_id, month, scope) do
+    with {:ok, member} <- result(Core.get_member(member_id, scope: scope, load: [:display_name])) do
+      {:ok, salary_label(member.display_name, month)}
+    end
+  end
+
+  defp salary_from_account(user_id, month, scope) do
     with {:ok, user} <-
            result(Core.get_org_user(%{id: user_id}, scope: scope, load: [member: :display_name])) do
-      {:ok,
-       gettext("%{employee} · %{month}",
-         employee: user.member.display_name,
-         month: Calendar.strftime(month, "%m.%Y")
-       )}
+      {:ok, salary_label(user.member.display_name, month)}
     end
+  end
+
+  defp salary_label(employee, month) do
+    gettext("%{employee} · %{month}",
+      employee: employee,
+      month: Calendar.strftime(month, "%m.%Y")
+    )
   end
 
   defp tags([]), do: nil
