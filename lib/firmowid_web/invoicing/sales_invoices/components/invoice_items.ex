@@ -33,11 +33,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   @doc """
   Adds the item of a clicked quick suggestion, from the click's params, in place of
   the first empty item, or after the last one. An item with a name or a price is not
-  empty, so a price the user typed is never replaced.
+  empty, so a price the user typed is never replaced. An item left without a VAT rate
+  gets the default one its rate select shows.
   """
   @spec add_suggested_item(AshPhoenix.Form.t(), atom(), map()) :: AshPhoenix.Form.t()
   def add_suggested_item(form, items_field, click_params) do
     params = Map.take(click_params, ~w(name quantity unit unit_price vat_rate))
+    with_default_rate = &Map.put_new(&1, "vat_rate", click_params["default_vat_rate"])
 
     form.forms
     |> access_forms(items_field)
@@ -47,13 +49,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     )
     |> case do
       nil ->
-        AshPhoenix.Form.add_form(form, [items_field], params: params)
+        AshPhoenix.Form.add_form(form, [items_field], params: with_default_rate.(params))
 
       index ->
         AshPhoenix.Form.update_form(
           form,
           [items_field, index],
-          &AshPhoenix.Form.validate(&1, Map.merge(&1.params, params))
+          &AshPhoenix.Form.validate(&1, with_default_rate.(Map.merge(&1.params, params)))
         )
     end
     # Validates the whole invoice again, so its validity includes the new item.
@@ -940,6 +942,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                   phx-value-unit={suggestion.params["unit"]}
                   phx-value-unit_price={suggestion.params["unit_price"]}
                   phx-value-vat_rate={suggestion.params["vat_rate"]}
+                  phx-value-default_vat_rate={@vat_options |> List.first() |> elem(1)}
                   class="flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-start transition-colors duration-150 ease-out hover:border-teal-400 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) active:bg-teal-200"
                 >
                   <Lucideicons.plus class="mt-0.5 size-4 shrink-0 text-teal-700" />
