@@ -7,22 +7,6 @@ let
   # Shared with translations-prepare.yml, which installs Elixir without the whole devenv.
   beamPackages = import ./beam-packages.nix { inherit pkgs; };
 
-  # The pinned nixpkgs ships Betterleaks 1.9.0, whose brotli is affected by GO-2026-6888.
-  # Keep in sync with the secret-scan image in elixir-build-and-test.yml.
-  # https://github.com/betterleaks/betterleaks/releases/tag/v1.10.1
-  betterleaks = pkgs.betterleaks.overrideAttrs (
-    finalAttrs: _: {
-      version = "1.10.1";
-      src = pkgs.fetchFromGitHub {
-        owner = "betterleaks";
-        repo = "betterleaks";
-        tag = "v${finalAttrs.version}";
-        hash = "sha256-27u8JVp6KRfY9ZFTdN7dSooW4nt6dCDhfjFSU3YKajE=";
-      };
-      vendorHash = "sha256-ro62XSWPEXLWxbs2iLZahlcZOaEYCLUZerat0PPtg34=";
-    }
-  );
-
   accent-cli-src = pkgs.fetchgit {
     url = "https://github.com/mirego/accent.git";
     rev = "d0bda12d64b9d9cb45102dccf07990296639cf35";
@@ -104,6 +88,7 @@ in
     # Verifies the provenance of published translation snapshots.
     gh
     worktrunk
+    # Keep in sync with the secret-scan image in ci.yml.
     betterleaks
     bash
     curl
