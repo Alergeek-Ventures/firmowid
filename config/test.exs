@@ -110,6 +110,10 @@ config :phoenix, :plug_init_mode, :runtime
 config :phoenix_live_view,
   enable_expensive_runtime_checks: true
 
+# PostHog keeps captured events in memory for assertions. runtime.exs still disables the
+# application's supervisor in test, so a test that needs capture starts its own.
+config :posthog, test_mode: true
+
 config :req_llm, openai_api_key: "test-openai-api-key"
 
 # Disable swoosh api client as it is only required for production adapters

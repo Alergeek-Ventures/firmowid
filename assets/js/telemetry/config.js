@@ -1,4 +1,4 @@
-import { consentAccepted } from "./consent";
+import { consentAccepted } from "./consent.js";
 
 const SCRIPT_SELECTOR = "script[data-telemetry-config='true']";
 
@@ -22,6 +22,8 @@ function readTelemetryConfig() {
   return {
     posthogEnabled: datasetBoolean(dataset.posthogEnabled),
     posthogApiKey: datasetString(dataset.posthogApiKey),
+    analyticsLocationAndRecordings: datasetBoolean(dataset.analyticsLocationAndRecordings),
+    sessionRecording: datasetBoolean(dataset.sessionRecording),
     publicMarketing: datasetBoolean(dataset.publicMarketing),
     currentUserId: datasetString(dataset.currentUserId),
     currentUserRole: datasetString(dataset.currentUserRole),

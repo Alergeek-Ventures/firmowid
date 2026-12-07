@@ -6,9 +6,9 @@ defmodule Firmowid.Analytics do
   permits the current account email for person profiles and flag management. Anonymous
   events use one fresh random ID each and create no person profile.
 
-  Server events also read the visitor's cookie-banner answer and the team-browser marker,
-  which the browser stores in first-party cookies (see
-  FirmowidWeb.Infrastructure.Utilities.PosthogVisitor). Browser telemetry keeps its own
+  Server events also read the visitor's cookie-banner answer, the team-browser marker and,
+  when geolocation is on, the visitor's address. The first two come from first-party cookies
+  (see FirmowidWeb.Infrastructure.Utilities.PosthogVisitor). Browser telemetry keeps its own
   consent gates.
 
   Business events carry only allowlisted properties.
@@ -24,16 +24,33 @@ defmodule Firmowid.Analytics do
   alias Firmowid.SystemActor
 
   @doc """
-  Stamps every event with `"$geoip_disable" => true`, so PostHog skips its GeoIP
-  transformation for events sent by our server.
+  Whether PostHog may geolocate events and record sessions.
+
+  Off in production until the new privacy policy and cookie texts take effect (see
+  config/config.exs); on in development and tests.
+  """
+  @spec location_and_recordings?() :: boolean()
+  def location_and_recordings? do
+    Application.get_env(:firmowid, :analytics_location_and_recordings, false)
+  end
+
+  @doc """
+  Stamps an event without a visitor IP with `"$geoip_disable" => true`, so PostHog does not
+  attribute it to our server's location. An event carrying the visitor's `$ip` keeps its
+  location; with geolocation off the hook also drops any `$ip` the event carries.
 
   Configured once as PostHog's `:before_send`, which runs for every event the SDK
   queues, including SDK-generated `$feature_flag_called` events, whose property
   allowlist drops global properties.
   """
-  @spec disable_geoip(map()) :: map()
-  def disable_geoip(%{properties: properties} = event) do
-    %{event | properties: Map.put(properties, "$geoip_disable", true)}
+  @spec geoip(map()) :: map()
+  def geoip(%{properties: properties} = event) do
+    if location_and_recordings?() and Map.has_key?(properties, "$ip") do
+      event
+    else
+      properties = properties |> Map.delete("$ip") |> Map.put("$geoip_disable", true)
+      %{event | properties: properties}
+    end
   end
 
   @event_names %{
@@ -89,10 +106,11 @@ defmodule Firmowid.Analytics do
   @type consent :: :accepted | :rejected | :undecided
 
   @typedoc """
-  What a server event may say about the visitor behind it: their consent and whether the
-  browser belongs to the team (see FirmowidWeb.Infrastructure.Utilities.PosthogVisitor).
+  What a server event may say about the visitor behind it: their consent, whether the
+  browser belongs to the team and, when the request carried one, their address (see
+  FirmowidWeb.Infrastructure.Utilities.PosthogVisitor).
   """
-  @type visitor :: %{consent: consent(), internal?: boolean()}
+  @type visitor :: %{consent: consent(), internal?: boolean(), ip: String.t() | nil}
 
   @consent_values %{accepted: "accepted", rejected: "rejected", undecided: "undecided"}
   @registration_outcomes [:success, :email_taken, :password_too_short, :other]
@@ -110,14 +128,16 @@ defmodule Firmowid.Analytics do
 
   A superuser's session as the account (see `Firmowid.Core.impersonator_id/1`) is not synchronized.
   """
-  @spec identify_user(map() | nil) :: :ok
-  def identify_user(%{id: user_id, email: email} = user) when not is_nil(user_id) and not is_nil(email) do
+  @spec identify_user(map() | nil, visitor()) :: :ok
+  def identify_user(%{id: user_id, email: email} = user, visitor) when not is_nil(user_id) and not is_nil(email) do
     if Application.get_env(:posthog, :enable, false) and enabled?() and not impersonated?(user) do
       # This SDK has no identify helper; its capture API supports PostHog's
       # $identify/$set protocol without changing the business-event allowlist.
-      PostHog.bare_capture("$identify", to_string(user_id), %{
-        "$set" => %{"email" => to_string(email)}
-      })
+      PostHog.bare_capture(
+        "$identify",
+        to_string(user_id),
+        put_ip(%{"$set" => %{"email" => to_string(email)}}, visitor)
+      )
     end
 
     :ok
@@ -127,7 +147,7 @@ defmodule Firmowid.Analytics do
     :exit, _ -> :ok
   end
 
-  def identify_user(_user), do: :ok
+  def identify_user(_user, _visitor), do: :ok
 
   @doc """
   Captures an allowlisted organization-scoped event of the acting user, ignoring invalid inputs
@@ -207,7 +227,8 @@ defmodule Firmowid.Analytics do
   Captures a successful password or Google account registration, without requiring an organization.
 
   The event stays account-linked, so it is sent even after the visitor rejected analytics and
-  carries "consent" => "rejected" instead.
+  carries "consent" => "rejected" instead. With geolocation on, that choice does not remove the
+  visitor's address from the event: account events keep their `$ip`.
   """
   @spec capture_account_created(map(), :password | :google, visitor()) :: :ok
   def capture_account_created(%{id: user_id}, method, visitor)
@@ -280,8 +301,9 @@ defmodule Firmowid.Analytics do
   def capture_google_auth_completed(_properties, _visitor), do: :ok
 
   @doc "Captures a successful sign-in after account access has been granted."
-  @spec capture_user_signed_in(map(), :password | :google) :: :ok
-  def capture_user_signed_in(%{id: user_id} = user, method) when not is_nil(user_id) and method in [:password, :google] do
+  @spec capture_user_signed_in(map(), :password | :google, visitor()) :: :ok
+  def capture_user_signed_in(%{id: user_id} = user, method, visitor)
+      when not is_nil(user_id) and method in [:password, :google] do
     groups =
       case user do
         %{member: %{organization_id: organization_id}} ->
@@ -291,10 +313,10 @@ defmodule Firmowid.Analytics do
           %{}
       end
 
-    capture_account_event("user_signed_in", user_id, method, groups)
+    capture_account_event("user_signed_in", user_id, method, put_ip(groups, visitor))
   end
 
-  def capture_user_signed_in(_user, _method), do: :ok
+  def capture_user_signed_in(_user, _method, _visitor), do: :ok
 
   # One fresh random ID per event keeps anonymous events unlinkable, and no person profile is
   # created for them. A rejected cookie banner suppresses them entirely.
@@ -318,9 +340,21 @@ defmodule Firmowid.Analytics do
   end
 
   defp visitor_properties(visitor) when is_map(visitor) do
-    properties = %{"consent" => Map.get(@consent_values, visitor[:consent], "undecided")}
-    if visitor[:internal?], do: Map.put(properties, "is_internal", true), else: properties
+    %{"consent" => Map.get(@consent_values, visitor[:consent], "undecided")}
+    |> put_internal(visitor)
+    |> put_ip(visitor)
   end
+
+  defp put_internal(properties, %{internal?: true}), do: Map.put(properties, "is_internal", true)
+  defp put_internal(properties, _visitor), do: properties
+
+  # The visitor's address goes out only when geolocation is on. PostHog's GeoIP transformation
+  # reads it before the project discards the IP, so it never becomes a stored property.
+  defp put_ip(properties, %{ip: ip}) when is_binary(ip) do
+    if location_and_recordings?(), do: Map.put(properties, "$ip", ip), else: properties
+  end
+
+  defp put_ip(properties, _visitor), do: properties
 
   defp validate_registration_page_viewed(%{returned_after_error: returned?, referrer_path: referrer_path})
        when is_boolean(returned?) and (is_binary(referrer_path) or is_nil(referrer_path)) do

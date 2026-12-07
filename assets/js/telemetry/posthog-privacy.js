@@ -1,4 +1,5 @@
 import { consentAccepted } from "./consent";
+import { telemetryConfig } from "./config";
 import { sanitizeTelemetryUrl } from "./privacy.js";
 
 // Click identifiers posthog-js stores as campaign params. UTM parameters stay.
@@ -8,11 +9,12 @@ const AD_CLICK_KEYS = [
   "sccid", "oppref", "bfcid", "irclid", "_kx",
 ];
 
-const URL_PROPERTIES = [
-  "$current_url", "$initial_current_url", "$referrer", "$initial_referrer",
-  "$external_click_url", "$session_entry_url", "$session_entry_referrer",
-];
-const PATHNAME_PROPERTIES = ["$pathname", "$session_entry_pathname", "$prev_pageview_pathname"];
+const URL_PROPERTY_KEY = /(?:url|href|pathname|referrer)$/i;
+const PATHNAME_PROPERTY_KEY = /pathname$/i;
+const ABSOLUTE_URL = /^https?:\/\//i;
+// Web-vitals attribution carries element selectors. A selector is free-form page markup and may
+// quote an address (`a[href="…"]`), so it is dropped instead of being rewritten.
+const FREE_FORM_ATTRIBUTION_KEYS = new Set(["target", "interactionTarget"]);
 const PERSON_PROPERTIES = ["$set", "$set_once"];
 const EMAIL_KEYS = new Set(["email", "email_domain", "$email", "$email_domain"]);
 const REMOVED_KEYS = new Set([
@@ -35,14 +37,49 @@ function clone(value) {
   return value;
 }
 
-function sanitizeNested(value) {
-  if (Array.isArray(value)) return value.map(sanitizeNested);
-  if (!plainObject(value)) return clone(value);
+function sanitizeString(value, key) {
+  if (URL_PROPERTY_KEY.test(key)) {
+    return sanitizeTelemetryUrl(value, { output: PATHNAME_PROPERTY_KEY.test(key) ? "pathname" : "absolute" });
+  }
+  if (ABSOLUTE_URL.test(value)) return sanitizeTelemetryUrl(value, { output: "absolute" });
+  return value;
+}
+
+// One rule for the whole payload: every address-carrying key and every absolute address at any
+// depth is rewritten by sanitizeTelemetryUrl, and a value it cannot sanitize is dropped. Known
+// event fields are not listed here, so a new SDK field cannot slip through by omission.
+function sanitizeNested(value, key, insideAttribution = false) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => sanitizeNested(item, key, insideAttribution))
+      .filter((item) => item !== undefined);
+  }
+  if (!plainObject(value)) {
+    return typeof value === "string" ? sanitizeString(value, key) : clone(value);
+  }
 
   const result = {};
-  for (const [key, item] of Object.entries(value)) {
-    if (key !== "token" && (REMOVED_KEYS.has(key) || key.startsWith("attr__"))) continue;
-    result[key] = sanitizeNested(item);
+  for (const [childKey, item] of Object.entries(value)) {
+    if (childKey !== "token" && (REMOVED_KEYS.has(childKey) || childKey.startsWith("attr__"))) continue;
+    if (insideAttribution && FREE_FORM_ATTRIBUTION_KEYS.has(childKey)) continue;
+    const sanitized = sanitizeNested(item, childKey, childKey === "attribution");
+    if (sanitized !== undefined) result[childKey] = sanitized;
+  }
+  return result;
+}
+
+// Heatmaps store their points under the page address as an object key, so they need their own
+// rebuild: sanitize each key, merge points of addresses that collapse to the same value, and drop
+// an address that cannot be sanitized.
+function sanitizeHeatmapData(data) {
+  if (!plainObject(data)) return undefined;
+
+  const result = {};
+  for (const [address, points] of Object.entries(data)) {
+    const url = sanitizeTelemetryUrl(address, { output: "absolute" });
+    if (url === undefined) continue;
+    const sanitizedPoints = sanitizeNested(Array.isArray(points) ? points : [], "$heatmap_data");
+    result[url] = (result[url] || []).concat(sanitizedPoints);
   }
   return result;
 }
@@ -88,19 +125,9 @@ function sanitizeProperties(properties) {
       delete result[`$initial_${key}`];
       delete result[`$session_entry_${key}`];
     }
-    result.$geoip_disable = true;
-  }
-  for (const key of URL_PROPERTIES) {
-    if (!(key in result)) continue;
-    const url = sanitizeTelemetryUrl(result[key], { output: "absolute" });
-    if (url === undefined) delete result[key];
-    else result[key] = url;
-  }
-  for (const key of PATHNAME_PROPERTIES) {
-    if (!(key in result)) continue;
-    const url = sanitizeTelemetryUrl(result[key], { output: "pathname" });
-    if (url === undefined) delete result[key];
-    else result[key] = url;
+    // A visitor who has not chosen yet gets no location either, until the server switches
+    // geolocation on for everyone (see Firmowid.Analytics.location_and_recordings?/0).
+    if (!telemetryConfig.analyticsLocationAndRecordings) result.$geoip_disable = true;
   }
   for (const key of PERSON_PROPERTIES) sanitizePersonLocation(result, key);
   if ("$elements" in result) {
@@ -121,6 +148,11 @@ function sanitizeProperties(properties) {
     const chain = sanitizeElementsChain(result.$elements_chain);
     if (chain === undefined) delete result.$elements_chain;
     else result.$elements_chain = chain;
+  }
+  if ("$heatmap_data" in result) {
+    const heatmap = sanitizeHeatmapData(result.$heatmap_data);
+    if (heatmap === undefined || Object.keys(heatmap).length === 0) delete result.$heatmap_data;
+    else result.$heatmap_data = heatmap;
   }
   return result;
 }

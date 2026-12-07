@@ -188,6 +188,8 @@
       data-telemetry-config="true"
       data-public-marketing={to_string(assigns[:public_marketing?] == true)}
       data-posthog-enabled={to_string(posthog_enabled?(assigns[:current_user]))}
+      data-analytics-location-and-recordings={to_string(analytics_location_and_recordings?())}
+      data-session-recording={to_string(assigns[:session_recording?] == true)}
       data-posthog-api-key={
         Keyword.get(
           Application.get_env(:firmowid, :frontend_observability, []),

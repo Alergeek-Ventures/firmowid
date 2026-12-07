@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Infrastructure.Plugs.TelemetryProxy do
 
   @behaviour Plug
 
+  alias FirmowidWeb.Infrastructure.Utilities.ClientIp
   alias Plug.Conn
 
   @posthog_paths %{
@@ -20,6 +21,11 @@ defmodule FirmowidWeb.Infrastructure.Plugs.TelemetryProxy do
     "/_x/7c2e/" => "/api/conversations/v1/"
   }
   @posthog_methods ~w(GET HEAD POST)
+  @posthog_body_limit 1_000_000
+  # posthog-js keeps one recording chunk under ~900 KB but merges every queued chunk into a
+  # single /s/ upload, so a busy session can exceed the event limit (see RECORDING_MAX_EVENT_SIZE
+  # in its lazy-loaded-session-recorder).
+  @posthog_recording_body_limit 8_000_000
   @sentry_path "/_x/8e2f"
   @forwarded_headers ~w(accept content-type content-encoding)
   @response_headers ~w(content-type content-encoding)
@@ -47,7 +53,7 @@ defmodule FirmowidWeb.Infrastructure.Plugs.TelemetryProxy do
     if conn.method in @posthog_methods do
       with {opaque, path} <- posthog_path(conn.request_path),
            true <- safe_suffix?(conn.request_path, opaque),
-           {:ok, body, conn} <- maybe_read_body(conn, 1_000_000) do
+           {:ok, body, conn} <- maybe_read_body(conn, posthog_body_limit(path)) do
         request(conn, posthog_url(path), body, posthog_headers(conn))
       else
         false -> reject(conn, :bad_request)
@@ -133,19 +139,17 @@ defmodule FirmowidWeb.Infrastructure.Plugs.TelemetryProxy do
         name in ["user-agent", "x-conversations-token" | @forwarded_headers]
       end)
 
-    [{"x-forwarded-for", client_ip(conn)} | headers]
+    [{"x-forwarded-for", ClientIp.forwarded(conn)} | headers]
   end
 
-  # PostHog geolocates the first X-Forwarded-For address, but the reverse proxy
-  # behind Cloudflare sets it to Cloudflare's edge. Only analytics trusts
-  # CF-Connecting-IP to recover the visitor's own address.
-  defp client_ip(conn) do
-    case Conn.get_req_header(conn, "cf-connecting-ip") ++
-           Conn.get_req_header(conn, "x-forwarded-for") do
-      [ip | _] -> ip
-      [] -> conn.remote_ip |> :inet.ntoa() |> to_string()
-    end
+  # The recording upload only exists when recordings are on; otherwise /s/ keeps the event limit.
+  defp posthog_body_limit("/s/") do
+    if Firmowid.Analytics.location_and_recordings?(),
+      do: @posthog_recording_body_limit,
+      else: @posthog_body_limit
   end
+
+  defp posthog_body_limit(_path), do: @posthog_body_limit
 
   defp safe_suffix?(path, opaque) do
     suffix = String.trim_leading(path, opaque)
