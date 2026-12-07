@@ -17,6 +17,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   """
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Utilities.SafeTimestamp
   alias Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer
   alias Firmowid.Invoicing.VatExemption
@@ -51,6 +52,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
             @invoice_aggs ++
               @invoice_calcs ++
               [
+                :third_parties,
                 sales_invoice_items: @item_calcs,
                 corrected_invoice:
                   @invoice_aggs ++
@@ -73,7 +75,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
             invoice,
             @invoice_aggs ++
               @invoice_calcs ++
-              [:settlement_entries, :amount_due, sales_invoice_items: @item_calcs],
+              [:settlement_entries, :third_parties, :amount_due, sales_invoice_items: @item_calcs],
             tenant_opts
           )
       end
@@ -87,7 +89,9 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
       reference_invoice: if(reference_invoice, do: xml_escape(reference_invoice)),
       vat_summary: add_vat_pln(vat_summary, currency_rate, invoice, reference_invoice),
       currency_rate: currency_rate,
-      settlement: settlement(invoice)
+      settlement: settlement(invoice),
+      third_parties: Enum.map(invoice.third_parties, &third_party/1),
+      roles: MapSet.new(invoice.third_parties, & &1.role)
     ]
 
     do_render(assigns)
@@ -113,6 +117,36 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   end
 
   defp sum_amounts(entries), do: Enum.reduce(entries, Decimal.new(0), &Decimal.add(&1.amount, &2))
+
+  # FA(3) Podmiot3, its fields escaped for the template.
+  defp third_party(party) do
+    tax_id_type = CountryCodes.tax_id_type(party.country, nil, party.type)
+
+    %{
+      id_xml:
+        %{party | tax_id: xml_escape(party.tax_id)}
+        |> Map.put(:tax_id_type, tax_id_type)
+        |> party_id_xml(),
+      name: party |> party_name() |> xml_escape(),
+      country: party.country,
+      address: xml_escape(party.address),
+      mail_country: party.mail_country,
+      mail_address: xml_escape(party.mail_address),
+      email: xml_escape(party.email),
+      phone: xml_escape(party.phone),
+      role_code: ThirdPartyRole.code(party.role),
+      role_description: xml_escape(party.role_description),
+      share: party.share && party.share |> Decimal.normalize() |> Decimal.to_string(:normal),
+      customer_number: xml_escape(party.customer_number),
+      account_number: party.account_number && ValidateSellerAccountForTransfer.compact(party.account_number),
+      account_swift: xml_escape(party.account_swift),
+      bank_name: xml_escape(party.bank_name)
+    }
+  end
+
+  defp party_name(%{type: :company, full_name: name}), do: name
+
+  defp party_name(%{given_name: given_name, surname: surname}), do: String.trim("#{given_name} #{surname}")
 
   defp renderer_opts(invoice, opts) do
     cond do
@@ -330,35 +364,42 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   @doc """
   Renders the buyer identification XML fragment for FA(3) Podmiot2/Podmiot2K.
 
-  Returns an iodata XML fragment containing the appropriate identification element
-  (`NIP`, `KodUE`+`NrVatUE`, `KodKraju`+`NrID`, or `BrakID`) based on the
-  invoice's `buyer_id_type`.
-
-  Used by the EEx template to avoid duplicating the buyer ID switch logic
-  between Podmiot2 (current buyer) and Podmiot2K (previous buyer in corrections).
+  The buyer's `party_id_xml/1`, used by the EEx template for both Podmiot2 (current buyer) and
+  Podmiot2K (previous buyer in corrections).
   """
   @spec buyer_id_xml(map()) :: String.t()
-  # An imported document may name a buyer without a tax ID, which its corrections keep.
-  def buyer_id_xml(%{buyer_id: id}) when id in [nil, ""], do: "<BrakID>1</BrakID>"
+  def buyer_id_xml(invoice) do
+    party_id_xml(%{
+      tax_id: invoice.buyer_id,
+      tax_id_type: invoice.buyer_id_type,
+      country: invoice.buyer_country
+    })
+  end
 
-  def buyer_id_xml(%{buyer_id_type: :nip} = inv), do: "<NIP>#{inv.buyer_id}</NIP>"
+  @doc """
+  Renders the identification of a party (FA(3) `TPodmiot2`/`TPodmiot3`): `IDWew` for a third
+  party's internal ID, else `NIP`, `KodUE`+`NrVatUE`, `KodKraju`+`NrID` or `BrakID` by the kind of
+  its tax ID. Only a third party has an `internal_id`.
+  """
+  @spec party_id_xml(map()) :: String.t()
+  def party_id_xml(%{internal_id: id}) when is_binary(id) and id != "", do: "<IDWew>#{id}</IDWew>"
 
-  def buyer_id_xml(%{buyer_id_type: :eu_vat} = inv),
-    do: "<KodUE>#{inv.buyer_country}</KodUE><NrVatUE>#{inv.buyer_id}</NrVatUE>"
+  # An imported document may name a party without a tax ID, which its corrections keep.
+  def party_id_xml(%{tax_id: id}) when id in [nil, ""], do: "<BrakID>1</BrakID>"
 
-  def buyer_id_xml(%{buyer_id_type: :other_id} = inv),
-    do: country_xml(inv.buyer_country) <> "<NrID>#{inv.buyer_id}</NrID>"
+  def party_id_xml(%{tax_id_type: :nip, tax_id: id}), do: "<NIP>#{id}</NIP>"
 
-  def buyer_id_xml(%{buyer_id_type: :optional_id, buyer_id: id} = inv) when is_binary(id) and id != "",
-    do: country_xml(inv.buyer_country) <> "<NrID>#{id}</NrID>"
+  def party_id_xml(%{tax_id_type: :eu_vat} = party),
+    do: "<KodUE>#{party.country}</KodUE><NrVatUE>#{party.tax_id}</NrVatUE>"
 
-  def buyer_id_xml(%{buyer_id_type: :optional_id}), do: "<BrakID>1</BrakID>"
+  def party_id_xml(%{tax_id_type: type} = party) when type in [:other_id, :optional_id],
+    do: country_xml(party.country) <> "<NrID>#{party.tax_id}</NrID>"
 
   # A private individual abroad may give their own country's number.
-  def buyer_id_xml(%{buyer_id_type: :no_id} = inv) do
-    if CountryCodes.pesel_country?(inv.buyer_country),
+  def party_id_xml(%{tax_id_type: :no_id} = party) do
+    if CountryCodes.pesel_country?(party.country),
       do: "<BrakID>1</BrakID>",
-      else: country_xml(inv.buyer_country) <> "<NrID>#{inv.buyer_id}</NrID>"
+      else: country_xml(party.country) <> "<NrID>#{party.tax_id}</NrID>"
   end
 
   defp country_xml(nil), do: ""

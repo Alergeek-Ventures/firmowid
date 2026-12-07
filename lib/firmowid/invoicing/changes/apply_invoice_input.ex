@@ -5,7 +5,7 @@ defmodule Firmowid.Invoicing.Changes.ApplyInvoiceInput do
 
   alias Ash.Resource.Info
 
-  @doc "Casts accepted fields and forwards supplied line items and settlement entries to relationship management."
+  @doc "Casts accepted fields and forwards supplied line items, settlement entries and third parties to relationship management."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   @impl true
   def change(changeset, _opts, _context) do
@@ -32,7 +32,13 @@ defmodule Firmowid.Invoicing.Changes.ApplyInvoiceInput do
             :error -> changeset
           end
 
-        forward_settlement_entries(changeset, Map.get(input, :settlement_entries))
+        changeset = forward_settlement_entries(changeset, Map.get(input, :settlement_entries))
+
+        # A null list keeps a draft's saved parties and gives a correction the corrected invoice's.
+        case Map.get(input, :third_parties) do
+          nil -> changeset
+          parties -> Ash.Changeset.set_argument(changeset, :third_parties, parties)
+        end
     end
   end
 

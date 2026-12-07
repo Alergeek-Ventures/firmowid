@@ -97,6 +97,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   [
                     :sales_invoice_items,
                     :settlement_entries,
+                    :third_parties,
                     :invoice_number,
                     :issue_date,
                     :correction_reason
@@ -451,6 +452,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
       argument :settlement_entries, {:array, :map}
+      argument :third_parties, {:array, :map}
       argument :confirmation_id, :uuid_v7, public?: false
 
       change Changes.ApplyInvoiceInput
@@ -473,6 +475,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
       argument :settlement_entries, {:array, :map}
+      argument :third_parties, {:array, :map}
       argument :confirmation_id, :uuid_v7
       # Set only by :issue_from_api, which first checks that no invoice has it.
       argument :external_id, :string, public?: false
@@ -551,6 +554,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       argument :original_invoice_id, :uuid_v7, allow_nil?: false
       argument :sales_invoice_items, {:array, :map}
+      argument :third_parties, {:array, :map}
       argument :input, InvoiceInput
       argument :confirmation_id, :uuid_v7
       argument :preview?, :boolean, default: false, public?: false
@@ -577,6 +581,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       change Changes.SetItemNames
+
+      change Changes.PrepareThirdParties
+      change Changes.CorrectThirdParties
+      validate {Validations.ValidateThirdParties, correction?: true}
+      change manage_relationship(:third_parties, type: :direct_control)
 
       change {Changes.ValidateCountryCode, field: :buyer_country}
 
@@ -623,6 +632,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :ksef_gross_total, :decimal, allow_nil?: false
       argument :ksef_vat, :map, allow_nil?: false
       argument :settlement_entries, {:array, :map}, default: []
+      argument :third_parties, {:array, :map}, default: []
 
       change Changes.LinkCorrectedKsefInvoice
       change Changes.KeepCorrectedItems
@@ -642,6 +652,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.PrepareInvoiceItems
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       change manage_relationship(:settlement_entries, type: :direct_control)
+      change Changes.PrepareThirdParties
+      change manage_relationship(:third_parties, type: :direct_control)
       change {Changes.ValidateCountryCode, field: :buyer_country}
 
       change {Changes.BindInvoiceCounterparty,
@@ -665,6 +677,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
       argument :settlement_entries, {:array, :map}
+      argument :third_parties, {:array, :map}
 
       change Changes.ApplyInvoiceInput
       change filter(expr(is_draft and not is_correction))
@@ -696,6 +709,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
       argument :settlement_entries, {:array, :map}
+      argument :third_parties, {:array, :map}
       argument :expected_review, :map, public?: false
 
       change get_and_lock_for_update()
@@ -940,6 +954,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         description "The invoice lines; `unit_price` is net, or gross on a VAT-exempt line (`vat_rate: \"zw\"`)."
       end
 
+      argument :third_parties, {:array, Firmowid.Invoicing.Types.ThirdPartyInput} do
+        description "Third parties of the invoice (FA(3) Podmiot3), such as a recipient, a payer or a " <>
+                      "municipality's school; a party with a NIP or internal ID gets the invoice in KSeF."
+      end
+
       argument :sale_date, :date, description: "Defaults to the issue date, today."
 
       argument :paid_on, :date,
@@ -1016,6 +1035,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        load: [
                          :sales_invoice_items,
                          :settlement_entries,
+                         :third_parties,
                          :reference_invoice,
                          :corrected_invoice
                        ]
@@ -1544,6 +1564,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       sort index: :asc
     end
 
+    # FA(3) Podmiot3: parties of the invoice besides the seller and the buyer.
+    has_many :third_parties, Firmowid.Invoicing.SalesInvoiceThirdParty do
+      public? true
+      sort index: :asc
+    end
+
     has_many :email_deliveries, SalesInvoiceEmailDelivery do
       source_attribute :id
       destination_attribute :sales_invoice_id
@@ -1596,6 +1622,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       change {Changes.BindInvoiceCounterparty,
               tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
+
+      change Changes.PrepareThirdParties
+      change Changes.ApplyFactoring
+      validate Validations.ValidateThirdParties
+      change manage_relationship(:third_parties, type: :direct_control)
     end
 
     pipeline :buyer_tax_id do

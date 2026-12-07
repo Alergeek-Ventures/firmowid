@@ -99,6 +99,7 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     |> Map.take(@invoice_fields)
     |> Map.put(:sales_invoice_items, items)
     |> Map.put(:settlement_entries, settlement_entries)
+    |> Map.put(:third_parties, state.third_parties)
     |> Map.put(:invoice_number, Map.get(arguments, :invoice_number))
     |> Map.put(:should_send_emails, arguments.should_send_emails)
   end

@@ -76,6 +76,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
 
   @latest_snapshot_load [
     :sales_invoice_items,
+    :third_parties,
     :invoice_number,
     :ksef_number,
     :ksef_session_reference_number,

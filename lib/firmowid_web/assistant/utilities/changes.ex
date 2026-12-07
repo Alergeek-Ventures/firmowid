@@ -238,6 +238,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
                load: [
                  sales_invoice_items: [],
                  settlement_entries: [],
+                 third_parties: [],
                  counterparty: [:display_label]
                ]
              )

@@ -38,10 +38,44 @@
 			</AdresKoresp>
 		<% end %>
 
-		<%!-- Jednostka Samorządu Terytorialnego i Grupa Vat --%>
-		<JST>2</JST>
-		<GV>2</GV>
+		<%!-- A local government unit (role 8) or a VAT group member (role 10) receives the invoice for the buyer. --%>
+		<JST><%= if MapSet.member?(@roles, :local_government_unit), do: 1, else: 2 %></JST>
+		<GV><%= if MapSet.member?(@roles, :vat_group_member), do: 1, else: 2 %></GV>
 	</Podmiot2>
+	<%= for party <- @third_parties do %>
+		<Podmiot3>
+			<DaneIdentyfikacyjne>
+				<%= party.id_xml %>
+				<%= if party.name != "" do %><Nazwa><%= party.name %></Nazwa><% end %>
+			</DaneIdentyfikacyjne>
+			<%= if party.address != "" && party.country do %>
+				<Adres>
+					<KodKraju><%= party.country %></KodKraju>
+					<AdresL1><%= party.address %></AdresL1>
+				</Adres>
+			<% end %>
+			<%= if party.mail_address != "" && party.mail_country do %>
+				<AdresKoresp>
+					<KodKraju><%= party.mail_country %></KodKraju>
+					<AdresL1><%= party.mail_address %></AdresL1>
+				</AdresKoresp>
+			<% end %>
+			<%= if party.email != "" || party.phone != "" do %>
+				<DaneKontaktowe>
+					<%= if party.email != "" do %><Email><%= party.email %></Email><% end %>
+					<%= if party.phone != "" do %><Telefon><%= party.phone %></Telefon><% end %>
+				</DaneKontaktowe>
+			<% end %>
+			<%= if party.role_code do %>
+				<Rola><%= party.role_code %></Rola>
+			<% else %>
+				<RolaInna>1</RolaInna>
+				<OpisRoli><%= party.role_description %></OpisRoli>
+			<% end %>
+			<%= if party.share do %><Udzial><%= party.share %></Udzial><% end %>
+			<%= if party.customer_number != "" do %><NrKlienta><%= party.customer_number %></NrKlienta><% end %>
+		</Podmiot3>
+	<% end %>
 	<Fa>
 		<KodWaluty><%= @invoice.currency %></KodWaluty>
 		<P_1><%= @invoice.issue_date %></P_1>
@@ -286,6 +320,13 @@
 					<NrRB><%= ValidateSellerAccountForTransfer.compact(@invoice.seller_account_number) %></NrRB>
 					<%= if @invoice.seller_account_swift do %><SWIFT><%= @invoice.seller_account_swift %></SWIFT><% end %>
 				</RachunekBankowy>
+			<% end %>
+			<%= for party <- @third_parties, party.account_number do %>
+				<RachunekBankowyFaktora>
+					<NrRB><%= party.account_number %></NrRB>
+					<%= if party.account_swift != "" do %><SWIFT><%= party.account_swift %></SWIFT><% end %>
+					<%= if party.bank_name != "" do %><NazwaBanku><%= party.bank_name %></NazwaBanku><% end %>
+				</RachunekBankowyFaktora>
 			<% end %>
 		</Platnosc>
 		<%= if @invoice.ksef_invoice_kind == :advance do %>

@@ -17,7 +17,11 @@ defmodule Firmowid.Invoicing.Changes.VerifyInvoiceReview do
     # Runs after GetAndLockForUpdate, so the preview uses the locked draft.
     Ash.Changeset.before_action(changeset, fn changeset ->
       with {:ok, invoice} <-
-             Ash.load(changeset.data, [:sales_invoice_items, :settlement_entries], opts),
+             Ash.load(
+               changeset.data,
+               [:sales_invoice_items, :settlement_entries, :third_parties],
+               opts
+             ),
            changeset = %{changeset | data: invoice},
            {:ok, preview} <- Preview.from_changeset(changeset, opts) do
         if Preview.review_snapshot(preview) == expected do

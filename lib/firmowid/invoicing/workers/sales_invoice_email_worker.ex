@@ -7,13 +7,18 @@ defmodule Firmowid.Invoicing.Workers.SalesInvoiceEmailWorker do
   the job completed) does not send it again: Resend answers it with an
   idempotency conflict, because the PDF is rendered again and differs, and
   the delivery is recorded as sent. A job is not enqueued while another one
-  for the same invoice and delivery type is waiting or running.
+  for the same invoice, delivery type and recipient (the buyer or one third party) is waiting
+  or running.
   """
 
   use Oban.Worker,
     queue: :sales_invoice_emails,
     max_attempts: 2,
-    unique: [keys: [:sales_invoice_id, :delivery_type], period: :infinity, states: :incomplete]
+    unique: [
+      keys: [:sales_invoice_id, :delivery_type, :third_party_id],
+      period: :infinity,
+      states: :incomplete
+    ]
 
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
@@ -41,6 +46,7 @@ defmodule Firmowid.Invoicing.Workers.SalesInvoiceEmailWorker do
     case SalesInvoiceEmailSender.deliver(
            sales_invoice_id,
            delivery_type,
+           args["third_party_id"],
            "sales-invoice-email-#{job.id}",
            scope
          ) do
