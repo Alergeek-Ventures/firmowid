@@ -502,6 +502,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert %{ksef_invoice_kind: :vat} = copied_draft!(admin)
   end
 
+  test "a VAT payer's copy of an invoice from its former exemption leaves the exemption behind",
+       %{conn: conn} do
+    admin = admin_fixture()
+
+    source_invoice =
+      sales_invoice_fixture!(admin, %{
+        vat_exemption_type: :art_113,
+        sales_invoice_items: [base_item_attrs(%{vat_rate: "zw"})]
+      })
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, _view, _html} = live(conn, "/sprzedazowe?skopiuj=#{source_invoice.id}")
+
+    assert %{vat_exemption_type: nil, items: [%{vat_rate: "np II"}]} = copied_draft!(admin)
+  end
+
   test "copied invoice renders its Money total in the preview", %{conn: conn} do
     admin = admin_fixture()
     scope = scope_for(admin)

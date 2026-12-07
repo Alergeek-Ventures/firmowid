@@ -63,4 +63,13 @@ defmodule Firmowid.Invoicing.VatExemption do
   end
 
   def basis_label(_type, _resource), do: @labels[:art_113]
+
+  @doc """
+  Whether the "zw" lines of an invoice with this exemption come from the seller's
+  own exemption (art. 113, or a line issued without a basis) rather than from what
+  was sold. A seller who has since become a VAT payer does not carry them over to
+  new invoices.
+  """
+  @spec seller_exemption?(exemption_type() | nil) :: boolean()
+  def seller_exemption?(type), do: type in [nil, :art_113]
 end

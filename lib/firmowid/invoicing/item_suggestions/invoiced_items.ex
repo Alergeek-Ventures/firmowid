@@ -4,9 +4,11 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
   year, of all its invoices or of those to one counterparty.
   """
 
+  alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.VatExemption
   alias Firmowid.LocalDate
   alias Firmowid.Scope
 
@@ -36,12 +38,15 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
   most recently used first. Items are told apart by their name without dates
   in any letter case, and each carries that name and the quantity, unit, net
   unit price, currency and VAT rate of its latest use. Corrections are left out:
-  their lines say what changed, not what was sold.
+  their lines say what changed, not what was sold. A VAT payer gets no "zw" rate
+  from the invoices it issued under its own former exemption.
   """
   @spec list(Scope.t(), Ash.UUID.t() | nil) :: [item()]
   def list(scope, counterparty_id \\ nil) do
+    vat_payer? = Core.get_organization!(scope.tenant, scope: scope).is_vat_payer
+
     SalesInvoice
-    |> Ash.Query.select([:id, :currency, :issue_date])
+    |> Ash.Query.select([:id, :currency, :issue_date, :vat_exemption_type])
     |> Ash.Query.filter(ksef_invoice_kind != :kor)
     |> filter_counterparty(counterparty_id)
     |> Ash.Query.sort(issue_date: :desc)
@@ -58,7 +63,11 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
     |> Enum.flat_map(fn invoice ->
       Enum.map(
         invoice.sales_invoice_items,
-        &%{item: &1, name: general_name(&1.name), currency: invoice.currency}
+        &%{
+          item: %{&1 | vat_rate: vat_rate(&1, invoice, vat_payer?)},
+          name: general_name(&1.name),
+          currency: invoice.currency
+        }
       )
     end)
     |> Enum.reject(&(&1.name == ""))
@@ -94,6 +103,12 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
 
     if general == "" or not Regex.match?(@date, name), do: String.trim(name), else: general
   end
+
+  defp vat_rate(%{vat_rate: "zw"}, invoice, true) do
+    if VatExemption.seller_exemption?(invoice.vat_exemption_type), do: nil, else: "zw"
+  end
+
+  defp vat_rate(item, _invoice, _vat_payer?), do: item.vat_rate
 
   defp filter_counterparty(query, nil), do: query
 
