@@ -409,9 +409,19 @@ Telemetria i sprawdzanie aktualizacji są wyłączone w `.impeccable/config.json
 - Skan działającej aplikacji wymaga Chromium (`IMPECCABLE_BROWSER=<ścieżka>`)
   i obejmuje tylko strony bez logowania:
   `.agents/skills/impeccable/scripts/impeccable detect http://localhost:<port>/`.
-- Aktualizacja: podnieś wersję w `assets/package.json`, uruchom
-  `npm install --prefix assets`, potem
-  `assets/node_modules/.bin/impeccable install --providers=claude,codex,opencode --scope=project --no-hooks -y --force`.
+- Aktualizacja: wybierz wersję paczki npm `impeccable`, która ma wydanie
+  `skill-v<wersja>` (nie każde ma; wtedy weź najbliższą niższą, która je ma),
+  ustaw ją w `assets/package.json` i uruchom `npm install --prefix assets`.
+  Pobierz paczkę skilla:
+  `gh release download skill-v<wersja> -R pbakaus/impeccable -p 'universal.zip*' -D <katalog>`.
+  Instalator nie sprawdza podpisu paczki podanej
+  przez `IMPECCABLE_BUNDLE_PATH`, więc porównaj `sha256sum <katalog>/universal.zip`
+  z polem `sha256` w `universal.zip.sig.json`. Potem zainstaluj:
+  `IMPECCABLE_BUNDLE_PATH=<katalog>/universal.zip assets/node_modules/.bin/impeccable install --providers=claude,codex,opencode --scope=project --no-hooks -y --force`.
+  Bez `IMPECCABLE_BUNDLE_PATH` instalator pobiera przez impeccable.style
+  najnowsze wydanie skilla, a nie wersję z `assets/package.json`. Po
+  instalacji `scripts/VERSION` w każdym skillu ma wskazywać wersję
+  `@impeccable/cli-*` z `assets/package-lock.json`.
   Instalator kopiuje silnik do `scripts/bin/` każdego skilla; usuń te kopie
   (`rm -rf .claude/skills/impeccable/scripts/bin .agents/skills/impeccable/scripts/bin .opencode/skills/impeccable/scripts/bin`),
   bo `mix usage_rules.sync` wczytuje wszystkie pliki z `.claude/skills`.
