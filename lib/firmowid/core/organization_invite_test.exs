@@ -4,6 +4,7 @@ defmodule Firmowid.Core.OrganizationInviteTest do
 
   import Firmowid.AccountsFixtures
 
+  alias Ash.Error.Forbidden
   alias Firmowid.Core
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -106,6 +107,28 @@ defmodule Firmowid.Core.OrganizationInviteTest do
              )
 
     assert Repo.reload!(employee.member).archived_at
+  end
+
+  test "a team member working as an admin cannot invite or accept, the admin and a newcomer can" do
+    admin = admin_fixture()
+    tenant = admin.member.organization_id
+    entered = impersonated(admin)
+
+    assert {:error, %Forbidden{}} =
+             Core.create_invite(%{issued_by_id: admin.id}, actor: entered, tenant: tenant)
+
+    assert {:ok, invite} =
+             Core.create_invite(%{issued_by_id: admin.id}, actor: admin, tenant: tenant)
+
+    assert invite.organization_id == tenant
+
+    assert {:error, %Forbidden{}} =
+             Core.consume_invite(invite, %{name: "Jan Kowalski"}, actor: entered, tenant: tenant)
+
+    newcomer = Core.load_member(user_fixture())
+
+    assert {:ok, _consumed} =
+             Core.consume_invite(invite, %{name: "Jan Kowalski"}, actor: newcomer, tenant: tenant)
   end
 
   defp active_members(user, organization_id) do

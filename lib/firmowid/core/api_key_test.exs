@@ -3,6 +3,7 @@ defmodule Firmowid.Core.ApiKeyTest do
 
   import Firmowid.AccountsFixtures
 
+  alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Firmowid.Core
 
@@ -37,7 +38,7 @@ defmodule Firmowid.Core.ApiKeyTest do
     employee = user_in_org_fixture(organization_id, %{role: :accountant})
     attrs = %{name: "Sklep", role: :accountant}
 
-    assert {:error, %Ash.Error.Forbidden{}} =
+    assert {:error, %Forbidden{}} =
              Core.create_company_api_key(attrs, actor: employee, tenant: organization_id)
 
     key = Core.create_company_api_key!(attrs, actor: admin, tenant: organization_id)
@@ -67,5 +68,24 @@ defmodule Firmowid.Core.ApiKeyTest do
 
     assert {:ok, _personal} =
              Core.create_api_key(%{name: "Skrypt"}, actor: issuer, tenant: organization_id)
+  end
+
+  test "a team member working as the account cannot create a key, its holder can" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    entered = impersonated(admin)
+    company_attrs = %{name: "Sklep", role: :accountant}
+
+    assert {:error, %Forbidden{}} =
+             Core.create_api_key(%{name: "Skrypt"}, actor: entered, tenant: organization_id)
+
+    assert {:error, %Forbidden{}} =
+             Core.create_company_api_key(company_attrs, actor: entered, tenant: organization_id)
+
+    assert {:ok, _personal} =
+             Core.create_api_key(%{name: "Skrypt"}, actor: admin, tenant: organization_id)
+
+    assert {:ok, _company} =
+             Core.create_company_api_key(company_attrs, actor: admin, tenant: organization_id)
   end
 end

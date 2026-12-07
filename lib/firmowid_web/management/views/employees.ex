@@ -57,6 +57,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
         [Date.beginning_of_month(Date.utc_today())]
       )
       |> assign(:selected_member, nil)
+      |> assign(:impersonated?, not is_nil(Core.impersonator_id(socket.assigns.current_user)))
       # Who works today, beside the table on wide screens.
       |> assign(:presence, Session.team_presence!(Date.utc_today(), scope: scope))
       |> assign_invites()
@@ -290,6 +291,15 @@ defmodule FirmowidWeb.Management.Views.Employees do
       _ ->
         {:noreply, put_flash(socket, :error, gettext("Could not restore the employee"))}
     end
+  end
+
+  def handle_event("create_organization_invite", _params, %{assigns: %{impersonated?: true}} = socket) do
+    {:noreply,
+     LiveToast.put_toast(
+       socket,
+       :error,
+       gettext("Not available while you are using the app as a customer.")
+     )}
   end
 
   def handle_event("create_organization_invite", %{"role" => role_param}, socket) do

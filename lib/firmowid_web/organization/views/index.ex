@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   import FirmowidWeb.Organization.Components.OnboardingStep
   import Phoenix.Component, except: [link: 1]
 
+  alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Core
@@ -1033,6 +1034,16 @@ defmodule FirmowidWeb.Organization.Views.Index do
         join_form =
           to_form(%{"name" => name, "code" => invite_code},
             errors: [name: {gettext("Enter your full name."), []}]
+          )
+
+        {:noreply, assign(socket, :join_form, join_form)}
+
+      {:error, %Forbidden{}} ->
+        join_form =
+          to_form(%{"name" => name, "code" => invite_code},
+            errors: [
+              code: {gettext("Not available while you are using the app as a customer."), []}
+            ]
           )
 
         {:noreply, assign(socket, :join_form, join_form)}

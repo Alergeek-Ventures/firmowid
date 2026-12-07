@@ -136,6 +136,22 @@ defmodule Firmowid.AccountsFixtures do
   end
 
   @doc """
+  The user as the app loads a superuser's session as them: with the session token's
+  claims and the `"impersonator_id"` claim a support access entry adds (see
+  `Firmowid.Core.impersonator_id/1`).
+  """
+  @spec impersonated(User.t()) :: User.t()
+  def impersonated(%User{} = user) do
+    user = with_session_claims(user)
+
+    Ash.Resource.put_metadata(
+      user,
+      :token_claims,
+      Map.put(user.__metadata__.token_claims, "impersonator_id", Ash.UUID.generate())
+    )
+  end
+
+  @doc """
   Intercepts a token from a sent email for use in confirmation / reset-password tests.
   The `fun` receives a URL-building function and should return `{:ok, email}`.
   """

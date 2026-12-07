@@ -51,9 +51,11 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
   @doc """
   Render the consent screen as HTML iodata for ConsentRouter, or, as `:unavailable`,
   the statement that the account's companies have no active plan (rendered
-  by `ConsentOrganization` itself, so no code is issued).
+  by `ConsentOrganization` itself, so no code is issued), or, as `:support_access`,
+  the statement that a Firmowid team member working as the account cannot connect an
+  app.
   """
-  @spec render(:consent | :unavailable, map()) :: iodata()
+  @spec render(:consent | :unavailable | :support_access, map()) :: iodata()
   def render(:unavailable, assigns) do
     Safe.to_iodata(~H"""
     <.document app={@app}>
@@ -77,6 +79,16 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
           {gettext("See the subscription")}
         </.link>
       </div>
+    </.document>
+    """)
+  end
+
+  def render(:support_access, assigns) do
+    Safe.to_iodata(~H"""
+    <.document app={@app}>
+      <h1 class="text-center text-2xl font-bold text-balance text-grey-900">
+        {gettext("Not available while you are using the app as a customer.")}
+      </h1>
     </.document>
     """)
   end

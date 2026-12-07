@@ -19,7 +19,8 @@ defmodule FirmowidWeb.Auth.Utilities.ConsentOrganization do
   plan works too. When the account has none, this plug answers the GET itself with a
   statement instead of the consent, so no code is issued, not even for an earlier
   consent. Tokens already issued are not touched; their requests need a usable member
-  (see `FirmowidMcp.Utilities.Authenticate`).
+  (see `FirmowidMcp.Utilities.Authenticate`). During support access the plug answers
+  `/oauth/authorize` with a refusal itself.
   """
 
   @behaviour Plug
@@ -76,7 +77,16 @@ defmodule FirmowidWeb.Auth.Utilities.ConsentOrganization do
 
   defp authorize(conn, nil), do: conn
 
-  defp authorize(%{method: "GET"} = conn, %User{} = user) do
+  # An authorization code would mint tokens that outlive the entry, and a client such as
+  # ChatGPT is one client for all its users, so an earlier approval does not prove the
+  # app is the customer's.
+  defp authorize(conn, %User{} = user) do
+    if Core.impersonator_id(user),
+      do: support_access(conn),
+      else: authorize_member(conn, user)
+  end
+
+  defp authorize_member(%{method: "GET"} = conn, user) do
     members = Core.list_usable_members(user)
 
     selected =
@@ -88,7 +98,7 @@ defmodule FirmowidWeb.Auth.Utilities.ConsentOrganization do
     end
   end
 
-  defp authorize(conn, %User{} = user), do: approve(conn, Core.list_usable_members(user))
+  defp authorize_member(conn, user), do: approve(conn, Core.list_usable_members(user))
 
   defp setup_path(%User{member: nil}), do: OrganizationNavigation.onboarding_path()
 
@@ -171,16 +181,28 @@ defmodule FirmowidWeb.Auth.Utilities.ConsentOrganization do
         |> put_resp_content_type("text/html")
         |> put_resp_header("x-frame-options", "DENY")
         |> put_resp_header("content-security-policy", "frame-ancestors 'none'")
-        |> send_unavailable(body)
+        |> send_statement(body)
 
       :invalid ->
         conn
     end
   end
 
+  # The refusal page answering every authorization request during support access.
+  defp support_access(conn) do
+    body = McpConsent.render(:support_access, %{app: consent_app(conn)})
+
+    conn
+    |> PendingAuthorization.delete()
+    |> put_resp_content_type("text/html")
+    |> put_resp_header("x-frame-options", "DENY")
+    |> put_resp_header("content-security-policy", "frame-ancestors 'none'")
+    |> send_statement(body)
+  end
+
   # sobelow_skip ["XSS.SendResp"]
   # The page is rendered by HEEx, which escapes the company name; no request value is in it.
-  defp send_unavailable(conn, body), do: conn |> send_resp(200, body) |> halt()
+  defp send_statement(conn, body), do: conn |> send_resp(200, body) |> halt()
 
   defp consent(conn, members, selected) do
     McpConsent.put_context(Enum.map(members, & &1.organization), selected, consent_app(conn))
