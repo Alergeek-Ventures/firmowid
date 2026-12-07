@@ -66,7 +66,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
         title: gettext("AI features"),
         intro:
           gettext(
-            "These features send data to OpenAI. OpenAI Ireland Ltd processes the data under a data processing agreement with standard contractual clauses. The data is not used to train models; OpenAI keeps responses for at least 30 days and abuse logs for up to 30 days."
+            "These features send data to OpenAI. OpenAI Ireland Ltd processes the data under a data processing agreement with standard contractual clauses. The data is not used to train models. OpenAI keeps the data we send and the responses in its abuse logs for up to 30 days. When the model searches the web, the query goes to the services OpenAI uses, on their terms."
           ),
         note:
           gettext("Matching transfers to invoices is done by Firmowid's own model on our server, not by an AI provider."),
@@ -110,7 +110,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
           gettext("Open Banking: reading account numbers, balances and transfers so they can be matched to invoices."),
         data:
           gettext(
-            "We send GoCardless the bank you chose and the web address to return to. You sign in at your bank, and GoCardless passes us the account number and its holder, the balances, and the transfers from up to the last 90 days, then new ones every two days while the consent is valid and the account is within the number of bank accounts your plan allows: each with its date, amount, title and the other party's name and account number. When you choose your bank, your browser loads the banks' logos from GoCardless's servers, including its storage at Google Cloud, which then see your IP address. According to GoCardless's terms, the service for users in the European Economic Area is provided by GoCardless SAS (Paris)."
+            "We send GoCardless the bank you chose and the web address to return to. You sign in at your bank, and GoCardless passes us the account number and its holder, the balances, and the transfers from up to the last 90 days, then new ones every two days while the consent is valid and the account is within the number of bank accounts your plan allows: each with its date, amount, title and the other party's name and account number. According to GoCardless's terms, the service for users in the European Economic Area is provided by GoCardless SAS (Paris)."
           ),
         activation:
           gettext("An administrator connects the account. The consent is valid for 90 days and then has to be renewed.")
@@ -323,18 +323,13 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
       },
       %{
         name: "Google",
-        purpose:
-          gettext(
-            "Signing in with Google, the profile picture, icons of counterparties' websites and fonts in the KSeF invoice preview."
-          ),
+        purpose: gettext("Signing in with Google, the profile picture and icons of counterparties' websites."),
         data:
           gettext(
-            "When you sign in, Google passes us your e-mail address and whether it is confirmed, your name, your account identifier and the address of your profile picture; we keep the e-mail address, the identifier and Google's sign-in tokens. At sign-in we download the picture for each of your own profiles in a company that has no picture. For a counterparty's icon our server asks Google and gives it only the website's domain. When you open the preview of an invoice from KSeF, your browser loads fonts from Google, which then sees your IP address but nothing from the invoice."
+            "When you sign in, Google passes us your e-mail address and whether it is confirmed, your name, your account identifier and the address of your profile picture; we keep the e-mail address, the identifier and Google's sign-in tokens. At sign-in we download the picture for each of your own profiles in a company that has no picture. For a counterparty's icon our server asks Google and gives it only the website's domain."
           ),
         activation:
-          gettext(
-            "When you sign in with Google, when the counterparty list shows a company whose website we found, and when you open the preview of an invoice from KSeF."
-          )
+          gettext("When you sign in with Google and when the counterparty list shows a company whose website we found.")
       },
       %{
         name: gettext("Public registers"),
