@@ -110,7 +110,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
           gettext("Open Banking: reading account numbers, balances and transfers so they can be matched to invoices."),
         data:
           gettext(
-            "We send GoCardless the bank you chose and the web address to return to. You sign in at your bank, and GoCardless passes us the account number and its holder, the balances, and the transfers from up to the last 90 days, then new ones every two days while the consent is valid and the account is within the number of bank accounts your plan allows: each with its date, amount, title and the other party's name and account number. When you choose your bank, your browser loads the banks' logos from GoCardless's servers, including its storage at Google Cloud, which then see your IP address."
+            "We send GoCardless the bank you chose and the web address to return to. You sign in at your bank, and GoCardless passes us the account number and its holder, the balances, and the transfers from up to the last 90 days, then new ones every two days while the consent is valid and the account is within the number of bank accounts your plan allows: each with its date, amount, title and the other party's name and account number. When you choose your bank, your browser loads the banks' logos from GoCardless's servers, including its storage at Google Cloud, which then see your IP address. According to GoCardless's terms, the service for users in the European Economic Area is provided by GoCardless SAS (Paris)."
           ),
         activation:
           gettext("An administrator connects the account. The consent is valid for 90 days and then has to be renewed.")
@@ -292,7 +292,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
         purpose: gettext("Detecting errors and failures and collecting technical logs."),
         data:
           gettext(
-            "Technical data about the error, the page and the action, the browser, the identifiers of the user and the company, the IP address the request came from, which Sentry does not store, and log entries. After you accept analytics, also a recording of the moments around an error, with text, form fields and media masked. The data is in the EU; errors and recordings are kept for 90 days, logs for 30 days."
+            "Technical data about the error, the page and the action, the browser, the identifiers of the user and the company, and log entries. Errors carry an IP address from our own infrastructure or from Cloudflare rather than yours; Sentry determines the country and city from that address and keeps them, not the address itself. After you accept analytics, also a recording of the moments around an error, with text, form fields and media masked. The data is in the EU; errors and recordings are kept for 90 days, logs for 30 days."
           ),
         activation:
           gettext(
@@ -301,24 +301,24 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
       },
       %{
         name: "PostHog",
-        purpose: gettext("Analytics of how the application is used."),
+        purpose:
+          gettext(
+            "Analytics of how the application is used and, after you accept analytics, recordings of your sessions in the application."
+          ),
         data:
           gettext(
-            "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from the browser also carry your IP address, which PostHog does not store. A message from the support form carries its text and your account's e-mail address. The data is in the EU; events are kept for 7 years."
+            "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form carries its text, your account's e-mail address, the full address of the page you sent it from and a link to your session in PostHog. The data is in the EU; events are kept for 7 years and recordings for 30 days."
           ),
         activation:
           gettext(
-            "Our server sends events about a signed-in account and asks which features to turn on whatever you choose in the cookie banner, and on the registration and sign-in pages also anonymous events that record that choice. Your browser sends events before you choose, without cookies and with a random identifier that is not stored; after you accept, with cookies and linked to your account. After you reject, your browser sends nothing to PostHog and the support form cannot send messages."
+            "Our server sends events about a signed-in account and asks which features to turn on whatever you choose in the cookie banner, and, unless you rejected analytics, anonymous events from the registration and sign-in pages; these events record that choice. Your browser sends events before you choose, without cookies and with a random identifier that is not stored; after you accept, with cookies and linked to your account. After you reject, your browser sends nothing to PostHog and the support form cannot send messages, but the events our server sends when you register or sign in still carry your IP address and give your profile a location. A recording is made only for a signed-in member of a company inside the application who accepted analytics, never on public pages or on the registration and sign-in pages. A recording stops when you withdraw your consent, sign out or leave the application, and in other open tabs when they are reloaded."
           )
       },
       %{
         name: "Cloudflare",
-        purpose:
-          gettext("A proxy in front of the application and a worker that forwards to PostHog what our server sends it."),
+        purpose: gettext("A proxy in front of the application."),
         data:
-          gettext(
-            "All traffic to the application, with what you enter and your IP address, passes through Cloudflare. A Cloudflare worker forwards to PostHog what our server sends it: the events and the questions about which features to turn on for your account."
-          ),
+          gettext("All traffic to the application, with what you enter and your IP address, passes through Cloudflare."),
         activation: gettext("Always.")
       },
       %{
