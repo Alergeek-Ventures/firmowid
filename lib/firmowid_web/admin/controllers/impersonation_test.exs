@@ -40,7 +40,56 @@ defmodule FirmowidWeb.Admin.Controllers.ImpersonationTest do
 
     {:ok, claims} = Jwt.peek(get_session(signed_in, :user_token))
     assert DateTime.to_unix(access.expires_at) == claims["exp"]
-    assert claims["exp"] - claims["iat"] == 14 * 24 * 60 * 60
+    assert claims["exp"] - claims["iat"] == 60 * 60
+  end
+
+  test "an entry stops authorizing the impersonated session once its token expires", %{conn: conn} do
+    superuser = superuser_fixture()
+    owner = admin_fixture()
+    organization_id = owner.member.organization_id
+
+    enter = fn ->
+      conn
+      |> init_test_session(%{})
+      |> Helpers.store_in_session(superuser)
+      |> post("/admin/rozliczenia/#{organization_id}/impersonacja")
+    end
+
+    signed_in = enter.()
+    early_id = get_session(signed_in, UserAuth.support_access_session_key())
+
+    {impersonated, _organizations} = UserAuth.load_member(owner, get_session(signed_in))
+    assert UserAuth.impersonation_valid?(impersonated)
+
+    expired =
+      Ash.Resource.put_metadata(
+        impersonated,
+        :token_claims,
+        Map.put(impersonated.__metadata__.token_claims, "exp", System.system_time(:second) - 1)
+      )
+
+    refute UserAuth.impersonation_valid?(expired)
+
+    late_id = get_session(enter.(), UserAuth.support_access_session_key())
+
+    register = fn ->
+      organization_id |> SupportAccess.list_register(superuser) |> Map.new(&{&1.id, &1})
+    end
+
+    Ash.Seed.update!(
+      register.()[late_id],
+      %{expires_at: DateTime.shift(DateTime.utc_now(), minute: -1)},
+      tenant: organization_id
+    )
+
+    :ok = SupportAccess.end_entry(early_id, organization_id)
+    :ok = SupportAccess.end_entry(late_id, organization_id)
+    ended = register.()
+
+    # Ended before its expiry, the entry keeps the current time; noticed only after
+    # it, it ends at the expiry, so the register never shows a later end.
+    assert abs(DateTime.diff(ended[early_id].ended_at, DateTime.utc_now())) <= 5
+    assert ended[late_id].ended_at == ended[late_id].expires_at
   end
 
   test "returning and signing out end the entry they belong to, once", %{conn: conn} do

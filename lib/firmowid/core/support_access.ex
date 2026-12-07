@@ -7,7 +7,11 @@ defmodule Firmowid.Core.SupportAccess do
   `FirmowidWeb.Admin.Controllers.Impersonation`) and ended when the server observes
   the entry ending. A browser closed without returning leaves the end unknown:
   `ended_at` stays nil and `expires_at` holds the latest moment the session could
-  have ended, read from the issued token's expiry.
+  have ended, read from the issued token's expiry. That token lives an hour, so
+  the latest end is an hour after the entry started. A server that observes the
+  end only after that hour (a forgotten tab touched the next day) records
+  `expires_at`, never a later time: the register does not claim the entry worked
+  longer than its token could.
 
   The e-mail addresses are copied as text next to nullable references, so the
   register survives deleting either person's account. The organization's deletion
@@ -62,16 +66,22 @@ defmodule Firmowid.Core.SupportAccess do
     end
 
     update :end_access do
-      description "End the entry at the current time; an ended entry keeps its first end time."
+      description "End the entry at the current time, or at its expiry when that already passed; an ended entry keeps its first end time."
       accept []
 
       # The data layer keeps the first end time, so two teardown paths racing on
-      # the same session cannot move it.
+      # the same session cannot move it. An entry found only after its token
+      # expired ended at that expiry: the register never claims an end later than
+      # the session could have worked.
       change atomic_update(
                :ended_at,
                expr(
                  if is_nil(ended_at) do
-                   now()
+                   if now() > expires_at do
+                     expires_at
+                   else
+                     now()
+                   end
                  else
                    ended_at
                  end
@@ -125,7 +135,8 @@ defmodule Firmowid.Core.SupportAccess do
 
     attribute :ended_at, :utc_datetime_usec,
       public?: true,
-      description: "When the server observed the entry ending; nil when only the session's expiry is known."
+      description:
+        "When the entry ended: the time the server observed it, never later than `expires_at`; nil when never observed."
 
     attribute :expires_at, :utc_datetime_usec,
       public?: true,

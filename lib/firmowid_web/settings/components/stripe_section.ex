@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
   import FirmowidWeb.Settings.Components.Helpers, only: [local_date: 1]
   import FirmowidWeb.Settings.Components.Integrations, only: [integration_step: 1]
   import Phoenix.Component, except: [link: 1]
@@ -31,7 +32,10 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   @page 10
 
   @impl true
-  def mount(socket), do: {:ok, assign(socket, key: "", error: nil, limit: @page)}
+  def mount(socket) do
+    socket = attach_access_hook(socket, :scope)
+    {:ok, assign(socket, key: "", error: nil, limit: @page)}
+  end
 
   @impl true
   def update(assigns, socket) do

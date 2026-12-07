@@ -74,7 +74,7 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   (those without a billing plan as unavailable).
 
   Returns `nil` when an impersonated user's superuser no longer has a valid session
-  or the superuser role.
+  or the superuser role, or the entry itself has expired.
   """
   @spec load_member(User.t(), map()) :: {User.t(), [Organization.t()]} | nil
   def load_member(%User{} = user, session) do
@@ -89,9 +89,14 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   end
 
   @doc """
-  Whether the parked superuser session still authorizes an impersonated user.
+  Whether the parked superuser session still authorizes an impersonated user and
+  the entry's own token has not expired (see
+  `FirmowidWeb.Admin.Controllers.Impersonation`).
 
-  Users who are not impersonated are valid without another database query.
+  A connected LiveView keeps its socket past the entry's hour, so the hooks run
+  this full check on every event and navigation of the page, and on server
+  messages only the entry's expiry (`entry_expired?/1`), since they can arrive
+  often. Users who are not impersonated are valid without another database query.
   """
   @spec impersonation_valid?(User.t()) :: boolean()
   def impersonation_valid?(%User{} = user) do
@@ -100,15 +105,28 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
         true
 
       impersonator_id ->
-        case Helpers.authenticate_resource_from_session(
-               User,
-               %{"user_token" => user.__metadata__[:impersonator_token]},
-               :firmowid,
-               []
-             ) do
-          {:ok, %User{id: ^impersonator_id, system_role: :superuser}} -> true
-          _ -> false
-        end
+        entry_unexpired?(user) and impersonator_signed_in?(impersonator_id, user)
+    end
+  end
+
+  @doc "Whether the user's support access entry has expired; false outside an entry."
+  @spec entry_expired?(User.t()) :: boolean()
+  def entry_expired?(%User{} = user), do: not is_nil(Core.impersonator_id(user)) and not entry_unexpired?(user)
+
+  # The entry token's `exp` claim, which `put_token_claims/2` reads from the
+  # session token; every impersonated session carries it.
+  defp entry_unexpired?(%User{__metadata__: %{token_claims: %{"exp" => expires_at}}}) when is_integer(expires_at),
+    do: System.system_time(:second) < expires_at
+
+  defp impersonator_signed_in?(impersonator_id, user) do
+    case Helpers.authenticate_resource_from_session(
+           User,
+           %{"user_token" => user.__metadata__[:impersonator_token]},
+           :firmowid,
+           []
+         ) do
+      {:ok, %User{id: ^impersonator_id, system_role: :superuser}} -> true
+      _ -> false
     end
   end
 

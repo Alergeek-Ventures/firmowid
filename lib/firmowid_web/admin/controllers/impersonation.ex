@@ -6,6 +6,9 @@ defmodule FirmowidWeb.Admin.Controllers.Impersonation do
   The owner's session token carries `Firmowid.Core.impersonation_claims/1`, so it
   is not recorded as the owner's sign-in and analytics skip it; the superuser's
   token waits in the session until they return.
+
+  The entry's token lives an hour, unlike an ordinary session: an entry someone
+  forgot to end cannot be used later.
   """
   use FirmowidWeb, :controller
 
@@ -18,6 +21,10 @@ defmodule FirmowidWeb.Admin.Controllers.Impersonation do
   alias FirmowidWeb.Infrastructure.UserAuth
 
   @superuser_token_key "impersonator_token"
+
+  # `SupportAccess` records it as the entry's latest end; ordinary sessions keep
+  # the token resource's lifetime.
+  @entry_token_lifetime {1, :hours}
 
   @doc "Signs the superuser in as the owner of the `org_id` organization."
   @spec create(Plug.Conn.t(), map()) :: Plug.Conn.t()
@@ -40,7 +47,8 @@ defmodule FirmowidWeb.Admin.Controllers.Impersonation do
         load: [:owner]
       )
 
-    {:ok, token, claims} = Jwt.token_for_user(owner, Core.impersonation_claims(superuser))
+    {:ok, token, claims} =
+      Jwt.token_for_user(owner, Core.impersonation_claims(superuser), token_lifetime: @entry_token_lifetime)
 
     # Writing the row is part of starting the entry: if it fails, the request
     # fails and no impersonated session is created.

@@ -27,7 +27,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
     socket =
       AshAuthentication.Phoenix.LiveSession.assign_new_resources(socket, session, otp_app: :firmowid)
 
-    case RequireOrganization.on_mount(:default, %{}, session, socket) do
+    case RequireOrganization.on_mount(:child, %{}, session, socket) do
       {:cont, socket} ->
         page? = session["page"] == true
 

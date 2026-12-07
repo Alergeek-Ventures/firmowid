@@ -56,6 +56,22 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireUser do
       :handle_params,
       fn _params, _uri, socket -> ensure_impersonation_access(socket) end
     )
+    |> attach_impersonation_info_hook()
+  end
+
+  # Server messages check the entry's expiry only, since a page can receive them
+  # at a high rate; events and navigation keep the full check.
+  defp attach_impersonation_info_hook(socket) do
+    UserAuth.maybe_attach_impersonation_hook(
+      socket,
+      :user_impersonation_access,
+      :handle_info,
+      fn _message, socket ->
+        if UserAuth.entry_expired?(socket.assigns.current_user),
+          do: {:halt, redirect(socket, to: ~p"/zaloguj")},
+          else: {:cont, socket}
+      end
+    )
   end
 
   defp ensure_impersonation_access(socket) do
