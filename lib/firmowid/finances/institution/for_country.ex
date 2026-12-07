@@ -2,7 +2,8 @@ defmodule Firmowid.Finances.Institution.ForCountry do
   @moduledoc """
   ManualRead implementation that fetches banking institutions from the
   GoCardless API for a given country code. The list is kept for six hours in the
-  `:institutions` cache, which also holds the logo colours.
+  `:institutions` cache, which also holds the logo colours; the logo bytes the
+  pickers serve are cached there too, next to the list.
   """
 
   use Ash.Resource.ManualRead
@@ -16,6 +17,9 @@ defmodule Firmowid.Finances.Institution.ForCountry do
   @sandbox_institution_id "SANDBOXFINANCE_SFIN0000"
 
   @cache :institutions
+
+  # GoCardless is asked for Poland only: every picker lists Polish banks.
+  @pickers_country "pl"
 
   # Banks join the list rarely, and every page showing it waited for GoCardless.
   @list_expire to_timeout(hour: 6)
@@ -44,17 +48,39 @@ defmodule Firmowid.Finances.Institution.ForCountry do
     end
   end
 
-  # A failed request is not kept, so the next read asks again.
-  defp institutions(country) do
-    case Cachex.get(@cache, {:country, country}) do
-      {:ok, nil} ->
-        with {:ok, institutions} <- request_institutions(country) do
-          Cachex.put(@cache, {:country, country}, institutions, expire: @list_expire)
-          {:ok, institutions}
-        end
+  @doc """
+  Returns the logo address GoCardless gave the listed institution `id`, if any.
 
-      {:ok, institutions} ->
-        {:ok, institutions}
+  The bank pickers serve logos from our own endpoint, which finds their address
+  here rather than accepting one from the browser, so it can fetch only the logos
+  of banks GoCardless listed. The pickers list Polish banks only, so the cached
+  Polish list answers this; a node that has not fetched it yet fetches it first,
+  which lets a picker already open in a browser survive a restart.
+  """
+  @spec logo_url(String.t()) :: String.t() | nil
+  def logo_url(institution_id) do
+    with {:ok, institutions} <- institutions(@pickers_country),
+         %{"logo" => logo_url} <- Enum.find(institutions, &(&1["id"] == institution_id)) do
+      logo_url
+    else
+      _unknown -> nil
+    end
+  end
+
+  # A failed request is not kept, so the next read asks again. The courier behind
+  # `fetch/3` runs one download for callers that ask while it is in flight.
+  defp institutions(country) do
+    case Cachex.fetch(@cache, {:country, country}, fn _key -> fetch_institutions(country) end) do
+      {:ok, institutions} -> {:ok, institutions}
+      {:commit, institutions} -> {:ok, institutions}
+      {:error, _reason} = error -> error
+    end
+  end
+
+  defp fetch_institutions(country) do
+    case request_institutions(country) do
+      {:ok, institutions} -> {:commit, institutions, expire: @list_expire}
+      {:error, _reason} = error -> error
     end
   end
 

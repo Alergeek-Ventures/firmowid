@@ -275,7 +275,11 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           phx-disable-with
           class="flex min-w-0 items-center gap-2.5 rounded-xl border border-grey-200 bg-white px-3.5 text-left text-[0.9375rem]/tight font-medium text-grey-900 hover:border-black"
         >
-          <img src={institution.logo} alt="" class="size-5 shrink-0 object-contain" />
+          <img
+            src={~p"/banki/#{institution.id}/logotyp"}
+            alt=""
+            class="size-5 shrink-0 object-contain"
+          />
           <%!-- Two lines, so banks sharing a first word stay apart on a phone. --%>
           <span class="line-clamp-2">{institution.name}</span>
         </.button>

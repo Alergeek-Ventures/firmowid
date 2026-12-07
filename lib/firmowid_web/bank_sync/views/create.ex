@@ -62,7 +62,7 @@ defmodule FirmowidWeb.BankSync.Views.Create do
               data-tippy-content={institution.name}
               data-tippy-truncate-selector="[data-role='institution-name']"
             >
-              <img src={institution.logo} class="h-10 w-auto" />
+              <img src={~p"/banki/#{institution.id}/logotyp"} alt="" class="h-10 w-auto" />
               <p data-role="institution-name" class="max-w-40 truncate">
                 {institution.name}
               </p>

@@ -23,8 +23,6 @@ defmodule FirmowidWeb.Infrastructure.Plugs.ContentSecurityPolicy do
 
   @enforce? Application.compile_env(:firmowid, [__MODULE__, :enforce?], false)
 
-  @bank_logos "https://cdn-logos.gocardless.com https://storage.googleapis.com/gc-prd-institution_icons-production/"
-
   @impl Plug
   def init(opts), do: opts
 
@@ -51,12 +49,13 @@ defmodule FirmowidWeb.Infrastructure.Plugs.ContentSecurityPolicy do
         "script-src 'self' 'nonce-#{nonce}'#{dev_sources(:script)}",
         # LiveView patches server-rendered style attributes with setAttribute, and the
         # KSeF XSLT preview's <style> runs in a srcdoc iframe, which inherits this policy
-        # and cannot carry a nonce. That preview's official stylesheet also loads Google Fonts.
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com#{dev_sources(:style)}",
+        # and cannot carry a nonce. That preview's stylesheet is the Ministry's; its
+        # fonts are ours and load from /fonts.
+        "style-src 'self' 'unsafe-inline'#{dev_sources(:style)}",
         # LiveDashboard embeds its icon font as a data: URL.
-        "font-src 'self' data: https://fonts.gstatic.com",
-        # Presigned storage URLs (invoice previews, logos) and bank logos from GoCardless.
-        "img-src 'self' data: blob: #{storage} #{@bank_logos}",
+        "font-src 'self' data:",
+        # Presigned storage URLs (invoice previews, logos).
+        "img-src 'self' data: blob: #{storage}",
         "connect-src 'self' #{storage}#{dev_sources(:connect)}",
         # PDF.js runs its worker from /assets; Sentry Replay starts blob: workers.
         "worker-src 'self' blob:",
