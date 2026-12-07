@@ -152,6 +152,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
      |> assign(:active_subscription, nil)
      |> assign(:plan_granted?, false)
      |> assign(:plan_purchase, nil)
+     |> assign(connected_apps: [], app_to_disconnect: nil)
      |> assign(:member_form, form_member_form(current_user.member, scope))
      |> allow_upload(:user_avatar,
        accept: ~w(.jpg .jpeg .png),
@@ -192,12 +193,26 @@ defmodule FirmowidWeb.Settings.Views.Index do
     assign(socket, :api_key_count, length(Core.list_api_keys!(scope: socket.assigns.ash_scope)))
   end
 
-  # Only the AI assistants subpage renders the person's connected apps; it reads them on every
-  # visit, so a disconnect shows at once.
-  defp assign_connected_apps(socket, :mcp),
-    do: assign(socket, :connected_apps, Core.list_connected_apps(socket.assigns.current_user))
+  # The AI assistants and the API subpages each render the person's connected apps of their
+  # scope; they are read on every visit, so a disconnect shows at once.
+  defp assign_connected_apps(socket, scope) when scope in [:mcp, :api] do
+    assign(socket,
+      connected_apps: list_connected_apps(socket.assigns.current_user, scope),
+      app_to_disconnect: nil
+    )
+  end
 
   defp assign_connected_apps(socket, _integration), do: socket
+
+  # A connection belongs to the page of each scope it was granted, so an app with both
+  # scopes is listed on both pages.
+  defp list_connected_apps(user, scope) do
+    scope = Atom.to_string(scope)
+
+    user
+    |> Core.list_connected_apps()
+    |> Enum.filter(&(scope in String.split(&1.consent.scope)))
+  end
 
   defp load_once(socket, loaded_key, load) do
     if Map.has_key?(socket.assigns, loaded_key), do: socket, else: load.(socket)
@@ -437,21 +452,25 @@ defmodule FirmowidWeb.Settings.Views.Index do
   # The row is gone, so the app is disconnected. A second tab that lost the race
   # for the user lock lands here too: its consume fails on the row the first tab
   # removed, and the fresh list no longer names it.
-  defp disconnect_failed(socket, user, id) do
-    connected_apps = Core.list_connected_apps(user)
-
-    if Enum.any?(connected_apps, &(&1.consent.id == id)) do
+  defp disconnect_failed(socket, app, id) do
+    if Enum.any?(Core.list_connected_apps(socket.assigns.current_user), &(&1.consent.id == id)) do
       LiveToast.send_toast(:error, gettext("Could not disconnect the app."))
     else
-      LiveToast.send_toast(:info, gettext("The app has been disconnected."))
+      toast_disconnected(app)
     end
 
-    {:noreply, assign(socket, :connected_apps, connected_apps)}
+    {:noreply, assign_connected_apps(socket, socket.assigns.integration)}
   end
 
-  defp disconnected(socket, connected_apps) do
-    LiveToast.send_toast(:info, gettext("The app has been disconnected."))
-    {:noreply, assign(socket, :connected_apps, connected_apps)}
+  defp disconnected(socket, app) do
+    toast_disconnected(app)
+    {:noreply, assign_connected_apps(socket, socket.assigns.integration)}
+  end
+
+  defp toast_disconnected(nil), do: :ok
+
+  defp toast_disconnected(app) do
+    LiveToast.send_toast(:success, gettext("%{app} has been disconnected.", app: app_name(app)))
   end
 
   def handle_event("delete_account", _params, socket) do
@@ -870,19 +889,29 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
+  def handle_event("confirm_disconnect_app", %{"id" => id}, socket) do
+    case Enum.find(socket.assigns.connected_apps, &(&1.consent.id == id)) do
+      nil -> {:noreply, socket}
+      app -> {:noreply, assign(socket, :app_to_disconnect, app)}
+    end
+  end
+
+  def handle_event("cancel_disconnect_app", _params, socket) do
+    {:noreply, assign(socket, :app_to_disconnect, nil)}
+  end
+
   def handle_event("disconnect_connected_app", %{"id" => id}, socket) do
     user = socket.assigns.current_user
-    connected_apps = Core.list_connected_apps(user)
 
-    case Enum.find(connected_apps, &(&1.consent.id == id)) do
+    case Enum.find(Core.list_connected_apps(user), &(&1.consent.id == id)) do
       # Already disconnected: the person's intent is fulfilled.
       nil ->
-        disconnected(socket, connected_apps)
+        disconnected(socket, socket.assigns.app_to_disconnect)
 
-      %{consent: consent} ->
+      %{consent: consent} = app ->
         case Core.disconnect_connected_app(user, consent) do
-          :ok -> disconnected(socket, Core.list_connected_apps(user))
-          _error -> disconnect_failed(socket, user, id)
+          :ok -> disconnected(socket, app)
+          _error -> disconnect_failed(socket, app, id)
         end
     end
   end
@@ -1299,7 +1328,12 @@ defmodule FirmowidWeb.Settings.Views.Index do
             integrations={Navigation.integrations(@current_user.member.role)}
             api_key_count={@api_key_count}
           />
-          <.connected_apps :if={@integration == :mcp} apps={@connected_apps} />
+          <.connected_apps
+            :if={@integration == :mcp}
+            apps={@connected_apps}
+            scope={:mcp}
+            app_to_disconnect={@app_to_disconnect}
+          />
           <.mcp_integration
             :if={@integration == :mcp}
             mcp_url={FirmowidWeb.Core.Endpoint.url() <> "/mcp"}
@@ -1309,6 +1343,13 @@ defmodule FirmowidWeb.Settings.Views.Index do
             module={ApiKeysSection}
             id="api-keys-section"
             scope={@ash_scope}
+          />
+          <.connected_apps
+            :if={@integration == :api}
+            apps={@connected_apps}
+            scope={:api}
+            app_to_disconnect={@app_to_disconnect}
+            heading_class="text-h5"
           />
           <.live_component
             :if={@integration == :stripe}

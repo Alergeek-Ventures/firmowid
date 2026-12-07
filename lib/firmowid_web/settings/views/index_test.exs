@@ -6,12 +6,18 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
   import Firmowid.BillingFixtures
   import Phoenix.LiveViewTest
 
+  alias AshAuthentication.Oauth2Server.Authorize
+  alias AshAuthentication.Oauth2Server.Register
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Core
+  alias Firmowid.Core.OauthRefreshToken
   alias Firmowid.Finances
   alias Firmowid.Finances.Requisition
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Oauth2Server
   alias Firmowid.Scope
+  alias Firmowid.TimeFormatter
+  alias FirmowidWeb.Settings.Components.Helpers
 
   test "a plan without leave requests locks the request button", %{conn: conn} do
     free_owner = user_fixture()
@@ -294,6 +300,129 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
     assert rendered =~ "Nie udało się zalogować do KSeF"
   end
 
+  describe "connected apps" do
+    setup do
+      admin = admin_fixture(%{plan: :przedsiebiorca})
+      %{admin: admin, organization_id: admin.member.organization_id}
+    end
+
+    test "each app appears on the pages of the scopes it was granted, with its tags", %{
+      conn: conn,
+      admin: admin,
+      organization_id: organization_id
+    } do
+      assistant = oauth_client_fixture("Asystent Acme")
+      program = oauth_client_fixture("Raycast")
+      both = oauth_client_fixture("Builder")
+
+      connect_app(admin, assistant, organization_id, "mcp")
+      connect_app(admin, program, organization_id, "api")
+      connect_app(admin, both, organization_id, "mcp api")
+
+      {:ok, mcp_view, _html} =
+        conn |> log_in_user(admin) |> live(~p"/ustawienia/integracje/asystenci-ai")
+
+      mcp_html = mcp_view |> element("#connected-apps") |> render()
+
+      assert mcp_html =~ "Asystent Acme"
+      assert mcp_html =~ "Builder"
+      refute mcp_html =~ "Raycast"
+      assert mcp_html =~ "MCP, API"
+      refute mcp_view |> element("h2", "Połączone aplikacje") |> render() =~ "text-h5"
+
+      {:ok, api_view, _html} = conn |> log_in_user(admin) |> live(~p"/ustawienia/integracje/api")
+
+      api_html = api_view |> element("#connected-apps") |> render()
+
+      assert api_html =~ "Raycast"
+      assert api_html =~ "Builder"
+      refute api_html =~ "Asystent Acme"
+      # The API page's other sections use the larger heading.
+      assert api_view |> element("h2", "Połączone aplikacje") |> render() =~ "text-h5"
+    end
+
+    test "empty pages say what will appear in them", %{conn: conn, admin: admin} do
+      {:ok, mcp_view, _html} =
+        conn |> log_in_user(admin) |> live(~p"/ustawienia/integracje/asystenci-ai")
+
+      assert render(mcp_view) =~ "Nie masz jeszcze połączonych aplikacji"
+      assert render(mcp_view) =~ "Połącz asystenta w krokach poniżej, a pojawi się tutaj."
+
+      {:ok, api_view, _html} = conn |> log_in_user(admin) |> live(~p"/ustawienia/integracje/api")
+
+      assert render(api_view) =~ "Nie masz jeszcze połączonych aplikacji"
+
+      assert render(api_view) =~
+               "Programy, które połączysz ze swoim kontem Firmowid, pojawią się tutaj."
+    end
+
+    test "disconnecting asks first and keeps the app when cancelled", %{
+      conn: conn,
+      admin: admin,
+      organization_id: organization_id
+    } do
+      client = oauth_client_fixture("Asystent Acme")
+      consent = connect_app(admin, client, organization_id, "mcp")
+      token = issue_refresh_token(admin, client, organization_id)
+
+      {:ok, view, _html} =
+        conn |> log_in_user(admin) |> live(~p"/ustawienia/integracje/asystenci-ai")
+
+      connected_on = consent.granted_at |> Helpers.local_date() |> TimeFormatter.format_date()
+      active_on = token.inserted_at |> Helpers.local_date() |> TimeFormatter.format_date()
+
+      assert view |> element("#connected-app-#{consent.id}") |> render() =~
+               "Połączono #{connected_on}"
+
+      assert view |> element("#connected-app-#{consent.id}") |> render() =~
+               "Ostatnio aktywna #{active_on}"
+
+      view |> element("#connected-app-#{consent.id} button", "Odłącz") |> render_click()
+
+      modal = view |> element("#disconnect-app-modal") |> render()
+      assert modal =~ "Odłączyć aplikację Asystent Acme?"
+      assert modal =~ "Test Organization"
+
+      view |> element("#disconnect-app-modal button", "Anuluj") |> render_click()
+
+      refute has_element?(view, "#disconnect-app-modal")
+      assert has_element?(view, "#connected-app-#{consent.id}")
+
+      assert [%{consent: %{id: id}}] = Core.list_connected_apps(admin)
+      assert id == consent.id
+
+      assert [%{revoked_at: nil}] =
+               OauthRefreshToken.list!(%{user_id: admin.id}, authorize?: false)
+    end
+
+    test "confirming disconnects the app, revokes its token and names it in one toast", %{
+      conn: conn,
+      admin: admin,
+      organization_id: organization_id
+    } do
+      client = oauth_client_fixture("Asystent Acme")
+      consent = connect_app(admin, client, organization_id, "mcp")
+      issue_refresh_token(admin, client, organization_id)
+
+      {:ok, view, _html} =
+        conn |> log_in_user(admin) |> live(~p"/ustawienia/integracje/asystenci-ai")
+
+      view |> element("#connected-app-#{consent.id} button", "Odłącz") |> render_click()
+
+      view |> element("#disconnect-app-modal button", "Odłącz") |> render_click()
+
+      refute has_element?(view, "#connected-app-#{consent.id}")
+      refute has_element?(view, "#disconnect-app-modal")
+      assert Core.list_connected_apps(admin) == []
+
+      assert [%{revoked_at: %DateTime{}}] =
+               OauthRefreshToken.list!(%{user_id: admin.id}, authorize?: false)
+
+      html = render(view)
+      assert length(String.split(html, "Odłączono aplikację Asystent Acme.")) == 2
+    end
+  end
+
   describe "buying a plan on the subscription tab" do
     test "the owner of a company on the Free plan compares the plans in the chosen billing period",
          %{conn: conn} do
@@ -352,6 +481,45 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
 
       assert String.ends_with?(session["cancel_url"], ~p"/ustawienia/abonament")
     end
+  end
+
+  defp oauth_client_fixture(name) do
+    {:ok, client, _response} =
+      Register.register(Oauth2Server, %{
+        "client_name" => name,
+        "redirect_uris" => ["https://example.com/oauth/callback"],
+        "grant_types" => ["authorization_code", "refresh_token"],
+        "response_types" => ["code"],
+        "token_endpoint_auth_method" => "none"
+      })
+
+    client
+  end
+
+  defp connect_app(user, client, organization_id, scope) do
+    Authorize.grant_consent!(Oauth2Server, user, client, scope, tenant: organization_id)
+  end
+
+  defp issue_refresh_token(user, client, organization_id) do
+    id = Ash.UUIDv7.generate()
+
+    {:ok, token} =
+      OauthRefreshToken.issue(
+        %{
+          id: id,
+          chain_id: id,
+          token_hash: Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false),
+          client_id: client.id,
+          user_id: user.id,
+          scope: "mcp",
+          resource_uri: Oauth2Server.resource_url(),
+          expires_at: DateTime.shift(DateTime.utc_now(), minute: 5)
+        },
+        authorize?: false,
+        tenant: organization_id
+      )
+
+    token
   end
 
   defp iban_position(html, iban) do
