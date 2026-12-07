@@ -3463,6 +3463,7 @@ msgstr ""
 #: lib/firmowid_web/core/toast.ex
 #: lib/firmowid_web/inbox/components/queue.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#: lib/firmowid_web/management/components/roles.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "Close"
@@ -10131,6 +10132,15 @@ msgstr ""
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Not applied"
+msgstr ""
+
+#: lib/firmowid_web/auth/components/mcp_consent.ex
+#: lib/firmowid_web/management/components/roles.ex
+#: lib/firmowid_web/management/views/employees.ex
+#: lib/firmowid_web/organization/views/index.ex
+#: lib/firmowid_web/settings/components/api_keys_section.ex
+#, elixir-autogen, elixir-format
+msgid "Not available while you are using the app as a customer."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/financial_overview.ex

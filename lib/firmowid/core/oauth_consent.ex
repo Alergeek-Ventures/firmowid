@@ -131,6 +131,8 @@ defmodule Firmowid.Core.OauthConsent do
     end
   end
 
+  # The OAuth server grants a connection with no actor, so a policy cannot refuse an
+  # entry here; `FirmowidWeb.Auth.Utilities.ConsentOrganization` refuses the authorization.
   policies do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()

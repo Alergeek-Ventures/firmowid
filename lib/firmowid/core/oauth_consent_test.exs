@@ -10,6 +10,7 @@ defmodule Firmowid.Core.OauthConsentTest do
 
   alias AshAuthentication.Oauth2Server.PKCE
   alias AshAuthentication.Oauth2Server.Register
+  alias AshAuthentication.Plug.Helpers
   alias Firmowid.Core
   alias Firmowid.Core.OauthConsent
   alias Firmowid.Oauth2Server
@@ -29,7 +30,7 @@ defmodule Firmowid.Core.OauthConsentTest do
         "token_endpoint_auth_method" => "none"
       })
 
-    %{user: user, organization_id: admin.member.organization_id, client: client}
+    %{admin: admin, user: user, organization_id: admin.member.organization_id, client: client}
   end
 
   test "disconnecting revokes the app's refresh token and stored access token at once", %{
@@ -106,6 +107,58 @@ defmodule Firmowid.Core.OauthConsentTest do
 
     assert conn |> get(authorize_path(client, verifier)) |> html_response(200) =~
              "consent_request"
+  end
+
+  test "a team member working as the account cannot approve a connection, its holder can", %{
+    admin: admin,
+    organization_id: organization_id,
+    client: client
+  } do
+    verifier = verifier()
+
+    # The screen's sealed request, as the holder would get it; an entry must not approve it.
+    {_conn, html} = consent_screen(admin, client, verifier)
+    [_, consent_request] = Regex.run(~r/name="consent_request" value="([^"]+)"/, html)
+
+    entered =
+      build_conn()
+      |> init_test_session(%{})
+      |> Helpers.store_in_session(Ash.Seed.update!(admin_fixture(), %{system_role: :superuser}))
+      |> post("/admin/rozliczenia/#{organization_id}/impersonacja")
+
+    refusal_screen =
+      entered
+      |> get(authorize_path(client, verifier))
+      |> html_response(200)
+
+    refute refusal_screen =~ "consent_request"
+
+    refusal =
+      entered
+      |> recycle()
+      |> post("/oauth/authorize", %{
+        "consent_request" => consent_request,
+        "action" => "approve",
+        "organization_id" => organization_id
+      })
+      |> html_response(200)
+
+    refute refusal =~ "consent_request"
+    assert OauthConsent.list!(%{user_id: admin.id}, authorize?: false) == []
+
+    assert %{"access_token" => _} = connect_app(admin, client, organization_id)
+    assert [app] = Core.list_connected_apps(admin)
+    assert app.consent.organization_id == organization_id
+
+    # Tokens issued here would outlive the entry, and one client serves all its users,
+    # so an earlier approval does not make the app the customer's during an entry.
+    refusal_after_approval =
+      entered
+      |> recycle()
+      |> get(authorize_path(client, verifier))
+      |> html_response(200)
+
+    refute refusal_after_approval =~ "consent_request"
   end
 
   defp connect_app(user, client, organization_id) do

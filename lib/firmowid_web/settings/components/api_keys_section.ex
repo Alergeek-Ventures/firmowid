@@ -194,6 +194,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
         roles: UserRole.roles() -- [:sales_invoicing],
         validity_presets: @validity_presets,
         admin?: admin?(assigns.scope),
+        impersonated?: not is_nil(Core.impersonator_id(assigns.scope.actor)),
         api_example: api_example(),
         company_keys: Enum.filter(assigns.keys, & &1.service_account_id),
         personal_keys: Enum.filter(assigns.keys, & &1.user_id)
@@ -218,7 +219,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
         ><%= @api_example %></pre>
         <div class="flex flex-wrap gap-2.5">
           <.button
-            :if={not @form_open?}
+            :if={not @form_open? and not @impersonated?}
             id="new-api-key"
             type="button"
             variant="special"
@@ -239,6 +240,9 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
             {gettext("API documentation")}
           </.link>
         </div>
+        <p :if={@impersonated?} class="text-sm/snug text-grey-700">
+          {gettext("Not available while you are using the app as a customer.")}
+        </p>
       </div>
 
       <div

@@ -109,6 +109,8 @@ defmodule FirmowidWeb.Management.Components.Roles do
     """
   end
 
+  attr :impersonated?, :boolean, required: true
+
   @doc "Renders the modal that generates an invitation code for a chosen role."
   @spec invite_modal(map()) :: Rendered.t()
   def invite_modal(assigns) do
@@ -120,14 +122,18 @@ defmodule FirmowidWeb.Management.Components.Roles do
     >
       <:header>
         <h3 class="mb-8 text-xl font-medium">{gettext("Invite a new employee")}</h3>
-        <p>
+        <p :if={not @impersonated?}>
           {gettext(
             "Choose a role, then generate a code. An employee who enters it when creating an account will automatically join your organization."
           )}
         </p>
       </:header>
       <div class="space-y-8">
+        <p :if={@impersonated?} class="text-sm/snug text-grey-900">
+          {gettext("Not available while you are using the app as a customer.")}
+        </p>
         <.form
+          :if={not @impersonated?}
           for={%{}}
           phx-submit="create_organization_invite"
           id="organization_invite_form"
@@ -160,6 +166,17 @@ defmodule FirmowidWeb.Management.Components.Roles do
             </.button>
           </div>
         </.form>
+
+        <div :if={@impersonated?} class="flex justify-end">
+          <.button
+            type="button"
+            variant="tertiary"
+            size="small"
+            phx-click={hide_modal("organization_invite_modal")}
+          >
+            {gettext("Close")}
+          </.button>
+        </div>
       </div>
     </.modal>
     """

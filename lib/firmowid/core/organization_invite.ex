@@ -116,14 +116,19 @@ defmodule Firmowid.Core.OrganizationInvite do
       authorize_if always()
     end
 
+    # An invitation becomes a permanent membership, so a superuser working as an
+    # admin (see `Firmowid.Core.impersonator_id/1`) cannot create one; the admin can.
     policy action_type(:create) do
+      forbid_if expr(not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"])))
       authorize_if {ActorRole, role: :admin}
     end
 
     # The invite code identifies an invitation, which any authenticated user may
     # redeem for themselves (see `RequireNotActiveInOrganization` for an
-    # organization they are already active in).
+    # organization they are already active in). A superuser working as someone
+    # would join another company as that person, so an entry cannot consume one.
     policy action(:consume) do
+      forbid_if expr(not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"])))
       authorize_if actor_present()
     end
 

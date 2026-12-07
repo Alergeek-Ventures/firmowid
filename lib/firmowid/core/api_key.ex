@@ -116,11 +116,15 @@ defmodule Firmowid.Core.ApiKey do
       forbid_if always()
     end
 
+    # A key outlives the session that created it, so a superuser working as the
+    # user (see `Firmowid.Core.impersonator_id/1`) cannot create one; its holder can.
     policy action(:create) do
+      forbid_if expr(not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"])))
       authorize_if {AtLeastRole, role: :employee}
     end
 
     policy action(:create_for_company) do
+      forbid_if expr(not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"])))
       authorize_if {ActorRole, role: :admin}
     end
 
