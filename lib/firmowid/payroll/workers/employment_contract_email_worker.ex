@@ -67,6 +67,13 @@ defmodule Firmowid.Payroll.Workers.EmploymentContractEmailWorker do
     :ok
   end
 
+  # A member whose account was closed has no address to send to; the contract stays.
+  defp handle_pending_signature_contract(%{member: %{user: nil}} = contract) do
+    Logger.info("Skipping employment contract employee email contract_id=#{contract.id} member has no account")
+
+    :ok
+  end
+
   defp handle_pending_signature_contract(contract) do
     signed_at = contract.signed_at || Date.utc_today()
     today = Date.utc_today()

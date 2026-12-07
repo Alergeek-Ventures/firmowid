@@ -402,25 +402,28 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
     |> Enum.map(fn request ->
       days = Date.diff(request.ends_on, request.starts_on) + 1
 
-      %{
-        id: "leave-#{request.id}",
-        tier: :people,
-        icon: "calendar-days",
-        title: gettext("Leave request"),
-        date_range: "#{Calendar.strftime(request.starts_on, "%d.%m")}–#{Calendar.strftime(request.ends_on, "%d.%m")}",
-        context:
-          Enum.join(
-            [
-              LeavePresentation.reason_label(request.reason),
-              ngettext("%{count} calendar day", "%{count} calendar days", days)
-            ],
-            " · "
-          ),
-        person: request.member.display_name,
-        action: gettext("Review"),
-        href: Navigation.employee_leaves_path(request.member.user_id),
-        decisions: leave_decisions(request)
-      }
+      put_employee_href(
+        %{
+          id: "leave-#{request.id}",
+          tier: :people,
+          icon: "calendar-days",
+          title: gettext("Leave request"),
+          date_range: "#{Calendar.strftime(request.starts_on, "%d.%m")}–#{Calendar.strftime(request.ends_on, "%d.%m")}",
+          context:
+            Enum.join(
+              [
+                LeavePresentation.reason_label(request.reason),
+                ngettext("%{count} calendar day", "%{count} calendar days", days)
+              ],
+              " · "
+            ),
+          person: request.member.display_name,
+          action: gettext("Review"),
+          decisions: leave_decisions(request)
+        },
+        request.member.user_id,
+        &Navigation.employee_leaves_path/1
+      )
     end)
   end
 
@@ -471,16 +474,24 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
     |> Enum.map(fn record ->
       month = Date.new!(record.year, record.month, 1)
 
-      %{
-        id: "hours-change-#{record.id}",
-        tier: :people,
-        icon: "clipboard-list",
-        title: gettext("Timesheet change request, %{month}", month: Calendar.strftime(month, "%m.%Y")),
-        context: record.change_request_reason,
-        person: record.member.display_name,
-        action: gettext("Review"),
-        href: ManagementNavigation.employee_path(record.member.user_id, %{miesiac: month})
-      }
+      put_employee_href(
+        %{
+          id: "hours-change-#{record.id}",
+          tier: :people,
+          icon: "clipboard-list",
+          title:
+            gettext("Timesheet change request, %{month}",
+              month: Calendar.strftime(month, "%m.%Y")
+            ),
+          context: record.change_request_reason,
+          person: record.member.display_name,
+          action: gettext("Review")
+        },
+        record.member.user_id,
+        fn user_id ->
+          ManagementNavigation.employee_path(user_id, %{miesiac: month})
+        end
+      )
     end)
   end
 
@@ -488,18 +499,29 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
     %{statuses: [:pending, :submitted]}
     |> Delegations.list_delegations!(scope: scope, load: [member: [:display_name]])
     |> Enum.map(fn trip ->
-      %{
-        id: "delegation-#{trip.id}-#{trip.status}",
-        tier: :people,
-        icon: "plane",
-        title: delegation_title(trip),
-        context: trip.title,
-        person: trip.member.display_name,
-        action: gettext("Review"),
-        href: ManagementNavigation.employee_delegation_path(trip.member.user_id, trip.reference)
-      }
+      put_employee_href(
+        %{
+          id: "delegation-#{trip.id}-#{trip.status}",
+          tier: :people,
+          icon: "plane",
+          title: delegation_title(trip),
+          context: trip.title,
+          person: trip.member.display_name,
+          action: gettext("Review")
+        },
+        trip.member.user_id,
+        fn user_id ->
+          ManagementNavigation.employee_delegation_path(user_id, trip.reference)
+        end
+      )
     end)
   end
+
+  # A member whose account was closed has no employee page; the row keeps its
+  # decisions and only loses the link.
+  defp put_employee_href(item, nil, _path), do: item
+
+  defp put_employee_href(item, user_id, path), do: Map.put(item, :href, path.(user_id))
 
   defp personal_delegation_items(member_id, scope, today) do
     finished =

@@ -1,7 +1,9 @@
 defmodule Firmowid.Payroll.UserEmploymentContractTest do
   use Firmowid.DataCase, async: true
 
+  import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
+  import Swoosh.TestAssertions
 
   alias Ash.Error.Forbidden
   alias Firmowid.Blobs.Blob
@@ -10,6 +12,7 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
   alias Firmowid.Payroll.Workers.EmploymentContractEmailWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias Firmowid.Test.Support.AuthEmailHelpers
 
   setup do
     admin = admin_fixture()
@@ -194,6 +197,33 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
           }
         )
       end)
+    end
+
+    test "skips the employee email when the member has no account", %{
+      employee: employee,
+      org_id: org_id,
+      processor_scope: processor_scope
+    } do
+      contract =
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          contract_fixture!(employee, processor_scope, %{
+            starts_at: Date.utc_today(),
+            status: :pending_signature
+          })
+        end)
+
+      Ash.Seed.update!(employee.member, %{user_id: nil})
+      AuthEmailHelpers.drain_sent_emails()
+
+      capture_log(fn ->
+        assert :ok =
+                 perform_job(EmploymentContractEmailWorker, %{
+                   "contract_id" => contract.id,
+                   "organization_id" => org_id
+                 })
+      end)
+
+      refute_email_sent()
     end
   end
 

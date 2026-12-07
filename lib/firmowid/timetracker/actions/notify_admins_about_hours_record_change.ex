@@ -12,6 +12,7 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
+  alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Management.Utilities.Navigation
 
   @impl true
@@ -34,13 +35,17 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
 
   defp deliver(record, admins) do
     Gettext.with_locale(Firmowid.Gettext, "pl", fn ->
-      employee = record.member.name || to_string(record.member.user.email)
-      employee_email = to_string(record.member.user.email)
+      employee_email = record.member.user && to_string(record.member.user.email)
+
+      employee =
+        case record.member.name do
+          name when is_binary(name) and name != "" -> name
+          _ -> employee_email || ""
+        end
+
       month = Date.new!(record.year, record.month, 1)
 
-      url =
-        FirmowidWeb.Core.Endpoint.url() <>
-          Navigation.employee_path(record.member.user_id, %{miesiac: month})
+      url = employee_url(record.member.user_id, month)
 
       kind =
         case record.change_request_kind do
@@ -69,13 +74,27 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
       Swoosh.Email.new()
       |> to(Enum.map(admins, &to_string(&1.email)))
       |> from({"Firmowid", "piotr@firmowid.pl"})
-      |> reply_to(employee_email)
+      |> reply_to_employee(employee_email)
       |> subject(gettext("Hours record change request"))
       |> text_body(body)
       |> html_body(to_html(html(assigns)))
       |> Mailer.deliver()
     end)
   end
+
+  # A member whose account was closed has no employee page; the email then leads
+  # to the employees list and carries no reply address.
+  defp employee_url(nil, _month) do
+    Endpoint.url() <> Navigation.employees_path(:index)
+  end
+
+  defp employee_url(user_id, month) do
+    Endpoint.url() <> Navigation.employee_path(user_id, %{miesiac: month})
+  end
+
+  defp reply_to_employee(email, nil), do: email
+
+  defp reply_to_employee(email, address), do: reply_to(email, address)
 
   defp headline(kind, employee, month) do
     period =
@@ -104,7 +123,7 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
     <.email preheader={@reason} figure={:hourglass}>
       <:headline>{@headline}</:headline>
       <.quotation label={gettext("Reason")}>{@reason}</.quotation>
-      <.paragraph>
+      <.paragraph :if={@employee_email}>
         {gettext("Replies to this email go to %{email}.", email: @employee_email)}
       </.paragraph>
       <.button href={@url}>{gettext("Review the request")}</.button>

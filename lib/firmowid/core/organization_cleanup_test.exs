@@ -8,6 +8,7 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
   import Firmowid.FinancesFixtures
   import Firmowid.TimetrackerFixtures
 
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Core
   alias Firmowid.Core.Member
   alias Firmowid.Core.OauthAuthorizationCode
@@ -15,6 +16,9 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
   alias Firmowid.Core.OauthRefreshToken
   alias Firmowid.Core.Organization
   alias Firmowid.Core.OrganizationCleanup
+  alias Firmowid.Core.User
+  alias Firmowid.Delegations.Delegation
+  alias Firmowid.Delegations.DelegationExpense
   alias Firmowid.Delegations.DelegationReferenceCounter
   alias Firmowid.Finances.Requisition
   alias Firmowid.Finances.Transaction
@@ -22,8 +26,16 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
   alias Firmowid.Invoicing.CounterpartyProposal
   alias Firmowid.Invoicing.SkippedCounterpartySuggestion
   alias Firmowid.Ksef.Credential
+  alias Firmowid.LocalDate
+  alias Firmowid.Payroll.MemberPayrollInput
+  alias Firmowid.Payroll.MemberTaxDeclaration
+  alias Firmowid.Payroll.UserEmploymentContract
+  alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias Firmowid.Timetracker.HoursRecord
+  alias Firmowid.Timetracker.LeaveRequest
+  alias Firmowid.Timetracker.ProjectUser
   alias Phoenix.Socket.Broadcast
 
   test "membership disconnect is delivered after its surrounding Ash transaction" do
@@ -251,6 +263,204 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
     assert is_nil(persisted.salary_user_id)
   end
 
+  test "closing an employee account keeps the records of the organization they do not own" do
+    owner = admin_fixture()
+    organization_id = owner.member.organization_id
+    employee = user_in_org_fixture(organization_id)
+    member_id = employee.member.id
+    project = project_fixture(%{organization_id: organization_id})
+
+    membership =
+      Ash.Seed.seed!(ProjectUser, %{
+        organization_id: organization_id,
+        project_id: project.id,
+        member_id: member_id
+      })
+
+    session =
+      session_fixture(%{
+        organization_id: organization_id,
+        project_id: project.id,
+        user_id: employee.id
+      })
+
+    leave_request =
+      Ash.Seed.seed!(LeaveRequest, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        starts_on: ~D[2026-03-02],
+        ends_on: ~D[2026-03-03],
+        category: :absence,
+        reason: :rest,
+        status: :pending
+      })
+
+    delegation =
+      Ash.Seed.seed!(Delegation, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        reference: "TEST-2026-03-1",
+        title: "Spotkanie z klientem",
+        billing_month: ~D[2026-03-01],
+        destination: "Kraków",
+        transport_types: [:railway],
+        purpose: "Spotkanie z klientem",
+        expected_cost: Money.new!(:PLN, 100),
+        start_date: ~D[2026-03-10],
+        end_date: ~D[2026-03-11],
+        status: :pending
+      })
+
+    expense =
+      Ash.Seed.seed!(DelegationExpense, %{
+        organization_id: organization_id,
+        delegation_id: delegation.id,
+        blob_id: seed_blob!(organization_id).id,
+        kind: :transport,
+        original_filename: "bilet.pdf",
+        document_number: "TICKET/1",
+        expense_amount: Money.new!(:PLN, 100),
+        details: %{
+          type: "transport",
+          trips: [%{departure_city: "Warszawa", arrival_city: "Kraków"}]
+        }
+      })
+
+    contract =
+      Ash.Seed.seed!(UserEmploymentContract, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        blob_id: seed_blob!(organization_id).id,
+        starts_at: ~D[2026-01-01],
+        contract_type: :uop,
+        salary: Money.new!(:PLN, 100),
+        status: :active
+      })
+
+    salary =
+      Ash.Seed.seed!(UserSalary, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        hourly_rate: Decimal.new("50"),
+        starts_at: ~U[2026-01-01 00:00:00Z]
+      })
+
+    payroll_input =
+      Ash.Seed.seed!(MemberPayrollInput, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        salary_month: ~D[2026-02-01],
+        gross: Decimal.new("100")
+      })
+
+    tax_declaration =
+      Ash.Seed.seed!(MemberTaxDeclaration, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        received_on: ~D[2026-01-01],
+        applies_from: ~D[2026-01-01]
+      })
+
+    hours_record =
+      Ash.Seed.seed!(HoursRecord, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        blob_id: seed_blob!(organization_id).id,
+        month: 2,
+        year: 2026,
+        number_of_hours: 160
+      })
+
+    capture_log(fn ->
+      assert :ok = Core.destroy_user(employee, actor: with_session_claims(employee))
+    end)
+
+    detached = Firmowid.Repo.get!(Member, member_id)
+    assert is_nil(detached.user_id)
+    assert detached.archived_at == LocalDate.today()
+    assert Firmowid.Repo.get(User, employee.id) == nil
+
+    records = [
+      membership,
+      session,
+      leave_request,
+      delegation,
+      expense,
+      contract,
+      salary,
+      payroll_input,
+      tax_declaration,
+      hours_record
+    ]
+
+    for record <- records do
+      assert Firmowid.Repo.get(record.__struct__, record.id),
+             "#{inspect(record.__struct__)} was deleted with the account"
+    end
+  end
+
+  test "closing an already archived employee account keeps its archive date" do
+    owner = admin_fixture()
+    organization_id = owner.member.organization_id
+    employee = user_in_org_fixture(organization_id)
+    archived_on = ~D[2025-12-31]
+
+    Ash.Seed.update!(employee.member, %{archived_at: archived_on})
+
+    delegation =
+      Ash.Seed.seed!(Delegation, %{
+        organization_id: organization_id,
+        member_id: employee.member.id,
+        reference: "TEST-2026-03-2",
+        title: "Spotkanie z klientem",
+        billing_month: ~D[2026-03-01],
+        destination: "Kraków",
+        transport_types: [:railway],
+        purpose: "Spotkanie z klientem",
+        expected_cost: Money.new!(:PLN, 100),
+        start_date: ~D[2026-03-10],
+        end_date: ~D[2026-03-11],
+        status: :pending
+      })
+
+    capture_log(fn ->
+      assert :ok = Core.destroy_user(employee, actor: with_session_claims(employee))
+    end)
+
+    detached = Firmowid.Repo.get!(Member, employee.member.id)
+    assert is_nil(detached.user_id)
+    assert detached.archived_at == archived_on
+    assert Firmowid.Repo.get(Delegation, delegation.id)
+  end
+
+  test "deleting a user record leaves the membership without an account" do
+    owner = admin_fixture()
+    employee = user_in_org_fixture(owner.member.organization_id)
+
+    User.destroy!(employee, authorize?: false)
+
+    detached = Firmowid.Repo.get!(Member, employee.member.id)
+    assert is_nil(detached.user_id)
+    assert Firmowid.Repo.get(User, employee.id) == nil
+  end
+
+  test "closing an owner account still deletes the organization with its members" do
+    owner = admin_fixture()
+    organization_id = owner.member.organization_id
+    colleague = user_in_org_fixture(organization_id)
+    member_ids = [owner.member.id, colleague.member.id]
+
+    capture_log(fn ->
+      assert :ok = Core.destroy_user(owner, actor: with_session_claims(owner))
+    end)
+
+    assert Firmowid.Repo.get(Organization, organization_id) == nil
+
+    for member_id <- member_ids do
+      assert Firmowid.Repo.get(Member, member_id) == nil
+    end
+  end
+
   test "account cleanup lists and deletes only its user's OAuth records" do
     owner = user_fixture()
     other = user_in_org_fixture(owner.member.organization_id)
@@ -311,6 +521,15 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
       ksef_number: "KSEF-2026-TEST-#{System.unique_integer([:positive])}",
       ksef_permanent_storage_date: ~N[2026-02-01 12:00:00],
       ksef_downloaded_at: DateTime.utc_now()
+    })
+  end
+
+  defp seed_blob!(organization_id) do
+    Ash.Seed.seed!(Blob, %{
+      blob_path: "/test/detach/#{System.unique_integer([:positive])}.pdf",
+      blob_checksum: "detach-#{System.unique_integer([:positive])}",
+      original_filename: "document.pdf",
+      organization_id: organization_id
     })
   end
 

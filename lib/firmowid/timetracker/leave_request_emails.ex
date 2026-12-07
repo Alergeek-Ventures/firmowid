@@ -30,7 +30,7 @@ defmodule Firmowid.Timetracker.LeaveRequestEmails do
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_new_leave_request(admins, leave_request, attachment, employee) do
     employee_name = employee_name(employee)
-    url = leave_tab_url(employee.user_id)
+    url = leave_tab_url(employee.id)
     recipients = Enum.map(admins, &to_string(&1.email))
 
     html = render_html(employee_name, leave_request, url)
@@ -94,10 +94,9 @@ defmodule Firmowid.Timetracker.LeaveRequestEmails do
 
   defp employee_name(%{name: name}) when is_binary(name) and name != "", do: name
   defp employee_name(%{user: %{email: email}}), do: to_string(email)
+  defp employee_name(%{user: nil}), do: ""
 
-  defp leave_tab_url(employee_id) do
-    url(~p"/zarzadzanie/pracownicy/#{employee_id}/urlopy")
-  end
+  defp leave_tab_url(member_id), do: url(~p"/zarzadzanie/pracownicy/#{member_id}/urlopy")
 
   defp category_label(:leave), do: "Urlop"
   defp category_label(:absence), do: "Nieobecność"

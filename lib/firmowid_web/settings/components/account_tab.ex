@@ -486,7 +486,9 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         </:header>
 
         <p class="text-sm text-grey-700">
-          {gettext("We will delete your account and all data assigned to it.")}
+          {gettext(
+            "We will delete your account. Employee records in companies you do not own stay with those companies."
+          )}
           <%= if @owned_organizations != [] do %>
             {elem(@owned_parts, 0)}<b>{Enum.map_join(@owned_organizations, ", ", & &1.display_name)}</b>{elem(
               @owned_parts,

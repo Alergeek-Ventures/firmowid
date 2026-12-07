@@ -5,6 +5,7 @@ defmodule Firmowid.Delegations.Actions.DelegationNotificationsTest do
   import Firmowid.AccountsFixtures
   import Swoosh.TestAssertions
 
+  alias Firmowid.Core.Member
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Delegations.Signals
   alias Firmowid.Test.Support.AuthEmailHelpers
@@ -163,5 +164,59 @@ defmodule Firmowid.Delegations.Actions.DelegationNotificationsTest do
       subject: "Rozliczenie delegacji do rozpatrzenia",
       to: [to_string(admin.email)]
     )
+  end
+
+  test "keeps admins informed about a delegation of a member without an account" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    member = Ash.Seed.seed!(Member, %{organization_id: organization_id})
+
+    AuthEmailHelpers.drain_sent_emails()
+
+    delegation =
+      Ash.Seed.seed!(Delegation, %{
+        organization_id: organization_id,
+        member_id: member.id,
+        reference: "TEST-2026-08-2",
+        title: "Spotkanie z klientem",
+        billing_month: ~D[2026-08-01],
+        destination: "Kraków",
+        transport_types: [:railway],
+        purpose: "Spotkanie z klientem",
+        expected_cost: Money.new(:PLN, 100),
+        start_date: ~D[2026-08-10],
+        end_date: ~D[2026-08-11],
+        status: :pending
+      })
+
+    assert :ok =
+             react_to_signal(
+               Signals,
+               :delegation_submitted,
+               %{delegation_id: delegation.id, organization_id: organization_id},
+               only: Delegation,
+               inline?: true,
+               tenant: organization_id
+             )
+
+    assert_email_sent(fn email ->
+      assert email.html_body =~ "/zarzadzanie/pracownicy"
+      refute email.html_body =~ "/pracownicy//"
+      true
+    end)
+
+    AuthEmailHelpers.drain_sent_emails()
+
+    assert :ok =
+             react_to_signal(
+               Signals,
+               :delegation_approved,
+               %{delegation_id: delegation.id, organization_id: organization_id},
+               only: Delegation,
+               inline?: true,
+               tenant: organization_id
+             )
+
+    refute_email_sent()
   end
 end

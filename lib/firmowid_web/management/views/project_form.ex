@@ -54,7 +54,12 @@ defmodule FirmowidWeb.Management.Views.ProjectForm do
 
   def handle_event("save", %{"project" => params}, socket) do
     case AshPhoenix.Form.submit(socket.assigns.form,
-           params: project_params(params, socket.assigns.project_users)
+           params:
+             project_params(
+               params,
+               socket.assigns.project_users,
+               socket.assigns.detached_member_ids
+             )
          ) do
       {:ok, project} ->
         {:noreply, push_navigate(socket, to: ~p"/zarzadzanie/projekty/#{project.id}")}
@@ -105,6 +110,16 @@ defmodule FirmowidWeb.Management.Views.ProjectForm do
   defp assign_form_view(socket, project, form) do
     scope = socket.assigns.ash_scope
 
+    # Detached members have no account to manage here, so they are not offered;
+    # their rows are still submitted back to keep them in the project.
+    {detached_member_ids, members_with_user} =
+      case project do
+        nil -> {[], []}
+        project -> Enum.split_with(project.members, &is_nil(&1.user_id))
+      end
+
+    detached_member_ids = Enum.map(detached_member_ids, & &1.id)
+
     project_users =
       case project do
         nil ->
@@ -112,17 +127,19 @@ defmodule FirmowidWeb.Management.Views.ProjectForm do
 
         project ->
           # Current members from the loaded relationship
-          member_ids = MapSet.new(project.members, & &1.user_id)
+          member_ids = MapSet.new(members_with_user, & &1.user_id)
 
           # Users with sessions for this project (may include removed members)
           session_user_ids =
             %{project_id: project.id}
             |> Timetracker.list_sessions!(scope: scope, load: :member)
-            |> MapSet.new(& &1.member.user_id)
+            |> Enum.map(& &1.member.user_id)
+            |> Enum.reject(&is_nil/1)
+            |> MapSet.new()
 
           all_ids = MapSet.union(member_ids, session_user_ids)
 
-          users_by_id = Map.new(project.members, &{&1.user_id, %{&1.user | member: &1}})
+          users_by_id = Map.new(members_with_user, &{&1.user_id, %{&1.user | member: &1}})
 
           all_ids
           |> Enum.map(fn uid ->
@@ -139,6 +156,7 @@ defmodule FirmowidWeb.Management.Views.ProjectForm do
     socket
     |> assign(:project, project)
     |> assign(:form, form)
+    |> assign(:detached_member_ids, detached_member_ids)
     |> assign(:page_title, if(project, do: gettext("Edit project"), else: gettext("New project")))
     |> assign_edit_users(project_users)
   end
@@ -162,11 +180,13 @@ defmodule FirmowidWeb.Management.Views.ProjectForm do
     |> assign(:available_users, available_users)
   end
 
-  defp project_params(params, project_users) do
+  defp project_params(params, project_users, detached_member_ids) do
     member_ids =
       project_users
       |> Enum.reject(& &1.removed_from_project)
       |> Enum.map(& &1.user.member.id)
+      |> Kernel.++(detached_member_ids)
+      |> Enum.uniq()
 
     params
     |> Map.take(["name"])

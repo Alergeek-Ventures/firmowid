@@ -11,7 +11,6 @@ defmodule FirmowidWeb.Management.Views.Project do
   import FirmowidWeb.DesignSystem.Components.MonthPicker
   import Phoenix.Component, except: [link: 1]
 
-  alias Firmowid.Core
   alias Firmowid.Payroll
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
@@ -138,18 +137,18 @@ defmodule FirmowidWeb.Management.Views.Project do
     sessions =
       Timetracker.list_sessions!(%{project_id: project.id},
         scope: scope,
-        load: [:duration, :member]
+        load: [:duration, member: :user]
       )
 
     total_time_worked = sessions |> Enum.map(& &1.duration) |> Enum.sum()
 
-    # All salaries for cost computation — use most recent salary per user (as_of today)
+    # All salaries for cost computation — use most recent salary per member (as_of today)
     salaries =
       Payroll.list_salaries!(%{active_at: Date.utc_today()}, scope: scope, load: [:member])
 
-    salary_by_user = Map.new(salaries, &{&1.member.user_id, &1.hourly_rate})
+    salary_by_member = Map.new(salaries, &{&1.member_id, &1.hourly_rate})
 
-    users = build_users_with_cost(project, sessions, salary_by_user, %{}, scope)
+    users = build_users_with_cost(project, sessions, salary_by_member, %{}, scope)
 
     total_cost =
       users
@@ -176,7 +175,7 @@ defmodule FirmowidWeb.Management.Views.Project do
     current_sessions =
       Timetracker.list_sessions!(%{project_id: project.id, month: date.month, year: date.year},
         scope: scope,
-        load: [:duration, :member]
+        load: [:duration, member: :user]
       )
 
     current_total_time = current_sessions |> Enum.map(& &1.duration) |> Enum.sum()
@@ -186,7 +185,7 @@ defmodule FirmowidWeb.Management.Views.Project do
       Timetracker.list_sessions!(
         %{project_id: project.id, month: previous_month.month, year: previous_month.year},
         scope: scope,
-        load: [:duration, :member]
+        load: [:duration, member: :user]
       )
 
     prev_total_time = prev_sessions |> Enum.map(& &1.duration) |> Enum.sum()
@@ -208,8 +207,8 @@ defmodule FirmowidWeb.Management.Views.Project do
         load: [:member]
       )
 
-    prev_salary_by_user = Map.new(prev_salaries, &{&1.member.user_id, &1.hourly_rate})
-    current_salary_by_user = Map.new(current_salaries, &{&1.member.user_id, &1.hourly_rate})
+    prev_salary_by_member = Map.new(prev_salaries, &{&1.member_id, &1.hourly_rate})
+    current_salary_by_member = Map.new(current_salaries, &{&1.member_id, &1.hourly_rate})
 
     # Hours records for current month (for lockdown display)
     hours_records =
@@ -218,17 +217,23 @@ defmodule FirmowidWeb.Management.Views.Project do
         scope: scope
       )
 
-    hr_by_user = Map.new(hours_records, &{&1.member.user_id, &1})
+    hr_by_member = Map.new(hours_records, &{&1.member_id, &1})
 
     # Current month cost
-    current_total_cost = compute_total_cost(current_sessions, current_salary_by_user)
-    prev_total_cost = compute_total_cost(prev_sessions, prev_salary_by_user)
+    current_total_cost = compute_total_cost(current_sessions, current_salary_by_member)
+    prev_total_cost = compute_total_cost(prev_sessions, prev_salary_by_member)
 
     previous_month_label =
       Cldr.Date.to_string!(previous_month, Firmowid.Cldr, format: "LLLL")
 
     users =
-      build_users_with_cost(project, current_sessions, current_salary_by_user, hr_by_user, scope)
+      build_users_with_cost(
+        project,
+        current_sessions,
+        current_salary_by_member,
+        hr_by_member,
+        scope
+      )
 
     socket
     |> assign(:users, users)
@@ -239,47 +244,54 @@ defmodule FirmowidWeb.Management.Views.Project do
     |> assign(:cost_delta, percent_delta(current_total_cost, prev_total_cost))
   end
 
-  # Build per-user cost maps. `project.members` gives current members; sessions
-  # may include users no longer in the project.
-  defp build_users_with_cost(project, sessions, salary_by_user, hr_by_user, scope) do
-    time_by_user =
+  # Build per-member cost maps. `project.members` gives current members; sessions
+  # may include members no longer in the project. Members without an account
+  # carry no user, only their name and hours.
+  defp build_users_with_cost(project, sessions, salary_by_member, hr_by_member, scope) do
+    time_by_member =
       sessions
-      |> Enum.group_by(& &1.member.user_id)
-      |> Map.new(fn {uid, ss} -> {uid, ss |> Enum.map(& &1.duration) |> Enum.sum()} end)
+      |> Enum.group_by(& &1.member_id)
+      |> Map.new(fn {member_id, ss} ->
+        {member_id, ss |> Enum.map(& &1.duration) |> Enum.sum()}
+      end)
 
-    member_ids = MapSet.new(project.members, & &1.user_id)
-    session_user_ids = MapSet.new(Map.keys(time_by_user))
-    all_user_ids = MapSet.union(member_ids, session_user_ids)
+    members_by_id =
+      sessions
+      |> Map.new(fn session -> {session.member_id, session.member} end)
+      |> Map.merge(Map.new(project.members, &{&1.id, &1}))
 
-    users_by_id = Map.new(project.members, &{&1.user_id, %{&1.user | member: &1}})
+    project_member_ids = MapSet.new(project.members, & &1.id)
 
-    all_user_ids
-    |> Enum.map(fn uid ->
-      user = resolve_user(uid, users_by_id, scope)
-
-      user = Ash.load!(user, [member: [avatar_blob: [:url]]], scope: scope)
-      time = Map.get(time_by_user, uid, 0)
-      rate = Map.get(salary_by_user, uid)
+    members_by_id
+    |> Enum.map(fn {member_id, member} ->
+      member = Ash.load!(member, [avatar_blob: [:url]], scope: scope)
+      time = Map.get(time_by_member, member_id, 0)
+      rate = Map.get(salary_by_member, member_id)
       hours = Timetracker.seconds_to_hours(time)
       cost = rate && Decimal.mult(rate, Decimal.new(hours))
 
-      user
-      |> Map.put(:time_worked, time)
-      |> Map.put(:hourly_rate, rate)
-      |> Map.put(:cost, cost)
-      |> Map.put(:hours_record, Map.get(hr_by_user, uid))
-      |> Map.put(:removed_from_project, not MapSet.member?(member_ids, uid))
-      |> Map.put(:expanded, false)
+      %{
+        id: member.id,
+        user_id: member.user_id,
+        email: member.user && member.user.email,
+        member: member,
+        time_worked: time,
+        hourly_rate: rate,
+        cost: cost,
+        hours_record: Map.get(hr_by_member, member_id),
+        removed_from_project: not MapSet.member?(project_member_ids, member_id),
+        expanded: false
+      }
     end)
     |> Enum.sort_by(&{&1.removed_from_project, &1.member.name, &1.email})
   end
 
-  defp compute_total_cost(sessions, salary_by_user) do
+  defp compute_total_cost(sessions, salary_by_member) do
     sessions
-    |> Enum.group_by(& &1.member.user_id)
-    |> Enum.map(fn {uid, ss} ->
+    |> Enum.group_by(& &1.member_id)
+    |> Enum.map(fn {member_id, ss} ->
       time = ss |> Enum.map(& &1.duration) |> Enum.sum()
-      rate = Map.get(salary_by_user, uid)
+      rate = Map.get(salary_by_member, member_id)
       hours = Timetracker.seconds_to_hours(time)
       rate && Decimal.mult(rate, Decimal.new(hours))
     end)
@@ -377,13 +389,5 @@ defmodule FirmowidWeb.Management.Views.Project do
       %{title: title, duration: ss |> Enum.map(& &1.duration) |> Enum.sum()}
     end)
     |> Enum.sort_by(& &1.duration, :desc)
-  end
-
-  # Resolve a user by ID: prefer already-loaded project members, fall back to Core.
-  defp resolve_user(uid, users_by_id, scope) do
-    case Map.get(users_by_id, uid) do
-      nil -> Core.get_org_user!(%{id: uid}, scope: scope, load: [:member])
-      u -> u
-    end
   end
 end

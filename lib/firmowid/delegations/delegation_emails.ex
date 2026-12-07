@@ -19,7 +19,7 @@ defmodule Firmowid.Delegations.DelegationEmails do
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_submitted_settlement(admins, delegation, employee) do
     name = employee_name(employee)
-    url = url(~p"/zarzadzanie/pracownicy/#{employee.user_id}/delegacje/#{delegation.reference}")
+    url = employee_delegations_url(employee, delegation.reference)
     total = settlement_total(delegation)
     {balance_label, balance} = settlement_balance(total, delegation.advance_amount)
 
@@ -81,7 +81,7 @@ defmodule Firmowid.Delegations.DelegationEmails do
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_new_delegation(admins, delegation, employee) do
     name = employee_name(employee)
-    url = url(~p"/zarzadzanie/pracownicy/#{employee.user_id}/delegacje")
+    url = employee_delegations_url(employee, nil)
     assigns = %{name: name, delegation: delegation, url: url}
 
     email =
@@ -316,6 +316,12 @@ defmodule Firmowid.Delegations.DelegationEmails do
 
   defp employee_name(%{name: name}) when is_binary(name) and name != "", do: name
   defp employee_name(%{user: %{email: email}}), do: to_string(email)
+  defp employee_name(%{user: nil}), do: ""
+
+  defp employee_delegations_url(member, nil), do: url(~p"/zarzadzanie/pracownicy/#{member.id}/delegacje")
+
+  defp employee_delegations_url(member, reference),
+    do: url(~p"/zarzadzanie/pracownicy/#{member.id}/delegacje/#{reference}")
 
   defp date_range(%{start_date: start_date, end_date: end_date}) do
     TimeFormatter.format_date_range(start_date, end_date)

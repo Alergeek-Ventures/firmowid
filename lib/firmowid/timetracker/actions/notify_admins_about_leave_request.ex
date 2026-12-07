@@ -46,11 +46,15 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutLeaveRequest do
   end
 
   defp notify_admins(leave_request, attachment, scope) do
+    # A member whose account was closed has no user to exclude from the admins.
+    query =
+      case leave_request.member.user_id do
+        nil -> []
+        user_id -> [filter: [id: [not_eq: user_id]]]
+      end
+
     admins =
-      Core.list_users!(%{status: :active, role: :admin},
-        query: [filter: [id: [not_eq: leave_request.member.user_id]]],
-        scope: scope
-      )
+      Core.list_users!(%{status: :active, role: :admin}, query: query, scope: scope)
 
     if Enum.empty?(admins) do
       Logger.info("No admin recipients for leave request leave_request_id=#{leave_request.id}")

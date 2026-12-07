@@ -44,6 +44,10 @@ defmodule Firmowid.Delegations.Actions.SendDelegationEmail do
   # A cancelled trip can be deleted before its email goes out; nobody needs to hear about it then.
   defp deliver(_email, nil, _signal, _scope), do: {:ok, nil}
 
+  # A member whose account was closed has no address to send to; the employer keeps the record.
+  defp deliver(email, %{member: %{user: nil}}, _signal, _scope)
+       when email in [:approved_delegation, :reviewed_settlement, :cancelled_delegation], do: {:ok, nil}
+
   defp deliver(:new_delegation, delegation, _signal, scope),
     do: DelegationEmails.deliver_new_delegation(admins(scope), delegation, delegation.member)
 
