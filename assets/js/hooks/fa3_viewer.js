@@ -1,5 +1,11 @@
 import { renderPdf } from "./pdf_viewer";
 
+// The Ministry's stylesheet links Google Fonts, which would tell Google the visitor's
+// IP address. The preview swaps those links for our stylesheet, which serves the same
+// families from priv/static/fonts.
+const FONT_STYLESHEET_URL = "/fonts/ksef-faktura.css";
+const XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+
 /**
  * Shows a KSeF FA(3) invoice XML with the Ministry of Finance stylesheet. Browsers are
  * dropping XSLT (Chrome removed XSLTProcessor), so without it the hook shows the PDF Firmowid
@@ -54,6 +60,19 @@ export const FA3Viewer = {
 
     const processor = new XSLTProcessor();
     processor.importStylesheet(template);
-    return processor.transformToDocument(content);
+    const fa3Html = processor.transformToDocument(content);
+    this.replaceGoogleFonts(fa3Html);
+    return fa3Html;
+  },
+
+  replaceGoogleFonts(fa3Document) {
+    for (const link of fa3Document.querySelectorAll('link[href^="https://fonts.googleapis.com/"]')) {
+      link.remove();
+    }
+
+    const link = fa3Document.createElementNS(XHTML_NAMESPACE, "link");
+    link.setAttribute("rel", "stylesheet");
+    link.setAttribute("href", FONT_STYLESHEET_URL);
+    fa3Document.getElementsByTagName("head")[0].append(link);
   },
 };

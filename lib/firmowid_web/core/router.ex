@@ -302,6 +302,7 @@ defmodule FirmowidWeb.Core.Router do
     get "/ustawienia/integracje/stripe/polacz", Settings.Controllers.StripeApp, :connect
     get "/obrazy/:id/:width", Infrastructure.Controllers.Picture, :show
     get "/logotypy/:domain", Infrastructure.Controllers.CompanyLogo, :show
+    get "/banki/:id/logotyp", Infrastructure.Controllers.BankLogo, :show
     get "/kosztowe/:id/pobierz", CostInvoicePdf, :pdf
     get "/kosztowe/:id/pdf", CostInvoicePdf, :preview
     get "/kosztowe/:id/pobierz-zestaw", CostInvoicePdf, :archive
