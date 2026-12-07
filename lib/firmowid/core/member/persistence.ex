@@ -7,7 +7,9 @@ defmodule Firmowid.Core.Member.Persistence do
     repo Firmowid.Repo
 
     references do
-      reference :user, on_delete: :delete
+      # Backstop for an account deleted without the explicit detach; it keeps the
+      # membership but cannot archive it.
+      reference :user, on_delete: :nilify
       reference :avatar_blob, on_delete: :nilify
     end
   end

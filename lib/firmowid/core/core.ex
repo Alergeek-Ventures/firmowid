@@ -472,6 +472,9 @@ defmodule Firmowid.Core do
            each_ok(owned_organizations(user, opts), fn {organization, owner_opts} ->
              destroy_organization_in_transaction(organization, owner_opts)
            end),
+         # The organizations the account owned are gone, so every membership left belongs
+         # to an employer that keeps its records; the account leaves it detached.
+         :ok <- OrganizationCleanup.detach_account_members(cleanup_scope),
          :ok <- OrganizationCleanup.remove_account_oauth_dependents(cleanup_scope) do
       User.destroy(user, opts)
     end

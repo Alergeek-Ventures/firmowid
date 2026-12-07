@@ -16695,9 +16695,13 @@ msgid "We will connect your bank account and KSeF. We will import contacts from 
 msgstr ""
 
 #: lib/firmowid_web/development/views/modals.ex
-#: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "We will delete your account and all data assigned to it."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "We will delete your account. Employee records in companies you do not own stay with those companies."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex

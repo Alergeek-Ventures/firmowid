@@ -55,7 +55,7 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
           {:ok, Swoosh.Email.t()} | {:error, term()}
   def deliver_signed_submitted_to_admins(admins, contract, employee) do
     employee_name = user_name(employee)
-    url = employee_profile_url(employee.user_id)
+    url = employee_profile_url(employee)
     recipients = Enum.map(admins, &to_string(&1.email))
 
     html = render_admin_signed_html(employee_name, contract, url)
@@ -156,14 +156,13 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
 
   defp user_name(%{name: name}) when is_binary(name) and name != "", do: name
   defp user_name(%{user: %{email: email}}), do: to_string(email)
+  defp user_name(%{user: nil}), do: ""
 
   defp profile_url do
     url(~p"/ustawienia/profil")
   end
 
-  defp employee_profile_url(employee_id) do
-    url(~p"/zarzadzanie/pracownicy/#{employee_id}/profil")
-  end
+  defp employee_profile_url(%{id: member_id}), do: url(~p"/zarzadzanie/pracownicy/#{member_id}/profil")
 
   defp contract_type_label(:uop), do: "Umowa o pracę"
   defp contract_type_label(:b2b), do: "B2B"

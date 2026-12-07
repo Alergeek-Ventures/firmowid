@@ -60,10 +60,13 @@ defmodule Firmowid.Payroll.Actions.NotifyAdminsAboutSignedContract do
   end
 
   defp list_admins(contract, scope) do
-    Core.list_users!(
-      %{status: :active, role: :admin},
-      query: [filter: [id: [not_eq: contract.member.user_id]]],
-      scope: scope
-    )
+    # A member whose account was closed has no user to exclude from the admins.
+    query =
+      case contract.member.user_id do
+        nil -> []
+        user_id -> [filter: [id: [not_eq: user_id]]]
+      end
+
+    Core.list_users!(%{status: :active, role: :admin}, query: query, scope: scope)
   end
 end

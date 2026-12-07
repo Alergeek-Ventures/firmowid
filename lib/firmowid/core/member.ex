@@ -5,14 +5,19 @@ defmodule Firmowid.Core.Member do
   The account (`User`) authenticates; the member is that person inside one
   organization and carries their name, avatar, role and profile details
   (contact, bank account, birthday, addresses) there. Created when the user
-  creates or joins the organization and removed together with the account (by
-  the database) or the organization.
+  creates or joins the organization and removed together with the organization.
 
   The account's non-archived members are its active ones: the account may work
   in each of their organizations and the session selects which one (see
   `Firmowid.Core.load_member/2`). Archiving a member detaches the account
   from that organization only: it keeps signing in and using its other
   organizations, but no longer reaches this one until it is restored.
+
+  Deleting the account archives its memberships instead of deleting them, so the
+  employer keeps the person's records (hours, leave, delegations, contracts,
+  payroll). Such a member has no `user_id` and no account behind it: the profile
+  shows for the employer, but nothing can sign in as it or be emailed through
+  it, and joining again creates a new membership.
 
   Scoped by `organization_id` (attribute multitenancy).
   """
@@ -29,6 +34,7 @@ defmodule Firmowid.Core.Member do
   alias Firmowid.Core.Calculations.SharedBirthday
   alias Firmowid.Core.UserRole
   alias Firmowid.Core.Validations.ValidateIban
+  alias Firmowid.LocalDate
   alias Firmowid.Resource
 
   require Resource
@@ -100,6 +106,8 @@ defmodule Firmowid.Core.Member do
     define :update_avatar, action: :update_avatar
     define :update_tax_profile, action: :update_tax_profile
     define :list, action: :read
+    define :list_for_account_cleanup, action: :for_account_cleanup, args: [:user_id]
+    define :detach, action: :detach
     define :destroy, action: :destroy
   end
 
@@ -132,10 +140,22 @@ defmodule Firmowid.Core.Member do
       prepare build(sort: [updated_at: :desc, id: :desc])
     end
 
+    read :for_account_cleanup do
+      description "List every membership of the account, archived or not, for account cleanup."
+      multitenancy :bypass
+
+      argument :user_id, :uuid, allow_nil?: false
+
+      filter expr(user_id == ^arg(:user_id))
+    end
+
     update :update_role do
       description "Update the member's organization role."
       primary? true
       accept [:role]
+
+      # A detached membership has no account whose role could change.
+      change filter(expr(not is_nil(user_id)))
     end
 
     update :update_profile do
@@ -225,6 +245,9 @@ defmodule Firmowid.Core.Member do
       accept []
       require_atomic? false
       argument :by_plan?, :boolean, default: false
+
+      # A detached membership has no account to restore.
+      change filter(expr(not is_nil(user_id)))
       change filter(expr(not is_nil(archived_at)))
 
       change filter(expr(not is_nil(suspended_by_plan_at))),
@@ -232,6 +255,25 @@ defmodule Firmowid.Core.Member do
 
       change set_attribute(:archived_at, nil)
       change set_attribute(:suspended_by_plan_at, nil)
+    end
+
+    update :detach do
+      description "Detach the membership from a deleted account, archiving it while keeping every record."
+      accept []
+      require_atomic? false
+      multitenancy :bypass
+
+      change set_attribute(:user_id, nil)
+
+      # Archive a membership that is still active; an already archived one keeps its
+      # date, which says when it ended.
+      change fn changeset, _context ->
+        if is_nil(Ash.Changeset.get_attribute(changeset, :archived_at)) do
+          Ash.Changeset.force_change_attribute(changeset, :archived_at, LocalDate.today())
+        else
+          changeset
+        end
+      end
     end
   end
 
@@ -250,6 +292,15 @@ defmodule Firmowid.Core.Member do
 
     bypass [{SystemActorRole, roles: [:organization_cleanup]}, action([:read, :destroy])] do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
+    end
+
+    # The deleted account detaches the memberships it keeps outside the organizations
+    # it owns; its cleanup scope names that account.
+    bypass [
+      {SystemActorRole, roles: [:account_cleanup]},
+      action([:read, :for_account_cleanup, :detach])
+    ] do
+      authorize_if expr(user_id == ^actor(:user_id))
     end
 
     # The members of the reader's organization, for the team presence.
@@ -350,7 +401,7 @@ defmodule Firmowid.Core.Member do
   relationships do
     belongs_to :user, Firmowid.Core.User do
       public? true
-      allow_nil? false
+      allow_nil? true
       attribute_writable? true
     end
 

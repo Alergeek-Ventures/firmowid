@@ -131,7 +131,7 @@ defmodule FirmowidWeb.Timetracker.Controllers.Csv do
     )
     |> Enum.map(fn session ->
       %{
-        user: session.member.name || session.member.user.email,
+        user: session.member.name || (session.member.user && session.member.user.email) || "",
         date: session.start_datetime |> DateTime.to_date() |> Date.to_iso8601(),
         duration: TimeFormatter.format_duration(session.duration || 0),
         title: session.title

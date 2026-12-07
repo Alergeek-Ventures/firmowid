@@ -7,9 +7,12 @@ defmodule FirmowidWeb.Management.Views.ProjectsTest do
   import Firmowid.TimetrackerFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Core.Member
+  alias Firmowid.Repo
   alias Firmowid.Scope
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.Project
+  alias Firmowid.Timetracker.ProjectUser
 
   test "renders active projects list when project has no counterparty", %{conn: conn} do
     admin = admin_fixture()
@@ -40,6 +43,53 @@ defmodule FirmowidWeb.Management.Views.ProjectsTest do
 
     assert {:ok, _view, html} = live(conn, ~p"/zarzadzanie/projekty/archiwum")
     assert html =~ "Archived No Counterparty"
+  end
+
+  test "shows a project member whose account was closed", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    project = project_fixture(%{organization_id: organization_id})
+    member = Ash.Seed.seed!(Member, %{organization_id: organization_id, name: "Jan Kowalski"})
+
+    Ash.Seed.seed!(ProjectUser, %{
+      organization_id: organization_id,
+      project_id: project.id,
+      member_id: member.id
+    })
+
+    conn = log_in_user(conn, admin)
+
+    assert {:ok, _view, html} = live(conn, ~p"/zarzadzanie/projekty/#{project.id}")
+    assert html =~ "Jan Kowalski"
+    refute html =~ "/zarzadzanie/pracownicy//"
+  end
+
+  test "saving a project keeps the membership of an employee whose account was closed", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    project = project_fixture(%{organization_id: organization_id, name: "Detached project"})
+    member = Ash.Seed.seed!(Member, %{organization_id: organization_id, name: "Jan Kowalski"})
+
+    Ash.Seed.seed!(ProjectUser, %{
+      organization_id: organization_id,
+      project_id: project.id,
+      member_id: member.id
+    })
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/projekty/#{project.id}/edycja")
+
+    view
+    |> form("form[phx-submit='save'][phx-change='validate']", %{
+      "project" => %{"name" => "Detached project renamed"}
+    })
+    |> render_submit()
+
+    assert_redirect(view, ~p"/zarzadzanie/projekty/#{project.id}")
+
+    assert Repo.get_by(ProjectUser, project_id: project.id, member_id: member.id)
   end
 
   test "admin can create, edit, archive and restore a project", %{conn: conn} do

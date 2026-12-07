@@ -89,6 +89,24 @@ defmodule Firmowid.Core.OrganizationCleanup do
     destroy_records(Member.list(scope: scope), &Member.destroy/2, scope)
   end
 
+  @doc """
+  Detaches the deleted account from the memberships it keeps, archiving them so the
+  employers keep their records. The organizations the account owns are destroyed
+  before this runs, so only the remaining memberships are detached.
+  """
+  @spec detach_account_members(Scope.t()) :: :ok | {:error, term()}
+  def detach_account_members(scope) do
+    with {:ok, members} <-
+           Member.list_for_account_cleanup(scope.actor.user_id, scope: scope) do
+      each(members, fn member ->
+        case Member.detach(member, %{}, scope: scope) do
+          {:ok, _member} -> :ok
+          {:error, error} -> {:error, error}
+        end
+      end)
+    end
+  end
+
   @doc "Removes ephemeral wizard data only after the organization's database deletion succeeds."
   @spec remove_wizard_states(Scope.t()) :: :ok | {:error, term()}
   def remove_wizard_states(scope) do
