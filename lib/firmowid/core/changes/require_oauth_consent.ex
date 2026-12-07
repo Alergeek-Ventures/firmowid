@@ -3,13 +3,15 @@ defmodule Firmowid.Core.Changes.RequireOauthConsent do
   Requires the consent an authorization code is issued for to still be granted.
 
   The OAuth server reads the consent and then issues the code in a separate
-  transaction, so a disconnect that commits between the two would leave a code the
+  transaction, so an ending that commits between the two would leave a code the
   client can still exchange for a new refresh chain while the consent is gone. This
   check runs as a `before_action` after `RequireActiveOauthUser` took the user-row
-  lock, inside the issuing action's transaction. A disconnect holds the same lock:
+  lock, inside the issuing action's transaction. Every ending of a person's
+  connections takes the same lock (see `Firmowid.Core.OauthConsent.Disconnection`):
   it either committed before this read, so the consent is gone, or it waits for the
-  lock and then destroys the code this action inserts (see
-  `Firmowid.Core.OauthConsent.Changes.RevokeConnection`).
+  lock and then deletes the code this action inserts. Deleting the company removes
+  the code with the company's row. The OAuth server raises on the refused code, so
+  the request losing that race fails.
   """
 
   use Ash.Resource.Change

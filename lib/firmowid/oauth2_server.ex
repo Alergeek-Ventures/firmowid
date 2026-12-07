@@ -8,19 +8,11 @@ defmodule Firmowid.Oauth2Server do
   organization are rejected by OAuth grant actions and by the MCP authentication
   plug. Grants are bound to the organization chosen on the consent screen (the
   Ash tenant, see `FirmowidWeb.Auth.Utilities.ConsentOrganization` and
-  `FirmowidMcp.Utilities.TokenOrganization`). Leaving an organization (archiving
-  the member) revokes its refresh tokens and removes its codes and consent in the
-  same transaction.
+  `FirmowidMcp.Utilities.TokenOrganization`). The consent is the connection whose
+  lifecycle and lock order `Firmowid.Core.OauthConsent` describes.
 
-  HTTP exchanges register native access JWTs in Core.Token. Password changes and
-  resets revoke those records; MCP and widget interactions require an active entry.
-
-  Membership archival still relies on membership checks: restoring a member can
-  re-enable an unexpired access token issued before the archive. Its multi-action
-  exchange also has no account-generation check across an archive/restore cycle.
-  Permanent OAuth revocation across restoration requires support at the exchange
-  and JWT verification boundaries; the current guards guarantee denial while the
-  account has no organization.
+  HTTP exchanges register native access JWTs in Core.Token. Ending a connection
+  revokes those records; MCP and widget interactions require an active entry.
 
   See `AshAuthentication.Oauth2Server` for all options.
   """

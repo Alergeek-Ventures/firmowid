@@ -12,7 +12,7 @@ defmodule Firmowid.SystemActor do
     Created only after the original actor passes the organization's destroy
     authorization; `org_id` identifies the only organization it may clean up.
 
-  - `:account_cleanup` — deletes OAuth dependents of an authorized account deletion.
+  - `:account_cleanup` — detaches the members of an authorized account deletion.
     Created only after the original actor passes the user's destroy authorization;
     `user_id` identifies the account, including accounts without an organization.
 

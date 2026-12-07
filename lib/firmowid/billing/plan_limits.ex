@@ -60,6 +60,20 @@ defmodule Firmowid.Billing.PlanLimits do
     }
   end
 
+  @doc """
+  Locks the organization's members by id, before a plan change locks the
+  organization's row (see `Firmowid.Core.OauthConsent` for the lock order).
+  """
+  @spec lock_members(Ash.UUID.t()) :: :ok | {:error, term()}
+  def lock_members(organization_id) do
+    with {:ok, _members} <-
+           Member.list(
+             scope: scope(organization_id),
+             query: [select: [:id], sort: [id: :asc], lock: :for_update]
+           ),
+         do: :ok
+  end
+
   @doc "Returns how many days after the decision day the excess is switched off without a decision."
   @spec decision_days() :: pos_integer()
   def decision_days, do: @decision_days
@@ -280,7 +294,9 @@ defmodule Firmowid.Billing.PlanLimits do
 
     result =
       Ash.transact([Member, Project, BankAccount, Organization], fn ->
-        with :ok <- each(leaving.users, archive),
+        # By id, the order in which deleting the organization locks its members (see
+        # `Firmowid.Core.OauthConsent`): each archival also locks that member's account.
+        with :ok <- each(Enum.sort_by(leaving.users, & &1.id), archive),
              :ok <- each(leaving.active_projects, archive_project),
              :ok <- each(Enum.flat_map(leaving.bank_institutions, & &1.accounts), suspend),
              {:ok, organization} <- check(organization) do

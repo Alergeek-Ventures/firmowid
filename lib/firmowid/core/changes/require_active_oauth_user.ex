@@ -1,10 +1,12 @@
 defmodule Firmowid.Core.Changes.RequireActiveOauthUser do
   @moduledoc """
-  Serializes OAuth issuance with leaving the organization by locking the user's row.
+  Serializes OAuth issuance with the endings of the user's connections by locking
+  the user's row.
 
   A grant for an organization (the tenant) requires the user's usable member there;
   one without an organization (issued before it was chosen on the consent screen)
-  requires any.
+  requires any. An approval reaches this lock holding its consent, the order every
+  ending takes the two in (see `Firmowid.Core.OauthConsent`).
   """
 
   use Ash.Resource.Change
@@ -18,11 +20,11 @@ defmodule Firmowid.Core.Changes.RequireActiveOauthUser do
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   def change(changeset, _opts, context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
-      # The lock stays held until the issuing action commits, so leaving the
-      # organization cannot revoke grants before a concurrent code, consent, or
-      # refresh token is saved. The membership is checked by a separate query
-      # once the lock is held: a statement that waited for the lock still reads
-      # the rows from before the archival committed.
+      # The lock stays held until the issuing action commits, so an ending cannot
+      # revoke grants before a concurrent code, consent, or refresh token is saved.
+      # The membership is checked by a separate query once the lock is held: a
+      # statement that waited for the lock still reads the rows from before the
+      # archival committed.
       query = Ash.Query.lock(User, :for_update)
 
       with {:ok, %User{} = user} <-

@@ -1,5 +1,5 @@
 defmodule Firmowid.Core.OauthRefreshToken do
-  @moduledoc "OAuth refresh tokens, including account-bound deletion cleanup."
+  @moduledoc "OAuth refresh tokens, removed with their account or company."
   use Ash.Resource,
     otp_app: :firmowid,
     domain: Firmowid.Core,
@@ -7,7 +7,6 @@ defmodule Firmowid.Core.OauthRefreshToken do
     extensions: [AshAuthentication.Oauth2Server.RefreshTokenResource],
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Firmowid.Checks.AccountCleanup
   alias Firmowid.Core.Changes.RequireActiveOauthUser
   alias Firmowid.Resource
 
@@ -18,6 +17,7 @@ defmodule Firmowid.Core.OauthRefreshToken do
     repo Firmowid.Repo
 
     references do
+      reference :user, on_delete: :delete
       reference :organization, on_delete: :delete
     end
   end
@@ -25,7 +25,6 @@ defmodule Firmowid.Core.OauthRefreshToken do
   code_interface do
     define :read, action: :read
     define :list, action: :list
-    define :destroy, action: :destroy
     define :issue, action: :issue
     define :rotate, action: :rotate
     define :revoke, action: :revoke
@@ -33,7 +32,7 @@ defmodule Firmowid.Core.OauthRefreshToken do
   end
 
   actions do
-    defaults [:read, :destroy]
+    defaults [:read]
 
     read :list do
       description "List refresh tokens, optionally filtered by user."
@@ -94,10 +93,6 @@ defmodule Firmowid.Core.OauthRefreshToken do
   policies do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
-    end
-
-    policy action([:read, :list, :destroy]) do
-      authorize_if AccountCleanup
     end
   end
 

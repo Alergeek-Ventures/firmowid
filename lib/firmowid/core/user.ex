@@ -449,9 +449,9 @@ defmodule Firmowid.Core.User do
       require_atomic? false
       argument :organization_id, :uuid, allow_nil?: false
 
-      # Serializes with OAuth issuance, which locks the account row (see
-      # `RequireActiveOauthUser`), so no grant outlives the archival.
-      change get_and_lock_for_update()
+      # Ends the organization's OAuth connections, locking them before this row as an
+      # OAuth approval does (see `Firmowid.Core.OauthConsent`), so no grant outlives
+      # the archival.
       change RevokeAuthentication
     end
 
@@ -459,7 +459,6 @@ defmodule Firmowid.Core.User do
       description "Delete a user record."
       require_atomic? false
 
-      change get_and_lock_for_update()
       change RevokeAuthentication
     end
 

@@ -5,7 +5,7 @@ defmodule Firmowid.Core.OrganizationCleanup do
   The caller must authorize parent deletion before constructing a cleanup scope.
   Database cleanup runs inside the parent's transaction; ETS wizard cleanup runs
   after it commits. Each resource restricts the cleanup role to named actions and
-  records matching its organization/user.
+  records matching its organization.
   """
 
   alias Ash.BulkResult
@@ -13,9 +13,6 @@ defmodule Firmowid.Core.OrganizationCleanup do
   alias Firmowid.Billing.Payment
   alias Firmowid.Billing.Snapshot
   alias Firmowid.Core.Member
-  alias Firmowid.Core.OauthAuthorizationCode
-  alias Firmowid.Core.OauthConsent
-  alias Firmowid.Core.OauthRefreshToken
   alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.KsefInvoiceDigestItem
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
@@ -83,6 +80,28 @@ defmodule Firmowid.Core.OrganizationCleanup do
     end
   end
 
+  @doc """
+  Locks the organization's memberships by id, before anything else its deletion
+  locks (see `Firmowid.Core.OauthConsent` for the lock order).
+  """
+  @spec lock_members(Scope.t()) :: :ok | {:error, term()}
+  def lock_members(scope) do
+    with {:ok, _members} <-
+           Member.list(scope: scope, query: [select: [:id], sort: [id: :asc], lock: :for_update]),
+         do: :ok
+  end
+
+  @doc """
+  Locks by id, in one statement, every membership the account's deletion changes:
+  those it detaches and those of the organizations it owns, which their deletion
+  removes. Two deletions sharing some of them queue on the first one.
+  """
+  @spec lock_account_members(Scope.t()) :: :ok | {:error, term()}
+  def lock_account_members(scope) do
+    with {:ok, _members} <- Member.lock_for_account_deletion(scope.actor.user_id, scope: scope),
+         do: :ok
+  end
+
   @doc "Remove all memberships, which detaches the accounts without deleting them."
   @spec detach_users(Scope.t()) :: :ok | {:error, term()}
   def detach_users(scope) do
@@ -122,27 +141,6 @@ defmodule Firmowid.Core.OrganizationCleanup do
         %BulkResult{errors: errors} -> {:halt, {:error, Ash.Error.to_error_class(errors)}}
       end
     end)
-  end
-
-  @doc "Remove only the actual deleted account's OAuth dependents, even without an organization."
-  @spec remove_account_oauth_dependents(Scope.t()) :: :ok | {:error, term()}
-  def remove_account_oauth_dependents(scope) do
-    args = %{user_id: scope.actor.user_id}
-
-    with :ok <-
-           destroy_records(
-             OauthAuthorizationCode.list(args, scope: scope),
-             &OauthAuthorizationCode.destroy/2,
-             scope
-           ),
-         :ok <-
-           destroy_records(OauthConsent.list(args, scope: scope), &OauthConsent.destroy/2, scope) do
-      destroy_records(
-        OauthRefreshToken.list(args, scope: scope),
-        &OauthRefreshToken.destroy/2,
-        scope
-      )
-    end
   end
 
   defp destroy_records({:ok, records}, destroy, scope) do

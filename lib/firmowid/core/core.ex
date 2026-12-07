@@ -15,6 +15,7 @@ defmodule Firmowid.Core do
   alias Firmowid.Core.OauthAuthorizationCode
   alias Firmowid.Core.OauthClient
   alias Firmowid.Core.OauthConsent
+  alias Firmowid.Core.OauthConsent.Disconnection
   alias Firmowid.Core.OauthRefreshToken
   alias Firmowid.Core.Organization
   alias Firmowid.Core.OrganizationCleanup
@@ -469,15 +470,27 @@ defmodule Firmowid.Core do
 
     cleanup_scope = account_cleanup_scope(user)
 
+    # The memberships, the OAuth connections and the account are locked before the
+    # organizations it owns, in the order every OAuth path takes them (see
+    # `Firmowid.Core.OauthConsent`): the memberships and connections in those
+    # organizations too, each in one statement. `User.destroy` ends the connections
+    # again and finds none.
     with :ok <- authorize_destroy(user, opts),
+         :ok <- OrganizationCleanup.lock_account_members(cleanup_scope),
+         owned = owned_organizations(user, opts),
          :ok <-
-           each_ok(owned_organizations(user, opts), fn {organization, owner_opts} ->
+           Disconnection.lock_account(
+             user.id,
+             Enum.map(owned, fn {organization, _opts} -> organization.id end)
+           ),
+         :ok <- Disconnection.disconnect({:person, user.id}),
+         :ok <-
+           each_ok(owned, fn {organization, owner_opts} ->
              destroy_organization_in_transaction(organization, owner_opts)
            end),
          # The organizations the account owned are gone, so every membership left belongs
          # to an employer that keeps its records; the account leaves it detached.
-         :ok <- OrganizationCleanup.detach_account_members(cleanup_scope),
-         :ok <- OrganizationCleanup.remove_account_oauth_dependents(cleanup_scope) do
+         :ok <- OrganizationCleanup.detach_account_members(cleanup_scope) do
       User.destroy(user, opts)
     end
   end
@@ -486,7 +499,8 @@ defmodule Firmowid.Core do
   Runs organization-destruction flow inside an existing transaction context.
 
   It deletes dependent projects and tag definitions, clears organization
-  assignment for users, and then destroys the organization.
+  assignment for users, ends the organization's OAuth connections, and then
+  destroys the organization.
   The public wrapper removes ephemeral wizard state after the database transaction succeeds.
   Prefer `destroy_organization/2` in regular application code.
   """
@@ -496,8 +510,13 @@ defmodule Firmowid.Core do
     scope = organization_cleanup_scope(organization)
 
     with :ok <- authorize_destroy(organization, opts),
+         # The memberships first and the organization's row last, in the order of
+         # `Firmowid.Core.OauthConsent`: a token exchange in the organization holds its
+         # grants while it inserts a refresh token referencing that row.
+         :ok <- OrganizationCleanup.lock_members(scope),
          :ok <- OrganizationCleanup.remove_dependents(scope),
-         :ok <- OrganizationCleanup.detach_users(scope) do
+         :ok <- OrganizationCleanup.detach_users(scope),
+         :ok <- Disconnection.disconnect({:organization, organization.id}) do
       # The cascade deletes KSeF cost invoices, which a trigger otherwise protects; SET LOCAL ends with the transaction.
       Firmowid.Repo.query!("SET LOCAL firmowid.organization_purge = 'on'")
       Organization.destroy(organization, opts)

@@ -18,6 +18,7 @@ defmodule Firmowid.Core.Organization do
 
   use Gettext, backend: Firmowid.Gettext
 
+  alias Ash.Resource.Change.Builtins
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Billing.PlanLimits
@@ -194,7 +195,12 @@ defmodule Firmowid.Core.Organization do
       require_atomic? false
 
       # The caller's record may be older than a purchase: cancel what the organization has now.
-      change get_and_lock_for_update()
+      # Every write of this row conflicts with this lock, while a token exchange can still
+      # save a grant referencing it: the plan change goes on to archive members, which waits
+      # for their accounts (see `Firmowid.Core.OauthConsent`). A member joining meanwhile
+      # references the row too and is not held back, so a switch-off may miss them; the next
+      # `PlanLimits` worker run catches them, as after a plan Stripe changed.
+      change get_and_lock("FOR NO KEY UPDATE")
       change CancelStripeSubscription
       pipe_through [:plan_change]
     end
@@ -507,8 +513,21 @@ defmodule Firmowid.Core.Organization do
 
     # Every change of the plan brings back what a lower plan switched off.
     pipeline :plan_change do
+      # Before this row is locked or written: switching members off locks each member,
+      # then their OAuth connections and account, and deleting the organization locks
+      # its members before its row (see `Firmowid.Core.OauthConsent`).
+      change Builtins.before_action(
+               fn changeset, _context ->
+                 case PlanLimits.lock_members(changeset.data.id) do
+                   :ok -> changeset
+                   {:error, error} -> Ash.Changeset.add_error(changeset, error)
+                 end
+               end,
+               prepend?: true
+             )
+
       # Qualified: the section also imports the preparation `after_action/1`.
-      change Ash.Resource.Change.Builtins.after_action(fn changeset, organization, _context ->
+      change Builtins.after_action(fn changeset, organization, _context ->
                PlanLimits.plan_changed(organization, changeset.data.billing_plan)
              end)
     end
