@@ -41,7 +41,9 @@ defmodule Firmowid.Invoicing.Services.OpenAIStructuredResponse do
       max_output_tokens: Keyword.get(opts, :max_output_tokens, 1000),
       instructions: instructions,
       input: input,
-      text: %{format: format}
+      text: %{format: format},
+      # Nothing is kept on OpenAI's side beyond its abuse-monitoring logs.
+      store: false
     }
 
     request =

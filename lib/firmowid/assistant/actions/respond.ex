@@ -52,7 +52,9 @@ defmodule Firmowid.Assistant.Actions.Respond do
         approve_tool_call: fn call, _context -> ToolPolicy.approve(call, tools) end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
         approvals: ToolPolicy.approvals(conversation.approvals),
-        req_llm_opts: Telemetry.request_options(conversation, scope),
+        # Nothing is kept on OpenAI's side beyond its abuse-monitoring logs. Every
+        # iteration of the turn replays its own messages instead of a stored response.
+        req_llm_opts: Telemetry.request_options(conversation, scope) ++ [provider_options: [store: false]],
         max_iterations: 20
       )
       |> Enum.reduce_while(
