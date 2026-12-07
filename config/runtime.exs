@@ -242,7 +242,7 @@ end
 # Env vars:
 #   POSTHOG_ENABLED - enable PostHog analytics, defaults to "false"
 #   POSTHOG_API_KEY - PostHog project API key (required if PostHog enabled)
-#   POSTHOG_API_HOST - PostHog API host, defaults to "https://i.alergeek.workers.dev"
+#   POSTHOG_API_HOST - PostHog API host for server events and feature flags, defaults to "https://eu.i.posthog.com"
 #   SENTRY_DSN - shared browser and server Sentry DSN, or the exact token "disabled"
 #   SENTRY_ENVIRONMENT - Sentry environment name, defaults to "production" in prod
 posthog_enabled = System.get_env("POSTHOG_ENABLED", "false") == "true"
@@ -295,7 +295,7 @@ if posthog_enabled do
     System.get_env("POSTHOG_API_KEY") ||
       raise "POSTHOG_API_KEY is required when POSTHOG_ENABLED=true"
 
-  posthog_api_host = System.get_env("POSTHOG_API_HOST", "https://i.alergeek.workers.dev")
+  posthog_api_host = System.get_env("POSTHOG_API_HOST", "https://eu.i.posthog.com")
 
   config :firmowid, :frontend_observability,
     posthog_enabled: true,
