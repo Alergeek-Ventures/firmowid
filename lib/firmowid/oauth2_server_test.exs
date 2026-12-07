@@ -190,6 +190,7 @@ defmodule Firmowid.Oauth2ServerTest do
   test "an account without an organization gets no code consumption or refresh rotation",
        context do
     %{user: user, client: client, validated: validated} = context
+    Authorize.grant_consent!(Oauth2Server, user, client, "mcp")
     code = Authorize.issue_code!(Oauth2Server, user, validated)
     exchanged_code = Authorize.issue_code!(Oauth2Server, user, validated)
     assert {:ok, tokens} = exchange_code(exchanged_code, context)
@@ -221,6 +222,7 @@ defmodule Firmowid.Oauth2ServerTest do
     %{admin: admin, user: user, client: client, validated: validated} = context
     other = user_in_org_fixture(admin.member.organization_id)
     Authorize.grant_consent!(Oauth2Server, user, client, "mcp")
+    Authorize.grant_consent!(Oauth2Server, other, client, "mcp")
     code = Authorize.issue_code!(Oauth2Server, user, validated)
     exchanged_code = Authorize.issue_code!(Oauth2Server, user, validated)
     assert {:ok, tokens} = exchange_code(exchanged_code, context)
@@ -259,6 +261,7 @@ defmodule Firmowid.Oauth2ServerTest do
     )
 
     user = Core.load_member(user)
+    Authorize.grant_consent!(Oauth2Server, user, client, "mcp")
     code = Authorize.issue_code!(Oauth2Server, user, validated)
     assert {:ok, tokens} = exchange_code(code, context)
 
@@ -299,6 +302,7 @@ defmodule Firmowid.Oauth2ServerTest do
   defp register_exchange(result), do: result
 
   defp http_exchange(user, validated, context) do
+    Authorize.grant_consent!(Oauth2Server, user, context.client, "mcp")
     code = Authorize.issue_code!(Oauth2Server, user, validated)
 
     build_conn()
