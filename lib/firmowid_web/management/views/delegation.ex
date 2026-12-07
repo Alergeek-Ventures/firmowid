@@ -56,13 +56,13 @@ defmodule FirmowidWeb.Management.Views.Delegation do
   def handle_params(%{"id" => employee_id, "reference" => reference}, _uri, socket) do
     scope = socket.assigns.ash_scope
 
-    case Core.get_org_user!(%{id: employee_id}, scope: scope, not_found_error?: false) do
+    case find_member(employee_id, scope) do
       nil ->
         {:noreply, push_navigate(socket, to: Navigation.employees_path(:index))}
 
-      employee ->
-        employee = Ash.load!(employee, [member: [avatar_blob: [:url]]], scope: scope)
-        member_id = employee.member.id
+      member ->
+        member = Ash.load!(member, [:display_name, avatar_blob: [:url]], scope: scope)
+        member_id = member.id
         {:ok, employment_contract} = Payroll.load_current_contract(member_id, scope: scope)
 
         delegation =
@@ -84,7 +84,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
           {:noreply,
            socket
-           |> assign(:employee, employee)
+           |> assign(:member, member)
            |> assign(:employment_contract, employment_contract)
            |> assign(:delegation, delegation)
            |> assign(:command_form, command_form(false, delegation.advance_amount))
@@ -94,7 +94,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
            |> assign(:return_form, to_form(%{"reason" => ""}, as: :settlement_return))
            |> assign(:page_title, page_title(document))}
         else
-          {:noreply, push_navigate(socket, to: Navigation.employee_path(employee.id))}
+          {:noreply, push_navigate(socket, to: Navigation.employee_path(member.id))}
         end
     end
   end
@@ -193,7 +193,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         {:noreply,
          socket
          |> put_flash(:info, gettext("The business trip has been approved successfully!"))
-         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.employee.id))}
+         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
 
       # The order was corrected after it was generated, so reload it to generate and sign it again.
       [{:error, %Invalid{errors: [%NotFound{}]}}] ->
@@ -204,7 +204,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
            gettext("The business trip order has changed since it was generated. Generate and sign it again.")
          )
          |> push_navigate(
-           to: ~p"/zarzadzanie/pracownicy/#{socket.assigns.employee.id}/delegacje/#{socket.assigns.delegation.reference}"
+           to: ~p"/zarzadzanie/pracownicy/#{socket.assigns.member.id}/delegacje/#{socket.assigns.delegation.reference}"
          )}
 
       [{:error, %Invalid{errors: errors}}] ->
@@ -237,7 +237,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         {:noreply,
          socket
          |> put_flash(:info, gettext("The business trip has been rejected."))
-         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.employee.id))}
+         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not reject the business trip."))}
@@ -254,7 +254,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         {:noreply,
          socket
          |> put_flash(:info, gettext("The settlement has been approved."))
-         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.employee.id))}
+         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
 
       # The employee has submitted the settlement again, so reload the page with the new one.
       {:error, %Invalid{errors: [%NotFound{}]}} ->
@@ -265,7 +265,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
            gettext("The employee has sent a new signed settlement. Review it before approving.")
          )
          |> push_navigate(
-           to: ~p"/zarzadzanie/pracownicy/#{socket.assigns.employee.id}/delegacje/#{socket.assigns.delegation.reference}"
+           to: ~p"/zarzadzanie/pracownicy/#{socket.assigns.member.id}/delegacje/#{socket.assigns.delegation.reference}"
          )}
 
       {:error, _error} ->
@@ -286,7 +286,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       when status in [:submitted, :complete] and not is_nil(blob_id) do
     ~H"""
     <main class="w-full px-4 py-6">
-      <.back navigate={Navigation.employee_delegations_path(@employee.id)} class="justify-self-start">
+      <.back navigate={Navigation.employee_delegations_path(@member.id)} class="justify-self-start">
         {gettext("Employee's business trips")}
       </.back>
 
@@ -329,7 +329,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         <aside class="min-w-0 lg:sticky lg:top-6">
           <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-4">
             <.detail_row label={gettext("Full name")}>
-              {@employee.member.name || @employee.email}
+              {@member.display_name}
             </.detail_row>
             <.detail_row label={gettext("Departure date")}>
               <.date_range start_date={@delegation.start_date} end_date={@delegation.end_date} />
@@ -415,7 +415,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
   def render(assigns) do
     ~H"""
     <main class="w-full px-4 py-6">
-      <.back navigate={Navigation.employee_path(@employee.id)} class="justify-self-start">
+      <.back navigate={Navigation.employee_path(@member.id)} class="justify-self-start">
         {gettext("Employee profile")}
       </.back>
 
@@ -437,16 +437,16 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                   class="size-6 rounded-full border border-grey-200 bg-grey-100"
                 >
                   <.avatar_image
-                    :if={@employee.member.avatar_blob}
-                    blob={@employee.member.avatar_blob}
+                    :if={@member.avatar_blob}
+                    blob={@member.avatar_blob}
                     sizes="24px"
-                    alt={@employee.member.name || @employee.email}
+                    alt={@member.display_name}
                   />
                   <.avatar_fallback class="text-[10px] font-medium text-grey-700">
-                    {initial(@employee.member.name || @employee.email)}
+                    {initial(@member.display_name)}
                   </.avatar_fallback>
                 </.avatar>
-                {@employee.member.name || @employee.email}
+                {@member.display_name}
               </span>
             </.detail_row>
             <.detail_row label={gettext("Position")}>
@@ -469,7 +469,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
             kind="button"
             variant="outline"
             size="small"
-            navigate={Navigation.employee_delegation_edit_path(@employee.id, @delegation.reference)}
+            navigate={Navigation.employee_delegation_edit_path(@member.id, @delegation.reference)}
             class="mbs-6"
           >
             {gettext("Edit business trip order")}
@@ -566,13 +566,13 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                     variant="outline"
                     size="small"
                     redirect={
-                      ~p"/zarzadzanie/pracownicy/#{@employee.id}/delegacje/#{@delegation.reference}/pdf"
+                      ~p"/zarzadzanie/pracownicy/#{@member.id}/delegacje/#{@delegation.reference}/pdf"
                     }
                     download
                     class="mt-2 flex w-fit max-w-full sm:mt-0 sm:ml-2 sm:inline-flex"
                   >
                     <Lucideicons.file_text class="size-4 shrink-0 text-grey-900" />
-                    <span class="truncate">{DelegationOrderPdf.filename(@employee)}</span>
+                    <span class="truncate">{DelegationOrderPdf.filename(@member)}</span>
                   </.link>
                 </li>
                 <li>
@@ -668,6 +668,15 @@ defmodule FirmowidWeb.Management.Views.Delegation do
     """
   end
 
+  # Links sent before the screens moved to membership ids still carry the account id.
+  defp find_member(id, scope) do
+    Core.get_member!(id, scope: scope, not_found_error?: false) ||
+      case Core.get_org_user!(%{id: id}, scope: scope, load: [:member], not_found_error?: false) do
+        nil -> nil
+        user -> user.member
+      end
+  end
+
   defp return_settlement(socket, reason) do
     case Delegations.return_settlement(
            socket.assigns.delegation.id,
@@ -681,7 +690,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
            :info,
            gettext("The settlement has been returned to the employee for correction.")
          )
-         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.employee.id))}
+         |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not return the settlement."))}

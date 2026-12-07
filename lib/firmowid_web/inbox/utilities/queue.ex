@@ -421,7 +421,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
           action: gettext("Review"),
           decisions: leave_decisions(request)
         },
-        request.member.user_id,
+        request.member.id,
         &Navigation.employee_leaves_path/1
       )
     end)
@@ -487,9 +487,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
           person: record.member.display_name,
           action: gettext("Review")
         },
-        record.member.user_id,
-        fn user_id ->
-          ManagementNavigation.employee_path(user_id, %{miesiac: month})
+        record.member_id,
+        fn member_id ->
+          ManagementNavigation.employee_path(member_id, %{miesiac: month})
         end
       )
     end)
@@ -509,19 +509,15 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
           person: trip.member.display_name,
           action: gettext("Review")
         },
-        trip.member.user_id,
-        fn user_id ->
-          ManagementNavigation.employee_delegation_path(user_id, trip.reference)
+        trip.member_id,
+        fn member_id ->
+          ManagementNavigation.employee_delegation_path(member_id, trip.reference)
         end
       )
     end)
   end
 
-  # A member whose account was closed has no employee page; the row keeps its
-  # decisions and only loses the link.
-  defp put_employee_href(item, nil, _path), do: item
-
-  defp put_employee_href(item, user_id, path), do: Map.put(item, :href, path.(user_id))
+  defp put_employee_href(item, member_id, path), do: Map.put(item, :href, path.(member_id))
 
   defp personal_delegation_items(member_id, scope, today) do
     finished =

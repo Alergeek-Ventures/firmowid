@@ -584,7 +584,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   end
 
   defp read_records(:employee, [id], scope) do
-    found(Core.get_org_user(%{id: id}, scope: scope, load: [member: :display_name]))
+    case Core.get_member(id, scope: scope, load: [:display_name]) do
+      {:ok, member} -> [member]
+      {:error, %Forbidden{}} -> []
+      {:error, _not_found} -> member_from_account(id, scope)
+    end
   end
 
   defp read_records(:project, ids, scope) do
@@ -612,6 +616,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       end
 
     found(read.(%{ids: ids}, scope: scope, page: false, load: loads))
+  end
+
+  # Conversations saved before employees were addressed by membership stored the
+  # account id, so fall back to the account's membership in this organization.
+  defp member_from_account(id, scope) do
+    case Core.get_org_user(%{id: id}, scope: scope, load: [member: :display_name]) do
+      {:ok, %{member: %{} = member}} -> [member]
+      _missing -> []
+    end
   end
 
   # A record the user cannot read, or no longer exists, is left out; other failures are bugs.
@@ -702,14 +715,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     }
   end
 
-  defp record(:employee, employee) do
+  defp record(:employee, member) do
     %{
-      label: employee.member.display_name,
+      label: member.display_name,
       description: nil,
       amount: nil,
       amount_tone: nil,
       date: nil,
-      path: ManagementNavigation.employee_path(employee.id),
+      path: ManagementNavigation.employee_path(member.id),
       kind: gettext("Employee")
     }
   end

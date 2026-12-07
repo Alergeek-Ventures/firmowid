@@ -18,7 +18,8 @@ defmodule Firmowid.Repo.Migrations.DetachMembersOnAccountClosure do
                type: :uuid,
                prefix: "public",
                on_delete: :nilify_all
-             ), null: true
+             ),
+             null: true
     end
   end
 
@@ -35,7 +36,8 @@ defmodule Firmowid.Repo.Migrations.DetachMembersOnAccountClosure do
                type: :uuid,
                prefix: "public",
                on_delete: :delete_all
-             ), null: true
+             ),
+             null: true
     end
   end
 end

@@ -11,11 +11,13 @@ defmodule Firmowid.AssistantTest do
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.Conversation.Worker.Respond
   alias Firmowid.Assistant.Message
+  alias Firmowid.Core.Member
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Timetracker.Project
 
@@ -167,6 +169,31 @@ defmodule Firmowid.AssistantTest do
       end
 
       assert length(all_enqueued(worker: Respond)) == length(conversations)
+    end)
+  end
+
+  test "an employee subject opens from a membership whose account was closed", %{scope: scope} do
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      member =
+        Ash.Seed.seed!(Member, %{
+          organization_id: scope.tenant,
+          name: "Anna Zamknieta",
+          archived_at: LocalDate.today()
+        })
+
+      conversation =
+        Assistant.start_subject_conversation!(
+          %{subject_type: :employee, subject_id: member.id},
+          scope: scope
+        )
+
+      assert conversation.subject == %{
+               "type" => "employee",
+               "id" => member.id,
+               "title" => "Anna Zamknieta"
+             }
+
+      assert conversation.title == "Anna Zamknieta"
     end)
   end
 
@@ -633,7 +660,7 @@ defmodule Firmowid.AssistantTest do
       {:transaction, transaction, "Płatność za usługi"},
       {:sales_invoice, sales_invoice, "FV/1/2026"},
       {:cost_invoice, cost_invoice, "K/1/2026"},
-      {:employee, owner, owner.member.name},
+      {:employee, owner.member, owner.member.name},
       {:project, project, "Projekt testowy"}
     ]
   end

@@ -114,6 +114,41 @@ defmodule FirmowidWeb.Delegations.Views.DelegationFormTest do
     assert stored.billing_month == delegation.billing_month
   end
 
+  test "an admin edits a pending delegation from the employee page", %{conn: conn} do
+    employee = user_fixture(%{plan: :firma})
+    admin = admin_fixture(%{organization_id: employee.member.organization_id})
+    create_employment_contract(employee)
+    scope = %Scope{actor: employee, tenant: employee.member.organization_id}
+
+    delegation =
+      Delegations.create_delegation!(
+        %{
+          title: "Original purpose",
+          purpose: "Original purpose",
+          billing_month: current_billing_month(),
+          command_date: Date.add(Date.utc_today(), -2),
+          destination: "Kraków",
+          destination_country: "PL",
+          transport_types: [:railway],
+          expected_cost: Money.new(:PLN, "123.45"),
+          start_date: delegation_start_date(),
+          end_date: Date.add(delegation_start_date(), 1)
+        },
+        scope: scope
+      )
+
+    back_link =
+      "a[href='/zarzadzanie/pracownicy/#{employee.member.id}/delegacje/#{delegation.reference}']"
+
+    {:ok, view, html} =
+      conn
+      |> log_in_user(admin)
+      |> live(~p"/zarzadzanie/pracownicy/#{employee.member.id}/delegacje/#{delegation.reference}/edycja")
+
+    assert html =~ "Edytuj polecenie wyjazdu"
+    assert has_element?(view, back_link)
+  end
+
   test "a plan without delegations shows the notice instead of the form", %{conn: conn} do
     owner = user_fixture()
     {:ok, view, _html} = conn |> log_in_user(owner) |> live(~p"/delegacje/dodaj")

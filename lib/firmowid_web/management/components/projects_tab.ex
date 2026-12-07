@@ -45,13 +45,13 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
           <div class="flex shrink-0 items-end justify-between gap-4">
             <.tabs label={gettext("Employee projects view")}>
               <:tab
-                patch={view_path(@user, @date, :list)}
+                patch={view_path(@member, @date, :list)}
                 active={@view == :list}
               >
                 {gettext("Projects")}
               </:tab>
               <:tab
-                patch={view_path(@user, Navigation.current_month(), :distribution)}
+                patch={view_path(@member, Navigation.current_month(), :distribution)}
                 active={@view == :distribution}
               >
                 {gettext("Work distribution")}
@@ -98,7 +98,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
             <div class="flex gap-3">
               <.hours_record_status
                 hours_record={@hours_record}
-                user={@user}
+                member={@member}
               />
             </div>
           </.card>
@@ -120,7 +120,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
             />
           </.card>
           <.card :if={@previous_hours_records != []} gap_size="4" class="shrink-0">
-            <.submission_history records={@previous_hours_records} user={@user} />
+            <.submission_history records={@previous_hours_records} member={@member} />
           </.card>
         </div>
       </div>
@@ -134,7 +134,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
     scope = socket.assigns.scope
 
     with {:ok, record} <- HoursRecord.get(id, scope: scope),
-         true <- record.member_id == socket.assigns.user.member.id,
+         true <- record.member_id == socket.assigns.member.id,
          {:ok, _record} <- HoursRecord.review_change_request(record, decision, scope: scope) do
       LiveToast.send_toast(:info, gettext("The request decision has been saved."))
       {:noreply, assign_hours_records(socket)}
@@ -164,7 +164,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
         {:noreply,
          socket
          |> assign(:selected_day, day)
-         |> push_patch(to: view_path(socket.assigns.user, month, :distribution))}
+         |> push_patch(to: view_path(socket.assigns.member, month, :distribution))}
     end
   end
 
@@ -178,8 +178,8 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
      |> update(:distribution_sessions, &(&1 ++ list_distribution_sessions(socket, more)))}
   end
 
-  defp view_path(user, date, view) do
-    Navigation.employee_path(user.id, %{
+  defp view_path(member, date, view) do
+    Navigation.employee_path(member.id, %{
       miesiac: date,
       widok: Navigation.encode_employee_projects_view(view)
     })
@@ -217,8 +217,8 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
   end
 
   defp assign_view(socket) do
-    %{date: date, user: user, scope: scope} = socket.assigns
-    member_id = user.member.id
+    %{date: date, member: member, scope: scope} = socket.assigns
+    member_id = member.id
 
     # 1. Sessions for this user+month, grouped by project+title
     sessions =
@@ -271,7 +271,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
 
     Timetracker.list_sessions!(
       %{
-        member_id: socket.assigns.user.member.id,
+        member_id: socket.assigns.member.id,
         started_from: started_from,
         started_to: started_to
       },
@@ -281,10 +281,10 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
   end
 
   defp assign_monthly_payout(socket) do
-    %{date: date, user: user, scope: scope} = socket.assigns
+    %{date: date, member: member, scope: scope} = socket.assigns
 
     salary =
-      %{user_id: user.id, active_at: Date.end_of_month(date)}
+      %{member_id: member.id, active_at: Date.end_of_month(date)}
       |> Payroll.list_salaries!(load: [monthly_payout: [month: date]], scope: scope)
       |> List.first()
 
@@ -297,7 +297,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
     records =
       Timetracker.list_hours_records!(
         %{
-          member_id: socket.assigns.user.member.id,
+          member_id: socket.assigns.member.id,
           month: date.month,
           year: date.year,
           submission_status: nil

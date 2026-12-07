@@ -1077,6 +1077,12 @@ msgctxt "sidebar"
 msgid "Account"
 msgstr ""
 
+#: lib/firmowid_web/management/views/employee.html.heex
+#: lib/firmowid_web/management/views/employees.html.heex
+#, elixir-autogen, elixir-format
+msgid "Account closed"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Account data"
@@ -5936,6 +5942,7 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
+#: lib/firmowid_web/management/views/employee.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #, elixir-autogen, elixir-format
 msgid "Employee"
@@ -14124,6 +14131,11 @@ msgstr ""
 msgid "The account number must be between 10 and 34 characters"
 msgstr ""
 
+#: lib/firmowid_web/management/views/employee.html.heex
+#, elixir-autogen, elixir-format
+msgid "The account was closed. Their employee records stay in the organization."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "The account will appear on the list after authorization and the first synchronization finish."
@@ -14454,6 +14466,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/employee.html.heex
 #, elixir-autogen, elixir-format
 msgid "The employee was archived on %{date}. They have no access to the organization until an administrator restores them."
+msgstr ""
+
+#: lib/firmowid/finances/changes/connect_salary.ex
+#, elixir-autogen, elixir-format
+msgid "The employee was not found in the organization."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex

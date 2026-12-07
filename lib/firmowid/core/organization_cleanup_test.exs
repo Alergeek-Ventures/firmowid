@@ -433,6 +433,23 @@ defmodule Firmowid.Core.OrganizationCleanupTest do
     assert Firmowid.Repo.get(Delegation, delegation.id)
   end
 
+  test "closing an employee account names the membership by the account's address when it has no name" do
+    owner = admin_fixture()
+    organization_id = owner.member.organization_id
+    employee = user_in_org_fixture(organization_id)
+    email = to_string(employee.email)
+
+    Ash.Seed.update!(employee.member, %{name: nil})
+
+    capture_log(fn ->
+      assert :ok = Core.destroy_user(employee, actor: with_session_claims(employee))
+    end)
+
+    detached = Firmowid.Repo.get!(Member, employee.member.id)
+    assert is_nil(detached.user_id)
+    assert detached.name == email
+  end
+
   test "deleting a user record leaves the membership without an account" do
     owner = admin_fixture()
     employee = user_in_org_fixture(owner.member.organization_id)

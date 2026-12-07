@@ -12,7 +12,6 @@ defmodule FirmowidWeb.Delegations.Views.DelegationForm do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Billing.PlanCatalog
-  alias Firmowid.Core
   alias Firmowid.Delegations
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Invoicing.CountryCodes
@@ -72,14 +71,11 @@ defmodule FirmowidWeb.Delegations.Views.DelegationForm do
 
     back_path =
       case params do
+        # The employee screens are keyed by the membership; links sent before the
+        # move still carry the account id.
         %{"id" => employee_id} ->
-          employee =
-            %{id: employee_id}
-            |> Core.get_org_user!(scope: scope)
-            |> Ash.load!(:member, scope: scope)
-
-          if employee.member.id == member.id do
-            ~p"/zarzadzanie/pracownicy/#{employee_id}/delegacje/#{delegation.reference}"
+          if employee_id in [member.id, member.user_id] do
+            ~p"/zarzadzanie/pracownicy/#{member.id}/delegacje/#{delegation.reference}"
           else
             ~p"/ustawienia/profil"
           end

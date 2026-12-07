@@ -33,12 +33,12 @@ defmodule FirmowidWeb.Management.Controllers.EmploymentContract do
               :error,
               gettext("Could not download the file (status: %{status}).", status: status)
             )
-            |> redirect(to: documents_return_path(current_user, record.member.user_id))
+            |> redirect(to: documents_return_path(current_user, record.member_id))
 
           {:error, _reason} ->
             conn
             |> LiveToast.put_toast(:error, gettext("Could not download the file."))
-            |> redirect(to: documents_return_path(current_user, record.member.user_id))
+            |> redirect(to: documents_return_path(current_user, record.member_id))
         end
 
       {:error, _error} ->
@@ -56,15 +56,11 @@ defmodule FirmowidWeb.Management.Controllers.EmploymentContract do
     ~p"/ustawienia/profil"
   end
 
-  defp documents_return_path(%{member: %{role: :admin}}, user_id) when is_binary(user_id) do
-    ~p"/zarzadzanie/pracownicy/#{user_id}/dokumenty"
+  defp documents_return_path(%{member: %{role: :admin}}, member_id) do
+    ~p"/zarzadzanie/pracownicy/#{member_id}/dokumenty"
   end
 
-  defp documents_return_path(%{member: %{role: :admin}}, _user_id) do
-    ~p"/zarzadzanie/pracownicy"
-  end
-
-  defp documents_return_path(_user, _user_id) do
+  defp documents_return_path(_user, _member_id) do
     ~p"/ustawienia/profil"
   end
 end

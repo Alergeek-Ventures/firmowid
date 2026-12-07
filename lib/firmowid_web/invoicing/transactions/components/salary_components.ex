@@ -8,7 +8,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
   import FirmowidWeb.Invoicing.Components.StatusButton
   import Phoenix.Component, except: [link: 1]
 
-  alias Firmowid.Core.User
   alias Firmowid.Finances.Transaction
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
   alias FirmowidWeb.Management.Utilities.Navigation
@@ -29,7 +28,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
       >
         <:candidate
           :for={{suggestion, index} <- Enum.with_index(@suggestions)}
-          id={"salary-suggestion-#{suggestion.user_id}-#{suggestion.month}"}
+          id={"salary-suggestion-#{suggestion.member_id}-#{suggestion.month}"}
           name={suggestion.name}
           description={
             Enum.join(
@@ -52,7 +51,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
           amount={suggestion.expected_amount}
         >
           <MatchingComponents.score_indicator
-            id={"salary-amount-match-#{suggestion.user_id}-#{suggestion.month}"}
+            id={"salary-amount-match-#{suggestion.member_id}-#{suggestion.month}"}
             level={if Money.zero?(suggestion.difference), do: :high, else: :mid}
             tooltip={
               gettext("Difference from transfer: %{amount}", amount: to_string(suggestion.difference))
@@ -61,7 +60,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
           <.button
             type="button"
             phx-click="connect_salary"
-            phx-value-user_id={suggestion.user_id}
+            phx-value-member_id={suggestion.member_id}
             phx-value-month={Date.to_iso8601(suggestion.month)}
             variant={if index == 0, do: "secondary", else: "tertiary"}
             size="small"
@@ -99,8 +98,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
         amount={Money.abs(@transaction.signed_amount)}
         amount_label={gettext("Transferred amount")}
       >
-        <:detail :if={is_struct(@transaction.salary_user, User)} label={gettext("Employee")}>
-          {@transaction.salary_user.member.name || to_string(@transaction.salary_user.email)}
+        <:detail :if={not is_nil(@transaction.salary_member)} label={gettext("Employee")}>
+          {@transaction.salary_member.display_name}
         </:detail>
         <:detail label={gettext("Salary month")}>{month_label(@transaction.salary_month)}</:detail>
         <:detail
@@ -122,11 +121,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
         </:detail>
       </MatchingComponents.confirmed_card>
       <.link
-        :if={@admin? and @transaction.salary_user_id}
+        :if={@admin? and @transaction.salary_member_id}
         kind="text"
         class="self-end"
         navigate={
-          Navigation.employee_path(@transaction.salary_user_id, %{
+          Navigation.employee_path(@transaction.salary_member_id, %{
             miesiac: @transaction.salary_month
           })
         }

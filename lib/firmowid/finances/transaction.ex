@@ -27,6 +27,8 @@ defmodule Firmowid.Finances.Transaction do
     references do
       # The transfer stays a salary of its month when the employee's account is deleted.
       reference :salary_user, on_delete: :nilify
+      # The person is the membership, which outlives the account.
+      reference :salary_member, on_delete: :nilify
     end
 
     custom_statements do
@@ -85,6 +87,8 @@ defmodule Firmowid.Finances.Transaction do
 
       argument :salary_user_id, :uuid, description: "Only transfers assigned to this employee's salary."
 
+      argument :salary_member_id, :uuid, description: "Only transfers assigned to this member's salary."
+
       argument :salary_month, :date, description: "Only transfers assigned to the salary of this month (first day)."
 
       argument :salary_assigned, :boolean, description: "Whether the transfer is assigned to a monthly salary."
@@ -102,6 +106,10 @@ defmodule Firmowid.Finances.Transaction do
 
       prepare build(filter: expr(salary_user_id == ^arg(:salary_user_id))) do
         where present(:salary_user_id)
+      end
+
+      prepare build(filter: expr(salary_member_id == ^arg(:salary_member_id))) do
+        where present(:salary_member_id)
       end
 
       prepare build(filter: expr(salary_month == ^arg(:salary_month))) do
@@ -197,8 +205,8 @@ defmodule Firmowid.Finances.Transaction do
 
     update :connect_salary do
       description "Manually assign an outgoing transaction to one employee's salary month."
-      accept [:salary_user_id, :salary_month]
-      require_attributes [:salary_user_id, :salary_month]
+      accept [:salary_user_id, :salary_member_id, :salary_month]
+      require_attributes [:salary_month]
       require_atomic? false
 
       change get_and_lock_for_update()
@@ -210,6 +218,7 @@ defmodule Firmowid.Finances.Transaction do
       description "Remove a monthly salary assignment without changing the bank transaction."
       accept []
       change set_attribute(:salary_user_id, nil)
+      change set_attribute(:salary_member_id, nil)
       change set_attribute(:salary_month, nil)
       change RecalculateForecasts
     end
@@ -233,6 +242,8 @@ defmodule Firmowid.Finances.Transaction do
 
       argument :salary_user_id, :uuid, description: "Only suggest this employee's salaries."
 
+      argument :salary_member_id, :uuid, description: "Only suggest this member's salaries."
+
       argument :salary_month, :date, description: "Only suggest the salary of this month (first day)."
 
       argument :submitted_hours_only?, :boolean do
@@ -252,6 +263,8 @@ defmodule Firmowid.Finances.Transaction do
         description: "Any day of the salary month, e.g. 2026-01-01."
 
       argument :user_id, :uuid, description: "Only this employee's salary."
+
+      argument :member_id, :uuid, description: "Only this member's salary."
 
       argument :query, :string,
         constraints: [max_length: 200],
@@ -304,6 +317,11 @@ defmodule Firmowid.Finances.Transaction do
       attribute_writable? true
     end
 
+    belongs_to :salary_member, Firmowid.Core.Member do
+      allow_nil? true
+      attribute_writable? true
+    end
+
     has_many :entity_tags, Firmowid.Analysis.EntityTag do
       relationship_context %{data_layer: %{table: "transaction_entity_tags"}}
       source_attribute :id
@@ -351,7 +369,7 @@ defmodule Firmowid.Finances.Transaction do
   end
 
   identities do
-    identity :unique_salary_month, [:salary_user_id, :salary_month, :organization_id]
+    identity :unique_salary_month, [:salary_member_id, :salary_month, :organization_id]
 
     identity :unique_internal_tx_per_account, [
       :internal_transaction_id,

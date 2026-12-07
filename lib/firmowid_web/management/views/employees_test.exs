@@ -2,12 +2,15 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
   @moduledoc false
   use FirmowidWeb.ConnCase, async: false
 
+  import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
   import Firmowid.TimetrackerFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.Core.Member
   alias Firmowid.Delegations
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Payroll
@@ -45,11 +48,11 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/zarzadzanie/pracownicy")
 
     view
-    |> element("button[phx-click='open_update_role_modal'][phx-value-user_id='#{employee.id}']")
+    |> element("button[phx-click='open_update_role_modal'][phx-value-member_id='#{employee.member.id}']")
     |> render_click()
 
     view
-    |> form("#update_role_form", %{"user_id" => employee.id, "role" => "admin"})
+    |> form("#update_role_form", %{"member_id" => employee.member.id, "role" => "admin"})
     |> render_submit()
 
     assert {:ok, _view, _html} = live(employee_conn, ~p"/zarzadzanie/pracownicy")
@@ -103,6 +106,9 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
       actor: invited_user
     )
 
+    invited_member =
+      Core.get_org_user!(%{id: invited_user.id}, scope: current_scope(admin), load: [:member]).member
+
     conn = log_in_user(conn, admin)
     {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy")
 
@@ -117,8 +123,8 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     lv
     |> form("form[phx-submit='save_wages']", %{
       "employee" => %{
-        admin.id => %{"wage" => "0"},
-        invited_user.id => %{"wage" => "123.45"}
+        admin.member.id => %{"wage" => "0"},
+        invited_member.id => %{"wage" => "123.45"}
       }
     })
     |> render_submit()
@@ -143,7 +149,10 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     html =
       lv
       |> form("form[phx-submit='save_wages']", %{
-        "employee" => %{admin.id => %{"wage" => "40"}, employee.id => %{"wage" => ""}}
+        "employee" => %{
+          admin.member.id => %{"wage" => "40"},
+          employee.member.id => %{"wage" => ""}
+        }
       })
       |> render_submit()
 
@@ -184,7 +193,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
 
     {:ok, lv, _html} = live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy")
 
-    assert has_element?(lv, "a[href*='#{employee.id}']", "Jan Kowalski")
+    assert has_element?(lv, "a[href*='#{employee.member.id}']", "Jan Kowalski")
     assert has_element?(lv, "img[src*='#{blob.blob_path}']")
   end
 
@@ -206,7 +215,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     admin = admin_fixture(%{name: "Admin Self"})
     conn = log_in_user(conn, admin)
 
-    {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{admin.id}")
+    {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{admin.member.id}")
 
     lv
     |> element("button[phx-click='archive_employee']")
@@ -220,7 +229,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     second_admin = user_in_org_fixture(admin.member.organization_id, %{role: :admin})
 
     conn = log_in_user(conn, admin)
-    {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{second_admin.id}")
+    {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{second_admin.member.id}")
 
     lv
     |> element("button[phx-click='archive_employee']")
@@ -235,7 +244,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
 
     {:ok, lv, _html} =
-      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.id}/profil")
+      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.member.id}/profil")
 
     lv |> element("[phx-click=toggle_payout_editor]") |> render_click()
 
@@ -256,7 +265,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
 
     {:ok, lv, _html} =
-      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.id}/profil")
+      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.member.id}/profil")
 
     lv |> element("[phx-click=toggle_payout_editor]") |> render_click()
 
@@ -284,7 +293,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
 
     {:ok, lv, _html} =
-      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.id}/profil")
+      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.member.id}/profil")
 
     lv |> element("[phx-click=toggle_payout_editor]") |> render_click()
 
@@ -304,7 +313,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
 
     {:ok, lv, _html} =
-      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.id}/profil")
+      live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.member.id}/profil")
 
     lv |> element("[phx-click=toggle_payout_editor]") |> render_click()
 
@@ -363,7 +372,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     conn = log_in_user(conn, admin)
 
     assert {:ok, _lv, html} =
-             live(conn, ~p"/zarzadzanie/pracownicy/#{employee.id}?miesiac=2026-04-01")
+             live(conn, ~p"/zarzadzanie/pracownicy/#{employee.member.id}?miesiac=2026-04-01")
 
     assert html =~ "Jan Kowalski"
     assert html =~ "+48 600 700 800"
@@ -442,7 +451,10 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     )
 
     conn = log_in_user(conn, admin)
-    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{employee.id}?miesiac=2026-04-01")
+
+    {:ok, view, _html} =
+      live(conn, ~p"/zarzadzanie/pracownicy/#{employee.member.id}?miesiac=2026-04-01")
+
     expected = to_string(Money.new!(:PLN, "4420.43"))
 
     assert has_element?(view, "#monthly-payout", expected)
@@ -451,7 +463,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     refute has_element?(view, "#employee-payout-calculator-form")
 
     {:ok, next_month, _html} =
-      live(conn, ~p"/zarzadzanie/pracownicy/#{employee.id}?miesiac=2026-05-01")
+      live(conn, ~p"/zarzadzanie/pracownicy/#{employee.member.id}?miesiac=2026-05-01")
 
     refute has_element?(next_month, "#monthly-payout", expected)
     assert has_element?(next_month, "#monthly-payout", "Uzupełnij dane pracownika")
@@ -514,14 +526,14 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     {:ok, view, _html} =
       conn
       |> log_in_user(admin)
-      |> live(~p"/zarzadzanie/pracownicy/#{employee.id}/delegacje")
+      |> live(~p"/zarzadzanie/pracownicy/#{employee.member.id}/delegacje")
 
     assert has_element?(view, "h2", "Delegacje w toku")
     assert has_element?(view, "h2", "Poprzednie delegacje")
 
     assert has_element?(
              view,
-             "a[href='/zarzadzanie/pracownicy/#{employee.id}/delegacje/#{pending_delegation.reference}']"
+             "a[href='/zarzadzanie/pracownicy/#{employee.member.id}/delegacje/#{pending_delegation.reference}']"
            )
 
     assert render(view) =~ "wymaga podpisu"
@@ -553,7 +565,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     {:ok, view, html} =
       conn
       |> log_in_user(admin)
-      |> live(~p"/zarzadzanie/pracownicy/#{employee.id}/delegacje/#{delegation.reference}")
+      |> live(~p"/zarzadzanie/pracownicy/#{employee.member.id}/delegacje/#{delegation.reference}")
 
     assert html =~ "Polecenie wyjazdu służbowego"
     assert html =~ "Jan Kowalski"
@@ -642,7 +654,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     assert {:error, {:live_redirect, %{to: redirect_path}}} =
              view |> form("#signed-command-upload") |> render_submit()
 
-    assert redirect_path == ~p"/zarzadzanie/pracownicy/#{employee.id}/delegacje"
+    assert redirect_path == ~p"/zarzadzanie/pracownicy/#{employee.member.id}/delegacje"
 
     approved = Delegations.get_delegation!(delegation.id, scope: current_scope(admin))
     assert approved.status == :in_progress
@@ -660,7 +672,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     Core.archive_member!(employee.member, scope: current_scope(admin))
 
     conn = log_in_user(conn, admin)
-    {:ok, lv, html} = live(conn, ~p"/zarzadzanie/pracownicy/#{employee.id}")
+    {:ok, lv, html} = live(conn, ~p"/zarzadzanie/pracownicy/#{employee.member.id}")
 
     assert html =~ "zarchiwizowany"
     assert html =~ "Przywróć pracownika"
@@ -692,7 +704,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     )
 
     conn = log_in_user(conn, admin)
-    {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{employee.id}")
+    {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy/#{employee.member.id}")
 
     html =
       lv
@@ -745,7 +757,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     {:ok, lv, _html} =
       live(
         log_in_user(conn, admin),
-        ~p"/zarzadzanie/pracownicy/#{employee.id}?miesiac=2026-04-01"
+        ~p"/zarzadzanie/pracownicy/#{employee.member.id}?miesiac=2026-04-01"
       )
 
     lv |> element("#reject-hours-record-change-#{record.id}") |> render_click()
@@ -797,6 +809,136 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
   defp assert_eventually(fun, attempts \\ 20)
 
   defp assert_eventually(fun, 0), do: assert(fun.())
+
+  test "the archive lists an employee whose account was closed", %{conn: conn} do
+    admin = admin_fixture()
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Zamknięta Alicja"
+      })
+
+    detach_account!(employee)
+
+    {:ok, _lv, html} =
+      conn |> log_in_user(admin) |> live(~p"/zarzadzanie/pracownicy/archiwum")
+
+    assert html =~ "Zamknięta Alicja"
+    assert html =~ "Konto zamknięte"
+  end
+
+  test "the profile of an employee whose account was closed opens by member id", %{conn: conn} do
+    admin = admin_fixture()
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Zamknięta Alicja"
+      })
+
+    detach_account!(employee)
+
+    {:ok, _lv, html} =
+      conn |> log_in_user(admin) |> live(~p"/zarzadzanie/pracownicy/#{employee.member.id}/profil")
+
+    assert html =~ "Zamknięta Alicja"
+    assert html =~ "Konto zamknięte"
+    assert html =~ "Konto zostało zamknięte. Dane pracownika pozostają w organizacji."
+    refute html =~ "Konto zostało zamknięte dnia"
+    refute html =~ "Przywróć pracownika"
+  end
+
+  test "a detached membership cannot be restored" do
+    admin = admin_fixture()
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Nieprzywracalna Ola"
+      })
+
+    detach_account!(employee)
+
+    member = Core.get_member!(employee.member.id, scope: current_scope(admin))
+
+    assert {:error, _error} = Core.unarchive_member(member, scope: current_scope(admin))
+    assert %{archived_at: %Date{}} = Repo.get!(Member, member.id)
+  end
+
+  test "a detached membership's role cannot be changed" do
+    admin = admin_fixture()
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{role: :employee, name: "Stała Rola"})
+
+    detach_account!(employee)
+
+    member = Core.get_member!(employee.member.id, scope: current_scope(admin))
+
+    assert {:error, _error} =
+             Core.update_member_role(member, %{role: :admin}, scope: current_scope(admin))
+
+    assert %{role: :employee} = Repo.get!(Member, member.id)
+  end
+
+  test "an admin uploads a document for an employee", %{conn: conn} do
+    admin = admin_fixture(%{plan: :firma})
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Dokumentowa Ola"
+      })
+
+    {:ok, view, _html} =
+      conn
+      |> log_in_user(admin)
+      |> live(~p"/zarzadzanie/pracownicy/#{employee.member.id}/dokumenty")
+
+    upload =
+      file_input(view, "form[phx-submit='upload']", :document_upload, [
+        %{name: "umowa.pdf", content: "%PDF-1.4 test", type: "application/pdf"}
+      ])
+
+    render_upload(upload, "umowa.pdf")
+
+    # Processing is refused in tests, so the stored record carries no member
+    # metadata any more; its existence is what an upload that resolved the
+    # member instead of crashing on the account leaves behind.
+    assert [blob] =
+             Blobs.list_blobs!(
+               %{processing_target: :employment_contract},
+               scope: current_scope(admin)
+             )
+
+    assert blob.original_filename == "umowa.pdf"
+  end
+
+  test "an old user-id link to an attached employee still opens their profile", %{conn: conn} do
+    admin = admin_fixture()
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Po Starym Linku"
+      })
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, _lv, html} =
+      conn
+      |> live(~p"/zarzadzanie/pracownicy/#{employee.id}/profil")
+      |> follow_redirect(conn, ~p"/zarzadzanie/pracownicy/#{employee.member.id}/profil")
+
+    assert html =~ "Po Starym Linku"
+  end
+
+  defp detach_account!(employee) do
+    capture_log(fn ->
+      assert :ok = Core.destroy_user(employee, actor: with_session_claims(employee))
+    end)
+  end
 
   defp assert_eventually(fun, attempts) do
     if fun.() do

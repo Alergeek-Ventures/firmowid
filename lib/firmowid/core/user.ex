@@ -520,6 +520,12 @@ defmodule Firmowid.Core.User do
       authorize_if expr(id == ^actor(:user_id))
     end
 
+    # The account being closed, read while its memberships are detached: its address
+    # is the only name left for an employee whose name was blank.
+    bypass [{SystemActorRole, roles: [:account_cleanup]}, action(:read)] do
+      authorize_if expr(id == ^actor(:user_id))
+    end
+
     bypass [{SystemActorRole, roles: [:organization_owner_setup]}, action(:set_organization)] do
       authorize_if expr(id == ^actor(:user_id) and ^arg(:organization_id) == ^actor(:org_id))
     end

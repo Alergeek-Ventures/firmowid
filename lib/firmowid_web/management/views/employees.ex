@@ -56,7 +56,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
         :editable_months,
         [Date.beginning_of_month(Date.utc_today())]
       )
-      |> assign(:selected_user, nil)
+      |> assign(:selected_member, nil)
       # Who works today, beside the table on wide screens.
       |> assign(:presence, Session.team_presence!(Date.utc_today(), scope: scope))
       |> assign_invites()
@@ -114,7 +114,8 @@ defmodule FirmowidWeb.Management.Views.Employees do
   end
 
   defp assign_employees(%{assigns: %{selected_date: date, search: search, ash_scope: scope}} = socket) do
-    # 1. Users (with optional search filter)
+    # 1. Memberships (with optional search filter). A closed account keeps its
+    # membership, so the archive shows the person even without an account.
     list_filters =
       case socket.assigns.live_action do
         :index -> %{status: :active}
@@ -124,7 +125,11 @@ defmodule FirmowidWeb.Management.Views.Employees do
     search_filters = if search in [nil, ""], do: %{}, else: %{search: search}
     input = Map.merge(list_filters, search_filters)
 
-    users = Core.list_users!(input, scope: scope, load: [member: [avatar_blob: [:url]]])
+    members =
+      Core.list_management_members!(input,
+        scope: scope,
+        load: [:display_name, :user, avatar_blob: [:url]]
+      )
 
     # 2. Time worked per member: this month for the active, all their time for the archived
     time_by_member =
@@ -136,13 +141,13 @@ defmodule FirmowidWeb.Management.Views.Employees do
           |> Map.new(fn {member_id, durations} -> {member_id, Enum.sum(durations)} end)
 
         :archive ->
-          Map.new(users, fn user ->
+          Map.new(members, fn member ->
             durations =
-              %{member_id: user.member.id}
+              %{member_id: member.id}
               |> Timetracker.list_sessions!(scope: scope)
               |> Enum.map(& &1.duration)
 
-            {user.member.id, Enum.sum(durations)}
+            {member.id, Enum.sum(durations)}
           end)
       end
 
@@ -165,19 +170,19 @@ defmodule FirmowidWeb.Management.Views.Employees do
 
     # 5. Compose
     employees =
-      users
-      |> Enum.map(fn user ->
+      members
+      |> Enum.map(fn member ->
         %{
-          user: user,
-          time_worked: Map.get(time_by_member, user.member.id, 0),
-          hourly_rate: Map.get(salary_by_member, user.member.id),
-          monthly_gross: Map.get(gross_by_member, user.member.id, Money.new!(:PLN, 0)),
-          monthly_payout: Map.get(payout_by_member, user.member.id),
-          hours_record: Map.get(hr_by_member, user.member.id)
+          member: member,
+          time_worked: Map.get(time_by_member, member.id, 0),
+          hourly_rate: Map.get(salary_by_member, member.id),
+          monthly_gross: Map.get(gross_by_member, member.id, Money.new!(:PLN, 0)),
+          monthly_payout: Map.get(payout_by_member, member.id),
+          hours_record: Map.get(hr_by_member, member.id)
         }
       end)
       |> Enum.sort_by(fn employee ->
-        name = employee.user.member.name || to_string(employee.user.email)
+        name = to_string(employee.member.display_name || "")
         {employee.time_worked == 0, String.downcase(name)}
       end)
 
@@ -227,11 +232,11 @@ defmodule FirmowidWeb.Management.Views.Employees do
     # The rate goes to the action as typed, so a cleared field fails its validation.
     entries =
       Enum.flat_map(socket.assigns.employees, fn employee ->
-        hourly_rate = employees_params[employee.user.id]["wage"]
+        hourly_rate = employees_params[employee.member.id]["wage"]
 
         if same_rate?(employee.hourly_rate, hourly_rate),
           do: [],
-          else: [%{member_id: employee.user.member.id, hourly_rate: hourly_rate}]
+          else: [%{member_id: employee.member.id, hourly_rate: hourly_rate}]
       end)
 
     case Payroll.bulk_create_salaries(entries, scope: scope) do
@@ -271,9 +276,11 @@ defmodule FirmowidWeb.Management.Views.Employees do
   def handle_event("unarchive_employee", %{"id" => id}, socket) do
     scope = socket.assigns.ash_scope
 
-    with {:ok, user} <-
-           Core.get_org_user(%{id: id}, scope: scope, load: [:member], not_found_error?: false),
-         {:ok, _member} <- Core.unarchive_member(user.member, scope: scope) do
+    # Restoring is about the account's access, so a membership without an account
+    # cannot be restored; it stays in the archive.
+    with {:ok, %{user_id: user_id} = member} when not is_nil(user_id) <-
+           Core.get_member(id, scope: scope, not_found_error?: false),
+         {:ok, _member} <- Core.unarchive_member(member, scope: scope) do
       {:noreply, assign_employees(socket)}
     else
       {:error, %Invalid{errors: [%{message: message} = error | _]}}
@@ -331,11 +338,11 @@ defmodule FirmowidWeb.Management.Views.Employees do
      |> LiveToast.put_toast(:info, gettext("The invitation has been deleted."))}
   end
 
-  def handle_event("open_update_role_modal", %{"user_id" => user_id}, socket) do
+  def handle_event("open_update_role_modal", %{"member_id" => member_id}, socket) do
     # The list may be stale, e.g. the member was archived in another tab.
-    case Enum.find(socket.assigns.employees, &(&1.user.id == user_id)) do
-      %{user: user} ->
-        {:noreply, assign(socket, :selected_user, user)}
+    case Enum.find(socket.assigns.employees, &(&1.member.id == member_id)) do
+      %{member: member} ->
+        {:noreply, assign(socket, :selected_member, member)}
 
       nil ->
         {:noreply,
@@ -348,16 +355,16 @@ defmodule FirmowidWeb.Management.Views.Employees do
   end
 
   def handle_event("clear_selected_user", _params, socket) do
-    {:noreply, assign(socket, :selected_user, nil)}
+    {:noreply, assign(socket, :selected_member, nil)}
   end
 
-  # The member comes from the opened modal, not from the submitted user_id.
-  def handle_event("update_user_role", %{"role" => role_param}, %{assigns: %{selected_user: %{} = user}} = socket) do
-    socket = assign(socket, :selected_user, nil)
+  # The member comes from the opened modal, not from the submitted member_id.
+  def handle_event("update_user_role", %{"role" => role_param}, %{assigns: %{selected_member: %{} = member}} = socket) do
+    socket = assign(socket, :selected_member, nil)
 
     with {:ok, role} <- UserRole.from_param(role_param),
          {:ok, _member} <-
-           Core.update_member_role(user.member, %{role: role}, scope: socket.assigns.ash_scope) do
+           Core.update_member_role(member, %{role: role}, scope: socket.assigns.ash_scope) do
       {:noreply,
        socket
        |> assign_employees()

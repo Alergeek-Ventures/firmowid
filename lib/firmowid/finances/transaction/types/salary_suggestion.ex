@@ -4,7 +4,16 @@ defmodule Firmowid.Finances.Transaction.Types.SalarySuggestion do
     subtype_of: :map,
     constraints: [
       fields: [
-        user_id: [type: :uuid, allow_nil?: false, description: "The employee's user ID."],
+        member_id: [
+          type: :uuid,
+          allow_nil?: false,
+          description: "The employee's organization member ID."
+        ],
+        user_id: [
+          type: :uuid,
+          allow_nil?: true,
+          description: "The employee's user ID, or null when their account is closed."
+        ],
         name: [type: :string, allow_nil?: false, description: "The employee's name or email."],
         month: [type: :date, allow_nil?: false, description: "First day of the salary month."],
         expected_amount: [

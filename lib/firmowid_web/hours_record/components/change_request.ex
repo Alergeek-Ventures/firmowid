@@ -76,7 +76,7 @@ defmodule FirmowidWeb.HoursRecord.Components.ChangeRequest do
   @doc "Provides download links to withdrawn submissions without removing their signed documents."
   @spec submission_history(map()) :: Rendered.t()
   attr :records, :list, required: true
-  attr :user, :map, required: true
+  attr :member, :map, required: true
 
   def submission_history(assigns) do
     ~H"""
@@ -89,7 +89,7 @@ defmodule FirmowidWeb.HoursRecord.Components.ChangeRequest do
       <.hours_record_status
         :for={record <- @records}
         hours_record={record}
-        user={@user}
+        member={@member}
       />
     </section>
     """

@@ -1386,7 +1386,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
             module={DocumentsSection}
             id="profile-documents"
             current_org={@current_org}
-            user={@current_user}
+            member={@current_user.member}
             scope={@ash_scope}
             feature_flags={@feature_flags}
             variant={:profile}

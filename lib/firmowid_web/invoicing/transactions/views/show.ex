@@ -204,11 +204,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     end
   end
 
-  def handle_event("connect_salary", %{"user_id" => user_id, "month" => month}, socket) do
+  def handle_event("connect_salary", %{"member_id" => member_id, "month" => month}, socket) do
     result =
       Finances.connect_transaction_salary(
         socket.assigns.transaction,
-        %{salary_user_id: user_id, salary_month: month},
+        %{salary_member_id: member_id, salary_month: month},
         scope: socket.assigns.ash_scope
       )
 
@@ -266,7 +266,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
   defp reload_transaction(id, scope) do
     Finances.get_transaction!(id,
-      load: [{:salary_user, :member} | @transaction_loads],
+      load: [{:salary_member, [:user, :display_name]} | @transaction_loads],
       scope: scope
     )
   end
@@ -275,10 +275,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     scope = socket.assigns.ash_scope
 
     estimate =
-      if socket.assigns.salary_admin? and transaction.salary_user_id do
+      if socket.assigns.salary_admin? and transaction.salary_member_id do
         salary =
           %{
-            user_id: transaction.salary_user_id,
+            member_id: transaction.salary_member_id,
             active_at: Date.end_of_month(transaction.salary_month)
           }
           |> Payroll.list_salaries!(

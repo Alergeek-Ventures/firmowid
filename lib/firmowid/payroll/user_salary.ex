@@ -48,17 +48,22 @@ defmodule Firmowid.Payroll.UserSalary do
 
     read :list do
       description """
-      Returns all salaries for all users.
-      Can be filter by active_at (date) to return salaries active on a specific date and by user_id to return salaries for a specific user.
+      Returns all salaries for all members.
+      Can be filtered by active_at (date) to return salaries active on a specific date and by member_id to return one member's salaries.
       """
 
-      argument :user_id, :uuid
+      argument :user_id, :uuid, description: "Only the salaries of this account's memberships."
+      argument :member_id, :uuid, description: "Only this member's salaries."
       argument :active_at, :date
 
       prepare build(sort: [starts_at: :desc])
 
       prepare build(filter: expr(member.user_id == ^arg(:user_id))) do
         where present(:user_id)
+      end
+
+      prepare build(filter: expr(member_id == ^arg(:member_id))) do
+        where present(:member_id)
       end
 
       prepare build(

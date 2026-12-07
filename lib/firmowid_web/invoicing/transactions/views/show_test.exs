@@ -3,11 +3,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
   @moduledoc false
   use FirmowidWeb.ConnCase
 
+  import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Core.Member
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -52,7 +54,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert Money.zero?(difference)
 
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{alternative.id}")
-    candidate = "#salary-suggestion-#{admin.id}-2025-12-01"
+    candidate = "#salary-suggestion-#{admin.member.id}-2025-12-01"
     assert has_element?(view, candidate, "Zlecenie — tylko zdrowotna")
     view |> element("#{candidate} button", "Zatwierdź") |> render_click()
     assert has_element?(view, "#salary-confirmation", "Zlecenie — tylko zdrowotna")
@@ -91,10 +93,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     conn = log_in_user(conn, admin)
     {:ok, first_view, html} = live(conn, ~p"/transakcje/#{first.id}")
 
-    assert salary_candidate_ids(html) == ["salary-suggestion-#{admin.id}-2025-12-01"]
+    assert salary_candidate_ids(html) == ["salary-suggestion-#{admin.member.id}-2025-12-01"]
 
     first_view
-    |> element("#salary-suggestion-#{admin.id}-2025-12-01 button", "Zatwierdź")
+    |> element("#salary-suggestion-#{admin.member.id}-2025-12-01 button", "Zatwierdź")
     |> render_click()
 
     {:ok, second_view, _html} = live(conn, ~p"/transakcje/#{second.id}")
@@ -169,6 +171,217 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert salary.expected_amount == Money.new!(:PLN, 1000)
   end
 
+  test "repeating an assignment by member succeeds without changes" do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, -1000)})
+    december = %{salary_member_id: admin.member.id, salary_month: ~D[2025-12-01]}
+
+    project = Ash.Seed.seed!(Project, %{name: "Repeated salary", organization_id: scope.tenant})
+    seed_salary_months!(admin, project, [{~D[2025-12-01], 10}])
+
+    assigned = Finances.connect_transaction_salary!(transaction, december, scope: scope)
+    assert assigned.salary_member_id == admin.member.id
+
+    assert %{salary_member_id: member_id, salary_month: ~D[2025-12-01]} =
+             Finances.connect_transaction_salary!(assigned, december, scope: scope)
+
+    assert member_id == admin.member.id
+  end
+
+  test "an empty member id falls back to the named account" do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, -1000)})
+
+    project = Ash.Seed.seed!(Project, %{name: "Empty member id", organization_id: scope.tenant})
+    seed_salary_months!(admin, project, [{~D[2025-12-01], 10}])
+
+    assert %{salary_member_id: member_id} =
+             Finances.connect_transaction_salary!(
+               transaction,
+               %{
+                 salary_member_id: nil,
+                 salary_user_id: admin.id,
+                 salary_month: ~D[2025-12-01]
+               },
+               scope: scope
+             )
+
+    assert member_id == admin.member.id
+  end
+
+  test "still suggests the salary of an employee whose account was closed", %{conn: conn} do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Zamknięta Ola"
+      })
+
+    project =
+      Ash.Seed.seed!(Project, %{
+        name: "Detached salary hours",
+        organization_id: admin.member.organization_id
+      })
+
+    seed_salary_months!(employee, project, [{~D[2025-12-01], 10}])
+
+    capture_log(fn ->
+      assert :ok =
+               Firmowid.Core.destroy_user(employee,
+                 actor: with_session_claims(employee)
+               )
+    end)
+
+    transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, -1000)})
+
+    assert %{
+             suggestions: [
+               %{member_id: member_id, user_id: nil, month: ~D[2025-12-01]}
+             ],
+             reason: nil
+           } = Finances.suggest_transaction_salaries!(transaction.id, scope: scope)
+
+    assert member_id == employee.member.id
+
+    {:ok, _view, html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+
+    assert salary_candidate_ids(html) == [
+             "salary-suggestion-#{employee.member.id}-2025-12-01"
+           ]
+
+    assert html =~ "Zamknięta Ola"
+  end
+
+  test "an account-only assignment cannot silently keep another member's salary", %{conn: _conn} do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    other =
+      user_in_org_fixture(admin.member.organization_id, %{role: :employee, name: "Inna Osoba"})
+
+    project =
+      Ash.Seed.seed!(Project, %{name: "Salary reassignment", organization_id: scope.tenant})
+
+    seed_salary_months!(admin, project, [{~D[2025-12-01], 10}])
+
+    transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, -1000)})
+
+    assigned =
+      Finances.connect_transaction_salary!(
+        transaction,
+        %{salary_user_id: admin.id, salary_month: ~D[2025-12-01]},
+        scope: scope
+      )
+
+    assert {:error, _error} =
+             Finances.connect_transaction_salary(
+               assigned,
+               %{salary_user_id: other.id, salary_month: ~D[2025-12-01]},
+               scope: scope
+             )
+
+    assert Finances.get_transaction!(assigned.id, scope: scope).salary_user_id == admin.id
+  end
+
+  test "stops suggesting a detached employee's salary after the month of their account closure",
+       %{conn: _conn} do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Zamknięta Ola"
+      })
+
+    project =
+      Ash.Seed.seed!(Project, %{name: "Detached salary months", organization_id: scope.tenant})
+
+    seed_salary_months!(employee, project, [{~D[2025-12-01], 10}, {~D[2026-01-01], 10}])
+
+    capture_log(fn ->
+      assert :ok =
+               Firmowid.Core.destroy_user(employee, actor: with_session_claims(employee))
+    end)
+
+    member =
+      Ash.Seed.update!(
+        Firmowid.Repo.get!(Member, employee.member.id),
+        %{archived_at: ~D[2025-12-15]}
+      )
+
+    december =
+      transaction_fixture!(admin, %{
+        amount: Money.new!(:PLN, -1000),
+        booking_date: ~D[2025-12-20],
+        value_date: ~D[2025-12-20]
+      })
+
+    assert %{suggestions: [%{month: ~D[2025-12-01]}], reason: nil} =
+             Finances.suggest_transaction_salaries!(
+               december.id,
+               %{salary_month: ~D[2025-12-01], salary_member_id: member.id},
+               scope: scope
+             )
+
+    january =
+      transaction_fixture!(admin, %{
+        amount: Money.new!(:PLN, -1000),
+        booking_date: ~D[2026-01-20],
+        value_date: ~D[2026-01-20]
+      })
+
+    assert %{suggestions: [], reason: :no_salaries} =
+             Finances.suggest_transaction_salaries!(
+               january.id,
+               %{salary_month: ~D[2026-01-01], salary_member_id: member.id},
+               scope: scope
+             )
+
+    assert [] = Finances.list_monthly_salaries!(~D[2026-01-15], scope: scope)
+  end
+
+  test "an archived employee's past salary months do not change when their account closes" do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{
+        role: :employee,
+        name: "Archiwalna Ala"
+      })
+
+    project =
+      Ash.Seed.seed!(Project, %{name: "Archived salary months", organization_id: scope.tenant})
+
+    seed_salary_months!(employee, project, [{~D[2026-02-01], 10}])
+
+    Ash.Seed.update!(
+      Firmowid.Repo.get!(Member, employee.member.id),
+      %{archived_at: ~D[2026-03-10]}
+    )
+
+    february = fn ->
+      ~D[2026-02-01]
+      |> Finances.list_monthly_salaries!(scope: scope)
+      |> Enum.map(&{&1.member_id, &1.expected_amount})
+    end
+
+    assert february.() == [{employee.member.id, Money.new!(:PLN, 1000)}]
+
+    capture_log(fn ->
+      assert :ok = Firmowid.Core.destroy_user(employee, actor: with_session_claims(employee))
+    end)
+
+    assert february.() == [{employee.member.id, Money.new!(:PLN, 1000)}]
+  end
+
   test "prioritizes the payroll month and shows all candidates up to six months back", %{
     conn: conn
   } do
@@ -202,13 +415,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       candidate_ids = salary_candidate_ids(html)
 
       assert length(candidate_ids) == 7
-      assert hd(candidate_ids) == "salary-suggestion-#{admin.id}-#{expected_month}"
-      assert has_element?(view, "#salary-suggestion-#{admin.id}-2025-07-01")
-      refute has_element?(view, "#salary-suggestion-#{admin.id}-2025-06-01")
-      refute has_element?(view, "#salary-suggestion-#{admin.id}-2026-02-01")
+      assert hd(candidate_ids) == "salary-suggestion-#{admin.member.id}-#{expected_month}"
+      assert has_element?(view, "#salary-suggestion-#{admin.member.id}-2025-07-01")
+      refute has_element?(view, "#salary-suggestion-#{admin.member.id}-2025-06-01")
+      refute has_element?(view, "#salary-suggestion-#{admin.member.id}-2026-02-01")
 
       view
-      |> element("#salary-suggestion-#{admin.id}-#{expected_month} button", "Zatwierdź")
+      |> element("#salary-suggestion-#{admin.member.id}-#{expected_month} button", "Zatwierdź")
       |> render_click()
 
       assert has_element?(view, "#salary-confirmation")
@@ -250,20 +463,20 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       ids = salary_candidate_ids(html)
 
       assert Enum.take(ids, 3) == [
-               "salary-suggestion-#{admin.id}-2025-12-01",
-               "salary-suggestion-#{admin.id}-2025-10-01",
-               "salary-suggestion-#{partial.id}-2025-12-01"
+               "salary-suggestion-#{admin.member.id}-2025-12-01",
+               "salary-suggestion-#{admin.member.id}-2025-10-01",
+               "salary-suggestion-#{partial.member.id}-2025-12-01"
              ]
 
       assert MapSet.new(Enum.drop(ids, 3)) ==
                MapSet.new([
-                 "salary-suggestion-#{unrelated.id}-2025-12-01",
-                 "salary-suggestion-#{unnamed.id}-2025-12-01"
+                 "salary-suggestion-#{unrelated.member.id}-2025-12-01",
+                 "salary-suggestion-#{unnamed.member.id}-2025-12-01"
                ])
 
       assert has_element?(
                view,
-               "#salary-suggestion-#{unnamed.id}-2025-12-01",
+               "#salary-suggestion-#{unnamed.member.id}-2025-12-01",
                to_string(unnamed.email)
              )
     end
@@ -276,8 +489,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       ids = salary_candidate_ids(html)
 
       assert length(ids) == 5
-      assert hd(ids) != "salary-suggestion-#{admin.id}-2025-12-01"
-      assert "salary-suggestion-#{admin.id}-2025-10-01" in ids
+      assert hd(ids) != "salary-suggestion-#{admin.member.id}-2025-12-01"
+      assert "salary-suggestion-#{admin.member.id}-2025-10-01" in ids
     end
   end
 

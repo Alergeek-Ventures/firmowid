@@ -19,11 +19,11 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
   @impl true
   def update(assigns, socket) do
     # `send_update/3` passes only the new assigns; the employee view's refetch
-    # after contract processing has neither the user nor the scope.
+    # after contract processing has neither the member nor the scope.
     socket = assign(socket, Map.delete(assigns, :refetch))
-    %{user: user, scope: scope} = socket.assigns
+    %{member: member, scope: scope} = socket.assigns
 
-    {:ok, employment_contract} = Payroll.load_current_contract(user.member.id, scope: scope)
+    {:ok, employment_contract} = Payroll.load_current_contract(member.id, scope: scope)
 
     socket =
       socket
@@ -37,32 +37,32 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
   def render(assigns) do
     ~H"""
     <div class="flex h-full min-h-0 flex-col gap-6">
-      <.card dimmed={@user.member.archived_at} class="pb-9">
+      <.card dimmed={@member.archived_at} class="pb-9">
         <.card_header>
           {gettext("Contact details")}
         </.card_header>
         <div class="grid grid-cols-2 gap-5 max-md:grid-cols-1">
           <div class="flex flex-col gap-5">
             <.user_card_info label={gettext("Phone number")}>
-              {present(@user.member.phone)}
+              {present(@member.phone)}
             </.user_card_info>
-            <.user_card_info label={gettext("Email address")}>
-              {present(@user.email)}
+            <.user_card_info :if={@member.user} label={gettext("Email address")}>
+              {present(@member.user.email)}
             </.user_card_info>
             <.user_card_info label="Slack">
-              {present(@user.member.slack_url) |> String.replace_prefix("https://", "")}
+              {present(@member.slack_url) |> String.replace_prefix("https://", "")}
             </.user_card_info>
           </div>
           <div class="flex flex-col gap-5">
             <.user_card_info label={gettext("Residential address")}>
-              {present(@user.member.residence_address)}
+              {present(@member.residence_address)}
             </.user_card_info>
 
             <.user_card_info
-              :if={@user.member.correspondence_address}
+              :if={@member.correspondence_address}
               label={gettext("Correspondence address")}
             >
-              {@user.member.correspondence_address}
+              {@member.correspondence_address}
             </.user_card_info>
           </div>
         </div>
@@ -70,8 +70,8 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
 
       <.live_component
         module={FirmowidWeb.Management.Components.EmployeePayoutDetails}
-        id={"employee-payout-details-#{@user.member.id}"}
-        user={@user}
+        id={"employee-payout-details-#{@member.id}"}
+        member={@member}
         scope={@scope}
       />
 
@@ -196,11 +196,11 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
         <.live_component
           :if={flag_enabled?(:accurate_salary_calculation, assigns)}
           module={FirmowidWeb.Management.Components.EmployeeTaxDetails}
-          id={"employee-tax-details-#{@user.member.id}"}
-          member_id={@user.member.id}
+          id={"employee-tax-details-#{@member.id}"}
+          member_id={@member.id}
           scope={@scope}
           contract_type={@employment_contract && @employment_contract.contract_type}
-          archived={not is_nil(@user.member.archived_at)}
+          archived={not is_nil(@member.archived_at)}
         />
       </div>
     </div>

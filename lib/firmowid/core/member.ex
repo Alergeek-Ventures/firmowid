@@ -25,16 +25,16 @@ defmodule Firmowid.Core.Member do
     domain: Firmowid.Core,
     authorizers: [Ash.Policy.Authorizer],
     simple_notifiers: [Firmowid.Core.Member.Notifiers.DisconnectLiveSessions],
-    fragments: [Firmowid.Core.Member.Persistence]
+    fragments: [Firmowid.Core.Member.Persistence, Firmowid.Core.Member.Management]
 
   alias Firmowid.Checks.OrganizationAdmin
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core
   alias Firmowid.Core.Calculations.AcceptedLeaveDaysForYear
   alias Firmowid.Core.Calculations.SharedBirthday
+  alias Firmowid.Core.User
   alias Firmowid.Core.UserRole
   alias Firmowid.Core.Validations.ValidateIban
-  alias Firmowid.LocalDate
   alias Firmowid.Resource
 
   require Resource
@@ -91,6 +91,8 @@ defmodule Firmowid.Core.Member do
       authorize_if expr(user_id == ^actor(:id))
       authorize_if OrganizationAdmin
       authorize_if actor_attribute_equals(:system_role, :superuser)
+      # Detaching keeps the name, and copies the account's address into it when blank.
+      authorize_if {SystemActorRole, roles: [:account_cleanup]}
 
       authorize_if {SystemActorRole, roles: @name_readers}
     end
@@ -106,6 +108,8 @@ defmodule Firmowid.Core.Member do
     define :update_avatar, action: :update_avatar
     define :update_tax_profile, action: :update_tax_profile
     define :list, action: :read
+    define :list_management, action: :list_management
+    define :get, action: :read, get_by: [:id]
     define :list_for_account_cleanup, action: :for_account_cleanup, args: [:user_id]
     define :detach, action: :detach
     define :destroy, action: :destroy
@@ -116,37 +120,6 @@ defmodule Firmowid.Core.Member do
 
     destroy :destroy do
       description "Remove the membership and disconnect its cached LiveView actors."
-    end
-
-    create :create do
-      description "Add a user to the organization, restoring their archived membership."
-      accept [:user_id, :role, :name]
-      upsert? true
-      upsert_identity :unique_user
-      upsert_fields [:role, :archived_at, :suspended_by_plan_at]
-      change set_attribute(:archived_at, nil)
-      change set_attribute(:suspended_by_plan_at, nil)
-    end
-
-    read :active do
-      description "List the account's active members across organizations, most recently updated first."
-      multitenancy :bypass
-
-      argument :user_id, :uuid, allow_nil?: false
-
-      filter expr(user_id == ^arg(:user_id) and is_nil(archived_at))
-
-      # The most recently updated first: it is the default organization.
-      prepare build(sort: [updated_at: :desc, id: :desc])
-    end
-
-    read :for_account_cleanup do
-      description "List every membership of the account, archived or not, for account cleanup."
-      multitenancy :bypass
-
-      argument :user_id, :uuid, allow_nil?: false
-
-      filter expr(user_id == ^arg(:user_id))
     end
 
     update :update_role do
@@ -222,7 +195,7 @@ defmodule Firmowid.Core.Member do
       # re-archiving an old membership cannot cut the sessions the account has in
       # the organization it works in now.
       change filter(expr(is_nil(archived_at)))
-      change set_attribute(:archived_at, &Date.utc_today/0)
+      change set_attribute(:archived_at, &Firmowid.LocalDate.today/0)
 
       change set_attribute(:suspended_by_plan_at, &DateTime.utc_now/0),
         where: [argument_equals(:by_plan?, true)]
@@ -256,25 +229,6 @@ defmodule Firmowid.Core.Member do
       change set_attribute(:archived_at, nil)
       change set_attribute(:suspended_by_plan_at, nil)
     end
-
-    update :detach do
-      description "Detach the membership from a deleted account, archiving it while keeping every record."
-      accept []
-      require_atomic? false
-      multitenancy :bypass
-
-      change set_attribute(:user_id, nil)
-
-      # Archive a membership that is still active; an already archived one keeps its
-      # date, which says when it ended.
-      change fn changeset, _context ->
-        if is_nil(Ash.Changeset.get_attribute(changeset, :archived_at)) do
-          Ash.Changeset.force_change_attribute(changeset, :archived_at, LocalDate.today())
-        else
-          changeset
-        end
-      end
-    end
   end
 
   policies do
@@ -294,21 +248,12 @@ defmodule Firmowid.Core.Member do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 
-    # The deleted account detaches the memberships it keeps outside the organizations
-    # it owns; its cleanup scope names that account.
-    bypass [
-      {SystemActorRole, roles: [:account_cleanup]},
-      action([:read, :for_account_cleanup, :detach])
-    ] do
-      authorize_if expr(user_id == ^actor(:user_id))
-    end
-
     # The members of the reader's organization, for the team presence.
     bypass [{SystemActorRole, roles: [:presence_reader]}, action(:read)] do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 
-    policy action(:read) do
+    policy action([:read, :list_management]) do
       authorize_if expr(user_id == ^actor(:id))
       authorize_if OrganizationAdmin
       authorize_if actor_attribute_equals(:system_role, :superuser)
@@ -399,7 +344,7 @@ defmodule Firmowid.Core.Member do
   end
 
   relationships do
-    belongs_to :user, Firmowid.Core.User do
+    belongs_to :user, User do
       public? true
       allow_nil? true
       attribute_writable? true

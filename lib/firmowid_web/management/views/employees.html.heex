@@ -190,7 +190,7 @@
         <% else %>
           <div
             :for={{employee, index} <- Enum.with_index(@employees)}
-            :key={employee.user.id}
+            :key={employee.member.id}
             class="col-span-full grid h-14 grid-cols-subgrid"
             style={"--row: #{min(index, 12)}"}
           >
@@ -217,13 +217,13 @@
               <div class="flex min-w-0 items-center gap-4">
                 <.avatar class={["size-8 shrink-0", @live_action == :archive && "opacity-50"]}>
                   <.avatar_image
-                    :if={employee.user.member.avatar_blob}
-                    blob={employee.user.member.avatar_blob}
+                    :if={employee.member.avatar_blob}
+                    blob={employee.member.avatar_blob}
                     sizes="32px"
                     alt={gettext("Avatar")}
                   />
                   <.avatar_fallback class="bg-grey-700 text-sm font-medium text-white">
-                    {to_string(employee.user.member.name || employee.user.email || "")
+                    {to_string(employee.member.display_name || "")
                     |> String.slice(0, 1)
                     |> String.upcase()}
                   </.avatar_fallback>
@@ -231,16 +231,22 @@
                 <.link
                   kind="unstyled"
                   navigate={
-                    Navigation.employee_path(employee.user.id, %{miesiac: @selected_date})
+                    Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
                   }
                   class={[
                     "min-w-0 truncate hover:underline",
                     if(@live_action == :archive, do: "text-grey-500", else: "text-grey-900")
                   ]}
-                  title={employee.user.member.name || to_string(employee.user.email)}
+                  title={employee.member.display_name}
                 >
-                  {employee.user.member.name || employee.user.email}
+                  {employee.member.display_name}
                 </.link>
+                <span
+                  :if={is_nil(employee.member.user_id)}
+                  class="shrink-0 text-xs/snug text-grey-500"
+                >
+                  {gettext("Account closed")}
+                </span>
                 <span
                   :if={
                     flag_enabled?(:accurate_salary_calculation, assigns) and @view != :standard and
@@ -259,22 +265,22 @@
                 class="transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none max-md:hidden starting:translate-x-1 starting:opacity-0"
               >
                 <%!-- The owner's and your own role cannot be changed (see the Member policies). --%>
-                <%= if employee.user.id in [@current_user.id, @current_org.owner_id] do %>
-                  <.role_badge role={employee.user.member.role} neutral />
+                <%= if is_nil(employee.member.user_id) or employee.member.user_id in [@current_user.id, @current_org.owner_id] do %>
+                  <.role_badge role={employee.member.role} neutral />
                 <% else %>
                   <.button
                     type="button"
                     variant="unstyled"
                     phx-click="open_update_role_modal"
-                    phx-value-user_id={employee.user.id}
+                    phx-value-member_id={employee.member.id}
                     aria-label={
                       gettext("Change role of %{name}",
-                        name: employee.user.member.name || to_string(employee.user.email)
+                        name: employee.member.display_name
                       )
                     }
                     class="flex w-full cursor-pointer rounded-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-teal-700 active:scale-97"
                   >
-                    <.role_badge role={employee.user.member.role} neutral>
+                    <.role_badge role={employee.member.role} neutral>
                       <.figma_icon name="chevron_down" class="size-4 text-black" />
                     </.role_badge>
                   </.button>
@@ -305,8 +311,8 @@
 
               <%= if @live_action == :archive do %>
                 <p class="text-right text-grey-900">
-                  <%= if employee.user.member.archived_at do %>
-                    {Calendar.strftime(employee.user.member.archived_at, "%d.%m.%Y")}
+                  <%= if employee.member.archived_at do %>
+                    {Calendar.strftime(employee.member.archived_at, "%d.%m.%Y")}
                   <% end %>
                 </p>
               <% end %>
@@ -322,7 +328,7 @@
                     type="number"
                     step="0.01"
                     min="0"
-                    name={"employee[#{employee.user.id}][wage]"}
+                    name={"employee[#{employee.member.id}][wage]"}
                     value={Decimal.round(employee.hourly_rate || 0)}
                     readonly={@view == :wages}
                     tabindex={if(@view == :wages, do: "-1")}
@@ -370,24 +376,24 @@
                 if(@live_action == :archive, do: "gap-6", else: "gap-3")
               ]}>
                 <.button
-                  :if={@live_action == :archive}
+                  :if={@live_action == :archive and not is_nil(employee.member.user_id)}
                   type="button"
                   variant="tertiary"
                   size="small"
                   phx-click="unarchive_employee"
-                  phx-value-id={employee.user.id}
+                  phx-value-id={employee.member.id}
                 >
                   {gettext("Restore")}
                 </.button>
                 <.link
                   kind="unstyled"
                   navigate={
-                    Navigation.employee_path(employee.user.id, %{miesiac: @selected_date})
+                    Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
                   }
                   class="flex items-center"
                   aria-label={
                     gettext("Show details of employee %{name}",
-                      name: employee.user.member.name || employee.user.email
+                      name: employee.member.display_name
                     )
                   }
                 >
@@ -402,16 +408,16 @@
             >
               <.hours_record_status
                 hours_record={employee.hours_record}
-                user={employee.user}
+                member={employee.member}
                 change_request_path={
-                  Navigation.employee_path(employee.user.id, %{miesiac: @selected_date})
+                  Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
                 }
               />
 
               <.tooltip
-                id={"bank-number-tooltip-#{employee.user.id}"}
+                id={"bank-number-tooltip-#{employee.member.id}"}
                 text={
-                  if employee.user.member.bank_account_number,
+                  if employee.member.bank_account_number,
                     do: gettext("Copy bank account number"),
                     else: gettext("No bank account number")
                 }
@@ -419,11 +425,11 @@
                 <.button
                   type="button"
                   variant="unstyled"
-                  id={"copy-bank-number-#{employee.user.id}"}
+                  id={"copy-bank-number-#{employee.member.id}"}
                   phx-hook="CopyToClipboard"
-                  disabled={is_nil(employee.user.member.bank_account_number)}
+                  disabled={is_nil(employee.member.bank_account_number)}
                   phx-click="copy-bank-number"
-                  phx-value-number={employee.user.member.bank_account_number}
+                  phx-value-number={employee.member.bank_account_number}
                   aria-label={gettext("Copy bank account number")}
                   class="inline-flex cursor-pointer items-center justify-center text-grey-700 transition-colors hover:text-black disabled:pointer-events-none disabled:text-grey-400"
                 >
@@ -471,4 +477,4 @@
 </div>
 
 <.invite_modal />
-<.update_role_modal :if={@selected_user} user={@selected_user} />
+<.update_role_modal :if={@selected_member} member={@selected_member} />
