@@ -62,7 +62,7 @@ defmodule Firmowid.Billing.PlanLimits do
 
   @doc """
   Locks the organization's members by id, before a plan change locks the
-  organization's row (see `Firmowid.Core.OauthConsent` for the lock order).
+  organization's row (see `Firmowid.Core` for the lock order).
   """
   @spec lock_members(Ash.UUID.t()) :: :ok | {:error, term()}
   def lock_members(organization_id) do
@@ -295,7 +295,7 @@ defmodule Firmowid.Billing.PlanLimits do
     result =
       Ash.transact([Member, Project, BankAccount, Organization], fn ->
         # By id, the order in which deleting the organization locks its members (see
-        # `Firmowid.Core.OauthConsent`): each archival also locks that member's account.
+        # `Firmowid.Core`): each archival also locks that member's account.
         with :ok <- each(Enum.sort_by(leaving.users, & &1.id), archive),
              :ok <- each(leaving.active_projects, archive_project),
              :ok <- each(Enum.flat_map(leaving.bank_institutions, & &1.accounts), suspend),

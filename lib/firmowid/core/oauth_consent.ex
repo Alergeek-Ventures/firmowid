@@ -27,44 +27,8 @@ defmodule Firmowid.Core.OauthConsent do
   token registered after the deletion revoked the company's tokens. The token stays
   registered but is refused, as it names a company in which its person has no member.
 
-  Lock order: every path that ends, grants or uses a connection takes a person's
-  locks in this order, several of a kind by id:
-
-  1. members (the person's memberships in companies);
-  2. the person's connections;
-  3. the person's account row;
-  4. the person's grants, then the app;
-  5. the company's row.
-
-  The OAuth server's approval locks the connection, then `:grant` locks the person
-  (`Firmowid.Core.Changes.RequireActiveOauthUser`). Issuing a code and exchanging a
-  grant lock the person and then their grants, and reference the company's row
-  last; they never lock a member or a connection. Disconnecting an app and changing
-  or resetting a password lock the connections, then the person. Leaving a company
-  archives the member before it ends the connections. Deleting a company locks its
-  members first and ends its connections, locking no person, before it locks its
-  row. Deleting an account locks its members and those of every company it owns in
-  one statement, then its connections and those in the companies it owns in
-  another, then ends its connections, deletes the companies it owns and deletes its
-  row last. A plan change locks the company's members, then its row only against
-  other writes of it (`FOR NO KEY UPDATE`, so an exchange can still reference it),
-  and switches members off one by one in id order.
-
-  The order holds per person, not across people: deleting an owner's account takes
-  other people's grants after the owner's row and after the row of a company it
-  deleted earlier, and a switch-off locks one member, their connections and account
-  before the next member. That closes no cycle. Such a path locks the members and
-  connections of everyone it reaches before their account and grants, each kind in
-  one statement or in id order, so a path that also locks members or connections
-  queues on them first. The paths that lock neither (issuing a code, exchanging a
-  grant) hold only their person's account and grants, and wait only for those
-  grants and for a reference to the company's row; only the company's deletion
-  locks that row against references, after it has taken the grants in it.
-
-  The rule leaves out what deleting a company removes besides these rows
-  (`Firmowid.Core.OrganizationCleanup.remove_dependents/1`: invoices, payments and
-  the like) and redeeming an invitation, which locks the person before it restores
-  their member.
+  Every path in this lifecycle, and every path that changes memberships or
+  invitations, takes a person's locks in the order `Firmowid.Core` describes.
   """
   use Ash.Resource,
     otp_app: :firmowid,

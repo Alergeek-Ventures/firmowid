@@ -1,7 +1,8 @@
 defmodule Firmowid.Core.OauthConsent.Disconnection do
   @moduledoc """
   Ends OAuth connections: the one transition through which every connection ends
-  (see `Firmowid.Core.OauthConsent` for the lifecycle and the lock order).
+  (see `Firmowid.Core.OauthConsent` for the lifecycle and `Firmowid.Core` for the
+  lock order).
 
   A scope names the connections to end:
 

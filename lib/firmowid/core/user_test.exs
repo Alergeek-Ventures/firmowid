@@ -322,49 +322,56 @@ defmodule Firmowid.Core.UserTest do
     assert :update_profile in (Core |> AshAi.Info.tools() |> Enum.map(& &1.name))
   end
 
-  test "a user cannot assign themselves to another organization" do
+  test "a user cannot join an organization of their own accord" do
     user = user_fixture()
     other_user = user_fixture()
 
-    assert {:error, _} =
-             Core.set_organization(user, %{organization_id: other_user.member.organization_id},
-               scope: %Scope{actor: user, tenant: user.member.organization_id}
+    assert {:error, %Forbidden{}} =
+             Member.join(%{user_id: user.id, role: :admin},
+               actor: user,
+               tenant: other_user.member.organization_id
              )
   end
 
-  test "the organization setup actor only reads and assigns its own user" do
+  test "the organization join actor only joins its own user to its own organization" do
     user = user_fixture()
-    other_user = user_fixture()
     organization_id = user.member.organization_id
+    other_user = user_fixture()
+    other_organization_id = other_user.member.organization_id
 
     actor = %SystemActor{
       org_id: organization_id,
-      role: :organization_owner_setup,
+      role: :organization_join,
       user_id: user.id
     }
 
     assert Ash.can?(
-             {user, :set_organization, %{organization_id: organization_id, role: :admin}},
-             actor
+             {Member, :join, %{user_id: user.id, role: :admin}},
+             actor,
+             tenant: organization_id
            )
 
     refute Ash.can?(
-             {other_user, :set_organization, %{organization_id: organization_id, role: :admin}},
-             actor
+             {Member, :join, %{user_id: other_user.id, role: :admin}},
+             actor,
+             tenant: organization_id
            )
 
     refute Ash.can?(
-             {user, :set_organization, %{organization_id: other_user.member.organization_id, role: :admin}},
-             actor
+             {Member, :join, %{user_id: user.id, role: :admin}},
+             actor,
+             tenant: other_organization_id
+           )
+
+    assert Ash.can?({Member, :for_join, %{user_id: user.id}}, actor, tenant: organization_id)
+
+    refute Ash.can?(
+             {Member, :for_join, %{user_id: user.id}},
+             actor,
+             tenant: other_organization_id
            )
 
     refute Ash.can?({user, :destroy}, actor)
-
-    assert {:error, %Forbidden{}} =
-             Member.create(%{user_id: other_user.id, role: :admin},
-               actor: actor,
-               tenant: organization_id
-             )
   end
 
   test "notifier system actors read only users of their organization" do
@@ -390,7 +397,7 @@ defmodule Firmowid.Core.UserTest do
     admin = admin_fixture()
     other_organization_id = admin_fixture().member.organization_id
     employee = user_in_org_fixture(admin.member.organization_id)
-    Core.add_to_organization!(employee.id, other_organization_id, :employee, nil)
+    Core.join_organization!(employee.id, other_organization_id, :employee, nil)
     scope = Scope.new!(admin, admin.member.organization_id)
 
     assert {:error, %Forbidden{}} =

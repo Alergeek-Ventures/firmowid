@@ -6,6 +6,55 @@ defmodule Firmowid.Core do
   OAuth, ApiKey, ServiceAccount, RegisteredCompany and SupportAccess resources.
   Authentication flows (password, Google OAuth, confirmation, password reset) are
   handled by `ash_authentication` on the User resource.
+
+  ## Lock order
+
+  Every path that ends, grants or uses a connection, or that changes memberships
+  or invitations, takes the locks it needs in this order, several of a kind by id:
+
+  1. members (the person's memberships in companies);
+  2. the person's connections;
+  3. the person's account row;
+  4. the person's grants, then the app;
+  5. the company's row;
+  6. the company's invitations.
+
+  The OAuth server's approval locks the connection, then `:grant` locks the person
+  (`Firmowid.Core.Changes.RequireActiveOauthUser`). Issuing a code and exchanging a
+  grant lock the person and then their grants, and reference the company's row
+  last; they never lock a member or a connection. Disconnecting an app and changing
+  or resetting a password lock the connections, then the person. Leaving a company
+  archives the member before it ends the connections and deletes the company's
+  pending invitations. Joining a company locks the person's membership in it, if
+  any, then the person, writes the membership, which references the company's row,
+  and consumes the invitation last. Creating a company joins its owner after it
+  inserts the company's row, whose foreign key already holds the owner's account
+  `FOR KEY SHARE`; joining therefore locks the account `FOR NO KEY UPDATE`, which
+  lets that through and still queues behind another join of the account, its
+  deletion and the OAuth paths. Deleting a company locks its members first, ends
+  its connections, locking no person, before it locks its row, and deletes its
+  invitations with it. Deleting an account locks its members and those of every
+  company it owns in one statement, then its connections and those in the companies
+  it owns in another, then ends its connections, deletes the companies it owns and
+  deletes its row last; the invitations of those companies, and those the account
+  issued or consumed, go with them. A plan change locks the company's members, then
+  its row only against other writes of it (`FOR NO KEY UPDATE`, so an exchange can
+  still reference it), and switches members off one by one in id order.
+
+  The order holds per person, not across people: deleting an owner's account takes
+  other people's grants after the owner's row and after the row of a company it
+  deleted earlier, and a switch-off locks one member, their connections and account
+  before the next member. That closes no cycle. Such a path locks the members and
+  connections of everyone it reaches before their account and grants, each kind in
+  one statement or in id order, so a path that also locks members or connections
+  queues on them first. The paths that lock neither (issuing a code, exchanging a
+  grant) hold only their person's account and grants, and wait only for those
+  grants and for a reference to the company's row; only the company's deletion
+  locks that row against references, after it has taken the grants in it.
+
+  The rule leaves out what deleting a company removes besides these rows
+  (`Firmowid.Core.OrganizationCleanup.remove_dependents/1`: invoices, payments and
+  the like).
   """
   use Ash.Domain, extensions: [AshPhoenix, AshAi]
 
@@ -107,7 +156,6 @@ defmodule Firmowid.Core do
       define :update_current_profile, action: :update_current_profile
       define :get_shared_birthday, action: :get_shared_birthday
       define :leave_organization, action: :leave_organization, args: [:organization_id]
-      define :set_organization, action: :set_organization
       define :unlink_google_account, action: :unlink_google
       define :change_password, action: :change_password
       define :set_user_locale, action: :set_locale, args: [:locale]
@@ -299,22 +347,45 @@ defmodule Firmowid.Core do
   end
 
   @doc """
-  Adds the user to the organization with the role, restoring an archived
+  Joins the user to the organization with the role, restoring an archived
   membership there, as the system actor limited to that assignment.
+
+  A name given here replaces the membership's stored one; without one the
+  restored membership keeps the name it had.
   """
-  @spec add_to_organization!(binary(), binary(), atom(), String.t() | nil) :: User.t()
-  def add_to_organization!(user_id, organization_id, role, name) do
+  @spec join_organization(binary(), binary(), atom(), String.t() | nil) ::
+          {:ok, Member.t()} | {:error, term()}
+  def join_organization(user_id, organization_id, role, name) do
     actor = %SystemActor{
       org_id: organization_id,
-      role: :organization_owner_setup,
+      role: :organization_join,
       user_id: user_id
     }
 
-    user_id
-    |> get_user!(actor: actor)
-    |> set_organization!(%{organization_id: organization_id, role: role, name: name},
-      actor: actor
+    # Restoring keeps the stored name unless a new one is given.
+    upsert_fields =
+      if name,
+        do: [:role, :name, :archived_at, :suspended_by_plan_at],
+        else: [:role, :archived_at, :suspended_by_plan_at]
+
+    Member.join(
+      %{user_id: user_id, role: role, name: name},
+      actor: actor,
+      tenant: organization_id,
+      upsert_fields: upsert_fields
     )
+  end
+
+  @doc """
+  Joins the user to the organization, raising on failure (see
+  `join_organization/4`).
+  """
+  @spec join_organization!(binary(), binary(), atom(), String.t() | nil) :: Member.t()
+  def join_organization!(user_id, organization_id, role, name) do
+    case join_organization(user_id, organization_id, role, name) do
+      {:ok, member} -> member
+      {:error, error} -> raise error
+    end
   end
 
   @doc """
@@ -322,7 +393,7 @@ defmodule Firmowid.Core do
 
   Archiving a member calls it: the member could hold any of their codes (one they
   issued, or one they saw in the invite list as an administrator), and redeeming
-  one would restore their membership (see `add_to_organization!/4`). An invite
+  one would restore their membership (see `join_organization/4`). An invite
   issued after the archival still restores them.
   """
   @spec revoke_pending_invites(keyword()) :: :ok | {:error, term()}

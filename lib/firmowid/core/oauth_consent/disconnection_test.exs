@@ -1,10 +1,10 @@
 defmodule Firmowid.Core.OauthConsent.DisconnectionTest do
   @moduledoc """
-  Checks that ending OAuth connections runs in the lock order of
-  `Firmowid.Core.OauthConsent` against every concurrent use of them: an approval
-  holding its consent, a disconnect holding its revoked refresh token, a token
-  exchange holding the person or its consumed code, an archival holding its member
-  and a company's deletion holding its members. Each race pauses one side right after it took its lock and lets the other
+  Checks that ending OAuth connections runs in the lock order `Firmowid.Core` sets
+  against every concurrent use of them: an approval holding its consent, a disconnect
+  holding its revoked refresh token, a token exchange holding the person or its
+  consumed code, an archival holding its member and a company's deletion holding its
+  members. Each race pauses one side right after it took its lock and lets the other
   side block on it before resuming.
   """
 
@@ -13,6 +13,7 @@ defmodule Firmowid.Core.OauthConsent.DisconnectionTest do
 
   import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
+  import Firmowid.Test.Support.LockRace
 
   alias AshAuthentication.Oauth2Server.Authorize
   alias AshAuthentication.Oauth2Server.PKCE
@@ -262,98 +263,6 @@ defmodule Firmowid.Core.OauthConsent.DisconnectionTest do
              Task.await(plan_change, 10_000)
   end
 
-  @doc """
-  Pauses the query that `paused/2` named in the calling process after it executed:
-  Ecto emits the query event once the statement has run, so its locks are held.
-  """
-  @spec pause([atom()], map(), map(), pid()) :: :ok
-  def pause(_event, _measurements, %{query: query}, parent) do
-    with fragments when is_list(fragments) <- Process.get(:pause_after_query),
-         true <- Enum.all?(fragments, &String.contains?(query, &1)) do
-      Process.delete(:pause_after_query)
-      send(parent, {:paused, self()})
-
-      receive do
-        :resume -> :ok
-      after
-        10_000 -> raise "query pause timed out"
-      end
-    end
-
-    :ok
-  end
-
-  # Runs `fun` on its own connection until the first query containing every
-  # fragment, and returns once it is paused there.
-  defp paused(fragments, fun) do
-    handler = {__MODULE__, make_ref()}
-    :ok = :telemetry.attach(handler, [:firmowid, :repo, :query], &__MODULE__.pause/4, self())
-    on_exit(fn -> :telemetry.detach(handler) end)
-
-    task =
-      Task.async(fn ->
-        Sandbox.unboxed_run(Repo, fn ->
-          Process.put(:pause_after_query, fragments)
-          outcome(fun)
-        end)
-      end)
-
-    assert_receive {:paused, pid}, 10_000
-    {task, pid}
-  end
-
-  defp resume({task, pid}) do
-    send(pid, :resume)
-    Task.await(task, 10_000)
-  end
-
-  # Starts `fun` on its own connection and returns once it waits for a lock the
-  # paused side holds.
-  defp blocked(fun) do
-    parent = self()
-
-    task =
-      Task.async(fn ->
-        Sandbox.unboxed_run(Repo, fn ->
-          %{rows: [[backend_pid]]} = Repo.query!("SELECT pg_backend_pid()")
-          send(parent, {:backend, backend_pid})
-          fun.()
-        end)
-      end)
-
-    assert_receive {:backend, backend_pid}, 10_000
-    await_lock(task, backend_pid, System.monotonic_time(:millisecond) + 10_000)
-    task
-  end
-
-  # A raised error is returned, so a failed race reports the database error.
-  defp outcome(fun) do
-    {:ok, fun.()}
-  rescue
-    error -> {:error, error}
-  end
-
-  # Polls until the connection waits on a lock, up to a deadline in time rather than
-  # a number of queries, so a slow database does not fail the test.
-  defp await_lock(task, backend_pid, deadline) do
-    if result = Task.yield(task, 0),
-      do: flunk("the second side escaped the lock: #{inspect(result)}")
-
-    %{rows: [[blocked]]} =
-      Repo.query!("SELECT cardinality(pg_blocking_pids($1)) > 0", [backend_pid])
-
-    cond do
-      blocked ->
-        :ok
-
-      System.monotonic_time(:millisecond) > deadline ->
-        flunk("the second side did not reach its lock")
-
-      true ->
-        await_lock(task, backend_pid, deadline)
-    end
-  end
-
   # The Free plan keeps two people, the owner and the earliest employee, and the
   # company's decision ended long ago, so lowering its plan switches `user`, the newest
   # employee, off at once.
@@ -519,6 +428,4 @@ defmodule Firmowid.Core.OauthConsent.DisconnectionTest do
       |> Ash.read!(context: @auth_context)
     end)
   end
-
-  defp independently(fun), do: Task.await(Task.async(fn -> Sandbox.unboxed_run(Repo, fun) end), 10_000)
 end

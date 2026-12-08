@@ -19,8 +19,7 @@ defmodule Firmowid.Core.User do
     domain: Firmowid.Core,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshAuthentication],
-    notifiers: [Ash.Notifier.PubSub]
+    extensions: [AshAuthentication]
 
   use Gettext, backend: Firmowid.Gettext
 
@@ -398,51 +397,6 @@ defmodule Firmowid.Core.User do
       end
     end
 
-    update :set_organization do
-      description "Assign a user to an organization."
-      accept []
-      require_atomic? false
-      argument :organization_id, :uuid, allow_nil?: false
-
-      argument :role, :atom do
-        allow_nil? false
-        constraints one_of: UserRole.roles()
-      end
-
-      argument :name, :string
-
-      # The organization becomes the changeset's tenant, which the `joined_org`
-      # topic is published under.
-      change fn changeset, _context ->
-        Ash.Changeset.set_tenant(
-          changeset,
-          Ash.Changeset.get_argument(changeset, :organization_id)
-        )
-      end
-
-      change after_action(fn changeset, user, context ->
-               opts = Ash.Context.to_opts(context, tenant: changeset.to_tenant)
-
-               attributes = %{
-                 user_id: user.id,
-                 role: Ash.Changeset.get_argument(changeset, :role),
-                 name: Ash.Changeset.get_argument(changeset, :name)
-               }
-
-               # Restoring an archived membership keeps its name unless a new one is given,
-               # and clears the plan's archive marker so a higher plan does not restore it.
-               upsert_fields =
-                 if attributes.name,
-                   do: [:role, :name, :archived_at, :suspended_by_plan_at],
-                   else: [:role, :archived_at, :suspended_by_plan_at]
-
-               with {:ok, _member} <-
-                      Member.create(attributes, Keyword.put(opts, :upsert_fields, upsert_fields)) do
-                 {:ok, user}
-               end
-             end)
-    end
-
     update :leave_organization do
       description "Revoke the account's OAuth grants for the organization its member was archived from."
       accept []
@@ -450,8 +404,7 @@ defmodule Firmowid.Core.User do
       argument :organization_id, :uuid, allow_nil?: false
 
       # Ends the organization's OAuth connections, locking them before this row as an
-      # OAuth approval does (see `Firmowid.Core.OauthConsent`), so no grant outlives
-      # the archival.
+      # OAuth approval does (see `Firmowid.Core`), so no grant outlives the archival.
       change RevokeAuthentication
     end
 
@@ -515,18 +468,10 @@ defmodule Firmowid.Core.User do
       authorize_if always()
     end
 
-    bypass [{SystemActorRole, roles: [:organization_owner_setup]}, action(:read)] do
-      authorize_if expr(id == ^actor(:user_id))
-    end
-
     # The account being closed, read while its memberships are detached: its address
     # is the only name left for an employee whose name was blank.
     bypass [{SystemActorRole, roles: [:account_cleanup]}, action(:read)] do
       authorize_if expr(id == ^actor(:user_id))
-    end
-
-    bypass [{SystemActorRole, roles: [:organization_owner_setup]}, action(:set_organization)] do
-      authorize_if expr(id == ^actor(:user_id) and ^arg(:organization_id) == ^actor(:org_id))
     end
 
     # Default :read action — used for loading the current user and explicit admin access.
@@ -621,10 +566,6 @@ defmodule Firmowid.Core.User do
       authorize_if OrganizationMemberAdmin
     end
 
-    policy action(:set_organization) do
-      forbid_if always()
-    end
-
     bypass action(:unlink_google) do
       authorize_if expr(id == ^actor(:id))
     end
@@ -649,15 +590,6 @@ defmodule Firmowid.Core.User do
       forbid_unless RecentSignIn
       authorize_if expr(id == ^actor(:id))
     end
-  end
-
-  pub_sub do
-    module FirmowidWeb.Core.Endpoint
-    prefix "user"
-
-    # Used by admin employee list LiveView to refresh immediately after
-    # invite consumption assigns a user to an organization.
-    publish :set_organization, ["joined_org", :_tenant]
   end
 
   preparations do

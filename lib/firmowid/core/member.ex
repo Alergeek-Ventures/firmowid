@@ -4,8 +4,9 @@ defmodule Firmowid.Core.Member do
 
   The account (`User`) authenticates; the member is that person inside one
   organization and carries their name, avatar, role and profile details
-  (contact, bank account, birthday, addresses) there. Created when the user
-  creates or joins the organization and removed together with the organization.
+  (contact, bank account, birthday, addresses) there.
+  `Firmowid.Core.Member.Joining` describes how a membership is created and the
+  states it goes through until removal.
 
   The account's non-archived members are its active ones: the account may work
   in each of their organizations and the session selects which one (see
@@ -25,7 +26,11 @@ defmodule Firmowid.Core.Member do
     domain: Firmowid.Core,
     authorizers: [Ash.Policy.Authorizer],
     simple_notifiers: [Firmowid.Core.Member.Notifiers.DisconnectLiveSessions],
-    fragments: [Firmowid.Core.Member.Persistence, Firmowid.Core.Member.Management]
+    fragments: [
+      Firmowid.Core.Member.Persistence,
+      Firmowid.Core.Member.Management,
+      Firmowid.Core.Member.Joining
+    ]
 
   alias Firmowid.Checks.OrganizationAdmin
   alias Firmowid.Checks.SystemActorRole
@@ -103,8 +108,9 @@ defmodule Firmowid.Core.Member do
   end
 
   code_interface do
-    define :create, action: :create
+    define :join, action: :join
     define :list_active, action: :active, args: [:user_id]
+    define :list_for_join, action: :for_join, args: [:user_id]
     define :update_avatar, action: :update_avatar
     define :update_tax_profile, action: :update_tax_profile
     define :list, action: :read
@@ -235,10 +241,6 @@ defmodule Firmowid.Core.Member do
   policies do
     bypass [{SystemActorRole, roles: [:avatar_cleanup]}, action(:read)] do
       authorize_if expr(avatar_blob_id == ^actor(:blob_id))
-    end
-
-    bypass [{SystemActorRole, roles: [:organization_owner_setup]}, action(:create)] do
-      authorize_if changing_attributes(user_id: [to: actor(:user_id)])
     end
 
     bypass [{SystemActorRole, roles: [:actor_member_loader]}, action(:active)] do

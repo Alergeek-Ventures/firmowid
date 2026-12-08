@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
     active_months = Timetracker.months_with_sessions(%{}, scope)
 
     if connected?(socket) do
-      Endpoint.subscribe("user:joined_org:#{scope.tenant}")
+      Endpoint.subscribe("member:joined:#{scope.tenant}")
       Endpoint.subscribe("blob:updated:#{scope.tenant}")
     end
 
@@ -68,7 +68,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
 
   @impl true
   # Joining uses up the invitation, so it leaves the active ones too.
-  def handle_info(%Broadcast{topic: "user:joined_org:" <> _tenant}, socket) do
+  def handle_info(%Broadcast{topic: "member:joined:" <> _tenant}, socket) do
     {:noreply, socket |> assign_employees() |> assign_invites()}
   end
 

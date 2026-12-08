@@ -11,16 +11,6 @@ defmodule Firmowid.Core.Member.Management do
   alias Firmowid.LocalDate
 
   actions do
-    create :create do
-      description "Add a user to the organization, restoring their archived membership."
-      accept [:user_id, :role, :name]
-      upsert? true
-      upsert_identity :unique_user
-      upsert_fields [:role, :archived_at, :suspended_by_plan_at]
-      change set_attribute(:archived_at, nil)
-      change set_attribute(:suspended_by_plan_at, nil)
-    end
-
     read :active do
       description "List the account's active members across organizations, most recently updated first."
       multitenancy :bypass

@@ -50,7 +50,7 @@ defmodule FirmowidMcp.Utilities.AuthenticateTest do
 
     other_organization_id = admin_fixture().member.organization_id
 
-    Core.set_organization!(user, %{organization_id: other_organization_id, role: :employee}, authorize?: false)
+    Core.join_organization!(user.id, other_organization_id, :employee, nil)
 
     conn =
       conn

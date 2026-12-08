@@ -17291,7 +17291,7 @@ msgstr ""
 msgid "You added a file containing a cost invoice. To confirm it has been paid, we will assign the matching transaction from your account - or click 'skip' to indicate it was paid another way (e.g. in cash)"
 msgstr ""
 
-#: lib/firmowid/core/changes/require_not_active_in_organization.ex
+#: lib/firmowid/core/changes/lock_join_order.ex
 #, elixir-autogen, elixir-format
 msgid "You already belong to this organization."
 msgstr ""

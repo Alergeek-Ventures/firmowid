@@ -12,7 +12,6 @@ defmodule Firmowid.Billing.PlanLimitsTest do
   alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Scope
-  alias Firmowid.SystemActor
   alias Firmowid.Test.Support.AuthEmailHelpers
   alias Firmowid.Timetracker.Project
 
@@ -231,14 +230,7 @@ defmodule Firmowid.Billing.PlanLimitsTest do
       # Not even for an account that also works in its own organization.
       shared = user_in_org_fixture(other_org_id)
 
-      Core.set_organization!(shared, %{organization_id: actor.org_id, role: :employee},
-        actor: %SystemActor{
-          org_id: actor.org_id,
-          role: :organization_owner_setup,
-          user_id: shared.id
-        },
-        tenant: actor.org_id
-      )
+      Core.join_organization!(shared.id, actor.org_id, :employee, nil)
 
       assert {:error, %Forbidden{}} = Core.leave_organization(shared, other_org_id, actor: actor)
 

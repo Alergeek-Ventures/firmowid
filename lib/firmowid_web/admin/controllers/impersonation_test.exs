@@ -132,7 +132,7 @@ defmodule FirmowidWeb.Admin.Controllers.ImpersonationTest do
     # The owner's session can change the organization it prefers during the entry
     # (the organization switcher); the row's organization is fixed when it starts.
     second_company_id = admin_fixture().member.organization_id
-    Core.add_to_organization!(owner.id, second_company_id, :admin, nil)
+    Core.join_organization!(owner.id, second_company_id, :admin, nil)
     another_superuser = superuser_fixture()
 
     third_entry =

@@ -8,6 +8,7 @@ defmodule Firmowid.Core.OauthAuthorizationCodeTest do
   use FirmowidWeb.ConnCase, async: false
 
   import Firmowid.AccountsFixtures
+  import Firmowid.Test.Support.LockRace
 
   alias Ash.Error.Invalid
   alias AshAuthentication.Oauth2Server.Authorize
@@ -86,76 +87,26 @@ defmodule Firmowid.Core.OauthAuthorizationCodeTest do
   test "a disconnect that commits while the code waits for the lock leaves no code" do
     {user, client, organization_id, consent} = committed_connection()
     validated = validated(client, "mcp")
-    parent = self()
-    pause_consent_destroy()
 
+    # The disconnect holds the person's row and has not deleted the consent yet.
     disconnect =
-      Task.async(fn ->
-        Sandbox.unboxed_run(Repo, fn ->
-          Process.put(:pause_consent_destroy, true)
-          assert :ok = Core.disconnect_connected_app(user, consent)
-        end)
+      paused(["DELETE", "oauth_consents"], fn ->
+        Core.disconnect_connected_app(user, consent)
       end)
-
-    assert_receive {:consent_destroy_paused, disconnect_pid}, 10_000
 
     # The issuance blocked on the user row the disconnect holds is what makes the
     # order deterministic: it reads the consent only after the disconnect commits.
     issuance =
-      Task.async(fn ->
-        Sandbox.unboxed_run(Repo, fn ->
-          %{rows: [[backend_pid]]} = Repo.query!("SELECT pg_backend_pid()")
-          send(parent, {:issuance_backend, backend_pid})
-
-          assert_raise Invalid, fn ->
-            Authorize.issue_code!(Oauth2Server, user, validated, tenant: organization_id)
-          end
-        end)
+      blocked(fn ->
+        assert_raise Invalid, fn ->
+          Authorize.issue_code!(Oauth2Server, user, validated, tenant: organization_id)
+        end
       end)
 
-    assert_receive {:issuance_backend, backend_pid}, 10_000
-    await_lock(issuance, backend_pid, System.monotonic_time(:millisecond) + 10_000)
-    send(disconnect_pid, :continue_disconnect)
-
-    Task.await(disconnect, 10_000)
+    assert {:ok, :ok} = resume(disconnect)
     Task.await(issuance, 10_000)
 
     assert codes(user) == []
-  end
-
-  @doc """
-  Pauses the disconnect with the user row locked, after its consent `DELETE` ran and
-  before it commits: Ecto emits the query event once the statement has executed.
-  """
-  @spec pause_consent_destroy(atom() | [atom()], map(), map(), pid()) :: :ok
-  def pause_consent_destroy(_event, _measurements, %{query: query}, parent) do
-    if Process.get(:pause_consent_destroy) == true and String.contains?(query, "DELETE") and
-         String.contains?(query, "oauth_consents") do
-      Process.delete(:pause_consent_destroy)
-      send(parent, {:consent_destroy_paused, self()})
-
-      receive do
-        :continue_disconnect -> :ok
-      after
-        10_000 -> raise "consent destroy barrier timed out"
-      end
-    end
-
-    :ok
-  end
-
-  defp pause_consent_destroy do
-    handler = {__MODULE__, make_ref()}
-
-    :ok =
-      :telemetry.attach(
-        handler,
-        [:firmowid, :repo, :query],
-        &__MODULE__.pause_consent_destroy/4,
-        self()
-      )
-
-    on_exit(fn -> :telemetry.detach(handler) end)
   end
 
   # The race needs rows another connection can see, so they are written outside the
@@ -221,28 +172,5 @@ defmodule Firmowid.Core.OauthAuthorizationCodeTest do
       })
 
     client
-  end
-
-  defp independently(fun), do: Task.await(Task.async(fn -> Sandbox.unboxed_run(Repo, fun) end), 10_000)
-
-  # Polls the database until the issuance's connection waits on a lock, up to a deadline
-  # in time rather than a number of queries, so a slow database does not fail the test.
-  defp await_lock(task, backend_pid, deadline) do
-    if result = Task.yield(task, 0),
-      do: flunk("the issuance escaped the user lock: #{inspect(result)}")
-
-    %{rows: [[blocked]]} =
-      Repo.query!("SELECT cardinality(pg_blocking_pids($1)) > 0", [backend_pid])
-
-    cond do
-      blocked ->
-        :ok
-
-      System.monotonic_time(:millisecond) > deadline ->
-        flunk("the issuance did not reach its row lock")
-
-      true ->
-        await_lock(task, backend_pid, deadline)
-    end
   end
 end
