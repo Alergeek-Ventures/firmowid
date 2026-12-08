@@ -1,8 +1,8 @@
 ---
 title: "Tryb offline w KSeF: co zrobić, gdy nie możesz wysłać faktury"
-description: "Tryb offline24, niedostępność KSeF i awaria: kiedy wolno wystawić fakturę poza systemem i do kiedy trzeba ją dosłać. Stan na listopad 2026."
+description: "Tryb offline24, niedostępność i awaria KSeF: kiedy wolno wystawić fakturę poza systemem, do kiedy ją dosłać i jak robi to Firmowid. Stan na grudzień 2026."
 published: 2026-11-06
-updated: 2026-11-23
+updated: 2026-12-08
 category: ksef-w-praktyce
 ---
 
@@ -52,11 +52,13 @@ Przyjęcie pliku nie znaczy, że termin został dotrzymany. W trybie offline24 j
 
 Dopiero po przesłaniu do systemu. Do tego czasu faktura wydana nabywcy ma dwa kody QR z napisami „OFFLINE” i „CERTYFIKAT”, a po nadaniu numeru jeden kod z numerem KSeF.
 
-## W programie do faktur
+## Tryb offline24 w Firmowidzie
 
-W praktyce większość programów do faktur, w tym nasz [Firmowid](/ksef), pozwala ponowić wysyłkę faktury, której nie udało się przesłać, więc po powrocie internetu wystarczy to zrobić przed upływem terminu.
+W praktyce większość programów pozwala ponowić wysyłkę faktury, której nie udało się przesłać, więc po powrocie internetu wystarczy to zrobić przed upływem terminu. Trzeba tylko o tym pamiętać.
 
-Sam Firmowid faktur offline nie wystawia. Bez połączenia z KSeF pokazuje komunikat „Połącz z KSeF przed wystawieniem tej faktury” i pozwala zapisać fakturę jako wersję roboczą.
+[Firmowid](/ksef) pilnuje tego za ciebie. Tryb offline24 włącza administrator w ustawieniach KSeF, o ile firma łączy się z systemem certyfikatem, a nie tokenem. [Certyfikatu typu 2](/poradnik/certyfikat-ksef-typ-1-i-2) nie zamawiasz w Aplikacji Podatnika, bo Firmowid pobiera go z KSeF sam i odnawia na 30 dni przed końcem ważności. Faktura wystawiona w tym trybie od razu ma oba kody QR i idzie e-mailem do klienta, a przy niej widać, do kiedy musi trafić do KSeF. Wysyłkę program ponawia co godzinę przez kilka dni i do czasu przyjęcia nie da się takiej faktury zmienić ani usunąć. Gdy KSeF ją odrzuci, ponowna wysyłka idzie jako korekta techniczna, dzięki czemu kody na egzemplarzu, który klient już ma, prowadzą do poprawionego dokumentu. W tym trybie wystawisz też korektę.
+
+Osobnego trybu na ogłoszoną niedostępność albo awarię KSeF Firmowid nie ma.
 
 ## Najczęstsze pytania
 
@@ -78,6 +80,10 @@ Nabywca będący podatnikiem VAT odbiera ją przez KSeF, a datą otrzymania jest
 ### Czy można skorygować fakturę z trybu offline?
 
 Tak, ale korektę wystawia się dopiero po nadaniu fakturze pierwotnej numeru KSeF.
+
+### Czy Firmowid wystawia faktury w trybie offline24?
+
+Tak, gdy administrator włączy ten tryb w ustawieniach KSeF. Fakturę z kodami QR klient dostaje od razu, a Firmowid sam dosyła ją do systemu.
 
 ## Źródła
 
