@@ -47,9 +47,10 @@ export const AirDatepicker = {
     }
   },
 
-  // Shows the chosen months on the trigger at once, before the server answers.
+  // Shows the chosen months on the trigger at once, before the server answers. Without months,
+  // as for a whole year or a single month, it shows the server's label of the period in use.
   showRangeLabel(dates) {
-    const label = this.rangeLabel(dates);
+    const label = dates.length > 0 ? this.rangeLabel(dates) : this.el.dataset.label;
     if (label === this.el.placeholder) return;
     const width = this.el.closest("label")?.getBoundingClientRect().width;
     this.el.placeholder = label;
