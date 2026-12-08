@@ -22,10 +22,9 @@ defmodule Firmowid.Core.OauthConsent do
   is issued only while the consent covers its scope, and ending the connection
   revokes its refresh tokens and registered access tokens and deletes its codes.
   Exchanging a code or a refresh token does not read the consent again; the ending's
-  revocation reaches every grant the exchange saved. Deleting a company has one
-  exception: a connection approved while the deletion runs can still have an access
-  token registered after the deletion revoked the company's tokens. The token stays
-  registered but is refused, as it names a company in which its person has no member.
+  revocation reaches every grant the exchange saved. Deleting a company locks its
+  row before it ends the connections, and an approval or exchange in the company
+  holds that row first, so none of them saves a grant while the deletion runs.
 
   Every path in this lifecycle, and every path that changes memberships or
   invitations, takes a person's locks in the order `Firmowid.Core` describes.

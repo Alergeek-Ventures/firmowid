@@ -579,15 +579,20 @@ defmodule Firmowid.Invoicing do
   @spec disconnect_transaction_from_all_invoices(Transaction.t(), Scope.t()) ::
           {:ok, Transaction.t()} | {:error, term()}
   def disconnect_transaction_from_all_invoices(%Transaction{id: transaction_id} = transaction, scope) do
-    Ash.transact([Transaction, CostInvoice, SalesInvoice], fn ->
-      with {:ok, loaded_transaction} <-
-             load_transaction_with_linked_invoices(transaction_id, scope),
-           {:ok, _results} <-
-             disconnect_transaction_from_sales_invoices(loaded_transaction, scope),
-           {:ok, _results} <- disconnect_transaction_from_cost_invoices(loaded_transaction, scope) do
-        transaction
-      end
-    end)
+    Ash.transact(
+      [Transaction, CostInvoice, SalesInvoice],
+      fn ->
+        with {:ok, loaded_transaction} <-
+               load_transaction_with_linked_invoices(transaction_id, scope),
+             {:ok, _results} <-
+               disconnect_transaction_from_sales_invoices(loaded_transaction, scope),
+             {:ok, _results} <-
+               disconnect_transaction_from_cost_invoices(loaded_transaction, scope) do
+          transaction
+        end
+      end,
+      tenant: scope.tenant
+    )
   end
 
   @doc """

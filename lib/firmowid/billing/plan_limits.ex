@@ -293,16 +293,20 @@ defmodule Firmowid.Billing.PlanLimits do
     suspend = &Finances.suspend_bank_account_by_plan(&1, scope: scope)
 
     result =
-      Ash.transact([Member, Project, BankAccount, Organization], fn ->
-        # By id, the order in which deleting the organization locks its members (see
-        # `Firmowid.Core`): each archival also locks that member's account.
-        with :ok <- each(Enum.sort_by(leaving.users, & &1.id), archive),
-             :ok <- each(leaving.active_projects, archive_project),
-             :ok <- each(Enum.flat_map(leaving.bank_institutions, & &1.accounts), suspend),
-             {:ok, organization} <- check(organization) do
-          {organization, Map.new(leaving, fn {limited, items} -> {limited, length(items)} end)}
-        end
-      end)
+      Ash.transact(
+        [Member, Project, BankAccount, Organization],
+        fn ->
+          # By id, the order in which deleting the organization locks its members (see
+          # `Firmowid.Core`): each archival also locks that member's account.
+          with :ok <- each(Enum.sort_by(leaving.users, & &1.id), archive),
+               :ok <- each(leaving.active_projects, archive_project),
+               :ok <- each(Enum.flat_map(leaving.bank_institutions, & &1.accounts), suspend),
+               {:ok, organization} <- check(organization) do
+            {organization, Map.new(leaving, fn {limited, items} -> {limited, length(items)} end)}
+          end
+        end,
+        tenant: organization.id
+      )
 
     case result do
       {:ok, {organization, switched_off}} -> {:ok, organization, switched_off}

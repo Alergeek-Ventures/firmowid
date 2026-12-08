@@ -255,7 +255,7 @@ defmodule Firmowid.Analysis.EntityTag do
              fun.(scope)
            end,
            nil,
-           %{type: :custom, metadata: %{}},
+           %{type: :custom, metadata: %{}, tenant: scope.tenant},
            rollback_on_error?: true
          ) do
       {:ok, result} -> result

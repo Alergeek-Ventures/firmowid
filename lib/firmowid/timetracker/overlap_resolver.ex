@@ -91,7 +91,8 @@ defmodule Firmowid.Timetracker.OverlapResolver do
         end)
 
         finish.()
-      end
+      end,
+      tenant: scope.tenant
     )
   end
 

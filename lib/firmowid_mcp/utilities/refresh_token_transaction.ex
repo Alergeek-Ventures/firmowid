@@ -26,18 +26,23 @@ defmodule FirmowidMcp.Utilities.RefreshTokenTransaction do
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
   def call(conn, opts) do
     case grant(conn) do
-      {:ok, token} when not is_nil(token) -> transact(conn, opts, token.user_id)
-      _ -> ProtocolRouter.call(conn, opts)
+      {:ok, token} when not is_nil(token) ->
+        transact(conn, opts, token.user_id, token.organization_id)
+
+      _ ->
+        ProtocolRouter.call(conn, opts)
     end
   end
 
-  defp transact(conn, opts, user_id) do
+  defp transact(conn, opts, user_id, organization_id) do
     ref = make_ref()
     defer = fn conn -> throw({ref, conn}) end
 
     # Exchange, JWT registration and reuse revocation must share the user lock
     # held by password changes and membership archival, including error responses.
+    # The grant's company comes before the user (see `Firmowid.Core` for the lock order).
     fn ->
+      Repo.reference_organization(organization_id)
       user = lock_user(user_id)
 
       # ProtocolRouter sends immediately and has no transaction hook. Capture its
@@ -56,6 +61,8 @@ defmodule FirmowidMcp.Utilities.RefreshTokenTransaction do
 
       response
     end
+    # The transaction holds the grant's company itself, above.
+    # credo:disable-for-next-line Checks.RequireTransactionTenant
     |> Repo.transaction()
     |> case do
       {:ok, response} ->

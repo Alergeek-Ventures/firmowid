@@ -88,10 +88,9 @@ defmodule Firmowid.Core.OauthConsent.Disconnection do
   # queue on the first one, then the person. An approval holds its connection
   # before it locks the person (`Authorize.grant_consent!/5`), so an ending that
   # held the person first could wait for that connection while the approval waits
-  # for the person. Organization deletion takes no person: the organization row's
-  # lock and its cascade remove a code, refresh token or consent saved after these
-  # statements. The registered access tokens have no column naming the company, so
-  # one saved after them stays registered (see `Firmowid.Core.OauthConsent`).
+  # for the person. Organization deletion takes no person: it has locked the
+  # company's row, which every path saving a grant in the company holds first, so
+  # none is saved after these statements (see `Firmowid.Core.OauthConsent`).
   defp lock(scope) do
     with {:ok, consents} <-
            OauthConsent

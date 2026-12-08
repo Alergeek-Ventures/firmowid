@@ -9,37 +9,52 @@ defmodule Firmowid.Core do
 
   ## Lock order
 
-  Every path that ends, grants or uses a connection, or that changes memberships
-  or invitations, takes the locks it needs in this order, several of a kind by id:
+  Every path that writes in a company, ends, grants or uses a connection, or that
+  changes memberships or invitations, takes the locks it needs in this order, several
+  of a kind by id:
 
-  1. members (the person's memberships in companies);
-  2. the person's connections;
-  3. the person's account row;
-  4. the person's grants, then the app;
-  5. the company's row;
+  1. the company's row;
+  2. members (the person's memberships in companies);
+  3. the person's connections;
+  4. the person's account row;
+  5. the person's grants, then the app;
   6. the company's invitations.
 
-  The OAuth server's approval locks the connection, then `:grant` locks the person
+  A transaction in a company names the company as its tenant. Every Ash transaction
+  with a tenant, and every update of a company, starts by holding the company's row
+  `FOR KEY SHARE` (`Firmowid.Repo.reference_organization/1`); a transaction opened
+  another way takes that hold itself (`Checks.RequireTransactionTenant` reports those
+  that may not). The hold lets the transaction update the company's row (`UPDATE`,
+  `FOR NO KEY UPDATE`), but it never locks the row `FOR UPDATE`: two transactions
+  raising their holds that way deadlock. Deleting a company locks its row
+  `FOR UPDATE` before anything else, so a write in the company either ends before the
+  deletion goes on or waits, holding nothing, until the deletion ends and then finds
+  the company gone. A waiting deletion does not hold back new holds: it goes on once
+  no write in the company runs.
+
+  The OAuth server's approval holds the company chosen on the consent screen, locks
+  the connection, then `:grant` locks the person
   (`Firmowid.Core.Changes.RequireActiveOauthUser`). Issuing a code and exchanging a
-  grant lock the person and then their grants, and reference the company's row
-  last; they never lock a member or a connection. Disconnecting an app and changing
-  or resetting a password lock the connections, then the person. Leaving a company
-  archives the member before it ends the connections and deletes the company's
-  pending invitations. Joining a company locks the person's membership in it, if
-  any, then the person, writes the membership, which references the company's row,
-  and consumes the invitation last. Creating a company joins its owner after it
-  inserts the company's row, whose foreign key already holds the owner's account
-  `FOR KEY SHARE`; joining therefore locks the account `FOR NO KEY UPDATE`, which
-  lets that through and still queues behind another join of the account, its
-  deletion and the OAuth paths. Deleting a company locks its members first, ends
-  its connections, locking no person, before it locks its row, and deletes its
-  invitations with it. Deleting an account locks its members and those of every
-  company it owns in one statement, then its connections and those in the companies
-  it owns in another, then ends its connections, deletes the companies it owns and
-  deletes its row last; the invitations of those companies, and those the account
-  issued or consumed, go with them. A plan change locks the company's members, then
-  its row only against other writes of it (`FOR NO KEY UPDATE`, so an exchange can
-  still reference it), and switches members off one by one in id order.
+  grant hold the grant's company, lock the person and then their grants; they never
+  lock a member or a connection. Disconnecting an app and changing or resetting a
+  password lock the connections, then the person. Leaving a company archives the
+  member before it ends the connections and deletes the company's pending
+  invitations. Joining a company locks the person's membership in it, if any, then
+  the person, writes the membership and consumes the invitation last. Creating a
+  company joins its owner after it inserts the company's row, whose foreign key
+  already holds the owner's account `FOR KEY SHARE`; joining therefore locks the
+  account `FOR NO KEY UPDATE`, which lets that through and still queues behind
+  another join of the account, its deletion and the OAuth paths. Deleting a company
+  locks its row, then its members, ends its connections, locking no person, and
+  deletes its invitations with it. Deleting an account locks the rows of the
+  companies it owns, then its members and those of every company it owns in one
+  statement, then its connections and those in the companies it owns in another,
+  then ends its connections, deletes the companies it owns and deletes its row last;
+  the invitations of those companies, and those the account issued or consumed, go
+  with them. Its memberships in other companies are detached without holding those
+  companies: the detachment writes only the membership, which references no company
+  anew. A plan change locks the company's members, then updates its row
+  (`FOR NO KEY UPDATE`), and switches members off one by one in id order.
 
   The order holds per person, not across people: deleting an owner's account takes
   other people's grants after the owner's row and after the row of a company it
@@ -48,13 +63,13 @@ defmodule Firmowid.Core do
   connections of everyone it reaches before their account and grants, each kind in
   one statement or in id order, so a path that also locks members or connections
   queues on them first. The paths that lock neither (issuing a code, exchanging a
-  grant) hold only their person's account and grants, and wait only for those
-  grants and for a reference to the company's row; only the company's deletion
-  locks that row against references, after it has taken the grants in it.
+  grant) hold only their company, their person's account and grants, and wait only
+  for those grants and for the company's deletion.
 
-  The rule leaves out what deleting a company removes besides these rows
-  (`Firmowid.Core.OrganizationCleanup.remove_dependents/1`: invoices, payments and
-  the like).
+  What deleting a company removes besides these rows
+  (`Firmowid.Core.OrganizationCleanup.remove_dependents/1` and the cascade:
+  invoices, payments and the like) needs no place in the list: every write in the
+  company holds the company's row first.
 
   The token and code expungers take no place in it: they delete only rows they can
   lock at once and skip those another transaction holds locked, so they never wait.
@@ -525,6 +540,10 @@ defmodule Firmowid.Core do
   defp report_local_failure(_result, _organization, _step), do: :ok
 
   defp transact(fun) do
+    # A deletion has no tenant: it locks the companies it deletes for update before
+    # anything else, and a hold of their rows taken first would have to be raised to
+    # that lock, which deadlocks two such deletions.
+    # credo:disable-for-next-line Checks.RequireTransactionTenant
     case Ash.transact(@transaction_resources, fun) do
       {:ok, :ok} -> :ok
       {:error, error} -> {:error, error}
@@ -544,14 +563,13 @@ defmodule Firmowid.Core do
 
     cleanup_scope = account_cleanup_scope(user)
 
-    # The memberships, the OAuth connections and the account are locked before the
-    # organizations it owns, in the order every OAuth path takes them (see
-    # `Firmowid.Core.OauthConsent`): the memberships and connections in those
-    # organizations too, each in one statement. `User.destroy` ends the connections
-    # again and finds none.
+    # The companies it owns first, by id, then the memberships, the OAuth connections
+    # and the account, in the order every path takes them (see the lock order above):
+    # the memberships and connections in those companies too, each in one statement.
+    # `User.destroy` ends the connections again and finds none.
     with :ok <- authorize_destroy(user, opts),
+         {:ok, owned} <- lock_owned_organizations(user, opts),
          :ok <- OrganizationCleanup.lock_account_members(cleanup_scope),
-         owned = owned_organizations(user, opts),
          :ok <-
            Disconnection.lock_account(
              user.id,
@@ -584,9 +602,7 @@ defmodule Firmowid.Core do
     scope = organization_cleanup_scope(organization)
 
     with :ok <- authorize_destroy(organization, opts),
-         # The memberships first and the organization's row last, in the order of
-         # `Firmowid.Core.OauthConsent`: a token exchange in the organization holds its
-         # grants while it inserts a refresh token referencing that row.
+         {:ok, _locked} <- lock_organization(organization, opts),
          :ok <- OrganizationCleanup.lock_members(scope),
          :ok <- OrganizationCleanup.remove_dependents(scope),
          :ok <- OrganizationCleanup.detach_users(scope),
@@ -595,6 +611,31 @@ defmodule Firmowid.Core do
       Firmowid.Repo.query!("SET LOCAL firmowid.organization_purge = 'on'")
       Organization.destroy(organization, opts)
     end
+  end
+
+  # The companies the account owns, each with the options its deletion is authorized
+  # with, locked by id. One another deletion removed meanwhile is left out.
+  defp lock_owned_organizations(user, opts) do
+    user
+    |> owned_organizations(opts)
+    |> Enum.sort_by(fn {organization, _opts} -> organization.id end)
+    |> Enum.reduce_while({:ok, []}, fn {organization, owner_opts} = owned, {:ok, locked} ->
+      case lock_organization(organization, owner_opts) do
+        {:ok, nil} -> {:cont, {:ok, locked}}
+        {:ok, _organization} -> {:cont, {:ok, locked ++ [owned]}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+  end
+
+  # Every other write in the company holds its row against this lock from the start of
+  # its transaction (`Firmowid.Repo.reference_organization/1`), so the deletion either
+  # waits for that write or makes it wait before it has locked anything. A company
+  # another deletion removed meanwhile leaves nothing to lock (`nil`).
+  defp lock_organization(%Organization{id: id}, opts) do
+    query = Organization |> Ash.Query.select([:id]) |> Ash.Query.lock(:for_update)
+
+    get_organization(id, Keyword.merge(opts, query: query, not_found_error?: false))
   end
 
   # The app rows the consents name. A Client ID Metadata Document client whose
