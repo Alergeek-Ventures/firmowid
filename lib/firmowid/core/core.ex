@@ -55,6 +55,9 @@ defmodule Firmowid.Core do
   The rule leaves out what deleting a company removes besides these rows
   (`Firmowid.Core.OrganizationCleanup.remove_dependents/1`: invoices, payments and
   the like).
+
+  The token and code expungers take no place in it: they delete only rows they can
+  lock at once and skip those another transaction holds locked, so they never wait.
   """
   use Ash.Domain, extensions: [AshPhoenix, AshAi]
 

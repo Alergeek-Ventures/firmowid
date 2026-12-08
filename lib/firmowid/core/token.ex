@@ -17,6 +17,8 @@ defmodule Firmowid.Core.Token do
     authorizers: [Ash.Policy.Authorizer],
     simple_notifiers: [AshAuthentication.Phoenix.TokenRevocationNotifier]
 
+  alias Firmowid.Core.Changes.ExpungeExpiredTokens
+
   postgres do
     table "tokens"
     repo Firmowid.Repo
@@ -49,6 +51,11 @@ defmodule Firmowid.Core.Token do
 
   actions do
     defaults [:read]
+
+    destroy :expunge_expired do
+      description "Remove expired tokens without waiting for a lock."
+      change ExpungeExpiredTokens
+    end
   end
 
   policies do

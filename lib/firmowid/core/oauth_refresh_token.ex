@@ -7,6 +7,7 @@ defmodule Firmowid.Core.OauthRefreshToken do
     extensions: [AshAuthentication.Oauth2Server.RefreshTokenResource],
     authorizers: [Ash.Policy.Authorizer]
 
+  alias Firmowid.Core.Changes.ExpungeExpiredRefreshTokens
   alias Firmowid.Core.Changes.RequireActiveOauthUser
   alias Firmowid.Resource
 
@@ -87,6 +88,11 @@ defmodule Firmowid.Core.OauthRefreshToken do
       description "Revoke a refresh token so it can no longer be exchanged."
       accept []
       change atomic_update(:revoked_at, expr(now()))
+    end
+
+    destroy :expunge_expired do
+      description "Remove expired, revoked and rotated refresh tokens without waiting for a lock."
+      change ExpungeExpiredRefreshTokens
     end
   end
 

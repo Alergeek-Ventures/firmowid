@@ -7,6 +7,7 @@ defmodule Firmowid.Core.OauthAuthorizationCode do
     extensions: [AshAuthentication.Oauth2Server.AuthorizationCodeResource],
     authorizers: [Ash.Policy.Authorizer]
 
+  alias Firmowid.Core.Changes.ExpungeExpiredAuthorizationCodes
   alias Firmowid.Core.Changes.RequireActiveOauthUser
   alias Firmowid.Core.Changes.RequireOauthConsent
   alias Firmowid.Resource
@@ -83,6 +84,11 @@ defmodule Firmowid.Core.OauthAuthorizationCode do
       end
 
       change atomic_update(:consumed_at, expr(now()))
+    end
+
+    destroy :expunge_expired do
+      description "Remove expired and consumed authorization codes without waiting for a lock."
+      change ExpungeExpiredAuthorizationCodes
     end
   end
 
