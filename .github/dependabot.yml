@@ -27,6 +27,12 @@ updates:
     open-pull-requests-limit: 15
     cooldown:
       default-days: 7
+    # mix.exs pins spark to 2.7.10: 2.7.11 can fail a full parallel compile. Dependabot
+    # moves the pin to any later release; when it does, check that the release fixes the
+    # race, then drop the pin and this entry.
+    ignore:
+      - dependency-name: "spark"
+        versions: ["2.7.11"]
     groups:
       non-breaking:
         applies-to: version-updates
