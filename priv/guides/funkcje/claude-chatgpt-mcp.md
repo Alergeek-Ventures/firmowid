@@ -16,13 +16,9 @@ landing:
       value: "dopiero po Twoim potwierdzeniu"
 ---
 
-Najczęściej proszę Firmowida, żeby mi przygotował fakturę. Druga rzecz to lista kandydatów, czyli przelewów do faktury, żeby mi znalazł jak najwięcej. To dwie najczęstsze rzeczy. Teraz coraz częściej pytam też, jaka to kategoria, kiedy nie mam pewności.
+Najczęściej proszę asystenta o przygotowanie faktury i o znalezienie pasujących do niej przelewów, a coraz częściej także o kategorię, gdy nie mam pewności. Od Claude i ChatGPT różni się tym, że podsuwa gotowe pytania, więc zamiast pisać prompt, wystarczy go kliknąć.
 
-Dla mnie asystent różni się od Claude i ChatGPT tylko tym, że lepiej sugeruje mi konkretne pytania. Nie muszę ich pisać od zera, po prostu klikam przygotowany prompt. W Claude i w ChatGPT trzeba to robić trochę samodzielnie.
-
-Claude podłączonego do Firmowida używamy głównie do analiz, bo dane są już opisane i zebrane z kilku źródeł. Robi też rzecz, której się nie spodziewaliśmy: opisuje faktury dla naszego biura księgowego. Dopisuje do faktury 2–3 zdania, które pomagają zrozumieć, co to za faktura.
-
-Nie zdarza mi się odrzucać jego propozycji. Zazwyczaj tylko dokładnie sprawdzam fakturę, zanim ją wyślę.
+Claude podłączonego do Firmowida używamy głównie do analiz, bo dane są już opisane i zebrane z kilku źródeł. Przydał się też tam, gdzie się tego nie spodziewaliśmy: dopisuje do faktur 2–3 zdania dla naszego biura księgowego. Jego propozycji nie odrzucam, ale fakturę przed wysłaniem zawsze dokładnie sprawdzam.
 
 ![Strona asystenta z gotowymi pytaniami o faktury, przelewy, koszty i projekty](/images/guides/funkcje/asystent.webp)
 
