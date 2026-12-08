@@ -82,7 +82,7 @@ defmodule Firmowid.Core.OrganizationCleanup do
 
   @doc """
   Locks the organization's memberships by id, before anything else its deletion
-  locks (see `Firmowid.Core.OauthConsent` for the lock order).
+  locks (see `Firmowid.Core` for the lock order).
   """
   @spec lock_members(Scope.t()) :: :ok | {:error, term()}
   def lock_members(scope) do

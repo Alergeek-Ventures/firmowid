@@ -2,11 +2,15 @@ defmodule Firmowid.Core.OrganizationInvite do
   @moduledoc """
   Ash resource for organization invites.
 
-  Each invite has a unique code, an expiration date, and tracks who
-  issued it and (optionally) who consumed it. Consuming an invite
-  assigns the consuming user to the invite's organization. Archiving a member
-  deletes the organization's pending invites (see
-  `Firmowid.Core.revoke_pending_invites/1`).
+  Each invite has a unique code, an expiration date, and tracks who issued it and
+  (optionally) who consumed it.
+
+  | State | Meaning |
+  | --- | --- |
+  | pending | unconsumed and not expired (`expires_at` in the future) |
+  | consumed | `consumed_at` and `consumed_by_id` set; the person joined the organization |
+  | expired | `expires_at` has passed |
+  | revoked | the row is deleted, one invite by an admin, or every pending one by `Firmowid.Core.revoke_pending_invites/1` when a member is archived |
 
   Scoped by `organization_id` (attribute multitenancy).
   """
@@ -71,7 +75,7 @@ defmodule Firmowid.Core.OrganizationInvite do
     end
 
     update :consume do
-      description "Consume an invite and assign the invited user to the organization."
+      description "Consume an invite and join the invited user to the organization."
       accept []
       require_atomic? false
 
@@ -79,25 +83,26 @@ defmodule Firmowid.Core.OrganizationInvite do
         allow_nil?: false,
         description: "The joining person's name, stored on their member."
 
+      # Joining first locks the person's membership in the organization and then the
+      # person, in the lock order of `Firmowid.Core`, before it writes the membership.
+      change before_action(fn changeset, context ->
+               case Core.join_organization(
+                      context.actor.id,
+                      changeset.data.organization_id,
+                      changeset.data.role,
+                      Ash.Changeset.get_argument(changeset, :name)
+                    ) do
+                 {:ok, _member} -> changeset
+                 {:error, error} -> Ash.Changeset.add_error(changeset, error)
+               end
+             end)
+
       # The update only matches an unconsumed, unexpired row, so concurrent joins with
-      # the same code cannot both consume it; the loser gets a stale-record error.
+      # the same code cannot both consume it; the loser gets a stale-record error, which
+      # rolls back the membership it joined.
       change filter(expr(is_nil(consumed_at) and expires_at > now()))
-      change Firmowid.Core.Changes.RequireNotActiveInOrganization
       change set_attribute(:consumed_by_id, actor(:id))
       change set_attribute(:consumed_at, &DateTime.utc_now/0)
-
-      change after_action(fn changeset, invite, _context ->
-               name = Ash.Changeset.get_argument(changeset, :name)
-
-               Core.add_to_organization!(
-                 invite.consumed_by_id,
-                 invite.organization_id,
-                 invite.role,
-                 name
-               )
-
-               {:ok, invite}
-             end)
     end
 
     destroy :destroy do
@@ -124,9 +129,9 @@ defmodule Firmowid.Core.OrganizationInvite do
     end
 
     # The invite code identifies an invitation, which any authenticated user may
-    # redeem for themselves (see `RequireNotActiveInOrganization` for an
-    # organization they are already active in). A superuser working as someone
-    # would join another company as that person, so an entry cannot consume one.
+    # redeem for themselves (joining an organization they are already active in is
+    # rejected by the member's `:join`). A superuser working as someone would join
+    # another company as that person, so an entry cannot consume one.
     policy action(:consume) do
       forbid_if expr(not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"])))
       authorize_if actor_present()

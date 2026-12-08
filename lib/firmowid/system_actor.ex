@@ -51,10 +51,10 @@ defmodule Firmowid.SystemActor do
   - `:exchange_rate_cache` — persists exchange-rate cache entries for the Money
     exchange-rate backend.
 
-  - `:organization_owner_setup` — adds `user_id` to the organization `org_id`: the
-    owner of a just created organization as `:admin`, or the holder of a consumed
-    invite with the invite's role. Can read only that user and run only that
-    assignment.
+  - `:organization_join` — joins `user_id` to the organization `org_id`: the owner
+    of a just created organization as `:admin`, or the holder of a consumed invite
+    with the invite's role. Can lock and read only that user's memberships in that
+    organization and join that one user to it.
 
   - `:project_tag_manager` — manages analysis tag definitions created as an
     implementation detail of timetracker projects.
@@ -175,7 +175,7 @@ defmodule Firmowid.SystemActor do
           | :analysis_classifier
           | :company_lookup
           | :exchange_rate_cache
-          | :organization_owner_setup
+          | :organization_join
           | :project_tag_manager
           | :cross_tenant_reader
           | :vat_id_checker

@@ -294,10 +294,11 @@ defmodule Firmowid.Oauth2ServerTest do
     opts = [actor: admin, tenant: admin.member.organization_id]
     archived = Core.archive_member!(user.member, opts)
 
-    Core.set_organization!(
-      user,
-      %{organization_id: admin_fixture().member.organization_id, role: :employee},
-      authorize?: false
+    Core.join_organization!(
+      user.id,
+      admin_fixture().member.organization_id,
+      :employee,
+      nil
     )
 
     user = Core.load_member(user)

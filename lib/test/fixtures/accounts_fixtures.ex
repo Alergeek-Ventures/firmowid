@@ -6,7 +6,6 @@ defmodule Firmowid.AccountsFixtures do
   alias Firmowid.Core
   alias Firmowid.Core.Nip
   alias Firmowid.Core.User
-  alias Firmowid.SystemActor
 
   def unique_user_email, do: "user#{System.unique_integer()}@example.com"
   def valid_user_password, do: "hello world!!"
@@ -87,10 +86,9 @@ defmodule Firmowid.AccountsFixtures do
           user
 
         org_id ->
-          Core.set_organization!(user, %{organization_id: org_id, role: role, name: attrs[:name]},
-            actor: %SystemActor{org_id: org_id, role: :organization_owner_setup, user_id: user.id},
-            tenant: org_id
-          )
+          Core.join_organization!(user.id, org_id, role, attrs[:name])
+
+          user
       end
 
     user = Core.load_member(user)

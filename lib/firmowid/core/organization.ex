@@ -104,14 +104,15 @@ defmodule Firmowid.Core.Organization do
       change after_action(fn changeset, organization, _context ->
                owner_name = Ash.Changeset.get_argument(changeset, :owner_name)
 
-               Core.add_to_organization!(
-                 organization.owner_id,
-                 organization.id,
-                 :admin,
-                 owner_name
-               )
-
-               {:ok, organization}
+               with {:ok, _member} <-
+                      Core.join_organization(
+                        organization.owner_id,
+                        organization.id,
+                        :admin,
+                        owner_name
+                      ) do
+                 {:ok, organization}
+               end
              end)
 
       # The admins of a new company get the welcome email an hour later, worded for
