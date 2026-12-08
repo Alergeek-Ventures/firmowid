@@ -82,6 +82,11 @@ defmodule Firmowid.MixProject do
       {:ash_ai, "~> 1.5.4"},
       {:sourceror, "~> 1.8"},
       {:ash, "~> 3.36"},
+      # Spark 2.7.11 reads the DSL attributes of modules that another compiler process may still
+      # be finishing, which fails a full parallel compile with "is not a Spark DSL module".
+      # Pin until a release makes that read safe; then drop the pin and the spark entry in
+      # .github/dependabot.yml.
+      {:spark, "2.7.10"},
       {:ash_json_api, "~> 1.7"},
       {:ash_postgres, "~> 2.15"},
       {:ash_phoenix, "~> 2.3"},
