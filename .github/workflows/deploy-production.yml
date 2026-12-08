@@ -67,3 +67,106 @@ jobs:
           # it declares ARG SOURCE_COMMIT=<sha> after FROM, so every layer changes per commit.
           force: "false"
           print-logs: false
+
+  # Gotenberg runs as its own Coolify application of the Docker Image type, pinned to the digest
+  # of the image CI publishes from deployment/Containerfile.gotenberg. It must not receive the
+  # application's secrets, so this job calls Coolify's API itself instead of the coolify-deploy
+  # action, which copies them. Until COOLIFY_GOTENBERG_UUID names that application, it skips.
+  # The variable must be a repository variable: a job's condition cannot read environment ones.
+  gotenberg:
+    name: Deploy Gotenberg
+    if: github.ref == 'refs/heads/main' && vars.COOLIFY_GOTENBERG_UUID != ''
+    # Like the deploy above: only selenge's runners reach Coolify's API.
+    runs-on: selenge-small
+    environment: production
+    # A stuck deployment would hold the deploy-production concurrency group, and later deploys.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ghcr.io/alergeek-ventures/firmowid/gotenberg
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the digest of this Containerfile's image
+        id: image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          hash=$(sha256sum deployment/Containerfile.gotenberg | cut -d ' ' -f 1)
+          repository=${IMAGE#ghcr.io/}
+          token=$(curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" "https://ghcr.io/token?scope=repository:$repository:pull" | jq -er .token)
+          if ! headers=$(curl -fsS --head -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json" \
+            "https://ghcr.io/v2/$repository/manifests/containerfile-$hash"); then
+            echo "::error::$IMAGE:containerfile-$hash is not published; CI's Publish main Gotenberg image job publishes it."
+            exit 1
+          fi
+          digest=$(tr -d '\r' <<< "$headers" | sed -n 's/^docker-content-digest: *//Ip')
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::The registry returned no digest for $IMAGE:containerfile-$hash."
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      # Coolify keeps a digest-pinned image as the name <image>@sha256 and the tag <hex>, which is
+      # what creating a Docker Image application of <image>@sha256:<hex> stores, and pulls
+      # <name>:<tag>. Its tag validation rejects sha256:<hex>, so the tag is the bare hex digest.
+      # Only selected fields are printed: the application's response also holds its variables.
+      - name: Deploy the image in Coolify
+        env:
+          COOLIFY_API: https://coolify.alergeek.me/api/v1
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_GOTENBERG_UUID }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          coolify() { curl -fsS -H "Authorization: Bearer $COOLIFY_TOKEN" "$@"; }
+          digest=${DIGEST#sha256:}
+
+          app=$(coolify "$COOLIFY_API/applications/$APP_UUID")
+          name=$(jq -r '.docker_registry_image_name // ""' <<< "$app")
+          tag=$(jq -r '.docker_registry_image_tag // ""' <<< "$app")
+          if [ "$name" != "$IMAGE@sha256" ]; then
+            echo "::error::Coolify application $APP_UUID runs '$name', not a Docker Image application of $IMAGE@sha256."
+            exit 1
+          fi
+          if [ "$tag" = "$digest" ]; then
+            # The tag is set before the deployment, so a failed deployment leaves it set too.
+            last=$(coolify "$COOLIFY_API/deployments/applications/$APP_UUID?take=1" | jq -r '.deployments[0].status // ""')
+            if [ "$last" = finished ]; then
+              echo "Coolify application $APP_UUID already runs $IMAGE@$DIGEST."
+              exit 0
+            fi
+            echo "Coolify application $APP_UUID is set to $IMAGE@$DIGEST, but its last deployment is '$last'."
+          else
+            jq -n --arg tag "$digest" '{docker_registry_image_tag: $tag}' |
+              coolify -X PATCH -H 'Content-Type: application/json' --data @- "$COOLIFY_API/applications/$APP_UUID" > /dev/null
+          fi
+          response=$(coolify -X POST "$COOLIFY_API/deploy?uuid=$APP_UUID&force=false")
+          deployment=$(jq -r '.deployments[0].deployment_uuid // ""' <<< "$response")
+          if [ -z "$deployment" ]; then
+            echo "::error::Coolify queued no deployment: $(jq -r '.deployments[0].message // .message' <<< "$response")"
+            exit 1
+          fi
+
+          echo "Deploying $IMAGE@$DIGEST (previously '$tag') as Coolify deployment $deployment."
+          while true; do
+            status=$(coolify "$COOLIFY_API/deployments/$deployment" | jq -r .status)
+            case "$status" in
+              finished)
+                echo "Deployment $deployment finished."
+                exit 0
+                ;;
+              queued | in_progress) sleep 10 ;;
+              *)
+                echo "::error::Coolify deployment $deployment ended with status '$status'."
+                exit 1
+                ;;
+            esac
+          done

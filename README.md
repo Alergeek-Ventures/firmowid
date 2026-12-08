@@ -698,6 +698,25 @@ manifestu Mix była z cache wolniejsza. To pomiary syntetycznych zmian przy
 zmieniającym się SHA i katalogu PO, bliższe codziennemu CI niż ponowienie tego
 samego SHA; nie stanowią gwarancji czasu kolejnych buildów.
 
+### CI: obraz Gotenberga
+
+CI na `main` buduje `deployment/Containerfile.gotenberg` (linux/amd64) i publikuje
+`ghcr.io/alergeek-ventures/firmowid/gotenberg` z tagami `containerfile-<sha256 pliku>`
+i `sha-<commit>`. Gdy tag `containerfile-<sha256 pliku>` już istnieje, build jest
+pomijany. Lokalnie `local/compose.yml` nadal buduje obraz z tego samego pliku.
+
+Job `Deploy Gotenberg` w `deploy-production.yml` odczytuje digest tego tagu i ustawia
+go w aplikacji Coolify typu Docker Image (nazwa obrazu
+`ghcr.io/alergeek-ventures/firmowid/gotenberg@sha256`, tag to heks digestu), a potem
+wdraża ją i czeka na wynik. Nie kopiuje do niej sekretów aplikacji. Deploy aplikacji
+Phoenix czeka na publikację obrazu, ale nie na jej wynik ani na deploy Gotenberga.
+
+Produkcja bierze Gotenberga z ghcr dopiero po ustawieniu zmiennej repozytorium
+`COOLIFY_GOTENBERG_UUID` (nie zmiennej środowiska `production`: warunek joba jej nie
+widzi) na UUID tej aplikacji. Do tego czasu job się pomija, a obraz produkcji zależy
+tylko od konfiguracji w Coolify. Paczka w ghcr jest prywatna, więc serwer Coolify
+potrzebuje logowania do ghcr z prawem pull albo paczka musi być publiczna.
+
 ### Zarządzanie zależnościami
 
 #### Automatyczne (Dependabot)
