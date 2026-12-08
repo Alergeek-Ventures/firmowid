@@ -714,8 +714,9 @@ Phoenix czeka na publikację obrazu, ale nie na jej wynik ani na deploy Gotenber
 Produkcja bierze Gotenberga z ghcr dopiero po ustawieniu zmiennej repozytorium
 `COOLIFY_GOTENBERG_UUID` (nie zmiennej środowiska `production`: warunek joba jej nie
 widzi) na UUID tej aplikacji. Do tego czasu job się pomija, a obraz produkcji zależy
-tylko od konfiguracji w Coolify. Paczka w ghcr jest prywatna, więc serwer Coolify
-potrzebuje logowania do ghcr z prawem pull albo paczka musi być publiczna.
+tylko od konfiguracji w Coolify. Paczka w ghcr jest publiczna, więc serwer Coolify
+pobiera obraz bez logowania. Po zmianie paczki na prywatną potrzebowałby logowania
+do ghcr z prawem pull.
 
 ### Zarządzanie zależnościami
 
