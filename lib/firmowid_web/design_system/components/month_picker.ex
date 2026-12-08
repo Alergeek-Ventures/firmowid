@@ -109,6 +109,7 @@ defmodule FirmowidWeb.DesignSystem.Components.MonthPicker do
         data-selected-dates={
           @selected && @selected |> Tuple.to_list() |> Enum.map_join(",", &Date.to_iso8601/1)
         }
+        data-label={@label}
         data-clear-label={@clear_label}
         {@rest}
       />
