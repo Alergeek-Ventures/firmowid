@@ -103,7 +103,7 @@ defmodule Firmowid.MixProject do
       {:argon2_elixir, "~> 4.1"},
       {:phoenix, "~> 1.8.0"},
       {:phoenix_ecto, "~> 4.5"},
-      {:ecto_sql, "~> 3.14.0"},
+      {:ecto_sql, "~> 3.15.0"},
       {:postgrex, ">= 0.0.0"},
       {:uuid_v7, "~> 0.6.0"},
       {:phoenix_html, "~> 4.1"},
