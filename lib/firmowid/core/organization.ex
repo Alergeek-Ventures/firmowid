@@ -514,9 +514,9 @@ defmodule Firmowid.Core.Organization do
 
     # Every change of the plan brings back what a lower plan switched off.
     pipeline :plan_change do
-      # Before this row is locked or written: switching members off locks each member,
-      # then their OAuth connections and account, and deleting the organization locks
-      # its members before its row (see `Firmowid.Core.OauthConsent`).
+      # Before this row is locked for its update, after the transaction holds it (see
+      # `Firmowid.Core`): switching members off locks each member, then their OAuth
+      # connections and account.
       change Builtins.before_action(
                fn changeset, _context ->
                  case PlanLimits.lock_members(changeset.data.id) do

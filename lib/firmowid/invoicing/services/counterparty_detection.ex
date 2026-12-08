@@ -420,9 +420,11 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   @doc "Links every invoice of the group to the counterparty, all or none."
   @spec link(group(), String.t(), Scope.t()) :: :ok | {:error, term()}
   def link(group, counterparty_id, scope) do
-    case Ash.transact([SalesInvoice, CostInvoice], fn ->
-           link_invoices(group, counterparty_id, scope)
-         end) do
+    case Ash.transact(
+           [SalesInvoice, CostInvoice],
+           fn -> link_invoices(group, counterparty_id, scope) end,
+           tenant: scope.tenant
+         ) do
       {:ok, :ok} -> :ok
       {:error, _error} = error -> error
     end
@@ -431,16 +433,20 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   @doc "Creates the proposed counterparty and links the group's invoices to it, all or none."
   @spec create_and_link(group(), Scope.t()) :: {:ok, Counterparty.t()} | {:error, term()}
   def create_and_link(group, scope) do
-    Ash.transact([Counterparty, SalesInvoice, CostInvoice], fn ->
-      with {:ok, counterparty} <-
-             Invoicing.create_counterparty(proposed_attributes(group),
-               scope: scope,
-               context: %{analytics_source: :suggestion}
-             ),
-           :ok <- link_invoices(group, counterparty.id, scope) do
-        counterparty
-      end
-    end)
+    Ash.transact(
+      [Counterparty, SalesInvoice, CostInvoice],
+      fn ->
+        with {:ok, counterparty} <-
+               Invoicing.create_counterparty(proposed_attributes(group),
+                 scope: scope,
+                 context: %{analytics_source: :suggestion}
+               ),
+             :ok <- link_invoices(group, counterparty.id, scope) do
+          counterparty
+        end
+      end,
+      tenant: scope.tenant
+    )
   end
 
   # A new counterparty has already linked the invoices that carry its identifiers.

@@ -49,6 +49,7 @@ alias ExSlop.Check.Warning.PathExpandPriv
         enabled: [
           {Checks.RejectDirectHistoryRates, []},
           {Checks.RejectDirectSentrySdk, []},
+          {Checks.RequireTransactionTenant, []},
           {Checks.ClassAttributeFormat, []},
           {Checks.EnforceDesignSystemMarkup, []},
           {Checks.EnforceVerifiedRoutesInDsLink, []},

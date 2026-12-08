@@ -146,13 +146,9 @@ defmodule Firmowid.Ksef do
 
       credential ->
         with :ok <- revoke_remote(revocation_request(session_credential(credential))),
-             :ok <- forget_session(credential.organization_id) do
-          fn ->
-            {:ok, Credential.destroy!(credential, scope: scope, return_notifications?: true)}
-          end
-          |> Repo.transact()
-          |> notify_disconnected()
-        end
+             :ok <- forget_session(credential.organization_id),
+             :ok <- Credential.destroy(credential, scope: scope),
+             do: {:ok, :disconnected}
     end
   end
 
@@ -215,14 +211,6 @@ defmodule Firmowid.Ksef do
       :ok
     end
   end
-
-  # The credential's notifications wait for the transaction around it to commit.
-  defp notify_disconnected({:ok, notifications}) do
-    Ash.Notifier.notify(notifications)
-    {:ok, :disconnected}
-  end
-
-  defp notify_disconnected(error), do: error
 
   # The admin's read in `unauthenticate/1` authorizes the disconnect; the credential material
   # is read as the KSeF session, the only actor that sees it. The match on the id keeps the

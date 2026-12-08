@@ -397,16 +397,20 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
         )
 
         {:ok, _job} =
-          Ash.transact(SalesInvoice, fn ->
-            unlock_invoice(invoice, scope)
+          Ash.transact(
+            SalesInvoice,
+            fn ->
+              unlock_invoice(invoice, scope)
 
-            invoice
-            |> new_submission(
-              %{"organization_id" => scope.tenant, "resends" => resends + 1},
-              schedule_in: @resend_delay_seconds
-            )
-            |> Firmowid.Oban.insert!(skip_organization_id: true)
-          end)
+              invoice
+              |> new_submission(
+                %{"organization_id" => scope.tenant, "resends" => resends + 1},
+                schedule_in: @resend_delay_seconds
+              )
+              |> Firmowid.Oban.insert!(skip_organization_id: true)
+            end,
+            tenant: scope.tenant
+          )
 
       true ->
         withdraw_failed_submission(invoice.id, :retry, scope)

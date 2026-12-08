@@ -9,7 +9,7 @@ defmodule Firmowid.Oauth2Server do
   plug. Grants are bound to the organization chosen on the consent screen (the
   Ash tenant, see `FirmowidWeb.Auth.Utilities.ConsentOrganization` and
   `FirmowidMcp.Utilities.TokenOrganization`). The consent is the connection whose
-  lifecycle `Firmowid.Core.OauthConsent` describes; its locks come second in the
+  lifecycle `Firmowid.Core.OauthConsent` describes; its locks come third in the
   order `Firmowid.Core` sets.
 
   HTTP exchanges register native access JWTs in Core.Token. Ending a connection
