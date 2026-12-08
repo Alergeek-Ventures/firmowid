@@ -541,6 +541,23 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
          corrects: "KSEF-SETTLEMENT-#{suffix}",
          lines: [{"Usługa", "100.00", true}, {"Usługa", "50.00", false}]
        )},
+      # A correction's Rozliczenie may only state the amount to refund, which adds nothing; a
+      # charge on a correction still leaves unclear what it applies to.
+      {"KSEF-REFUNDED-#{suffix}", sales_invoice_xml("ZWROT/#{suffix}", [])},
+      {"KSEF-ROZLKORDUE-#{suffix}",
+       sales_invoice_xml("ROZLKORDUE/#{suffix}",
+         kind: "KOR",
+         corrects: "KSEF-REFUNDED-#{suffix}",
+         lines: [{"Usługa", "100.00", true}, {"Usługa", "50.00", false}],
+         settlement_xml: "<Rozliczenie><DoRozliczenia>61.50</DoRozliczenia></Rozliczenie>"
+       )},
+      {"KSEF-ROZLKORFEE-#{suffix}",
+       sales_invoice_xml("ROZLKORFEE/#{suffix}",
+         kind: "KOR",
+         corrects: "KSEF-SETTLEMENT-#{suffix}",
+         lines: [{"Usługa", "100.00", true}, {"Usługa", "50.00", false}],
+         settlement: "-41.50"
+       )},
       {"KSEF-PARTPAID-#{suffix}", sales_invoice_xml("PAID/#{suffix}", partially_paid: true)},
       # Priced in gross (P_9B, P_11A without net amounts), with the VAT taken out of the gross
       # total, and a payment term of 14 days described instead of dated.
@@ -598,7 +615,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                   "KSEF-TIE-#{suffix}",
                   "KSEF-PARTIAL-#{suffix}",
                   "KSEF-ROUNDING-#{suffix}",
-                  "KSEF-NOKSEF-#{suffix}"
+                  "KSEF-NOKSEF-#{suffix}",
+                  "KSEF-ROZLKORFEE-#{suffix}"
                 ])
     )
 
@@ -630,7 +648,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "EUROK/#{suffix}",
                "ROZL/#{suffix}",
                "BRUTTO/#{suffix}",
-               "ROZLKOR/#{suffix}"
+               "ROZLKOR/#{suffix}",
+               "ZWROT/#{suffix}",
+               "ROZLKORDUE/#{suffix}"
              ])
 
     gross_priced = invoices["BRUTTO/#{suffix}"]
@@ -661,6 +681,10 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert is_nil(subgrosz_discount)
     assert Decimal.equal?(subgrosz_net, Decimal.new("0.3333"))
     assert Decimal.equal?(invoices["SUB/#{suffix}"].gross_value, Decimal.new("0.409959"))
+
+    refund = invoices["ROZLKORDUE/#{suffix}"]
+    assert refund.corrected_invoice_id == invoices["ZWROT/#{suffix}"].id
+    assert refund.settlement_entries == []
 
     vat = invoices["FV/#{suffix}"]
     assert invoices["KOR1/#{suffix}"].corrected_invoice_id == vat.id
@@ -1013,6 +1037,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         #{if kind == "KOR", do: "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-03-06</DataWystFaKorygowanej><NrFaKorygowanej>X</NrFaKorygowanej>#{corrected}</DaneFaKorygowanej>"}
         #{rows}
         #{if due = opts[:settlement], do: "<Rozliczenie><Obciazenia><Kwota>20.00</Kwota><Powod>Opłata</Powod></Obciazenia><SumaObciazen>20.00</SumaObciazen><DoZaplaty>#{due}</DoZaplaty></Rozliczenie>"}
+        #{opts[:settlement_xml]}
         <Platnosc>
           <TerminPlatnosci>
             #{opts[:term] || "<Termin>2026-03-20</Termin>"}

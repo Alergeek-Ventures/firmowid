@@ -151,21 +151,21 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # Charges and deductions (Rozliczenie) change only what the buyer pays. A correction's P_15 is the
-  # change it makes, so what its settlement would apply to is unclear, and it is not imported.
+  # change it makes, so what its charges or deductions would apply to is unclear, and it is not
+  # imported. A correction's Rozliczenie that only states the amount due or to refund, which must
+  # then match its P_15, adds nothing.
   defp settlement_entries(doc, kind) do
     case xpath(doc, tns(~x"/Faktura/Fa/Rozliczenie"o)) do
       nil ->
         {:ok, []}
-
-      _settlement when kind == :kor ->
-        {:error, {:unsupported, "correction with charges or deductions (Rozliczenie)"}}
 
       settlement ->
         entries =
           settlement_rows(settlement, "Obciazenia", :charge) ++
             settlement_rows(settlement, "Odliczenia", :deduction)
 
-        with :ok <- valid_settlement_rows(entries),
+        with :ok <- correction_without_entries(kind, entries),
+             :ok <- valid_settlement_rows(entries),
              :ok <- settlement_adds_up(settlement, doc, entries) do
           {:ok,
            entries
@@ -174,6 +174,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         end
     end
   end
+
+  defp correction_without_entries(:kor, [_ | _]),
+    do: {:error, {:unsupported, "correction with charges or deductions (Rozliczenie)"}}
+
+  defp correction_without_entries(_kind, _entries), do: :ok
 
   defp settlement_rows(settlement, element, kind) do
     settlement
