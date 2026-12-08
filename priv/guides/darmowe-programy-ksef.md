@@ -2,7 +2,7 @@
 title: "Darmowa aplikacja KSeF i program do faktur za 0 zł: 14 ofert"
 description: "Program do faktur z KSeF bez abonamentu: narzędzia MF, plany za 0 zł i licencje na komputer. Porównanie 14 darmowych programów: limity faktur, wysyłka do KSeF."
 published: 2026-10-30
-updated: 2026-12-04
+updated: 2026-12-08
 category: wybor-programu
 ---
 
@@ -32,7 +32,7 @@ Dane w tabeli pochodzą z cenników i stron producentów; działania KSeF w tych
 | -------------------------------- | --------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | **Aplikacja Podatnika KSeF 2.0** | narzędzie MF                            | brak opublikowanego limitu                                    | wysyłka, odbiór, UPO, korekty, tryb offline           | brak banku, czasu pracy, automatyzacji                                                                |
 | **e-mikrofirma**                 | narzędzie MF w e-Urzędzie Skarbowym     | brak opublikowanego limitu                                    | wystawianie i odbiór, przenoszenie do ewidencji VAT   | brak banku, projektów, magazynu                                                                       |
-| **Firmowid Darmowy**             | 0 zł bez limitu czasu, bez karty        | faktury sprzedaży bez limitu                                  | wysyłka i pobieranie bez limitu                       | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, OCR 10/mies.; brak księgowości i magazynu |
+| **Firmowid Darmowy**             | 0 zł bez limitu czasu, bez karty        | faktury sprzedaży bez limitu                                  | wysyłka i pobieranie bez limitu, tryb offline24       | 2 użytkowników, 1 konto bankowe, czas pracy w 3 projektach, OCR 10/mies.; brak księgowości i magazynu |
 | **Faktura.pl DARMOWY**           | 0 zł bez limitu czasu                   | w planie 0 zł bez faktur VAT i bez nielimitowanej sprzedaży   | tylko pobieranie i podgląd faktur z KSeF, bez wysyłki | wysyłka do KSeF i faktury bez limitu dopiero w planie BASIC (18,99 zł netto/mies. w cyklu 3-letnim)   |
 | **Fakturownia Micro**            | 0 zł                                    | 3 faktury sprzedaży / mies.; koszty bez limitu                | wysyłka i odbiór, automatycznie albo na żądanie       | 1 użytkownik, bez połączenia z bankiem; powyżej 3 faktur plan płatny                                  |
 | **IFIRMA**                       | od 0 zł                                 | 3 faktury / mies.                                             | wysyłka i odbiór                                      | powyżej 3 faktur plan Faktura+; księgowość płatna                                                     |
