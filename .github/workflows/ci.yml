@@ -882,8 +882,10 @@ jobs:
       packages: read
     secrets: inherit
 
+  # The deploy needs publish-gotenberg, which usually skips; an implicit success() would skip
+  # IndexNow with it, so the condition reads the deploy's own result.
   indexnow:
     name: IndexNow
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.deploy.result == 'success' }}
     needs: deploy
     uses: ./.github/workflows/indexnow.yml
