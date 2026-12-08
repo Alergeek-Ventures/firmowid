@@ -1441,7 +1441,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     attribute :item_names, :string, public?: true
 
-    attribute :share_token, :string, public?: true
+    # The secret of the public link: private, so AI tools never return or filter on it.
+    attribute :share_token, :string, sensitive?: true
 
     # KSeF submission tracking
     attribute :ksef_number, :string, public?: true

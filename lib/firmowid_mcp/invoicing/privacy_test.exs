@@ -81,6 +81,40 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
     end
   end
 
+  test "get_sales_invoice never returns the token of the invoice's public link" do
+    user = user_fixture(%{role: :invoicing, plan: :przedsiebiorca})
+    token = "share-#{System.unique_integer([:positive])}"
+
+    invoice =
+      Ash.Seed.seed!(SalesInvoice, %{
+        organization_id: user.member.organization_id,
+        issue_date: Date.utc_today(),
+        sale_date: Date.utc_today(),
+        due_date: Date.utc_today(),
+        currency: "PLN",
+        buyer_type: :company,
+        share_token: token
+      })
+
+    conn =
+      :post
+      |> Plug.Test.conn("/", %{
+        "jsonrpc" => "2.0",
+        "id" => "share",
+        "method" => "tools/call",
+        "params" => %{"name" => "get_sales_invoice", "arguments" => %{"id" => invoice.id}}
+      })
+      |> put_req_header("mcp-protocol-version", "2025-03-26")
+      |> Ash.PlugHelpers.set_actor(user)
+      |> Ash.PlugHelpers.set_tenant(user.member.organization_id)
+      |> Router.call(Router.init(tools: [:get_sales_invoice], mcp_resources: []))
+
+    # The invoice itself is also its effective snapshot, a nested record in the result.
+    assert conn.resp_body =~ invoice.id
+    refute conn.resp_body =~ token
+    refute conn.resp_body =~ "share_token"
+  end
+
   defp assert_private_arguments(arguments, error? \\ true) do
     user = user_fixture(%{role: :invoicing, plan: :przedsiebiorca})
 
