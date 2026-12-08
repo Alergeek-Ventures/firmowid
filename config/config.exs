@@ -155,6 +155,7 @@ config :firmowid, Oban,
      crontab: [
        {"0 6 1 * *", Firmowid.Billing.Workers.MonthlySnapshotDispatcher, args: %{}},
        {"15 * * * *", Firmowid.Invoicing.Workers.MatchingWorker, args: %{name: "matching"}},
+       {"20 * * * *", Firmowid.Core.Workers.ExpungeExpiredAuthRecordsWorker, args: %{}},
        {"45 * * * *", Firmowid.Analysis.Workers.CategoryDispatcher, args: %{}},
        {"0 */2 * * *", Firmowid.Ksef.Workers.FetchDispatcher, args: %{}},
        {"30 5 * * *", Firmowid.Invoicing.Workers.VatIdCheckWorker, args: %{}},
