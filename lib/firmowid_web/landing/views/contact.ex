@@ -100,7 +100,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
               <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4">
                 <dt class="w-16 shrink-0 text-grey-600">Treść</dt>
                 <dd class="min-w-0 flex-1 text-grey-700">
-                  Program, konto, abonament, współpraca albo pomysł na funkcję. Pisz, jak Ci wygodnie.
+                  Program, konto, abonament, współpraca albo pomysł na funkcję.
                 </dd>
               </div>
             </dl>
@@ -110,7 +110,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
                 href={@letter_href}
                 class="inline-flex min-h-14 items-center gap-2 rounded-[4px] bg-rust-500 px-7 text-lg font-medium text-[#0f0f0f] transition hover:-translate-y-0.5 hover:bg-rust-400"
               >
-                Wyślij wiadomość <.icon name="hero-paper-airplane" class="size-5 -rotate-12" />
+                <.icon name="hero-envelope" class="size-5" /> Napisz w swojej poczcie
               </a>
               <button
                 id="copy-contact-email"
@@ -123,6 +123,9 @@ defmodule FirmowidWeb.Landing.Views.Contact do
                 <span data-copy-done class="hidden">Skopiowano</span>
               </button>
             </div>
+            <p class="mt-4 text-sm text-grey-600">
+              Przycisk otworzy Twój program pocztowy z gotowym szablonem. Uzupełnisz go i wyślesz ze swojej skrzynki.
+            </p>
           </div>
         </div>
       </section>
