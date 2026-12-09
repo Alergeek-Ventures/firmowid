@@ -142,6 +142,32 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert items(attrs) == items(correction)
   end
 
+  test "reads a correction of the buyer's name, which lists no lines", %{org_id: org_id} do
+    original =
+      simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+    unchanged =
+      Enum.map(
+        original.sales_invoice_items,
+        &Map.take(&1, [:name, :quantity, :unit, :unit_price, :vat_rate])
+      )
+
+    correction =
+      original
+      |> build_correction_invoice(items: unchanged)
+      |> Ash.Seed.update!(%{buyer_full_name: "Nowy Kupiec S.A."})
+
+    xml = render(correction)
+    refute xml =~ "<FaWiersz>"
+    assert xml =~ "<Podmiot2K>"
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+    assert attrs.ksef_invoice_kind == :kor
+    assert attrs.buyer_full_name == "Nowy Kupiec S.A."
+    assert is_nil(attrs.sales_invoice_items)
+    assert is_nil(attrs.corrected_lines)
+  end
+
   test "reads back GTU, related parties and receipt invoice markers", %{org_id: org_id} do
     invoice = build_domestic_invoice(org_id: org_id)
     [item] = invoice.sales_invoice_items

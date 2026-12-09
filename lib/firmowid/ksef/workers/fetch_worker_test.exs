@@ -607,6 +607,16 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
            {"A", "30.00", false},
            {"B", "100.00", false}
          ]
+       )},
+      # A correction of the buyer's name changes no line, so it lists none, as Firmowid's own.
+      {"KSEF-KOR3-#{suffix}",
+       sales_invoice_xml("KOR3/#{suffix}",
+         kind: "KOR",
+         corrects: "KSEF-KOR2-#{suffix}",
+         lines: [],
+         buyer:
+           "<DaneIdentyfikacyjne><NIP>5260250274</NIP><Nazwa>Kupiec Nowy Sp. z o.o.</Nazwa></DaneIdentyfikacyjne>" <>
+             "<Adres><KodKraju>PL</KodKraju><AdresL1>ul. Kupiecka 2, 00-002 Kraków</AdresL1></Adres>"
        )}
     ]
     |> Enum.with_index()
@@ -663,6 +673,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "SUB/#{suffix}",
                "KOR1/#{suffix}",
                "KOR2/#{suffix}",
+               "KOR3/#{suffix}",
                "EUROK/#{suffix}",
                "EURLINE/#{suffix}",
                "SPLIT/#{suffix}",
@@ -712,7 +723,19 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     # TypKorekty 1 is kept for the tax forecast; a correction without it states nothing.
     assert invoices["KOR1/#{suffix}"].correction_effect == :original_date
     assert is_nil(invoices["KOR2/#{suffix}"].correction_effect)
-    assert vat.latest_correction.invoice_number == "KOR2/#{suffix}"
+    assert vat.latest_correction.invoice_number == "KOR3/#{suffix}"
+
+    buyer_correction = invoices["KOR3/#{suffix}"]
+    assert buyer_correction.corrected_invoice_id == vat.id
+    assert buyer_correction.buyer_full_name == "Kupiec Nowy Sp. z o.o."
+    assert lines(buyer_correction) == lines(invoices["KOR2/#{suffix}"])
+    assert buyer_correction.item_names == "A B"
+  end
+
+  defp lines(invoice) do
+    invoice.sales_invoice_items
+    |> Enum.sort_by(& &1.index)
+    |> Enum.map(&{&1.name, Decimal.to_string(&1.net_value, :normal)})
   end
 
   defp ksef_scope(organization_id) do

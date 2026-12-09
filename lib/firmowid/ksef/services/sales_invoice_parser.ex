@@ -89,7 +89,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   Parses FA(3) XML into attributes for `SalesInvoice.import_from_ksef`, including
   `:sales_invoice_items`, `:ksef_gross_total` and, for a correction,
   `:corrected_invoice_ksef_number` and `:corrected_lines` (the net value and VAT rate of
-  each line it lists before the correction).
+  each line it lists before the correction). A correction that lists no lines has both
+  `:sales_invoice_items` and `:corrected_lines` nil.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
   def parse(xml) when is_binary(xml) do
@@ -525,6 +526,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # A correction lists the lines before (StanPrzed) and after it; the invoice keeps the latter.
+  # One that changes no line lists none, and the import keeps the lines of the state it corrects.
   defp items(doc, kind) do
     rows =
       doc
@@ -545,27 +547,34 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         }
       end)
 
-    if kind == :kor and not Enum.any?(rows, & &1.before?) and rows != [] do
-      {:error, {:unsupported, "correction listing only differences"}}
-    else
-      rows
-      |> Enum.reject(& &1.before?)
-      |> Enum.with_index()
-      |> Enum.reduce_while({:ok, []}, fn {row, index}, {:ok, items} ->
-        case item(row, index) do
-          {:ok, item} -> {:cont, {:ok, [item | items]}}
-          error -> {:halt, error}
-        end
-      end)
-      |> then(fn
-        {:ok, items} -> {:ok, Enum.reverse(items), corrected_lines(kind, rows)}
-        error -> error
-      end)
+    cond do
+      kind == :kor and rows == [] ->
+        {:ok, nil, nil}
+
+      kind == :kor and not Enum.any?(rows, & &1.before?) ->
+        {:error, {:unsupported, "correction listing only differences"}}
+
+      true ->
+        rows
+        |> Enum.reject(& &1.before?)
+        |> Enum.with_index()
+        |> Enum.reduce_while({:ok, []}, fn {row, index}, {:ok, items} ->
+          case item(row, index) do
+            {:ok, item} -> {:cont, {:ok, [item | items]}}
+            error -> {:halt, error}
+          end
+        end)
+        |> then(fn
+          {:ok, items} -> {:ok, Enum.reverse(items), corrected_lines(kind, rows)}
+          error -> error
+        end)
     end
   end
 
   # FA(3) sums 22% with 23% and 7% with 8% in one total, which Firmowid's correction
   # summary would write twice.
+  defp one_rate_per_group(nil), do: :ok
+
   defp one_rate_per_group(items) do
     rates = MapSet.new(items, & &1.vat_rate)
 

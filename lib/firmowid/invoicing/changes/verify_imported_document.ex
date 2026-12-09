@@ -8,7 +8,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   state before it) must round to the document's `P_15`, each rate group's net and VAT must
   match its `P_13_x` and `P_14_x`, a foreign currency must have an NBP rate and the
   document must convert that VAT to PLN (`P_14_xW`, `KursWaluty`) at it, and a correction
-  must list exactly the lines of that earlier state.
+  that lists lines must list exactly the lines of that earlier state before it.
   A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
   VAT per line or per group, and both are lawful.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
@@ -66,6 +66,8 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   end
 
   defp check_lines(nil, _lines), do: :ok
+  # A correction that changes no line lists none; it keeps the lines of the state it corrects.
+  defp check_lines(_reference, nil), do: :ok
 
   # The lines a correction lists before it must be the state it corrects in Firmowid.
   defp check_lines(reference, lines) do

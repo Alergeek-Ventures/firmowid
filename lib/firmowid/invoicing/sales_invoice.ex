@@ -102,7 +102,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     :correction_reason
                   ]
   # An imported document arrives complete, with the seller and dates the other software issued,
-  # and already locked like an invoice KSeF confirmed, so it also brings its denormalized item names.
+  # and already locked like an invoice KSeF confirmed.
   @ksef_import_fields (@draft_fields --
                          [
                            :counterparty_id,
@@ -127,8 +127,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :ksef_permanent_storage_date,
                           :related_parties,
                           :receipt_invoice,
-                          :locked_at,
-                          :item_names
+                          :locked_at
                         ]
 
   postgres do
@@ -615,7 +614,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     create :import_from_ksef do
       description "Record an invoice issued outside Firmowid that KSeF already stores."
       accept @ksef_import_fields
-      argument :sales_invoice_items, {:array, :map}, allow_nil?: false
+
+      argument :sales_invoice_items, {:array, :map},
+        description: "The lines after the document; nil for a correction that lists none."
+
       argument :corrected_invoice_ksef_number, :string
       argument :corrected_lines, {:array, :map}
       argument :ksef_gross_total, :decimal, allow_nil?: false
@@ -623,6 +625,19 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :settlement_entries, {:array, :map}, default: []
 
       change Changes.LinkCorrectedKsefInvoice
+      change Changes.KeepCorrectedItems
+
+      # Locked from the start, so its item names are set before it is saved.
+      change fn changeset, _context ->
+        names =
+          changeset
+          |> Ash.Changeset.get_argument(:sales_invoice_items)
+          |> List.wrap()
+          |> Enum.map_join(" ", & &1.name)
+
+        Ash.Changeset.force_change_attribute(changeset, :item_names, names)
+      end
+
       # The document's own VAT rates are kept, so no reverse-charge normalization here.
       change Changes.PrepareInvoiceItems
       change manage_relationship(:sales_invoice_items, type: :direct_control)
