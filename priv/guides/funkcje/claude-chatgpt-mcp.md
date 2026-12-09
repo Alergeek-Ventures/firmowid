@@ -85,7 +85,7 @@ Pierwsze 60 dni płatnego planu jest bez opłat. Konto w Claude albo ChatGPT op�
 
 ## Porównanie z innymi programami
 
-Fakturę przez AI wystawi już kilka programów. W Firmowidzie AI pracuje też na przelewach z banku, czasie pracy i zysku z projektu, w aplikacji oraz w Claude i ChatGPT.
+Fakturę przez AI wystawi już kilka programów. Te, które działają w samym ChatGPT, z pluginem albo konektorem, zestawia poradnik [Faktura w ChatGPT: które programy wystawiają ją do KSeF](/poradnik/faktura-w-chatgpt-ksef). W Firmowidzie AI pracuje też na przelewach z banku, czasie pracy i zysku z projektu, w aplikacji oraz w Claude i ChatGPT.
 
 | Program         | Czat w aplikacji                | Faktura do KSeF przez AI | Jak zatwierdzasz                                                                     | Przelewy z banku                 | Czas pracy i zysk z projektu | AI w planie za 0 zł |
 | --------------- | ------------------------------- | ------------------------ | ------------------------------------------------------------------------------------ | -------------------------------- | ---------------------------- | ------------------- |
