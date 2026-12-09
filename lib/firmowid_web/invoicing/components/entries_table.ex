@@ -76,7 +76,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   # Using map pattern match to avoid Dialyzer false positive about
   # LiveView internal assign fields (:__given__, etc.)
   defp get_sales_invoice_buyer_name(%{__struct__: SalesInvoice} = invoice) do
-    invoice.buyer_display_name_label || ""
+    invoice.effective_buyer_display_name_label || ""
   end
 
   def table(%{invoicing_entries: []} = assigns) do

@@ -28,7 +28,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     :effective_amount_due,
     :settlement_entries,
     :is_deletable,
-    :buyer_display_name_label,
+    :effective_buyer_display_name_label,
     sales_invoice_items: @item_calcs,
     corrections: [:amount, :email_deliveries, sales_invoice_items: @item_calcs],
     corrected_invoice: :corrections,

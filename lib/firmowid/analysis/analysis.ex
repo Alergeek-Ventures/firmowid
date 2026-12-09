@@ -494,7 +494,7 @@ defmodule Firmowid.Analysis do
 
   defp counterparty_name(%CostInvoice{} = invoice), do: invoice.effective_seller_display_name || "?"
 
-  defp counterparty_name(%SalesInvoice{} = invoice), do: invoice.buyer_display_name_label || "?"
+  defp counterparty_name(%SalesInvoice{} = invoice), do: invoice.effective_buyer_display_name_label || "?"
 
   defp counterparty_name(%Transaction{} = transaction) do
     transfer_counterparty(transaction) || transaction.remittance_information_unstructured || "?"
@@ -532,7 +532,7 @@ defmodule Firmowid.Analysis do
   @doc "Returns the NIP of an invoice's counterparty as written there, unvalidated; transactions carry none."
   @spec counterparty_nip(SalesInvoice.t() | CostInvoice.t() | Transaction.t()) :: String.t() | nil
   def counterparty_nip(%CostInvoice{} = invoice), do: invoice.effective_seller_nip
-  def counterparty_nip(%SalesInvoice{} = invoice), do: invoice.buyer_id
+  def counterparty_nip(%SalesInvoice{} = invoice), do: invoice.effective_buyer_id
   def counterparty_nip(%Transaction{}), do: nil
 
   @doc """
@@ -683,7 +683,8 @@ defmodule Firmowid.Analysis do
       %{date_from: date_from, date_to: date_to, date_field: :sale_date, merge_corrections: true}
       |> Invoicing.list_sales_invoices!(
         load: [
-          :buyer_display_name_label,
+          :effective_buyer_display_name_label,
+          :effective_buyer_id,
           :effective_amount,
           :sales_invoice_items,
           :transactions,

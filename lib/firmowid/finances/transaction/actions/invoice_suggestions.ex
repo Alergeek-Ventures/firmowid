@@ -40,7 +40,7 @@ defmodule Firmowid.Finances.Transaction.Actions.InvoiceSuggestions do
       invoice_type: :sales,
       invoice_id: invoice.id,
       invoice_number: invoice.invoice_number,
-      counterparty_name: invoice.buyer_display_name_label,
+      counterparty_name: invoice.effective_buyer_display_name_label,
       issue_date: invoice.issue_date,
       due_date: invoice.due_date,
       effective_amount: invoice.effective_amount_due,

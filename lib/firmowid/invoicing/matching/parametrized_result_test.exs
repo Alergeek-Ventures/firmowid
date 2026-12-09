@@ -372,7 +372,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
 
       sales_invoice = %Firmowid.Invoicing.SalesInvoice{
         buyer_display_name: "Acme Corp",
-        buyer_display_name_label: "Acme Corp",
+        effective_buyer_display_name_label: "Acme Corp",
         seller_account_number: "PL61109010140000071219812874",
         issue_date: ~D[2025-01-01],
         currency: "PLN",

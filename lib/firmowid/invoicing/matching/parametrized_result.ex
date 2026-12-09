@@ -110,7 +110,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp get_invoice_side_names(%CostInvoice{seller_display_name: name, seller: seller}), do: [name, seller]
 
   defp get_invoice_side_names(%SalesInvoice{} = invoice) do
-    [invoice.buyer_display_name_label]
+    [invoice.effective_buyer_display_name_label]
   end
 
   defp get_invoice_account_number(%CostInvoice{account_number: acc}), do: acc
