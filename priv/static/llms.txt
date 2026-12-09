@@ -99,6 +99,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Termin płatności w KSeF: od kiedy liczyć i jak go zmienić](https://firmowid.pl/poradnik/termin-platnosci-ksef): Od kiedy liczyć termin płatności faktury z KSeF, pola Termin i TerminOpis w FA(3), faktura bez terminu, zmiana terminu korektą oraz wyszukiwanie wpłaty i przypomnienie o zaległości w Firmowidzie.
 - [Numeracja faktur w KSeF: własny numer, serie i kolejność](https://firmowid.pl/poradnik/numeracja-faktur-ksef): Numeracja faktur w KSeF: czym numer faktury z pola P_2 różni się od numeru KSeF, czy można mieć kilka serii i czy faktury muszą trafić do systemu po kolei.
 - [Przechowywanie faktur po KSeF: ile lat i kto archiwizuje](https://firmowid.pl/poradnik/przechowywanie-faktur-ksef): Jak długo KSeF przechowuje faktury, które dokumenty spoza KSeF firma archiwizuje sama do przedawnienia podatku, środki trwałe z długą amortyzacją, kopia przed zamknięciem firmy i archiwum faktur w Firmowidzie.
+- [Biuro księgowe po KSeF: co jeszcze przekazywać](https://firmowid.pl/poradnik/biuro-ksiegowe-po-ksef): Co biuro księgowe z uprawnieniem pobiera samo z KSeF, a co nadal przekazuje mu firma: faktury zagraniczne, paragony, wyciągi, umowy, listy płac i opis kosztu, oraz konto biura w Firmowidzie z rolą „księgowość”.
 
 ## Asystent AI
 
