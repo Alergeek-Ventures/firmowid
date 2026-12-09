@@ -13,9 +13,16 @@ defmodule Firmowid.Invoicing.Calculations.ReferenceInvoice do
 
   alias Firmowid.Invoicing.Utilities.SafeTimestamp
 
+  # A calculation's dependencies load only the fields named here, and the corrections are
+  # ordered by their timestamps.
   @impl true
   def load(_query, _opts, _context) do
-    [:corrected_invoice, corrected_invoice: [corrections: :sales_invoice_items]]
+    [
+      :locked_at,
+      :inserted_at,
+      :corrected_invoice,
+      corrected_invoice: [corrections: [:locked_at, :inserted_at, :sales_invoice_items]]
+    ]
   end
 
   @impl true
