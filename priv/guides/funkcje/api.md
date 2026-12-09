@@ -27,6 +27,8 @@ Firmowid ma publiczne API. Twój sklep internetowy, skrypt albo inny program wys
 | Wyślij żądanie | adres operacji w API               | metoda `POST`, klucz w nagłówku `Authorization`, argumenty w JSON |
 | Odbierz wynik  | odpowiedź JSON                     | faktura z numerem i stanem w KSeF albo lista, o którą pytasz      |
 
+Klucz utworzysz według instrukcji [Klucze API w Firmowidzie](/pomoc/klucze-api), która wyjaśnia też kody błędów.
+
 Pierwsze wywołanie, które możesz skopiować. Zwraca pięć ostatnich faktur sprzedażowych:
 
 ```bash
