@@ -491,7 +491,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
         params["_target"]
       )
 
-    form_params = normalize_price_input_params(form_params, params["_target"])
+    form_params =
+      form_params |> normalize_price_input_params(params["_target"]) |> keep_party_emails(socket)
+
     socket = detect_correction_reason_touched(form_params, socket)
 
     ash_form = AshPhoenix.Form.validate(socket.assigns.form.source, form_params)
@@ -645,6 +647,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     {:noreply, assign_form_with_preview(socket, form)}
   end
 
+  # The review's e-mail choices are no field of the browser's form, whose params replace the
+  # form's own.
+  defp keep_party_emails(form_params, socket) do
+    Map.merge(form_params, Map.take(socket.assigns.form.source.params || %{}, ["third_parties"]))
+  end
+
   defp prepare_draft_review(params, socket) do
     form_params =
       params["form"] || socket.assigns.form.source.params || %{}
@@ -658,7 +666,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       )
 
     socket = assign(socket, :gross_item_price_inputs, gross_item_price_inputs)
-    form_params = normalize_price_input_params(form_params)
+    form_params = form_params |> normalize_price_input_params() |> keep_party_emails(socket)
     scope = socket.assigns.ash_scope
     issue_date = LocalDate.today()
 

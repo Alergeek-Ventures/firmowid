@@ -96,6 +96,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
 
     refute has_element?(view, "#invoice-party-emails-form input[name='parties[0]'][checked]")
 
+    # The choice survives going back to the form and reviewing again.
+    view |> element("#back-to-edit") |> render_click()
+    view |> form("#invoice-form") |> render_change()
+    view |> form("#invoice-form") |> render_submit()
+    assert has_element?(view, "#invoice-party-emails-form input[name='parties[0]']")
+    refute has_element?(view, "#invoice-party-emails-form input[name='parties[0]'][checked]")
+
     view |> element("#confirm-invoice-button") |> render_click()
     assert_redirect(view, ~p"/sprzedazowe/#{invoice.id}/podsumowanie")
 
