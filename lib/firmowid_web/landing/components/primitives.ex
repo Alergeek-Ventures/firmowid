@@ -370,9 +370,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
                 {gettext("Company")}
               </p>
               <a
-                href="https://alergeek.ventures/contact-details"
-                target="_blank"
-                rel="noopener noreferrer"
+                href={~p"/kontakt"}
                 class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
               >
                 {gettext("Contact")}

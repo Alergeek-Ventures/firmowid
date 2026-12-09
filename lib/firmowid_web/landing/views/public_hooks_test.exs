@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Landing.Views.PublicHooksTest do
     "/cennik",
     "/funkcje",
     "/faq",
+    "/kontakt",
     "/open-source",
     "/poradnik",
     "/poradnik/tryb-offline-ksef",
