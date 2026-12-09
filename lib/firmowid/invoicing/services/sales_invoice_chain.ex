@@ -67,6 +67,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
       :amount,
       :amount_due,
       :settlement_entries,
+      :third_parties,
       :buyer_display_name_label,
       :is_paid_on_issue,
       :payment_date,

@@ -25,10 +25,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
     :net_value,
     :vat_value,
     :gross_value,
+    :third_parties,
     sales_invoice_items: @item_calcs,
-    corrections: [:amount, sales_invoice_items: @item_calcs],
+    corrections: [:amount, :third_parties, sales_invoice_items: @item_calcs],
     reference_invoice: [],
-    latest_correction: [:amount, sales_invoice_items: @item_calcs]
+    latest_correction: [:amount, :third_parties, sales_invoice_items: @item_calcs]
   ]
 
   def index(conn, %{"id" => id}) do

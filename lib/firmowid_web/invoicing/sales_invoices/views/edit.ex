@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Invoicing.FormHelpers
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems
+  alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions
@@ -177,6 +178,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       |> assign(:logo_url, logo_url)
       |> assign(:organization, organization)
       |> assign(:reference_invoice, reference_invoice)
+      |> assign(:corrected_parties, corrected_parties(invoice, scope))
       |> assign(:correction_reason_touched, false)
       |> assign(:last_auto_reason, "")
       |> assign(:counterparty_check, counterparty_check)
@@ -215,6 +217,21 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     else
       socket
     end
+  end
+
+  # The third parties a correction keeps: those of the corrected invoice as it stands after its
+  # latest correction. A draft is not a correction.
+  defp corrected_parties(%{invoice_number: nil}, _scope), do: []
+
+  defp corrected_parties(invoice, scope) do
+    corrected =
+      Ash.load!(
+        invoice.corrected_invoice || invoice,
+        [:third_parties, latest_correction: [:third_parties]],
+        scope: scope
+      )
+
+    (corrected.latest_correction || corrected).third_parties
   end
 
   defp load_reference_invoice(%{ksef_invoice_kind: :kor, reference_invoice: ref}, scope) do

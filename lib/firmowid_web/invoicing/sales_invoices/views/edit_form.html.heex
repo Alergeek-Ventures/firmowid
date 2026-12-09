@@ -169,6 +169,26 @@
         <p class="mt-1 text-xs text-grey-400">
           {gettext("Required by law (Art. 106j(2)(3) of the VAT Act). Maximum 256 characters.")}
         </p>
+        <%!-- A correction keeps the parties of the invoice it corrects (Changes.CorrectThirdParties). --%>
+        <div
+          :if={@corrected_parties != []}
+          id="correction-third-parties"
+          class="mt-4 flex flex-col gap-2 rounded-lg bg-grey-200/60 p-4 text-sm/snug text-grey-700"
+        >
+          <p class="font-medium text-grey-900">
+            {gettext("The correction keeps the third parties of the corrected invoice:")}
+          </p>
+          <ul class="list-disc ps-5">
+            <li :for={party <- @corrected_parties}>
+              {InvoiceParties.party_name(party)} ({InvoiceParties.role_label(party)})
+            </li>
+          </ul>
+          <p :if={Enum.any?(@corrected_parties, &(&1.role == :co_buyer))}>
+            {gettext(
+              "An additional buyer cannot be changed by a correction. To change one, correct the invoice to zero and issue a new one."
+            )}
+          </p>
+        </div>
         <div
           :if={Firmowid.Invoicing.EuVatReview.number_rejected?(@invoice)}
           id="correction-eu-vat-confirmation"
