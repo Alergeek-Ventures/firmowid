@@ -1,13 +1,17 @@
 defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   @moduledoc """
   The payment details of an invoice in Figma's "Duży Modal Container": who to pay,
-  the account, the transfer title and the amount, each with a copy button. A cost
-  invoice shows the seller's details to transfer to ("Transfer details"), a sales
-  invoice the company's own details for the client ("Payment details").
+  their NIP and address, the account, the transfer title, the KSeF number, the
+  amount and its currency, each with a copy button; details the invoice lacks are
+  left out. A cost invoice shows the seller's details to transfer to ("Transfer
+  details"), a sales invoice the company's own details for the client ("Payment
+  details"). A cost invoice read from a document rather than KSeF may be misread,
+  so its details come with a reminder to check them against the invoice.
   """
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Button
+  import FirmowidWeb.DesignSystem.Components.Alert
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.FigmaIcon
 
@@ -23,7 +27,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
     assigns =
       assign(assigns,
         sales?: is_struct(assigns.invoice, SalesInvoice),
-        fields: fields(assigns.invoice, assigns.amount)
+        fields: fields(assigns.invoice, assigns.amount),
+        read_from_document?: read_from_document?(assigns.invoice)
       )
 
     ~H"""
@@ -59,6 +64,14 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
           </div>
         </:header>
         <div class="flex flex-col">
+          <.alert
+            :if={@read_from_document?}
+            id="bank-transfer-verify-alert"
+            tone="danger"
+            class="mb-2"
+          >
+            {gettext("Always verify the copied details against the invoice!")}
+          </.alert>
           <div
             :for={field <- @fields}
             class="flex items-center gap-4 border-b border-grey-200 py-2.5"
@@ -66,20 +79,17 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
             <label for={"transfer-#{field.id}"} class="w-26 shrink-0 text-sm text-grey-500">
               {field.label}
             </label>
-            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p
-                id={"transfer-#{field.id}"}
-                class={[
-                  "wrap-anywhere text-grey-900",
-                  field.id == "account" && "font-mono text-[13px]/normal",
-                  field.id == "amount" && "text-sm font-medium",
-                  field.id not in ["account", "amount"] && "text-sm"
-                ]}
-              >
-                {field.shown}
-              </p>
-              <p :if={field[:note]} class="text-xs/[1.4] font-medium text-grey-500">{field.note}</p>
-            </div>
+            <p
+              id={"transfer-#{field.id}"}
+              class={[
+                "min-w-0 flex-1 wrap-anywhere text-grey-900",
+                field.id == "account" && "font-mono text-[13px]/normal",
+                field.id == "amount" && "text-sm font-medium",
+                field.id not in ["account", "amount"] && "text-sm"
+              ]}
+            >
+              {field.shown}
+            </p>
             <.button
               id={"copy-#{field.id}"}
               phx-hook="CopyToClipboard"
@@ -123,58 +133,47 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
     )
   end
 
+  # Sales invoices are issued in Firmowid; only cost invoices are read from documents.
+  defp read_from_document?(%SalesInvoice{}), do: false
+  defp read_from_document?(invoice), do: invoice.invoice_source == "document"
+
   defp fields(%SalesInvoice{} = invoice, amount) do
-    [
-      %{
-        id: "recipient",
-        label: gettext("Recipient"),
-        shown: invoice.seller_display_name,
-        copy: invoice.seller_display_name,
-        note: invoice.seller_address
-      },
-      %{
-        id: "account",
-        label: gettext("Account"),
-        shown: invoice.seller_account_number,
-        copy: invoice.seller_account_number
-      },
-      %{
-        id: "title",
-        label: gettext("Title"),
-        shown: invoice.invoice_number,
-        copy: invoice.invoice_number
-      },
-      amount_field(amount || invoice.amount)
-    ]
+    present_fields([
+      field("recipient", gettext("Recipient"), invoice.seller_display_name),
+      field("nip", "NIP", invoice.seller_nip),
+      field("address", gettext("Address"), invoice.seller_address),
+      field("account", gettext("Account"), invoice.seller_account_number),
+      field("swift", "SWIFT", invoice.seller_account_swift),
+      field("title", gettext("Title"), invoice.invoice_number),
+      field("ksef-number", gettext("KSeF number"), invoice.ksef_number)
+      | amount_fields(amount || invoice.amount)
+    ])
   end
 
   defp fields(invoice, _amount) do
-    [
-      %{
-        id: "recipient",
-        label: gettext("Recipient"),
-        shown: invoice.seller,
-        copy: invoice.seller,
-        note: invoice.effective_seller_address
-      },
-      %{
-        id: "account",
-        label: gettext("Account"),
-        shown: invoice.effective_account_number,
-        copy: invoice.effective_account_number
-      },
-      %{
-        id: "title",
-        label: gettext("Title"),
-        shown: invoice.invoice_identifier,
-        copy: invoice.invoice_identifier
-      },
-      amount_field(invoice.effective_amount)
-    ]
+    present_fields([
+      field("recipient", gettext("Recipient"), invoice.effective_seller),
+      field("nip", "NIP", invoice.effective_seller_nip),
+      field("address", gettext("Address"), invoice.effective_seller_address),
+      field("account", gettext("Account"), invoice.effective_account_number),
+      field("title", gettext("Title"), invoice.invoice_identifier),
+      field("ksef-number", gettext("KSeF number"), invoice.ksef_number)
+      | amount_fields(invoice.effective_amount)
+    ])
   end
 
-  defp amount_field(amount) do
+  defp field(id, label, value), do: %{id: id, label: label, shown: value, copy: value}
+
+  # Foreign sellers have no NIP, scans may lack an address or an account, and only
+  # KSeF invoices have a KSeF number; a row with nothing to copy is left out.
+  defp present_fields(fields), do: Enum.reject(fields, &(&1.copy in [nil, ""]))
+
+  defp amount_fields(amount) do
     amount = Money.abs(amount)
-    %{id: "amount", label: gettext("Amount"), shown: amount, copy: Money.to_decimal(amount)}
+
+    [
+      %{id: "amount", label: gettext("Amount"), shown: amount, copy: Money.to_decimal(amount)},
+      field("currency", gettext("Currency"), to_string(amount.currency))
+    ]
   end
 end

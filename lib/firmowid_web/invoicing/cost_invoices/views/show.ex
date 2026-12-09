@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     :effective_amount,
     :effective_sale_date,
     :effective_due_date,
+    :effective_seller,
     :effective_seller_display_name,
     :effective_seller_address,
     :effective_seller_nip,
