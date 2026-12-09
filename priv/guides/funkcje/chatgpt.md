@@ -158,7 +158,7 @@ Nie. Fakturę wystawia tylko przycisk „Potwierdź i wyślij do KSeF” w oknie
 
 ### Czy wystawię fakturę osobie prywatnej?
 
-Nie przez ChatGPT. Taką fakturę wystawiasz w aplikacji Firmowid.
+Nie przez ChatGPT. Taką fakturę wystawiasz w aplikacji Firmowid, a sklep internetowy może ją wystawiać sam przez [publiczne API Firmowida](/funkcje/api).
 
 ### Czy pracownik zobaczy przez ChatGPT faktury firmy?
 
