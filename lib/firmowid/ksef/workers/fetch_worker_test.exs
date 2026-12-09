@@ -732,6 +732,54 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert buyer_correction.item_names == "A B"
   end
 
+  test "gives a correction without lines imported after a later one the lines before it", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    original = "KSEF-VAT-#{suffix}"
+
+    stored = fn {ksef_number, xml}, second ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{second}Z"
+      }
+    end
+
+    # The correction without lines was skipped at first, so the later one is imported before it.
+    [
+      stored.({original, sales_invoice_xml("FV/#{suffix}", lines: [{"A", "100.00", false}])}, 0),
+      stored.(
+        {"KSEF-LATER-#{suffix}",
+         sales_invoice_xml("LATER/#{suffix}",
+           kind: "KOR",
+           corrects: original,
+           lines: [{"A", "100.00", true}, {"A", "60.00", false}]
+         )},
+        2
+      )
+    ]
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    [
+      stored.(
+        {"KSEF-NOLINES-#{suffix}", sales_invoice_xml("NOLINES/#{suffix}", kind: "KOR", corrects: original, lines: [])},
+        1
+      )
+    ]
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load(sales_invoice_items: [:net_value])
+      |> then(&SalesInvoice.list!(scope: sales_invoice_scope(organization_id), query: &1))
+      |> Map.new(&{&1.invoice_number, &1})
+
+    assert lines(invoices["NOLINES/#{suffix}"]) == [{"A", "100.00"}]
+  end
+
   defp lines(invoice) do
     invoice.sales_invoice_items
     |> Enum.sort_by(& &1.index)
