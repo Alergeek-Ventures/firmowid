@@ -125,6 +125,10 @@ defmodule Firmowid.SystemActor do
     (see `Firmowid.Core.Token.Changes.RecordSignIn`). Can run only that update on
     that account, blocked or not.
 
+  - `:blocked_sign_in` — reads the account `user_id` that a Google sign-in's linked
+    identity belongs to, blocked or not, so the sign-in can explain the block (see
+    `Firmowid.Core.User.Changes.RejectBlockedGoogleAccount`). Can read only that account.
+
   - `:support_access_recorder` — ends the team's entry into `org_id`'s account when
     the server observes the impersonated session ending (see
     `Firmowid.Core.SupportAccess`). It can read and end only that organization's
@@ -194,6 +198,7 @@ defmodule Firmowid.SystemActor do
           | :avatar_cleanup
           | :actor_member_loader
           | :sign_in_recorder
+          | :blocked_sign_in
           | :support_access_recorder
           | :plan_limits
           | :tax_forecaster

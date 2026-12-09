@@ -154,6 +154,55 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
     assert %{max_age: 0} = conn.resp_cookies["remember_me"]
   end
 
+  test "a blocked account that signed in with Google before is told why it is blocked", %{
+    conn: conn,
+    key: key
+  } do
+    admin = Ash.Seed.update!(admin_fixture(), %{confirmed_at: DateTime.utc_now()})
+
+    put_env(
+      :ash_authentication,
+      :http_adapter,
+      {FakeGoogle, key: key, email: to_string(admin.email)}
+    )
+
+    # The first sign-in links the Google identity to the account.
+    assert conn |> google_sign_in("") |> get_session(:user_token)
+
+    organization = Core.get_organization!(admin.member.organization_id, authorize?: false)
+
+    Core.update_organization_billing_plan!(organization, %{billing_plan: :no_plan}, authorize?: false)
+
+    conn = google_sign_in(build_conn(), "")
+
+    assert redirected_to(conn) =~ ~p"/abonament-wygasl"
+    refute get_session(conn, :user_token)
+  end
+
+  test "a signed-in account linking Google of a blocked account stays signed in", %{
+    conn: conn,
+    key: key
+  } do
+    blocked = Ash.Seed.update!(admin_fixture(), %{confirmed_at: DateTime.utc_now()})
+
+    put_env(
+      :ash_authentication,
+      :http_adapter,
+      {FakeGoogle, key: key, email: to_string(blocked.email)}
+    )
+
+    assert build_conn() |> google_sign_in("") |> get_session(:user_token)
+
+    organization = Core.get_organization!(blocked.member.organization_id, authorize?: false)
+
+    Core.update_organization_billing_plan!(organization, %{billing_plan: :no_plan}, authorize?: false)
+
+    conn = conn |> log_in_user(user_fixture()) |> google_sign_in("")
+
+    assert redirected_to(conn) == ~p"/zaloguj"
+    assert get_session(conn, :user_token)
+  end
+
   # Starts the sign-in from the Google button's link, then returns from Google with
   # the request's state, and its nonce as the code (see `FakeGoogle`).
   defp google_sign_in(conn, query) do

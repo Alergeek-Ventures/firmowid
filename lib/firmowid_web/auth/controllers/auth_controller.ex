@@ -19,6 +19,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.Member
+  alias Firmowid.Core.User.Changes.RejectBlockedGoogleAccount.AccessBlocked
   alias FirmowidWeb.Infrastructure.Plugs.Locale
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
@@ -178,6 +179,21 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> put_session(:return_to, ~p"/potwierdz-email/#{token}")
     |> put_flash(:error, gettext("Log in to confirm your email address."))
     |> redirect(to: ~p"/zaloguj")
+  end
+
+  # A blocked account whose Google identity is linked is stopped before the strategy resolves
+  # it (see `Firmowid.Core.User.Changes.RejectBlockedGoogleAccount`). A signed-in account
+  # connecting that identity in the settings gets the generic failure below instead.
+  def failure(conn, {:google, :callback}, %AuthenticationFailed{
+        caused_by: %Forbidden{errors: [%AccessBlocked{user: user, block: block}]}
+      })
+      when not is_map_key(conn.assigns, :current_user) or is_nil(conn.assigns.current_user) do
+    Analytics.capture_google_auth_completed(
+      %{result: :access_blocked},
+      PosthogVisitor.from_conn(conn)
+    )
+
+    deny_sign_in(conn, user, block)
   end
 
   def failure(conn, activity, reason) do
