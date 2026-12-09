@@ -119,9 +119,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
               </label>
             </form>
 
-            <%!-- Each third party is e-mailed or not on its own; one without an address cannot be. --%>
+            <%!-- Each third party is e-mailed or not on its own, whether or not the buyer is; one
+            without an address cannot be. --%>
             <form
-              :if={@third_parties != [] and @should_send_emails}
+              :if={@third_parties != []}
               id="invoice-party-emails-form"
               phx-change="toggle_party_emails"
               class="flex flex-col gap-2 ps-7"
