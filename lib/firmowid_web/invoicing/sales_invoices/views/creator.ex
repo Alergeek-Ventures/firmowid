@@ -1427,7 +1427,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     """
   end
 
-  # The buyer's identifier as `{label, value}`, nil when an optional one is missing.
+  # The buyer's identifier as `{label, value}`, nil when an optional one or the PESEL is missing.
   defp buyer_identifier(%{buyer_id_type: :nip, buyer_id: id}), do: {"NIP", id}
   defp buyer_identifier(%{buyer_id_type: :eu_vat, buyer_id: id}), do: {"VAT-EU", id}
   defp buyer_identifier(%{buyer_id_type: :other_id, buyer_id: id}), do: {"ID", id}
@@ -1435,7 +1435,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   defp buyer_identifier(%{buyer_id_type: :optional_id, buyer_id: id}) when id not in [nil, ""], do: {"ID", id}
 
   defp buyer_identifier(%{buyer_id_type: :optional_id}), do: nil
-  defp buyer_identifier(%{buyer_id_type: :no_id, buyer_pesel: pesel}), do: {"PESEL", pesel}
+
+  defp buyer_identifier(%{buyer_id_type: :no_id, buyer_pesel: pesel}) when pesel not in [nil, ""], do: {"PESEL", pesel}
+
+  defp buyer_identifier(%{buyer_id_type: :no_id}), do: nil
 
   defp can_manage_counterparties?(user) do
     Ash.can_do_all?([{Counterparty, :create}, {Counterparty, :update}], user)

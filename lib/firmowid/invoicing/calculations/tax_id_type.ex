@@ -21,7 +21,7 @@ defmodule Firmowid.Invoicing.Calculations.TaxIdType do
     expr(
       cond do
         not is_nil(^ref(opts[:pesel])) and ^ref(opts[:pesel]) != "" -> :no_id
-        ^ref(opts[:type]) == :individual and ^ref(opts[:country]) == "PL" -> :no_id
+        ^ref(opts[:type]) == :individual -> :no_id
         ^ref(opts[:country]) == "PL" -> :nip
         ^ref(opts[:country]) in ^@eu_countries -> :eu_vat
         ^ref(opts[:country]) == "US" -> :optional_id

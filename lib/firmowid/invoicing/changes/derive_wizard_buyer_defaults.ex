@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.Changes.DeriveWizardBuyerDefaults do
 
   alias Firmowid.Finances
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
 
   @impl true
@@ -17,13 +18,10 @@ defmodule Firmowid.Invoicing.Changes.DeriveWizardBuyerDefaults do
     buyer_pesel = Ash.Changeset.get_attribute(changeset, :buyer_pesel)
     buyer_type = Ash.Changeset.get_attribute(changeset, :buyer_type)
 
-    invoice_type = invoice_type_for_country(buyer_country)
+    id_type = CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type)
+    invoice_type = if VatRate.domestic?(buyer_country, id_type), do: :poland, else: :foreign
     currency = currency_for_country(buyer_country)
-
-    is_reverse_charge =
-      buyer_country
-      |> CountryCodes.tax_id_type(buyer_pesel, buyer_type)
-      |> reverse_charge_for_id_type?()
+    is_reverse_charge = reverse_charge_for_id_type?(id_type)
 
     default_account_number =
       find_default_bank_account_number(context.actor, changeset.tenant, currency)
@@ -51,7 +49,4 @@ defmodule Firmowid.Invoicing.Changes.DeriveWizardBuyerDefaults do
 
   defp currency_for_country("PL"), do: "PLN"
   defp currency_for_country(_), do: "EUR"
-
-  defp invoice_type_for_country("PL"), do: :poland
-  defp invoice_type_for_country(_), do: :foreign
 end

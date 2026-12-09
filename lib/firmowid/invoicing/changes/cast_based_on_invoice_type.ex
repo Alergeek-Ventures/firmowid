@@ -2,8 +2,8 @@ defmodule Firmowid.Invoicing.Changes.CastBasedOnInvoiceType do
   @moduledoc """
   Ash change that enforces field constraints based on invoice type.
 
-  When `invoice_type` changes to `:poland`, forces `currency` to `"PLN"`
-  and `is_reverse_charge` to `false`.
+  Currency and reverse charge come from the buyer (`DeriveWizardBuyerDefaults`): a
+  consumer abroad pays Polish VAT on a `:poland` invoice in their own currency.
 
   When `invoice_type` changes to `:foreign`, clears the cash accounting choice
   (`is_cash_account` back to not chosen): a foreign invoice never uses it.
@@ -23,16 +23,8 @@ defmodule Firmowid.Invoicing.Changes.CastBasedOnInvoiceType do
 
   defp apply_invoice_type_constraints(changeset) do
     case Ash.Changeset.get_attribute(changeset, :invoice_type) do
-      :poland ->
-        changeset
-        |> Ash.Changeset.force_change_attribute(:currency, "PLN")
-        |> Ash.Changeset.force_change_attribute(:is_reverse_charge, false)
-
-      :foreign ->
-        Ash.Changeset.force_change_attribute(changeset, :is_cash_account, nil)
-
-      _ ->
-        changeset
+      :foreign -> Ash.Changeset.force_change_attribute(changeset, :is_cash_account, nil)
+      _ -> changeset
     end
   end
 end
