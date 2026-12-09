@@ -99,6 +99,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Rentowność firmy w ChatGPT i Claude: jak zapytać AI o wynik](https://firmowid.pl/poradnik/rentownosc-firmy-chatgpt-claude): Jak Firmowid przekazuje ChatGPT i Claude przez MCP przychody, koszty, kategorie i projekty, jak model liczy wynik i zysk z projektu, jak sprawdzić rachunki oraz porównanie z MCP Normana, inFaktu i Fakturowni na 9.12.2026.
 - [Najem a KSeF: kto wystawia fakturę za czynsz i od kiedy](https://firmowid.pl/poradnik/najem-ksef): Kto wystawia fakturę za czynsz i kiedy trafia ona do KSeF: najemca prywatny i firma, wynajmujący zwolniony z VAT i czynny podatnik, odpowiedź MF na zapytanie nr 3433, refaktura mediów i faktura za kolejny miesiąc.
 - [Termin płatności w KSeF: od kiedy liczyć i jak go zmienić](https://firmowid.pl/poradnik/termin-platnosci-ksef): Od kiedy liczyć termin płatności faktury z KSeF, pola Termin i TerminOpis w FA(3), faktura bez terminu, zmiana terminu korektą oraz wyszukiwanie wpłaty i przypomnienie o zaległości w Firmowidzie.
+- [Numeracja faktur w KSeF: własny numer, serie i kolejność](https://firmowid.pl/poradnik/numeracja-faktur-ksef): Numeracja faktur w KSeF: czym numer faktury z pola P_2 różni się od numeru KSeF, czy można mieć kilka serii i czy faktury muszą trafić do systemu po kolei.
 
 ## Asystent AI
 
