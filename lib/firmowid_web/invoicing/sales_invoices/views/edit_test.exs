@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
   alias Firmowid.Finances
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.SalesInvoiceThirdParty
   alias Firmowid.InvoicingFixtures
 
   test "draft review preserves edits and issues the selected custom number to KSeF", %{conn: conn} do
@@ -55,6 +56,53 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
     assert confirmed.invoice_note == "Visible note"
     assert confirmed.internal_note == "Private comment"
     assert confirmed.ksef_number
+  end
+
+  test "draft review lets a third party's e-mail be switched off before issuing", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %{tenant: organization_id, actor: admin}
+    invoice = draft_fixture!(admin)
+    InvoicingFixtures.accept_ksef_submissions!(organization_id)
+
+    # As a draft from the API has it: a payer with an address is e-mailed by default.
+    Ash.Seed.seed!(
+      SalesInvoiceThirdParty,
+      %{
+        organization_id: organization_id,
+        sales_invoice_id: invoice.id,
+        index: 0,
+        role: :payer,
+        type: :company,
+        country: "PL",
+        tax_id: "1234563218",
+        full_name: "Acme Holding S.A.",
+        address: "ul. Finansowa 20, 00-003 Warszawa",
+        email: "platnosci@acme-holding.example",
+        send_email: true
+      },
+      tenant: organization_id
+    )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/sprzedazowe/#{invoice.id}/edytuj")
+    view |> form("#invoice-form") |> render_submit()
+
+    assert has_element?(view, "#invoice-party-emails-form input[name='parties[0]'][checked]")
+
+    # A browser sends no value for an unchecked box; the test helper cannot leave one out.
+    view
+    |> element("#invoice-party-emails-form")
+    |> render_change(%{"parties" => %{"0" => "false"}})
+
+    refute has_element?(view, "#invoice-party-emails-form input[name='parties[0]'][checked]")
+
+    view |> element("#confirm-invoice-button") |> render_click()
+    assert_redirect(view, ~p"/sprzedazowe/#{invoice.id}/podsumowanie")
+
+    assert %{invoice_number: number, third_parties: [%{role: :payer, send_email: false}]} =
+             SalesInvoice.get!(invoice.id, scope: scope, load: [:third_parties])
+
+    assert is_binary(number)
   end
 
   test "saving from draft review keeps the invoice unnumbered", %{conn: conn} do
