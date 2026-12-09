@@ -18,6 +18,7 @@
 .ks-hero .hero__ticks{justify-content:flex-start}
 .ks-shot{position:relative;margin:0;padding:10px;background:#fff;border-radius:4px;box-shadow:0 1px 0 var(--g200),0 26px 50px -26px rgba(87,54,35,.38);rotate:1.5deg}
 .ks-shot img{width:100%;height:auto;border-radius:2px}
+.ks-shot--flat{rotate:none;margin-top:clamp(32px,4vw,48px)}
 .ks-shot__note{position:absolute;right:8px;bottom:-34px;font-family:var(--hand);font-size:22px;color:var(--r600);rotate:-3deg}
 
 /* facts strip */
