@@ -428,19 +428,21 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
   @doc """
   Validates that buyer tax ID hasn't changed in correction invoice.
-  Raises if buyer_id differs between correction and corrected invoice. A missing
-  tax ID stored as nil or a blank string counts as the same value.
+  Raises if buyer_id differs between the correction and the state it corrects, its
+  `reference_invoice`. A missing tax ID stored as nil or a blank string counts as
+  the same value.
 
   Per KSeF FA(3) schema: buyer NIP changes require zeroing out the invoice,
-  not a simple correction.
+  not a simple correction. A correction imported from KSeF may still have changed it,
+  so the state before this correction, not the original, holds the number to repeat.
   """
   @spec validate_correction_buyer_tax_id!(map()) :: map()
-  def validate_correction_buyer_tax_id!(%{ksef_invoice_kind: :kor, corrected_invoice: corrected} = invoice) do
-    if blank_to_nil(invoice.buyer_id) != blank_to_nil(corrected.buyer_id) or
-         invoice.buyer_id_type != corrected.buyer_id_type do
+  def validate_correction_buyer_tax_id!(%{ksef_invoice_kind: :kor, reference_invoice: reference} = invoice) do
+    if blank_to_nil(invoice.buyer_id) != blank_to_nil(reference.buyer_id) or
+         invoice.buyer_id_type != reference.buyer_id_type do
       raise ArgumentError,
             "Buyer tax ID cannot change in correction invoice. " <>
-              "Original: #{inspect(correction_buyer_identity(corrected))}, " <>
+              "Before: #{inspect(correction_buyer_identity(reference))}, " <>
               "New: #{inspect(correction_buyer_identity(invoice))}"
     end
 
@@ -463,12 +465,13 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   Validates that seller identity hasn't changed in a correction invoice.
 
   Raises if seller NIP, name, or address differ between the correction and the
-  corrected (original) invoice. Missing values stored as nil or blank strings
+  state it corrects, its `reference_invoice`: a correction imported from KSeF stores
+  the seller as its issuer wrote it. Missing values stored as nil or blank strings
   count as the same. VAT exemption type/basis may change on purpose and are not
   checked here.
   """
   @spec validate_correction_seller_data!(map()) :: map()
-  def validate_correction_seller_data!(%{ksef_invoice_kind: :kor, corrected_invoice: corrected} = invoice) do
+  def validate_correction_seller_data!(%{ksef_invoice_kind: :kor, reference_invoice: reference} = invoice) do
     seller_fields = [
       :seller_nip,
       :seller_display_name,
@@ -478,12 +481,12 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
     ]
 
     seller_data_changed? =
-      Enum.any?(seller_fields, &seller_attr_changed?(invoice, corrected, &1))
+      Enum.any?(seller_fields, &seller_attr_changed?(invoice, reference, &1))
 
     if seller_data_changed? do
       raise ArgumentError,
             "Seller data cannot change in correction invoice. " <>
-              "Original: #{corrected |> Map.take([:seller_display_name, :seller_name, :seller_surname, :seller_address]) |> inspect()}, " <>
+              "Before: #{reference |> Map.take([:seller_display_name, :seller_name, :seller_surname, :seller_address]) |> inspect()}, " <>
               "New: #{invoice |> Map.take([:seller_display_name, :seller_name, :seller_surname, :seller_address]) |> inspect()}"
     end
 
@@ -492,8 +495,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
   def validate_correction_seller_data!(invoice), do: invoice
 
-  defp seller_attr_changed?(invoice, corrected, field) do
-    blank_to_nil(Map.get(invoice, field)) != blank_to_nil(Map.get(corrected, field))
+  defp seller_attr_changed?(invoice, reference, field) do
+    blank_to_nil(Map.get(invoice, field)) != blank_to_nil(Map.get(reference, field))
   end
 
   # Invoices stored before the Ash migration may hold blank strings where Ash now stores nil.

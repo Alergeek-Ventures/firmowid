@@ -700,6 +700,38 @@ defmodule Firmowid.Ksef.Services.InvoiceCorrectionTest do
       end
     end
 
+    test "a correction repeats the buyer tax ID and seller an earlier KSeF correction changed", %{
+      org_id: org_id
+    } do
+      now = DateTime.utc_now()
+      original = submit(build_original(org_id: org_id), DateTime.shift(now, day: -2))
+
+      # KSeF accepts a correction that changes the buyer NIP, so an imported one can.
+      original
+      |> correct(unit_price: "100.00")
+      |> Ash.Seed.update!(%{
+        buyer_id: "1111111111",
+        seller_address: "ul. Nowa 2, 00-002 Warszawa"
+      })
+      |> submit(DateTime.shift(now, day: -1))
+
+      kor2 =
+        original
+        |> correct(unit_price: "0.00")
+        |> Ash.Seed.update!(%{
+          buyer_id: "1111111111",
+          seller_address: "ul. Nowa 2, 00-002 Warszawa"
+        })
+
+      assert render_xml(kor2) =~ "<NIP>1111111111</NIP>"
+
+      kor2_with_original_id = Ash.Seed.update!(kor2, %{buyer_id: original.buyer_id})
+
+      assert_raise ArgumentError, ~r/Buyer tax ID cannot change/, fn ->
+        render_xml(kor2_with_original_id)
+      end
+    end
+
     test "treats missing buyer tax ID and seller name stored as nil or blank as unchanged", %{
       org_id: org_id
     } do
