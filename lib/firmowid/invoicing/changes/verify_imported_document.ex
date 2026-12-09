@@ -5,10 +5,12 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   Firmowid recalculates totals from line net values, keeps a correction's complete
   state after it and converts a foreign-currency invoice's VAT at its own NBP rate.
   Once the import is saved, its gross total (for a correction, the change from the
-  state before it) must round to the document's `P_15`, each rate group's VAT must match
-  its `P_14_x`, a foreign currency must have an NBP rate and the document must convert
-  that VAT to PLN (`P_14_xW`, `KursWaluty`) at it, and a correction must list exactly the
-  lines of that earlier state.
+  state before it) must round to the document's `P_15`, each rate group's net and VAT must
+  match its `P_13_x` and `P_14_x`, a foreign currency must have an NBP rate and the
+  document must convert that VAT to PLN (`P_14_xW`, `KursWaluty`) at it, and a correction
+  must list exactly the lines of that earlier state.
+  A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
+  VAT per line or per group, and both are lawful.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
   group's difference and the exchange rates, not the document's totals. A difference
   equals a group's amount only when Firmowid has nothing in that group.
@@ -21,6 +23,9 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   alias Firmowid.Invoicing
 
   require Logger
+
+  # How far a rate group's net, VAT or PLN VAT may differ from the document.
+  @rounding_tolerance Decimal.new("0.01")
 
   @doc """
   Compares the saved invoice with the `ksef_gross_total`, `ksef_vat` and
@@ -93,7 +98,8 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   end
 
   # Each P_14_x is its rate group's VAT rounded to the grosz; for a correction, the change
-  # between the rounded groups after and before it.
+  # between the rounded groups after and before it. Rounding the net of each gross-priced line
+  # instead moves a grosz between a group's net and VAT while its gross stays the same.
   defp check_vat_groups(invoice, reference, %{groups: groups, net_groups: net_groups}) do
     vat = group_differences(groups, :vat, &group_change(invoice, reference, &1, :vat_value))
     net = group_differences(net_groups, :net, &group_change(invoice, reference, &1, :net_value))
@@ -116,13 +122,16 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   defp group_differences(groups, field, recalculated) do
     groups
     |> Enum.map(&{&1.rates, Decimal.sub(recalculated.(&1.rates), Map.fetch!(&1, field))})
-    |> Enum.reject(fn {_rates, difference} -> Decimal.equal?(difference, 0) end)
+    |> Enum.reject(fn {_rates, difference} ->
+      Decimal.compare(Decimal.abs(difference), @rounding_tolerance) != :gt
+    end)
     |> Enum.map(fn {rates, difference} -> {rates, Decimal.to_string(difference, :normal)} end)
   end
 
   # A PLN document has nothing to convert. Any other currency needs the NBP rate Firmowid
   # shows on the PDF, and the document must convert at it: each P_14_xW is its group's VAT
-  # at that rate, and any rate stated on a line is that rate.
+  # at that rate, give or take the grosz of converting per line, and any rate stated on a line
+  # is exactly that rate.
   defp check_vat_pln(%{currency: "PLN"}, _reference, _vat), do: :ok
 
   defp check_vat_pln(invoice, reference, %{groups: groups, line_rates: line_rates}) do
@@ -132,25 +141,15 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
       {:ok, %{rate: rate, effective_date: effective_date}} ->
         rate = Decimal.from_float(rate)
 
-        converted? =
-          Enum.all?(
-            groups,
-            &(is_nil(&1.vat_pln) or
-                Decimal.equal?(group_pln(invoice, reference, &1.rates, rate), &1.vat_pln))
-          ) and
-            Enum.all?(line_rates, &Decimal.equal?(&1, rate))
+        pln =
+          groups
+          |> Enum.reject(&is_nil(&1.vat_pln))
+          |> group_differences(:vat_pln, &group_pln(invoice, reference, &1, rate))
 
-        if converted? do
+        if pln == [] and Enum.all?(line_rates, &Decimal.equal?(&1, rate)) do
           :ok
         else
-          # A few grosze of difference at the same rate usually mean the document converted per
-          # line, or for a correction converted the change itself; each group's P_14_xW divided by
-          # its P_14_x shows the rate the document used.
-          pln =
-            groups
-            |> Enum.reject(&is_nil(&1.vat_pln))
-            |> group_differences(:vat_pln, &group_pln(invoice, reference, &1, rate))
-
+          # Each group's P_14_xW divided by its P_14_x shows the rate the document used.
           document_rates =
             for %{vat_pln: %Decimal{} = vat_pln, vat: vat} <- groups,
                 not Decimal.equal?(vat, 0),

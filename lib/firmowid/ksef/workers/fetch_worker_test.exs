@@ -526,6 +526,18 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
          lines: [{"A", "0.03", false}, {"B", "0.03", false}],
          gross_total: "0.08"
        )},
+      # Rounding the net of each gross-priced line splits the same gross into a group's net and
+      # VAT a grosz apart from Firmowid's: 0.06 and 0.02 here, 0.07 and 0.01 in Firmowid.
+      {"KSEF-SPLIT-#{suffix}",
+       sales_invoice_xml("SPLIT/#{suffix}",
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+             "<P_9B>0.04</P_9B><P_11A>0.04</P_11A><P_12>23</P_12></FaWiersz>" <>
+             "<FaWiersz><NrWierszaFa>2</NrWierszaFa><P_7>B</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+             "<P_9B>0.04</P_9B><P_11A>0.04</P_11A><P_12>23</P_12></FaWiersz>",
+         totals: {"0.06", "0.02"},
+         gross_total: "0.08"
+       )},
       {"KSEF-NOKSEF-#{suffix}",
        sales_invoice_xml("NOKSEF/#{suffix}",
          kind: "KOR",
@@ -580,6 +592,10 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       # At the NBP test rate of 4.00, 23.00 EUR of VAT is 92.00 PLN, not 99.00.
       {"KSEF-EURVAT-#{suffix}", sales_invoice_xml("EUR/#{suffix}", currency: "EUR", vat_pln: "99.00")},
       {"KSEF-EUR-#{suffix}", sales_invoice_xml("EUROK/#{suffix}", currency: "EUR", vat_pln: "92.00")},
+      # Converting VAT to PLN per line may leave P_14_1W a grosz off Firmowid's 92.00, which is
+      # accepted; two grosze are not.
+      {"KSEF-EURLINE-#{suffix}", sales_invoice_xml("EURLINE/#{suffix}", currency: "EUR", vat_pln: "92.01")},
+      {"KSEF-EURTWO-#{suffix}", sales_invoice_xml("EURTWO/#{suffix}", currency: "EUR", vat_pln: "92.02")},
       {"KSEF-TIE-#{suffix}",
        sales_invoice_xml("TIE/#{suffix}",
          kind: "KOR",
@@ -610,6 +626,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                 Enum.sort([
                   "KSEF-PARTPAID-#{suffix}",
                   "KSEF-EURVAT-#{suffix}",
+                  "KSEF-EURTWO-#{suffix}",
                   "KSEF-SETTLEMENT-OFF-#{suffix}",
                   "KSEF-WORKDAYS-#{suffix}",
                   "KSEF-TIE-#{suffix}",
@@ -646,6 +663,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "KOR1/#{suffix}",
                "KOR2/#{suffix}",
                "EUROK/#{suffix}",
+               "EURLINE/#{suffix}",
+               "SPLIT/#{suffix}",
                "ROZL/#{suffix}",
                "BRUTTO/#{suffix}",
                "ROZLKOR/#{suffix}",
