@@ -104,6 +104,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
                :buyer_id_type,
                :reference_invoice,
                :settlement_entries,
+               :third_parties,
                sales_invoice_items: [:net_value, :vat_value, :gross_value],
                corrections: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
                corrected_invoice: [
@@ -849,8 +850,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       else
         original = invoice.corrected_invoice || invoice
 
+        # The correction sets its own kind, which the input of a new invoice does not take.
         Invoicing.preview_sales_invoice_correction(
-          %{invoice: input, original_invoice_id: original.id},
+          %{invoice: Map.delete(input, :ksef_invoice_kind), original_invoice_id: original.id},
           scope: scope
         )
       end
