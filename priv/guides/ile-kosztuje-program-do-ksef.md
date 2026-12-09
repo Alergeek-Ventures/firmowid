@@ -1,12 +1,12 @@
 ---
 title: "Ile kosztuje program do KSeF? Ceny z grudnia 2026 r."
-description: "Ceny programów z wysyłką do KSeF i fakturami bez limitu na 9.12.2026: od 0 zł do 25 zł netto miesięcznie. Co podnosi cenę: użytkownicy, bank, księgowość."
+description: "Ceny programów z wysyłką do KSeF i fakturami bez limitu na 9.12.2026: od 0 zł do 19 zł netto miesięcznie. Co podnosi cenę: użytkownicy, bank, księgowość."
 published: 2026-12-11
 updated: 2026-12-11
 category: wybor-programu
 ---
 
-Program do KSeF kosztuje od 0 zł do około 25 zł netto miesięcznie, jeśli chodzi tylko o faktury bez limitu. Bezpłatna jest Aplikacja Podatnika KSeF ministerstwa, a 9 grudnia 2026 r. najtańszy płatny plan bez limitu faktur, eFaktury Plus w Comarch Betterfly, kosztował 4,99 zł netto.
+Program do KSeF kosztuje od 0 zł do około 19 zł netto miesięcznie, jeśli chodzi tylko o faktury bez limitu. Bezpłatna jest Aplikacja Podatnika KSeF ministerstwa, a 9 grudnia 2026 r. najtańszy płatny plan bez limitu faktur, eFaktury Plus w Comarch Betterfly, kosztował 4,99 zł netto.
 
 Drożej robi się dopiero wtedy, gdy do faktur dochodzi więcej osób, połączenie z bankiem albo księgowość. Księgowość, czyli KPiR albo ewidencja ryczałtu, bywa osobnym pakietem: w wFirmie kosztuje 60 zł netto miesięcznie.
 
