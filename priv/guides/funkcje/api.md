@@ -1,6 +1,6 @@
 ---
 title: "Program do faktur z KSeF z publicznym API"
-description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 48 operacji, OpenAPI, każdy plan."
+description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 50 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
 updated: 2026-12-01
 landing:
@@ -10,7 +10,7 @@ landing:
     - label: "Cena"
       value: "w każdym planie, także za 0 zł"
     - label: "Operacje"
-      value: "48, opisane w OpenAPI"
+      value: "50, opisane w OpenAPI"
     - label: "Faktura z zamówienia"
       value: "jedna, także gdy sklep ponowi żądanie"
 ---
@@ -94,7 +94,7 @@ Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezt
 
 ## Co zrobisz przez API
 
-API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, oraz wystawienie faktury z zamówienia.
+API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, oraz wystawienie faktury z zamówienia i odczyt płatności ze Stripe.
 
 | Obszar                     | Przykładowe operacje                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------ |
@@ -158,7 +158,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Logowanie            | klucz w nagłówku `Authorization: Bearer`               |
 | Rodzaje kluczy       | osobisty i firmowy                                     |
 | Ważność klucza       | 30 dni, 90 dni, rok, własna data albo bezterminowo     |
-| Operacje             | 48                                                     |
+| Operacje             | 50                                                     |
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
 | Nabywca              | firma albo osoba prywatna                              |
 | Dokumentacja         | `/api/v1/docs` i `/api/v1/openapi.json`                |
