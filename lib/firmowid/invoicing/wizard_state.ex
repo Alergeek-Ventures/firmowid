@@ -42,6 +42,7 @@ defmodule Firmowid.Invoicing.WizardState do
   code_interface do
     define :create, action: :create
     define :update_counterparty, action: :update_counterparty
+    define :update_buyer_details, action: :update_buyer_details
     define :clear_counterparty, action: :clear_counterparty
     define :update_buyer_address, action: :update_buyer_address
     define :update_items, action: :update_items
@@ -141,6 +142,37 @@ defmodule Firmowid.Invoicing.WizardState do
                 id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
 
       validate present([:buyer_country]), message: gettext_noop("Country is required")
+      validate present([:buyer_address]), message: gettext_noop("Address is required")
+      validate Validations.ValidateEuVatNumber
+    end
+
+    # The same buyer with its data corrected: unlike `update_counterparty`, derives nothing anew
+    # and leaves the step, so the currency and the bank account chosen later stay.
+    update :update_buyer_details do
+      description "Correct the name, tax ID and address of the buyer the draft already has."
+      require_atomic? false
+
+      accept [
+        :buyer_id,
+        :buyer_full_name,
+        :buyer_given_name,
+        :buyer_surname,
+        :buyer_display_name,
+        :buyer_address
+      ]
+
+      validate {Validations.ValidateTaxId,
+                id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
+
+      validate {Validations.ValidateNameFields,
+                type_field: :buyer_type,
+                full_name_field: :buyer_full_name,
+                given_name_field: :buyer_given_name,
+                surname_field: :buyer_surname}
+
+      validate {Validations.ValidateBuyerIdRequired,
+                id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
+
       validate present([:buyer_address]), message: gettext_noop("Address is required")
       validate Validations.ValidateEuVatNumber
     end

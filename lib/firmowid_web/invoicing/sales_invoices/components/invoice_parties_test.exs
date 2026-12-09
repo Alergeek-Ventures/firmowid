@@ -79,6 +79,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePartiesTest do
            } = Invoicing.get_wizard_state!(draft.id, scope: scope)
   end
 
+  test "Enter in the search picks the first counterparty as the buyer", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+
+    counterparty!(organization_id, "Gmina Przykładowo", @municipality_nip)
+    counterparty!(organization_id, "Szkoła Podstawowa nr 5", @school_nip)
+    draft = WizardState.create!(%{organization_id: organization_id}, scope: scope)
+
+    {:ok, view, _html} =
+      conn |> log_in_user(admin) |> live(~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+
+    view |> form("#party-search", %{q: "Gmina"}) |> render_change()
+    view |> form("#party-search", %{q: "Gmina"}) |> render_submit()
+
+    assert has_element?(view, "#party-buyer", "Gmina Przykładowo")
+    assert %{buyer_id: @municipality_nip} = Invoicing.get_wizard_state!(draft.id, scope: scope)
+  end
+
   defp counterparty!(organization_id, name, tax_id) do
     Ash.Seed.seed!(
       Counterparty,

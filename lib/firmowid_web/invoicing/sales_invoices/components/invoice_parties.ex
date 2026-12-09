@@ -291,10 +291,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         {:noreply, socket}
 
       relation ->
-        party = ThirdPartyInput.from_counterparty(relation.party, role_attributes(relation))
-        parties = socket.assigns.draft.third_parties ++ [party]
+        # A second click of the same button finds the party already on the invoice.
+        if on_invoice?(socket.assigns.draft, relation) do
+          {:noreply, socket}
+        else
+          party = ThirdPartyInput.from_counterparty(relation.party, role_attributes(relation))
+          parties = socket.assigns.draft.third_parties ++ [party]
 
-        {:noreply, socket |> put_parties(parties) |> load_results() |> open_invalid(length(parties) - 1)}
+          {:noreply, socket |> put_parties(parties) |> load_results() |> open_invalid(length(parties) - 1)}
+        end
     end
   end
 
@@ -349,6 +354,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   defp pick(%{assigns: %{editing: %{id: "buyer", swap?: true}}} = socket, id) do
     send(self(), {:select_counterparty, id})
     socket |> update(:recorded, &MapSet.delete(&1, "buyer")) |> close()
+  end
+
+  # No buyer yet: the wizard sets the one picked, as a click on its row does.
+  defp pick(%{assigns: %{editing: nil, open: nil}} = socket, id) do
+    send(self(), {:select_counterparty, id})
+    socket
   end
 
   defp pick(%{assigns: %{draft: draft, scope: scope, editing: editing, open: open}} = socket, id) do
@@ -485,7 +496,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
          do: Map.put(attributes, :buyer_display_name, nil),
          else: attributes
 
-    case WizardState.update_counterparty(draft, attributes, scope: scope) do
+    case WizardState.update_buyer_details(draft, attributes, scope: scope) do
       {:ok, updated} ->
         send(self(), {:creator_draft_updated, updated})
 
@@ -539,7 +550,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         )
 
       field ->
-        party = Map.merge(party, party_attributes(party, field, form))
+        changed = party_attributes(party, field, form)
+        party = Map.merge(party, changed)
 
         parties =
           if index < length(draft.third_parties),
@@ -554,7 +566,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
               form,
               index,
               party.counterparty_id,
-              Map.take(party, [:full_name, :given_name, :surname, :tax_id, :internal_id, :address])
+              # The counterparty keeps the identifier the field did not hold.
+              Map.take(changed, [
+                :full_name,
+                :given_name,
+                :surname,
+                :tax_id,
+                :internal_id,
+                :address
+              ])
             )
             |> close()
 
@@ -578,10 +598,22 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     |> Map.merge(ThirdPartyRoles.attributes(field, form["role_description"]))
     |> Map.merge(%{
       share: if(field.id == :co_buyer, do: blank_to_nil(form["share"])),
-      address: blank_to_nil(form["address"]),
-      tax_id: tax_id(form["identifier"], party.country),
-      internal_id: internal_id(form["identifier"])
+      address: blank_to_nil(form["address"])
     })
+    |> Map.merge(identifiers(party, form["identifier"]))
+  end
+
+  # The field shows the internal ID, or else the tax ID, and changes only the one it holds; the
+  # other stays as it was. An internal ID cleared or typed over with a tax ID is gone.
+  defp identifiers(party, identifier) do
+    typed_tax_id = tax_id(identifier, party.country)
+
+    cond do
+      typed_internal_id = internal_id(identifier) -> %{internal_id: typed_internal_id}
+      party.internal_id && typed_tax_id -> %{internal_id: nil, tax_id: typed_tax_id}
+      party.internal_id -> %{internal_id: nil}
+      true -> %{tax_id: typed_tax_id}
+    end
   end
 
   # One field takes both identifiers: an internal ID is a NIP, a dash and five digits.
