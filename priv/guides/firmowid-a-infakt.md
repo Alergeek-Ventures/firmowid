@@ -21,12 +21,12 @@ inFakt łączy faktury z księgowością i biurem księgowym, a Firmowid łączy
 
 |                         | inFakt                                     | Firmowid                                    |
 | ----------------------- | ------------------------------------------ | ------------------------------------------- |
-| KSeF                    | bezpłatnie, także w planie darmowym        | bez limitu faktur od planu Darmowego        |
+| KSeF                    | od planu Mini, 9,90 zł netto               | bez limitu faktur od planu Darmowego        |
 | Przelewy                | konto UniCredit w inFakcie, połączenie AIS | 29 banków i fintechów, dopasowanie od 0 zł  |
 | Ewidencja czasu, urlopy | brak w opisie oferty                       | licznik w projektach, wnioski z akceptacją  |
 | Projekty                | integracje Centrium i Mantreo              | wynik projektu z wynagrodzeniami            |
 | Księgowość              | samodzielna albo z biurem księgowym        | nie, biuro z rolą „księgowość” i paczka ZIP |
-| AI w ChatGPT i Claude   | MCP z zapisem, oficjalny plugin            | oficjalny plugin, MCP z 48 narzędziami      |
+| AI w ChatGPT i Claude   | MCP z zapisem od planu Plus, plugin        | oficjalny plugin, MCP z 48 narzędziami      |
 
 ## Ile kosztuje inFakt, a ile Firmowid?
 
@@ -34,23 +34,23 @@ Ceny netto, stan na 9.12.2026. inFakt podaje kwoty miesięczne przy rozliczeniu 
 
 | Plan                      | Netto                            | Najważniejsze w planie                                           |
 | ------------------------- | -------------------------------- | ---------------------------------------------------------------- |
-| inFakt, darmowy plan KSeF | 0 zł                             | dokumenty bez limitu                                             |
-| inFakt Faktury            | od 4,99 zł / mies.               | faktury bez limitu, wszystkie typy faktur, KSeF                  |
-| inFakt Plus               | od 59,90 zł / mies.              | konto UniCredit, AutoKsięgowanie kosztów, podatki i ZUS          |
-| inFakt z biurem księgowym | od ok. 200 zł / mies.            | prowadzenie księgowości JDG przez biuro                          |
-| inFakt Premium            | od 699 zł / mies.                | 30 minut z doradcą podatkowym co miesiąc, reprezentacja przed US |
+| inFakt Mini               | 9,90 zł / mies.                  | faktury i wysyłka do KSeF, faktury kosztowe z KSeF, konto firmowe |
+| inFakt Standard           | 39,90 zł / mies.                 | samodzielne księgowanie kosztów, podatki i ZUS, JPK              |
+| inFakt Plus               | 59,90 zł / mies.                 | automatyczne księgowanie kosztów, API i serwer MCP               |
+| inFakt Komfort            | od 200 zł / mies.                | księgowy inFaktu prowadzi księgowość                             |
+| inFakt Premium            | od 699 zł / mies.                | doradca podatkowy, priorytetowa obsługa                          |
 | Firmowid Darmowy          | 0 zł                             | 2 osoby, 1 bank, 3 projekty                                      |
 | Firmowid Mini             | 9 zł / mies. (84 zł rocznie)     | 3 osoby, 2 banki, 10 projektów                                   |
 | Firmowid Przedsiębiorca   | 29 zł / mies. (276 zł rocznie)   | 5 osób, wnioski urlopowe, asystent AI w aplikacji                |
 | Firmowid Firma            | 149 zł / mies. (1428 zł rocznie) | osoby i banki bez limitu, delegacje                              |
 
-Źródła: strony inFaktu wymienione na końcu i [cennik Firmowida](/cennik). Cenę Samodzielnej Księgowości źródła podawały rozbieżnie, więc jej nie ma.
+Źródła: [cennik inFaktu](https://www.infakt.pl/cennik/) i [cennik Firmowida](/cennik). Plany inFaktu w tabeli są dla jednoosobowej działalności. Spółka płaci za inFakt Faktury 19,90 zł, za Samodzielną księgowość 49,90 zł, a z księgowym od 620 zł netto miesięcznie. Za darmo inFakt tylko zakłada działalność, potem księgowość kosztuje od 220 zł.
 
 Test płatnych funkcji trwa w inFakcie 30 dni, w Firmowidzie 60.
 
 ## Jak wygląda wystawianie faktur i KSeF?
 
-inFakt deklaruje, że korzystanie z KSeF jest całkowicie bezpłatne. Fakturę wysyła się jednym kliknięciem, a faktury kosztowe pobierają się same.
+Wysyłkę do KSeF i pobieranie faktur kosztowych inFakt ma od planu Mini za 9,90 zł netto. Fakturę wysyła się jednym kliknięciem, a faktury kosztowe pobierają się same.
 
 Firmowid wystawia faktury VAT, zaliczkowe i korekty w kreatorze krok po kroku. Numer podpowiada w formacie miesięcznym albo rocznym i ostrzega komunikatem „Numer tworzy lukę w numeracji.”, zanim faktura trafi do KSeF. Od planu Mini zespół dostaje e-mailem zestawienie nowych faktur kosztowych z KSeF. Wystawianie faktur można oddać osobie z rolą, która nie widzi kosztów ani przelewów.
 
@@ -74,7 +74,7 @@ Firmowid współpracuje z biurem, które firma już ma. Admin generuje kod zapro
 
 ## Co AI zrobi w inFakcie, a co w Firmowidzie?
 
-Serwer MCP inFaktu działa od 28.11.2025 i jest darmowy. Czyta faktury, kontrahentów, produkty, płatności, zaległości i raporty. Wystawia faktury, dodaje klientów i produkty, oznacza zapłatę i wysyła dokumenty mailem albo do KSeF, przy czym każda taka operacja wymaga potwierdzenia. Usuwanie, edycja wystawionych faktur i operacje bankowe są zablokowane. inFakt ma oficjalny plugin w Claude i ChatGPT.
+Serwer MCP inFaktu działa od 28.11.2025 i jest w cenie planu Plus za 59,90 zł netto. Czyta faktury, kontrahentów, produkty, płatności, zaległości i raporty. Wystawia faktury, dodaje klientów i produkty, oznacza zapłatę i wysyła dokumenty mailem albo do KSeF, przy czym każda taka operacja wymaga potwierdzenia. Usuwanie, edycja wystawionych faktur i operacje bankowe są zablokowane. inFakt ma oficjalny plugin w Claude i ChatGPT.
 
 W Firmowidzie ChatGPT otwiera w rozmowie okno „Potwierdź fakturę” z podglądem. Samo napisanie „zgadzam się” niczego nie wystawi. Te same narzędzia łączą przelewy z fakturami, zapisują godziny w projekcie, składają wniosek urlopowy i odpowiadają, ile zostało z projektu w kwartale. W aplikacji, od planu Przedsiębiorca, zmiany asystenta AI czekają na karcie „Proponowane zmiany”. Opis: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp).
 
@@ -93,7 +93,7 @@ Firmowid jest lepszym wyborem, gdy:
 - wpływy przychodzą przez Stripe, Revolut albo Wise;
 - firma ma już swoje biuro księgowe i chce mu oddawać uporządkowane dokumenty.
 
-![Tabela porównawcza Firmowida i inFaktu: KSeF bezpłatny w obu; księgowość samodzielna i z biurem ma inFakt; czas pracy, urlopy i wynik projektu ma Firmowid; przelewy z 29 banków i fintechów Firmowid łączy z fakturami w planie za 0 zł; oba mają AI z zapisem w ChatGPT i Claude.](/images/guides/firmowid-a-infakt.webp)
+![Tabela porównawcza Firmowida i inFaktu: KSeF inFakt ma od planu Mini za 9,90 zł, Firmowid za 0 zł; księgowość samodzielna i z biurem ma inFakt; czas pracy, urlopy i wynik projektu ma Firmowid; przelewy z 29 banków i fintechów Firmowid łączy z fakturami w planie za 0 zł; AI z zapisem w ChatGPT i Claude inFakt ma od planu Plus, Firmowid w każdym planie.](/images/guides/firmowid-a-infakt.webp)
 
 ## Najczęstsze pytania
 
