@@ -6,7 +6,7 @@ updated: 2026-12-03
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 48 narzędzi: 25 czyta dane, 23 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć.
+Serwer MCP Firmowida udostępnia 48 narzędzi: 25 czyta dane, 23 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego dwie operacje tylko dla programów: fakturę z zamówienia sklepu i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
