@@ -64,31 +64,31 @@ Faktury zwolnionej z VAT dotyczy jeszcze jedno ustawienie. Przy pozycji ze stawk
 
 Prąd, woda czy internet opłacane przez wynajmującego i przenoszone na najemcę firmę to w świetle art. 8 ust. 2a ustawy o VAT usługa, którą wynajmujący sam nabył i sam wyświadczył. MF w odpowiedzi na zapytanie nr 3433 wyciąga z tego dwa wnioski: refaktura podlega KSeF i wlicza się do limitu 10 000 zł.
 
-Media można rozliczyć osobną fakturą albo jako dodatkowe pozycje na fakturze za czynsz. W Firmowidzie każda pozycja ma własną stawkę VAT, więc czynsz i media mieszczą się na jednym dokumencie. Kopia przeniesie pozycję mediów razem z czynszem, a kwotę z nowego rachunku od dostawcy wpisuje się na miejsce starej.
+Osobna faktura za media? Można, ale nie trzeba. W Firmowidzie czynsz i prąd stoją na jednej fakturze jako dwie pozycje, każda z własną stawką VAT. W lutym kopiujesz fakturę styczniową i zmieniasz tylko kwotę za prąd, bo przyszedł nowy rachunek od dostawcy.
 
 ## Czynsz na koncie: dopasowanie przelewu
 
-Po podłączeniu konta bankowego Firmowid sam łączy wpływ od najemcy z fakturą. Bierze pod uwagę numer faktury w tytule przelewu, nazwę nadawcy, kwotę i datę, a każdą parę ocenia procentem pewności. Faktura z przypiętym przelewem dostaje plakietkę „Komplet”, a filtr „Niedopasowane” pokazuje czynsze, które jeszcze nie wpłynęły.
+Najemca przelał czynsz za marzec. Firmowid widzi wpływ na koncie i sam przypina go do marcowej faktury, a ta dostaje plakietkę „Komplet”. Czynsz, który nie przyszedł, zostaje pod filtrem „Niedopasowane”.
 
-Przy najmie przelewy co miesiąc mają tę samą kwotę i tego samego nadawcę. Rozróżnia je numer faktury, dlatego najemcy opłaca się wpisywać go w tytule. Progi i przyciski opisuje instrukcja [dopasowania przelewów](/pomoc/dopasowanie-przelewow).
+Kłopot z najmem jest jeden: co miesiąc ta sama kwota od tej samej firmy. Marzec od kwietnia odróżni wtedy tylko numer faktury w tytule przelewu, więc dobrze, gdy najemca go wpisuje. Progi i przyciski opisuje instrukcja [dopasowania przelewów](/pomoc/dopasowanie-przelewow).
 
 ## Najczęstsze pytania
 
 ### Czy najemca firma może żądać faktury z KSeF w 2026 r.?
 
-Tylko wtedy, gdy wynajmujący już musi korzystać z KSeF, bo jego faktury w miesiącu przekroczyły 10 000 zł brutto. Wcześniej, według MF, najemca może żądać faktury, ale nie jej formy ustrukturyzowanej.
+Fakturę może, ale w KSeF dopiero wtedy, gdy wynajmujący już tam jest, bo jego faktury w którymś miesiącu przekroczyły 10 000 zł brutto. MF zaczyna odpowiedź od zdania: „Osoba fizyczna uzyskująca przychody z najmu prywatnego na rzecz przedsiębiorców, co do zasady, nie jest wyłączona z obowiązku wystawiania faktur w KSeF”.
 
 ### Czy limit 10 000 zł obejmuje media?
 
-Tak, jeśli media są refakturowane na firmę. Czynsz i media od osób prywatnych do limitu nie wchodzą.
+Tak, gdy prąd czy wodę refakturuje się na firmę. Wynajmujący w oczach MF sam usługę „otrzymał i wyświadczył”, więc to zwykła sprzedaż. Czynsz i media od osób prywatnych do limitu nie wchodzą.
 
 ### Jaką stawkę VAT ma mieszkanie wynajęte firmie?
 
-To sporne. Organy podatkowe zwykle uznają, że firma nie wynajmuje mieszkania na własne cele mieszkaniowe, więc zwolnienie z art. 43 ust. 1 pkt 36 nie działa i stawka wynosi 23%. Część sądów i komentatorów dopuszcza zwolnienie, gdy lokal faktycznie służy do mieszkania, na przykład pracownikowi. Dla KSeF stawka nie ma znaczenia: faktura dla firmy i tak idzie do systemu.
+Zwykle 23%, choć nie wszyscy się z tym zgadzają. Interpretacje KIS odmawiają zwolnienia z art. 43 ust. 1 pkt 36, gdy najemcą jest spółka, nawet jeśli mieszka tam jej pracownik. Część wyroków patrzy jednak na to, do czego lokal faktycznie służy. Dla KSeF to bez różnicy.
 
 ### Czy zamiast faktury wystarczy rachunek?
 
-Nie. MF w odpowiedzi dla podatki.biz z 2 kwietnia 2026 r. wskazało, że wobec firmy zwolniony z VAT wystawia fakturę, a nie rachunek ani notę.
+Nie. Portal podatki.biz zapytał o to ministerstwo wprost i 2 kwietnia 2026 r. dostał odpowiedź: firmie, która żąda dokumentu, zwolniony wystawia fakturę.
 
 ## Źródła
 
