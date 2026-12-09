@@ -152,13 +152,14 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
       :is_paid_on_issue,
       :payment_date,
       :settlement_entries,
+      :third_parties,
       sales_invoice_items: @item_calcs
     ]
 
     if loaded?(invoice.corrections) do
       loads
     else
-      loads ++ [corrections: [:amount, sales_invoice_items: @item_calcs]]
+      loads ++ [corrections: [:amount, :third_parties, sales_invoice_items: @item_calcs]]
     end
   end
 

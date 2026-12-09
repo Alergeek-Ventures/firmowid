@@ -28,10 +28,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
     :amount,
     :is_paid_on_issue,
     :payment_date,
+    :third_parties,
     sales_invoice_items: [:net_value, :vat_value, :gross_value],
-    corrections: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
+    corrections: [
+      :amount,
+      :third_parties,
+      sales_invoice_items: [:net_value, :vat_value, :gross_value]
+    ],
     corrected_invoice: :corrections,
-    latest_correction: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
+    latest_correction: [
+      :amount,
+      :third_parties,
+      sales_invoice_items: [:net_value, :vat_value, :gross_value]
+    ]
   ]
 
   @impl true

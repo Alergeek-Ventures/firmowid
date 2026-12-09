@@ -29,11 +29,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     :settlement_entries,
     :is_deletable,
     :effective_buyer_display_name_label,
+    :third_parties,
     sales_invoice_items: @item_calcs,
-    corrections: [:amount, :email_deliveries, sales_invoice_items: @item_calcs],
+    corrections: [:amount, :email_deliveries, :third_parties, sales_invoice_items: @item_calcs],
     corrected_invoice: :corrections,
     email_deliveries: [],
-    latest_correction: [:amount, :amount_due, sales_invoice_items: @item_calcs]
+    latest_correction: [:amount, :amount_due, :third_parties, sales_invoice_items: @item_calcs]
   ]
 
   @impl true

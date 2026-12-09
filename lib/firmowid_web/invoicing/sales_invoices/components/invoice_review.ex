@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   import FirmowidUI.Components.Button
 
   alias Firmowid.Invoicing.SalesInvoice.EmailRecipientEligibility
+  alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
 
   @doc """
   Tells whether the invoice can be emailed to the counterparty, for the `counterparty_check`
@@ -36,6 +37,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   attr :counterparty_check, :map, required: true
   attr :should_send_emails, :boolean, required: true
   attr :ksef_connected?, :boolean, required: true
+
+  attr :third_parties, :list,
+    default: [],
+    doc: "the wizard draft's third parties, to say who gets the invoice and to choose whom to e-mail it"
+
   slot :back, required: true
   slot :header, required: true
 
@@ -87,6 +93,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
               internal_note={@invoice.internal_note}
             />
 
+            <InvoiceParties.recipients
+              :if={@third_parties != []}
+              buyer={@invoice.buyer_display_name_label}
+              parties={@third_parties}
+              class="rounded-lg bg-grey-200/60 p-4"
+            />
+
             <form id="invoice-email-form" phx-change="toggle_should_send_emails">
               <label
                 class="flex items-center gap-3 text-sm font-medium text-grey-700"
@@ -103,6 +116,35 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
                 <span>{gettext(
                   "Email the invoice to the counterparty after receiving the KSeF number"
                 )}</span>
+              </label>
+            </form>
+
+            <%!-- Each third party is e-mailed or not on its own; one without an address cannot be. --%>
+            <form
+              :if={@third_parties != [] and @should_send_emails}
+              id="invoice-party-emails-form"
+              phx-change="toggle_party_emails"
+              class="flex flex-col gap-2 ps-7"
+            >
+              <p class="text-sm text-grey-600">{gettext("E-mail it to the third parties too:")}</p>
+              <label
+                :for={{party, index} <- Enum.with_index(@third_parties)}
+                class="flex items-center gap-3 text-sm font-medium text-grey-700"
+              >
+                <input
+                  type="checkbox"
+                  name={"parties[#{index}]"}
+                  value="true"
+                  checked={party.send_email == true and party.email not in [nil, ""]}
+                  disabled={party.email in [nil, ""]}
+                  class="size-4 rounded border-grey-300 text-teal-600 focus:ring-teal-500 disabled:cursor-not-allowed disabled:opacity-60"
+                />
+                <span>
+                  {InvoiceParties.party_name(party)}
+                  <span class="font-normal text-grey-600">
+                    ({InvoiceParties.role_label(party)}, {party.email || gettext("no e-mail address")})
+                  </span>
+                </span>
               </label>
             </form>
 

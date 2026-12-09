@@ -172,6 +172,70 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     """
   end
 
+  # The third parties (FA(3) Podmiot3) an invoice was loaded or previewed with.
+  defp third_parties(%{third_parties: parties}) when is_list(parties), do: parties
+  defp third_parties(_sales_invoice), do: []
+
+  # The headings of the third parties, in the invoice's language like the rest of the document.
+  @third_party_headings %{
+    factor: {"FAKTOR", "FACTOR"},
+    recipient: {"ODBIORCA", "RECIPIENT"},
+    original_entity: {"PODMIOT PIERWOTNY", "ORIGINAL ENTITY"},
+    co_buyer: {"DODATKOWY NABYWCA", "ADDITIONAL BUYER"},
+    issuer: {"WYSTAWCA FAKTURY", "INVOICE ISSUER"},
+    payer: {"PŁATNIK", "PAYER"},
+    local_government_issuer: {"JEDNOSTKA SAMORZĄDU TERYTORIALNEGO – WYSTAWCA", "LOCAL GOVERNMENT UNIT – ISSUER"},
+    local_government_unit: {"JEDNOSTKA SAMORZĄDU TERYTORIALNEGO – ODBIORCA", "LOCAL GOVERNMENT UNIT – RECIPIENT"},
+    vat_group_member_issuer: {"CZŁONEK GRUPY VAT – WYSTAWCA", "VAT GROUP MEMBER – ISSUER"},
+    vat_group_member: {"CZŁONEK GRUPY VAT – ODBIORCA", "VAT GROUP MEMBER – RECIPIENT"},
+    employee: {"PRACOWNIK", "EMPLOYEE"}
+  }
+
+  defp third_party_heading(%{role: :other, role_description: description}, _foreign?),
+    do: String.upcase(description || "")
+
+  defp third_party_heading(%{role: role}, foreign?) do
+    {polish, english} = Map.fetch!(@third_party_headings, role)
+    if foreign?, do: "#{polish} / #{english}", else: polish
+  end
+
+  defp third_party_name(%{type: :individual} = party), do: String.trim("#{party.given_name} #{party.surname}")
+
+  defp third_party_name(party), do: party.full_name
+
+  attr :parties, :list, required: true
+  attr :foreign?, :boolean, required: true
+
+  # One block per third party, under the seller and the buyer and in their look.
+  defp third_parties_section(assigns) do
+    ~H"""
+    <div class="mt-5 grid grid-cols-2 gap-5 text-[10px]/[14px]">
+      <div :for={party <- @parties} class="pdf-keep-together">
+        <h2 class="mb-2 text-[8px] font-bold text-grey-600">
+          {third_party_heading(party, @foreign?)}
+          <span :if={party.role == :co_buyer and party.share}>
+            ({Decimal.to_string(Decimal.normalize(party.share), :normal)}%)
+          </span>
+        </h2>
+        <div class="grid grid-cols-[auto_1fr] gap-1">
+          <span class="text-[8px]">{if @foreign?, do: "Nazwa / Name:", else: "Nazwa:"}</span>
+          <span class="font-bold">{third_party_name(party)}</span>
+          <span :if={party.address not in [nil, ""]} class="text-[8px]">
+            {if @foreign?, do: "Adres / Address:", else: "Adres:"}
+          </span>
+          <span :if={party.address not in [nil, ""]} class="whitespace-pre-line">{party.address}</span>
+          <span :if={party.tax_id not in [nil, ""]} class="text-[8px]">
+            {if @foreign?, do: "NIP / Tax ID:", else: "NIP:"}
+          </span>
+          <span :if={party.tax_id not in [nil, ""]}>{party.tax_id}</span>
+          <span :if={party.internal_id not in [nil, ""]} class="text-[8px]">IDWew:</span>
+          <span :if={party.internal_id not in [nil, ""]}>{party.internal_id}</span>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
   attr :sales_invoice, :map, required: true
 
   defp seller_buyer_section(assigns) do
@@ -1178,6 +1242,11 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <.invoice_header_details :if={not @body_chrome} sales_invoice={@sales_invoice} />
       <hr class="my-6 border-grey-200" />
       <.seller_buyer_section sales_invoice={@sales_invoice} />
+      <.third_parties_section
+        :if={third_parties(@sales_invoice) != []}
+        parties={third_parties(@sales_invoice)}
+        foreign?={@sales_invoice.invoice_type == :foreign}
+      />
       <hr class="my-6 border-grey-200" />
       <%= if @sales_invoice.ksef_invoice_kind == :kor do %>
         <% items_changed? =
