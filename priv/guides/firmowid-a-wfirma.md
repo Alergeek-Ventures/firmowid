@@ -8,7 +8,7 @@ category: wybor-programu
 
 > **Najważniejsze wnioski**
 >
-> - wFirma to system z modułów: faktury i CRM za 0 zł, a księgowość, kadry i płace oraz magazyn jako osobne pakiety od 40 do 139 zł netto miesięcznie.
+> - wFirma to system z płatnych pakietów od 40 do 139 zł netto miesięcznie. Faktury i CRM są w cenie pakietu, np. Księgowości za 60 zł.
 > - W kadrach wFirma idzie dalej: listy płac, PPK, e-akta i rozliczanie urlopów są w pakiecie za 60 zł netto.
 > - Firmowid wiąże godziny i wynagrodzenia z projektami, więc pokazuje zysk z każdego zlecenia.
 > - Bank wFirma daje w pakiecie Księgowość, Firmowid w planie za 0 zł. Oficjalny plugin w ChatGPT i serwer MCP ma Firmowid.
@@ -21,7 +21,7 @@ wFirma zbiera w jednym systemie księgowość, kadry i magazyn, a Firmowid skła
 
 |                                 | wFirma                             | Firmowid                                   |
 | ------------------------------- | ---------------------------------- | ------------------------------------------ |
-| Faktury z wysyłką do KSeF       | pakiet Fakturowanie i CRM, 0 zł    | plan Darmowy, bez limitu faktur            |
+| Faktury z wysyłką do KSeF       | z pakietem Księgowość, 60 zł netto | plan Darmowy, bez limitu faktur            |
 | Pobieranie przelewów z banku    | w pakiecie Księgowość, 60 zł netto | od 0 zł, jeden bank                        |
 | Mierzenie czasu                 | kadrowa ewidencja w pakiecie Kadry | Czasośledź przy projektach, od 0 zł        |
 | Urlopy                          | rozliczanie w pakiecie Kadry       | wnioski z akceptacją od 29 zł netto        |
@@ -35,7 +35,7 @@ Stan na 9.12.2026, ceny netto; wFirma przy rozliczeniu rocznym.
 
 | Pakiet albo plan                    | Netto za miesiąc       | Co zawiera                                                                   |
 | ----------------------------------- | ---------------------- | ---------------------------------------------------------------------------- |
-| wFirma Fakturowanie i CRM           | 0 zł                   | faktury, CRM, projekty i zadania, magazyn mini, KSeF, użytkownicy bez limitu |
+| wFirma Fakturowanie i CRM           | w każdym pakiecie      | faktury, CRM, projekty i zadania, magazyn mini, KSeF, użytkownicy bez limitu |
 | wFirma Księgowość                   | 60 zł                  | KPiR, ryczałt, OCR, JPK_V7, e-Deklaracje, „Płatności i Bank”                 |
 | wFirma Kadry, płace i ubezpieczenia | 60 zł                  | listy płac, ewidencja czasu pracy, urlopy, PPK, panel pracownika             |
 | wFirma Magazyn                      | 40 zł                  | osobny moduł magazynu                                                        |
@@ -94,7 +94,7 @@ Za Firmowidem przemawia sytuacja, w której:
 - połączenie z bankiem ma działać bez dokupowania pakietu księgowego;
 - właściciel chce pytać o finanse firmy w ChatGPT albo Claude.
 
-![Tabela porównawcza Firmowida i wFirmy: faktury z KSeF w obu za 0 zł; bank wFirma ma w pakiecie Księgowość za 60 zł, Firmowid od planu Darmowego; urlopy wFirma rozlicza w pakiecie Kadry, a Firmowid przyjmuje wnioski urlopowe od 29 zł; KPiR i pełną księgowość ma wFirma; czas pracy w projektach i zysk z projektu ma Firmowid; plugin w ChatGPT i serwer MCP ma Firmowid.](/images/guides/firmowid-a-wfirma.webp)
+![Tabela porównawcza Firmowida i wFirmy: faktury z KSeF wFirma daje z pakietem Księgowość za 60 zł, Firmowid za 0 zł; bank wFirma ma w pakiecie Księgowość za 60 zł, Firmowid od planu Darmowego; urlopy wFirma rozlicza w pakiecie Kadry, a Firmowid przyjmuje wnioski urlopowe od 29 zł; KPiR i pełną księgowość ma wFirma; czas pracy w projektach i zysk z projektu ma Firmowid; plugin w ChatGPT i serwer MCP ma Firmowid.](/images/guides/firmowid-a-wfirma.webp)
 
 ## Najczęstsze pytania
 
@@ -104,7 +104,7 @@ Dla firmy, która chce samodzielnie prowadzić księgowość i kadry, tak. Zespo
 
 ### Ile kosztuje wFirma?
 
-Pakiet Fakturowanie i CRM kosztuje 0 zł. Księgowość oraz Kadry kosztują po 60 zł netto miesięcznie, Magazyn 40 zł, a Pełna księgowość 139 zł, przy rozliczeniu rocznym.
+Samego pakietu Fakturowanie i CRM wFirma nie sprzedaje, faktury są w cenie innych pakietów. Księgowość oraz Kadry kosztują po 60 zł netto miesięcznie, Magazyn 40 zł, a Pełna księgowość 139 zł, przy rozliczeniu rocznym.
 
 ### inFakt czy wFirma?
 
@@ -112,7 +112,7 @@ wFirma daje więcej przy kadrach i płacach prowadzonych samodzielnie. inFakt po
 
 ### Który program do KSeF jest najlepszy?
 
-Wysyłkę do KSeF mają oba programy, nawet w planie za 0 zł. Decyduje reszta: księgowość i kadry albo wynik projektów i porządek w przelewach.
+Wysyłkę do KSeF mają oba programy, ale za 0 zł tylko Firmowid. Decyduje reszta: księgowość i kadry albo wynik projektów i porządek w przelewach.
 
 ## Źródła
 
