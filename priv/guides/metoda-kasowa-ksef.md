@@ -13,7 +13,7 @@ category: ksef-w-praktyce
 > - KSeF nie przesuwa momentu powstania VAT: przy metodzie kasowej decyduje dzień zapłaty, a nie dzień nadania numeru KSeF.
 > - Firmowid ustawia P_16 przełącznikiem „Metoda kasowa” i w prognozie liczy VAT z takiej faktury od dat przelewów do niej dopasowanych.
 
-Co oznacza „metoda kasowa” na fakturze z KSeF? To informacja, że VAT od tej sprzedaży sprzedawca rozlicza dopiero po otrzymaniu zapłaty. W strukturze e-faktury zapisuje ją pole P_16 w sekcji Adnotacje, a odbiorca widzi na wizualizacji napis „metoda kasowa”.
+Napis „metoda kasowa” na fakturze mówi klientowi jedno: sprzedawca zapłaci VAT dopiero wtedy, gdy sam dostanie pieniądze. Ustawa o VAT ujmuje to w art. 21 ust. 1 tak, że obowiązek podatkowy powstaje „z dniem otrzymania całości lub części zapłaty”. W e-fakturze stoi za tym jedno pole, P_16 w Adnotacjach.
 
 ## Kto może stosować metodę kasową?
 
