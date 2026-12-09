@@ -158,12 +158,15 @@ defmodule Firmowid.Invoicing.Counterparty do
 
       change {ClearIrrelevantBuyerFields,
               type_field: :type,
-              company_fields: [:tax_id, :full_name, :krs, :regon],
+              company_fields: [:full_name, :krs, :regon],
               individual_fields: [
                 :pesel,
                 :given_name,
                 :surname
-              ]}
+              ],
+              country_field: :country,
+              id_field: :tax_id,
+              pesel_field: :pesel}
 
       change NormalizeCounterpartyTaxId
       change EnqueueVatIdCheck
@@ -197,12 +200,15 @@ defmodule Firmowid.Invoicing.Counterparty do
 
       change {ClearIrrelevantBuyerFields,
               type_field: :type,
-              company_fields: [:tax_id, :full_name, :krs, :regon],
+              company_fields: [:full_name, :krs, :regon],
               individual_fields: [
                 :pesel,
                 :given_name,
                 :surname
-              ]}
+              ],
+              country_field: :country,
+              id_field: :tax_id,
+              pesel_field: :pesel}
 
       change NormalizeCounterpartyTaxId
       validate KeepInvoicedTaxId

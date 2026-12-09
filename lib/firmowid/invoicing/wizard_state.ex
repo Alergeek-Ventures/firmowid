@@ -116,8 +116,11 @@ defmodule Firmowid.Invoicing.WizardState do
 
       change {Changes.ClearIrrelevantBuyerFields,
               type_field: :buyer_type,
-              company_fields: [:buyer_id, :buyer_full_name],
-              individual_fields: [:buyer_pesel, :buyer_given_name, :buyer_surname]}
+              company_fields: [:buyer_full_name],
+              individual_fields: [:buyer_pesel, :buyer_given_name, :buyer_surname],
+              country_field: :buyer_country,
+              id_field: :buyer_id,
+              pesel_field: :buyer_pesel}
 
       change {Changes.DeriveWizardBuyerDefaults, []}
       change {Changes.CastBasedOnInvoiceType, []}

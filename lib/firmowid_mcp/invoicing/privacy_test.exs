@@ -54,6 +54,19 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
         buyer_pesel: "44051401458"
       })
 
+    # An individual abroad keeps their own country's personal number in the tax ID field.
+    foreign =
+      Ash.Seed.seed!(SalesInvoice, %{
+        organization_id: user.member.organization_id,
+        issue_date: Date.utc_today(),
+        sale_date: Date.utc_today(),
+        due_date: Date.utc_today(),
+        currency: "EUR",
+        buyer_type: :individual,
+        buyer_country: "DE",
+        buyer_id: "12345678911"
+      })
+
     opts = Router.init(tools: [:get_sales_invoice], mcp_resources: [])
 
     for tool_id <- ["ping", "invoices"] do
@@ -79,6 +92,38 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
       assert conn.resp_body =~ invoice.id
       refute conn.resp_body =~ "44051401458"
     end
+
+    conn =
+      :post
+      |> Plug.Test.conn("/", %{
+        "jsonrpc" => "2.0",
+        "id" => "foreign",
+        "method" => "tools/call",
+        "params" => %{"name" => "get_sales_invoice", "arguments" => %{"id" => foreign.id}}
+      })
+      |> put_req_header("mcp-protocol-version", "2025-03-26")
+      |> Ash.PlugHelpers.set_actor(user)
+      |> Ash.PlugHelpers.set_tenant(user.member.organization_id)
+      |> Router.call(opts)
+
+    assert conn.resp_body =~ foreign.id
+    refute conn.resp_body =~ "12345678911"
+
+    conn =
+      :post
+      |> Plug.Test.conn("/", %{
+        "jsonrpc" => "2.0",
+        "id" => "list",
+        "method" => "tools/call",
+        "params" => %{"name" => "list_sales_invoices", "arguments" => %{"limit" => 10}}
+      })
+      |> put_req_header("mcp-protocol-version", "2025-03-26")
+      |> Ash.PlugHelpers.set_actor(user)
+      |> Ash.PlugHelpers.set_tenant(user.member.organization_id)
+      |> Router.call(Router.init(tools: [:list_sales_invoices], mcp_resources: []))
+
+    assert conn.resp_body =~ foreign.id
+    refute conn.resp_body =~ "12345678911"
   end
 
   test "get_sales_invoice never returns the token of the invoice's public link" do

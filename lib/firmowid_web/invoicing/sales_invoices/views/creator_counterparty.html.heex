@@ -341,8 +341,10 @@
                   <p class="truncate text-black">{counterparty.display_label}</p>
 
                   <%= if counterparty.type == :individual do %>
-                    <p class="text-grey-700">PESEL</p>
-                    <p class="text-grey-600">{counterparty.pesel}</p>
+                    <p class="text-grey-700">
+                      {CountryCodes.personal_id_label(counterparty.country)}
+                    </p>
+                    <p class="text-grey-600">{counterparty.pesel || counterparty.tax_id}</p>
                   <% else %>
                     <p class="text-grey-700">ID</p>
                     <p class="text-grey-600">{counterparty.tax_id}</p>
@@ -515,12 +517,25 @@
           />
         </div>
 
-        <.input
-          :if={to_string(@counterparty_form[:buyer_type].value) == "individual"}
-          field={@counterparty_form[:buyer_pesel]}
-          type="text"
-          placeholder={gettext("PESEL (optional)")}
-        />
+        <%= if to_string(@counterparty_form[:buyer_type].value) == "individual" do %>
+          <%= if CountryCodes.pesel_country?(buyer_country) do %>
+            <.input
+              field={@counterparty_form[:buyer_pesel]}
+              type="text"
+              placeholder={gettext("PESEL (optional)")}
+            />
+          <% else %>
+            <.input
+              field={@counterparty_form[:buyer_id]}
+              type="text"
+              placeholder={
+                gettext("%{identifier} (optional)",
+                  identifier: CountryCodes.personal_id_label(buyer_country)
+                )
+              }
+            />
+          <% end %>
+        <% end %>
       </div>
 
       <div class="space-y-4">

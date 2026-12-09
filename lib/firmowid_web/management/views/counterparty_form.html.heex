@@ -44,32 +44,34 @@
             {gettext("Basic information")}
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
-            <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
-              NIP/ID*
-            </label>
-            <div class="flex gap-3">
-              <.input
-                field={@form[:tax_id]}
-                autocomplete="off"
-                class="flex-1"
+            <%= if to_string(@form[:type].value) == "company" do %>
+              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
+                NIP/ID*
+              </label>
+              <div class="flex gap-3">
+                <.input
+                  field={@form[:tax_id]}
+                  autocomplete="off"
+                  class="flex-1"
+                />
+                <.button
+                  type="button"
+                  variant="secondary"
+                  size="small"
+                  phx-click="fetch_by_nip"
+                  phx-value-nip={@form[:tax_id].value}
+                  class="w-[107px] bg-grey-200! text-grey-900! hover:bg-grey-300! active:bg-grey-400!"
+                >
+                  {gettext("Fetch data")}
+                </.button>
+              </div>
+              <FirmowidWeb.Invoicing.Components.EuVatSuggestions.eu_vat_suggestions
+                id="counterparty-eu-vat-suggestions"
+                country={@form[:country].value}
+                number={@form[:tax_id].value}
+                class="col-start-2"
               />
-              <.button
-                type="button"
-                variant="secondary"
-                size="small"
-                phx-click="fetch_by_nip"
-                phx-value-nip={@form[:tax_id].value}
-                class="w-[107px] bg-grey-200! text-grey-900! hover:bg-grey-300! active:bg-grey-400!"
-              >
-                {gettext("Fetch data")}
-              </.button>
-            </div>
-            <FirmowidWeb.Invoicing.Components.EuVatSuggestions.eu_vat_suggestions
-              id="counterparty-eu-vat-suggestions"
-              country={@form[:country].value}
-              number={@form[:tax_id].value}
-              class="col-start-2"
-            />
+            <% end %>
 
             <label class="text-sm text-nowrap text-grey-700" for={@form[:type].id}>{gettext(
               "Type"
@@ -113,8 +115,17 @@
               </label>
               <.input field={@form[:surname]} />
 
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:pesel].id}>PESEL</label>
-              <.input field={@form[:pesel]} />
+              <%= if Firmowid.Invoicing.CountryCodes.pesel_country?(to_string(@form[:country].value)) do %>
+                <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:pesel].id}>PESEL</label>
+                <.input field={@form[:pesel]} />
+              <% else %>
+                <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
+                  {Firmowid.Invoicing.CountryCodes.personal_id_label(
+                    to_string(@form[:country].value)
+                  )}
+                </label>
+                <.input field={@form[:tax_id]} autocomplete="off" />
+              <% end %>
             <% end %>
           </div>
         </div>

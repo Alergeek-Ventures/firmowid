@@ -12,6 +12,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.VatRate
@@ -257,11 +258,18 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             <span>{@sales_invoice.buyer_address}</span>
           <% end %>
 
-          <%= if @sales_invoice.buyer_type == :individual and @sales_invoice.invoice_type == :poland do %>
-            <%= if !is_nil(@sales_invoice.buyer_pesel) and
-                @sales_invoice.buyer_pesel != "" do %>
-              <span class="text-[8px]">PESEL:</span>
-              <span class="text-[10px]">{@sales_invoice.buyer_pesel}</span>
+          <%= if @sales_invoice.buyer_type == :individual do %>
+            <%= cond do %>
+              <% @sales_invoice.buyer_id not in [nil, ""] and
+                  not CountryCodes.pesel_country?(@sales_invoice.buyer_country) -> %>
+                <%!-- An individual abroad, identified by their own country's number as in KSeF --%>
+                <span class="text-[8px]">{personal_id_label(@sales_invoice)}:</span>
+                <span class="text-[10px]">{@sales_invoice.buyer_id}</span>
+              <% @sales_invoice.buyer_pesel not in [nil, ""] -> %>
+                <span class="text-[8px]">PESEL:</span>
+                <span class="text-[10px]">{@sales_invoice.buyer_pesel}</span>
+              <% true -> %>
+                {nil}
             <% end %>
           <% else %>
             <%!-- An imported invoice may name a buyer without a tax ID (FA(3) BrakID). --%>
@@ -1093,6 +1101,15 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     <.qrcode :if={@sales_invoice.ksef_number} sales_invoice={@sales_invoice} />
     <.offline_qrcodes :if={offline_codes?(@sales_invoice)} sales_invoice={@sales_invoice} />
     """
+  end
+
+  # The document's labels are fixed Polish or bilingual text, not the interface language.
+  defp personal_id_label(sales_invoice) do
+    case {CountryCodes.personal_id_name(sales_invoice.buyer_country), sales_invoice.invoice_type} do
+      {nil, :foreign} -> "Nr identyfikacyjny / ID number"
+      {nil, _poland} -> "Nr identyfikacyjny"
+      {name, _invoice_type} -> name
+    end
   end
 
   defp ksef_codes?(sales_invoice), do: not is_nil(sales_invoice.ksef_number) or offline_codes?(sales_invoice)

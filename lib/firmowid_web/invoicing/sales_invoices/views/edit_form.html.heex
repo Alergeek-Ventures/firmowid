@@ -73,10 +73,23 @@
 
             <%= case @invoice.buyer_id_type do %>
               <% :no_id -> %>
-                <p class="whitespace-nowrap text-grey-700">PESEL</p>
-                <p>
-                  {@form[:buyer_pesel].value}
-                </p>
+                <%= cond do %>
+                  <% @form[:buyer_id].value not in [nil, ""] and
+                      not Firmowid.Invoicing.CountryCodes.pesel_country?(@invoice.buyer_country) -> %>
+                    <p class="whitespace-nowrap text-grey-700">
+                      {Firmowid.Invoicing.CountryCodes.personal_id_label(@invoice.buyer_country)}
+                    </p>
+                    <p>
+                      {@form[:buyer_id].value}
+                    </p>
+                  <% @form[:buyer_pesel].value not in [nil, ""] -> %>
+                    <p class="whitespace-nowrap text-grey-700">PESEL</p>
+                    <p>
+                      {@form[:buyer_pesel].value}
+                    </p>
+                  <% true -> %>
+                    {nil}
+                <% end %>
               <% :optional_id -> %>
                 <%= if @form[:buyer_id].value && @form[:buyer_id].value != "" do %>
                   <p class="whitespace-nowrap text-grey-700">
@@ -345,12 +358,28 @@
 
             <div
               :if={
-                to_string(@form[:buyer_type].value) == "individual" and @form[:buyer_pesel].value
+                to_string(@form[:buyer_type].value) == "individual" and @form[:buyer_pesel].value and
+                  (@form[:buyer_id].value in [nil, ""] or
+                     Firmowid.Invoicing.CountryCodes.pesel_country?(@invoice.buyer_country))
               }
               class="space-y-1"
             >
               <p class="text-sm text-grey-500">PESEL</p>
               <p class="font-medium text-grey-900">{@form[:buyer_pesel].value}</p>
+            </div>
+
+            <div
+              :if={
+                to_string(@form[:buyer_type].value) == "individual" and
+                  @form[:buyer_id].value not in [nil, ""] and
+                  not Firmowid.Invoicing.CountryCodes.pesel_country?(@invoice.buyer_country)
+              }
+              class="space-y-1"
+            >
+              <p class="text-sm text-grey-500">
+                {Firmowid.Invoicing.CountryCodes.personal_id_label(@invoice.buyer_country)}
+              </p>
+              <p class="font-medium text-grey-900">{@form[:buyer_id].value}</p>
             </div>
 
             <div

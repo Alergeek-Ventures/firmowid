@@ -40,6 +40,8 @@ defmodule Firmowid.Invoicing do
         :issue_date,
         :due_date,
         :counterparty_id,
+        # MCP privacy redacts an individual's buyer_id, which it recognizes by buyer_type
+        :buyer_type,
         :buyer_id,
         :buyer_full_name,
         :buyer_given_name,

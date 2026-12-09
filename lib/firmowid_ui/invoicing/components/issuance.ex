@@ -123,7 +123,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
             <%!-- Stacked in a narrow column, the A4 document scales down to its width. --%>
             <div class={[@stacked && "@max-[38rem]:zoom-[.58] @max-[22rem]:zoom-[.47]"]}>
               <InvoicePreview.sales_invoice
-                sales_invoice={Map.put(@issuance.invoice, :buyer_pesel, nil)}
+                sales_invoice={without_personal_ids(@issuance.invoice)}
                 currency_rate={@issuance.currency_rate}
                 show_vat={@issuance.show_vat}
                 reference_invoice={@issuance.invoice.reference_invoice}
@@ -221,4 +221,14 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
     </div>
     """
   end
+
+  @doc """
+  The invoice without the buyer's PESEL, or an individual's foreign personal number, for
+  previews in an assistant's conversation.
+  """
+  @spec without_personal_ids(map()) :: map()
+  def without_personal_ids(%{buyer_type: :individual} = invoice),
+    do: Map.merge(invoice, %{buyer_pesel: nil, buyer_id: nil})
+
+  def without_personal_ids(invoice), do: Map.put(invoice, :buyer_pesel, nil)
 end

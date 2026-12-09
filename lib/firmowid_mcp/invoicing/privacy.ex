@@ -1,5 +1,8 @@
 defmodule FirmowidMcp.Invoicing.Privacy do
-  @moduledoc "Excludes buyer PESEL from MCP contracts and payloads without changing stored invoices."
+  @moduledoc """
+  Excludes buyer PESEL from MCP contracts and payloads without changing stored invoices, and
+  likewise a private individual's foreign personal number, which they keep in the tax ID field.
+  """
 
   @fields ["pesel", "buyer_pesel", "effective_buyer_pesel"]
 
@@ -73,11 +76,17 @@ defmodule FirmowidMcp.Invoicing.Privacy do
   end
 
   defp redact(value) when is_map(value) do
-    value |> Map.drop(@fields) |> Map.new(fn {key, value} -> {key, redact(value)} end)
+    value
+    |> Map.drop(@fields ++ personal_id_fields(value))
+    |> Map.new(fn {key, value} -> {key, redact(value)} end)
   end
 
   defp redact(value) when is_list(value), do: Enum.map(value, &redact/1)
   defp redact(value), do: value
+
+  defp personal_id_fields(%{"buyer_type" => "individual"}), do: ["buyer_id"]
+  defp personal_id_fields(%{"type" => "individual"}), do: ["tax_id"]
+  defp personal_id_fields(_value), do: []
 
   defp redact_content(%{"type" => "text", "text" => text} = block) do
     case Jason.decode(text) do
