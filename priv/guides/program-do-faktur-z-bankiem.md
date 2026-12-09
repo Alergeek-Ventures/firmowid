@@ -56,7 +56,7 @@ Każda para dostaje ocenę pewności. Liczy się w niej:
 - liczba dni między przelewem a terminem płatności albo datą wystawienia;
 - numer rachunku i waluta.
 
-Gdy ocena przekroczy bardzo wysoki próg pewności, Firmowid łączy parę sam, a faktura dostaje plakietkę „Komplet”. Słabsze pary trafiają na listę „Potencjalne transakcje dla dokumentu” przy fakturze i „Potencjalne faktury dla tej transakcji” przy przelewie, z przyciskiem „Zatwierdź”. Ocena pochodzi z modelu statystycznego o stałych wagach, więc ta sama para zawsze dostaje ten sam wynik.
+Ocena to liczba od 0 do 1. Firmowid łączy parę sam dopiero przy 0,9989, a faktura dostaje wtedy plakietkę „Komplet”. Słabsze pary trafiają na listę „Potencjalne transakcje dla dokumentu” przy fakturze i „Potencjalne faktury dla tej transakcji” przy przelewie, z przyciskiem „Zatwierdź”. Ocena pochodzi z modelu statystycznego o stałych wagach, więc ta sama para zawsze dostaje ten sam wynik.
 
 Przykład: faktura FV 14/12/2026 na 12 300 zł, a dwa dni po terminie wpływa 12 300 zł od tego samego klienta z numerem faktury w tytule. Taka para zamyka się bez kliknięcia. Gdy klient wpisze tylko „za usługi”, ta sama wpłata pojawi się jako propozycja.
 
@@ -66,7 +66,7 @@ A co z tego wynika na co dzień? Pod filtrem „Niedopasowane” zostają faktur
 
 ## Jak rozliczyć jeden przelew za kilka faktur?
 
-Klient przelał 18 450 zł jednym przelewem, a w tytule napisał „faktury listopad”. Na stronie takiego przelewu jest przycisk „Zapytaj”, a pod nim gotowe podpowiedzi, np. „To był przelew zbiorczy za kilka dokumentów”. Asystent AI szuka nieopłaconych faktur tego klienta, pokazuje, które według niego pasują, i po akceptacji przypina przelew do każdej. Raty działają odwrotnie: trzy wpłaty, jedna faktura.
+Tytuł „faktury listopad” i 18 450 zł na koncie. Za które faktury? Na stronie przelewu klika się „Zapytaj” i wybiera podpowiedź „To był przelew zbiorczy za kilka dokumentów”. Asystent AI przegląda nieopłacone faktury tego klienta i pokazuje te, które jego zdaniem składają się na tę kwotę. Po akceptacji przelew przypina się do każdej z nich. Raty działają odwrotnie: trzy wpłaty, jedna faktura.
 
 W aplikacji asystent AI jest od planu Przedsiębiorca. Ten sam efekt w planie Darmowym daje [plugin w ChatGPT](/funkcje/chatgpt) albo [połączenie z Claude przez MCP](/funkcje/claude-chatgpt-mcp). Wystarczy napisać na przykład: „Przelew 18 450 zł od klienta z 12 grudnia opłacił trzy faktury z listopada, połącz je”. Narzędzia MCP przypinają przelew dopiero po zgodzie osoby z rolą księgowość albo administrator.
 
