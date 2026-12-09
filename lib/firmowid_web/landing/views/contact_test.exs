@@ -1,13 +1,12 @@
 defmodule FirmowidWeb.Landing.Views.ContactTest do
   use FirmowidWeb.ConnCase, async: true
 
-  test "the contact page gives both mailboxes and links the company's own contact page", %{
+  test "the contact page gives the mailbox and links the company's own contact page", %{
     conn: conn
   } do
     html = conn |> get(~p"/kontakt") |> html_response(200)
 
     assert html =~ ~s(href="mailto:kontakt@firmowid.pl?subject=)
-    assert html =~ ~s(href="mailto:stanislaw@firmowid.pl")
     assert html =~ ~s(href="https://alergeek.ventures/contact-details")
   end
 
