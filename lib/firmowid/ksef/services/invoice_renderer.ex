@@ -16,6 +16,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   using `EEx.function_from_file/5`.
   """
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.Utilities.SafeTimestamp
   alias Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer
   alias Firmowid.Invoicing.VatExemption
@@ -353,7 +354,12 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
   def buyer_id_xml(%{buyer_id_type: :optional_id}), do: "<BrakID>1</BrakID>"
 
-  def buyer_id_xml(%{buyer_id_type: :no_id}), do: "<BrakID>1</BrakID>"
+  # A private individual abroad may give their own country's number.
+  def buyer_id_xml(%{buyer_id_type: :no_id} = inv) do
+    if CountryCodes.pesel_country?(inv.buyer_country),
+      do: "<BrakID>1</BrakID>",
+      else: country_xml(inv.buyer_country) <> "<NrID>#{inv.buyer_id}</NrID>"
+  end
 
   defp country_xml(nil), do: ""
   defp country_xml(country), do: "<KodKraju>#{country}</KodKraju>"

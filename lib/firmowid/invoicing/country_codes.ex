@@ -40,6 +40,40 @@ defmodule Firmowid.Invoicing.CountryCodes do
   # AN -> Netherlands Antilles, which CLDR names after its successor Curaçao (CW)
   @special_codes ~w(AN EL XI XC XL)
 
+  # The number each country identifies private individuals by for tax, under the name people
+  # there know it by, after the OECD TIN country sheets (oecd.org, "Tax Identification Numbers").
+  # A country missing here falls back to a generic label.
+  @personal_id_names %{
+    "PL" => "PESEL",
+    "BG" => "EGN",
+    "CH" => "AHV-Nummer",
+    "CZ" => "Rodné číslo",
+    "DE" => "Steuer-ID",
+    "DK" => "CPR-nummer",
+    "EE" => "Isikukood",
+    "EL" => "AFM",
+    "ES" => "NIF",
+    "FI" => "Henkilötunnus",
+    "FR" => "Numéro fiscal",
+    "GB" => "National Insurance number",
+    "HR" => "OIB",
+    "HU" => "Adóazonosító jel",
+    "IE" => "PPS number",
+    "IT" => "Codice fiscale",
+    "LT" => "Asmens kodas",
+    "LU" => "Matricule",
+    "LV" => "Personas kods",
+    "NL" => "BSN",
+    "NO" => "Fødselsnummer",
+    "PT" => "NIF",
+    "RO" => "CNP",
+    "SE" => "Personnummer",
+    "SI" => "Davčna številka",
+    "SK" => "Rodné číslo",
+    "UA" => "RNOKPP",
+    "US" => "SSN"
+  }
+
   # Compile-time map from string codes to atoms, ensuring all territory atoms exist
   # in the VM before any runtime call to String.to_existing_atom/1.
   @territory_atoms Map.new(@valid_country_codes -- @special_codes, fn code ->
@@ -188,4 +222,26 @@ defmodule Firmowid.Invoicing.CountryCodes do
       _other -> code
     end
   end
+
+  @doc """
+  Whether a private individual from the country is identified by PESEL: one in Poland, or one
+  whose country is not chosen yet. An individual abroad gives their own country's number.
+  """
+  @spec pesel_country?(String.t() | nil) :: boolean()
+  def pesel_country?(country), do: country in [nil, "", "PL"]
+
+  @doc """
+  The name of the number a private individual from the country is identified by, such as
+  "Steuer-ID" in Germany, or nil for a country without a known name.
+  """
+  @spec personal_id_name(String.t() | nil) :: String.t() | nil
+  def personal_id_name(country) when is_binary(country), do: @personal_id_names[normalize(country)]
+
+  def personal_id_name(_country), do: nil
+
+  @doc """
+  `personal_id_name/1`, or a generic label in the interface language.
+  """
+  @spec personal_id_label(String.t() | nil) :: String.t()
+  def personal_id_label(country), do: personal_id_name(country) || gettext("Identification number")
 end

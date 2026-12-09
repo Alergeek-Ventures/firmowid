@@ -39,7 +39,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
         :eu_vat -> validate_eu_vat(tax_id, id_field)
         :optional_id -> validate_optional_id(tax_id, id_field)
         :other_id -> validate_optional_id(tax_id, id_field)
-        :no_id -> :ok
+        # An individual abroad may give their country's number, sent to KSeF as NrID
+        :no_id -> validate_optional_id(tax_id, id_field)
       end
     end
   end
@@ -115,7 +116,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
     {:atomic, [id_field, country_field, pesel_field, type_field],
      expr(
        (^requires_optional_id?(country_field, pesel_field, type_field) or
-          ^requires_other_id?(country_field, pesel_field, type_field)) and
+          ^requires_other_id?(country_field, pesel_field, type_field) or
+          ^no_id?(pesel_field, type_field)) and
          ^present?(id_field) and string_length(^normalized_tax_id_ref(id_field)) > 50
      ),
      expr(

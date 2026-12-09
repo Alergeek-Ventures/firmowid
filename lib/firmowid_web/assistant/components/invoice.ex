@@ -53,7 +53,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
       >
         <div class="pointer-events-none zoom-[.2]" aria-hidden="true">
           <InvoicePreview.sales_invoice
-            sales_invoice={Map.put(@invoice, :buyer_pesel, nil)}
+            sales_invoice={IssuanceWidget.without_personal_ids(@invoice)}
             currency_rate={@issuance.currency_rate}
             show_vat={@issuance.show_vat}
             reference_invoice={@invoice.reference_invoice}
@@ -241,6 +241,9 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
       buyer: invoice.buyer_full_name
     )
   end
+
+  # An individual's number is no NIP, and personal: the summary leaves it out.
+  defp buyer(%{invoice: %{buyer_type: :individual} = invoice}), do: invoice.buyer_full_name
 
   defp buyer(%{invoice: %{buyer_id: id} = invoice}) when id not in [nil, ""],
     do: gettext("%{buyer} · NIP %{tax_id}", buyer: invoice.buyer_full_name, tax_id: id)

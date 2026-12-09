@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.InvoicingFixtures
+  alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Scope
   alias Firmowid.Test.Support.InvoicingCopyAssertions
 
@@ -424,7 +425,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     {:ok, _view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{updated_draft.id}&krok=2")
   end
 
-  test "an individual abroad without PESEL is a consumer, not a reverse-charge buyer", %{
+  test "an individual abroad is a consumer identified by their country's number", %{
     conn: conn
   } do
     admin = admin_fixture()
@@ -459,6 +460,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
         buyer_type: "individual",
         buyer_given_name: "Max",
         buyer_surname: "Mustermann",
+        buyer_id: "12345678911",
         buyer_address: "Musterstraße 1, 10115 Berlin",
         buyer_country: "DE"
       }
@@ -473,6 +475,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     # Charged Polish VAT, so the template that shows it
     assert draft.invoice_type == :poland
     assert draft.currency == "EUR"
+    # Their country's number goes to KSeF as NrID, under its German name in the interface
+    assert InvoiceRenderer.buyer_id_xml(draft) ==
+             "<KodKraju>DE</KodKraju><NrID>12345678911</NrID>"
+
+    assert render(view) =~ "Steuer-ID"
     refute render(view) =~ "PESEL"
   end
 

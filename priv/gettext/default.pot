@@ -481,6 +481,11 @@ msgctxt "relative time"
 msgid "%{hours} hr ago"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
+#, elixir-autogen, elixir-format
+msgid "%{identifier} (optional)"
+msgstr ""
+
 #: lib/firmowid_web/organization/components/company_card.ex
 #, elixir-autogen, elixir-format
 msgid "%{industry} · hourly billing"
@@ -7589,6 +7594,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "INVITATION"
+msgstr ""
+
+#: lib/firmowid/invoicing/country_codes.ex
+#, elixir-autogen, elixir-format
+msgid "Identification number"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex

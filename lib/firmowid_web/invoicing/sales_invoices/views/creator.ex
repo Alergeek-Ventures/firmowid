@@ -1436,9 +1436,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   defp buyer_identifier(%{buyer_id_type: :optional_id}), do: nil
 
-  defp buyer_identifier(%{buyer_id_type: :no_id, buyer_pesel: pesel}) when pesel not in [nil, ""], do: {"PESEL", pesel}
+  # An individual abroad by their own country's number, as in KSeF; otherwise by PESEL.
+  defp buyer_identifier(%{buyer_id_type: :no_id} = invoice) do
+    cond do
+      invoice.buyer_id not in [nil, ""] and not CountryCodes.pesel_country?(invoice.buyer_country) ->
+        {CountryCodes.personal_id_label(invoice.buyer_country), invoice.buyer_id}
 
-  defp buyer_identifier(%{buyer_id_type: :no_id}), do: nil
+      invoice.buyer_pesel not in [nil, ""] ->
+        {"PESEL", invoice.buyer_pesel}
+
+      true ->
+        nil
+    end
+  end
 
   defp can_manage_counterparties?(user) do
     Ash.can_do_all?([{Counterparty, :create}, {Counterparty, :update}], user)

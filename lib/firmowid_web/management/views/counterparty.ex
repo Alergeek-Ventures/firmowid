@@ -268,7 +268,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             <div class="space-y-6">
               <div class="space-y-1">
                 <p class="text-sm/snug text-grey-700">
-                  {if @counterparty.type == :individual, do: "PESEL", else: "NIP / ID"}
+                  {if @counterparty.type == :individual,
+                    do: CountryCodes.personal_id_label(@counterparty.country),
+                    else: "NIP / ID"}
                 </p>
                 <div class="flex items-center gap-2 text-base/snug text-black">
                   <p>{CounterpartyHelpers.identifier(@counterparty)}</p>
