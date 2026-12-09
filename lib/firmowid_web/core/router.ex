@@ -438,6 +438,7 @@ defmodule FirmowidWeb.Core.Router do
     get "/poradnik/czy-trzeba-kupowac-program-do-ksef", LegacyIndex, :ministry_tools
     get "/poradnik/aplikacja-mobilna-ksef", LegacyIndex, :ministry_tools
     get "/poradnik/faktury-ksef-chatgpt-claude-mcp", LegacyIndex, :ai_guide
+    get "/poradnik/firma-uslugowa-2027", LegacyIndex, :service_firm_2027
     get "/sitemap.xml", Infrastructure.Controllers.Sitemap, :index
     get "/", Preview, :home
     get "/landing", Preview, :landing

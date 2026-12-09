@@ -92,4 +92,14 @@ defmodule FirmowidWeb.Infrastructure.Controllers.LegacyIndex do
     |> put_status(301)
     |> redirect(to: ~p"/open-source")
   end
+
+  @doc """
+  Permanently redirects the guide on a service firm founded in 2027 to the
+  guide on KSeF from 1 January 2027, which now has a section on new firms.
+  """
+  def service_firm_2027(conn, _params) do
+    conn
+    |> put_status(301)
+    |> redirect(to: ~p"/poradnik/ksef-od-1-stycznia-2027-male-firmy")
+  end
 end
