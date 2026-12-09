@@ -189,6 +189,40 @@
   </div>
 </section>
 
+<!-- ============ 2027 CHECKER ============ -->
+<section id="czy-obejmuje-mnie-ksef">
+  <div class="wrap">
+    <p class="kicker">Sprawdź w&nbsp;minutę</p>
+    <h2 class="reveal">Czy KSeF obejmuje mnie od 1&nbsp;stycznia 2027&nbsp;r.?</h2>
+    <form class="kcheck reveal" id="kcheck">
+      <fieldset>
+        <legend>Czy wystawiasz faktury innym firmom?</legend>
+        <label><input type="radio" name="b2b" value="yes"> Tak, także firmom</label>
+        <label><input type="radio" name="b2b" value="no"> Nie, tylko osobom prywatnym</label>
+      </fieldset>
+      <fieldset data-step="limit" hidden>
+        <legend>Czy w&nbsp;którymś miesiącu 2026&nbsp;r. faktury dla firm przekroczyły 10&nbsp;000&nbsp;zł brutto?</legend>
+        <label><input type="radio" name="limit" value="over"> Tak, przekroczyły</label>
+        <label><input type="radio" name="limit" value="under"> Nie, w&nbsp;każdym miesiącu było najwyżej 10&nbsp;000&nbsp;zł</label>
+      </fieldset>
+      <div class="kcheck__result" aria-live="polite">
+        <div data-result="consumers" hidden>
+          <h3>Obowiązku wystawiania w&nbsp;KSeF nie masz.</h3>
+          <p>Faktury dla osób prywatnych mogą zostać poza systemem, choć możesz je wysyłać do KSeF dobrowolnie. Faktury od dostawców przychodzą przez KSeF od 1&nbsp;lutego 2026&nbsp;r., także do firm, które same nic tam nie wystawiają.</p>
+        </div>
+        <div data-result="over" hidden>
+          <h3>KSeF już Cię obejmuje.</h3>
+          <p>Faktura, która przekroczyła limit 10&nbsp;000&nbsp;zł, i&nbsp;wszystkie następne idą do KSeF. Słabszy miesiąc później tego nie zmienia. <a class="ks-link" href="/poradnik/limit-10000-ksef">Jak liczyć limit</a></p>
+        </div>
+        <div data-result="under" hidden>
+          <h3>Tak, od 1&nbsp;stycznia 2027&nbsp;r.</h3>
+          <p>Od tego dnia każda faktura dla firmy trafia do KSeF, także z&nbsp;kasy fiskalnej i&nbsp;także u&nbsp;podatników zwolnionych z&nbsp;VAT. Faktury dla osób prywatnych mogą zostać poza systemem. <a class="ks-link" href="/poradnik/ksef-od-1-stycznia-2027-male-firmy">Co zmienia się w&nbsp;styczniu</a></p>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
 <!-- ============ QUOTE ============ -->
 <section id="opinia">
   <div class="wrap">
