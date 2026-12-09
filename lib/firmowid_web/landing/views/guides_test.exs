@@ -226,6 +226,14 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute sitemap =~ "/funkcje/projekty"
   end
 
+  test "the alternatywa-dla-wfirmy guide redirects to the comparison", %{conn: conn} do
+    assert conn |> get("/poradnik/alternatywa-dla-wfirmy") |> redirected_to(301) ==
+             "/poradnik/firmowid-a-wfirma"
+
+    sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)
+    refute sitemap =~ "/poradnik/alternatywa-dla-wfirmy"
+  end
+
   test "the merged guide redirects to the free KSeF programs guide", %{conn: conn} do
     assert conn |> get("/poradnik/program-do-faktur-bez-abonamentu") |> redirected_to(301) ==
              "/poradnik/darmowe-programy-ksef"

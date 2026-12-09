@@ -54,6 +54,16 @@ defmodule FirmowidWeb.Infrastructure.Controllers.LegacyIndex do
   end
 
   @doc """
+  Permanently redirects `/poradnik/alternatywa-dla-wfirmy` to the comparison of Firmowid and
+  Wfirma, which replaced it.
+  """
+  def wfirma_alternative(conn, _params) do
+    conn
+    |> put_status(301)
+    |> redirect(to: ~p"/poradnik/firmowid-a-wfirma")
+  end
+
+  @doc """
   Permanently redirects `/poradnik/program-do-faktur-bez-abonamentu` to the
   guide on free KSeF programs, which answers the same queries.
   """
