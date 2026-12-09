@@ -13,7 +13,7 @@ category: ksef-w-praktyce
 > - Zmianę terminu po wysłaniu do KSeF dokumentuje się fakturą korygującą wystawioną przez sprzedawcę.
 > - W Firmowidzie termin wybiera się jednym przyciskiem, a po jego upływie program sam szuka wpłaty i przypomina o zaległości.
 
-Termin płatności faktury z KSeF liczy się od dnia, w którym system nadał jej numer KSeF, bo tego dnia nabywca ją otrzymuje (art. 106na ust. 3 ustawy o VAT). Ma to znaczenie przy terminie opisowym, na przykład „14 dni od doręczenia faktury”. Gdy na fakturze stoi konkretna data, obowiązuje ta data.
+Na fakturze stoi „14 dni od otrzymania”. Tylko kiedy klient ją właściwie otrzymał, skoro nikt mu jej nie wysłał mailem? Ustawa o VAT odpowiada w art. 106na ust. 3: „Faktura ustrukturyzowana jest uznana za otrzymaną przy użyciu Krajowego Systemu e-Faktur w dniu przydzielenia w tym systemie numeru identyfikującego tę fakturę”. Te 14 dni liczy się więc od numeru KSeF. Kiedy na fakturze jest konkretna data, na przykład 15 stycznia, problem znika.
 
 ## Od kiedy liczy się termin płatności faktury z KSeF?
 
