@@ -19,6 +19,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
+  alias FirmowidWeb.Management.Components.CounterpartyParties
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
@@ -151,6 +152,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
       <.details_and_stats
         counterparty={@counterparty}
+        scope={@ash_scope}
         vat_id={@vat_id}
         params={@params}
         stats={@stats}
@@ -246,6 +248,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   end
 
   attr :counterparty, :map, required: true
+  attr :scope, :map, required: true
 
   attr :vat_id, :map,
     required: true,
@@ -305,6 +308,11 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
                   </dl>
                   <p :if={@vat_id.meta} class="text-xs/snug text-grey-600">{@vat_id.meta}</p>
                 </div>
+              </div>
+
+              <div :if={@counterparty.internal_id} id="counterparty-internal-id" class="space-y-1">
+                <p class="text-sm/snug text-grey-700">{gettext("Internal ID (IDWew)")}</p>
+                <p class="text-base/snug text-black">{@counterparty.internal_id}</p>
               </div>
 
               <div class="space-y-1">
@@ -376,6 +384,13 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             </:actions>
           </.alert>
         </section>
+
+        <.live_component
+          module={CounterpartyParties}
+          id="counterparty-parties"
+          counterparty={@counterparty}
+          scope={@scope}
+        />
 
         <section class="rounded-lg bg-white p-6 shadow-card">
           <p class="mb-2 text-sm/snug text-grey-700">{gettext("Notes")}</p>

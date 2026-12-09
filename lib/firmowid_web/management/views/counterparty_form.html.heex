@@ -93,6 +93,22 @@
               </label>
               <.input field={@form[:full_name]} />
 
+              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:internal_id].id}>
+                {gettext("Internal ID (IDWew)")}
+              </label>
+              <div>
+                <.input
+                  field={@form[:internal_id]}
+                  autocomplete="off"
+                  placeholder="1234563218-00001"
+                />
+                <p class="mt-1 text-xs/snug text-grey-600">
+                  {gettext(
+                    "For a unit without a NIP of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
+                  )}
+                </p>
+              </div>
+
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:krs].id}>
                 {gettext("KRS number")}
               </label>
