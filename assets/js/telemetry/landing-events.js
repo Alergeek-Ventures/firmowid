@@ -17,6 +17,8 @@ const LANDING_CTAS = new Set([
   "pricing_przedsiebiorca",
   "pricing_firma",
   "final_trial",
+  // KSeF page only
+  "steps_register",
   "demo_booking",
   "case_study_request",
   "case_bonobo",
