@@ -95,6 +95,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Faktura odrzucona przez KSeF: numer, poprawka i UPO](https://firmowid.pl/poradnik/odrzucona-faktura-ksef): Dlaczego KSeF odrzuca plik, kod 440 dla duplikatu, ponowna wysyłka z tym samym numerem faktury, korekta techniczna faktury offline i czy trzeba pobierać UPO.
 - [Ile odłożyć na podatki i ZUS: prognoza w Firmowidzie](https://firmowid.pl/poradnik/prognoza-podatkow-jdg-spolka): Jak Firmowid prognozuje VAT, zaliczki PIT i CIT oraz ZUS w JDG, spółce cywilnej i sp. z o.o.: kwoty i terminy, karta „Podatki i ZUS”, ustawienia rozpoznane z przelewów i pytania o prognozę w ChatGPT i Claude.
 - [Ile kosztuje program do KSeF? Ceny z grudnia 2026 r.](https://firmowid.pl/poradnik/ile-kosztuje-program-do-ksef): Ceny najtańszych planów z wysyłką do KSeF i fakturami bez limitu na 9.12.2026, od 0 zł do 25 zł netto miesięcznie, oraz co podnosi cenę: użytkownicy, bank i księgowość.
+- [Faktura bez VAT w KSeF: zwolnienie, ryczałt i pole P_19](https://firmowid.pl/poradnik/faktura-bez-vat-ksef): Stawka zw, podstawa zwolnienia w polach P_19A, P_19B i P_19C, limit 240 000 zł z art. 113, faktura na żądanie i dlaczego ryczałt nie pojawia się na fakturze.
 
 ## Asystent AI
 
