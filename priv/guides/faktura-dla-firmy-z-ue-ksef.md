@@ -1,5 +1,5 @@
 ---
-title: "Faktura dla klienta z UE w KSeF: jaka stawka VAT i adnotacja"
+title: "Faktura dla klienta z UE w KSeF: np II, np I i adnotacja"
 description: "Usługa dla firmy z UE z numerem VAT-UE: w KSeF stawka np II i adnotacja „odwrotne obciążenie”, bez polskiego VAT. Wcześniej rejestracja VAT-UE i VIES."
 published: 2026-11-12
 updated: 2026-11-27
