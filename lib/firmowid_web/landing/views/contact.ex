@@ -16,7 +16,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
   @letter_body """
   Dzień dobry,
 
-  mam pytanie o Firmowid:
+  mam pytanie dotyczące Firmowida:
 
 
 
@@ -27,7 +27,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
   """
   @letter_href "mailto:kontakt@firmowid.pl?" <>
                  URI.encode_query(
-                   [{"subject", "Pytanie o Firmowid"}, {"body", @letter_body}],
+                   [{"subject", "Pytanie dotyczące Firmowida"}, {"body", @letter_body}],
                    :rfc3986
                  )
 
@@ -95,7 +95,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
               </div>
               <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4">
                 <dt class="w-16 shrink-0 text-grey-600">Temat</dt>
-                <dd>Pytanie o Firmowid</dd>
+                <dd>Pytanie dotyczące Firmowida</dd>
               </div>
               <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4">
                 <dt class="w-16 shrink-0 text-grey-600">Treść</dt>
