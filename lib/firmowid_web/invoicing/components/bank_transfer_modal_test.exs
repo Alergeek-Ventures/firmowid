@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
           effective_seller_nip: value,
           effective_seller_address: value,
           effective_account_number: value,
+          effective_account_swift: value,
           invoice_identifier: value,
           ksef_number: value,
           invoice_source: "ksef",
@@ -29,11 +30,11 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
     buttons = LazyHTML.query(document, "[data-copy-text]")
     assert Enum.empty?(LazyHTML.query(document, "img, script"))
 
-    assert [^value, ^value, ^value, ^value, ^value, ^value, "123.45", "PLN"] =
+    assert [^value, ^value, ^value, ^value, ^value, ^value, ^value, "123.45", "PLN"] =
              LazyHTML.attribute(buttons, "data-copy-text")
 
     # The clipboard hook copies the attribute; no inline handler is rendered.
-    assert LazyHTML.attribute(buttons, "phx-hook") == List.duplicate("CopyToClipboard", 8)
+    assert LazyHTML.attribute(buttons, "phx-hook") == List.duplicate("CopyToClipboard", 9)
     assert LazyHTML.attribute(buttons, "onclick") == []
   end
 
@@ -43,6 +44,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
       effective_seller_nip: "1234567890",
       effective_seller_address: "ul. Przykładowa 1, 00-001 Warszawa",
       effective_account_number: "PL00000000000000000000000000",
+      effective_account_swift: "WBKPPLPP",
       invoice_identifier: "FV/1/2026",
       ksef_number: "1234567890-20260101-0123456789AB-CD",
       invoice_source: "ksef",
@@ -54,6 +56,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
              {"NIP", "1234567890"},
              {"Adres", "ul. Przykładowa 1, 00-001 Warszawa"},
              {"Rachunek", "PL00000000000000000000000000"},
+             {"SWIFT", "WBKPPLPP"},
              {"Tytuł", "FV/1/2026"},
              {"Numer KSeF", "1234567890-20260101-0123456789AB-CD"},
              {"Kwota", "123.45"},
@@ -69,6 +72,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
       effective_seller_nip: nil,
       effective_seller_address: nil,
       effective_account_number: "PL00000000000000000000000000",
+      effective_account_swift: nil,
       invoice_identifier: "FV/1/2026",
       ksef_number: nil,
       invoice_source: "document",

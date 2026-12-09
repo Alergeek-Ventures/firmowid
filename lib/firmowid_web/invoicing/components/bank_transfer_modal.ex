@@ -1,9 +1,9 @@
 defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   @moduledoc """
   The payment details of an invoice in Figma's "Duży Modal Container": who to pay,
-  their NIP and address, the account, the transfer title, the KSeF number, the
-  amount and its currency, each with a copy button; details the invoice lacks are
-  left out. A cost invoice shows the seller's details to transfer to ("Transfer
+  their NIP and address, the account and its SWIFT code, the transfer title, the
+  KSeF number, the amount and its currency, each with a copy button; details the
+  invoice lacks are left out. A cost invoice shows the seller's details to transfer to ("Transfer
   details"), a sales invoice the company's own details for the client ("Payment
   details"). A cost invoice read from a document rather than KSeF may be misread,
   so its details come with a reminder to check them against the invoice.
@@ -156,6 +156,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
       field("nip", "NIP", invoice.effective_seller_nip),
       field("address", gettext("Address"), invoice.effective_seller_address),
       field("account", gettext("Account"), invoice.effective_account_number),
+      field("swift", "SWIFT", invoice.effective_account_swift),
       field("title", gettext("Title"), invoice.invoice_identifier),
       field("ksef-number", gettext("KSeF number"), invoice.ksef_number)
       | amount_fields(invoice.effective_amount)
