@@ -14,7 +14,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
-  import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.SearchableSelect
   import Phoenix.Component, except: [link: 1]
@@ -36,17 +35,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.Ksef
   alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
-  alias FirmowidWeb.Infrastructure.Utilities.PolishValues
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems
+  alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.CreatorQueryParams
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Invoicing.Utilities.PriceInput
-  alias FirmowidWeb.Invoicing.Utilities.QueryCodec
-  alias FirmowidWeb.Management.Utilities.Navigation, as: ManagementNavigation
 
   require Logger
 
@@ -95,13 +92,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       |> assign(
         :can_connect_account?,
         Ash.can?({Requisition, :create_requisition}, socket.assigns.ash_scope)
-      )
-      |> assign(
-        :last_counterparties,
-        Invoicing.list_counterparties!(%{status: :active, limit: 25},
-          load: [:display_label],
-          scope: socket.assigns.ash_scope
-        )
       )
       |> assign(:last_invoices, recent_invoices(socket.assigns.ash_scope))
       |> assign(:ksef_connected?, Ksef.connected?(socket.assigns.ash_scope))
@@ -482,26 +472,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     end
   end
 
-  defp maybe_setup_step(socket, :counterparty, params) do
-    # Counterparty selection - setup search/tabs
-    last_counterparties = socket.assigns.last_counterparties
-    query_params = CreatorQueryParams.parse_query_params(params, last_counterparties)
-    no_search? = is_nil(query_params.search)
-
-    # Always populate the stream when entering counterparty step.
-    # Even if search hasn't changed, the stream container may have been destroyed
-    # when switching to a different step's template, so we need to re-send the data.
-    socket
-    |> assign(:query_params, query_params)
-    |> assign(:tab, query_params.tab)
-    |> update_counterparty_stream(
-      query_params.search,
-      no_search?,
-      query_params.filter,
-      query_params.sort_order
-    )
-    |> maybe_init_counterparty_form()
-  end
+  # The parties of the step keep their own state (`InvoiceParties`); the wizard only has the
+  # form for a buyer typed by hand.
+  defp maybe_setup_step(socket, :counterparty, _params), do: maybe_init_counterparty_form(socket)
 
   defp maybe_setup_step(socket, :items, _params) do
     draft = socket.assigns.draft
@@ -700,37 +673,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   defp maybe_put_date(params, key, %Date{} = date), do: Map.put(params, key, Date.to_iso8601(date))
 
-  defp update_counterparty_stream(socket, search, no_search?, filter, sort_order) do
-    counterparties =
-      case Invoicing.list_counterparties(
-             %{search: search, type: filter, status: :active, sort_order: sort_order, limit: 25},
-             load: [:display_label],
-             scope: socket.assigns.ash_scope
-           ) do
-        {:ok, results} -> results
-        _ -> []
-      end
-
-    socket
-    |> assign(
-      :params,
-      to_form(
-        %{
-          "szukaj" => search,
-          "typ" => filter_to_string(filter),
-          "kolejnosc" => PolishValues.encode_sort_order(sort_order)
-        },
-        as: "search_form"
-      )
-    )
-    |> stream(:counterparties, counterparties, reset: true)
-    |> assign(:counterparties_empty?, Enum.empty?(counterparties))
-    |> assign(:counterparties_zero_state?, Enum.empty?(counterparties) and no_search?)
-  end
-
-  defp filter_to_string(nil), do: ""
-  defp filter_to_string(filter), do: QueryCodec.encode_counterparty_type(filter)
-
   # Navigation helpers
 
   defp creator_draft_url(creator_draft_id, step) when is_atom(step) do
@@ -739,75 +681,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     |> Navigation.sales_invoice_creator_path()
   end
 
-  defp counterparty_management_new_path(assigns) do
-    return_to =
-      CreatorQueryParams.draft_step_params(
-        assigns.creator_draft_id,
-        step_to_number(:counterparty),
-        assigns.query_params
-      )
-
-    ManagementNavigation.counterparty_new_path(%{
-      powrot_do: Navigation.sales_invoice_creator_path(return_to)
-    })
-  end
-
-  defp counterparty_tabs(assigns) do
-    assigns.last_counterparties
-    |> counterparty_tab_definitions(assigns.last_invoices)
-    |> Enum.map(fn {tab, label} ->
-      %{
-        tab: tab,
-        label: label,
-        patch: counterparty_tab_patch(assigns, tab)
-      }
-    end)
-  end
-
-  defp counterparty_tab_definitions([], []), do: []
-
-  defp counterparty_tab_definitions([], _last_invoices), do: [last_invoices: gettext("Recent invoices")]
-
-  defp counterparty_tab_definitions(_last_counterparties, _last_invoices) do
-    [last_counterparties: gettext("Recently chosen"), last_invoices: gettext("Recent invoices")]
-  end
-
-  defp counterparty_tab_patch(assigns, tab) do
-    params =
-      CreatorQueryParams.draft_step_params(
-        assigns.creator_draft_id,
-        assigns.step_number,
-        Map.put(assigns.query_params, :tab, tab)
-      )
-
-    Navigation.sales_invoice_creator_path(params)
-  end
-
-  # Query params of the counterparty step (tabs, search)
-
-  defp parse_filter(raw_filter), do: QueryCodec.parse_counterparty_type(raw_filter)
-
   defp normalize_price_input_params(params, items_field, target \\ :all) do
     indexes = PriceInput.gross_value_indexes(params, items_field, target)
 
     params
     |> PriceInput.normalize_gross_value_params(items_field, indexes)
     |> InvoiceItems.clear_switched_off_discounts(items_field)
-  end
-
-  defp parse_sort_order(raw_sort_order), do: PolishValues.parse_sort_order(raw_sort_order) || :asc
-
-  defp update_counterparty_query_params(socket, updates) do
-    query_params = Map.merge(socket.assigns.query_params, Map.new(updates))
-
-    params =
-      CreatorQueryParams.draft_step_params(
-        socket.assigns.creator_draft_id,
-        step_to_number(:counterparty),
-        query_params
-      )
-
-    push_patch(socket, to: Navigation.sales_invoice_creator_path(params))
   end
 
   @impl true
@@ -984,29 +863,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     end
   end
 
-  def handle_event("confirm_copied_counterparty", params, socket) do
-    case socket.assigns.copied_invoice.address_choice do
-      nil ->
-        {:noreply, push_patch(socket, to: creator_draft_url(socket.assigns.creator_draft_id, :items))}
+  # A copy whose counterparty has moved since: which of the two addresses the invoice states.
+  def handle_event("choose_copied_address", %{"id" => source}, socket) do
+    choice = socket.assigns.copied_invoice.address_choice
+    address = if source == "invoice", do: choice.invoice, else: choice.counterparty
+    scope = socket.assigns.ash_scope
 
-      choice ->
-        address = if params["source"] == "invoice", do: choice.invoice, else: choice.counterparty
-        save_buyer_address(socket, address)
+    case WizardState.update_buyer_address(socket.assigns.draft, %{buyer_address: address}, scope: scope) do
+      {:ok, updated_draft} ->
+        {:noreply,
+         socket
+         |> assign(:draft, updated_draft)
+         |> assign(:invoice, load_draft_with_calcs(updated_draft, scope))}
+
+      # Another tab issued or discarded this draft.
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        {:noreply, restart_wizard(socket)}
     end
-  end
-
-  def handle_event("search_counterparties", %{"search_form" => params}, socket) do
-    updates = [
-      search: params["szukaj"],
-      filter: parse_filter(params["typ"]),
-      sort_order: parse_sort_order(params["kolejnosc"])
-    ]
-
-    {:noreply, update_counterparty_query_params(socket, updates)}
-  end
-
-  def handle_event("clear_counterparty_filters", _params, socket) do
-    {:noreply, update_counterparty_query_params(socket, search: nil, filter: nil)}
   end
 
   def handle_event("validate_counterparty", %{"form" => params}, socket) do
@@ -1047,10 +920,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
           socket
           |> assign(:draft, updated_draft)
           |> assign(:invoice, invoice)
-          |> assign(:open_counterparty_modal, false)
           |> assign(:copied_invoice, nil)
+          |> reset_counterparty_modal()
+          |> push_event("js-exec", %{to: "#counterparty-modal", attr: "phx-remove"})
 
-        {:noreply, push_patch(socket, to: creator_draft_url(socket.assigns.creator_draft_id, :items))}
+        # The buyer is set: the step goes on to its parties.
+        {:noreply, socket}
 
       {:error, form} ->
         {:noreply,
@@ -1226,28 +1101,51 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     end
   end
 
-  # An unchecked checkbox sends no value.
-  def handle_event("toggle_should_send_emails", params, socket) do
-    {:noreply, assign(socket, :should_send_emails, params["should_send_emails"] == "true")}
-  end
-
-  defp save_buyer_address(socket, address) do
+  # Which third parties are e-mailed the invoice; an unchecked checkbox sends no value.
+  def handle_event("toggle_party_emails", params, socket) do
     scope = socket.assigns.ash_scope
+    chosen = params["parties"] || %{}
 
-    case WizardState.update_buyer_address(socket.assigns.draft, %{buyer_address: address}, scope: scope) do
+    parties =
+      socket.assigns.draft.third_parties
+      |> Enum.with_index()
+      |> Enum.map(fn {party, index} ->
+        party
+        |> Map.take(ThirdPartyInput.fields())
+        |> Map.put(:send_email, chosen[Integer.to_string(index)] == "true")
+      end)
+
+    case WizardState.update_third_parties(socket.assigns.draft, %{third_parties: parties}, scope: scope) do
       {:ok, updated_draft} ->
-        socket =
-          socket
-          |> assign(:draft, updated_draft)
-          |> assign(:invoice, load_draft_with_calcs(updated_draft, scope))
-
-        {:noreply, push_patch(socket, to: creator_draft_url(updated_draft.id, :items))}
+        {:noreply,
+         socket
+         |> assign(:draft, updated_draft)
+         |> assign(:invoice, load_draft_with_calcs(updated_draft, scope))}
 
       # Another tab issued or discarded this draft.
       {:error, %{errors: [%StaleRecord{}]}} ->
         {:noreply, restart_wizard(socket)}
     end
   end
+
+  # An unchecked checkbox sends no value.
+  def handle_event("toggle_should_send_emails", params, socket) do
+    {:noreply, assign(socket, :should_send_emails, params["should_send_emails"] == "true")}
+  end
+
+  # The parties of step 1 changed the draft, picked a buyer in a row, or found the draft gone.
+  @impl true
+  def handle_info({:creator_draft_updated, draft}, socket) do
+    {:noreply,
+     socket
+     |> assign(:draft, draft)
+     |> assign(:invoice, load_draft_with_calcs(draft, socket.assigns.ash_scope))}
+  end
+
+  def handle_info({:select_counterparty, counterparty_id}, socket),
+    do: handle_counterparty_selection(socket, counterparty_id)
+
+  def handle_info(:creator_draft_gone, socket), do: {:noreply, restart_wizard(socket)}
 
   defp assign_invoice_number(socket, invoice_number) do
     preview_invoice = socket.assigns.preview_invoice
@@ -1268,21 +1166,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
     case Counterparty.get(counterparty_id, scope: scope) do
       {:ok, counterparty} ->
-        attrs = %{
-          counterparty_id: counterparty.id,
-          buyer_type: counterparty.type,
-          buyer_id: counterparty.tax_id,
-          buyer_full_name: counterparty.full_name,
-          buyer_given_name: counterparty.given_name,
-          buyer_surname: counterparty.surname,
-          buyer_display_name: counterparty.display_name,
-          buyer_address: counterparty.address,
-          buyer_pesel: counterparty.pesel,
-          buyer_country: counterparty.country,
-          buyer_email: counterparty.email,
-          buyer_phone: counterparty.phone,
-          buyer_description: counterparty.description
-        }
+        attrs = InvoiceParties.buyer_attributes(counterparty)
 
         case WizardState.update_counterparty(socket.assigns.draft, attrs, scope: scope) do
           {:ok, updated_draft} ->
@@ -1294,7 +1178,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
               |> assign(:invoice, invoice)
               |> assign(:copied_invoice, nil)
 
-            {:noreply, push_patch(socket, to: creator_draft_url(socket.assigns.creator_draft_id, :items))}
+            # The buyer is set: the step goes on to its parties.
+            {:noreply, socket}
+
+          # Another tab issued or discarded this draft.
+          {:error, %{errors: [%StaleRecord{}]}} ->
+            {:noreply, restart_wizard(socket)}
 
           {:error, _error} ->
             # Counterparty has invalid data (e.g. missing tax ID for required type).
@@ -1384,7 +1273,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         submission: :confirmed,
         limit: 10
       },
-      load: [:buyer_display_name_label, :amount],
+      load: [:buyer_display_name_label, :amount, :third_parties],
       scope: scope
     )
   end

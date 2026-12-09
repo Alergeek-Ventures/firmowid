@@ -557,7 +557,6 @@ defmodule Firmowid.Invoicing do
       define :create_counterparty_third_party, action: :create
       define :update_counterparty_third_party, action: :update
       define :destroy_counterparty_third_party, action: :destroy
-      define :default_third_party_inputs, action: :default_inputs, args: [:buyer_id]
     end
 
     resource Firmowid.Invoicing.WizardState.Item

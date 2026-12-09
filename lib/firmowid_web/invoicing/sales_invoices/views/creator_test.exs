@@ -467,6 +467,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     )
     |> render_submit()
 
+    # The step goes on to the parties of the invoice, the buyer first, and then to the items.
+    assert has_element?(view, "#party-buyer")
+    view |> element("#parties-summary button[phx-click='next']") |> render_click()
     assert_patch(view)
 
     draft = Invoicing.get_wizard_state!(draft.id, [load: [:buyer_id_type]] ++ scope)
@@ -676,7 +679,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     conn = log_in_user(conn, admin)
 
     {:ok, view, _html} =
-      live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1&karta=ostatnie_faktury")
+      live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
 
     view
     |> element("button[phx-click='select_base_invoice'][phx-value-invoice_id='#{source_invoice.id}']")
@@ -718,7 +721,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     conn = log_in_user(conn, admin)
 
     {:ok, view, _html} =
-      live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1&karta=ostatnie_faktury")
+      live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
 
     :ok = Ash.destroy(draft, scope: scope)
 

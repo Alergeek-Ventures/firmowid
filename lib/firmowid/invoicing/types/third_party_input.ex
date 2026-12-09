@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.Types.ThirdPartyInput do
   """
   use Ash.Resource, data_layer: :embedded
 
+  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.ThirdPartyRole
 
   @fields [
@@ -46,6 +47,18 @@ defmodule Firmowid.Invoicing.Types.ThirdPartyInput do
   """
   @spec send_email_by_default?(atom(), String.t() | nil) :: boolean()
   def send_email_by_default?(role, email), do: role in @emailed_roles and is_binary(email) and email != ""
+
+  @doc """
+  Whether KSeF gives the party the invoice: it has an internal ID (IDWew) or a Polish NIP. A party
+  without either is only named on the invoice.
+  """
+  @spec ksef_access?(map()) :: boolean()
+  def ksef_access?(%{internal_id: internal_id}) when is_binary(internal_id) and internal_id != "", do: true
+
+  def ksef_access?(%{tax_id: tax_id, country: country, type: type}) when is_binary(tax_id) and tax_id != "",
+    do: CountryCodes.tax_id_type(country, nil, type) == :nip
+
+  def ksef_access?(_party), do: false
 
   @doc "A party with a counterparty's data, in the role and with the other fields given."
   @spec from_counterparty(Firmowid.Invoicing.Counterparty.t(), map()) :: t()
