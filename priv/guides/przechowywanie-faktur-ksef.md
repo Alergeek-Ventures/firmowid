@@ -21,12 +21,12 @@ Okres 10 lat wynika z art. 112aa ust. 1 ustawy o VAT. Ten sam przepis wyłącza 
 
 Dla większości faktur 10 lat to z zapasem. Przykład: faktura z grudnia 2026 r. zostaje w KSeF do końca 2036 r. VAT za grudzień płaci się do 25 stycznia 2027 r., więc według art. 70 § 1 Ordynacji podatkowej zobowiązanie przedawnia się z końcem 2032 r. Różnica wynosi cztery lata.
 
-Kiedy więc 10 lat nie wystarcza? Art. 112aa ust. 2 każe przechowywać fakturę poza KSeF, jeśli przedawnienie upłynie później niż okres przechowywania w systemie. Dotyczy to głównie dwóch sytuacji:
+Kiedy więc 10 lat nie wystarcza? Ustawa odpowiada w art. 112aa ust. 2: „Jeżeli okres przechowywania faktur, o którym mowa w ust. 1, upłynie przed upływem terminu przedawnienia zobowiązania podatkowego, podatnik przechowuje faktury, o których mowa w ust. 1, poza Krajowym Systemem e-Faktur do czasu upływu terminu przedawnienia zobowiązania podatkowego”. W praktyce chodzi o dwie sytuacje:
 
 - środek trwały amortyzowany dłużej niż 10 lat, bo faktura zakupu uzasadnia każdy odpis aż do ostatniego;
 - zawieszony bieg przedawnienia, na przykład po wszczęciu postępowania w sprawie o przestępstwo skarbowe (art. 70 § 6 pkt 1 Ordynacji podatkowej) albo po skardze do sądu administracyjnego.
 
-W pełnej księgowości działa podobna reguła z ustawy o rachunkowości. Art. 73a ust. 2 każe trzymać dowody w jednostce, jeśli terminy z art. 74 ust. 2 są dłuższe niż okres w KSeF.
+Spółka na pełnej księgowości ma jeszcze ustawę o rachunkowości. Jej art. 73a ust. 2 mówi to samo innymi słowami: gdy terminy z art. 74 ust. 2 wychodzą poza 10 lat w KSeF, dowody trzeba mieć u siebie.
 
 ## Czego nie ma w KSeF?
 
@@ -54,11 +54,11 @@ W [Firmowidzie](/ksef) oba rodzaje dokumentów lądują na jednej liście „Fak
 
 **Faktury kosztowe z KSeF.** Firmowid pobiera je z KSeF sam, co 2 godziny. Zapisuje oryginalny plik XML w strukturze FA(3), nazwany numerem KSeF, a obok dane faktury, numer KSeF i datę trwałego zapisu w systemie. Takiej faktury nie można usunąć z listy: przycisk „Usuń” mają tylko dokumenty wgrane ręcznie. Faktury sprzedażowe wystawione w innym programie, które Firmowid znajdzie w KSeF, importuje jako sprzedażowe.
 
-**Faktury wystawione w Firmowidzie.** Program wysyła je do KSeF i zapisuje przy każdej numer KSeF oraz datę trwałego zapisu.
+**Faktury wystawione w Firmowidzie.** Idą do KSeF, a wraca z nich numer KSeF i data trwałego zapisu. Jedno i drugie widać potem przy fakturze.
 
-**Dokumenty spoza KSeF.** Fakturę od zagranicznego dostawcy, paragon czy fakturę papierową wgrywa się jako PDF albo zdjęcie w formacie PNG, JPG, WEBP lub GIF, do 50 plików jednocześnie. Dane z dokumentu odczytuje OCR, a liczba odczytów w miesiącu zależy od planu: 10 w Darmowym, 25 w Mini, 50 w Przedsiębiorcy i bez limitu w Firmie. Ten sam plik wgrany drugi raz kończy się komunikatem „Ta faktura jest już w systemie”, więc archiwum nie puchnie od duplikatów. Faktura w euro czy dolarach zostaje w oryginalnej walucie, a do analizy i dopasowania przelewów Firmowid przelicza ją na złote.
+**Dokumenty spoza KSeF.** Rachunek za reklamy z Irlandii, paragon ze stacji, papierowa faktura od hydraulika: robi się zdjęcie albo bierze PDF i wrzuca do Firmowida, nawet 50 plików naraz. Kwoty, NIP i daty program czyta z dokumentu sam. W planie Darmowym takich odczytów jest 10 na miesiąc, w Mini 25, w Przedsiębiorcy 50, w Firmie bez limitu. Ktoś wgrał ten sam rachunek drugi raz? Pojawi się „Ta faktura jest już w systemie”. Faktura za serwer w euro zostaje w euro, a w analizie Firmowid pokazuje ją już w złotych.
 
-Dokumenty zostają w programie, dopóki istnieje konto. Opis funkcji zawiera strona [faktury kosztowe](/funkcje/faktury-kosztowe).
+Wgrane pliki leżą w programie tak długo, jak długo jest konto. Opis funkcji zawiera strona [faktury kosztowe](/funkcje/faktury-kosztowe).
 
 ## Jak zrobić kopię faktur?
 
@@ -69,7 +69,7 @@ Najprościej paczką za miesiąc. Przycisk „Pobierz” nad listą faktur otwie
 - „Kosztowe z KSeF (PDF generowane z danych KSeF)”, domyślnie odznaczone;
 - „Zdjęcia i skany dokumentów”, też domyślnie odznaczone.
 
-Plik `RRRR-MM-dokumenty.zip` ma katalogi `sprzedazowe/` i `kosztowe/`. Nazwy plików zaczynają się od numeru faktury albo daty wystawienia, więc po rozpakowaniu dokumenty układają się same. Przełącznik „Dołącz komentarze wewnętrzne do generowanych PDF-ów” decyduje, czy na wydrukach znajdą się notatki z Firmowida. Instrukcję krok po kroku zawiera strona [paczka dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
+Plik `RRRR-MM-dokumenty.zip` ma katalogi `sprzedazowe/` i `kosztowe/`. Każdy plik zaczyna się od numeru faktury albo daty, więc po rozpakowaniu nic nie trzeba przekładać. Notatki z Firmowida, typu „za lipcowy serwis”, trafią na PDF tylko po włączeniu „Dołącz komentarze wewnętrzne do generowanych PDF-ów”. Instrukcję krok po kroku zawiera strona [paczka dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
 
 Przy pojedynczej fakturze kosztowej z KSeF przycisk „Pobierz faktury (ZIP)” w jej szczegółach daje fakturę razem ze wszystkimi korektami. To wygodne przy środku trwałym, gdzie kopię trzeba mieć dłużej niż 10 lat.
 
