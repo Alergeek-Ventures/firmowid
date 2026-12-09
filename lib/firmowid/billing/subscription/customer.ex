@@ -15,9 +15,10 @@ defmodule Firmowid.Billing.Subscription.Customer do
   alias Firmowid.Billing
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Core
+  alias Firmowid.Core.Organization
 
   @doc "Returns the organization's Stripe customer, creating it when it has none."
-  @spec ensure(Firmowid.Core.Organization.t()) :: {:ok, String.t()} | {:error, term()}
+  @spec ensure(Organization.t()) :: {:ok, String.t()} | {:error, term()}
   def ensure(%{stripe_customer_id: customer_id}) when is_binary(customer_id), do: {:ok, customer_id}
 
   def ensure(organization) do
@@ -51,11 +52,21 @@ defmodule Firmowid.Billing.Subscription.Customer do
         business_name: organization.name,
         email: to_string(organization.owner.email),
         preferred_locales: ["pl"],
-        metadata: %{organization_id: organization.id},
+        metadata: metadata(organization),
         tax_id_data: [%{type: :eu_vat, value: "PL" <> organization.nip}]
       },
       address(organization.address)
     )
+  end
+
+  @doc """
+  The metadata that ties a Stripe object to the organization: `organization_id` lets Stripe's
+  events find it, and `posthog_person_distinct_id` (the owner, as analytics identifies them) lets
+  PostHog's revenue analytics link the revenue to a person.
+  """
+  @spec metadata(Organization.t()) :: map()
+  def metadata(organization) do
+    %{organization_id: organization.id, posthog_person_distinct_id: organization.owner_id}
   end
 
   defp address(nil), do: %{}
