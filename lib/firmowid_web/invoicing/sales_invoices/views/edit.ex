@@ -71,6 +71,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       counterparty_check={@counterparty_check}
       should_send_emails={@preview_invoice.should_send_emails}
       ksef_connected?={@ksef_connected?}
+      third_parties={@preview_invoice.third_parties}
     >
       <:back>
         <.back
@@ -634,6 +635,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     {:noreply, assign_form_with_preview(socket, form)}
   end
 
+  # Which third parties are e-mailed the invoice, kept in the form like its other fields.
+  def handle_event("toggle_party_emails", params, socket) do
+    parties =
+      InvoiceReview.party_email_choices(socket.assigns.preview_invoice.third_parties, params)
+
+    params = Map.put(socket.assigns.form.source.params, "third_parties", parties)
+    form = AshPhoenix.Form.validate(socket.assigns.form.source, params)
+    {:noreply, assign_form_with_preview(socket, form)}
+  end
+
   defp prepare_draft_review(params, socket) do
     form_params =
       params["form"] || socket.assigns.form.source.params || %{}
@@ -872,6 +883,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       |> List.delete(:sales_invoice_items)
       |> List.delete(:settlement_entries)
       |> Map.new(fn field -> {field, AshPhoenix.Form.value(ash_form, field)} end)
+      |> Map.put(:third_parties, third_parties_input(ash_form))
 
     item_fields = Firmowid.Invoicing.Types.InvoiceItemInput.subtype_constraints()[:fields]
 
@@ -900,6 +912,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
           end)
 
         Map.put(input, :settlement_entries, entries)
+    end
+  end
+
+  # The parties the form was given, as the review's e-mail choices or a correction's copy. Without
+  # them the input is null, so a draft keeps its saved parties; the form's value would be the
+  # saved records themselves, which are no input.
+  defp third_parties_input(ash_form) do
+    case Ash.Changeset.fetch_argument(ash_form.source, :third_parties) do
+      {:ok, parties} when is_list(parties) -> parties
+      _not_given -> nil
     end
   end
 

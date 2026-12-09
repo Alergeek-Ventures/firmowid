@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   import FirmowidUI.Components.Button
 
   alias Firmowid.Invoicing.SalesInvoice.EmailRecipientEligibility
+  alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
 
   @doc """
@@ -23,6 +24,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
       {:error, reason, _email} ->
         %{valid: false, tooltip: Gettext.gettext(Firmowid.Gettext, reason)}
     end
+  end
+
+  @doc """
+  The third parties as an invoice's input takes them, each e-mailed or not as the review's
+  `toggle_party_emails` event says: an unchecked checkbox sends no value.
+  """
+  @spec party_email_choices([map()], map()) :: [map()]
+  def party_email_choices(parties, params) do
+    chosen = params["parties"] || %{}
+
+    parties
+    |> Enum.with_index()
+    |> Enum.map(fn {party, index} ->
+      party
+      |> Map.take(ThirdPartyInput.fields())
+      |> Map.put(:send_email, chosen[Integer.to_string(index)] == "true")
+    end)
   end
 
   attr :invoice, :map, required: true

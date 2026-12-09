@@ -1104,16 +1104,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   # Which third parties are e-mailed the invoice; an unchecked checkbox sends no value.
   def handle_event("toggle_party_emails", params, socket) do
     scope = socket.assigns.ash_scope
-    chosen = params["parties"] || %{}
-
-    parties =
-      socket.assigns.draft.third_parties
-      |> Enum.with_index()
-      |> Enum.map(fn {party, index} ->
-        party
-        |> Map.take(ThirdPartyInput.fields())
-        |> Map.put(:send_email, chosen[Integer.to_string(index)] == "true")
-      end)
+    parties = InvoiceReview.party_email_choices(socket.assigns.draft.third_parties, params)
 
     case WizardState.update_third_parties(socket.assigns.draft, %{third_parties: parties}, scope: scope) do
       {:ok, updated_draft} ->
