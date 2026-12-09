@@ -201,6 +201,18 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute sitemap =~ "/poradnik/program-do-faktur-bez-abonamentu"
   end
 
+  test "the 2027 service firm guide redirects to the 2027 guide", %{conn: conn} do
+    target = "/poradnik/ksef-od-1-stycznia-2027-male-firmy"
+
+    assert conn |> get("/poradnik/firma-uslugowa-2027") |> redirected_to(301) == target
+
+    html = build_conn() |> get(target) |> html_response(200)
+    sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)
+
+    assert html =~ "Co z firmą założoną w 2027 r.?"
+    refute sitemap =~ "/poradnik/firma-uslugowa-2027"
+  end
+
   test "two merged guides redirect to the ministry tools guide", %{conn: conn} do
     target = "/poradnik/ksef-w-banku-aplikacja-mf-czy-program"
 

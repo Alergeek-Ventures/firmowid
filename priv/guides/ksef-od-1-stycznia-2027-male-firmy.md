@@ -2,7 +2,7 @@
 title: "KSeF od 1 stycznia 2027 r.: co się zmienia dla małych firm"
 description: "Z końcem 2026 r. znika wyjątek do 10 000 zł brutto miesięcznie. Kogo od stycznia obejmie KSeF, co z numerem KSeF w przelewach i jak się przygotować."
 published: 2026-11-12
-updated: 2026-11-20
+updated: 2026-12-09
 category: ksef-w-praktyce
 ---
 
@@ -32,6 +32,12 @@ Sklep albo punkt usługowy, który klientom firmowym wydawał dotąd paragon z N
 ## Czy od stycznia podaje się numer KSeF w przelewie i czy grożą kary?
 
 Do płatności dokonywanych od tego dnia stosuje się także nowy art. 108g ustawy o VAT, zgodnie z którym czynny podatnik VAT, płacąc innemu czynnemu podatnikowi za fakturę z KSeF, podaje w przelewie jej [numer KSeF albo identyfikator zbiorczy](/poradnik/numer-ksef-w-przelewie-2027), przy czym podatników zwolnionych z VAT ten obowiązek nie dotyczy. Numer ten widać przy każdej fakturze w Aplikacji Podatnika KSeF i w programach do faktur, na przykład w historii dokumentu w [naszym Firmowidzie](/ksef), więc przy płaceniu wystarczy przepisać go do tytułu przelewu. Według obowiązujących dziś przepisów od 1 stycznia 2027 r. mogą być też nakładane [kary pieniężne](/poradnik/kary-ksef-2027) za wystawienie faktury poza systemem, choć parlament pracuje nad nowelizacją, która przesuwa ten termin o rok.
+
+## Co z firmą założoną w 2027 r.?
+
+Firma zarejestrowana po 1 stycznia nie ma już okresu przejściowego, więc pierwszą fakturę dla innej firmy wystawia w KSeF. Właściciel jednoosobowej działalności ma uprawnienia w systemie od razu po rejestracji. Fakturę dla klienta z zagranicy też wystawia się w KSeF, a klient dostaje ją poza systemem, z kodem QR.
+
+W pierwszym roku limit zwolnienia z VAT, 240 000 zł, liczy się proporcjonalnie do okresu działalności, ale z KSeF on nie zwalnia.
 
 ## Jak przygotować małą firmę do KSeF przed 1 stycznia?
 
