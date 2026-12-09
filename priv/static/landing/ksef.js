@@ -35,6 +35,21 @@
     });
   });
 
+  // "does KSeF cover me from 1 January 2027": two questions, one answer
+  var check = document.getElementById('kcheck');
+  if (check) {
+    check.addEventListener('change', function () {
+      var b2b = check.querySelector('input[name="b2b"]:checked');
+      var limit = check.querySelector('input[name="limit"]:checked');
+      var step = check.querySelector('[data-step="limit"]');
+      step.hidden = !b2b || b2b.value !== 'yes';
+      var result = !b2b ? null : b2b.value === 'no' ? 'consumers' : limit ? limit.value : null;
+      check.querySelectorAll('[data-result]').forEach(function (el) {
+        el.hidden = el.dataset.result !== result;
+      });
+    });
+  }
+
   // cookie consent: the banner stays until the visitor chooses. The choice is the same cookie
   // the rest of the site reads, and the telemetry script hears it as an event.
   var consent = document.getElementById('consent');
