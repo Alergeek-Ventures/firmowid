@@ -9,11 +9,11 @@ category: ksef-w-praktyce
 > **Najważniejsze wnioski**
 >
 > - KSeF nie zmienia zasad numeracji. Fakturę nadal identyfikuje kolejny numer nadany przez sprzedawcę, w FA(3) wpisywany w pole P_2.
-> - Numer KSeF nadaje system po przyjęciu pliku. To drugi, osobny identyfikator, którego w samej fakturze nie ma.
+> - Numer KSeF przychodzi z systemu, kiedy ten przyjmie plik. W samej fakturze go nie ma.
 > - Serii może być kilka, a wysłanie faktur w innej kolejności niż numery nie jest powodem odrzucenia ani korekty.
 > - Firmowid podpowiada następny wolny numer w każdej serii i ostrzega przed duplikatem, luką i nietypowym formatem.
 
-Po wejściu KSeF każda faktura ma dwa numery. Pierwszy nadaje sprzedawca, tak jak przed 2026 r., i to on spełnia wymóg art. 106e ust. 1 pkt 2 ustawy o VAT. Drugi, numer KSeF, przydziela system w chwili przyjęcia faktury. Broszura MF o FA(3) mówi wprost, że tych numerów nie należy utożsamiać.
+Od lutego 2026 r. faktura ma dwa numery. Swój, na przykład FV/12/2026, nadaje jak dawniej sprzedawca. Ustawa o VAT w art. 106e ust. 1 pkt 2 wymaga od niego tego samego co zawsze: „kolejny numer nadany w ramach jednej lub więcej serii, który w sposób jednoznaczny identyfikuje fakturę”. Drugi numer, KSeF, dokłada system, kiedy przyjmie plik. MF w broszurze o FA(3) zastrzega, że tych dwóch numerów nie należy utożsamiać.
 
 ## Czym różni się numer faktury od numeru KSeF?
 
@@ -28,7 +28,7 @@ Podręcznik KSeF 2.0 dodaje, że numer KSeF „nie jest elementem faktury”. Ki
 
 ## Czy po wejściu KSeF trzeba zmienić numerację faktur?
 
-Nie. Art. 106e ust. 1 pkt 2 wymaga kolejnego numeru „nadanego w ramach jednej lub więcej serii, który w sposób jednoznaczny identyfikuje fakturę”. Ustawa nie narzuca wzoru, więc schemat z 2025 r. może zostać.
+Nie trzeba. Jaki wzór był w grudniu 2025 r., taki może zostać w styczniu 2026 r., bo przepis o samym wzorze nic nie mówi.
 
 Jedną rzecz KSeF jednak sprawdza. Plik z tym samym NIP sprzedawcy, numerem z P_2 i rodzajem faktury co dokument już przyjęty zostaje odrzucony. Szczegóły tego błędu są w poradniku o [odrzuconej fakturze w KSeF](/poradnik/odrzucona-faktura-ksef).
 
@@ -61,7 +61,7 @@ Numer można też wpisać ręcznie. Program sprawdza go wtedy na bieżąco i pok
 - „Numer faktury już istnieje.”, gdy firma wystawiła już fakturę z tym numerem,
 - „Numer tworzy lukę w numeracji.”, gdy numer wyprzedza następny wolny w swojej serii.
 
-Przy każdym ostrzeżeniu są przyciski „Użyj …” z poprawnym numerem, więc wystarczy jedno kliknięcie. Ostrzeżenia niczego nie blokują. Kto świadomie zaczyna nową serię albo przenosi numerację z poprzedniego programu, wystawi fakturę z własnym numerem. Na stronie wystawionej faktury widać oba numery, numer faktury i numer KSeF.
+Obok ostrzeżenia stoi przycisk „Użyj …” z numerem, który pasuje. Można go kliknąć, można też zignorować, bo faktura i tak się wystawi. Przydaje się to w grudniu, kiedy firma przechodzi z innego programu i chce dalej ciągnąć swoją numerację. Na stronie wystawionej faktury widać oba numery, numer faktury i numer KSeF.
 
 ## Najczęstsze pytania
 
