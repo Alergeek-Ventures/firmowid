@@ -3,7 +3,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.QueryCodec do
   Canonical codec for user-facing invoicing query values.
   """
 
-  alias FirmowidWeb.Infrastructure.Utilities.CounterpartyTypeCodec
   alias FirmowidWeb.Infrastructure.Utilities.PolishValues
 
   @filter_values %{
@@ -21,23 +20,10 @@ defmodule FirmowidWeb.Invoicing.Utilities.QueryCodec do
   }
   @subfilter_params Map.new(@subfilter_values, fn {key, value} -> {value, key} end)
 
-  @last_sales_invoices_tab_values %{"ostatnie_faktury" => :last_sales_invoices}
-  @last_sales_invoices_tab_params Map.new(@last_sales_invoices_tab_values, fn {key, value} ->
-                                    {value, key}
-                                  end)
-
-  @creator_tab_values %{
-    "ostatni_kontrahenci" => :last_counterparties,
-    "ostatnie_faktury" => :last_invoices
-  }
-  @creator_tab_params Map.new(@creator_tab_values, fn {key, value} -> {value, key} end)
-
   @invoicing_index_param_keys ~w(miesiac filtr podfiltr)
 
   @type filter :: :invoices | :transactions
   @type subfilter :: :sprzedazowe | :zakupowe | :niedopasowane | :wplywy | :wydatki
-  @type creator_tab :: :last_counterparties | :last_invoices
-  @type counterparty_type :: CounterpartyTypeCodec.counterparty_type()
   @type invoice_language :: :pl | :en
 
   @doc """
@@ -69,42 +55,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.QueryCodec do
   """
   @spec encode_subfilter(subfilter()) :: String.t()
   def encode_subfilter(subfilter), do: PolishValues.encode_atom(subfilter, @subfilter_params)
-
-  @doc """
-  Parses the last-sales-invoices tab query value.
-  """
-  @spec parse_last_sales_invoices_tab(String.t() | nil) :: :last_sales_invoices | nil
-  def parse_last_sales_invoices_tab(raw_value), do: PolishValues.parse_atom(raw_value, @last_sales_invoices_tab_values)
-
-  @doc """
-  Encodes the last-sales-invoices tab query value.
-  """
-  @spec encode_last_sales_invoices_tab(:last_sales_invoices) :: String.t()
-  def encode_last_sales_invoices_tab(tab), do: PolishValues.encode_atom(tab, @last_sales_invoices_tab_params)
-
-  @doc """
-  Parses the sales-invoice creator tab query value.
-  """
-  @spec parse_creator_tab(String.t() | nil) :: creator_tab() | nil
-  def parse_creator_tab(raw_value), do: PolishValues.parse_atom(raw_value, @creator_tab_values)
-
-  @doc """
-  Encodes the sales-invoice creator tab query value.
-  """
-  @spec encode_creator_tab(creator_tab()) :: String.t()
-  def encode_creator_tab(tab), do: PolishValues.encode_atom(tab, @creator_tab_params)
-
-  @doc """
-  Parses the counterparty-type query value.
-  """
-  @spec parse_counterparty_type(String.t() | nil) :: counterparty_type() | nil
-  def parse_counterparty_type(raw_value), do: CounterpartyTypeCodec.parse(raw_value)
-
-  @doc """
-  Encodes the counterparty-type query value.
-  """
-  @spec encode_counterparty_type(counterparty_type()) :: String.t()
-  def encode_counterparty_type(type), do: CounterpartyTypeCodec.encode(type)
 
   @doc """
   Parses the public invoice language query value.

@@ -3,11 +3,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Utilities.CreatorQueryParams do
   Canonical parser and encoder for the sales invoice creator URL state.
   """
 
-  alias FirmowidWeb.Infrastructure.Utilities.PolishValues
-  alias FirmowidWeb.Infrastructure.Utilities.QueryParams
-  alias FirmowidWeb.Invoicing.Utilities.QueryCodec
-
-  @creator_param_keys ~w(szkic_kreatora krok karta szukaj typ kolejnosc)
+  @creator_param_keys ~w(szkic_kreatora krok)
 
   @doc """
   Returns the allowlisted user-facing param keys for creator routes.
@@ -30,20 +26,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Utilities.CreatorQueryParams do
   def normalize_return_params(params) when is_map(params) do
     with true <- Enum.all?(Map.keys(params), &(&1 in @creator_param_keys)),
          {:ok, creator_draft_id} <- parse_creator_draft_id(params),
-         {:ok, step_number} <- parse_creator_step_number(params),
-         {:ok, creator_tab} <- normalize_creator_tab_param(params),
-         {:ok, search} <- normalize_search_param(params),
-         {:ok, filter} <- normalize_filter_param(params),
-         {:ok, sort_order} <- normalize_sort_order_param(params) do
-      {:ok,
-       QueryParams.compact(%{
-         "szkic_kreatora" => creator_draft_id,
-         "krok" => Integer.to_string(step_number),
-         "karta" => creator_tab,
-         "szukaj" => search,
-         "typ" => filter,
-         "kolejnosc" => sort_order
-       })}
+         {:ok, step_number} <- parse_creator_step_number(params) do
+      {:ok, %{"szkic_kreatora" => creator_draft_id, "krok" => Integer.to_string(step_number)}}
     else
       _error -> :error
     end
@@ -62,34 +46,4 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Utilities.CreatorQueryParams do
   end
 
   defp parse_creator_step_number(_params), do: :error
-
-  defp normalize_creator_tab_param(%{"karta" => raw_creator_tab}) do
-    case QueryCodec.parse_creator_tab(raw_creator_tab) do
-      nil -> :error
-      creator_tab -> {:ok, QueryCodec.encode_creator_tab(creator_tab)}
-    end
-  end
-
-  defp normalize_creator_tab_param(_params), do: {:ok, nil}
-
-  defp normalize_search_param(%{"szukaj" => search}) when is_binary(search), do: {:ok, search}
-  defp normalize_search_param(_params), do: {:ok, nil}
-
-  defp normalize_filter_param(%{"typ" => raw_filter}) do
-    case QueryCodec.parse_counterparty_type(raw_filter) do
-      nil -> :error
-      filter -> {:ok, QueryCodec.encode_counterparty_type(filter)}
-    end
-  end
-
-  defp normalize_filter_param(_params), do: {:ok, nil}
-
-  defp normalize_sort_order_param(%{"kolejnosc" => raw_sort_order}) do
-    case PolishValues.parse_sort_order(raw_sort_order) do
-      nil -> :error
-      sort_order -> {:ok, PolishValues.encode_sort_order(sort_order)}
-    end
-  end
-
-  defp normalize_sort_order_param(_params), do: {:ok, nil}
 end

@@ -21,7 +21,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
         }
   @type return_target ::
           {:invoicing_index, invoicing_index_target()}
-          | :last_sales_invoices
           | {:transaction_show, Ash.UUID.t(), return_destination()}
   @type return_destination :: return_target() | String.t() | nil
 
@@ -51,13 +50,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   """
   @spec transactions_list_path() :: String.t()
   def transactions_list_path, do: ~p"/fakturowanie?#{[filtr: QueryCodec.encode_filter(:transactions)]}"
-
-  @doc """
-  Builds the canonical path to the recent sales invoices tab.
-  """
-  @spec last_sales_invoices_path() :: String.t()
-  def last_sales_invoices_path,
-    do: ~p"/sprzedazowe?#{[karta: QueryCodec.encode_last_sales_invoices_tab(:last_sales_invoices)]}"
 
   @doc """
   Builds the canonical sales invoice creator path.
@@ -281,7 +273,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   """
   @spec return_target_path(return_target() | nil) :: String.t() | nil
   def return_target_path(nil), do: nil
-  def return_target_path(:last_sales_invoices), do: last_sales_invoices_path()
 
   def return_target_path({:invoicing_index, params}), do: invoicing_index_path(params)
 
@@ -298,8 +289,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   @spec return_to_path(return_destination()) :: String.t() | nil
   def return_to_path(nil), do: nil
 
-  def return_to_path(:last_sales_invoices), do: last_sales_invoices_path()
-
   def return_to_path({:invoicing_index, _params} = target), do: return_target_path(target)
 
   def return_to_path({:transaction_show, _transaction_id, _nested_target} = target), do: return_target_path(target)
@@ -315,8 +304,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
 
   defp resolve_allowlisted_target("/fakturowanie", query), do: resolve_invoicing_index_target(query)
 
-  defp resolve_allowlisted_target("/sprzedazowe", query), do: resolve_last_sales_invoices_target(query)
-
   defp resolve_allowlisted_target(path, query), do: resolve_transaction_show_target(path, query)
 
   defp resolve_invoicing_index_target(query) do
@@ -329,19 +316,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
       {:ok, {:invoicing_index, %{month: month, filter: filter, subfilter: subfilter}}}
     else
       _ -> :error
-    end
-  end
-
-  defp resolve_last_sales_invoices_target(query) do
-    case URI.decode_query(query || "") do
-      %{"karta" => raw_tab} ->
-        case QueryCodec.parse_last_sales_invoices_tab(raw_tab) do
-          :last_sales_invoices -> {:ok, :last_sales_invoices}
-          _other -> :error
-        end
-
-      _ ->
-        :error
     end
   end
 
