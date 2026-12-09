@@ -29,7 +29,7 @@ Pozostałe warunki z ustawy:
 - **Utrata prawa.** Po przekroczeniu limitu metoda przestaje obowiązywać od rozliczenia za miesiąc następujący po kwartale, w którym to się stało (art. 21 ust. 4).
 - **Nowa firma.** Działalność założona w trakcie roku liczy limit w proporcji do okresu działania (art. 104 ust. 1).
 
-Moment zapłaty działa inaczej zależnie od nabywcy. Gdy płaci czynny podatnik VAT, obowiązek podatkowy powstaje z dniem otrzymania zapłaty. Gdy płaci ktoś inny, na przykład osoba prywatna, także z dniem zapłaty, ale najpóźniej 180. dnia od wykonania usługi (art. 21 ust. 1 pkt 1 i 2). Wpłata części kwoty rodzi VAT od tej części.
+Liczy się też, kto płaci. Czynny podatnik VAT może zwlekać dowolnie długo, a VAT i tak powstanie dopiero przy wpłacie. Przy osobie prywatnej i każdym innym nabywcy art. 21 ust. 1 pkt 2 stawia granicę: z dniem zapłaty, „niepóźniej niż 180. dnia, licząc od dnia wydania towaru lub wykonania usługi”. Klient zapłacił połowę? To VAT jest od połowy.
 
 Metoda działa też w drugą stronę. Mały podatnik odlicza VAT z faktur kosztowych dopiero w rozliczeniu za okres, w którym sam je zapłacił (art. 86 ust. 10e).
 
@@ -65,10 +65,6 @@ Z tych dat korzysta [prognoza podatków](/poradnik/prognoza-podatkow-jdg-spolka)
 Tak samo traktuje koszty. Gdy firma wystawia faktury metodą kasową, VAT z faktur kosztowych prognoza odlicza w okresie, w którym wyszły dopasowane do nich przelewy. Tak wygląda reguła z art. 86 ust. 10e przełożona na kalendarz płatności.
 
 ## Najczęstsze pytania
-
-### Czy nabywca odliczy VAT przed zapłatą faktury z adnotacją „metoda kasowa”?
-
-Nie. Prawo do odliczenia powstaje w okresie, w którym sprzedawca rozliczył VAT, czyli po zapłacie.
 
 ### Czy metodę kasową trzeba zgłosić w KSeF?
 
