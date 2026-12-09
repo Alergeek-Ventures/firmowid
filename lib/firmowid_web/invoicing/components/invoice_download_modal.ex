@@ -10,9 +10,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
   attr :trigger_variant, :string, default: "tertiary"
   attr :trigger_size, :string, default: "small"
 
+  attr :trigger_label, :string,
+    default: nil,
+    doc: "a short label always shown on the trigger instead of `button_label`"
+
   @impl true
   def mount(socket) do
-    {:ok, assign(socket, include_internal_note: true, archive?: false)}
+    {:ok, assign(socket, include_internal_note: true, archive?: false, trigger_label: nil)}
   end
 
   @impl true
@@ -32,8 +36,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
         size={@trigger_size}
         phx-click={show_modal(@modal_id)}
       >
-        <Lucideicons.download />
-        <span class="max-xl:sr-only">{@button_label}{if @archive?, do: " (ZIP)"}</span>
+        <%= if @trigger_label do %>
+          <FirmowidWeb.DesignSystem.Components.FigmaIcon.figma_icon name="download" />
+          <span>{@trigger_label}</span>
+        <% else %>
+          <Lucideicons.download />
+          <span class="max-xl:sr-only">{@button_label}{if @archive?, do: " (ZIP)"}</span>
+        <% end %>
       </FirmowidUI.Components.Button.button>
 
       <.modal id={@modal_id} on_cancel={hide_modal(@modal_id)}>

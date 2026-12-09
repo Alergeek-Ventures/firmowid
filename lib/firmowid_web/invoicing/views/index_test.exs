@@ -59,7 +59,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     {:ok, details, _html} = live(conn, ~p"/kosztowe/#{invoice.id}")
     details |> element("#invoice-show button[phx-click='disconnect']") |> render_click()
     details |> element("button", "Pomiń") |> render_click()
-    assert has_element?(details, "div", "Transakcja pominięta")
+    assert has_element?(details, "#invoice-payment[data-state=skipped]")
 
     assert Invoicing.get_cost_invoice!(invoice.id, scope: scope).skip_invoicing
   end

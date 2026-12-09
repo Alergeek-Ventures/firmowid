@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
   def update(assigns, socket) do
     {:ok,
      socket
+     |> assign(:compact, false)
      |> assign(assigns)
      |> load_categories()
      |> load_entry()}
@@ -41,40 +42,57 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
       )
 
     ~H"""
-    <section id={@id} class="flex flex-col gap-4 pbe-18">
-      <h2 class="text-lg/tight font-medium">{@title}</h2>
-      <div class="flex flex-wrap items-center gap-6">
-        <div class="flex min-w-0 flex-[2_1_20rem] flex-col items-start gap-1 text-sm/snug text-grey-700">
-          <p>{@explanation}</p>
-          <.link
-            kind="text"
-            size="small"
-            navigate={@analysis_path}
-            class="inline-flex items-center gap-1 underline underline-offset-2"
-          >
-            {gettext("See in analysis.")}
-            <Lucideicons.link class="size-3.5" aria-hidden="true" />
-          </.link>
-        </div>
-        <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-3">
-          <div :for={entry <- @category_entries} class="flex min-w-0 flex-col gap-1">
-            <p :if={length(@category_entries) > 1} class="text-xs text-grey-700">
-              {invoice_number(entry)}
-            </p>
-            <CategorySelector.cell
-              entry={entry}
-              categories={@categories}
-              colors={@colors}
-              can_write={
-                flag_enabled?(:analysis_dashboard, assigns) and
-                  @scope.actor.member.role in [:admin, :accountant]
-              }
-              target={@myself}
-            />
+    <div id={@id} class={[@compact && "flex min-h-6 items-center"]}>
+      <%= if @compact do %>
+        <CategorySelector.cell
+          :for={entry <- @category_entries}
+          entry={entry}
+          categories={@categories}
+          colors={@colors}
+          limit={2}
+          can_write={
+            flag_enabled?(:analysis_dashboard, assigns) and
+              @scope.actor.member.role in [:admin, :accountant]
+          }
+          target={@myself}
+        />
+      <% else %>
+        <section class="flex flex-col gap-4 pbe-18">
+          <h2 class="text-lg/tight font-medium">{@title}</h2>
+          <div class="flex flex-wrap items-center gap-6">
+            <div class="flex min-w-0 flex-[2_1_20rem] flex-col items-start gap-1 text-sm/snug text-grey-700">
+              <p>{@explanation}</p>
+              <.link
+                kind="text"
+                size="small"
+                navigate={@analysis_path}
+                class="inline-flex items-center gap-1 underline underline-offset-2"
+              >
+                {gettext("See in analysis.")}
+                <Lucideicons.link class="size-3.5" aria-hidden="true" />
+              </.link>
+            </div>
+            <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-3">
+              <div :for={entry <- @category_entries} class="flex min-w-0 flex-col gap-1">
+                <p :if={length(@category_entries) > 1} class="text-xs text-grey-700">
+                  {invoice_number(entry)}
+                </p>
+                <CategorySelector.cell
+                  entry={entry}
+                  categories={@categories}
+                  colors={@colors}
+                  can_write={
+                    flag_enabled?(:analysis_dashboard, assigns) and
+                      @scope.actor.member.role in [:admin, :accountant]
+                  }
+                  target={@myself}
+                />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
+      <% end %>
+    </div>
     """
   end
 

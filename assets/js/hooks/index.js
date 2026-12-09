@@ -25,6 +25,7 @@ import { SessionJump } from "./session_jump";
 import { ImageLoadReveal } from "./image_load_reveal";
 import { AssistantChat } from "./assistant";
 import { SupportForm } from "./support-form";
+import { InvoiceMotion, MotionCard } from "./invoice_motion";
 
 export const Hooks = {
   ...UIHooks,
@@ -54,5 +55,7 @@ export const Hooks = {
   LandingPricing,
   NumberPopIn,
   ImageLoadReveal,
-  SupportForm
+  SupportForm,
+  InvoiceMotion,
+  MotionCard
 };

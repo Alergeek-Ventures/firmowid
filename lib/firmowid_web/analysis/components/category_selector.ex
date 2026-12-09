@@ -84,7 +84,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
                borders included; only the list scrolls. On touch screens the list may fill that room. --%>
           <div
             id={"#{@popover_id}-combobox"}
-            class="flex max-h-(--popover-available-height) flex-col overflow-hidden rounded-lg border border-grey-200 bg-white inline-[min(24rem,calc(100vw-2rem))]"
+            class="flex max-h-(--popover-available-height) origin-top-right flex-col overflow-hidden rounded-lg border border-grey-200 bg-white transition-[opacity,scale] duration-150 ease-out inline-[min(24rem,calc(100vw-2rem))] motion-reduce:transition-none starting:scale-95 starting:opacity-0"
             phx-hook=".CategoryCombobox"
           >
             <input

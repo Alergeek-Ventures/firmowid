@@ -3,14 +3,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Button
-  import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.CoreComponents
-  import FirmowidWeb.DesignSystem.Components.InvoicingBadges
+  import FirmowidWeb.DesignSystem.Components.FigmaIcon
+  import FirmowidWeb.DesignSystem.Components.Menu
   import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
-  import FirmowidWeb.Invoicing.Components.StatusButton
-  import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Analysis
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.EuVatReview
@@ -18,16 +17,18 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   alias Firmowid.Invoicing.Services.CorrectionReason
   alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
+  alias Firmowid.LocalDate
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoiceDownloadModal
+  alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.InvoiceTimeline
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
   @impl true
   def mount(socket) do
-    {:ok, socket |> attach_access_hook(:scope) |> assign(show_timeline: false, is_cost_invoice: false)}
+    {:ok, socket |> attach_access_hook(:scope) |> assign(show_timeline: false, show_document: false)}
   end
 
   @impl true
@@ -134,6 +135,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         show_timeline_button: show_timeline_button?(submission_info)
       )
       |> assign(permissions(invoice, cancelled?, assigns))
+      |> assign_payment_state()
+      |> assign_category()
 
     {:ok, socket}
   end
@@ -151,6 +154,18 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       can_cancel?: invoice.is_cancellable and not cancelled? and Ash.can?({SalesInvoice, :cancel}, user),
       can_delete?: invoice.is_deletable and Ash.can?({invoice, :destroy}, scope)
     }
+  end
+
+  # The analysis category shows in the summary only where the analysis is on, and only
+  # to a member who sees payment matching.
+  defp assign_category(socket) do
+    %{invoice: invoice, scope: scope} = socket.assigns
+
+    category =
+      if flag_enabled?(:analysis_dashboard, socket.assigns) and socket.assigns.matching_visible?,
+        do: Analysis.invoice_category(invoice, scope)
+
+    assign(socket, category: category)
   end
 
   attr :invoice, SalesInvoice, required: true
@@ -190,518 +205,792 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
     ~H"""
     <div id="invoice-show" class="flex flex-col">
-      <InvoiceDetails.invoice_header
-        variant={invoice_source_badge_variant(@invoice)}
-        is_cost_invoice={false}
-        party_display_name={@party_display_name}
-        description={@description}
+      <InvoicePage.band
+        accent="teal"
+        number={@invoice.invoice_number}
+        title={@party_display_name}
         return_to={@return_to}
-      />
+        summary_key={to_string(@payment_state)}
+      >
+        <:actions>
+          <InvoicePage.ksef_history_button
+            :if={@show_timeline_button}
+            failed={SubmissionInfo.failed?(@submission_info)}
+            phx-click="show_timeline"
+            phx-target={@myself}
+          />
+          <.live_component
+            module={InvoiceDownloadModal}
+            id={"sales-download-#{@invoice.id}"}
+            download_path={Navigation.sales_invoice_pdf_path(@invoice)}
+            trigger_variant="ghost"
+            trigger_size="big"
+            trigger_label={gettext("Download")}
+            button_label={gettext("Download")}
+          />
+          <%!-- Figma "Menu / Faktura sprzedażowa": KSeF first, then the correction. --%>
+          <.menu
+            id="invoice-actions"
+            label={gettext("More actions")}
+            panel_class="w-70"
+            trigger_class="size-9 text-grey-900 [&>svg]:size-5"
+          >
+            <%= if @invoice.ksef_number && @invoice.ksef_invoice_checksum do %>
+              <.menu_item href={Ksef.invoice_url!(@invoice)}>
+                <span>{gettext("Show in")} <InvoicePage.ksef_wordmark /></span>
+              </.menu_item>
+              <.menu_separator />
+            <% end %>
+            <%= if @can_edit? do %>
+              <%= if SubmissionInfo.edit_unavailable?(@invoice, @submission_info) do %>
+                <.menu_item
+                  id="edit-invoice-button"
+                  disabled
+                  title={SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
+                  description={edit_description(@invoice)}
+                  class="disabled:cursor-not-allowed disabled:text-grey-400"
+                >
+                  {edit_label(@invoice)}
+                </.menu_item>
+              <% else %>
+                <.menu_item
+                  id="edit-invoice-link"
+                  navigate={Navigation.sales_invoice_edit_path(@latest_invoice_snapshot, @return_to)}
+                  description={edit_description(@invoice)}
+                >
+                  {edit_label(@invoice)}
+                </.menu_item>
+              <% end %>
+            <% end %>
+            <.menu_item
+              :if={@can_write_invoicing?}
+              navigate={
+                Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})
+              }
+            >
+              {gettext("Copy")}
+            </.menu_item>
+            <%!-- Only a writer can create the link; anyone can copy an existing one. --%>
+            <.menu_item
+              :if={@invoice.invoice_number && (@can_write_invoicing? or @invoice.share_token)}
+              id="share-invoice-button"
+              phx-hook="CopyToClipboard"
+              phx-click="create_share_link"
+            >
+              {gettext("Copy invoice link")}
+            </.menu_item>
+            <.menu_separator :if={
+              @can_cancel? or @can_delete? or (@can_write_invoicing? && @invoice.share_token)
+            } />
+            <.menu_item
+              :if={@can_write_invoicing? && @invoice.share_token}
+              id="revoke-share-link-button"
+              tone="danger"
+              phx-click={show_modal("revoke-share-link-modal")}
+            >
+              {gettext("Revoke invoice link")}
+            </.menu_item>
+            <.menu_item
+              :if={@can_cancel?}
+              tone="danger"
+              description={gettext("We will issue a correction that zeroes all the items.")}
+              phx-click={show_modal("cancel-invoice-modal")}
+            >
+              {gettext("Cancel invoice")}
+            </.menu_item>
+            <.menu_item
+              :if={@can_delete?}
+              tone="danger"
+              description={gettext("The invoice disappears for good, this cannot be undone.")}
+              phx-click={show_modal("delete-invoice-modal")}
+            >
+              {gettext("Delete")}
+            </.menu_item>
+          </.menu>
+        </:actions>
+        <:summary>
+          <InvoicePage.summary_item label={amount_label(@invoice, @paid?)} first>
+            <InvoicePage.summary_amount
+              accent="teal"
+              amount={
+                if(@invoice.is_paid_on_issue,
+                  do: @latest_invoice_snapshot.amount,
+                  else: @latest_invoice_snapshot.amount_due
+                )
+              }
+            />
+          </InvoicePage.summary_item>
+          <%= if @invoice.is_paid_on_issue do %>
+            <InvoicePage.summary_item label={gettext("Payment date")}>
+              <InvoicePage.summary_value id="payment-date" value={@invoice.payment_date} />
+            </InvoicePage.summary_item>
+          <% else %>
+            <InvoicePage.summary_item label={gettext("Payment due date")}>
+              <InvoicePage.summary_value
+                id="due-date"
+                value={@invoice.effective_due_date}
+                note={
+                  if(@open?,
+                    do: InvoicePage.days_note(@invoice.effective_due_date, LocalDate.today())
+                  )
+                }
+              />
+            </InvoicePage.summary_item>
+          <% end %>
+          <InvoicePage.summary_item :if={@category} label={gettext("Category")}>
+            <InvoicePage.category_value resolution={@category} />
+          </InvoicePage.summary_item>
+          <InvoicePage.summary_item
+            :if={flag_enabled?(:analysis_dashboard, assigns) and @matching_visible?}
+            label={gettext("Project")}
+          >
+            <.live_component
+              module={FirmowidWeb.Analysis.Components.EntryCategories}
+              id="invoice-categories"
+              entry={@invoice}
+              scope={@scope}
+              feature_flags={@feature_flags}
+              compact
+            />
+          </InvoicePage.summary_item>
+          <InvoicePage.summary_item label={gettext("Status")}>
+            <div>
+              <InvoicePage.status_badge tone={elem(@status, 0)}>
+                {elem(@status, 1)}
+              </InvoicePage.status_badge>
+            </div>
+          </InvoicePage.summary_item>
+        </:summary>
+        <:notice>
+          <InvoicePage.notice
+            :if={SubmissionInfo.failed?(@submission_info)}
+            id="invoice-ksef-failed-alert"
+          >
+            <%= if SubmissionInfo.awaiting_ksef?(@invoice) do %>
+              {gettext(
+                "KSeF did not accept the invoice. Send it again: the codes already handed to the buyer keep working."
+              )}
+            <% else %>
+              {gettext(
+                "KSeF did not accept the invoice. Check the buyer's details and VAT number, then send the invoice again."
+              )}
+            <% end %>
+            <:action :if={@can_write_invoicing? and SubmissionInfo.awaiting_ksef?(@invoice)}>
+              <.notice_action phx-click="resend_to_ksef" phx-target={@myself} icon="send">
+                {gettext("Send again")}
+              </.notice_action>
+            </:action>
+          </InvoicePage.notice>
+          <InvoicePage.notice :if={@buyer_vat_problem} id="invoice-buyer-vat-alert">
+            {buyer_vat_problem_text(@buyer_vat_problem, @latest_invoice_snapshot)}
+          </InvoicePage.notice>
+        </:notice>
+      </InvoicePage.band>
 
-      <div class="flex min-w-0 flex-col bg-white lg:flex-row">
-        <InvoiceDetails.aside>
-          <%= if @show_timeline do %>
+      <.modal
+        :if={@can_delete?}
+        id="delete-invoice-modal"
+        on_cancel={hide_modal("delete-invoice-modal")}
+      >
+        <p>
+          {@delete_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@delete_after}
+        </p>
+        <div class="mt-6 flex justify-end gap-3">
+          <.button type="button" variant="tertiary" phx-click={hide_modal("delete-invoice-modal")}>
+            {gettext("Cancel")}
+          </.button>
+          <.button
+            phx-click={JS.exec("data-cancel", to: "#delete-invoice-modal") |> JS.push("delete")}
+            variant="destructive"
+            phx-disable-with={gettext("Deleting...")}
+          >
+            {gettext("Delete")}
+          </.button>
+        </div>
+      </.modal>
+
+      <.modal
+        :if={@can_cancel?}
+        id="cancel-invoice-modal"
+        on_cancel={hide_modal("cancel-invoice-modal")}
+      >
+        <.form
+          for={%{}}
+          id="cancel-invoice-form"
+          phx-submit={JS.exec("data-cancel", to: "#cancel-invoice-modal") |> JS.push("cancel")}
+        >
+          <p>
+            {@cancel_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@cancel_after}
+          </p>
+          <div class="mt-4">
+            <.input
+              id="cancel-invoice-correction-reason"
+              name="correction_reason"
+              type="textarea"
+              input_class="min-h-20"
+              label={gettext("Correction reason")}
+              value={CorrectionReason.cancellation(@latest_invoice_snapshot.invoice_type)}
+              maxlength="256"
+            />
+          </div>
+          <div
+            :if={@buyer_vat_number_rejected?}
+            id="cancel-invoice-eu-vat-confirmation"
+            class="mt-4 space-y-3 rounded-lg bg-rust-200 p-3 text-sm text-rust-700"
+          >
+            <p>
+              {gettext(
+                "The buyer VAT number %{number} does not match the %{country} format. The cancellation repeats it to identify this invoice. Then issue a new invoice with the right number.",
+                number: @latest_invoice_snapshot.buyer_id,
+                country:
+                  CountryCodes.country_name(
+                    CountryCodes.normalize(@latest_invoice_snapshot.buyer_country)
+                  )
+              )}
+            </p>
+            <label class="flex items-start gap-2 font-medium">
+              <input
+                type="checkbox"
+                name="confirm_corrected_buyer_vat_id"
+                value="true"
+                required
+                class="mbs-0.5 size-4 rounded border-grey-300 text-teal-600 focus:ring-teal-500"
+              />
+              <span>{gettext("I confirm the cancellation repeats the number of this invoice.")}</span>
+            </label>
+          </div>
+          <div class="mt-6 flex justify-end gap-3">
+            <.button type="button" variant="tertiary" phx-click={hide_modal("cancel-invoice-modal")}>
+              {gettext("Back")}
+            </.button>
+            <.button type="submit" variant="destructive" phx-disable-with={gettext("Cancelling...")}>
+              {gettext("Cancel invoice")}
+            </.button>
+          </div>
+        </.form>
+      </.modal>
+
+      <.modal
+        :if={@can_write_invoicing? && @invoice.share_token}
+        id="revoke-share-link-modal"
+        on_cancel={hide_modal("revoke-share-link-modal")}
+      >
+        <:header>
+          <h3 id="revoke-share-link-modal-title" class="text-lg font-semibold text-grey-900">
+            {gettext("Revoke the invoice link?")}
+          </h3>
+          <p id="revoke-share-link-modal-description" class="mt-3 text-sm text-grey-700">
+            {gettext(
+              "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you copy the link, or when the invoice or a payment reminder is emailed."
+            )}
+            <%!-- Corrections have no link of their own: they open under this invoice's link. --%>
+            <span :if={@invoice.corrections != []}>
+              {gettext(
+                "The current link also opens this invoice's corrections, so it will stop working for them too."
+              )}
+            </span>
+          </p>
+        </:header>
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <.button
+            type="button"
+            variant="tertiary"
+            size="small"
+            phx-click={hide_modal("revoke-share-link-modal")}
+          >
+            {gettext("Cancel")}
+          </.button>
+          <.button
+            id="revoke-share-link-confirm"
+            type="button"
+            variant="destructive"
+            size="small"
+            phx-click={
+              JS.exec("data-cancel", to: "#revoke-share-link-modal")
+              |> JS.push("revoke_share_link")
+            }
+          >
+            {gettext("Revoke link")}
+          </.button>
+        </div>
+      </.modal>
+
+      <InvoicePage.columns>
+        <:left>
+          <section
+            :if={@show_timeline}
+            class="rounded-sm bg-white p-6"
+            phx-mounted={InvoicePage.reveal()}
+          >
             <InvoiceTimeline.invoice_timeline
               invoice={@invoice}
               invoice_type={:sales}
               submission_info={@submission_info}
             />
-          <% else %>
-            <div class="flex flex-row flex-wrap justify-end gap-4 xl:gap-x-2">
-              <div class="mr-auto flex flex-row gap-3 xl:gap-4">
-                <.link
-                  :if={@can_write_invoicing?}
-                  navigate={
-                    Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})
+          </section>
+
+          <InvoicePage.panel
+            :if={!@show_timeline}
+            id="invoice-details"
+            title={if(@show_document, do: gettext("Invoice"), else: gettext("Details"))}
+            motion_key={if(@show_document, do: "document", else: "details")}
+          >
+            <:action>
+              <.button
+                type="button"
+                variant="ghost"
+                size="small"
+                phx-click="toggle_document"
+                phx-target={@myself}
+              >
+                <.figma_icon name="invoice_full" class="size-4" />
+                {if @show_document, do: gettext("Show details"), else: gettext("Show invoice")}
+              </.button>
+            </:action>
+            <%= if @show_document do %>
+              <InvoiceDetails.invoice_preview>
+                <:subpreview
+                  :for={invoice <- @invoices_for_preview}
+                  invoice_number_label={invoice.invoice_number}
+                >
+                  <Phoenix.Component.link href={Navigation.sales_invoice_pdf_path(invoice)} download>
+                    <InvoiceDetails.scalable_invoice_preview
+                      id={"preview-#{invoice.id}"}
+                      class="max-w-full min-w-0"
+                    >
+                      <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
+                        sales_invoice={invoice}
+                        logo_url={assigns[:logo_url]}
+                        currency_rate={Invoicing.get_currency_rate(invoice)}
+                        show_vat={@show_vat_for_sales_invoice}
+                        reference_invoice={invoice.reference_invoice}
+                        firmowid_branding={@firmowid_branding}
+                      />
+                    </InvoiceDetails.scalable_invoice_preview>
+                  </Phoenix.Component.link>
+                </:subpreview>
+              </InvoiceDetails.invoice_preview>
+            <% else %>
+              <div class="flex flex-col">
+                <InvoicePage.detail_row
+                  :if={is_nil(@invoice.invoice_number)}
+                  label={gettext("Invoice status")}
+                  value={gettext("Draft")}
+                  piece_id="invoice-status"
+                />
+                <InvoicePage.detail_row
+                  label={gettext("Buyer")}
+                  value={@latest_invoice_snapshot.buyer_display_name_label}
+                  note={buyer_id_note(@latest_invoice_snapshot)}
+                  piece_id="buyer"
+                />
+                <InvoicePage.detail_row
+                  :if={!is_nil(@invoice.invoice_number)}
+                  label={gettext("Invoice number")}
+                  value={@invoice.invoice_number}
+                  piece_id="inv-id"
+                />
+                <InvoicePage.detail_row
+                  :if={@invoice.ksef_number != nil}
+                  label={gettext("KSeF number")}
+                  value={@invoice.ksef_number}
+                  piece_id="ksef-id"
+                  mono
+                />
+                <InvoicePage.detail_row
+                  :if={SubmissionInfo.awaiting_ksef?(@invoice)}
+                  label={gettext("KSeF")}
+                  value={
+                    gettext("Issued offline, to send by %{date}",
+                      date:
+                        Firmowid.Cldr.Date.to_string!(Ksef.offline_deadline(@invoice.issue_date),
+                          format: :long
+                        )
+                    )
                   }
-                  kind="button"
-                  variant="tertiary"
-                  size="small"
-                >
-                  <Lucideicons.copy /><span class="max-xl:sr-only">{gettext("Copy")}</span>
-                </.link>
-
-                <%= if @can_edit? do %>
-                  <%= if SubmissionInfo.edit_unavailable?(@invoice, @submission_info) do %>
-                    <span
-                      id="edit-invoice-button-tooltip"
-                      phx-hook="Tippy"
-                      data-tippy-content={
-                        SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)
-                      }
-                      data-tippy-delay="100"
-                      class="inline-flex"
-                      tabindex="0"
-                    >
-                      <.button
-                        id="edit-invoice-button"
-                        type="button"
-                        variant="tertiary"
-                        size="small"
-                        disabled
-                        aria-describedby="edit-invoice-button-description"
-                      >
-                        <.icon name="hero-pencil-square" class="size-4" />
-                        <span class="max-xl:sr-only">{gettext("Edit")}</span>
-                      </.button>
-                    </span>
-                    <span id="edit-invoice-button-description" class="sr-only">
-                      {SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
-                    </span>
-                  <% else %>
-                    <.link
-                      id="edit-invoice-link"
-                      phx-hook="Tippy"
-                      data-tippy-content={
-                        if @invoice.ksef_number,
-                          do: gettext("Issue correction invoice"),
-                          else: gettext("Edit invoice")
-                      }
-                      data-tippy-delay="100"
-                      navigate={
-                        Navigation.sales_invoice_edit_path(@latest_invoice_snapshot, @return_to)
-                      }
-                      kind="button"
-                      variant="tertiary"
-                      size="small"
-                    >
-                      <.icon name="hero-pencil-square" class="size-4" />
-                      <span class="max-xl:sr-only">{gettext("Edit")}</span>
-                    </.link>
-                  <% end %>
-                <% end %>
-
-                <.button
-                  :if={@can_delete?}
-                  phx-click={show_modal("delete-invoice-modal")}
-                  variant="tertiary"
-                  size="small"
-                >
-                  <.icon name="hero-trash-solid" class="size-4" />
-                  <span class="max-xl:sr-only">
-                    {gettext("Delete")}
-                  </span>
-                </.button>
-
-                <.button
-                  :if={@can_cancel?}
-                  phx-click={show_modal("cancel-invoice-modal")}
-                  variant="tertiary"
-                  size="small"
-                >
-                  <.icon name="hero-trash-solid" class="size-4" />
-                  <span class="max-xl:sr-only">
-                    {pgettext("invoice action", "Cancel")}
-                  </span>
-                </.button>
-
-                <%!-- should download button download invoice with corrections? --%>
-                <.live_component
-                  module={InvoiceDownloadModal}
-                  id={"sales-download-#{@invoice.id}"}
-                  download_path={Navigation.sales_invoice_pdf_path(@invoice)}
-                  trigger_variant="tertiary"
-                  trigger_size="small"
-                  button_label={gettext("Download")}
+                  piece_id="ksef-offline"
+                />
+                <InvoicePage.detail_row
+                  label={gettext("Issue date")}
+                  value={@invoice.issue_date}
+                  piece_id="issue-date"
+                />
+                <InvoicePage.detail_row
+                  label={
+                    if @invoice.ksef_invoice_kind == :advance,
+                      do: gettext("Payment date"),
+                      else: gettext("Sale date")
+                  }
+                  value={@invoice.effective_sale_date}
+                  piece_id="sale-date"
+                />
+                <InvoicePage.detail_row
+                  label={gettext("Net")}
+                  value={
+                    Money.new(
+                      @latest_invoice_snapshot.amount.currency,
+                      @latest_invoice_snapshot.net_value
+                    )
+                  }
+                  piece_id="net-value"
+                />
+                <InvoicePage.detail_row
+                  label={gettext("VAT")}
+                  value={
+                    Money.new(
+                      @latest_invoice_snapshot.amount.currency,
+                      @latest_invoice_snapshot.vat_value
+                    )
+                  }
+                  piece_id="vat-value"
+                />
+                <InvoicePage.detail_row
+                  :if={@invoice.payment_method != nil}
+                  label={gettext("Payment method")}
+                  value={InvoicePage.payment_method_label(@invoice.payment_method)}
+                  note={
+                    if(not @invoice.is_paid_on_issue,
+                      do:
+                        InvoicePage.payment_term_note(
+                          @invoice.issue_date,
+                          @invoice.effective_due_date
+                        )
+                    )
+                  }
+                  piece_id="payment-method"
+                />
+                <InvoicePage.detail_row
+                  :if={@invoice.seller_account_number not in [nil, ""]}
+                  label={gettext("Account")}
+                  value={@invoice.seller_account_number}
+                  piece_id="account-number"
+                  mono
+                />
+                <InvoicePage.detail_row
+                  :if={@latest_invoice_snapshot.sales_invoice_items != []}
+                  label={gettext("Items")}
+                  value={hd(@latest_invoice_snapshot.sales_invoice_items).name}
+                  note={
+                    ngettext(
+                      "%{count} item",
+                      "%{count} items",
+                      length(@latest_invoice_snapshot.sales_invoice_items)
+                    )
+                  }
+                  piece_id="items"
                 />
               </div>
-
-              <.button
-                :if={@show_timeline_button}
-                class={[
-                  "ml-auto",
-                  SubmissionInfo.failed?(@submission_info) &&
-                    "text-brick-700 hover:bg-brick-700 hover:text-brick-200 hover:ring-brick-700"
-                ]}
-                variant="tertiary"
-                size="small"
-                phx-click="show_timeline"
-                phx-target={@myself}
-              >
-                {gettext("Invoice history")}
-                <span
-                  :if={SubmissionInfo.failed?(@submission_info)}
-                  class="absolute -top-2.5 -right-2.5 flex size-5 items-center justify-center rounded-full border-2 border-brick-200 bg-brick-700 p-1 text-xs font-bold text-brick-200"
-                >
-                  !
-                </span>
-              </.button>
-
-              <div :if={@can_delete?} class="absolute">
-                <.modal id="delete-invoice-modal" on_cancel={hide_modal("delete-invoice-modal")}>
-                  <p>
-                    {@delete_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@delete_after}
-                  </p>
-                  <div class="mt-6 flex justify-end gap-3">
-                    <.button
-                      type="button"
-                      variant="tertiary"
-                      phx-click={hide_modal("delete-invoice-modal")}
-                    >
-                      {gettext("Cancel")}
-                    </.button>
-                    <.button
-                      phx-click={
-                        JS.exec("data-cancel", to: "#delete-invoice-modal")
-                        |> JS.push("delete")
-                      }
-                      variant="destructive"
-                      phx-disable-with={gettext("Deleting...")}
-                    >
-                      {gettext("Delete")}
-                    </.button>
-                  </div>
-                </.modal>
-              </div>
-
-              <div :if={@can_cancel?} class="absolute">
-                <.modal id="cancel-invoice-modal" on_cancel={hide_modal("cancel-invoice-modal")}>
-                  <.form
-                    for={%{}}
-                    id="cancel-invoice-form"
-                    phx-submit={
-                      JS.exec("data-cancel", to: "#cancel-invoice-modal")
-                      |> JS.push("cancel")
-                    }
-                  >
-                    <p>
-                      {@cancel_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@cancel_after}
-                    </p>
-                    <div class="mt-4">
-                      <.input
-                        id="cancel-invoice-correction-reason"
-                        name="correction_reason"
-                        type="textarea"
-                        input_class="min-h-20"
-                        label={gettext("Correction reason")}
-                        value={CorrectionReason.cancellation(@latest_invoice_snapshot.invoice_type)}
-                        maxlength="256"
-                      />
-                    </div>
-                    <div
-                      :if={@buyer_vat_number_rejected?}
-                      id="cancel-invoice-eu-vat-confirmation"
-                      class="mt-4 space-y-3 rounded-lg bg-rust-200 p-3 text-sm text-rust-700"
-                    >
-                      <p>
-                        {gettext(
-                          "The buyer VAT number %{number} does not match the %{country} format. The cancellation repeats it to identify this invoice. Then issue a new invoice with the right number.",
-                          number: @latest_invoice_snapshot.buyer_id,
-                          country:
-                            CountryCodes.country_name(
-                              CountryCodes.normalize(@latest_invoice_snapshot.buyer_country)
-                            )
-                        )}
-                      </p>
-                      <label class="flex items-start gap-2 font-medium">
-                        <input
-                          type="checkbox"
-                          name="confirm_corrected_buyer_vat_id"
-                          value="true"
-                          required
-                          class="mbs-0.5 size-4 rounded border-grey-300 text-teal-600 focus:ring-teal-500"
-                        />
-                        <span>{gettext(
-                          "I confirm the cancellation repeats the number of this invoice."
-                        )}</span>
-                      </label>
-                    </div>
-                    <div class="mt-6 flex justify-end gap-3">
-                      <.button
-                        type="button"
-                        variant="tertiary"
-                        phx-click={hide_modal("cancel-invoice-modal")}
-                      >
-                        {gettext("Back")}
-                      </.button>
-                      <.button
-                        type="submit"
-                        variant="destructive"
-                        phx-disable-with={gettext("Cancelling...")}
-                      >
-                        {gettext("Cancel invoice")}
-                      </.button>
-                    </div>
-                  </.form>
-                </.modal>
-              </div>
-
-              <div :if={@can_write_invoicing? && @invoice.share_token} class="absolute">
-                <.modal id="revoke-share-link-modal" on_cancel={hide_modal("revoke-share-link-modal")}>
-                  <:header>
-                    <h3 id="revoke-share-link-modal-title" class="text-lg font-semibold text-grey-900">
-                      {gettext("Revoke the invoice link?")}
-                    </h3>
-                    <p id="revoke-share-link-modal-description" class="mt-3 text-sm text-grey-700">
-                      {gettext(
-                        "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you copy the link, or when the invoice or a payment reminder is emailed."
-                      )}
-                      <%!-- Corrections have no link of their own: they open under this invoice's link. --%>
-                      <span :if={@invoice.corrections != []}>
-                        {gettext(
-                          "The current link also opens this invoice's corrections, so it will stop working for them too."
-                        )}
-                      </span>
-                    </p>
-                  </:header>
-                  <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <.button
-                      type="button"
-                      variant="tertiary"
-                      size="small"
-                      phx-click={hide_modal("revoke-share-link-modal")}
-                    >
-                      {gettext("Cancel")}
-                    </.button>
-                    <.button
-                      id="revoke-share-link-confirm"
-                      type="button"
-                      variant="destructive"
-                      size="small"
-                      phx-click={
-                        JS.exec("data-cancel", to: "#revoke-share-link-modal")
-                        |> JS.push("revoke_share_link")
-                      }
-                    >
-                      {gettext("Revoke link")}
-                    </.button>
-                  </div>
-                </.modal>
-              </div>
-
-              <div class="flex gap-1">
-                <span
-                  :if={@can_write_invoicing? && @invoice.share_token}
-                  id="revoke-share-link-button-container"
-                  phx-hook="Tippy"
-                  data-tippy-content={gettext("Revoke invoice link")}
-                  data-tippy-delay="100"
-                >
-                  <.button
-                    id="revoke-share-link-button"
-                    type="button"
-                    variant="tertiary"
-                    size="small"
-                    phx-click={show_modal("revoke-share-link-modal")}
-                    aria-label={gettext("Revoke invoice link")}
-                  >
-                    <Lucideicons.link_2_off />
-                  </.button>
-                </span>
-
-                <%!-- Only a writer can create the link; anyone can copy an existing one. --%>
-                <span
-                  :if={@invoice.invoice_number && (@can_write_invoicing? or @invoice.share_token)}
-                  id="share-invoice-button-container"
-                  phx-hook="Tippy"
-                  data-tippy-content={pgettext("share invoice tooltip", "Copy invoice link")}
-                  data-tippy-delay="100"
-                >
-                  <.button
-                    id="share-invoice-button"
-                    phx-hook="CopyToClipboard"
-                    variant={if @invoice.share_token, do: "primary", else: "tertiary"}
-                    accent="teal"
-                    size="small"
-                    phx-click="create_share_link"
-                    aria-label={gettext("Copy invoice link")}
-                  >
-                    <Lucideicons.share_2 />
-                  </.button>
-                </span>
-              </div>
-            </div>
-
-            <div
-              :if={@buyer_vat_problem}
-              id="invoice-buyer-vat-alert"
-              role="alert"
-              class="mbs-4 flex items-start gap-2 rounded-lg bg-brick-100 p-3 text-sm text-brick-700"
-            >
-              <Lucideicons.alert_triangle class="mbs-0.5 size-4 shrink-0" />
-              <span>{buyer_vat_problem_text(@buyer_vat_problem, @latest_invoice_snapshot)}</span>
-            </div>
-
-            <InvoiceDetails.invoice_metadata>
-              <InvoiceDetails.invoice_metadata_piece
-                :if={is_nil(@invoice.invoice_number)}
-                label={gettext("Invoice status")}
-                value={gettext("Draft")}
-                piece_id="invoice-status"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                :if={!is_nil(@invoice.invoice_number)}
-                label={gettext("Invoice number")}
-                value={@invoice.invoice_number}
-                piece_id="inv-id"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                :if={@invoice.ksef_number != nil}
-                label={gettext("KSeF ID")}
-                value={@invoice.ksef_number}
-                piece_id="ksef-id"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                :if={SubmissionInfo.awaiting_ksef?(@invoice)}
-                label={gettext("KSeF")}
-                value={
-                  gettext("Issued offline, to send by %{date}",
-                    date:
-                      Firmowid.Cldr.Date.to_string!(Ksef.offline_deadline(@invoice.issue_date),
-                        format: :long
-                      )
-                  )
-                }
-                piece_id="ksef-offline"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                label={gettext("Buyer")}
-                value={@latest_invoice_snapshot.buyer_display_name_label}
-                piece_id="buyer"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                label={gettext("Issue date")}
-                value={@invoice.issue_date}
-                piece_id="issue-date"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                label={
-                  if @invoice.ksef_invoice_kind == :advance,
-                    do: gettext("Payment date"),
-                    else: gettext("Sale date")
-                }
-                value={@invoice.effective_sale_date}
-                piece_id="sale-date"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                :if={not @invoice.is_paid_on_issue}
-                label={gettext("Payment due date")}
-                value={@invoice.effective_due_date}
-                piece_id="due-date"
-              />
-              <InvoiceDetails.invoice_metadata_piece
-                :if={@invoice.is_paid_on_issue and @invoice.ksef_invoice_kind != :advance}
-                label={gettext("Payment date")}
-                value={@invoice.payment_date}
-                piece_id="payment-date"
-              />
-            </InvoiceDetails.invoice_metadata>
-            <div
-              :if={
-                SubmissionInfo.awaiting_ksef?(@invoice) and SubmissionInfo.failed?(@submission_info)
-              }
-              id="offline-resend"
-              class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-brick-700"
-            >
-              <p>
-                {gettext(
-                  "KSeF did not accept the invoice. Send it again: the codes already handed to the buyer keep working."
-                )}
-              </p>
-              <.button
-                :if={@can_write_invoicing?}
-                type="button"
-                variant="tertiary"
-                size="small"
-                phx-click="resend_to_ksef"
-                phx-target={@myself}
-              >
-                {gettext("Send to KSeF again")}
-              </.button>
-            </div>
-
-            <InvoiceDetails.invoice_amount
-              is_cost_invoice={false}
-              paid={@invoice.is_paid_on_issue}
-              amount={@latest_invoice_snapshot.amount_due}
-            />
-          <% end %>
-
-          <InvoiceDetails.internal_note_form
-            internal_note={@invoice.internal_note}
+            <% end %>
+          </InvoicePage.panel>
+        </:left>
+        <:right>
+          <.payment_panel
+            :if={@matching_visible?}
+            invoice={@invoice}
+            state={@payment_state}
+            snapshot={@latest_invoice_snapshot}
+            potential_transactions={@potential_transactions}
             can_write={@can_write_invoicing?}
-            target={@myself}
+            assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
 
-          <%= if @internal_notes != [] do %>
-            <InvoiceDetails.invoice_notes internal_notes={@internal_notes} />
-          <% end %>
-
-          <InvoiceDetails.invoice_preview>
-            <:subpreview
-              :for={invoice <- @invoices_for_preview}
-              invoice_number_label={invoice.invoice_number}
-            >
-              <Phoenix.Component.link href={Navigation.sales_invoice_pdf_path(invoice)} download>
-                <InvoiceDetails.scalable_invoice_preview
-                  id={"preview-#{invoice.id}"}
-                  class="max-w-full min-w-0"
-                >
-                  <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
-                    sales_invoice={invoice}
-                    logo_url={assigns[:logo_url]}
-                    currency_rate={Invoicing.get_currency_rate(invoice)}
-                    show_vat={@show_vat_for_sales_invoice}
-                    reference_invoice={invoice.reference_invoice}
-                    firmowid_branding={@firmowid_branding}
-                  />
-                </InvoiceDetails.scalable_invoice_preview>
-              </Phoenix.Component.link>
-            </:subpreview>
-          </InvoiceDetails.invoice_preview>
-        </InvoiceDetails.aside>
-
-        <InvoiceDetails.main>
-          <.live_component
-            :if={
-              flag_enabled?(:analysis_dashboard, assigns) and @matching_visible? and
-                @invoice.reconciliation_status != :pending
-            }
-            module={FirmowidWeb.Analysis.Components.EntryCategories}
-            id="invoice-categories"
-            entry={@invoice}
-            scope={@scope}
-            feature_flags={@feature_flags}
-          />
-          <%!-- Without matching, `skip_invoicing` and the transactions are forbidden fields,
-               which a condition would take for true. --%>
-          <%= cond do %>
-            <% not @matching_visible? -> %>
-              <%!-- Paid when issued: there is no transaction to match or skip. --%>
-            <% @invoice.is_paid_on_issue -> %>
-            <% @invoice.skip_invoicing -> %>
-              <InvoiceDetails.invoice_skipped_view
-                is_cost_invoice={false}
-                can_write={@can_write_invoicing?}
-              />
-            <% not Enum.empty?(@invoice.transactions) -> %>
-              <InvoiceDetails.transaction_match
-                assistant?={AssistantNavigation.available?(@current_user.member.organization)}
-                is_cost_invoice={false}
-                transactions={@invoice.transactions}
-              >
-                <:status_action>
-                  <.status_button
-                    type="button"
-                    phx-click="disconnect"
-                    icon="hero-arrow-uturn-left-micro"
-                  />
-                </:status_action>
-              </InvoiceDetails.transaction_match>
-            <% true -> %>
-              <InvoiceDetails.potential_transactions
-                assistant?={AssistantNavigation.available?(@current_user.member.organization)}
-                potential_transactions={@potential_transactions}
-                is_cost_invoice={@is_cost_invoice}
-                invoice={@invoice}
-                can_write={@can_write_invoicing?}
-              />
-          <% end %>
-        </InvoiceDetails.main>
-      </div>
+          <InvoicePage.panel id="invoice-description" title={gettext("Internal description")}>
+            <InvoiceDetails.internal_note_form
+              internal_note={@invoice.internal_note}
+              can_write={@can_write_invoicing?}
+              target={@myself}
+              accent="teal"
+            />
+            <InvoiceDetails.invoice_notes
+              :if={@internal_notes != []}
+              internal_notes={@internal_notes}
+            />
+          </InvoicePage.panel>
+        </:right>
+      </InvoicePage.columns>
     </div>
     """
   end
+
+  attr :icon, :string, required: true
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  defp notice_action(assigns) do
+    ~H"""
+    <.button
+      type="button"
+      variant="unstyled"
+      class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm/4.5 font-medium text-brick-700 hover:text-brick-800"
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+      <.figma_icon name={@icon} class="size-4" />
+    </.button>
+    """
+  end
+
+  attr :invoice, SalesInvoice, required: true
+  attr :state, :atom, required: true
+  attr :snapshot, :map, required: true
+  attr :potential_transactions, :list, required: true
+  attr :can_write, :boolean, required: true
+  attr :assistant?, :boolean, required: true
+
+  defp payment_panel(%{state: state} = assigns)
+       when state in [:draft, :cancelled, :submitting, :ksef_failed, :awaiting_ksef] do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state={@state}
+      title={gettext("Payment")}
+    >
+      <:action :if={@state not in [:draft, :cancelled]}>
+        <.payment_details invoice={@invoice} snapshot={@snapshot} />
+      </:action>
+      <InvoicePage.panel_text>{waiting_text(@state)}</InvoicePage.panel_text>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(%{state: :paid_on_issue} = assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state={@state}
+      title={gettext("Payment")}
+    >
+      <InvoicePage.panel_text>
+        {gettext("The invoice was paid when issued, so there are no bank payments to match.")}
+      </InvoicePage.panel_text>
+      <div class="flex flex-col">
+        <InvoicePage.detail_row
+          :if={@invoice.ksef_invoice_kind != :advance}
+          label={gettext("Payment date")}
+          value={@invoice.payment_date}
+        />
+        <InvoicePage.detail_row label={gettext("Amount")} value={@snapshot.amount} />
+      </div>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(%{state: :skipped} = assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state={@state}
+      title={gettext("Settled outside the system")}
+    >
+      <:action><InvoicePage.skipped_status can_write={@can_write} /></:action>
+      <InvoicePage.panel_text>
+        {gettext(
+          "Searching for payments was skipped. The invoice is settled outside Firmowid, so we will not match a transfer to it."
+        )}
+      </InvoicePage.panel_text>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(%{state: :matched} = assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state={@state}
+      title={gettext("Matched incoming payment")}
+    >
+      <:action>
+        <div class="flex gap-2">
+          <.disconnect_button :if={length(@invoice.transactions) > 1} />
+          <.payment_details invoice={@invoice} snapshot={@snapshot} />
+        </div>
+      </:action>
+      <InvoicePage.panel_text>
+        {gettext("This invoice is settled. Below is the payment that paid it.")}
+      </InvoicePage.panel_text>
+      <div class="flex flex-col gap-2">
+        <InvoicePage.transfer_card
+          :for={transaction <- @invoice.transactions}
+          id={"matched-transaction-#{transaction.id}"}
+          accent="teal"
+          transaction={transaction}
+          name={transaction.debtor_name}
+          score={InvoicePage.score_of(@potential_transactions, transaction)}
+        >
+          <:action :if={match?([_], @invoice.transactions)}>
+            <.disconnect_button />
+          </:action>
+        </InvoicePage.transfer_card>
+      </div>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state={@state}
+      title={gettext("Match incoming payment")}
+    >
+      <:action><.payment_details invoice={@invoice} snapshot={@snapshot} /></:action>
+      <InvoicePage.panel_text>
+        <%= cond do %>
+          <% @state == :overdue -> %>
+            {ngettext(
+              "%{count} day has passed since the due date. Check whether the payment went to another company account, or match the right transaction.",
+              "%{count} days have passed since the due date. Check whether the payment went to another company account, or match the right transaction.",
+              Date.diff(LocalDate.today(), @invoice.effective_due_date)
+            )}
+          <% @potential_transactions == [] -> %>
+            {gettext(
+              "We found no payments matching this invoice. You can search older transactions or skip searching."
+            )}
+          <% true -> %>
+            {gettext(
+              "These payments may settle this invoice. Choose the right one and Firmowid will mark it as paid."
+            )}
+        <% end %>
+      </InvoicePage.panel_text>
+      <InvoicePage.proposals
+        :if={@potential_transactions != []}
+        accent="teal"
+        potential_transactions={@potential_transactions}
+        name_field={:debtor_name}
+      />
+      <InvoicePage.other_options
+        invoice={@invoice}
+        is_cost_invoice={false}
+        assistant?={@assistant?}
+        can_write={@can_write}
+      />
+    </InvoicePage.panel>
+    """
+  end
+
+  attr :invoice, SalesInvoice, required: true
+  attr :snapshot, :map, required: true
+
+  defp payment_details(assigns) do
+    ~H"""
+    <.live_component
+      id="bank-transfer-modal"
+      module={FirmowidWeb.Invoicing.Components.BankTransferModal}
+      invoice={@invoice}
+      amount={@snapshot.amount_due}
+    />
+    """
+  end
+
+  defp disconnect_button(assigns) do
+    ~H"""
+    <.button
+      type="button"
+      variant="ghost"
+      size="small"
+      class="px-1.75"
+      phx-click="disconnect"
+      aria-label={gettext("Undo matching")}
+      title={gettext("Undo matching")}
+    >
+      <.figma_icon name="return" class="size-4" />
+    </.button>
+    """
+  end
+
+  defp waiting_text(:draft),
+    do:
+      gettext(
+        "This invoice is still a draft. Once you issue it, Firmowid will start looking for payments that may settle it."
+      )
+
+  defp waiting_text(:cancelled),
+    do: gettext("The invoice was cancelled with a correction. There are no payments to match.")
+
+  defp waiting_text(:submitting),
+    do:
+      gettext(
+        "The invoice is on its way to KSeF. Once KSeF accepts it, Firmowid will start looking for payments that may settle it."
+      )
+
+  defp waiting_text(:ksef_failed),
+    do:
+      gettext(
+        "KSeF has not accepted the invoice yet. Once you send it again and KSeF accepts it, Firmowid will start looking for payments that may settle it."
+      )
+
+  defp waiting_text(:awaiting_ksef),
+    do:
+      gettext(
+        "The invoice is waiting to be sent to KSeF. Once KSeF accepts it, Firmowid will start looking for payments that may settle it."
+      )
+
+  # Where the invoice stands for payment; the first matching state wins: first how it
+  # is settled, then where it is on its way to KSeF and the buyer.
+  # Without matching, `skip_invoicing` and the transactions are forbidden fields, which
+  # a condition would take for true: such a member only sees whether it is still open.
+  defp payment_state(invoice, submission_info, cancelled?, matching_visible?),
+    do: settled_state(invoice, cancelled?, matching_visible?) || open_state(invoice, submission_info)
+
+  defp settled_state(invoice, cancelled?, matching_visible?) do
+    cond do
+      invoice.is_draft -> :draft
+      cancelled? -> :cancelled
+      invoice.is_paid_on_issue -> :paid_on_issue
+      not matching_visible? -> nil
+      invoice.skip_invoicing -> :skipped
+      invoice.transactions != [] -> :matched
+      true -> nil
+    end
+  end
+
+  defp open_state(invoice, submission_info) do
+    cond do
+      SubmissionInfo.submitting?(submission_info) -> :submitting
+      SubmissionInfo.failed?(submission_info) -> :ksef_failed
+      SubmissionInfo.awaiting_ksef?(invoice) -> :awaiting_ksef
+      overdue?(invoice) -> :overdue
+      true -> :open
+    end
+  end
+
+  # A Polish NIP gets its label; a foreign identifier (EU VAT, EIN) already says what it is.
+  defp buyer_id_note(%{buyer_id: nil}), do: nil
+
+  defp buyer_id_note(%{buyer_id: id, buyer_country: country}) when country in [nil, "PL"],
+    do: gettext("NIP %{nip}", nip: id)
+
+  defp buyer_id_note(%{buyer_id: id}), do: id
+
+  defp overdue?(invoice),
+    do: invoice.effective_due_date != nil and Date.before?(invoice.effective_due_date, LocalDate.today())
+
+  defp status(:draft), do: {"neutral", gettext("Draft")}
+  defp status(:cancelled), do: {"neutral", gettext("Cancelled")}
+  defp status(:paid_on_issue), do: {"success", pgettext("invoice status", "Paid")}
+  defp status(:matched), do: {"success", pgettext("invoice status", "Paid")}
+  defp status(:skipped), do: {"neutral", gettext("Skipped")}
+  defp status(:submitting), do: {"neutral", gettext("Sending to KSeF")}
+  defp status(:ksef_failed), do: {"danger", gettext("Sending failed")}
+  defp status(:awaiting_ksef), do: {"neutral", gettext("Awaiting KSeF")}
+  defp status(:overdue), do: {"danger", gettext("Overdue")}
+  defp status(:open), do: {"neutral", gettext("Awaiting incoming payment")}
+
+  defp amount_label(_invoice, true), do: pgettext("invoice amount", "Paid")
+  defp amount_label(_invoice, false), do: gettext("To receive")
+
+  defp edit_label(%{ksef_number: nil}), do: gettext("Edit invoice")
+  defp edit_label(_invoice), do: gettext("Issue correction invoice")
+
+  defp edit_description(%{ksef_number: nil}), do: nil
+
+  defp edit_description(_invoice),
+    do: gettext("Is there a mistake in the invoice? Edit the invoice and we will issue a correction.")
 
   defp buyer_vat_problem(snapshot, scope) do
     counterparty =
@@ -739,6 +1028,10 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     {:noreply, assign(socket, show_timeline: false)}
   end
 
+  def handle_event("toggle_document", _params, socket) do
+    {:noreply, update(socket, :show_document, &(not &1))}
+  end
+
   def handle_event("save_internal_note", %{"internal_note" => note}, socket) do
     updated_invoice =
       SalesInvoice.update_internal_note!(socket.assigns.invoice, note, scope: socket.assigns.scope)
@@ -756,7 +1049,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     case SalesInvoice.resend_to_ksef(socket.assigns.invoice, scope: socket.assigns.scope) do
       {:ok, _invoice} ->
         LiveToast.send_toast(:info, gettext("The invoice is being sent to KSeF again."))
-        {:noreply, assign(socket, submission_info: %SubmissionInfo{status: :submitting})}
+
+        {:noreply,
+         socket
+         |> assign(submission_info: %SubmissionInfo{status: :submitting})
+         |> assign_payment_state()}
 
       {:error, %Ash.Error.Invalid{errors: [%{message: message} = error | _rest]}}
       when is_binary(message) ->
@@ -775,4 +1072,16 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   end
 
   defp show_timeline_button?(submission_info), do: SubmissionInfo.attempted?(submission_info)
+
+  defp assign_payment_state(socket) do
+    %{invoice: invoice, submission_info: submission_info, cancelled?: cancelled?} = socket.assigns
+    state = payment_state(invoice, submission_info, cancelled?, socket.assigns.matching_visible?)
+
+    assign(socket,
+      payment_state: state,
+      status: status(state),
+      paid?: state in [:paid_on_issue, :matched],
+      open?: state in [:open, :overdue, :awaiting_ksef, :ksef_failed, :submitting]
+    )
+  end
 end

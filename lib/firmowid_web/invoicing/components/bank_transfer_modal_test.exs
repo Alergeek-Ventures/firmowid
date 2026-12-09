@@ -27,17 +27,14 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
     buttons = LazyHTML.query(document, "[data-copy-text]")
     assert Enum.empty?(LazyHTML.query(document, "img, script"))
 
-    assert [^value, ^value, ^value, ^value, title, "123.45", "PLN"] =
-             LazyHTML.attribute(buttons, "data-copy-text")
-
-    assert title =~ value
+    assert [^value, ^value, ^value, "123.45"] = LazyHTML.attribute(buttons, "data-copy-text")
 
     # The clipboard hook copies the attribute; no inline handler is rendered.
-    assert LazyHTML.attribute(buttons, "phx-hook") == List.duplicate("CopyToClipboard", 7)
+    assert LazyHTML.attribute(buttons, "phx-hook") == List.duplicate("CopyToClipboard", 4)
     assert LazyHTML.attribute(buttons, "onclick") == []
   end
 
-  test "lists the seller NIP under the recipient and leaves it out when the invoice has none" do
+  test "copies the recipient, account, invoice number and amount of a cost invoice" do
     invoice = %{
       seller: "Acme Sp. z o.o.",
       effective_seller_nip: "1234567890",
@@ -47,17 +44,12 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
       effective_amount: Money.new(:PLN, "-123.45")
     }
 
-    assert invoice |> copy_fields() |> Enum.take(3) == [
+    assert copy_fields(invoice) == [
              {"Odbiorca", "Acme Sp. z o.o."},
-             {"NIP", "1234567890"},
-             {"Adres", "ul. Przykładowa 1, 00-001 Warszawa"}
+             {"Rachunek", "PL00000000000000000000000000"},
+             {"Tytuł", "FV/1/2026"},
+             {"Kwota", "123.45"}
            ]
-
-    labels =
-      invoice |> Map.put(:effective_seller_nip, nil) |> copy_fields() |> Enum.map(&elem(&1, 0))
-
-    assert Enum.take(labels, 2) == ["Odbiorca", "Adres"]
-    refute "NIP" in labels
   end
 
   defp copy_fields(invoice) do

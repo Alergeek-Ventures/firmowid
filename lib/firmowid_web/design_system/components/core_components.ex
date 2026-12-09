@@ -566,7 +566,11 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
     ~H"""
     <.focus_wrap id={"#{@id}-focus-wrap"}>
       <div
-        class={["pointer-events-auto absolute top-0 left-0 z-50 hidden w-max", @class]}
+        class={[
+          "pointer-events-auto absolute top-0 left-0 z-50 hidden w-max",
+          popover_origin_styles(@placement),
+          @class
+        ]}
         role="dialog"
         phx-hook="Popover"
         phx-remove={hide_popover(@id)}
@@ -687,6 +691,16 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
     |> JS.pop_focus()
   end
 
+  # The side a popover unfolds from and folds back to: the corner at its trigger.
+  defp popover_origin_styles("top-start"), do: "origin-bottom-left"
+  defp popover_origin_styles("top-end"), do: "origin-bottom-right"
+  defp popover_origin_styles("top"), do: "origin-bottom"
+  defp popover_origin_styles("bottom-start"), do: "origin-top-left"
+  defp popover_origin_styles("bottom-end"), do: "origin-top-right"
+  defp popover_origin_styles("bottom"), do: "origin-top"
+  defp popover_origin_styles("left" <> _), do: "origin-right"
+  defp popover_origin_styles("right" <> _), do: "origin-left"
+
   def show_popover(js \\ %JS{}, id) do
     js
     |> JS.show(to: "##{id}")
@@ -696,7 +710,14 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
 
   def hide_popover(js \\ %JS{}, id) do
     js
-    |> JS.hide(to: "##{id}")
+    # Dropdown exit (DESIGN.md, Motion): the entrance reversed in 100ms, towards the trigger.
+    |> JS.hide(
+      to: "##{id}",
+      transition:
+        {"transition-[opacity,scale] duration-100 ease-out motion-reduce:transition-none", "opacity-100 scale-100",
+         "opacity-0 scale-95"},
+      time: 100
+    )
     |> JS.dispatch("hidePopover", to: "##{id}")
     |> JS.pop_focus()
   end

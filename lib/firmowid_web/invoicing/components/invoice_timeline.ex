@@ -32,7 +32,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
     ~H"""
     <div class="flex flex-col gap-6">
       <div class="flex flex-row items-start justify-between">
-        <h3 class="text-sm/snug text-grey-700">{gettext("Document history")}</h3>
+        <h2 class="text-h5/[1.4] font-medium text-grey-900">{gettext("Document history")}</h2>
         <.button
           phx-click="hide_timeline"
           phx-target="#invoice-show"
@@ -77,16 +77,19 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       <div class="flex flex-col gap-1">
         <div class="flex flex-row items-baseline gap-2">
           <span class={[
-            "text-sm/snug font-bold uppercase",
-            @event.event in [:failed, :correction_failed] && "text-brick-700"
+            "text-sm/[1.35] font-medium",
+            if(@event.event in [:failed, :correction_failed],
+              do: "text-brick-700",
+              else: "text-grey-900"
+            )
           ]}>
             {render_slot(@label)}
           </span>
-          <span class="text-sm/snug text-grey-700">
+          <span class="text-sm/[1.35] text-grey-500 tabular-nums">
             {format_datetime(@event.occurred_at)}
           </span>
         </div>
-        <span class="text-sm/snug text-grey-700">
+        <span class="text-sm/[1.35] text-grey-700">
           {render_slot(@content)}
         </span>
       </div>
@@ -105,7 +108,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       </:label>
       <:content>
         {gettext("document number:")}
-        <span class="font-bold text-teal-700">{@event.metadata.invoice_number}</span>
+        <span class="font-medium wrap-anywhere text-grey-900">{@event.metadata.invoice_number}</span>
       </:content>
     </.timeline_item>
     """
@@ -129,7 +132,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       </:label>
       <:content>
         {gettext("KSeF number assigned:")}
-        <span class="font-bold text-teal-700">{@event.metadata.ksef_number}</span>
+        <span class="font-medium wrap-anywhere text-grey-900">{@event.metadata.ksef_number}</span>
       </:content>
     </.timeline_item>
     """
@@ -242,7 +245,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       </:label>
       <:content>
         {gettext("KSeF number assigned:")}
-        <span class="font-bold text-teal-700">{@event.metadata.ksef_number}</span>
+        <span class="font-medium wrap-anywhere text-grey-900">{@event.metadata.ksef_number}</span>
       </:content>
     </.timeline_item>
     """
@@ -258,7 +261,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       </:label>
       <:content>
         {gettext("KSeF number assigned:")}
-        <span class="font-bold text-teal-700">{@event.metadata.ksef_number}</span>
+        <span class="font-medium wrap-anywhere text-grey-900">{@event.metadata.ksef_number}</span>
       </:content>
     </.timeline_item>
     """
@@ -272,7 +275,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       </:label>
       <:content>
         {gettext("document number:")}
-        <span class="font-bold text-teal-700">{@event.metadata.invoice_number}</span>
+        <span class="font-medium wrap-anywhere text-grey-900">{@event.metadata.invoice_number}</span>
       </:content>
     </.timeline_item>
     """
@@ -309,7 +312,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       </:label>
       <:content>
         {gettext("KSeF number assigned:")}
-        <span class="font-bold text-teal-700">{@event.metadata.ksef_number}</span>
+        <span class="font-medium wrap-anywhere text-grey-900">{@event.metadata.ksef_number}</span>
       </:content>
     </.timeline_item>
     """
@@ -341,7 +344,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
     ~H"""
     <%= if @email do %>
       <span>
-        {gettext("Target address:")} <span class="font-bold text-teal-700">{@email}</span>
+        {gettext("Target address:")}
+        <span class="font-medium wrap-anywhere text-grey-900">{@email}</span>
       </span>
     <% end %>
     """
