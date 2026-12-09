@@ -5,8 +5,9 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   the document tells it (invoices) and gross where it does not (bank transfers).
 
   Revenue is the net value of issued sales invoices on their sale date; a
-  correction counts the change it makes on its issue date, and one whose invoice
-  Firmowid does not have is left out.
+  correction counts the change it makes on its issue date, or on the corrected
+  invoice's sale date when its document says so, and one whose invoice Firmowid
+  does not have is left out.
 
   Sales outside invoices (card terminal payouts, cash deposits) are incoming
   skipped transfers that the analysis put into a revenue category (`categories`,
@@ -94,7 +95,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
     entry(
       :revenue,
       to_pln(change, correction.currency, correction.issue_date),
-      correction.issue_date
+      Corrections.date(correction)
     )
   end
 

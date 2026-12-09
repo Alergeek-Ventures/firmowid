@@ -496,6 +496,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
        sales_invoice_xml("KOR1/#{suffix}",
          kind: "KOR",
          corrects: original,
+         correction_effect_xml: "<TypKorekty>1</TypKorekty>",
          lines: [
            {"A", "100.00", true},
            {"B", "100.00", true},
@@ -708,6 +709,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     vat = invoices["FV/#{suffix}"]
     assert invoices["KOR1/#{suffix}"].corrected_invoice_id == vat.id
     assert invoices["KOR2/#{suffix}"].corrected_invoice_id == vat.id
+    # TypKorekty 1 is kept for the tax forecast; a correction without it states nothing.
+    assert invoices["KOR1/#{suffix}"].correction_effect == :original_date
+    assert is_nil(invoices["KOR2/#{suffix}"].correction_effect)
     assert vat.latest_correction.invoice_number == "KOR2/#{suffix}"
   end
 
@@ -1053,6 +1057,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         <P_15>#{gross_total}</P_15>
         #{if opts[:split_payment], do: "<Adnotacje><P_18A>1</P_18A></Adnotacje>"}
         <RodzajFaktury>#{kind}</RodzajFaktury>
+        #{opts[:correction_effect_xml]}
         #{if kind == "KOR", do: "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-03-06</DataWystFaKorygowanej><NrFaKorygowanej>X</NrFaKorygowanej>#{corrected}</DaneFaKorygowanej>"}
         #{rows}
         #{if due = opts[:settlement], do: "<Rozliczenie><Obciazenia><Kwota>20.00</Kwota><Powod>Opłata</Powod></Obciazenia><SumaObciazen>20.00</SumaObciazen><DoZaplaty>#{due}</DoZaplaty></Rozliczenie>"}
