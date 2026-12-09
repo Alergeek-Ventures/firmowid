@@ -98,6 +98,69 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePartiesTest do
     assert %{buyer_id: @municipality_nip} = Invoicing.get_wizard_state!(draft.id, scope: scope)
   end
 
+  test "a party's change goes to its counterparty once confirmed, or stays on the invoice", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+
+    municipality = counterparty!(organization_id, "Gmina Przykładowo", @municipality_nip)
+    school = counterparty!(organization_id, "Szkoła Podstawowa nr 5", @school_nip)
+
+    Ash.Seed.seed!(
+      CounterpartyThirdParty,
+      %{
+        organization_id: organization_id,
+        buyer_id: municipality.id,
+        party_id: school.id,
+        role: :local_government_unit
+      },
+      tenant: organization_id
+    )
+
+    draft = WizardState.create!(%{organization_id: organization_id}, scope: scope)
+
+    {:ok, view, _html} =
+      conn |> log_in_user(admin) |> live(~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+
+    view
+    |> element("#party-results button[phx-value-counterparty_id='#{municipality.id}']")
+    |> render_click()
+
+    view |> element("#suggested button[phx-click='add_relation']") |> render_click()
+
+    # The switch is off: the save waits for a confirmation and nothing changes before it.
+    view |> element("#party-0 button[phx-click='edit']") |> render_click()
+    view |> form("#party-form-0", party: %{address: "ul. Nowa 7"}) |> render_submit()
+
+    assert has_element?(view, "#party-confirm", "Szkoła Podstawowa nr 5")
+
+    assert Counterparty.get!(school.id, scope: scope).address ==
+             "ul. Szkolna 5, 00-005 Przykładowo"
+
+    view |> element("#party-confirm-save") |> render_click()
+
+    refute has_element?(view, "#party-confirm")
+    assert Counterparty.get!(school.id, scope: scope).address == "ul. Nowa 7"
+
+    assert %{third_parties: [%{address: "ul. Nowa 7"}]} =
+             Invoicing.get_wizard_state!(draft.id, scope: scope)
+
+    # Switched on: the change stays on this invoice, without asking.
+    view |> element("#party-0 button[phx-click='edit']") |> render_click()
+
+    view
+    |> form("#party-form-0", party: %{address: "ul. Inna 9", only_here: "true"})
+    |> render_submit()
+
+    refute has_element?(view, "#party-confirm")
+    assert Counterparty.get!(school.id, scope: scope).address == "ul. Nowa 7"
+
+    assert %{third_parties: [%{address: "ul. Inna 9"}]} =
+             Invoicing.get_wizard_state!(draft.id, scope: scope)
+  end
+
   defp counterparty!(organization_id, name, tax_id) do
     Ash.Seed.seed!(
       Counterparty,
