@@ -94,6 +94,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI](https://firmowid.pl/poradnik/faktura-w-chatgpt-ksef): Porównanie inFaktu, Fakturowni, Fakturni, Mobilnej Faktury, KSeFGPT i darmowego pluginu Firmowida w katalogu ChatGPT: faktura i korekta do KSeF po kliknięciu w oknie podglądu, a poza fakturami przelewy, czas pracy, urlopy i rentowność projektów.
 - [Faktura odrzucona przez KSeF: numer, poprawka i UPO](https://firmowid.pl/poradnik/odrzucona-faktura-ksef): Dlaczego KSeF odrzuca plik, kod 440 dla duplikatu, ponowna wysyłka z tym samym numerem faktury, korekta techniczna faktury offline i czy trzeba pobierać UPO.
 - [Ile odłożyć na podatki i ZUS: prognoza w Firmowidzie](https://firmowid.pl/poradnik/prognoza-podatkow-jdg-spolka): Jak Firmowid prognozuje VAT, zaliczki PIT i CIT oraz ZUS w JDG, spółce cywilnej i sp. z o.o.: kwoty i terminy, karta „Podatki i ZUS”, ustawienia rozpoznane z przelewów i pytania o prognozę w ChatGPT i Claude.
+- [Ile kosztuje program do KSeF? Ceny z grudnia 2026 r.](https://firmowid.pl/poradnik/ile-kosztuje-program-do-ksef): Ceny najtańszych planów z wysyłką do KSeF i fakturami bez limitu na 9.12.2026, od 0 zł do 25 zł netto miesięcznie, oraz co podnosi cenę: użytkownicy, bank i księgowość.
 
 ## Asystent AI
 
