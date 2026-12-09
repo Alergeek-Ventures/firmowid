@@ -41,6 +41,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Analiza: jak czytać Podsumowanie i Trendy](https://firmowid.pl/pomoc/analiza-podsumowanie-i-trendy): Co znaczą liczby w Analizie Firmowida: przychody, koszty, wynik, miesiąc domknięty, pasek 100 zł i nieopłacone faktury poza sumą.
 - [Narzędzia MCP Firmowida: pełna lista](https://firmowid.pl/pomoc/narzedzia-mcp): 48 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna.
 - [Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku](https://firmowid.pl/pomoc/podlaczenie-claude-chatgpt): Plugin w ChatGPT z linkiem do karty, adres serwera MCP dla Claude, logowanie kontem Firmowida, ekran zgody z wyborem firmy, pierwsze polecenia i co się dzieje z zapisami.
+- [Klucze API w Firmowidzie: utworzenie i pierwsze żądanie](https://firmowid.pl/pomoc/klucze-api): Klucz własny albo klucz firmy z wybraną rolą i datą ważności, jednorazowe kopiowanie, pierwsze żądanie curl, kody błędów 401, 403, 404 i 422 oraz unieważnianie.
 
 ## Poradnik
 
