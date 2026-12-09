@@ -38,7 +38,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
           Napisz do nas!
         </p>
         <h1 class="mt-5 text-[42px] leading-[1.1] font-bold tracking-[-0.125rem] text-balance lg:text-[4.5rem] lg:leading-[1.02]">
-          Masz pytanie o Firmowid?<br />
+          Masz pytanie?<br />
           <span class="relative isolate inline-block after:absolute after:-right-4 after:-bottom-1 after:-left-1 after:-z-1 after:h-5 after:bg-[url('/images/landing/decorations/hero-underline.svg')] after:bg-size-[100%_100%] after:bg-center after:bg-no-repeat after:content-['']">
             Chętnie pomożemy.
           </span>
