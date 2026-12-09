@@ -249,6 +249,14 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute sitemap =~ "/poradnik/firma-uslugowa-2027"
   end
 
+  test "the alternatywa-dla-infaktu guide redirects to the comparison", %{conn: conn} do
+    assert conn |> get("/poradnik/alternatywa-dla-infaktu") |> redirected_to(301) ==
+             "/poradnik/firmowid-a-infakt"
+
+    sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)
+    refute sitemap =~ "/poradnik/alternatywa-dla-infaktu"
+  end
+
   test "two merged guides redirect to the ministry tools guide", %{conn: conn} do
     target = "/poradnik/ksef-w-banku-aplikacja-mf-czy-program"
 
