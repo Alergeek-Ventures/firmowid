@@ -99,7 +99,7 @@ ChatGPT nie dostaje haseł do KSeF ani do banku. Połączenie z KSeF ustawia adm
 
 ## Czego ChatGPT nie zrobi z fakturą?
 
-Nie wystawi faktury dla osoby prywatnej. Przez plugin Firmowid przyjmuje tylko nabywców z NIP albo zagranicznym numerem podatkowym. Taką fakturę trzeba wystawić w aplikacji Firmowida.
+Nie wystawi faktury dla osoby prywatnej. Przez plugin Firmowid przyjmuje tylko nabywców z NIP albo zagranicznym numerem podatkowym. Taką fakturę trzeba wystawić w aplikacji Firmowida. Sklep internetowy zrobi to bez udziału człowieka, bo [API Firmowida](/funkcje/api) przyjmuje też nabywcę bez NIP-u.
 
 Nie połączy też firmy z KSeF. Jeśli firma nie ma tego połączenia, ChatGPT pokaże podgląd i zapisze szkic, ale nic nie wyśle do KSeF.
 
