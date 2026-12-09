@@ -424,6 +424,58 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     {:ok, _view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{updated_draft.id}&krok=2")
   end
 
+  test "an individual abroad without PESEL is a consumer, not a reverse-charge buyer", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    conn = log_in_user(conn, admin)
+    scope = [tenant: admin.member.organization_id, actor: admin, authorize?: false]
+
+    {:ok, draft} = WizardState.create(%{organization_id: admin.member.organization_id}, scope)
+
+    # A buyer first entered as a company abroad leaves a foreign draft behind
+    {:ok, draft} =
+      WizardState.update_counterparty(
+        draft,
+        %{
+          buyer_type: :company,
+          buyer_id: "123456789",
+          buyer_full_name: "Buyer GmbH",
+          buyer_address: "Teststrasse 1",
+          buyer_country: "DE"
+        },
+        scope
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+
+    view
+    |> form("#counterparty-form", form: %{buyer_type: "individual"})
+    |> render_change()
+
+    view
+    |> form("#counterparty-form",
+      form: %{
+        buyer_type: "individual",
+        buyer_given_name: "Max",
+        buyer_surname: "Mustermann",
+        buyer_address: "Musterstraße 1, 10115 Berlin",
+        buyer_country: "DE"
+      }
+    )
+    |> render_submit()
+
+    assert_patch(view)
+
+    draft = Invoicing.get_wizard_state!(draft.id, [load: [:buyer_id_type]] ++ scope)
+    assert draft.buyer_id_type == :no_id
+    assert draft.is_reverse_charge == false
+    # Charged Polish VAT, so the template that shows it
+    assert draft.invoice_type == :poland
+    assert draft.currency == "EUR"
+    refute render(view) =~ "PESEL"
+  end
+
   test "copy route preserves toggles, payment method, derived account, and items while clearing dates",
        %{
          conn: conn

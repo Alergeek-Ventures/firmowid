@@ -176,31 +176,28 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
     expr(not is_nil(^atomic_ref(field)) and ^atomic_ref(field) != "")
   end
 
-  defp no_id?(country_field, pesel_field, type_field) do
-    expr(
-      ^present?(pesel_field) or
-        (^atomic_ref(type_field) == :individual and ^atomic_ref(country_field) == "PL")
-    )
+  defp no_id?(pesel_field, type_field) do
+    expr(^present?(pesel_field) or ^atomic_ref(type_field) == :individual)
   end
 
   defp requires_nip?(country_field, pesel_field, type_field) do
-    expr(not (^no_id?(country_field, pesel_field, type_field)) and ^atomic_ref(country_field) == "PL")
+    expr(not (^no_id?(pesel_field, type_field)) and ^atomic_ref(country_field) == "PL")
   end
 
   defp requires_eu_vat?(country_field, pesel_field, type_field) do
     expr(
-      not (^no_id?(country_field, pesel_field, type_field)) and
+      not (^no_id?(pesel_field, type_field)) and
         ^atomic_ref(country_field) in ^eu_countries() and ^atomic_ref(country_field) != "PL"
     )
   end
 
   defp requires_optional_id?(country_field, pesel_field, type_field) do
-    expr(not (^no_id?(country_field, pesel_field, type_field)) and ^atomic_ref(country_field) == "US")
+    expr(not (^no_id?(pesel_field, type_field)) and ^atomic_ref(country_field) == "US")
   end
 
   defp requires_other_id?(country_field, pesel_field, type_field) do
     expr(
-      not (^no_id?(country_field, pesel_field, type_field)) and
+      not (^no_id?(pesel_field, type_field)) and
         ^atomic_ref(country_field) not in ^(eu_countries() ++ ["US"])
     )
   end

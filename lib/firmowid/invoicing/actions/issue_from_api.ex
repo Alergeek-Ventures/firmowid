@@ -21,6 +21,7 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
+  alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
   alias Firmowid.Repo
 
@@ -108,7 +109,7 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
       |> Map.take(@buyer_fields ++ @invoice_fields)
       |> Map.merge(%{
         buyer_country: buyer_country,
-        invoice_type: if(buyer_country == "PL", do: :poland, else: :foreign),
+        invoice_type: invoice_type(buyer_country, arguments[:buyer_type]),
         invoice_number: invoice_number,
         sale_date: arguments[:sale_date] || today,
         sales_invoice_items:
@@ -127,5 +128,11 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
       )
       |> Keyword.put(:private_arguments, %{external_id: arguments.external_id})
     )
+  end
+
+  # A buyer charged Polish VAT, including a consumer abroad, needs the template that shows it.
+  defp invoice_type(buyer_country, buyer_type) do
+    id_type = CountryCodes.tax_id_type(buyer_country, nil, buyer_type)
+    if VatRate.domestic?(buyer_country, id_type), do: :poland, else: :foreign
   end
 end

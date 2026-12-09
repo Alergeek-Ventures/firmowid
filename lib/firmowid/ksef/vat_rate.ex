@@ -89,7 +89,7 @@ defmodule Firmowid.Ksef.VatRate do
       iex> VatRate.available_rates("US", :other)
       {:fixed, "np I"}
   """
-  @spec available_rates(String.t(), atom()) ::
+  @spec available_rates(String.t() | nil, atom()) ::
           {:select, [String.t()], String.t()} | {:fixed, String.t()}
   def available_rates("PL", _id_type), do: {:select, @domestic_rates, "23"}
 
@@ -109,6 +109,13 @@ defmodule Firmowid.Ksef.VatRate do
       available_rates_non_eu(country)
     end
   end
+
+  @doc """
+  Whether the buyer is charged Polish VAT, which only the Polish invoice template shows:
+  the foreign one states VAT as not applicable.
+  """
+  @spec domestic?(String.t() | nil, atom()) :: boolean()
+  def domestic?(country, id_type), do: match?({:select, _rates, _default}, available_rates(country, id_type))
 
   defp available_rates_non_eu(_country) do
     # Non-EU country

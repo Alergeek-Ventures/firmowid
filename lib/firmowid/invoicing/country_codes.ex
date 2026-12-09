@@ -91,7 +91,7 @@ defmodule Firmowid.Invoicing.CountryCodes do
 
   ## Returns
 
-    * `:no_id` - No tax ID required (individuals with PESEL, or Polish individuals)
+    * `:no_id` - No tax ID required (individuals, with or without PESEL)
     * `:nip` - Polish NIP required (10-digit tax ID)
     * `:eu_vat` - EU VAT number required
     * `:optional_id` - Tax ID is optional (e.g., US companies)
@@ -104,8 +104,9 @@ defmodule Firmowid.Invoicing.CountryCodes do
     cond do
       # Individual with PESEL - no tax ID required
       not is_nil(pesel) and pesel != "" -> :no_id
-      # Polish individual without PESEL - still no tax ID required (KSeF allows anonymous B2C)
-      entity_type == :individual and country == "PL" -> :no_id
+      # Individual without PESEL, in any country - no tax ID required: a consumer has none
+      # and KSeF accepts `BrakID` for them
+      entity_type == :individual -> :no_id
       # Polish company - requires NIP
       country == "PL" -> :nip
       # EU company/individual - requires VAT-EU
