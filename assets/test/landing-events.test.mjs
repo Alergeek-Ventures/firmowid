@@ -28,6 +28,10 @@ test("every call to action of the home page has a name", () => {
   for (const cta of ctas) assert.deepEqual(landingCtaProperties({ landingCta: cta }), { cta });
 });
 
+test("the KSeF page's sign-up step has a name", () => {
+  assert.deepEqual(landingCtaProperties({ landingCta: "steps_register" }), { cta: "steps_register" });
+});
+
 test("unknown names and incomplete pricing clicks are not sent", () => {
   assert.equal(landingCtaProperties({ landingCta: "anything_else" }), null);
   assert.equal(landingCtaProperties({}), null);

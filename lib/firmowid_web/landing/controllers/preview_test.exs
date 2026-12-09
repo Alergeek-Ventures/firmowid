@@ -131,6 +131,9 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
       "open_source" => ["Więcej o open source"]
     }
 
+    # Calls to action that only the KSeF page has.
+    @ksef_ctas %{"steps_register" => ["Przejdź do rejestracji"]}
+
     test "names every call to action for the click event", %{conn: conn} do
       page = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
 
@@ -232,6 +235,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
         "pricing_przedsiebiorca" => 1,
         "pricing_firma" => 1,
         "final_trial" => 1,
+        "steps_register" => 1,
         "demo_booking" => 2,
         "github" => 2
       }
@@ -243,7 +247,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
         |> Enum.frequencies()
 
       assert found == expected
-      assert Enum.all?(Map.keys(expected), &(&1 in Map.keys(@ctas)))
+      assert Enum.all?(Map.keys(expected), &(&1 in Map.keys(Map.merge(@ctas, @ksef_ctas))))
 
       for href <- ["/zarejestruj", "/zaloguj"] do
         assert [] ==
