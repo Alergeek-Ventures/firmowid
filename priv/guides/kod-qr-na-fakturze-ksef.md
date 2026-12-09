@@ -1,5 +1,5 @@
 ---
-title: "Kod QR na fakturze KSeF: kiedy jest wymagany i co zawiera"
+title: "Kod QR KSeF na fakturze: kiedy jest wymagany i co zawiera"
 description: "Kod QR jest wymagany, gdy fakturę z KSeF przekazujesz albo pokazujesz poza systemem. Faktura online ma jeden kod z numerem KSeF, faktura offline dwa."
 published: 2026-11-25
 updated: 2026-11-25
