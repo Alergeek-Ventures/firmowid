@@ -90,6 +90,8 @@ jobs:
             priv/gettext/pl/LC_MESSAGES/default.po
             priv/gettext/uk/LC_MESSAGES/default.po
           if-no-files-found: error
+          # Only jobs of this run download it; a week leaves room for "Re-run failed jobs".
+          retention-days: 7
 
   build:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 'Coverage ABBA benchmark' || 'Build and test' }}
@@ -229,6 +231,7 @@ jobs:
           name: coverage-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/coverage-benchmark/
           if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload test log
         if: ${{ always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
@@ -237,6 +240,7 @@ jobs:
           name: excoveralls-test-log
           path: coveralls.log
           if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload coverage LCOV report
         if: ${{ always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
@@ -245,6 +249,9 @@ jobs:
           name: excoveralls-lcov-report
           path: cover/lcov.info
           if-no-files-found: ${{ steps.tests.outcome == 'success' && 'error' || 'warn' }}
+          # Only the coverage-report job of this run downloads it; a week leaves room for
+          # "Re-run failed jobs".
+          retention-days: 7
 
   coverage-report:
     name: Publish coverage summary and PR comment
