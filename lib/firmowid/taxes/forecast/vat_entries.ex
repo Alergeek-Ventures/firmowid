@@ -5,7 +5,8 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   it counts.
 
   Sales invoices count on their sale date, a correction as the change it makes
-  on its issue date. Cost invoices count on the latest of their sale date,
+  on its issue date, or on the corrected invoice's sale date when its document
+  says so. Cost invoices count on the latest of their sale date,
   issue date and the day KSeF stored them. Cash accounting moves an invoice to
   the days of its linked bank transfers; an invoice in another currency
   converts at its NBP rate. A refund from the tax office is an incoming skipped
@@ -67,7 +68,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   defp output_entries(%{ksef_invoice_kind: :kor} = correction) do
     change = Corrections.change(correction, :vat_value)
 
-    [%{side: :output, amount: in_pln(change, correction), date: correction.issue_date}]
+    [%{side: :output, amount: in_pln(change, correction), date: Corrections.date(correction)}]
   end
 
   defp output_entries(invoice) do

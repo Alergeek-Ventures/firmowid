@@ -115,6 +115,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :invoice_number,
                           :issue_date,
                           :correction_reason,
+                          :correction_effect,
                           :seller_nip,
                           :seller_display_name,
                           :seller_address,
@@ -1467,6 +1468,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       public?: true
 
     attribute :correction_reason, :string, public?: true
+
+    # A correction's effect in the VAT register (FA(3) TypKorekty), set only when an imported
+    # document states it: on the corrected invoice's date (1), on the correction's issue date (2)
+    # or on other dates (3). Without it a correction counts on its issue date.
+    attribute :correction_effect, :atom,
+      constraints: [one_of: [:original_date, :issue_date, :other_dates]],
+      public?: true
+
     # Public note visible on invoice/PDF and sent to KSeF (StopkaFaktury)
     attribute :invoice_note, :string, public?: true
     # Internal-only note, visible inside Firmowid only. Max 10_000 chars.

@@ -334,6 +334,53 @@ defmodule Firmowid.TaxesTest do
       assert Decimal.equal?(february.details.input_vat, 0)
     end
 
+    test "counts a correction that takes effect on its invoice's date in that invoice's month", %{
+      scope: scope
+    } do
+      create_company_tax_year(scope)
+
+      invoice = seed_sales(scope, %{}, Decimal.new("1000"))
+
+      seed_sales(
+        scope,
+        %{
+          ksef_invoice_kind: :kor,
+          corrected_invoice_id: invoice.id,
+          correction_effect: :original_date,
+          sale_date: ~D[2026-02-10],
+          issue_date: ~D[2026-02-10]
+        },
+        Decimal.new("600")
+      )
+
+      # A December invoice is out of this year's forecast, so its January correction stays there.
+      december =
+        seed_sales(
+          scope,
+          %{sale_date: ~D[2025-12-10], issue_date: ~D[2025-12-10]},
+          Decimal.new("1000")
+        )
+
+      seed_sales(
+        scope,
+        %{
+          ksef_invoice_kind: :kor,
+          corrected_invoice_id: december.id,
+          correction_effect: :original_date,
+          sale_date: ~D[2026-01-15],
+          issue_date: ~D[2026-01-15]
+        },
+        Decimal.new("600")
+      )
+
+      assert {:ok, forecasts} = forecast(scope)
+      [january, february | _] = Enum.filter(forecasts, &(&1.kind == :vat))
+
+      # Both corrections lower January's VAT by 92 each, from 230 to 46; February stays empty.
+      assert Decimal.equal?(january.details.output_vat, 46)
+      assert Decimal.equal?(february.details.output_vat, 0)
+    end
+
     test "adds the typical rest of the running month from the three months before it", %{
       scope: scope
     } do

@@ -16,8 +16,13 @@ defmodule Firmowid.Taxes.TaxYear.Actions.Forecast do
   Simplifications:
 
     * a correction counts the change it makes on its issue date, under cash
-      accounting too, and a sales correction whose invoice Firmowid does not
-      have is left out, as the state before it is unknown;
+      accounting too, unless its KSeF document says it takes effect on the
+      corrected invoice's date (TypKorekty 1): then it counts on that invoice's
+      sale date, for income taxes too, unless that invoice is from another year
+      or uses cash accounting; it still converts at the correction's own rate.
+      Other dates (TypKorekty 3) cannot be read from the document, so such a
+      correction counts on its issue date. A sales correction whose invoice
+      Firmowid does not have is left out, as the state before it is unknown;
     * an invoice read from a document counts as received when issued;
     * a cash accounting invoice counts only once paid: neither the 180 days
       after which a sale to a non-taxpayer counts anyway (art. 21 ust. 1

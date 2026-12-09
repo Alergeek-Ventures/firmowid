@@ -33,6 +33,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     "6" => :transfer,
     "7" => :mobile
   }
+  @correction_effects %{"1" => :original_date, "2" => :issue_date, "3" => :other_dates}
   @exemption_types Map.new(VatExemption.valid_types(), &{VatExemption.label(&1), &1})
   # The VAT rates each P_14_x (and its P_14_xW) sums; the 3% rate has no PLN amount.
   @vat_groups %{1 => ["23", "22"], 2 => ["8", "7"], 3 => ["5"], 4 => ["4"], 5 => ["3"]}
@@ -66,7 +67,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     {"Fa/Podmiot1K", "correction of seller data (Podmiot1K)"},
     {"Fa/NrFaKorygowany", "corrected invoice number (NrFaKorygowany)"},
     {"Fa/FaWiersz/P_12_XII", "OSS rate (P_12_XII)"},
-    {"Fa/TypKorekty", "correction tax period (TypKorekty)"},
     {"Fa/FaWiersz/Procedura", "line procedure (Procedura)"},
     {"Fa/FaWiersz/P_12_Zal_15", "annex 15 goods (P_12_Zal_15)"},
     {"Fa/FaWiersz/KwotaAkcyzy", "excise duty (KwotaAkcyzy)"},
@@ -136,6 +136,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          receipt_invoice: text(doc, "/Faktura/Fa/FP") == "1",
          invoice_note: text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury"),
          correction_reason: text(doc, "/Faktura/Fa/PrzyczynaKorekty"),
+         correction_effect: Map.get(@correction_effects, text(doc, "/Faktura/Fa/TypKorekty")),
          corrected_invoice_ksef_number: text(doc, "/Faktura/Fa/DaneFaKorygowanej/NrKSeFFaKorygowanej"),
          corrected_lines: corrected_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
