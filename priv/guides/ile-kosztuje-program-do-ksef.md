@@ -18,6 +18,7 @@ Ceny netto za miesiąc ze stron producentów, sprawdzone 9 grudnia 2026 r. Każd
 | ------------------------ | ------------------ | ------------ | ------------------- |
 | Aplikacja Podatnika KSeF | narzędzie MF       | 0 zł         | bez warunków        |
 | Firmowid                 | Darmowy            | 0 zł         | 2 użytkowników      |
+| wFirma                   | Fakturowanie i CRM | 0 zł         | bez warunków        |
 | Comarch Betterfly        | eFaktury Plus      | 4,99 zł      | 59,88 zł za rok     |
 | Firmowid                 | Mini               | 9 zł         | płatność miesięczna |
 | FakturaXL                | Pełny              | 9,99 zł      | płatność za rok     |
@@ -25,13 +26,12 @@ Ceny netto za miesiąc ze stron producentów, sprawdzone 9 grudnia 2026 r. Każd
 | Fakturownia              | Start              | 12,49 zł     | plan na 12 miesięcy |
 | iFirma                   | Faktura+           | 12,50 zł     | płatność za rok     |
 | Faktura.pl               | BASIC              | 18,99 zł     | cykl 3-letni        |
-| wFirma                   | Fakturowanie i CRM | 25 zł        | rozliczenie roczne  |
 
 FakturaXL i PolskaFaktura nie piszą na cennikach, czy 9,99 zł i 11 zł to ceny netto. Fakturownia daje kod rabatowy na 20%, z którym Start kosztuje 9,99 zł. Faktura.pl liczy BASIC za 18,99 zł tylko w umowie na trzy lata.
 
-Za rok wychodzi to tak: Comarch Betterfly 59,88 zł, Fakturownia Start 149,88 zł, iFirma Faktura+ 150 zł, wFirma 300 zł. Firmowid Mini przy płatności rocznej kosztuje 84 zł, czyli 7 zł miesięcznie.
+Za rok wychodzi to tak: Comarch Betterfly 59,88 zł, Fakturownia Start 149,88 zł i iFirma Faktura+ 150 zł. Firmowid Mini przy płatności rocznej kosztuje 84 zł, czyli 7 zł miesięcznie.
 
-![Najtańszy plan z wysyłką do KSeF i fakturami bez limitu, ceny netto za miesiąc: Aplikacja Podatnika KSeF 0 zł, Firmowid Darmowy 0 zł, Comarch Betterfly eFaktury Plus 4,99 zł, FakturaXL Pełny 9,99 zł przy płatności za rok, PolskaFaktura PRO 11 zł, Fakturownia Start 12,49 zł w planie na 12 miesięcy, iFirma Faktura+ 12,50 zł przy płatności za rok, Faktura.pl BASIC 18,99 zł w cyklu 3-letnim, wFirma Fakturowanie i CRM 25 zł przy rozliczeniu rocznym.](/images/guides/ile-kosztuje-program-do-ksef.webp)
+![Najtańszy plan z wysyłką do KSeF i fakturami bez limitu, ceny netto za miesiąc: Aplikacja Podatnika KSeF 0 zł, Firmowid Darmowy 0 zł, wFirma Fakturowanie i CRM 0 zł, Comarch Betterfly eFaktury Plus 4,99 zł, FakturaXL Pełny 9,99 zł przy płatności za rok, PolskaFaktura PRO 11 zł, Fakturownia Start 12,49 zł w planie na 12 miesięcy, iFirma Faktura+ 12,50 zł przy płatności za rok, Faktura.pl BASIC 18,99 zł w cyklu 3-letnim.](/images/guides/ile-kosztuje-program-do-ksef.webp)
 
 Plany za 0 zł z limitem kilku dokumentów miesięcznie pomijamy w tabeli. Porównujemy je w zestawieniu [darmowych programów do KSeF](/poradnik/darmowe-programy-ksef), razem z narzędziami ministerstwa i programami na komputer.
 
