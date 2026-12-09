@@ -47,7 +47,10 @@ defmodule Firmowid.Billing.SubscriptionTest do
               %{
                 "name" => "Acme Sp. z o.o.",
                 "email" => email,
-                "metadata" => %{"organization_id" => ^org_id},
+                "metadata" => %{
+                  "organization_id" => ^org_id,
+                  "posthog_person_distinct_id" => admin_id
+                },
                 "tax_ids" => %{"data" => [%{"type" => "eu_vat", "value" => "PL" <> nip}]},
                 "address" => %{
                   "line1" => "ul. Przykładowa 1",
@@ -63,6 +66,7 @@ defmodule Firmowid.Billing.SubscriptionTest do
                )
 
       assert email == to_string(admin.email)
+      assert admin_id == admin.id
       assert nip == organization.nip
 
       assert %{

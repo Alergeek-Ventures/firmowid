@@ -10,8 +10,9 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
   free 60 days. A customer has one open session at a time: opening a checkout expires the one
   left open before, so two of them cannot both be paid into two subscriptions.
 
-  The subscription carries the organization's id in its metadata, so its events find the
-  organization even after its customer was deleted at Stripe.
+  The subscription carries the customer's metadata, so its events find the organization even
+  after its customer was deleted at Stripe, and PostHog links customers created before the
+  metadata named the owner.
   """
 
   use Ash.Resource.Actions.Implementation
@@ -47,7 +48,7 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
            StripeTerms.request(
              :post,
              "/v1/checkout/sessions",
-             params(input, organization.id, customer_id, price, trial?)
+             params(input, organization, customer_id, price, trial?)
            ) do
       {:ok, url}
     end
@@ -83,11 +84,11 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
     end
   end
 
-  defp params(input, organization_id, customer_id, price, trial?) do
+  defp params(input, organization, customer_id, price, trial?) do
     trial = if trial?, do: %{trial_period_days: @trial_days}, else: %{}
 
     %{
-      subscription_data: Map.put(trial, :metadata, %{organization_id: organization_id}),
+      subscription_data: Map.put(trial, :metadata, Customer.metadata(organization)),
       mode: :subscription,
       # Plans are priced and invoiced in PLN. Stripe's Adaptive Pricing would let a buyer abroad
       # pay in their own currency, and the advance invoice would follow it.
