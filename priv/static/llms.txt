@@ -91,6 +91,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Alternatywa dla Fakturowni za darmo](https://firmowid.pl/poradnik/alternatywa-dla-fakturowni): Plan Micro Fakturowni i 10 darmowych alternatyw z KSeF w tabeli, ceny sprawdzone 11.11.2026.
 - [Faktury ze Stripe w KSeF: płatności, zwroty i korekty automatycznie](https://firmowid.pl/poradnik/faktury-ze-stripe-ksef): Czy płatność Stripe wymaga faktury w KSeF, zwroty jako korekty, kasa fiskalna przy usługach dla osób prywatnych i porównanie integracji: Firmowid wystawia fakturę do każdej płatności i korektę do zwrotu w każdym planie, także Darmowym.
 - [Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI](https://firmowid.pl/poradnik/faktura-w-chatgpt-ksef): Porównanie inFaktu, Fakturowni, Fakturni, Mobilnej Faktury, KSeFGPT i darmowego pluginu Firmowida w katalogu ChatGPT: faktura i korekta do KSeF po kliknięciu w oknie podglądu, a poza fakturami przelewy, czas pracy, urlopy i rentowność projektów.
+- [Faktura odrzucona przez KSeF: numer, poprawka i UPO](https://firmowid.pl/poradnik/odrzucona-faktura-ksef): Dlaczego KSeF odrzuca plik, kod 440 dla duplikatu, ponowna wysyłka z tym samym numerem faktury, korekta techniczna faktury offline i czy trzeba pobierać UPO.
 
 ## Asystent AI
 
