@@ -13,7 +13,7 @@ category: bank-i-platnosci
 > - Jeden przelew za kilka faktur rozlicza asystent AI w aplikacji, plugin w ChatGPT albo Claude przez MCP.
 > - Plan Darmowy obejmuje jeden podłączony bank, a wygasłą zgodę odnawia się z pozycji w Skrzynce.
 
-Program do faktur z kontem w mBanku, PKO, ING czy Pekao można mieć na dwa sposoby. Pierwszy to moduł w bankowości, zwykle darmowy przy samym fakturowaniu. Drugi to osobny program, który łączy się z kontem przez Open Banking i porównuje przelewy z fakturami. Różnica wychodzi przy pytaniu, kto zapłacił: banki opisują głównie płacenie faktur kosztowych, a o wpływach za faktury sprzedaży milczą.
+Faktury z KSeF da się dziś wystawiać prosto z bankowości: w mBanku, PKO, ING, Pekao i kilku innych bankach, często za 0 zł. Można też podpiąć konto do osobnego programu przez Open Banking. Kłopot zaczyna się przy pytaniu „kto mi już zapłacił?”. Strony banków chętnie opisują płacenie faktur kosztowych, a o tym, czy wpłata od klienta zamknie fakturę sprzedaży, prawie nic nie piszą.
 
 ## Co banki oferują same?
 
@@ -40,9 +40,9 @@ PKO BP, Pekao i Millennium kierują swoje moduły przede wszystkim do jednoosobo
 
 Przez usługę dostępu do informacji o rachunku, wprowadzoną dyrektywą PSD2 i ustawą o usługach płatniczych. Dostawca takiej usługi musi mieć wpis w rejestrze Komisji Nadzoru Finansowego. Firmowid korzysta z GoCardless, a listę polskich banków pobiera od niego na bieżąco. mBank, PKO BP, ING i Pekao są na niej obok Millennium, Aliora, BNP Paribas, Revoluta i Wise.
 
-Połączenie zakłada administrator firmy w Firmowidzie. W „Kontach bankowych” klika „Nowe konto”, wybiera kafel banku i loguje się w bankowości jak zwykle. Tam wskazuje rachunki i potwierdza zgodę na odczyt sald, szczegółów rachunku i transakcji. Login i hasło zostają w banku. Po powrocie Firmowid pobiera historię do 90 dni wstecz, więc dopasowanie obejmuje też faktury z ostatnich trzech miesięcy.
+Podłącza administrator. „Konta bankowe”, „Nowe konto”, kafel z logo banku i dalej zwykłe logowanie do bankowości, z SMS-em czy potwierdzeniem w aplikacji. Login i hasło Firmowid w ogóle nie widzi. Po powrocie od razu ściąga 90 dni historii, więc wrześniowe faktury łączą się z wrześniowymi wpłatami, choć konto podpięte zostało w grudniu.
 
-Rachunek w kilku walutach pojawia się jako kilka kont. Opcja „Domyślne dla {waluta}” wskazuje, który rachunek wchodzi na faktury w euro, a który na złotowe. Krok po kroku ze zrzutami ekranu opisuje instrukcja [podłączenia konta bankowego](/pomoc/podlaczenie-konta-bankowego), a Revolut i Wise osobny tekst o [kontach wielowalutowych](/poradnik/revolut-wise-program-do-faktur).
+Konto w złotych i subkonto w euro to w Firmowidzie dwa osobne konta. Przy każdym da się zaznaczyć, że jest domyślne dla swojej waluty, i wtedy to jego numer trafia na faktury w tej walucie. Krok po kroku ze zrzutami ekranu opisuje instrukcja [podłączenia konta bankowego](/pomoc/podlaczenie-konta-bankowego), a Revolut i Wise osobny tekst o [kontach wielowalutowych](/poradnik/revolut-wise-program-do-faktur).
 
 ## Jak Firmowid łączy przelew z fakturą?
 
@@ -60,13 +60,13 @@ Gdy ocena przekroczy bardzo wysoki próg pewności, Firmowid łączy parę sam, 
 
 Przykład: faktura FV 14/12/2026 na 12 300 zł, a dwa dni po terminie wpływa 12 300 zł od tego samego klienta z numerem faktury w tytule. Taka para zamyka się bez kliknięcia. Gdy klient wpisze tylko „za usługi”, ta sama wpłata pojawi się jako propozycja.
 
-Faktury w walutach też się łączą. Przy fakturze w euro zapłaconej na rachunek złotowy obie kwoty są przeliczane po kursie z dnia, a zgodna waluta podnosi ocenę. Fakturę zapłaconą gotówką albo przelew między własnymi rachunkami zamyka przycisk „Pomiń”, a „Przywróć” cofa tę decyzję.
+Klient z Niemiec zapłacił w euro, a pieniądze wpadły na konto złotowe? Obie kwoty idą wtedy przez kurs z dnia i para i tak się znajdzie. Gotówka do ręki albo przelew z konta firmowego na oszczędnościowe to przycisk „Pomiń”. Pomyłkę cofa „Przywróć”.
 
-Efekt widać w kilku miejscach. Lista faktur ma filtr „Niedopasowane”, karta kontrahenta filtry „Nieopłacone” i „Opłacone”, a Skrzynka pokazuje zaległe faktury sprzedaży z liczbą dni zwłoki. Do tego dochodzi rentowność: wpłaty i koszty przypięte do faktur pokazują, ile naprawdę zostaje z klienta i projektu. Szczegóły progów opisuje [pomoc o dopasowaniu przelewów](/pomoc/dopasowanie-przelewow).
+A co z tego wynika na co dzień? Pod filtrem „Niedopasowane” zostają faktury bez pieniędzy. Na karcie klienta widać, co zapłacił, a czego nie. Skrzynka liczy dni zwłoki przy każdej zaległej fakturze. I wreszcie rentowność: kiedy wpłaty i koszty siedzą przy fakturach, widać, ile naprawdę zostało z klienta i projektu. Szczegóły progów opisuje [pomoc o dopasowaniu przelewów](/pomoc/dopasowanie-przelewow).
 
 ## Jak rozliczyć jeden przelew za kilka faktur?
 
-Przez asystenta AI. Na stronie przelewu przycisk „Zapytaj” otwiera rozmowę z podpowiedziami, takimi jak „To był przelew zbiorczy za kilka dokumentów” albo „Ta transakcja opłaciła kilka faktur z poprzedniego miesiąca”. Asystent AI wyszukuje nieopłacone faktury tego klienta i po akceptacji przypina do każdej z nich ten sam przelew. Działa to też w drugą stronę: kilka wpłat można przypiąć do jednej faktury, na przykład przy ratach.
+Klient przelał 18 450 zł jednym przelewem, a w tytule napisał „faktury listopad”. Na stronie takiego przelewu jest przycisk „Zapytaj”, a pod nim gotowe podpowiedzi, np. „To był przelew zbiorczy za kilka dokumentów”. Asystent AI szuka nieopłaconych faktur tego klienta, pokazuje, które według niego pasują, i po akceptacji przypina przelew do każdej. Raty działają odwrotnie: trzy wpłaty, jedna faktura.
 
 W aplikacji asystent AI jest od planu Przedsiębiorca. Ten sam efekt w planie Darmowym daje [plugin w ChatGPT](/funkcje/chatgpt) albo [połączenie z Claude przez MCP](/funkcje/claude-chatgpt-mcp). Wystarczy napisać na przykład: „Przelew 18 450 zł od klienta z 12 grudnia opłacił trzy faktury z listopada, połącz je”. Narzędzia MCP przypinają przelew dopiero po zgodzie osoby z rolą księgowość albo administrator.
 
