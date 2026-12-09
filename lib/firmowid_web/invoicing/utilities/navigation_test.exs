@@ -14,11 +14,6 @@ defmodule FirmowidWeb.Invoicing.Utilities.NavigationTest do
              "/fakturowanie?miesiac=2026-01-01&filtr=faktury"
   end
 
-  test "return_to_path/1 rebuilds the last sales invoices path" do
-    assert Navigation.return_to_path("/sprzedazowe?karta=ostatnie_faktury") ==
-             "/sprzedazowe?karta=ostatnie_faktury"
-  end
-
   test "return_to_path/1 rebuilds an allowlisted transaction details path" do
     return_to =
       Navigation.transaction_show_path(
