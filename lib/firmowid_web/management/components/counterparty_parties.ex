@@ -216,32 +216,46 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
                 · {CounterpartyHelpers.identifier(relation.party)}
               </p>
             </div>
-            <div :if={@can_manage? and @editing == nil} class="flex flex-row gap-2">
-              <.button
-                type="button"
-                variant="outline"
-                size="small"
-                phx-click="edit"
-                phx-value-id={relation.id}
-                phx-target={@myself}
+            <%!-- Icons with a hint, as on the rows of the time register: the label names the action. --%>
+            <div :if={@can_manage? and @editing == nil} class="flex flex-row gap-1">
+              <.tooltip
+                id={"#{@id}-edit-hint-#{relation.id}"}
+                text={gettext("Change")}
+                variant="hint"
+                placement="top"
               >
-                {gettext("Change")}
-              </.button>
-              <.button
-                type="button"
-                variant="outline"
-                size="small"
-                phx-click="remove"
-                phx-value-id={relation.id}
-                phx-target={@myself}
-                data-confirm={
-                  gettext("Remove %{name} from this buyer's third parties? Issued invoices keep it.",
-                    name: relation.party.display_label
-                  )
-                }
+                <.icon_button
+                  label={gettext("Change")}
+                  native_title={false}
+                  phx-click="edit"
+                  phx-value-id={relation.id}
+                  phx-target={@myself}
+                >
+                  <Lucideicons.pencil />
+                </.icon_button>
+              </.tooltip>
+              <.tooltip
+                id={"#{@id}-remove-hint-#{relation.id}"}
+                text={gettext("Remove")}
+                variant="hint"
+                placement="top"
               >
-                {gettext("Remove")}
-              </.button>
+                <.icon_button
+                  label={gettext("Remove")}
+                  native_title={false}
+                  phx-click="remove"
+                  phx-value-id={relation.id}
+                  phx-target={@myself}
+                  data-confirm={
+                    gettext(
+                      "Remove %{name} from this buyer's third parties? Issued invoices keep it.",
+                      name: relation.party.display_label
+                    )
+                  }
+                >
+                  <Lucideicons.trash_2 />
+                </.icon_button>
+              </.tooltip>
             </div>
           </div>
           <.relation_form

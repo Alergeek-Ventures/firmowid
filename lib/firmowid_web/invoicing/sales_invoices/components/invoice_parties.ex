@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Invoicing.Validations.ValidateThirdParties
   alias Firmowid.Invoicing.WizardState
@@ -49,6 +50,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   @suggested 3
 
   @heading "text-lg/tight font-medium text-grey-900"
+
+  # The buyer's fields of a draft and the fields of a counterparty's card they are saved to.
+  @buyer_card_fields [
+    buyer_full_name: :full_name,
+    buyer_given_name: :given_name,
+    buyer_surname: :surname,
+    buyer_id: :tax_id,
+    buyer_address: :address
+  ]
 
   @doc "The wizard's buyer fields for a counterparty, as `WizardState.update_counterparty` takes them."
   @spec buyer_attributes(Counterparty.t()) :: map()
@@ -98,8 +108,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
        results: [],
        # The slot a role opened, its picker shown: nil or `%{field, description}`.
        open: nil,
-       # The open accordion: `%{id, form, errors, swap?}`, where `id` is "buyer", the position
-       # of a party or "new" (a party typed by hand) and `swap?` shows the picker instead.
+       # The open accordion: `%{id, form, errors, swap?, confirm}`, where `id` is "buyer", the
+       # position of a party or "new" (a party typed by hand), `swap?` shows the picker instead
+       # and `confirm` is the counterparty a save waits to be confirmed for, `%{name}`.
        editing: nil,
        # The suggestions the user closed: "unit:<counterparty id>" or the id of a relation.
        dismissed: MapSet.new(),
@@ -213,7 +224,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
     {:noreply,
      assign(socket,
-       editing: %{id: "new", form: form, errors: %{}, swap?: false},
+       editing: %{id: "new", form: form, errors: %{}, swap?: false, confirm: nil},
        open: nil,
        query: ""
      )}
@@ -246,8 +257,24 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   def handle_event("edit_save", %{"party" => form}, socket) do
     editing = socket.assigns.editing
-    {:noreply, save(socket, editing.id, Map.merge(editing.form, form))}
+    form = Map.merge(editing.form, form)
+    {:noreply, socket |> update(:editing, &%{&1 | form: form}) |> save(editing.id, form, false)}
   end
+
+  # The save that changes the counterparty too, confirmed or called off in its modal.
+  def handle_event("edit_confirm", _params, %{assigns: %{editing: %{confirm: %{}} = editing}} = socket) do
+    {:noreply, save(socket, editing.id, editing.form, true)}
+  end
+
+  # Confirmed twice, such as by a double click: the first one saved and closed the accordion.
+  def handle_event("edit_confirm", _params, socket), do: {:noreply, socket}
+
+  def handle_event("edit_confirm_cancel", _params, %{assigns: %{editing: %{}}} = socket) do
+    {:noreply, update(socket, :editing, &%{&1 | confirm: nil})}
+  end
+
+  # The modal closed twice, such as by Escape and its button at once.
+  def handle_event("edit_confirm_cancel", _params, socket), do: {:noreply, socket}
 
   def handle_event("edit_cancel", _params, socket), do: {:noreply, close(socket)}
 
@@ -417,11 +444,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       "given_name" => draft.buyer_given_name || "",
       "surname" => draft.buyer_surname || "",
       "identifier" => draft.buyer_id || "",
-      "address" => draft.buyer_address || ""
+      "address" => draft.buyer_address || "",
+      "only_here" => "false"
     }
 
     assign(socket,
-      editing: %{id: "buyer", form: form, errors: %{}, swap?: false},
+      editing: %{id: "buyer", form: form, errors: %{}, swap?: false, confirm: nil},
       open: nil,
       query: ""
     )
@@ -440,13 +468,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         "name" => party.full_name || "",
         "identifier" => party.internal_id || party.tax_id || "",
         "role_description" => if(field_id == :other, do: party.role_description || "", else: ""),
-        "share" => if(party.share, do: Decimal.to_string(party.share, :normal), else: "")
+        "share" => if(party.share, do: Decimal.to_string(party.share, :normal), else: ""),
+        "only_here" => "false"
       })
 
     errors = form_errors(draft.third_parties, index)
 
     assign(socket,
-      editing: %{id: index, form: form, errors: errors, swap?: false},
+      editing: %{id: index, form: form, errors: errors, swap?: false, confirm: nil},
       open: nil,
       query: ""
     )
@@ -473,7 +502,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   defp form_field(_field), do: :base
 
   # The buyer's data on this invoice, checked as the wizard checks any buyer.
-  defp save(%{assigns: %{draft: draft, scope: scope}} = socket, "buyer", form) do
+  defp save(%{assigns: %{draft: draft, scope: scope}} = socket, "buyer", form, confirmed?) do
     names =
       if draft.buyer_type == :individual,
         do: %{
@@ -487,6 +516,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
     attributes = Map.put(names, :buyer_address, blank_to_nil(form["address"]))
 
+    card_attributes =
+      for {field, value} <- attributes,
+          into: %{},
+          do: {Keyword.fetch!(@buyer_card_fields, field), value}
+
     # The short name of the counterparty no longer stands for a name typed over it.
     attributes =
       if Enum.any?(
@@ -496,51 +530,102 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
          do: Map.put(attributes, :buyer_display_name, nil),
          else: attributes
 
-    case WizardState.update_buyer_details(draft, attributes, scope: scope) do
-      {:ok, updated} ->
-        send(self(), {:creator_draft_updated, updated})
+    changeset = WizardState.changeset_to_update_buyer_details(draft, attributes, scope: scope)
 
-        socket
-        |> assign(:draft, updated)
-        |> record(form, "buyer", draft.counterparty_id, %{
-          full_name: updated.buyer_full_name,
-          given_name: updated.buyer_given_name,
-          surname: updated.buyer_surname,
-          tax_id: updated.buyer_id,
-          address: updated.buyer_address
-        })
-        |> close()
+    if changeset.valid? do
+      save_or_ask(
+        socket,
+        card_changes(socket, form, draft.counterparty_id, card_attributes),
+        confirmed?,
+        fn socket, card ->
+          save_buyer(socket, changeset, card)
+        end
+      )
+    else
+      errors =
+        for error <- changeset.errors, reduce: %{} do
+          found ->
+            Map.put_new(
+              found,
+              buyer_form_field(Map.get(error, :field)),
+              translate_error({error.message, Map.get(error, :vars, [])})
+            )
+        end
 
-      {:error, %{errors: [%StaleRecord{}]}} ->
-        send(self(), :creator_draft_gone)
-        socket
-
-      {:error, %Ash.Error.Invalid{errors: errors}} ->
-        errors =
-          for error <- errors, reduce: %{} do
-            found ->
-              Map.put_new(
-                found,
-                buyer_form_field(Map.get(error, :field)),
-                translate_error({error.message, Map.get(error, :vars, [])})
-              )
-          end
-
-        update(socket, :editing, &%{&1 | form: form, errors: errors})
+      update(socket, :editing, &%{&1 | errors: errors})
     end
   end
 
   # Someone typed by hand: a company by default, in Poland, as the buyer typed by hand is.
-  defp save(%{assigns: %{draft: draft}} = socket, "new", form) do
+  defp save(%{assigns: %{draft: draft}} = socket, "new", form, confirmed?) do
     party = struct(ThirdPartyInput, type: :company, country: "PL", send_email: false)
-    save_party(socket, form, party, length(draft.third_parties))
+    save_party(socket, form, party, length(draft.third_parties), confirmed?)
   end
 
-  defp save(%{assigns: %{draft: draft}} = socket, index, form) do
-    save_party(socket, form, Enum.at(draft.third_parties, index), index)
+  defp save(%{assigns: %{draft: draft}} = socket, index, form, confirmed?) do
+    save_party(socket, form, Enum.at(draft.third_parties, index), index, confirmed?)
   end
 
-  defp save_party(%{assigns: %{draft: draft}} = socket, form, party, index) do
+  # The buyer's data checked by the changeset, saved to the draft and, with `card`, to its
+  # counterparty.
+  defp save_buyer(socket, changeset, card) do
+    case Ash.update(changeset) do
+      {:ok, updated} ->
+        send(self(), {:creator_draft_updated, updated})
+        socket |> assign(:draft, updated) |> record("buyer", card) |> close()
+
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        send(self(), :creator_draft_gone)
+        socket
+    end
+  end
+
+  # A save that changes nothing on a counterparty's card goes through at once; one that does
+  # waits to be confirmed in the modal.
+  defp save_or_ask(socket, %{counterparty: counterparty}, false, _save) do
+    update(socket, :editing, &%{&1 | confirm: %{name: counterparty.display_label}})
+  end
+
+  defp save_or_ask(socket, card, _confirmed?, save), do: save.(socket, card)
+
+  # What a save would change on the counterparty's card, with the counterparty. Nothing when
+  # the changes stay on this invoice, the party has no counterparty, the user may not change
+  # counterparties, or the card already says the same.
+  defp card_changes(socket, form, counterparty_id, attributes) do
+    %{scope: scope, can_manage_counterparties: can_manage?} = socket.assigns
+
+    if is_binary(counterparty_id) and can_manage? and form["only_here"] != "true" do
+      case Counterparty.get(counterparty_id, load: [:display_label], scope: scope) do
+        {:ok, counterparty} ->
+          fields =
+            if counterparty.type == :individual,
+              do: [:given_name, :surname, :address],
+              else: [:full_name, :tax_id, :internal_id, :address]
+
+          changes =
+            for {field, value} <- Map.take(attributes, fields),
+                not same?(field, Map.fetch!(counterparty, field), value, counterparty.country),
+                into: %{},
+                do: {field, value}
+
+          if changes != %{}, do: %{counterparty: counterparty, changes: changes}
+
+        # The counterparty was removed since: the change stays on the invoice.
+        {:error, _error} ->
+          nil
+      end
+    end
+  end
+
+  # A tax ID written another way, such as a NIP with dashes, is the same tax ID.
+  defp same?(:tax_id, old, new, country) do
+    IdentifierNormalization.normalize_tax_id(old, country) ==
+      IdentifierNormalization.normalize_tax_id(new, country)
+  end
+
+  defp same?(_field, old, new, _country), do: old == new
+
+  defp save_party(%{assigns: %{draft: draft}} = socket, form, party, index, confirmed?) do
     case ThirdPartyRoles.get(form["field"]) do
       nil ->
         update(
@@ -560,23 +645,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
         case form_errors(parties, index) do
           errors when errors == %{} ->
-            socket
-            |> put_parties(parties)
-            |> record(
-              form,
-              index,
-              party.counterparty_id,
-              # The counterparty keeps the identifier the field did not hold.
-              Map.take(changed, [
-                :full_name,
-                :given_name,
-                :surname,
-                :tax_id,
-                :internal_id,
-                :address
-              ])
+            # The counterparty keeps the identifier the field did not hold.
+            save_or_ask(
+              socket,
+              card_changes(socket, form, party.counterparty_id, changed),
+              confirmed?,
+              fn socket, card ->
+                socket |> put_parties(parties) |> record(index, card) |> close()
+              end
             )
-            |> close()
 
           errors ->
             update(socket, :editing, &%{&1 | form: form, errors: errors})
@@ -638,20 +715,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   defp buyer_form_field(:buyer_address), do: :address
   defp buyer_form_field(_field), do: :base
 
-  # "Save to the counterparty too": the same data goes to the counterparty's record.
-  defp record(socket, %{"record" => "true"}, id, counterparty_id, attributes) when is_binary(counterparty_id) do
-    scope = socket.assigns.scope
+  # The changes of a confirmed save go to the counterparty's card, and its row says so.
+  defp record(socket, id, nil), do: update(socket, :recorded, &MapSet.delete(&1, id))
 
-    with {:ok, counterparty} <- Counterparty.get(counterparty_id, scope: scope),
-         names =
-           if(counterparty.type == :individual,
-             do: [:given_name, :surname],
-             else: [:full_name, :tax_id, :internal_id]
-           ),
-         {:ok, _counterparty} <-
-           Counterparty.update(counterparty, Map.take(attributes, [:address | names]), scope: scope) do
-      update(socket, :recorded, &MapSet.put(&1, id))
-    else
+  defp record(socket, id, %{counterparty: counterparty, changes: changes}) do
+    case Counterparty.update(counterparty, changes, scope: socket.assigns.scope) do
+      {:ok, _counterparty} ->
+        update(socket, :recorded, &MapSet.put(&1, id))
+
       {:error, _error} ->
         LiveToast.send_toast(
           :error,
@@ -661,8 +732,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         update(socket, :recorded, &MapSet.delete(&1, id))
     end
   end
-
-  defp record(socket, _form, id, _counterparty_id, _attributes), do: update(socket, :recorded, &MapSet.delete(&1, id))
 
   defp blank_to_nil(value) do
     case String.trim(value || "") do
@@ -1060,6 +1129,46 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           </div>
         </aside>
       </div>
+
+      <%!-- A save that changes the counterparty's card too waits here to be confirmed. --%>
+      <.modal
+        :if={@editing && @editing.confirm}
+        id="party-confirm"
+        show
+        on_cancel={JS.push("edit_confirm_cancel", target: @myself)}
+      >
+        <:header>
+          <h3 class="text-lg font-semibold text-grey-900">
+            {gettext("Save the changes to the counterparty “%{name}” too?",
+              name: @editing.confirm.name
+            )}
+          </h3>
+        </:header>
+
+        <p class="text-sm text-grey-700">
+          {gettext("They will change on the next invoices.")}
+        </p>
+
+        <div class="mt-6 flex w-full flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <.button
+            type="button"
+            variant="tertiary"
+            phx-click={JS.exec("data-cancel", to: "#party-confirm")}
+          >
+            {gettext("Cancel")}
+          </.button>
+          <.button
+            id="party-confirm-save"
+            type="button"
+            variant="primary"
+            accent="teal"
+            phx-click="edit_confirm"
+            phx-target={@myself}
+          >
+            {gettext("Save")}
+          </.button>
+        </div>
+      </.modal>
     </div>
     """
   end
@@ -1225,27 +1334,43 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         <p :if={@invalid?} class="flex items-center gap-1.5 font-medium text-brick-700">
           <Lucideicons.triangle_alert class="size-4 shrink-0" /> {gettext("Needs correcting")}
         </p>
+        <%!-- Icons with a hint, as on the rows of the time register: the label names the action. --%>
         <div class="-my-1.5 flex flex-row items-center justify-end gap-1">
-          <.button
-            type="button"
-            size="small"
-            variant="tertiary"
-            phx-click="edit"
-            phx-value-id={@id}
-            phx-target={@myself}
-            aria-expanded={to_string(@open?)}
-            aria-controls={"party-#{@id}-details"}
+          <.tooltip
+            id={"party-#{@id}-edit-hint"}
+            text={gettext("Change")}
+            variant="hint"
+            placement="top"
           >
-            {gettext("Change")}
-          </.button>
-          <.icon_button
-            label={gettext("Remove from the invoice: %{name}", name: @name)}
-            phx-click={@remove}
-            phx-value-id={@id}
-            phx-target={@myself}
+            <.icon_button
+              label={gettext("Change")}
+              native_title={false}
+              phx-click="edit"
+              phx-value-id={@id}
+              phx-target={@myself}
+              aria-expanded={to_string(@open?)}
+              aria-controls={"party-#{@id}-details"}
+              class="aria-expanded:bg-grey-200"
+            >
+              <Lucideicons.pencil />
+            </.icon_button>
+          </.tooltip>
+          <.tooltip
+            id={"party-#{@id}-remove-hint"}
+            text={gettext("Remove")}
+            variant="hint"
+            placement="top"
           >
-            <Lucideicons.x />
-          </.icon_button>
+            <.icon_button
+              label={gettext("Remove from the invoice: %{name}", name: @name)}
+              native_title={false}
+              phx-click={@remove}
+              phx-value-id={@id}
+              phx-target={@myself}
+            >
+              <Lucideicons.x />
+            </.icon_button>
+          </.tooltip>
         </div>
       </div>
       <div
@@ -1287,7 +1412,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         new?: editing.id == "new",
         buyer?: editing.id == "buyer",
         dom_id: "party-form-#{editing.id}",
-        focus: if(editing.id == "new", do: "field", else: "identifier")
+        focus: if(editing.id == "new", do: "field", else: "identifier"),
+        only_here:
+          to_form(
+            %{
+              "only_here" => if(assigns.can_record?, do: editing.form["only_here"], else: "true")
+            },
+            as: "party",
+            id: "party-form-#{editing.id}"
+          )[:only_here]
       )
 
     ~H"""
@@ -1392,27 +1525,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         />
       </div>
 
-      <div class="flex flex-col gap-2">
-        <p class="flex items-center gap-2 text-sm/snug text-grey-700">
-          <Lucideicons.info class="size-4 shrink-0" />
-          <span :if={@new?}>
-            <span class="font-medium text-grey-900">{gettext("Only on this invoice.")}</span>
-            {gettext("It will not be added to the counterparties.")}
-          </span>
-          <span :if={not @new?}>
-            <span class="font-medium text-grey-900">{gettext("Changes only on this invoice.")}</span>
-            <span :if={@counterparty_id}>{gettext("The counterparty stays as it is.")}</span>
-          </span>
-        </p>
-        <.input
-          :if={@counterparty_id && @can_record?}
-          type="checkbox"
-          id={"#{@dom_id}-record"}
-          name="party[record]"
-          value={@editing.form["record"]}
-          label={gettext("Save to the counterparty too")}
-        />
-      </div>
+      <p :if={@new?} class="flex items-center gap-2 text-sm/snug text-grey-700">
+        <Lucideicons.info class="size-4 shrink-0" />
+        <span>
+          <span class="font-medium text-grey-900">{gettext("Only on this invoice.")}</span>
+          {gettext("It will not be added to the counterparties.")}
+        </span>
+      </p>
+      <%!-- Off, a save changes the counterparty's card too, after a confirmation. Someone who
+      may not change counterparties sees it on and cannot switch it. --%>
+      <.switch
+        :if={@counterparty_id}
+        field={@only_here}
+        label={gettext("Changes only on this invoice")}
+        color="teal"
+        disabled={not @can_record?}
+        class="self-start text-sm/snug"
+      />
 
       <div class="flex flex-row flex-wrap items-center justify-between gap-3">
         <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2">

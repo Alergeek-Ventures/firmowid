@@ -3119,7 +3119,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
-msgid "Changes only on this invoice."
+msgid "Changes only on this invoice"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex
@@ -12432,6 +12432,7 @@ msgctxt "workplace"
 msgid "Remotely"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Remove"
@@ -13024,7 +13025,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
-msgid "Save to the counterparty too"
+msgid "Save the changes to the counterparty “%{name}” too?"
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
@@ -14973,11 +14974,6 @@ msgstr ""
 msgid "The counterparty may appear under a different name on the invoices"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
-#, elixir-autogen, elixir-format
-msgid "The counterparty stays as it is."
-msgstr ""
-
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "The counterparty was archived on %{date}. The data remains available historically, but the counterparty will not appear in new selections."
@@ -15858,6 +15854,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "They do not count as waiting. You can add them to your counterparties at any time."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
+#, elixir-autogen, elixir-format
+msgid "They will change on the next invoices."
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/queue.ex
