@@ -14,16 +14,16 @@ Drożej robi się dopiero wtedy, gdy do faktur dochodzi więcej osób, połącze
 
 Ceny netto za miesiąc ze stron producentów, sprawdzone 9 grudnia 2026 r. Każdy z tych planów wysyła faktury do KSeF bez limitu liczby faktur.
 
-| Program                     | Plan               | Cena / mies. | Warunek ceny         |
-| --------------------------- | ------------------ | ------------ | -------------------- |
-| Aplikacja Podatnika KSeF    | narzędzie MF       | 0 zł         | bez warunków         |
-| Firmowid                    | Darmowy            | 0 zł         | 2 użytkowników       |
-| Firmowid                    | Mini               | 9 zł         | płatność miesięczna  |
-| FakturaXL                   | Pełny              | 9,99 zł      | płatność za rok      |
-| Fakturownia                 | Start              | 12,49 zł     | plan na 12 miesięcy  |
-| iFirma                      | Faktura+           | 12,50 zł     | płatność za rok      |
-| Faktura.pl                  | BASIC              | 18,99 zł     | cykl 3-letni         |
-| wFirma                      | Fakturowanie i CRM | 25 zł        | rozliczenie roczne   |
+| Program                  | Plan               | Cena / mies. | Warunek ceny        |
+| ------------------------ | ------------------ | ------------ | ------------------- |
+| Aplikacja Podatnika KSeF | narzędzie MF       | 0 zł         | bez warunków        |
+| Firmowid                 | Darmowy            | 0 zł         | 2 użytkowników      |
+| Firmowid                 | Mini               | 9 zł         | płatność miesięczna |
+| FakturaXL                | Pełny              | 9,99 zł      | płatność za rok     |
+| Fakturownia              | Start              | 12,49 zł     | plan na 12 miesięcy |
+| iFirma                   | Faktura+           | 12,50 zł     | płatność za rok     |
+| Faktura.pl               | BASIC              | 18,99 zł     | cykl 3-letni        |
+| wFirma                   | Fakturowanie i CRM | 25 zł        | rozliczenie roczne  |
 
 FakturaXL nie podaje na cenniku, czy 9,99 zł to cena netto. Fakturownia daje kod rabatowy na 20%, z którym Start kosztuje 9,99 zł. Faktura.pl liczy BASIC za 18,99 zł tylko w umowie na trzy lata.
 
@@ -55,12 +55,12 @@ Fakturownia, wFirma i Faktura.pl: 30 dni testu, potem płatny plan albo koniec. 
 
 [Firmowid](/cennik) to program dla małej firmy usługowej, który pokazuje, ile zostaje z każdego projektu i klienta: czas pracy, faktury i wpłaty z banku są w jednym miejscu. Faktury i KSeF są bez limitu w każdym planie.
 
-| Plan           | Cena / mies. | Rocznie  | Użytkownicy | Banki     |
-| -------------- | ------------ | -------- | ----------- | --------- |
-| Darmowy        | 0 zł         | 0 zł     | 2           | 1         |
-| Mini           | 9 zł         | 84 zł    | 3           | 2         |
-| Przedsiębiorca | 29 zł        | 276 zł   | 5           | 3         |
-| Firma          | 149 zł       | 1428 zł  | bez limitu  | bez limitu |
+| Plan           | Cena / mies. | Rocznie | Użytkownicy | Banki      |
+| -------------- | ------------ | ------- | ----------- | ---------- |
+| Darmowy        | 0 zł         | 0 zł    | 2           | 1          |
+| Mini           | 9 zł         | 84 zł   | 3           | 2          |
+| Przedsiębiorca | 29 zł        | 276 zł  | 5           | 3          |
+| Firma          | 149 zł       | 1428 zł | bez limitu  | bez limitu |
 
 Ceny netto, plan Darmowy bez karty. KPiR, ryczałtu ani deklaracji Firmowid nie prowadzi. Księgi zostają w biurze księgowym albo w drugim programie.
 
