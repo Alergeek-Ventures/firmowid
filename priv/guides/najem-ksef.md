@@ -54,7 +54,7 @@ Kopia przenosi nabywcę, pozycje, walutę, sposób płatności, zwolnienie z VAT
 
 Daty kopia zostawia puste. „Data sprzedaży” ma szybkie przyciski „dzisiaj” i „ostatni dzień ubiegłego miesiąca”, „Termin płatności” ma „3 dni”, „7 dni”, „21 dni”, „30 dni” i „koniec obecnego miesiąca”. Nazwę pozycji, na przykład „Czynsz za styczeń 2027”, zmienia się ręcznie przy każdej kopii.
 
-Dlaczego daty są tu tak ważne? Przy najmie obowiązek podatkowy powstaje z chwilą wystawienia faktury (art. 19a ust. 5 pkt 4 lit. b), a art. 106na ust. 1 uznaje fakturę ustrukturyzowaną za wystawioną w dniu przesłania do KSeF. Faktura z Firmowida trafia do systemu przy wystawieniu, więc data wystawienia i data wysyłki się pokrywają. Fakturę wystawia się najpóźniej z upływem terminu płatności (art. 106i ust. 3 pkt 4). Spóźniona faktura nie przesuwa VAT, bo wtedy obowiązek powstaje z upływem tego terminu (art. 19a ust. 7).
+Dlaczego daty są tu tak ważne? Przy najmie obowiązek podatkowy powstaje z chwilą wystawienia faktury (art. 19a ust. 5 pkt 4 lit. b), a art. 106na ust. 1 dodaje: „Fakturę ustrukturyzowaną uznaje się za wystawioną w dniu jej przesłania do Krajowego Systemu e-Faktur”. Faktura z Firmowida trafia do systemu przy wystawieniu, więc data wystawienia i data wysyłki się pokrywają. Fakturę wystawia się najpóźniej z upływem terminu płatności (art. 106i ust. 3 pkt 4). Spóźniona faktura nie przesuwa VAT, bo wtedy obowiązek powstaje z upływem tego terminu (art. 19a ust. 7).
 
 Fakturę za cały okres rozliczeniowy wolno wystawić z wyprzedzeniem, także wcześniej niż 60 dni przed usługą, jeśli podaje ona, jakiego okresu dotyczy (art. 106i ust. 8).
 
@@ -68,9 +68,9 @@ Osobna faktura za media? Można, ale nie trzeba. W Firmowidzie czynsz i prąd st
 
 ## Czynsz na koncie: dopasowanie przelewu
 
-Najemca przelał czynsz za marzec. Firmowid widzi wpływ na koncie i sam przypina go do marcowej faktury, a ta dostaje plakietkę „Komplet”. Czynsz, który nie przyszedł, zostaje pod filtrem „Niedopasowane”.
+Najemca przelał czynsz za marzec. Firmowid widzi wpływ na koncie i, jeśli jest pewny, sam przypina go do marcowej faktury z plakietką „Komplet”. Jeśli pewny nie jest, wpłata czeka przy fakturze na liście „Potencjalne transakcje dla dokumentu”, z przyciskiem „Zatwierdź”. Czynsz, który nie przyszedł, zostaje pod filtrem „Niedopasowane”.
 
-Kłopot z najmem jest jeden: co miesiąc ta sama kwota od tej samej firmy. Marzec od kwietnia odróżni wtedy tylko numer faktury w tytule przelewu, więc dobrze, gdy najemca go wpisuje. Progi i przyciski opisuje instrukcja [dopasowania przelewów](/pomoc/dopasowanie-przelewow).
+Kłopot z najmem jest jeden: co miesiąc ta sama kwota od tej samej firmy. Marzec od kwietnia odróżni wtedy tylko numer w tytule przelewu. Od 2027 r. sprawa częściowo załatwia się sama, bo gdy obie strony są czynnymi podatnikami VAT, najemca według art. 108g ust. 1 „jest obowiązany do podania numeru identyfikującego te faktury w Krajowym Systemie e-Faktur”. Progi i przyciski opisuje instrukcja [dopasowania przelewów](/pomoc/dopasowanie-przelewow).
 
 ## Najczęstsze pytania
 
@@ -78,13 +78,9 @@ Kłopot z najmem jest jeden: co miesiąc ta sama kwota od tej samej firmy. Marze
 
 Fakturę może, ale w KSeF dopiero wtedy, gdy wynajmujący już tam jest, bo jego faktury w którymś miesiącu przekroczyły 10 000 zł brutto. MF zaczyna odpowiedź od zdania: „Osoba fizyczna uzyskująca przychody z najmu prywatnego na rzecz przedsiębiorców, co do zasady, nie jest wyłączona z obowiązku wystawiania faktur w KSeF”.
 
-### Czy limit 10 000 zł obejmuje media?
-
-Tak, gdy prąd czy wodę refakturuje się na firmę. Wynajmujący w oczach MF sam usługę „otrzymał i wyświadczył”, więc to zwykła sprzedaż. Czynsz i media od osób prywatnych do limitu nie wchodzą.
-
 ### Jaką stawkę VAT ma mieszkanie wynajęte firmie?
 
-Zwykle 23%, choć nie wszyscy się z tym zgadzają. Interpretacje KIS odmawiają zwolnienia z art. 43 ust. 1 pkt 36, gdy najemcą jest spółka, nawet jeśli mieszka tam jej pracownik. Część wyroków patrzy jednak na to, do czego lokal faktycznie służy. Dla KSeF to bez różnicy.
+Zwykle 23%, choć nie wszyscy się z tym zgadzają. Zwolnienie z art. 43 ust. 1 pkt 36 obejmuje najem „na własny rachunek, wyłącznie na cele mieszkaniowe”, a interpretacje KIS uznają, że spółka na cele mieszkaniowe nie wynajmuje, nawet gdy mieszka tam jej pracownik. Część wyroków patrzy jednak na to, do czego lokal faktycznie służy. Dla KSeF to bez różnicy.
 
 ### Czy zamiast faktury wystarczy rachunek?
 
