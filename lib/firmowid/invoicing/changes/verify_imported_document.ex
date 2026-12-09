@@ -9,7 +9,9 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   its `P_14_x`, a foreign currency must have an NBP rate and the document must convert
   that VAT to PLN (`P_14_xW`, `KursWaluty`) at it, and a correction must list exactly the
   lines of that earlier state.
-  Otherwise the error rolls the import back.
+  Otherwise the error rolls the import back and a warning logs what differed: each rate
+  group's difference and the exchange rates, not the document's totals. A difference
+  equals a group's amount only when Firmowid has nothing in that group.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -17,6 +19,8 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   alias Ash.Error.Changes.InvalidArgument
   alias Firmowid.Currencies.NbpApiClient
   alias Firmowid.Invoicing
+
+  require Logger
 
   @doc """
   Compares the saved invoice with the `ksef_gross_total`, `ksef_vat` and
@@ -91,25 +95,29 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   # Each P_14_x is its rate group's VAT rounded to the grosz; for a correction, the change
   # between the rounded groups after and before it.
   defp check_vat_groups(invoice, reference, %{groups: groups, net_groups: net_groups}) do
-    vat? =
-      Enum.all?(
-        groups,
-        &Decimal.equal?(group_change(invoice, reference, &1.rates, :vat_value), &1.vat)
+    vat = group_differences(groups, :vat, &group_change(invoice, reference, &1, :vat_value))
+    net = group_differences(net_groups, :net, &group_change(invoice, reference, &1, :net_value))
+
+    if vat == [] and net == [] do
+      :ok
+    else
+      Logger.warning(
+        "Imported KSeF invoice differs in rate groups (Firmowid minus KSeF): " <>
+          "vat=#{inspect(vat)} net=#{inspect(net)}"
       )
 
-    net? =
-      Enum.all?(
-        net_groups,
-        &Decimal.equal?(group_change(invoice, reference, &1.rates, :net_value), &1.net)
+      error(
+        :ksef_vat,
+        gettext_noop("the recalculated net amount or VAT in rate groups differs from the invoice in KSeF")
       )
+    end
+  end
 
-    if vat? and net?,
-      do: :ok,
-      else:
-        error(
-          :ksef_vat,
-          gettext_noop("the recalculated net amount or VAT in rate groups differs from the invoice in KSeF")
-        )
+  defp group_differences(groups, field, recalculated) do
+    groups
+    |> Enum.map(&{&1.rates, Decimal.sub(recalculated.(&1.rates), Map.fetch!(&1, field))})
+    |> Enum.reject(fn {_rates, difference} -> Decimal.equal?(difference, 0) end)
+    |> Enum.map(fn {rates, difference} -> {rates, Decimal.to_string(difference, :normal)} end)
   end
 
   # A PLN document has nothing to convert. Any other currency needs the NBP rate Firmowid
@@ -121,7 +129,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
     date = Invoicing.get_currency_conversion_date(invoice.issue_date, invoice.sale_date)
 
     case NbpApiClient.get_exchange_rate(invoice.currency, date) do
-      {:ok, %{rate: rate}} ->
+      {:ok, %{rate: rate, effective_date: effective_date}} ->
         rate = Decimal.from_float(rate)
 
         converted? =
@@ -132,13 +140,35 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
           ) and
             Enum.all?(line_rates, &Decimal.equal?(&1, rate))
 
-        if converted?,
-          do: :ok,
-          else:
-            error(
-              :ksef_vat,
-              gettext_noop("the invoice in KSeF converts VAT to PLN using a different exchange rate than NBP")
-            )
+        if converted? do
+          :ok
+        else
+          # A few grosze of difference at the same rate usually mean the document converted per
+          # line, or for a correction converted the change itself; each group's P_14_xW divided by
+          # its P_14_x shows the rate the document used.
+          pln =
+            groups
+            |> Enum.reject(&is_nil(&1.vat_pln))
+            |> group_differences(:vat_pln, &group_pln(invoice, reference, &1, rate))
+
+          document_rates =
+            for %{vat_pln: %Decimal{} = vat_pln, vat: vat} <- groups,
+                not Decimal.equal?(vat, 0),
+                do: vat_pln |> Decimal.div(vat) |> Decimal.round(4) |> Decimal.to_string(:normal)
+
+          Logger.warning(
+            "Imported KSeF invoice converts VAT at another rate than NBP: " <>
+              "currency=#{invoice.currency} nbp_table_date=#{effective_date} " <>
+              "nbp_rate=#{Decimal.to_string(rate, :normal)} pln=#{inspect(pln)} " <>
+              "document_rates=#{inspect(document_rates)} " <>
+              "line_rates=#{inspect(Enum.map(line_rates, &Decimal.to_string(&1, :normal)))}"
+          )
+
+          error(
+            :ksef_vat,
+            gettext_noop("the invoice in KSeF converts VAT to PLN using a different exchange rate than NBP")
+          )
+        end
 
       # NBP's table A has no rate for this currency, so Firmowid cannot show its conversion.
       {:error, {:no_rates_found, _currency, _date}} ->
