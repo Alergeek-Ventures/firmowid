@@ -1450,6 +1450,7 @@ msgid "Additional information:"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -1615,6 +1616,11 @@ msgstr ""
 #: lib/firmowid_web/auth/views/registration.ex
 #, elixir-autogen, elixir-format
 msgid "Already have an account?"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Always verify the copied details against the invoice!"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -5015,6 +5021,7 @@ msgid "Credit"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
+#: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
@@ -8724,6 +8731,7 @@ msgstr ""
 msgid "KSeF issued a certificate for Firmowid"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
