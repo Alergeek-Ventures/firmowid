@@ -74,6 +74,16 @@ defmodule FirmowidWeb.Infrastructure.Controllers.LegacyIndex do
   end
 
   @doc """
+  Permanently redirects `/poradnik/alternatywa-dla-fakturowni` to the comparison of Firmowid and
+  Fakturownia, which replaced it.
+  """
+  def fakturownia_alternative(conn, _params) do
+    conn
+    |> put_status(301)
+    |> redirect(to: ~p"/poradnik/firmowid-a-fakturownia")
+  end
+
+  @doc """
   Permanently redirects the guide on KSeF invoices with ChatGPT and Claude to
   the guide on invoices in ChatGPT, which answers the same queries.
   """
