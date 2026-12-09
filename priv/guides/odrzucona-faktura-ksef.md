@@ -34,6 +34,14 @@ Kod 440 „Duplikat faktury” KSeF zwraca, gdy plik ma te same trzy dane co fak
 
 Typowa sytuacja: połączenie zerwało się w trakcie wysyłki, program wysłał fakturę drugi raz, a pierwsza wysyłka już przeszła. Sprawdź w programie albo w Aplikacji Podatnika KSeF, czy faktura ma numer KSeF. Ma? Nic więcej nie wysyłasz.
 
+## Czy w KSeF wystawia się duplikat faktury?
+
+Nie. Faktura z numerem KSeF leży w systemie 10 lat i nabywca pobiera ją stamtąd tyle razy, ile potrzebuje. Gdy klient zgubi wydruk albo PDF z kodem QR, art. 106l ust. 1 ustawy o VAT każe udostępnić mu tę samą fakturę ponownie, z kodem QR, a nie wystawiać nowy dokument.
+
+Duplikat w starym rozumieniu zostaje dla faktur spoza KSeF. Fakturę papierową wystawia się ponownie na podstawie egzemplarza sprzedawcy albo nabywcy, a elektroniczną spoza systemu można przesłać jeszcze raz. Tak samo traktuje się faktury z 2025 r. i inne wystawione przed obowiązkiem KSeF. Ponownie wystawiona faktura może mieć napis „DUPLIKAT” i datę ponownego wystawienia (art. 106l ust. 5).
+
+W Firmowidzie PDF każdej faktury sprzedaży z numerem KSeF i kodem QR generuje się na nowo przyciskiem pobierania, więc ponowne udostępnienie klientowi zajmuje kilka sekund.
+
 ## Czy można użyć tego samego numeru faktury?
 
 Można. Przykład 5 z podręcznika:
@@ -72,6 +80,6 @@ Jeśli to KSeF anuluje przetwarzanie po swojej stronie, Firmowid ponawia wysyłk
 - [MF: Podręcznik KSeF 2.0, część II. Wystawianie i otrzymywanie faktur w KSeF (6.08.2026)](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf), rozdziały 1.6, 3.4 i 4.2, dostęp 9.12.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 9.12.2026.
 - [Dokumentacja API KSeF 2.0: weryfikacja faktury i korekta techniczna](https://github.com/CIRFMF/ksef-api), dostęp 9.12.2026.
-- [Ustawa o podatku od towarów i usług, tekst jednolity (Dz.U. 2026 poz. 1263)](https://api.sejm.gov.pl/eli/acts/DU/2026/1263/text.pdf), art. 106na, dostęp 9.12.2026.
+- [Ustawa o podatku od towarów i usług, tekst jednolity (Dz.U. 2026 poz. 1263)](https://api.sejm.gov.pl/eli/acts/DU/2026/1263/text.pdf), art. 106l i 106na, dostęp 9.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._
