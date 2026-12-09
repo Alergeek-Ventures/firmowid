@@ -12,8 +12,24 @@ defmodule FirmowidWeb.Landing.Views.Contact do
 
   @legal_entity Application.compile_env!(:firmowid, :legal_entity)
   @company_contact_url "https://alergeek.ventures/contact-details"
+  # The button opens a ready e-mail: subject and a short body to fill in.
+  @letter_body """
+  Dzień dobry,
+
+  mam pytanie o Firmowid:
+
+
+
+  Nazwa firmy:
+  Telefon (opcjonalnie):
+
+  Pozdrawiam
+  """
   @letter_href "mailto:kontakt@firmowid.pl?" <>
-                 URI.encode_query(%{"subject" => "Pytanie o Firmowid"}, :rfc3986)
+                 URI.encode_query(
+                   [{"subject", "Pytanie o Firmowid"}, {"body", @letter_body}],
+                   :rfc3986
+                 )
 
   @impl true
   def mount(_params, _session, socket) do
