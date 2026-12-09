@@ -93,17 +93,19 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             module={InvoiceDownloadModal}
             id={"cost-download-#{@invoice.id}"}
             download_path={
-              if(@invoice.ksef_number,
+              if(several_documents?(@invoice),
                 do: Navigation.cost_invoice_archive_path(@invoice),
                 else: Navigation.cost_invoice_pdf_path(@invoice)
               )
             }
             trigger_variant="ghost"
             trigger_size="big"
-            trigger_label={gettext("Download")}
-            archive?={not is_nil(@invoice.ksef_number)}
+            trigger_label={
+              if(several_documents?(@invoice), do: gettext("Download ZIP"), else: gettext("Download"))
+            }
+            archive?={several_documents?(@invoice)}
             button_label={
-              if(@invoice.ksef_number,
+              if(several_documents?(@invoice),
                 do: gettext("Download invoices"),
                 else: gettext("Download PDF for printing")
               )
@@ -353,6 +355,10 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     </div>
     """
   end
+
+  # An invoice with corrections, or a correction with its original, downloads as one ZIP
+  # of every document in the chain; a lone invoice as its PDF.
+  defp several_documents?(invoice), do: invoice.correction_invoices != [] or invoice.original_invoice_ksef_number != nil
 
   # Which payment panel shows: the summary above changes along with it.
   defp settlement_key(%{skip_invoicing: true}), do: "skipped"
