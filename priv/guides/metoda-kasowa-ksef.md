@@ -58,7 +58,7 @@ Po włączeniu Firmowid wpisuje do pliku FA(3) wartość P_16 równą 1, a na PD
 
 ## Rozliczenie VAT po zapłacie a dopasowanie przelewów
 
-Przy metodzie kasowej pytanie „ile VAT zapłacić za kwartał” sprowadza się do pytania „które faktury klienci już zapłacili i kiedy”. Na to odpowiada [dopasowanie przelewów do faktur](/pomoc/dopasowanie-przelewow): Firmowid łączy wpływ z banku z fakturą sprzedaży i zapisuje przy niej datę przelewu.
+Kasowiec, który chce wiedzieć, ile VAT zapłaci za kwartał, musi najpierw sprawdzić, kto mu zapłacił i kiedy. Tę listę układa [dopasowanie przelewów do faktur](/pomoc/dopasowanie-przelewow): Firmowid łączy wpływ z banku z fakturą sprzedaży i zapisuje przy niej datę przelewu.
 
 Z tych dat korzysta [prognoza podatków](/poradnik/prognoza-podatkow-jdg-spolka). VAT z faktury oznaczonej metodą kasową trafia do okresu, w którym wpłynęły dopasowane przelewy, w proporcji do zapłaconej części. Przykład: faktura na 12 300 zł brutto z 2 300 zł VAT, klient płaci 6 150 zł w marcu i 6 150 zł w kwietniu. Prognoza przypisze po 1 150 zł VAT do marca i do kwietnia. Gdyby druga rata nie wpłynęła, jej VAT nie trafiłby do żadnego okresu.
 
