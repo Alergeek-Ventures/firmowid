@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Management.Utilities.CounterpartyHelpers do
   @spec identifier(map()) :: String.t()
   def identifier(%{type: :individual, pesel: pesel}) when pesel not in [nil, ""], do: pesel
   def identifier(%{tax_id: tax_id}) when tax_id not in [nil, ""], do: tax_id
+  def identifier(%{internal_id: internal_id}) when internal_id not in [nil, ""], do: internal_id
   def identifier(_counterparty), do: "—"
 
   @doc "Returns the icon name representing the counterparty type."
