@@ -453,7 +453,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   defp invoice_candidate(%SalesInvoice{} = invoice, score) do
     %{
       id: invoice.id,
-      name: invoice.buyer_display_name_label,
+      name: invoice.effective_buyer_display_name_label,
       information: invoice_information(invoice.invoice_number, first_sales_item_name(invoice)),
       date: invoice.issue_date,
       amount: invoice.effective_amount_due,
@@ -476,7 +476,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       badge_variant: nil,
       metadata: [
         {gettext("On the invoice"), first_sales_item_name(invoice)},
-        {gettext("Counterparty"), present(invoice.buyer_display_name_label)},
+        {gettext("Counterparty"), present(invoice.effective_buyer_display_name_label)},
         {gettext("Issued"), invoice.issue_date}
       ]
     }

@@ -565,7 +565,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       Invoicing.list_sales_invoices!(
         %{overdue_on: today, kind: :vat, submission: :confirmed},
         scope: scope,
-        load: [:effective_due_date, :effective_amount_due, :buyer_display_name_label]
+        load: [:effective_due_date, :effective_amount_due, :effective_buyer_display_name_label]
       )
 
     costs =
@@ -647,7 +647,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
     end)
   end
 
-  defp counterparty_name(invoice, :sales), do: invoice.buyer_display_name_label
+  defp counterparty_name(invoice, :sales), do: invoice.effective_buyer_display_name_label
 
   defp counterparty_name(invoice, :cost), do: invoice.effective_seller_display_name || invoice.effective_seller
 

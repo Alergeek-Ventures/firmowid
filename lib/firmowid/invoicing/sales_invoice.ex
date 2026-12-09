@@ -1165,7 +1165,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         description: "ID of an original invoice, not a correction."
 
       run {Firmowid.Invoicing.Actions.TransactionSuggestions,
-           load: [:effective_amount_due, :buyer_display_name_label, :transactions]}
+           load: [:effective_amount_due, :effective_buyer_display_name_label, :transactions]}
     end
 
     action :dispatch_ksef_confirmation do

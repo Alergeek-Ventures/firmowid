@@ -99,7 +99,7 @@ defmodule Firmowid.Analysis.Actions.ListEntries do
   defp fields(%SalesInvoice{} = invoice) do
     %{
       section: :income,
-      counterparty: invoice.buyer_display_name_label,
+      counterparty: invoice.effective_buyer_display_name_label,
       description: Enum.map_join(invoice.sales_invoice_items, ", ", & &1.name),
       date: invoice.sale_date || invoice.issue_date
     }

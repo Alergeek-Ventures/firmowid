@@ -606,7 +606,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     {read, loads} =
       case kind do
         :sales ->
-          {&Invoicing.list_sales_invoices/2, [:effective_amount, :buyer_display_name_label]}
+          {&Invoicing.list_sales_invoices/2, [:effective_amount, :effective_buyer_display_name_label]}
 
         :cost ->
           {&Invoicing.list_cost_invoices/2, [:effective_amount, :effective_seller_display_name]}
@@ -654,7 +654,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp record(:sales, invoice) do
     %{
       label: invoice.invoice_number || gettext("Draft invoice"),
-      description: invoice.buyer_display_name_label,
+      description: invoice.effective_buyer_display_name_label,
       amount: invoice.effective_amount,
       amount_tone: :income,
       date: invoice.issue_date,
