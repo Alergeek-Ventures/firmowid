@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     :effective_seller_address,
     :effective_seller_nip,
     :effective_account_number,
+    :effective_account_swift,
     :effective_payment_method,
     transactions: [:amount],
     blob: [:url],
