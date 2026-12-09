@@ -1,6 +1,6 @@
 ---
 title: "Faktura dla osoby prywatnej a KSeF: czy trzeba ją wysłać?"
-description: "Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Można ją tam wystawić dobrowolnie, bez NIP nabywcy, i przekazać klientowi jako PDF z kodem QR."
+description: "Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Kiedy warto zrobić to dobrowolnie, jak ją wystawić bez NIP i jak klient dostaje PDF z kodem QR."
 published: 2026-11-23
 updated: 2026-11-23
 category: ksef-w-praktyce
