@@ -66,7 +66,7 @@ Kiedy dzień zapłaty minie, a przelewu brak:
 - w [Skrzynce](/funkcje/skrzynka) pojawia się pozycja „Zaległa faktura sprzedażowa” z numerem, kwotą do zapłaty, kontrahentem, dopiskiem „termin” z datą i przyciskiem „Sprawdź”,
 - jeśli przy wystawianiu zaznaczono „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF”, klient dostaje wiadomość „Przypomnienie o płatności” z numerem faktury, ponawianą nie częściej niż co 7 dni.
 
-Klient zapłacił gotówką do ręki? Wtedy „Pomiń” i przypomnienia milkną, tak samo jak po przypięciu przelewu. Korekta z nowym terminem przestawia też Skrzynkę, która od tej chwili liczy zaległość od nowej daty. Jeden przelew za trzy faktury rozpisuje na nie asystent AI, więcej w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur), a od 2027 r. parowanie ułatwi [numer KSeF w tytule przelewu](/poradnik/numer-ksef-w-przelewie-2027).
+Klient zapłacił gotówką do ręki? Wtedy „Pomiń” i przypomnienia milkną, tak samo jak po przypięciu przelewu. Po korekcie z nowym terminem Skrzynka czeka do nowej daty. Jeden przelew za trzy faktury rozpisuje na nie asystent AI, więcej w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur), a od 2027 r. parowanie ułatwi [numer KSeF w tytule przelewu](/poradnik/numer-ksef-w-przelewie-2027).
 
 ## Najczęstsze pytania
 
