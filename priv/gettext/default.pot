@@ -5618,6 +5618,11 @@ msgstr ""
 msgid "Download PDF for printing"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Download ZIP"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Download all invoices issued or with a sale date in this month"
