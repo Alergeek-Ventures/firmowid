@@ -2,52 +2,19 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
   @moduledoc """
   Stateless function components for invoice detail views.
 
-  Contains shared components (headers, transaction matches, skip invoicing)
-  used by both Cost and Sales invoice details, as well as sales-specific
-  components like `sales_invoice_metadata/1`.
+  Contains the invoice preview, the internal note form and metadata rows shared by
+  the invoice and transaction pages, as well as sales-specific components like
+  `sales_invoice_metadata/1`. The single invoice page itself is built from
+  `FirmowidWeb.Invoicing.Components.InvoicePage`.
   """
 
   use FirmowidWeb, :html
 
-  import FirmowidUI.Components.Button
-  import FirmowidWeb.DesignSystem.Components.CoreComponents
-  import FirmowidWeb.DesignSystem.Components.InvoicingBadges
-  import FirmowidWeb.Invoicing.Components.StatusButton
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
-  alias FirmowidWeb.Invoicing.Utilities.Navigation
-
-  attr :is_cost_invoice, :boolean
-  attr :variant, :string, required: true
-  attr :party_display_name, :string, required: true
-  attr :description, :string
-  attr :return_to, :string, default: nil
-
-  def invoice_header(assigns) do
-    ~H"""
-    <header class={[
-      "flex flex-row items-center gap-4 px-4 py-7 lg:gap-8 lg:px-8",
-      @is_cost_invoice && "bg-rust-200",
-      !@is_cost_invoice && "bg-teal-200"
-    ]}>
-      <.back
-        navigate={@return_to || Navigation.invoices_list_path()}
-        icon_only
-      />
-      <div class="flex flex-col gap-2">
-        <h1 class="text-lg/tight font-medium lg:text-2xl">{@party_display_name}</h1>
-        <h2 class="text-grey-700">{@description}</h2>
-      </div>
-      <div class="ml-auto flex flex-row items-center gap-4">
-        <h2 class="text-grey-700">{invoice_source_badge_label(@variant)}</h2>
-        <.invoice_source_badge variant={@variant} size="big" />
-      </div>
-    </header>
-    """
-  end
 
   slot :inner_block, required: false
 
@@ -185,6 +152,14 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
   attr :can_write, :boolean, default: false
   attr :target, :any, default: nil
 
+  attr :accent, :string,
+    values: [nil, "rust", "teal"],
+    default: nil,
+    doc: """
+    set inside a titled invoice panel: the panel title names the field, and the field
+    takes the design-system Text area look with the ledger colour on focus
+    """
+
   @doc "Renders an autosaving company-only comment, read-only without write permission."
   @spec internal_note_form(map()) :: Phoenix.LiveView.Rendered.t()
   def internal_note_form(assigns) do
@@ -194,22 +169,37 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
       for={%{}}
       phx-target={@target}
       phx-change="save_internal_note"
-      class="flex flex-col gap-2 py-2"
+      class={[if(@accent, do: "-mt-1 flex flex-col", else: "flex flex-col gap-2 py-2")]}
     >
-      <label for="internal-note-input" class="text-sm/snug text-grey-700">
+      <label
+        for="internal-note-input"
+        class={[if(@accent, do: "sr-only", else: "text-sm/snug text-grey-700")]}
+      >
         {gettext("Comment")}
       </label>
       <textarea
         id="internal-note-input"
         name="internal_note"
-        rows="3"
+        rows={if(@accent, do: "2", else: "3")}
         maxlength="10000"
         readonly={not @can_write}
         phx-debounce="300"
-        class="w-full resize-y rounded-lg border border-grey-200 px-3 py-2 text-sm text-grey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+        class={note_input_styles(@accent)}
       >{@internal_note || ""}</textarea>
     </.form>
     """
+  end
+
+  # The page's panel field takes the ledger colour on focus; elsewhere the older field.
+  defp note_input_styles(nil),
+    do:
+      "w-full resize-y rounded-lg border border-grey-200 px-3 py-2 text-sm text-grey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+
+  defp note_input_styles(accent) do
+    [
+      "field-sizing-content min-h-16 w-full resize-y rounded-sm border border-grey-200 bg-white px-3 py-2 text-base/[1.35] text-black outline-none read-only:bg-grey-50 read-only:text-grey-700 hover:border-grey-400",
+      if(accent == "rust", do: "focus:border-rust-300", else: "focus:border-teal-300")
+    ]
   end
 
   attr :internal_notes, :list, required: true
@@ -383,302 +373,6 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
         gettext("AI score: %{percent}% confidence", percent: Float.round(100 * @prediction_score, 2))
       }
     />
-    """
-  end
-
-  attr :is_cost_invoice, :boolean, required: true
-  attr :transactions, :list, required: true
-  attr :assistant?, :boolean, default: false, doc: "whether the plan offers the assistant"
-  slot :status_action, required: true
-
-  def transaction_match(assigns) do
-    transactions = assigns.transactions
-    single_transaction? = length(transactions) == 1
-
-    currencies =
-      transactions
-      |> Enum.map(&(&1.amount |> Money.to_currency_code() |> Atom.to_string()))
-      |> Enum.reject(&is_nil/1)
-      |> Enum.uniq()
-
-    show_total? = not single_transaction? and length(currencies) == 1
-
-    assigns =
-      assigns
-      |> assign(:single_transaction?, single_transaction?)
-      |> assign(:show_total?, show_total?)
-
-    assigns =
-      if show_total? do
-        assigns
-        |> assign(
-          :total,
-          Enum.reduce(transactions, Decimal.new(0), fn transaction, acc ->
-            Decimal.add(Money.to_decimal(transaction.amount), acc)
-          end)
-        )
-        |> assign(:currency, List.first(currencies))
-      else
-        assigns
-      end
-
-    ~H"""
-    <section class="space-y-8">
-      <MatchingComponents.confirmed_header>
-        <:action>
-          {render_slot(@status_action)}
-        </:action>
-      </MatchingComponents.confirmed_header>
-
-      <div class="flex flex-col gap-4">
-        <MatchingComponents.confirmed_card
-          :for={transaction <- @transactions}
-          amount={transaction.amount}
-          large_amount?={@single_transaction?}
-        >
-          <:detail
-            :for={
-              {label, val} <- [
-                {gettext("Counterparty"),
-                 if(@is_cost_invoice, do: transaction.creditor_name, else: transaction.debtor_name)},
-                {gettext("Creditor"),
-                 if(not @is_cost_invoice,
-                   do: transaction.creditor_name,
-                   else: transaction.debtor_name
-                 )},
-                {gettext("Booked"), transaction.booking_date},
-                transaction.value_date && {gettext("Currency converted"), transaction.value_date}
-              ]
-            }
-            label={label}
-          >
-            {val}
-          </:detail>
-        </MatchingComponents.confirmed_card>
-
-        <div
-          :if={@show_total?}
-          class="flex flex-row items-center justify-between rounded-md bg-[#D0E6CE66] p-4"
-        >
-          <p class="text-sm text-grey-700">{pgettext("matched transactions", "Total")}</p>
-
-          <p class="text-lg/tight text-moss-700">
-            {if @is_cost_invoice, do: "-", else: ""}{Money.new(@currency, @total)}
-          </p>
-        </div>
-      </div>
-
-      <div :if={@assistant?} class="space-y-6">
-        <h3 class="leading-tight font-medium">{gettext("What else can you do?")}</h3>
-
-        <div class="grid grid-cols-[1fr_8rem] gap-6 lg:gap-x-10">
-          <div
-            :for={transaction <- @transactions}
-            class="col-span-full grid grid-cols-subgrid items-center"
-          >
-            <p class="text-sm/snug text-balance text-grey-700">
-              <%= if @single_transaction? do %>
-                {gettext("Ask Firmowid to help find more invoices for this transaction.")}
-              <% else %>
-                {gettext(
-                  "Ask Firmowid to help find more invoices for the transaction booked on %{date}.",
-                  date: transaction.booking_date
-                )}
-              <% end %>
-            </p>
-
-            <MatchingComponents.assistant_button
-              id={"matched-invoice-assistant-#{transaction.id}"}
-              subject={MatchingComponents.subject(transaction)}
-              class="w-full"
-              accent={if(@is_cost_invoice, do: "rust", else: "teal")}
-            >
-              {gettext("Ask")}
-            </MatchingComponents.assistant_button>
-          </div>
-        </div>
-      </div>
-    </section>
-    """
-  end
-
-  attr :is_cost_invoice, :boolean, required: true
-  attr :can_write, :boolean, default: true
-
-  def invoice_skipped_view(assigns) do
-    ~H"""
-    <div class="space-y-4">
-      <div class="flex flex-row items-center justify-between">
-        <p class="text-lg/tight font-medium">{gettext("Transaction skipped")}</p>
-        <div :if={@can_write} class="flex w-32 flex-row gap-1">
-          <div class="flex flex-1 items-center justify-center rounded-md bg-moss-200 px-2 text-moss-700">
-            <.icon name="hero-document-text-micro" class="size-4" />
-          </div>
-          <.status_button
-            phx-click="toggle-invoicing"
-            class="flex-1"
-            icon="hero-arrow-uturn-left-micro"
-          />
-        </div>
-      </div>
-      <div class="flex flex-col gap-6 rounded bg-grey-100 p-6">
-        <p class="text-base/snug">{gettext("The transaction was skipped for this document")}</p>
-      </div>
-    </div>
-    """
-  end
-
-  attr :invoice, :map, required: true
-  attr :show_bank_transfer_modal, :boolean, default: true
-  attr :show_assistant, :boolean, default: false
-  attr :can_write, :boolean, default: true
-
-  def skip_invoicing(assigns) do
-    ~H"""
-    <div class="grid grid-cols-[1fr_8rem] gap-6 lg:gap-x-10">
-      <%= if @show_bank_transfer_modal do %>
-        <div class="col-span-full grid grid-cols-subgrid">
-          <p class="text-sm/snug text-balance text-grey-700">
-            {gettext("Make the transfer now - click the button to copy the required details.")}
-          </p>
-          <.live_component
-            id="bank-transfer-modal"
-            module={FirmowidWeb.Invoicing.Components.BankTransferModal}
-            invoice={@invoice}
-          />
-        </div>
-      <% end %>
-      <div :if={@show_assistant} class="col-span-full grid grid-cols-subgrid">
-        <p class="self-center text-sm/snug text-balance text-grey-700">
-          {gettext("Ask Firmowid to help find the transaction.")}
-        </p>
-
-        <MatchingComponents.assistant_button
-          id="invoice-assistant"
-          subject={MatchingComponents.subject(@invoice)}
-          class="w-full"
-          accent="teal"
-        >
-          {gettext("Ask")}
-        </MatchingComponents.assistant_button>
-      </div>
-
-      <div :if={@can_write} class="col-span-full grid grid-cols-subgrid items-center">
-        <p class="text-sm/snug text-balance text-grey-700">
-          {gettext(
-            "Or maybe no transaction fits because it was paid in cash or from another account? Skip searching for it. Firmowid will mark it as settled outside the system."
-          )}
-        </p>
-        <div class="flex h-8 w-full flex-row items-start gap-2">
-          <div class="flex items-center justify-center rounded-md bg-grey-200 p-2 text-grey-700">
-            <.icon name="hero-document-text-solid" class="size-4" />
-          </div>
-          <.button
-            phx-click="toggle-invoicing"
-            class="size-full"
-            variant="tertiary"
-            size="small"
-          >
-            {gettext("Skip")}
-          </.button>
-        </div>
-      </div>
-    </div>
-    """
-  end
-
-  attr :invoice, :map, required: true
-  attr :is_cost_invoice, :boolean, required: true
-  attr :potential_transactions, :list, required: true
-  attr :can_write, :boolean, default: true
-  attr :assistant?, :boolean, default: false, doc: "whether the plan offers the assistant"
-
-  def potential_transactions(assigns) do
-    assigns = assign(assigns, :not_found, Enum.empty?(assigns.potential_transactions))
-
-    ~H"""
-    <div class="flex flex-col gap-18">
-      <%= if @not_found do %>
-        <div class="flex flex-col items-center gap-4 px-4 pt-8 pb-6">
-          <Lucideicons.file_question_mark class="size-12" />
-
-          <div class="space-y-2 text-center">
-            <h3 class="text-lg/tight font-medium">{gettext("No recommendations")}</h3>
-            <p class="max-w-96 text-balance">
-              {gettext("Firmowid found no transactions that might match this invoice.")}
-            </p>
-          </div>
-
-          <MatchingComponents.assistant_button
-            :if={@assistant?}
-            id="invoice-assistant-empty"
-            subject={MatchingComponents.subject(@invoice)}
-            class="mbs-2"
-            accent={if(@is_cost_invoice, do: "rust", else: "teal")}
-          >
-            {gettext("Ask Firmowid for help")}
-          </MatchingComponents.assistant_button>
-        </div>
-      <% else %>
-        <.potential_transactions_list
-          potential_transactions={@potential_transactions}
-          name_field={if(@is_cost_invoice, do: :creditor_name, else: :debtor_name)}
-        />
-      <% end %>
-
-      <div class="space-y-6">
-        <h3 :if={@not_found and (@can_write or @is_cost_invoice)} class="leading-tight font-medium">
-          {gettext("What else can you do?")}
-        </h3>
-        <.skip_invoicing
-          show_assistant={not @not_found and @assistant?}
-          show_bank_transfer_modal={@is_cost_invoice and Money.negative?(@invoice.effective_amount)}
-          invoice={@invoice}
-          can_write={@can_write}
-        />
-      </div>
-    </div>
-    """
-  end
-
-  attr :potential_transactions, :list, required: true
-  attr :name_field, :atom, required: true
-
-  def potential_transactions_list(assigns) do
-    potential_transactions = assigns.potential_transactions
-    green_idx = RecommendationThresholds.highest_green_index(potential_transactions)
-
-    assigns = assign(assigns, :green_idx, green_idx)
-
-    ~H"""
-    <MatchingComponents.candidates
-      title={gettext("Potential transactions for the document")}
-      date_label={gettext("Date")}
-      amount_label={gettext("Amount")}
-    >
-      <:candidate
-        :for={{{tx, score}, idx} <- Enum.with_index(@potential_transactions)}
-        id={"potential-transaction-#{tx.id}"}
-        name={Map.get(tx, @name_field)}
-        description={tx.remittance_information_unstructured}
-        date={tx.booking_date}
-        amount={tx.amount}
-      >
-        <.prediction_score_indicator
-          transaction_id={tx.id}
-          prediction_score={score}
-          is_highest_green={@green_idx == idx}
-        />
-        <.button
-          phx-click="connect"
-          phx-value-transaction_id={tx.id}
-          variant={if(@green_idx == idx, do: "secondary", else: "tertiary")}
-          size="small"
-        >
-          {gettext("Confirm")}
-        </.button>
-      </:candidate>
-    </MatchingComponents.candidates>
     """
   end
 

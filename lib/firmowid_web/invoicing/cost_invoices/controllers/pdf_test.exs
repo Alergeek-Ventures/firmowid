@@ -62,6 +62,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
     end
 
     {:ok, view, _} = live(conn, ~p"/kosztowe/#{original.id}")
+    view |> element("#invoice-details button[phx-click='toggle_document']") |> render_click()
 
     assert has_element?(
              view,
@@ -73,7 +74,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
              "button[data-download-url^='#{Navigation.cost_invoice_archive_path(original)}']"
            )
 
-    assert has_element?(view, "button", "Pobierz faktury (ZIP)")
+    assert has_element?(view, "h3", "Pobierz faktury (ZIP)")
 
     {:ok, list, _} = live(conn, ~p"/fakturowanie?filtr=faktury&podfiltr=zakupowe")
     render_async(list)

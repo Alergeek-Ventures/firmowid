@@ -5,17 +5,20 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.CoreComponents
-  import FirmowidWeb.DesignSystem.Components.InvoicingBadges
+  import FirmowidWeb.DesignSystem.Components.FigmaIcon
+  import FirmowidWeb.DesignSystem.Components.Menu
   import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
-  import FirmowidWeb.Invoicing.Components.StatusButton
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Analysis
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Ksef
+  alias Firmowid.LocalDate
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoiceDownloadModal
+  alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.InvoiceTimeline
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.LiveView.JS
@@ -25,7 +28,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     {:ok,
      assign(attach_access_hook(socket, :scope),
        show_timeline: false,
-       is_cost_invoice: true
+       show_document: false
      )}
   end
 
@@ -39,6 +42,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         Ash.can?({CostInvoice, :toggle_skip}, assigns.current_user)
       )
       |> assign(:can_delete_invoice?, Ash.can?({CostInvoice, :destroy}, assigns.current_user))
+      |> assign_category()
 
     socket =
       if Map.has_key?(assigns, :invoice) do
@@ -71,234 +75,470 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
     ~H"""
     <div id="invoice-show" class="flex flex-col">
-      <InvoiceDetails.invoice_header
-        variant={invoice_source_badge_variant(@invoice)}
-        is_cost_invoice={true}
-        party_display_name={@invoice.effective_seller_display_name}
-        description={@invoice.description}
+      <InvoicePage.band
+        accent="rust"
+        number={@invoice.invoice_identifier}
+        title={@invoice.effective_seller_display_name}
         return_to={@return_to}
-      />
+        summary_key={settlement_key(@invoice)}
+      >
+        <:actions>
+          <InvoicePage.ksef_history_button
+            :if={@invoice.ksef_number != nil}
+            phx-click="show_timeline"
+            phx-target={@myself}
+          />
+          <.live_component
+            :if={downloadable_as_pdf?(@invoice)}
+            module={InvoiceDownloadModal}
+            id={"cost-download-#{@invoice.id}"}
+            download_path={
+              if(@invoice.ksef_number,
+                do: Navigation.cost_invoice_archive_path(@invoice),
+                else: Navigation.cost_invoice_pdf_path(@invoice)
+              )
+            }
+            trigger_variant="ghost"
+            trigger_size="big"
+            trigger_label={gettext("Download")}
+            archive?={not is_nil(@invoice.ksef_number)}
+            button_label={
+              if(@invoice.ksef_number,
+                do: gettext("Download invoices"),
+                else: gettext("Download PDF for printing")
+              )
+            }
+          />
+          <.link
+            :if={!downloadable_as_pdf?(@invoice) and @invoice.blob != nil}
+            kind="button"
+            variant="ghost"
+            size="big"
+            external={@invoice.blob.url}
+            download
+          >
+            <.figma_icon name="download" class="size-5" />{gettext("Download")}
+          </.link>
+          <%!-- Figma "Menu / Faktura sprzedażowa", the same dropdown on the cost side. --%>
+          <.menu
+            :if={@invoice.ksef_number != nil or (@can_delete_invoice? and @invoice.is_deletable)}
+            id="invoice-actions"
+            label={gettext("More actions")}
+            panel_class="w-70"
+            trigger_class="size-9 text-grey-900 [&>svg]:size-5"
+          >
+            <.menu_item
+              :if={@invoice.ksef_number != nil}
+              href={Ksef.invoice_url!(@invoice, scope: @scope)}
+            >
+              <span>{gettext("Show in")} <InvoicePage.ksef_wordmark /></span>
+            </.menu_item>
+            <.menu_separator :if={
+              @invoice.ksef_number != nil and @can_delete_invoice? and @invoice.is_deletable
+            } />
+            <.menu_item
+              :if={@can_delete_invoice? and @invoice.is_deletable}
+              tone="danger"
+              description={gettext("The invoice disappears for good, this cannot be undone.")}
+              phx-click={show_modal("delete-invoice-modal")}
+            >
+              {gettext("Delete")}
+            </.menu_item>
+          </.menu>
+        </:actions>
+        <:summary>
+          <InvoicePage.summary_item label={amount_label(@invoice)} first>
+            <InvoicePage.summary_amount accent="rust" amount={@invoice.effective_amount} />
+          </InvoicePage.summary_item>
+          <InvoicePage.summary_item label={
+            if(refund?(@invoice), do: gettext("Refund due date"), else: gettext("Payment due date"))
+          }>
+            <InvoicePage.summary_value
+              id="due-date"
+              value={@invoice.effective_due_date || "—"}
+              note={
+                if(open?(@invoice),
+                  do: InvoicePage.days_note(@invoice.effective_due_date, LocalDate.today())
+                )
+              }
+            />
+          </InvoicePage.summary_item>
+          <InvoicePage.summary_item :if={@category} label={gettext("Category")}>
+            <InvoicePage.category_value resolution={@category} />
+          </InvoicePage.summary_item>
+          <InvoicePage.summary_item
+            :if={flag_enabled?(:analysis_dashboard, assigns)}
+            label={gettext("Project")}
+          >
+            <.live_component
+              module={FirmowidWeb.Analysis.Components.EntryCategories}
+              id="invoice-categories"
+              entry={@invoice}
+              scope={@scope}
+              feature_flags={@feature_flags}
+              compact
+            />
+          </InvoicePage.summary_item>
+          <InvoicePage.summary_item label={gettext("Status")}>
+            <div><.status_badge invoice={@invoice} /></div>
+          </InvoicePage.summary_item>
+        </:summary>
+      </InvoicePage.band>
 
-      <div class="flex min-w-0 flex-col bg-white lg:flex-row">
-        <InvoiceDetails.aside>
-          <div id="aside-dynamic-content">
-            <%= if @show_timeline do %>
-              <InvoiceTimeline.invoice_timeline
-                invoice={@invoice}
-                invoice_type={:cost}
-              />
+      <.modal
+        :if={@can_delete_invoice? and @invoice.is_deletable}
+        id="delete-invoice-modal"
+        on_cancel={hide_modal("delete-invoice-modal")}
+      >
+        <p>
+          {@delete_before}<span class="font-semibold">{@invoice.invoice_identifier}</span>{@delete_after}
+        </p>
+        <div class="mt-6 flex justify-end gap-3">
+          <.button type="button" variant="tertiary" phx-click={hide_modal("delete-invoice-modal")}>
+            {gettext("Cancel")}
+          </.button>
+          <.button
+            phx-click={JS.exec("data-cancel", to: "#delete-invoice-modal") |> JS.push("delete")}
+            variant="destructive"
+            phx-disable-with={gettext("Deleting...")}
+          >
+            {gettext("Delete")}
+          </.button>
+        </div>
+      </.modal>
+
+      <InvoicePage.columns>
+        <:left>
+          <section
+            :if={@show_timeline}
+            class="rounded-sm bg-white p-6"
+            phx-mounted={InvoicePage.reveal()}
+          >
+            <InvoiceTimeline.invoice_timeline invoice={@invoice} invoice_type={:cost} />
+          </section>
+
+          <InvoicePage.panel
+            :if={!@show_timeline}
+            id="invoice-details"
+            title={if(@show_document, do: gettext("Invoice"), else: gettext("Details"))}
+            motion_key={if(@show_document, do: "document", else: "details")}
+          >
+            <:action>
+              <.button
+                type="button"
+                variant="ghost"
+                size="small"
+                phx-click="toggle_document"
+                phx-target={@myself}
+              >
+                <.figma_icon name="invoice_full" class="size-4" />
+                {if @show_document, do: gettext("Show details"), else: gettext("Show invoice")}
+              </.button>
+            </:action>
+            <%= if @show_document do %>
+              <InvoiceDetails.invoice_preview>
+                <:subpreview
+                  :for={invoice <- @invoices_for_preview}
+                  invoice_number_label={invoice.invoice_identifier}
+                >
+                  <.preview invoice={invoice} />
+                </:subpreview>
+              </InvoiceDetails.invoice_preview>
             <% else %>
-              <div class="flex flex-row gap-4">
-                <.live_component
-                  :if={downloadable_as_pdf?(@invoice)}
-                  module={InvoiceDownloadModal}
-                  id={"cost-download-#{@invoice.id}"}
-                  download_path={
-                    if(@invoice.ksef_number,
-                      do: Navigation.cost_invoice_archive_path(@invoice),
-                      else: Navigation.cost_invoice_pdf_path(@invoice)
-                    )
+              <div class="flex flex-col">
+                <InvoicePage.detail_row
+                  label={gettext("Seller")}
+                  value={@invoice.effective_seller_display_name}
+                  note={
+                    @invoice.effective_seller_nip &&
+                      gettext("NIP %{nip}", nip: @invoice.effective_seller_nip)
                   }
-                  trigger_variant="tertiary"
-                  trigger_size="small"
-                  archive?={not is_nil(@invoice.ksef_number)}
-                  button_label={
-                    if(@invoice.ksef_number,
-                      do: gettext("Download invoices"),
-                      else: gettext("Download PDF for printing")
-                    )
-                  }
+                  piece_id="seller"
                 />
-
-                <.link
-                  :if={!downloadable_as_pdf?(@invoice)}
-                  kind="button"
-                  variant="tertiary"
-                  size="small"
-                  external={@invoice.blob && @invoice.blob.url}
-                  download
-                >
-                  <Lucideicons.download /><span class="max-xl:sr-only">{gettext("Download")}</span>
-                </.link>
-
-                <.button
-                  :if={@can_delete_invoice? and @invoice.is_deletable}
-                  phx-click={show_modal("delete-invoice-modal")}
-                  variant="tertiary"
-                  size="small"
-                >
-                  <.icon name="hero-trash-solid" class="size-4" />
-                  <span class="max-xl:sr-only">
-                    {gettext("Delete")}
-                  </span>
-                </.button>
-
-                <div
-                  :if={@can_delete_invoice? and @invoice.is_deletable}
-                  class="absolute"
-                >
-                  <.modal id="delete-invoice-modal" on_cancel={hide_modal("delete-invoice-modal")}>
-                    <p>
-                      {@delete_before}<span class="font-semibold">{@invoice.invoice_identifier}</span>{@delete_after}
-                    </p>
-                    <div class="mt-6 flex justify-end gap-3">
-                      <.button
-                        type="button"
-                        variant="tertiary"
-                        phx-click={hide_modal("delete-invoice-modal")}
-                      >
-                        {gettext("Cancel")}
-                      </.button>
-                      <.button
-                        phx-click={
-                          JS.exec("data-cancel", to: "#delete-invoice-modal")
-                          |> JS.push("delete")
-                        }
-                        variant="destructive"
-                        phx-disable-with={gettext("Deleting...")}
-                      >
-                        {gettext("Delete")}
-                      </.button>
-                    </div>
-                  </.modal>
-                </div>
-
-                <.link
-                  :if={@invoice.ksef_number != nil}
-                  external={Ksef.invoice_url!(@invoice, scope: @scope)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  kind="button"
-                  variant="tertiary"
-                  size="small"
-                >
-                  <Lucideicons.database /><span class="max-xl:sr-only">{gettext("Open in KSeF")}</span>
-                </.link>
-
-                <.button
-                  :if={@invoice.ksef_number != nil}
-                  class="ml-auto"
-                  variant="tertiary"
-                  size="small"
-                  phx-click="show_timeline"
-                  phx-target={@myself}
-                >
-                  {gettext("Invoice history")}
-                </.button>
-              </div>
-
-              <InvoiceDetails.invoice_metadata>
-                <InvoiceDetails.invoice_metadata_piece
+                <InvoicePage.detail_row
                   label={gettext("Invoice number")}
                   value={@invoice.invoice_identifier}
                   piece_id="invoice-identifier"
                 />
-                <InvoiceDetails.invoice_metadata_piece
+                <InvoicePage.detail_row
                   :if={@invoice.ksef_number != nil}
-                  label={gettext("KSeF ID")}
+                  label={gettext("KSeF number")}
                   value={@invoice.ksef_number}
+                  note={
+                    @invoice.ksef_permanent_storage_date &&
+                      gettext("assigned %{date}",
+                        date: NaiveDateTime.to_date(@invoice.ksef_permanent_storage_date)
+                      )
+                  }
                   piece_id="ksef-id"
                 />
-
-                <InvoiceDetails.invoice_metadata_piece
+                <InvoicePage.detail_row
                   :if={@invoice.original_invoice_ksef_number != nil}
                   label={gettext("KSeF ID of the corrected invoice")}
                   value={@invoice.original_invoice_ksef_number}
                   piece_id="original-invoice-ksef-id"
                 />
-
-                <InvoiceDetails.invoice_metadata_piece
-                  label={gettext("Seller")}
-                  value={@invoice.seller}
-                  piece_id="seller"
-                  multiline
-                />
-                <InvoiceDetails.invoice_metadata_piece
+                <InvoicePage.detail_row
                   label={gettext("Issue date")}
                   value={@invoice.issue_date}
                   piece_id="issue-date"
                 />
-                <InvoiceDetails.invoice_metadata_piece
-                  label={gettext("Sale date")}
-                  value={@invoice.effective_sale_date}
-                  piece_id="sale-date"
+                <InvoicePage.detail_row
+                  :if={net_amount(@invoice)}
+                  label={gettext("Net")}
+                  value={net_amount(@invoice)}
+                  piece_id="net-value"
                 />
-                <InvoiceDetails.invoice_metadata_piece
-                  label={gettext("Payment due date")}
-                  value={@invoice.effective_due_date}
-                  piece_id="due-date"
+                <InvoicePage.detail_row
+                  :if={@invoice.vat_amount != nil}
+                  label={gettext("VAT")}
+                  value={Money.new(:PLN, @invoice.vat_amount)}
+                  note={InvoicePage.vat_rate_note(net_amount(@invoice), @invoice.vat_amount)}
+                  piece_id="vat-amount"
                 />
-              </InvoiceDetails.invoice_metadata>
-
-              <InvoiceDetails.invoice_amount
-                is_cost_invoice={true}
-                amount={@invoice.effective_amount}
-              />
-
-              <InvoiceDetails.internal_note_form
-                internal_note={@invoice.internal_note}
-                can_write={@can_write_invoicing?}
-                target={@myself}
-              />
+                <InvoicePage.detail_row
+                  :if={@invoice.effective_payment_method != nil}
+                  label={gettext("Payment method")}
+                  value={InvoicePage.payment_method_label(@invoice.effective_payment_method)}
+                  note={
+                    InvoicePage.payment_term_note(@invoice.issue_date, @invoice.effective_due_date)
+                  }
+                  piece_id="payment-method"
+                />
+                <InvoicePage.detail_row
+                  :if={item_names(@invoice) != []}
+                  label={gettext("Items")}
+                  value={hd(item_names(@invoice))}
+                  note={ngettext("%{count} item", "%{count} items", length(item_names(@invoice)))}
+                  piece_id="items"
+                />
+              </div>
             <% end %>
-          </div>
-
-          <InvoiceDetails.invoice_preview>
-            <:subpreview
-              :for={invoice <- @invoices_for_preview}
-              invoice_number_label={invoice.invoice_identifier}
-            >
-              <.preview invoice={invoice} />
-            </:subpreview>
-          </InvoiceDetails.invoice_preview>
-        </InvoiceDetails.aside>
-
-        <InvoiceDetails.main>
-          <.live_component
-            :if={
-              flag_enabled?(:analysis_dashboard, assigns) and
-                (@invoice.skip_invoicing or @invoice.transactions != [])
-            }
-            module={FirmowidWeb.Analysis.Components.EntryCategories}
-            id="invoice-categories"
-            entry={@invoice}
-            scope={@scope}
-            feature_flags={@feature_flags}
+          </InvoicePage.panel>
+        </:left>
+        <:right>
+          <.payment_panel
+            invoice={@invoice}
+            potential_transactions={@potential_transactions}
+            can_write={@can_write_invoicing?}
+            assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
-          <%= cond do %>
-            <% @invoice.skip_invoicing -> %>
-              <InvoiceDetails.invoice_skipped_view
-                is_cost_invoice={@is_cost_invoice}
-                can_write={@can_write_invoicing?}
-              />
-            <% not Enum.empty?(@invoice.transactions) -> %>
-              <InvoiceDetails.transaction_match
-                assistant?={AssistantNavigation.available?(@current_user.member.organization)}
-                is_cost_invoice={@is_cost_invoice}
-                transactions={@invoice.transactions}
+
+          <InvoicePage.panel
+            id="invoice-description"
+            title={gettext("Internal description")}
+          >
+            <:action>
+              <.button
+                :if={@can_write_invoicing? and own_description?(@invoice)}
+                type="button"
+                variant="ghost"
+                size="small"
+                phx-click="restore_description"
+                phx-target={@myself}
               >
-                <:status_action>
-                  <.status_button
-                    type="button"
-                    phx-click="disconnect"
-                    icon="hero-arrow-uturn-left-micro"
-                  />
-                </:status_action>
-              </InvoiceDetails.transaction_match>
-            <% true -> %>
-              <InvoiceDetails.potential_transactions
-                assistant?={AssistantNavigation.available?(@current_user.member.organization)}
-                potential_transactions={@potential_transactions}
-                is_cost_invoice={@is_cost_invoice}
-                invoice={@invoice}
-                can_write={@can_write_invoicing?}
-              />
-          <% end %>
-        </InvoiceDetails.main>
-      </div>
+                <.figma_icon name="return" class="size-4" />
+                {gettext("Restore Firmowid description")}
+              </.button>
+            </:action>
+            <InvoiceDetails.internal_note_form
+              internal_note={description_text(@invoice)}
+              can_write={@can_write_invoicing?}
+              target={@myself}
+              accent="rust"
+            />
+          </InvoicePage.panel>
+        </:right>
+      </InvoicePage.columns>
     </div>
     """
   end
+
+  # Which payment panel shows: the summary above changes along with it.
+  defp settlement_key(%{skip_invoicing: true}), do: "skipped"
+  defp settlement_key(%{transactions: [_ | _]}), do: "matched"
+  defp settlement_key(_invoice), do: "open"
+
+  attr :invoice, CostInvoice, required: true
+  attr :potential_transactions, :list, required: true
+  attr :can_write, :boolean, required: true
+  attr :assistant?, :boolean, required: true
+
+  defp payment_panel(%{invoice: %{skip_invoicing: true}} = assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state="skipped"
+      title={gettext("Settled outside the system")}
+    >
+      <:action><InvoicePage.skipped_status can_write={@can_write} /></:action>
+      <InvoicePage.panel_text>
+        {gettext(
+          "Searching for payments was skipped. The invoice is settled outside Firmowid, so we will not match a transfer to it."
+        )}
+      </InvoicePage.panel_text>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(%{invoice: %{transactions: [_ | _]}} = assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state="matched"
+      title={gettext("Matched payment")}
+    >
+      <:action>
+        <div class="flex gap-2">
+          <.disconnect_button :if={length(@invoice.transactions) > 1} />
+          <.transfer_details invoice={@invoice} />
+        </div>
+      </:action>
+      <InvoicePage.panel_text>
+        {gettext("This invoice is settled. Below is the transfer that paid it.")}
+      </InvoicePage.panel_text>
+      <div class="flex flex-col gap-2">
+        <InvoicePage.transfer_card
+          :for={transaction <- @invoice.transactions}
+          id={"matched-transaction-#{transaction.id}"}
+          accent="rust"
+          transaction={transaction}
+          name={transaction.creditor_name}
+          score={InvoicePage.score_of(@potential_transactions, transaction)}
+        >
+          <:action :if={match?([_], @invoice.transactions)}>
+            <.disconnect_button />
+          </:action>
+        </InvoicePage.transfer_card>
+      </div>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state="open"
+      title={if(refund?(@invoice), do: gettext("Expected refund"), else: gettext("Match payment"))}
+    >
+      <:action><.transfer_details invoice={@invoice} /></:action>
+      <InvoicePage.panel_text>
+        <%= cond do %>
+          <% refund?(@invoice) -> %>
+            {gettext(
+              "The correction lowers the cost by %{amount}. When the refund reaches the account, Firmowid will match it to this correction.",
+              amount: @invoice.effective_amount
+            )}
+          <% @potential_transactions == [] -> %>
+            {gettext(
+              "We found no transfers matching this invoice. You can search older transactions or skip searching."
+            )}
+          <% true -> %>
+            {gettext(
+              "These bank transfers may be the payment for this invoice. Choose the right one and Firmowid will mark the invoice as paid."
+            )}
+        <% end %>
+      </InvoicePage.panel_text>
+      <InvoicePage.proposals
+        :if={@potential_transactions != []}
+        accent="rust"
+        potential_transactions={@potential_transactions}
+        name_field={:creditor_name}
+      />
+      <InvoicePage.other_options
+        invoice={@invoice}
+        is_cost_invoice
+        assistant?={@assistant?}
+        can_write={@can_write}
+      />
+    </InvoicePage.panel>
+    """
+  end
+
+  defp disconnect_button(assigns) do
+    ~H"""
+    <.button
+      type="button"
+      variant="ghost"
+      size="small"
+      class="px-1.75"
+      phx-click="disconnect"
+      aria-label={gettext("Undo matching")}
+      title={gettext("Undo matching")}
+    >
+      <.figma_icon name="return" class="size-4" />
+    </.button>
+    """
+  end
+
+  attr :invoice, CostInvoice, required: true
+
+  defp transfer_details(assigns) do
+    ~H"""
+    <.live_component
+      :if={Money.negative?(@invoice.effective_amount)}
+      id="bank-transfer-modal"
+      module={FirmowidWeb.Invoicing.Components.BankTransferModal}
+      invoice={@invoice}
+    />
+    """
+  end
+
+  attr :invoice, CostInvoice, required: true
+
+  defp status_badge(assigns) do
+    {tone, label} =
+      cond do
+        assigns.invoice.skip_invoicing -> {"neutral", gettext("Skipped")}
+        assigns.invoice.transactions != [] -> {"success", pgettext("invoice status", "Paid")}
+        refund?(assigns.invoice) -> {"neutral", gettext("Correction")}
+        overdue?(assigns.invoice) -> {"danger", gettext("Overdue")}
+        true -> {"neutral", gettext("Awaiting payment")}
+      end
+
+    assigns = assign(assigns, tone: tone, label: label)
+
+    ~H"""
+    <InvoicePage.status_badge tone={@tone}>{@label}</InvoicePage.status_badge>
+    """
+  end
+
+  defp amount_label(invoice) do
+    cond do
+      invoice.transactions != [] -> pgettext("invoice amount", "Paid")
+      refund?(invoice) -> gettext("Total to refund")
+      true -> gettext("To pay")
+    end
+  end
+
+  # A cost invoice with a positive amount is a correction the seller refunds.
+  defp refund?(invoice), do: Money.positive?(invoice.effective_amount)
+
+  defp open?(invoice), do: not invoice.skip_invoicing and invoice.transactions == []
+
+  defp overdue?(invoice) do
+    open?(invoice) and invoice.effective_due_date != nil and
+      Date.before?(invoice.effective_due_date, LocalDate.today())
+  end
+
+  # The net amount of a PLN invoice whose VAT was read from the document.
+  defp net_amount(%{vat_amount: vat, effective_amount: %Money{currency: :PLN} = gross}) when vat != nil,
+    do: Money.sub!(Money.abs(gross), Money.new(:PLN, vat))
+
+  defp net_amount(_invoice), do: nil
+
+  defp item_names(invoice), do: for(%{"name" => name} <- invoice.items_list, is_binary(name), do: name)
+
+  # The description is Firmowid's until the user writes their own text.
+  defp own_description?(invoice), do: invoice.internal_note not in [nil, ""] and invoice.description != ""
+
+  defp description_text(%{internal_note: note, description: description}) when note in [nil, ""], do: description
+
+  defp description_text(invoice), do: invoice.internal_note
 
   attr :invoice, CostInvoice, required: true
 
@@ -399,6 +639,18 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   defp downloadable_as_pdf?(%{blob: blob}), do: preview_type(blob) == :pdf
   defp downloadable_as_pdf?(_invoice), do: false
 
+  # The analysis category shows with the analysis itself.
+  defp assign_category(socket) do
+    %{assigns: assigns} = socket
+
+    assign(socket,
+      category:
+        if(Map.has_key?(assigns, :invoice) and flag_enabled?(:analysis_dashboard, assigns),
+          do: Analysis.invoice_category(assigns.invoice, assigns.scope)
+        )
+    )
+  end
+
   @impl true
   def handle_event("show_timeline", _params, socket) do
     {:noreply, assign(socket, show_timeline: true)}
@@ -406,6 +658,14 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   def handle_event("hide_timeline", _params, socket) do
     {:noreply, assign(socket, show_timeline: false)}
+  end
+
+  def handle_event("toggle_document", _params, socket) do
+    {:noreply, update(socket, :show_document, &(not &1))}
+  end
+
+  def handle_event("restore_description", _params, socket) do
+    handle_event("save_internal_note", %{"internal_note" => ""}, socket)
   end
 
   def handle_event("save_internal_note", %{"internal_note" => internal_note}, socket) do

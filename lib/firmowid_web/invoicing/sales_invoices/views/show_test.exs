@@ -95,16 +95,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
 
     {:ok, view, html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
 
-    assert html =~ "Potencjalne transakcje dla dokumentu"
+    assert html =~ ~s(id="potential-transaction-)
     assert html =~ "Payment January"
-    refute html =~ "Dopasowanie"
+    refute html =~ ~s(data-state="matched")
 
     connect_html =
       view
       |> element("button[phx-click='connect']")
       |> render_click()
 
-    assert connect_html =~ "Dopasowanie"
+    assert connect_html =~ ~s(data-state="matched")
 
     linked_invoice =
       Invoicing.get_sales_invoice!(invoice.id,
@@ -120,9 +120,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
 
     html_after_disconnect = render(view)
 
-    assert html_after_disconnect =~ "Potencjalne transakcje dla dokumentu"
+    assert html_after_disconnect =~ ~s(id="potential-transaction-)
     assert html_after_disconnect =~ "Payment January"
-    refute html_after_disconnect =~ "Dopasowanie"
+    refute html_after_disconnect =~ ~s(data-state="matched")
 
     unlinked_invoice =
       Invoicing.get_sales_invoice!(invoice.id,
@@ -172,7 +172,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       |> element("button", "Pomiń")
       |> render_click()
 
-    assert skipped_html =~ "Transakcja pominięta"
+    assert skipped_html =~ ~s(data-state="skipped")
 
     skipped_invoice =
       Invoicing.get_sales_invoice!(invoice.id, scope: scope_for(admin))

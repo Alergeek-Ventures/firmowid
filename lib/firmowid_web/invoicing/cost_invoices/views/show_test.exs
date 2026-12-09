@@ -21,16 +21,16 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
 
     {:ok, view, html} = live(conn, ~p"/kosztowe/#{invoice.id}")
 
-    assert html =~ "Potencjalne transakcje dla dokumentu"
+    assert html =~ ~s(id="potential-transaction-)
     assert html =~ "Supplier payment January"
-    refute html =~ "Dopasowanie"
+    refute html =~ ~s(data-state="matched")
 
     connect_html =
       view
       |> element("button[phx-click='connect']")
       |> render_click()
 
-    assert connect_html =~ "Dopasowanie"
+    assert connect_html =~ ~s(data-state="matched")
 
     linked_invoice =
       Invoicing.get_cost_invoice!(invoice.id,
@@ -46,9 +46,9 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
 
     html_after_disconnect = render(view)
 
-    assert html_after_disconnect =~ "Potencjalne transakcje dla dokumentu"
+    assert html_after_disconnect =~ ~s(id="potential-transaction-)
     assert html_after_disconnect =~ "Supplier payment January"
-    refute html_after_disconnect =~ "Dopasowanie"
+    refute html_after_disconnect =~ ~s(data-state="matched")
 
     unlinked_invoice =
       Invoicing.get_cost_invoice!(invoice.id,
@@ -98,7 +98,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
       |> element("button", "Pomiń")
       |> render_click()
 
-    assert skipped_html =~ "Transakcja pominięta"
+    assert skipped_html =~ ~s(data-state="skipped")
 
     skipped_invoice =
       Invoicing.get_cost_invoice!(invoice.id, scope: scope_for(admin))

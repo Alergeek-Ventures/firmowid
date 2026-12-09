@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetailsTest do
   import Phoenix.LiveViewTest
 
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
+  alias FirmowidWeb.Invoicing.Components.InvoicePage
 
   test "renders refund label for a positive corrected cost invoice total" do
     html =
@@ -49,7 +50,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetailsTest do
     }
 
     html =
-      render_component(&InvoiceDetails.potential_transactions_list/1,
+      render_component(&InvoicePage.proposals/1,
+        accent: "rust",
         potential_transactions: [{transaction, 0.95}],
         name_field: :creditor_name
       )

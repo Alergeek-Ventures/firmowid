@@ -131,26 +131,57 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   end
 
   @doc """
-  Renders a menu entry: a link when `navigate` or `patch` is given, otherwise a button
-  (pass `phx-click` and friends through `rest`). `danger` marks destructive actions.
+  Renders a menu entry: a link when `navigate` or `patch` is given, an external link
+  opened in a new tab when `href` is, otherwise a button (pass `phx-click` and friends
+  through `rest`). `danger` marks destructive actions. A `description` goes under the
+  label in grey (Figma "Menu / Pozycja" with a description).
   """
   @spec menu_item(map()) :: Rendered.t()
   attr :navigate, :string, default: nil
   attr :patch, :string, default: nil
+  attr :href, :string, default: nil
   attr :tone, :string, values: ~w(default danger), default: "default"
+  attr :description, :string, default: nil
   attr :class, :any, default: nil
   attr :rest, :global, include: ~w(disabled)
   slot :inner_block, required: true
+
+  def menu_item(%{href: href} = assigns) when is_binary(href) do
+    ~H"""
+    <a
+      role="menuitem"
+      href={@href}
+      target="_blank"
+      rel="noopener noreferrer"
+      class={[
+        menu_item_base_styles(),
+        menu_item_layout_styles(@description),
+        menu_item_tone_styles(@tone),
+        @class
+      ]}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+      <span :if={@description} class="text-grey-600">{@description}</span>
+    </a>
+    """
+  end
 
   def menu_item(%{navigate: nil, patch: nil} = assigns) do
     ~H"""
     <button
       type="button"
       role="menuitem"
-      class={[menu_item_base_styles(), menu_item_tone_styles(@tone), @class]}
+      class={[
+        menu_item_base_styles(),
+        menu_item_layout_styles(@description),
+        menu_item_tone_styles(@tone),
+        @class
+      ]}
       {@rest}
     >
       {render_slot(@inner_block)}
+      <span :if={@description} class="text-grey-600">{@description}</span>
     </button>
     """
   end
@@ -161,11 +192,27 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
       role="menuitem"
       navigate={@navigate}
       patch={@patch}
-      class={[menu_item_base_styles(), menu_item_tone_styles(@tone), @class]}
+      class={[
+        menu_item_base_styles(),
+        menu_item_layout_styles(@description),
+        menu_item_tone_styles(@tone),
+        @class
+      ]}
       {@rest}
     >
       {render_slot(@inner_block)}
+      <span :if={@description} class="text-grey-600">{@description}</span>
     </.link>
+    """
+  end
+
+  @doc "Renders a line between groups of menu entries (Figma \"Menu / Separator\")."
+  @spec menu_separator(map()) :: Rendered.t()
+  def menu_separator(assigns) do
+    ~H"""
+    <div role="separator" class="pt-1 pb-[3px]">
+      <div class="h-px bg-grey-200"></div>
+    </div>
     """
   end
 
@@ -224,8 +271,11 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
 
   defp menu_item_base_styles,
     do:
-      "flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-sm px-3 text-left text-sm/[1.35] whitespace-nowrap disabled:pointer-events-none disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0"
+      "flex min-h-9 w-full cursor-pointer rounded-sm px-3 text-left text-sm/[1.35] disabled:pointer-events-none disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0"
+
+  defp menu_item_layout_styles(nil), do: "items-center gap-2 whitespace-nowrap"
+  defp menu_item_layout_styles(_description), do: "flex-col gap-1 py-2"
 
   defp menu_item_tone_styles("default"), do: "text-grey-900 hover:bg-grey-200"
-  defp menu_item_tone_styles("danger"), do: "text-brick-700 hover:bg-brick-100"
+  defp menu_item_tone_styles("danger"), do: "text-brick-700 hover:bg-grey-200"
 end

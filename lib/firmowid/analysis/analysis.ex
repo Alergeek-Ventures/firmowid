@@ -535,6 +535,25 @@ defmodule Firmowid.Analysis do
   def counterparty_nip(%SalesInvoice{} = invoice), do: invoice.buyer_id
   def counterparty_nip(%Transaction{}), do: nil
 
+  @doc """
+  Returns the category the analysis gives an invoice and where it comes from, as
+  `categorize_entries/2` resolves it for the invoice's sale month, or `{nil, nil}`
+  when the invoice is not part of the analysis or has no category yet.
+  """
+  @spec invoice_category(SalesInvoice.t() | CostInvoice.t(), Scope.t()) ::
+          CategoryReview.resolution()
+  def invoice_category(invoice, scope) do
+    month = Date.beginning_of_month(invoice.effective_sale_date)
+
+    month
+    |> get_organization_entries(Date.end_of_month(month), scope)
+    |> categorize_entries(scope)
+    |> Enum.find_value({nil, nil}, fn
+      {{type, id}, {_entry, resolution}} ->
+        if type == entity_type(invoice) and id == invoice.id, do: resolution
+    end)
+  end
+
   @doc "Returns the analysis entity type of an entry."
   @spec entity_type(SalesInvoice.t() | CostInvoice.t() | Transaction.t()) ::
           :sales_invoice | :cost_invoice | :transaction
