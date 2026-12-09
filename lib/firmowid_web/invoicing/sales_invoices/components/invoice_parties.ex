@@ -1,0 +1,1640 @@
+defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
+  @moduledoc """
+  Step 1 of the sales invoice wizard: who the invoice is for.
+
+  Two states of one step. Without a buyer it is the buyer's picker: the recent invoices to
+  issue alike, the search and the counterparties. With a buyer it is the list of the parties
+  on the invoice, the buyer first, then its third parties (FA(3) `Podmiot3`):
+
+    * "Change" opens an accordion in a row, one at a time: the party's data for this invoice,
+      optionally saved to its counterparty too, or the picker that puts another counterparty
+      in its place;
+    * what is known about the buyer is suggested and never added on its own: the buyer it is
+      a unit of, the parties it has by default, and its other remembered parties
+      (`Firmowid.Invoicing.CounterpartyThirdParty`);
+    * a role under the list opens a slot with the picker, and a party of no counterparty is
+      typed by hand;
+    * the summary tells who gets the invoice in KSeF and what still blocks the next step.
+
+  The buyer is chosen by the wizard itself (`select_counterparty`, `select_base_invoice`
+  and its form for a buyer typed by hand). This component keeps the third parties on the
+  draft and reports each change: `{:creator_draft_updated, draft}`, `{:select_counterparty,
+  id}` for a buyer picked in an accordion, and `:creator_draft_gone` when another tab
+  finished the draft.
+  """
+  use FirmowidWeb, :live_component
+
+  import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Link
+  import Phoenix.Component, except: [link: 1]
+
+  alias Ash.Error.Changes.StaleRecord
+  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.Types.ThirdPartyInput
+  alias Firmowid.Invoicing.Validations.ValidateThirdParties
+  alias Firmowid.Invoicing.WizardState
+  alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
+  alias FirmowidWeb.Management.Utilities.Navigation, as: ManagementNavigation
+
+  # The roles with a button of their own; the rare ones share "Another role".
+  @main [:branch, :other_recipient, :payer, :local_government_unit, :employee]
+  @rare [:vat_group_member, :co_buyer, :other]
+
+  # The roles that make a counterparty a unit of its buyer, so the invoice goes to the buyer.
+  @unit_roles [:recipient, :local_government_unit, :vat_group_member]
+
+  @recent_invoices 3
+  @suggested 3
+
+  @heading "text-lg/tight font-medium text-grey-900"
+
+  @doc "The wizard's buyer fields for a counterparty, as `WizardState.update_counterparty` takes them."
+  @spec buyer_attributes(Counterparty.t()) :: map()
+  def buyer_attributes(counterparty) do
+    %{
+      counterparty_id: counterparty.id,
+      buyer_type: counterparty.type,
+      buyer_id: counterparty.tax_id,
+      buyer_full_name: counterparty.full_name,
+      buyer_given_name: counterparty.given_name,
+      buyer_surname: counterparty.surname,
+      buyer_display_name: counterparty.display_name,
+      buyer_address: counterparty.address,
+      buyer_pesel: counterparty.pesel,
+      buyer_country: counterparty.country,
+      buyer_email: counterparty.email,
+      buyer_phone: counterparty.phone,
+      buyer_description: counterparty.description
+    }
+  end
+
+  @doc "Whether the draft has a buyer, a counterparty or one typed by hand."
+  @spec buyer?(map()) :: boolean()
+  def buyer?(draft) do
+    Enum.any?(
+      [draft.counterparty_id, draft.buyer_full_name, draft.buyer_given_name, draft.buyer_surname],
+      &(&1 not in [nil, ""])
+    )
+  end
+
+  @doc "The name a third party is listed under."
+  @spec party_name(map()) :: String.t()
+  def party_name(%{type: :individual} = party),
+    do: [party.given_name, party.surname] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" ")
+
+  def party_name(party), do: party.full_name || ""
+
+  @doc "The role of a third party as the wizard names it; its own words for the other role."
+  @spec role_label(map()) :: String.t()
+  defdelegate role_label(party), to: ThirdPartyRoles, as: :party_label
+
+  @impl true
+  def mount(socket) do
+    {:ok,
+     assign(socket,
+       query: "",
+       results: [],
+       # The slot a role opened, its picker shown: nil or `%{field, description}`.
+       open: nil,
+       # The open accordion: `%{id, form, errors, swap?}`, where `id` is "buyer", the position
+       # of a party or "new" (a party typed by hand) and `swap?` shows the picker instead.
+       editing: nil,
+       # The suggestions the user closed: "unit:<counterparty id>" or the id of a relation.
+       dismissed: MapSet.new(),
+       # Whose changes were also saved to the counterparty: "buyer" or a party's position.
+       recorded: MapSet.new(),
+       relations_of: :none,
+       relations: [],
+       unit_of: nil
+     )}
+  end
+
+  @impl true
+  def update(assigns, socket) do
+    {:ok, socket |> assign(assigns) |> load_relations() |> load_results()}
+  end
+
+  # What the address book remembers about the buyer: its parties, and the one buyer it is a
+  # unit of. Read again only when the buyer's counterparty changes.
+  defp load_relations(%{assigns: %{draft: %{counterparty_id: id}, relations_of: id}} = socket), do: socket
+
+  defp load_relations(%{assigns: %{draft: %{counterparty_id: nil}}} = socket) do
+    assign(socket, relations_of: nil, relations: [], unit_of: nil)
+  end
+
+  defp load_relations(%{assigns: %{draft: %{counterparty_id: id}, scope: scope}} = socket) do
+    relations =
+      %{buyer_id: id}
+      |> Invoicing.list_counterparty_third_parties!(load: [party: [:display_label]], scope: scope)
+      |> Enum.reject(&(&1.party.archived_at != nil))
+
+    unit_of =
+      %{party_id: id}
+      |> Invoicing.list_counterparty_third_parties!(
+        load: [buyer: [:display_label], party: [:display_label]],
+        scope: scope
+      )
+      |> Enum.filter(&(&1.role in @unit_roles and is_nil(&1.buyer.archived_at)))
+      |> case do
+        [relation] -> relation
+        _none_or_several -> nil
+      end
+
+    assign(socket, relations_of: id, relations: relations, unit_of: unit_of)
+  end
+
+  # The counterparties of the picker on the screen, without those the invoice already names.
+  defp load_results(socket) do
+    case picker_for(socket.assigns) do
+      nil ->
+        assign(socket, :results, [])
+
+      _picker ->
+        %{draft: draft, scope: scope, query: query} = socket.assigns
+        taken = [draft.counterparty_id | Enum.map(draft.third_parties, & &1.counterparty_id)]
+        search = if String.trim(query) == "", do: nil, else: String.trim(query)
+
+        results =
+          %{search: search, status: :active, limit: 25}
+          |> Invoicing.list_counterparties!(load: [:display_label], scope: scope)
+          |> Enum.reject(&(&1.id in taken))
+
+        assign(socket, :results, results)
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Events
+  # ---------------------------------------------------------------------------
+
+  @impl true
+  def handle_event("search", %{"q" => query}, socket) do
+    {:noreply, socket |> assign(:query, query) |> load_results()}
+  end
+
+  # Enter in the search takes the first counterparty.
+  def handle_event("enter", _params, socket) do
+    case socket.assigns.results do
+      [first | _rest] -> {:noreply, pick(socket, first.id)}
+      [] -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("pick", %{"id" => id}, socket), do: {:noreply, pick(socket, id)}
+
+  # A role under the list: a new slot of that role, its picker open. "Another role" starts
+  # with the first rare one and lets the slot choose among them.
+  def handle_event("add_slot", %{"id" => "rare"}, socket),
+    do: {:noreply, open(socket, %{field: hd(@rare), description: ""})}
+
+  def handle_event("add_slot", %{"id" => id}, socket),
+    do: {:noreply, open(socket, %{field: ThirdPartyRoles.get(id).id, description: ""})}
+
+  def handle_event("slot_role", %{"id" => id} = params, socket) do
+    {:noreply,
+     assign(socket, :open, %{
+       field: ThirdPartyRoles.get(id).id,
+       description: params["description"] || ""
+     })}
+  end
+
+  # A party of no counterparty: a slot with the fields, the role chosen among them.
+  def handle_event("add_manual", _params, socket) do
+    form = %{
+      "field" => "",
+      "name" => "",
+      "identifier" => "",
+      "address" => "",
+      "role_description" => "",
+      "share" => ""
+    }
+
+    {:noreply,
+     assign(socket,
+       editing: %{id: "new", form: form, errors: %{}, swap?: false},
+       open: nil,
+       query: ""
+     )}
+  end
+
+  # "Cancel" of a picker: an accordion goes back to its fields, a new slot goes away.
+  def handle_event("cancel", _params, %{assigns: %{editing: %{swap?: true}}} = socket) do
+    {:noreply, socket |> update(:editing, &%{&1 | swap?: false}) |> assign(:query, "") |> load_results()}
+  end
+
+  def handle_event("cancel", _params, socket), do: {:noreply, close(socket)}
+
+  # "Change": the accordion of the row, or closed again when it is the open one.
+  def handle_event("edit", %{"id" => id}, socket) do
+    id = slot_id(id)
+
+    if match?(%{id: ^id}, socket.assigns.editing),
+      do: {:noreply, close(socket)},
+      else: {:noreply, edit(socket, id)}
+  end
+
+  def handle_event("edit_change", %{"party" => form}, socket) do
+    {:noreply, update(socket, :editing, &%{&1 | form: Map.merge(&1.form, form)})}
+  end
+
+  # "Choose another counterparty": the accordion shows the picker in place of the fields.
+  def handle_event("edit_swap", _params, socket) do
+    {:noreply, socket |> update(:editing, &%{&1 | swap?: true}) |> assign(:query, "") |> load_results()}
+  end
+
+  def handle_event("edit_save", %{"party" => form}, socket) do
+    editing = socket.assigns.editing
+    {:noreply, save(socket, editing.id, Map.merge(editing.form, form))}
+  end
+
+  def handle_event("edit_cancel", _params, socket), do: {:noreply, close(socket)}
+
+  # The buyer is a unit of another counterparty: that one becomes the buyer, the unit a party.
+  def handle_event("accept_unit", _params, %{assigns: %{unit_of: %{} = relation}} = socket) do
+    %{draft: draft, scope: scope} = socket.assigns
+
+    case WizardState.update_counterparty(draft, buyer_attributes(relation.buyer), scope: scope) do
+      {:ok, draft} ->
+        unit = ThirdPartyInput.from_counterparty(relation.party, role_attributes(relation))
+
+        parties =
+          Enum.reject(draft.third_parties, &(&1.counterparty_id == relation.buyer_id)) ++ [unit]
+
+        {:noreply,
+         socket
+         |> assign(:draft, draft)
+         |> put_parties(parties)
+         |> close()
+         |> open_invalid(length(parties) - 1)}
+
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        send(self(), :creator_draft_gone)
+        {:noreply, socket}
+
+      # The buyer's counterparty lacks what an invoice needs, such as its NIP.
+      {:error, _invalid_buyer} ->
+        LiveToast.send_toast(
+          :error,
+          gettext("The counterparty details need completing — correct the form.")
+        )
+
+        {:noreply, socket}
+    end
+  end
+
+  # A suggested party of the buyer, accepted.
+  def handle_event("add_relation", %{"id" => id}, socket) do
+    case Enum.find(socket.assigns.relations, &(&1.id == id)) do
+      nil ->
+        {:noreply, socket}
+
+      relation ->
+        party = ThirdPartyInput.from_counterparty(relation.party, role_attributes(relation))
+        parties = socket.assigns.draft.third_parties ++ [party]
+
+        {:noreply, socket |> put_parties(parties) |> load_results() |> open_invalid(length(parties) - 1)}
+    end
+  end
+
+  def handle_event("dismiss", %{"key" => key}, socket), do: {:noreply, update(socket, :dismissed, &MapSet.put(&1, key))}
+
+  def handle_event("remove_party", %{"id" => id}, socket) do
+    index = String.to_integer(id)
+    parties = List.delete_at(socket.assigns.draft.third_parties, index)
+
+    # The positions after the removed one shift, so what is tied to a position starts over.
+    {:noreply,
+     socket
+     |> assign(editing: nil, recorded: MapSet.new())
+     |> put_parties(parties)
+     |> load_results()}
+  end
+
+  # × of the buyer: back to the picker. The other parties stay and wait for the next buyer.
+  def handle_event("remove_buyer", _params, socket) do
+    %{draft: draft, scope: scope} = socket.assigns
+
+    case WizardState.clear_counterparty(draft, scope: scope) do
+      {:ok, draft} ->
+        send(self(), {:creator_draft_updated, draft})
+
+        {:noreply,
+         socket
+         |> assign(draft: draft, open: nil, editing: nil, query: "", recorded: MapSet.new())
+         |> load_relations()
+         |> load_results()}
+
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        send(self(), :creator_draft_gone)
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("next", _params, socket) do
+    if ValidateThirdParties.errors(socket.assigns.draft.third_parties) == [],
+      do: {:noreply, push_patch(socket, to: socket.assigns.next_path)},
+      else: {:noreply, socket}
+  end
+
+  defp slot_id("buyer"), do: "buyer"
+  defp slot_id(id), do: String.to_integer(id)
+
+  defp open(socket, open), do: socket |> assign(open: open, editing: nil, query: "") |> load_results()
+
+  defp close(socket), do: socket |> assign(open: nil, editing: nil, query: "") |> load_results()
+
+  # A counterparty picked: as the buyer, which the wizard itself sets, or for a role.
+  defp pick(%{assigns: %{editing: %{id: "buyer", swap?: true}}} = socket, id) do
+    send(self(), {:select_counterparty, id})
+    socket |> update(:recorded, &MapSet.delete(&1, "buyer")) |> close()
+  end
+
+  defp pick(%{assigns: %{draft: draft, scope: scope, editing: editing, open: open}} = socket, id) do
+    counterparty = Counterparty.get!(id, scope: scope)
+
+    # A row being changed keeps its role and its place; a new slot goes last.
+    {attributes, index} =
+      case editing do
+        %{swap?: true, id: index} ->
+          {draft.third_parties |> Enum.at(index) |> Map.take([:role, :role_description, :share]), index}
+
+        nil ->
+          attributes =
+            open.field |> ThirdPartyRoles.get() |> ThirdPartyRoles.attributes(open.description)
+
+          {Map.put(attributes, :share, nil), length(draft.third_parties)}
+      end
+
+    party = ThirdPartyInput.from_counterparty(counterparty, attributes)
+
+    parties =
+      if index < length(draft.third_parties),
+        do: List.replace_at(draft.third_parties, index, party),
+        else: draft.third_parties ++ [party]
+
+    socket
+    |> update(:recorded, &MapSet.delete(&1, index))
+    |> put_parties(parties)
+    |> close()
+    |> open_invalid(index)
+  end
+
+  # Replaces the draft's third parties and tells the wizard, which shows the draft elsewhere.
+  defp put_parties(%{assigns: %{draft: draft, scope: scope}} = socket, parties) do
+    attributes = Enum.map(parties, &Map.take(&1, ThirdPartyInput.fields()))
+
+    case WizardState.update_third_parties(draft, %{third_parties: attributes}, scope: scope) do
+      {:ok, draft} ->
+        send(self(), {:creator_draft_updated, draft})
+        assign(socket, :draft, draft)
+
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        send(self(), :creator_draft_gone)
+        socket
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # The accordion of a row
+  # ---------------------------------------------------------------------------
+
+  defp edit(%{assigns: %{draft: draft}} = socket, "buyer") do
+    form = %{
+      "name" => draft.buyer_full_name || "",
+      "given_name" => draft.buyer_given_name || "",
+      "surname" => draft.buyer_surname || "",
+      "identifier" => draft.buyer_id || "",
+      "address" => draft.buyer_address || ""
+    }
+
+    assign(socket,
+      editing: %{id: "buyer", form: form, errors: %{}, swap?: false},
+      open: nil,
+      query: ""
+    )
+  end
+
+  defp edit(%{assigns: %{draft: draft}} = socket, index) do
+    party = Enum.at(draft.third_parties, index)
+    field_id = ThirdPartyRoles.of(party)
+
+    form =
+      party
+      |> Map.take([:given_name, :surname, :address])
+      |> Map.new(fn {field, value} -> {Atom.to_string(field), value || ""} end)
+      |> Map.merge(%{
+        "field" => Atom.to_string(field_id),
+        "name" => party.full_name || "",
+        "identifier" => party.internal_id || party.tax_id || "",
+        "role_description" => if(field_id == :other, do: party.role_description || "", else: ""),
+        "share" => if(party.share, do: Decimal.to_string(party.share, :normal), else: "")
+      })
+
+    errors = form_errors(draft.third_parties, index)
+
+    assign(socket,
+      editing: %{id: index, form: form, errors: errors, swap?: false},
+      open: nil,
+      query: ""
+    )
+  end
+
+  # A party that was just added without what its role needs: its accordion opens on the error.
+  defp open_invalid(%{assigns: %{draft: draft}} = socket, index) do
+    if index < length(draft.third_parties) and form_errors(draft.third_parties, index) != %{},
+      do: edit(socket, index),
+      else: socket
+  end
+
+  # What is wrong with one party, by the field of the accordion that states it.
+  defp form_errors(parties, index) do
+    for %{index: ^index, field: field, message: message} <- ValidateThirdParties.errors(parties),
+        reduce: %{} do
+      errors -> Map.put_new(errors, form_field(field), Gettext.gettext(Firmowid.Gettext, message))
+    end
+  end
+
+  defp form_field(field) when field in [:full_name, :given_name, :surname], do: :name
+  defp form_field(field) when field in [:tax_id, :internal_id], do: :identifier
+  defp form_field(field) when field in [:role, :role_description, :share, :address], do: field
+  defp form_field(_field), do: :base
+
+  # The buyer's data on this invoice, checked as the wizard checks any buyer.
+  defp save(%{assigns: %{draft: draft, scope: scope}} = socket, "buyer", form) do
+    names =
+      if draft.buyer_type == :individual,
+        do: %{
+          buyer_given_name: blank_to_nil(form["given_name"]),
+          buyer_surname: blank_to_nil(form["surname"])
+        },
+        else: %{
+          buyer_full_name: blank_to_nil(form["name"]),
+          buyer_id: blank_to_nil(form["identifier"])
+        }
+
+    attributes = Map.put(names, :buyer_address, blank_to_nil(form["address"]))
+
+    # The short name of the counterparty no longer stands for a name typed over it.
+    attributes =
+      if Enum.any?(
+           Map.keys(names) -- [:buyer_id],
+           &(Map.fetch!(draft, &1) != Map.fetch!(names, &1))
+         ),
+         do: Map.put(attributes, :buyer_display_name, nil),
+         else: attributes
+
+    case WizardState.update_counterparty(draft, attributes, scope: scope) do
+      {:ok, updated} ->
+        send(self(), {:creator_draft_updated, updated})
+
+        socket
+        |> assign(:draft, updated)
+        |> record(form, "buyer", draft.counterparty_id, %{
+          full_name: updated.buyer_full_name,
+          given_name: updated.buyer_given_name,
+          surname: updated.buyer_surname,
+          tax_id: updated.buyer_id,
+          address: updated.buyer_address
+        })
+        |> close()
+
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        send(self(), :creator_draft_gone)
+        socket
+
+      {:error, %Ash.Error.Invalid{errors: errors}} ->
+        errors =
+          for error <- errors, reduce: %{} do
+            found ->
+              Map.put_new(
+                found,
+                buyer_form_field(Map.get(error, :field)),
+                translate_error({error.message, Map.get(error, :vars, [])})
+              )
+          end
+
+        update(socket, :editing, &%{&1 | form: form, errors: errors})
+    end
+  end
+
+  # Someone typed by hand: a company by default, in Poland, as the buyer typed by hand is.
+  defp save(%{assigns: %{draft: draft}} = socket, "new", form) do
+    party = struct(ThirdPartyInput, type: :company, country: "PL", send_email: false)
+    save_party(socket, form, party, length(draft.third_parties))
+  end
+
+  defp save(%{assigns: %{draft: draft}} = socket, index, form) do
+    save_party(socket, form, Enum.at(draft.third_parties, index), index)
+  end
+
+  defp save_party(%{assigns: %{draft: draft}} = socket, form, party, index) do
+    case ThirdPartyRoles.get(form["field"]) do
+      nil ->
+        update(
+          socket,
+          :editing,
+          &%{&1 | form: form, errors: %{role: gettext("Choose the role.")}}
+        )
+
+      field ->
+        party = Map.merge(party, party_attributes(party, field, form))
+
+        parties =
+          if index < length(draft.third_parties),
+            do: List.replace_at(draft.third_parties, index, party),
+            else: draft.third_parties ++ [party]
+
+        case form_errors(parties, index) do
+          errors when errors == %{} ->
+            socket
+            |> put_parties(parties)
+            |> record(
+              form,
+              index,
+              party.counterparty_id,
+              Map.take(party, [:full_name, :given_name, :surname, :tax_id, :internal_id, :address])
+            )
+            |> close()
+
+          errors ->
+            update(socket, :editing, &%{&1 | form: form, errors: errors})
+        end
+    end
+  end
+
+  # What the fields of the accordion say about a party.
+  defp party_attributes(party, field, form) do
+    names =
+      if party.type == :individual,
+        do: %{
+          given_name: blank_to_nil(form["given_name"]),
+          surname: blank_to_nil(form["surname"])
+        },
+        else: %{full_name: blank_to_nil(form["name"])}
+
+    names
+    |> Map.merge(ThirdPartyRoles.attributes(field, form["role_description"]))
+    |> Map.merge(%{
+      share: if(field.id == :co_buyer, do: blank_to_nil(form["share"])),
+      address: blank_to_nil(form["address"]),
+      tax_id: tax_id(form["identifier"], party.country),
+      internal_id: internal_id(form["identifier"])
+    })
+  end
+
+  # One field takes both identifiers: an internal ID is a NIP, a dash and five digits.
+  defp internal_id(identifier) do
+    compact = String.replace(identifier || "", ~r/\s/, "")
+    if Regex.match?(~r/^\d{10}-\d{5}$/, compact), do: compact
+  end
+
+  defp tax_id(identifier, country) do
+    compact = String.replace(identifier || "", ~r/\s/, "")
+
+    cond do
+      compact == "" or internal_id(identifier) -> nil
+      CountryCodes.normalize(country || "PL") == "PL" -> String.replace(compact, "-", "")
+      true -> compact
+    end
+  end
+
+  defp buyer_form_field(field) when field in [:buyer_full_name, :buyer_given_name, :buyer_surname], do: :name
+
+  defp buyer_form_field(:buyer_id), do: :identifier
+  defp buyer_form_field(:buyer_address), do: :address
+  defp buyer_form_field(_field), do: :base
+
+  # "Save to the counterparty too": the same data goes to the counterparty's record.
+  defp record(socket, %{"record" => "true"}, id, counterparty_id, attributes) when is_binary(counterparty_id) do
+    scope = socket.assigns.scope
+
+    with {:ok, counterparty} <- Counterparty.get(counterparty_id, scope: scope),
+         names =
+           if(counterparty.type == :individual,
+             do: [:given_name, :surname],
+             else: [:full_name, :tax_id, :internal_id]
+           ),
+         {:ok, _counterparty} <-
+           Counterparty.update(counterparty, Map.take(attributes, [:address | names]), scope: scope) do
+      update(socket, :recorded, &MapSet.put(&1, id))
+    else
+      {:error, _error} ->
+        LiveToast.send_toast(
+          :error,
+          gettext("The invoice was changed, but the counterparty could not be saved. Correct it on its card.")
+        )
+
+        update(socket, :recorded, &MapSet.delete(&1, id))
+    end
+  end
+
+  defp record(socket, _form, id, _counterparty_id, _attributes), do: update(socket, :recorded, &MapSet.delete(&1, id))
+
+  defp blank_to_nil(value) do
+    case String.trim(value || "") do
+      "" -> nil
+      text -> text
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Roles and suggestions
+  # ---------------------------------------------------------------------------
+
+  defp field_hint(:branch), do: gettext("A shop or a plant of the buyer")
+  defp field_hint(:other_recipient), do: gettext("The goods go to another company")
+  defp field_hint(:payer), do: gettext("Another company pays")
+
+  defp field_hint(:local_government_unit), do: gettext("A school, a nursery, a social welfare centre")
+
+  defp field_hint(:employee), do: gettext("Buys on behalf of the company")
+
+  defp role_attributes(relation), do: Map.take(relation, [:role, :role_description, :share])
+
+  defp on_invoice?(draft, relation) do
+    Enum.any?(
+      draft.third_parties,
+      &(&1.counterparty_id == relation.party_id and &1.role == relation.role)
+    )
+  end
+
+  # The buyer it would be better to issue the invoice to, unless the user declined.
+  defp unit_suggestion(%{unit_of: nil}), do: nil
+
+  defp unit_suggestion(%{unit_of: relation, dismissed: dismissed, draft: draft}) do
+    key = "unit:#{draft.counterparty_id}"
+
+    if not MapSet.member?(dismissed, key) do
+      %{
+        key: key,
+        buyer: relation.buyer.display_label,
+        unit: relation.party.display_label,
+        role: relation.role
+      }
+    end
+  end
+
+  # The parties the buyer's invoices get by default, offered right under the buyer.
+  defp default_suggestions(%{relations: relations, dismissed: dismissed, draft: draft}) do
+    for relation <- relations,
+        relation.is_default and not on_invoice?(draft, relation) and
+          not MapSet.member?(dismissed, relation.id) do
+      %{
+        id: relation.id,
+        name: relation.party.display_label,
+        role: relation.role,
+        label: role_label(relation)
+      }
+    end
+  end
+
+  # The buyer's other remembered parties. A role the invoice already names is not suggested again.
+  defp suggested(%{relations: relations, draft: draft}) do
+    taken = MapSet.new(draft.third_parties, &ThirdPartyRoles.of/1)
+
+    relations
+    |> Enum.reject(&(&1.is_default or on_invoice?(draft, &1) or MapSet.member?(taken, ThirdPartyRoles.of(&1))))
+    |> Enum.take(@suggested)
+    |> Enum.map(&%{id: &1.id, name: &1.party.display_label, label: role_label(&1)})
+  end
+
+  # What the picker on the screen is for; nil when none is shown.
+  defp picker_for(%{editing: %{swap?: true}}),
+    do: %{title: gettext("Choose another counterparty"), buyer?: false, recent?: false}
+
+  defp picker_for(%{open: %{field: id}}) do
+    title = if id in @rare, do: gettext("Another role"), else: ThirdPartyRoles.label(id)
+    %{title: title, buyer?: false, recent?: false}
+  end
+
+  defp picker_for(%{draft: draft}), do: if(not buyer?(draft), do: %{title: nil, buyer?: true, recent?: true})
+
+  # ---------------------------------------------------------------------------
+  # Rendering
+  # ---------------------------------------------------------------------------
+
+  @impl true
+  def render(assigns) do
+    %{draft: draft} = assigns
+    errors = ValidateThirdParties.errors(draft.third_parties)
+
+    assigns =
+      assign(assigns,
+        buyer?: buyer?(draft),
+        picker: picker_for(assigns),
+        unit: unit_suggestion(assigns),
+        defaults: default_suggestions(assigns),
+        suggested: suggested(assigns),
+        invalid: errors |> Enum.map(& &1.index) |> Enum.uniq(),
+        blocked: errors |> Enum.uniq_by(& &1.index) |> length(),
+        role_options: ThirdPartyRoles.options(),
+        rare_options: ThirdPartyRoles.options(@rare),
+        main: @main,
+        heading: @heading
+      )
+
+    ~H"""
+    <div id={@id}>
+      <%!-- Without a buyer: who the invoice is for, and nothing else. --%>
+      <section :if={not @buyer?} id="buyer-picker" class="flex max-w-3xl flex-col gap-4">
+        <p :if={@draft.third_parties != []} id="kept-parties" class="text-sm/snug text-grey-700">
+          {gettext("Staying on the invoice: %{parties}. Choose the buyer.",
+            parties:
+              Enum.map_join(@draft.third_parties, ", ", &"#{party_name(&1)} (#{role_label(&1)})")
+          )}
+        </p>
+        <.picker
+          picker={@picker}
+          query={@query}
+          results={@results}
+          recent={Enum.take(@last_invoices, recent_count())}
+          myself={@myself}
+          bare?
+        />
+        <%!-- The buyer of no counterparty: the wizard's form for one typed by hand. --%>
+        <div class="flex flex-row">
+          <.button
+            type="button"
+            size="small"
+            variant="outline"
+            phx-click={show_modal("counterparty-modal")}
+          >
+            <Lucideicons.pencil /> {gettext("Enter the buyer manually")}
+          </.button>
+        </div>
+      </section>
+
+      <%!-- With a buyer: the parties on the left, what it comes to and "Next" on the right. --%>
+      <div
+        :if={@buyer?}
+        class="grid grid-cols-[minmax(0,48rem)_minmax(0,1fr)] items-start gap-x-10 gap-y-8 max-lg:grid-cols-1"
+      >
+        <%!-- Three sections, further from each other than anything inside them. --%>
+        <div class="flex flex-col gap-12">
+          <section aria-label={gettext("Parties on the invoice")} class="flex flex-col gap-3">
+            <p :if={@copied_invoice && @copied_invoice.number} class="text-sm/snug text-grey-600">
+              {gettext("Copied from invoice %{number}.", number: @copied_invoice.number)}
+            </p>
+            <div
+              id="parties"
+              class="grid grid-cols-[minmax(0,1fr)_10rem_11rem_max-content] gap-x-6 gap-y-2"
+            >
+              <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm/snug text-grey-600">
+                <p>{gettext("Party")}</p>
+                <p>{gettext("Role")}</p>
+                <p>{pgettext("sales invoice creator", "Identifier")}</p>
+              </div>
+
+              <.party_row
+                id="buyer"
+                name={@invoice.buyer_display_name_label}
+                person?={@draft.buyer_type == :individual}
+                role={gettext("Buyer")}
+                identifier={@draft.buyer_id || @draft.buyer_pesel}
+                recorded?={MapSet.member?(@recorded, "buyer")}
+                remove="remove_buyer"
+                open?={match?(%{id: "buyer"}, @editing)}
+                myself={@myself}
+              >
+                <.accordion
+                  editing={@editing}
+                  person?={@draft.buyer_type == :individual}
+                  counterparty_id={@draft.counterparty_id}
+                  can_record?={@can_manage_counterparties}
+                  role_options={[]}
+                  picker={@picker}
+                  query={@query}
+                  results={@results}
+                  myself={@myself}
+                />
+              </.party_row>
+
+              <%!-- What is known about the buyer, right under it: offered, never done for the user. --%>
+              <.suggestion
+                :if={@copied_invoice && @copied_invoice.address_choice}
+                id="suggestion-address"
+              >
+                {gettext("The counterparty's address has changed since the copied invoice.")}
+                <:action
+                  :for={
+                    {source, address, title} <- [
+                      {"counterparty", @copied_invoice.address_choice.counterparty,
+                       gettext("Current, from the counterparty")},
+                      {"invoice", @copied_invoice.address_choice.invoice,
+                       gettext("From the copied invoice")}
+                    ]
+                  }
+                  event="choose_copied_address"
+                  value={source}
+                  chosen?={@draft.buyer_address == address}
+                  title={address}
+                >
+                  {title}
+                </:action>
+              </.suggestion>
+              <.suggestion :if={@unit} id="suggestion-unit" target={@myself}>
+                <span class="font-medium text-grey-900">{unit_text(@unit)}</span>
+                {gettext("Issue the invoice to it and add this counterparty in that role.")}
+                <:action event="accept_unit" accent?>
+                  {gettext("Issue to: %{buyer}", buyer: @unit.buyer)}
+                </:action>
+                <:action event="dismiss" value={@unit.key}>{gettext("No, keep the buyer")}</:action>
+              </.suggestion>
+              <.suggestion
+                :for={default <- @defaults}
+                id={"suggestion-#{default.id}"}
+                dismiss={default.id}
+                target={@myself}
+              >
+                <span class="font-medium text-grey-900">{default_text(default)}</span>
+                <:action event="add_relation" value={default.id} accent? plus?>
+                  {if default.role == :payer,
+                    do: gettext("Add the payer"),
+                    else: gettext("Add to the invoice")}
+                </:action>
+              </.suggestion>
+
+              <.party_row
+                :for={{party, index} <- Enum.with_index(@draft.third_parties)}
+                id={index}
+                name={party_name(party)}
+                person?={party.type == :individual or party.role == :employee}
+                role={role_label(party)}
+                identifier={party.internal_id || party.tax_id}
+                invalid?={index in @invalid}
+                recorded?={MapSet.member?(@recorded, index)}
+                remove="remove_party"
+                open?={match?(%{id: ^index}, @editing)}
+                myself={@myself}
+              >
+                <.accordion
+                  editing={@editing}
+                  person?={party.type == :individual}
+                  counterparty_id={party.counterparty_id}
+                  can_record?={@can_manage_counterparties}
+                  role_options={@role_options}
+                  picker={@picker}
+                  query={@query}
+                  results={@results}
+                  myself={@myself}
+                />
+              </.party_row>
+            </div>
+
+            <%!-- The slot a role opened, until someone is picked for it. --%>
+            <.picker
+              :if={@open}
+              picker={@picker}
+              query={@query}
+              results={@results}
+              relations={usual(assigns)}
+              open={@open}
+              rare_options={@rare_options}
+              myself={@myself}
+            />
+
+            <%!-- A party of no counterparty: the fields in place, the role among them. --%>
+            <div
+              :if={match?(%{id: "new"}, @editing)}
+              id="party-new"
+              class="flex flex-col gap-3 rounded-lg border border-grey-200 p-4"
+            >
+              <p class="text-sm font-medium text-grey-700">{gettext("Enter the details manually")}</p>
+              <.accordion
+                editing={@editing}
+                person?={false}
+                role_options={@role_options}
+                picker={@picker}
+                query={@query}
+                results={@results}
+                myself={@myself}
+              />
+            </div>
+          </section>
+
+          <%!-- Who else this buyer's invoices usually name: one click adds a row. --%>
+          <section
+            :if={@suggested != []}
+            aria-labelledby="suggested-heading"
+            class="flex flex-col gap-3"
+          >
+            <h2 id="suggested-heading" class={@heading}>{gettext("Suggested for this buyer")}</h2>
+            <div id="suggested" class="flex flex-col gap-2">
+              <div
+                :for={row <- @suggested}
+                class="flex flex-row items-center gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700"
+              >
+                <p class="min-w-0 flex-1 truncate">
+                  <span class="font-medium text-grey-900">{row.name}</span>
+                  {gettext("as: %{role}", role: row.label)}
+                  <span class="text-grey-600">({gettext("remembered for the buyer")})</span>
+                </p>
+                <.button
+                  type="button"
+                  size="small"
+                  variant="tertiary"
+                  accent="teal"
+                  phx-click="add_relation"
+                  phx-value-id={row.id}
+                  phx-target={@myself}
+                  class="-my-1.5"
+                >
+                  <Lucideicons.plus /> {gettext("Add to the invoice")}
+                </.button>
+              </div>
+            </div>
+          </section>
+
+          <%!-- What can be added: actions, lighter than anything that is on the invoice. --%>
+          <section aria-labelledby="roles-heading" class="flex flex-col gap-3">
+            <h2 id="roles-heading" class={@heading}>{gettext("Add to the invoice")}</h2>
+            <div id="roles" class="flex flex-row flex-wrap items-center gap-2">
+              <.button
+                :for={id <- @main}
+                type="button"
+                size="small"
+                variant="outline"
+                phx-click="add_slot"
+                phx-value-id={id}
+                phx-target={@myself}
+                title={field_hint(id)}
+              >
+                <Lucideicons.plus /> {ThirdPartyRoles.label(id)}
+              </.button>
+              <.button
+                type="button"
+                size="small"
+                variant="outline"
+                phx-click="add_slot"
+                phx-value-id="rare"
+                phx-target={@myself}
+              >
+                <Lucideicons.plus /> {gettext("Another role")}
+              </.button>
+              <%!-- Not a role but the way to a party of no counterparty: last, behind a rule. --%>
+              <span class="mx-2 h-5 w-px bg-grey-300" aria-hidden="true"></span>
+              <.button
+                type="button"
+                size="small"
+                variant="outline"
+                id="add-manual-party"
+                phx-click="add_manual"
+                phx-target={@myself}
+              >
+                <Lucideicons.pencil /> {gettext("Enter the details manually")}
+              </.button>
+            </div>
+          </section>
+        </div>
+
+        <aside id="parties-summary" class="flex flex-col">
+          <section aria-labelledby="summary-heading" class="flex flex-col gap-3">
+            <h2 id="summary-heading" class={@heading}>{pgettext("invoice parties", "Summary")}</h2>
+            <.recipients
+              buyer={@invoice.buyer_display_name_label}
+              parties={@draft.third_parties}
+              class="rounded-lg bg-grey-200/60 p-4"
+            />
+          </section>
+          <%!-- The end of the step as the next steps have it: "Next" last, on the right. --%>
+          <div class="mt-12 flex w-full flex-col gap-3">
+            <p
+              :if={@blocked > 0}
+              id="parties-problems"
+              role="alert"
+              class="flex items-start gap-2 rounded-md bg-brick-100 px-3 py-2 text-sm/snug text-brick-900"
+            >
+              <Lucideicons.triangle_alert class="mt-0.5 size-4 shrink-0" />
+              {ngettext(
+                "Correct %{count} party to go on",
+                "Correct %{count} parties to go on",
+                @blocked
+              )}
+            </p>
+            <.button
+              type="button"
+              phx-click="next"
+              phx-target={@myself}
+              phx-disable-with={gettext("Processing...")}
+              variant="primary"
+              accent="teal"
+              class="h-11 w-full max-w-44 self-end"
+              disabled={@blocked > 0}
+            >
+              {pgettext("sales invoice creator", "Next")}
+            </.button>
+          </div>
+        </aside>
+      </div>
+    </div>
+    """
+  end
+
+  defp recent_count, do: @recent_invoices
+
+  # The buyer's remembered parties that fit the role of the open slot.
+  defp usual(%{open: %{field: field}, relations: relations, draft: draft, query: query}) do
+    if String.trim(query) == "",
+      do:
+        relations
+        |> Enum.filter(&(ThirdPartyRoles.of(&1) == field and not on_invoice?(draft, &1)))
+        |> Enum.take(@suggested),
+      else: []
+  end
+
+  # The names stay as they are written: the sentence is built around them.
+  defp unit_text(%{role: :local_government_unit} = unit),
+    do: gettext("%{unit} is a local government unit of: %{buyer}.", unit: unit.unit, buyer: unit.buyer)
+
+  defp unit_text(%{role: :vat_group_member} = unit),
+    do: gettext("%{unit} is a VAT group member of: %{buyer}.", unit: unit.unit, buyer: unit.buyer)
+
+  defp unit_text(unit), do: gettext("%{unit} is a branch of: %{buyer}.", unit: unit.unit, buyer: unit.buyer)
+
+  defp default_text(%{role: :payer, name: name}), do: gettext("Usually paid by: %{name}.", name: name)
+
+  defp default_text(%{name: name, label: label}),
+    do: gettext("Usually on this buyer's invoices: %{name} (%{role}).", name: name, role: label)
+
+  @doc """
+  Who gets the invoice in KSeF and who is only named on it: the buyer, and the third parties
+  by whether they have a Polish NIP or an internal ID.
+  """
+  attr :buyer, :string, required: true
+  attr :parties, :list, required: true
+  attr :class, :any, default: nil
+
+  @spec recipients(map()) :: Phoenix.LiveView.Rendered.t()
+  def recipients(assigns) do
+    {visible, named} = Enum.split_with(assigns.parties, &ThirdPartyInput.ksef_access?/1)
+    assigns = assign(assigns, visible: visible, named: named)
+
+    ~H"""
+    <div id="invoice-recipients" class={["flex flex-col gap-4 text-sm/snug text-grey-700", @class]}>
+      <div class="flex flex-col gap-1.5">
+        <p class="flex items-center gap-2 font-medium text-grey-900">
+          <Lucideicons.eye class="size-4 shrink-0 text-grey-600" />
+          {gettext("Will see the invoice in KSeF")}
+        </p>
+        <ul class="flex flex-col gap-1 pl-6">
+          <li>{@buyer} <span class="text-grey-600">({gettext("Buyer")})</span></li>
+          <li :for={party <- @visible}>
+            {party_name(party)} <span class="text-grey-600">({role_label(party)})</span>
+          </li>
+        </ul>
+      </div>
+      <div :if={@named != []} class="flex flex-col gap-1.5">
+        <p class="flex items-center gap-2 font-medium text-grey-900">
+          <Lucideicons.printer class="size-4 shrink-0 text-grey-600" />
+          {gettext("Only on the printout")}
+        </p>
+        <ul class="flex flex-col gap-1 pl-6">
+          <li :for={party <- @named}>
+            {party_name(party)} <span class="text-grey-600">({role_label(party)})</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    """
+  end
+
+  # A suggestion about the buyer above it, in a tinted box: what is known and what a click does.
+  attr :id, :string, required: true
+  attr :dismiss, :string, default: nil, doc: "the key × closes it under, where no action does"
+  attr :target, :any, default: nil, doc: "the component its actions go to; the wizard without it"
+  slot :inner_block, required: true
+
+  slot :action, required: true do
+    attr :event, :string, required: true
+    attr :value, :string
+    attr :accent?, :boolean
+    attr :plus?, :boolean
+    attr :chosen?, :boolean
+    attr :title, :string
+  end
+
+  defp suggestion(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      role="status"
+      class="col-span-full flex flex-row items-start gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700"
+    >
+      <Lucideicons.lightbulb class="size-5 shrink-0 text-teal-700" />
+      <div class="flex min-w-0 flex-1 flex-col gap-2.5">
+        <p>{render_slot(@inner_block)}</p>
+        <div class="flex flex-row flex-wrap gap-2">
+          <.button
+            :for={action <- @action}
+            type="button"
+            size="small"
+            variant={if action[:accent?] || action[:chosen?], do: "tertiary", else: "outline"}
+            accent={if action[:accent?] || action[:chosen?], do: "teal"}
+            phx-click={action.event}
+            phx-value-id={action[:value]}
+            phx-value-key={action[:value]}
+            phx-target={@target}
+            title={action[:title]}
+            aria-pressed={if is_boolean(action[:chosen?]), do: to_string(action[:chosen?])}
+          >
+            <Lucideicons.plus :if={action[:plus?]} /> {render_slot(action)}
+          </.button>
+        </div>
+      </div>
+      <.icon_button
+        :if={@dismiss}
+        label={gettext("Close the suggestion")}
+        phx-click="dismiss"
+        phx-value-key={@dismiss}
+        phx-target={@target}
+        class="-m-1.5"
+      >
+        <Lucideicons.x />
+      </.icon_button>
+    </div>
+    """
+  end
+
+  # A party on the invoice: a white row with an accent edge, and under it, joined to it, the
+  # accordion "Change" opens. The name carries the weight; the rest of the row stays quiet.
+  attr :id, :any, required: true, doc: "\"buyer\" or the position of a third party"
+  attr :name, :string, required: true
+  attr :person?, :boolean, required: true
+  attr :role, :string, required: true
+  attr :identifier, :string, default: nil
+  attr :invalid?, :boolean, default: false
+  attr :recorded?, :boolean, default: false
+  attr :remove, :string, required: true
+  attr :open?, :boolean, required: true
+  attr :myself, :any, required: true
+  slot :inner_block, required: true
+
+  defp party_row(assigns) do
+    ~H"""
+    <div id={"party-#{@id}"} class="col-span-full grid grid-cols-subgrid">
+      <div class={[
+        "col-span-full grid min-h-12 grid-cols-subgrid items-center rounded-md border-l-2 border-teal-600 bg-white px-4 py-3 text-sm",
+        @open? && "rounded-b-none"
+      ]}>
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <div class="flex min-w-0 flex-row items-center gap-2">
+            <Lucideicons.user :if={@person?} class="size-4 shrink-0 text-grey-500" />
+            <Lucideicons.building_2 :if={not @person?} class="size-4 shrink-0 text-grey-500" />
+            <span class="truncate font-medium text-grey-900">{@name}</span>
+          </div>
+          <p :if={@recorded?} class="pl-6 text-xs text-grey-600">
+            {gettext("also saved to the counterparty")}
+          </p>
+        </div>
+        <p class="truncate text-grey-600">{@role}</p>
+        <p :if={not @invalid?} class="truncate text-grey-600 tabular-nums">{@identifier}</p>
+        <p :if={@invalid?} class="flex items-center gap-1.5 font-medium text-brick-700">
+          <Lucideicons.triangle_alert class="size-4 shrink-0" /> {gettext("Needs correcting")}
+        </p>
+        <div class="-my-1.5 flex flex-row items-center justify-end gap-1">
+          <.button
+            type="button"
+            size="small"
+            variant="tertiary"
+            phx-click="edit"
+            phx-value-id={@id}
+            phx-target={@myself}
+            aria-expanded={to_string(@open?)}
+            aria-controls={"party-#{@id}-details"}
+          >
+            {gettext("Change")}
+          </.button>
+          <.icon_button
+            label={gettext("Remove from the invoice: %{name}", name: @name)}
+            phx-click={@remove}
+            phx-value-id={@id}
+            phx-target={@myself}
+          >
+            <Lucideicons.x />
+          </.icon_button>
+        </div>
+      </div>
+      <div
+        :if={@open?}
+        id={"party-#{@id}-details"}
+        class="col-span-full rounded-b-md border border-t-0 border-grey-200 p-4"
+      >
+        {render_slot(@inner_block)}
+      </div>
+    </div>
+    """
+  end
+
+  # What the accordion of a row holds: the fields of the party, or the picker that puts another
+  # counterparty in its place. The ids carry the row's, so the fields of one row are never
+  # taken for those of the row that was open before.
+  attr :editing, :map, default: nil
+  attr :person?, :boolean, required: true
+  attr :counterparty_id, :string, default: nil
+  attr :can_record?, :boolean, default: false
+  attr :role_options, :list, required: true, doc: "the roles to choose from; none for the buyer"
+  attr :picker, :map, default: nil
+  attr :query, :string, required: true
+  attr :results, :list, required: true
+  attr :myself, :any, required: true
+
+  defp accordion(%{editing: %{swap?: true}} = assigns) do
+    ~H"""
+    <.picker picker={@picker} query={@query} results={@results} myself={@myself} bare? cancel? />
+    """
+  end
+
+  defp accordion(assigns) do
+    %{editing: editing} = assigns
+
+    assigns =
+      assign(assigns,
+        # A party typed by hand: the role comes first and no counterparty stands behind it.
+        new?: editing.id == "new",
+        buyer?: editing.id == "buyer",
+        dom_id: "party-form-#{editing.id}",
+        focus: if(editing.id == "new", do: "field", else: "identifier")
+      )
+
+    ~H"""
+    <form
+      id={@dom_id}
+      phx-change="edit_change"
+      phx-submit="edit_save"
+      phx-target={@myself}
+      phx-mounted={
+        if @new? or @editing.errors[:identifier], do: JS.focus(to: "##{@dom_id}-#{@focus}")
+      }
+      class="flex flex-col gap-4"
+    >
+      <p :if={@editing.errors[:base]} role="alert" class="text-sm/snug text-brick-700">
+        {@editing.errors[:base]}
+      </p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <.role_select
+          :if={@new?}
+          editing={@editing}
+          options={@role_options}
+          id={@dom_id}
+          class="sm:col-span-2"
+        />
+        <.input
+          :if={not @person?}
+          id={"#{@dom_id}-name"}
+          name="party[name]"
+          value={@editing.form["name"]}
+          label={
+            if @editing.form["field"] == "employee",
+              do: gettext("Full name"),
+              else: gettext("Name")
+          }
+          errors={List.wrap(@editing.errors[:name])}
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div :if={@person?} class="grid grid-cols-2 gap-2">
+          <.input
+            id={"#{@dom_id}-given-name"}
+            name="party[given_name]"
+            value={@editing.form["given_name"]}
+            label={gettext("First name")}
+            errors={List.wrap(@editing.errors[:name])}
+            autocomplete="off"
+          />
+          <.input
+            id={"#{@dom_id}-surname"}
+            name="party[surname]"
+            value={@editing.form["surname"]}
+            label={gettext("Last name")}
+            autocomplete="off"
+          />
+        </div>
+        <.input
+          :if={not (@buyer? and @person?)}
+          id={"#{@dom_id}-identifier"}
+          name="party[identifier]"
+          value={@editing.form["identifier"]}
+          label={
+            if @buyer?, do: gettext("NIP or tax ID"), else: gettext("NIP or internal ID (IDWew)")
+          }
+          errors={List.wrap(@editing.errors[:identifier])}
+          autocomplete="off"
+        />
+        <.input
+          id={"#{@dom_id}-address"}
+          type="textarea"
+          name="party[address]"
+          value={@editing.form["address"]}
+          label={gettext("Address")}
+          errors={List.wrap(@editing.errors[:address])}
+          rows="2"
+          class="sm:col-span-2"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <.role_select
+          :if={@role_options != [] and not @new?}
+          editing={@editing}
+          options={@role_options}
+          id={@dom_id}
+        />
+        <.input
+          :if={@editing.form["field"] == "other"}
+          id={"#{@dom_id}-role-description"}
+          name="party[role_description]"
+          value={@editing.form["role_description"]}
+          label={gettext("The role in your own words")}
+          errors={List.wrap(@editing.errors[:role_description])}
+          autocomplete="off"
+        />
+        <.input
+          :if={@editing.form["field"] == "co_buyer"}
+          id={"#{@dom_id}-share"}
+          name="party[share]"
+          value={@editing.form["share"]}
+          label={gettext("Share in % (optional)")}
+          errors={List.wrap(@editing.errors[:share])}
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <p class="flex items-center gap-2 text-sm/snug text-grey-700">
+          <Lucideicons.info class="size-4 shrink-0" />
+          <span :if={@new?}>
+            <span class="font-medium text-grey-900">{gettext("Only on this invoice.")}</span>
+            {gettext("It will not be added to the counterparties.")}
+          </span>
+          <span :if={not @new?}>
+            <span class="font-medium text-grey-900">{gettext("Changes only on this invoice.")}</span>
+            <span :if={@counterparty_id}>{gettext("The counterparty stays as it is.")}</span>
+          </span>
+        </p>
+        <.input
+          :if={@counterparty_id && @can_record?}
+          type="checkbox"
+          id={"#{@dom_id}-record"}
+          name="party[record]"
+          value={@editing.form["record"]}
+          label={gettext("Save to the counterparty too")}
+        />
+      </div>
+
+      <div class="flex flex-row flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2">
+          <.button
+            :if={not @new?}
+            type="button"
+            size="small"
+            variant="outline"
+            phx-click="edit_swap"
+            phx-target={@myself}
+          >
+            <Lucideicons.arrow_right_left /> {gettext("Choose another counterparty")}
+          </.button>
+          <.link
+            :if={@counterparty_id}
+            kind="text"
+            size="small"
+            navigate={ManagementNavigation.counterparty_path(@counterparty_id)}
+            target="_blank"
+          >
+            {gettext("Open the counterparty's card")}
+            <Lucideicons.external_link class="size-3.5" />
+          </.link>
+        </div>
+        <%!-- "Next" stays the only solid button of the step. --%>
+        <div class="flex flex-row gap-2">
+          <.button
+            type="button"
+            size="small"
+            variant="outline"
+            phx-click="edit_cancel"
+            phx-target={@myself}
+          >
+            {gettext("Cancel")}
+          </.button>
+          <.button type="submit" size="small" variant="tertiary">{gettext("Save")}</.button>
+        </div>
+      </div>
+    </form>
+    """
+  end
+
+  # The role of a party: chosen when it is typed by hand, changed when it is edited.
+  attr :editing, :map, required: true
+  attr :options, :list, required: true
+  attr :id, :string, required: true
+  attr :class, :string, default: nil
+
+  defp role_select(assigns) do
+    ~H"""
+    <.input
+      type="select"
+      id={"#{@id}-field"}
+      name="party[field]"
+      value={@editing.form["field"]}
+      options={@options}
+      prompt={gettext("Choose the role")}
+      label={gettext("Role on the invoice")}
+      errors={List.wrap(@editing.errors[:role])}
+      container_class={@class}
+    />
+    """
+  end
+
+  # The picker, the same everywhere: what to pick in one click, the search and the
+  # counterparties as the rows of a list. The buyer's rows and the recent invoices go to the
+  # wizard, which sets the buyer; a role's rows stay here.
+  attr :picker, :map, required: true
+  attr :query, :string, required: true
+  attr :results, :list, required: true
+  attr :recent, :list, default: [], doc: "the invoices to issue alike, for the buyer's picker"
+  attr :relations, :list, default: [], doc: "the buyer's remembered parties that fit the slot"
+  attr :open, :map, default: nil, doc: "the slot of a role, which may choose among the rare ones"
+  attr :rare_options, :list, default: []
+  attr :bare?, :boolean, default: false, doc: "no frame of its own"
+  attr :cancel?, :boolean, default: false
+  attr :myself, :any, required: true
+
+  defp picker(assigns) do
+    assigns =
+      assign(assigns,
+        rare?: assigns.open != nil and assigns.open.field in @rare,
+        blank?: String.trim(assigns.query) == ""
+      )
+
+    ~H"""
+    <div
+      id="party-picker"
+      class={[
+        "col-span-full flex flex-col gap-3",
+        not @bare? && "rounded-lg border border-grey-200 p-4"
+      ]}
+    >
+      <div :if={@picker.title} class="flex min-h-7.5 flex-row items-center justify-between gap-3">
+        <p class="text-sm font-medium text-grey-700">{@picker.title}</p>
+        <.button
+          :if={@open || @cancel?}
+          type="button"
+          size="small"
+          variant="outline"
+          phx-click="cancel"
+          phx-target={@myself}
+        >
+          {gettext("Cancel")}
+        </.button>
+      </div>
+
+      <form
+        :if={@rare?}
+        id="party-slot-role"
+        phx-change="slot_role"
+        phx-target={@myself}
+        class="grid gap-3 sm:grid-cols-2"
+      >
+        <.input
+          type="select"
+          id="party-slot-role-field"
+          name="id"
+          value={Atom.to_string(@open.field)}
+          options={@rare_options}
+          label={gettext("Role")}
+        />
+        <.input
+          :if={@open.field == :other}
+          id="party-slot-role-description"
+          name="description"
+          value={@open.description}
+          label={gettext("The role in your own words")}
+          autocomplete="off"
+        />
+      </form>
+
+      <div :if={@picker.recent? and @recent != [] and @blank?} class="flex flex-col gap-3">
+        <p class="text-sm/snug text-grey-600">{gettext("Issue like last time")}</p>
+        <div class="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+          <.tile
+            :for={invoice <- @recent}
+            title={recent_title(invoice)}
+            note={
+              gettext("invoice of %{date}", date: Calendar.strftime(invoice.issue_date, "%d.%m.%Y"))
+            }
+            phx-click="select_base_invoice"
+            phx-value-invoice_id={invoice.id}
+          />
+        </div>
+      </div>
+
+      <div :if={@relations != []} class="flex flex-col gap-3">
+        <p class="text-sm/snug text-grey-600">{gettext("Usually with this buyer")}</p>
+        <div class="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+          <.tile
+            :for={relation <- @relations}
+            title={relation.party.display_label}
+            note={relation.party.internal_id || relation.party.tax_id}
+            phx-click="add_relation"
+            phx-value-id={relation.id}
+            phx-target={@myself}
+          />
+        </div>
+      </div>
+
+      <form id="party-search" phx-change="search" phx-submit="enter" phx-target={@myself}>
+        <div class="relative w-full max-w-lg">
+          <Lucideicons.search class="absolute inset-y-0 top-0.5 left-3 my-auto size-4 text-grey-900" />
+          <.input
+            id="party-search-input"
+            name="q"
+            value={@query}
+            placeholder={gettext("Search for a counterparty")}
+            aria-label={gettext("Search for a counterparty")}
+            input_class="pl-9 bg-grey-100 border min-w-[250px]"
+            autocomplete="off"
+            phx-debounce="150"
+            phx-mounted={JS.focus()}
+          />
+        </div>
+      </form>
+
+      <div
+        :if={@results != []}
+        id="party-results"
+        class="grid grid-cols-[1fr_max-content_max-content_max-content] gap-x-6 gap-y-2"
+      >
+        <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm/snug text-grey-700">
+          <p>{gettext("Counterparty")}</p>
+          <p>{pgettext("sales invoice creator", "Identifier")}</p>
+          <p>{pgettext("sales invoice creator", "Country")}</p>
+        </div>
+        <.button
+          :for={counterparty <- @results}
+          type="button"
+          variant="unstyled"
+          phx-click={if @picker.buyer?, do: "select_counterparty", else: "pick"}
+          phx-value-counterparty_id={if @picker.buyer?, do: counterparty.id}
+          phx-value-id={if not @picker.buyer?, do: counterparty.id}
+          phx-target={if not @picker.buyer?, do: @myself}
+          class="-ring-offset-1 group col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-md bg-white px-4 py-3 text-left text-sm ring-teal-300 transition duration-200 ease-out hover:ring-2 phx-click-loading:opacity-70"
+        >
+          <span class="flex min-w-0 flex-row items-center gap-2 text-black">
+            <Lucideicons.user
+              :if={counterparty.type == :individual}
+              class="size-4 shrink-0 text-grey-500"
+            />
+            <Lucideicons.building_2
+              :if={counterparty.type != :individual}
+              class="size-4 shrink-0 text-grey-500"
+            />
+            <span class="truncate">{counterparty.display_label}</span>
+          </span>
+          <span class="text-left text-grey-600">{counterparty.pesel || counterparty.tax_id}</span>
+          <span class="text-left text-grey-600">{CountryCodes.country_name(counterparty.country)}</span>
+          <Lucideicons.chevron_right class="justify-self-end text-grey-500 transition duration-200 ease-out group-hover:text-grey-900" />
+        </.button>
+      </div>
+      <p :if={@results == []} class="p-4 text-center text-sm/snug text-grey-600">
+        {gettext("No counterparties found.")}
+        <span :if={not @picker.buyer?}>
+          {gettext("Someone who is not listed can be added with \"Enter the details manually\".")}
+        </span>
+      </p>
+    </div>
+    """
+  end
+
+  defp recent_title(invoice) do
+    # One or two parties fit the tile beside the buyer; more would not be read.
+    case invoice.third_parties do
+      [_one | rest] = parties when rest == [] or tl(rest) == [] ->
+        Enum.join([invoice.buyer_display_name_label | Enum.map(parties, &party_name/1)], " + ")
+
+      _none_or_many ->
+        invoice.buyer_display_name_label
+    end
+  end
+
+  # What a click adds, as the tiles of "Add in one click" in the next step.
+  attr :title, :string, required: true
+  attr :note, :string, default: nil
+  attr :rest, :global, include: ~w(phx-click phx-target phx-value-id phx-value-invoice_id)
+
+  defp tile(assigns) do
+    ~H"""
+    <.button
+      type="button"
+      variant="unstyled"
+      class="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-start transition-colors duration-150 ease-out hover:border-teal-400 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) active:bg-teal-200"
+      {@rest}
+    >
+      <Lucideicons.plus class="size-4 shrink-0 text-teal-700" />
+      <span class="flex min-w-0 flex-1 flex-col gap-1.5 self-stretch">
+        <span class="line-clamp-2 text-sm/snug font-medium wrap-anywhere text-grey-900">{@title}</span>
+        <span :if={@note} class="mt-auto text-sm/snug text-grey-600">{@note}</span>
+      </span>
+    </.button>
+    """
+  end
+end

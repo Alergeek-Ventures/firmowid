@@ -42,6 +42,7 @@ defmodule Firmowid.Invoicing.WizardState do
   code_interface do
     define :create, action: :create
     define :update_counterparty, action: :update_counterparty
+    define :clear_counterparty, action: :clear_counterparty
     define :update_buyer_address, action: :update_buyer_address
     define :update_items, action: :update_items
     define :update_payment, action: :update_payment
@@ -127,18 +128,6 @@ defmodule Firmowid.Invoicing.WizardState do
       change {Changes.CastBasedOnInvoiceType, []}
       change set_attribute(:step, :items)
 
-      # A new buyer, told by its counterparty, NIP or a person's PESEL or name, starts with its own parties.
-      change Changes.DefaultWizardThirdParties do
-        where any([
-                changing(:counterparty_id),
-                changing(:buyer_type),
-                changing(:buyer_id),
-                changing(:buyer_pesel),
-                changing(:buyer_given_name),
-                changing(:buyer_surname)
-              ])
-      end
-
       validate {Validations.ValidateTaxId,
                 id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
 
@@ -158,6 +147,26 @@ defmodule Firmowid.Invoicing.WizardState do
 
     # Unlike `update_counterparty`, keeps the currency, reverse charge and bank account a
     # copied invoice brought, which that action derives anew from the buyer's country.
+    update :clear_counterparty do
+      description "Remove the buyer, leaving a draft like a new one to choose a buyer for. The third parties stay for the next buyer."
+      require_atomic? false
+      accept []
+
+      change set_attribute(:counterparty_id, nil)
+      change set_attribute(:buyer_id, nil)
+      change set_attribute(:buyer_full_name, nil)
+      change set_attribute(:buyer_given_name, nil)
+      change set_attribute(:buyer_surname, nil)
+      change set_attribute(:buyer_pesel, nil)
+      change set_attribute(:buyer_display_name, nil)
+      change set_attribute(:buyer_address, nil)
+      change set_attribute(:buyer_country, "PL")
+      change set_attribute(:buyer_email, nil)
+      change set_attribute(:buyer_phone, nil)
+      change set_attribute(:buyer_description, nil)
+      change set_attribute(:step, :counterparty)
+    end
+
     update :update_buyer_address do
       description "Set the buyer's address chosen for a copied invoice and move the wizard to the items step."
       require_atomic? false

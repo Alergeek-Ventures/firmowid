@@ -4,9 +4,9 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
   role, such as a municipality's school as a local government unit or a company's branch as a
   recipient.
 
-  A buyer may have many parties and a party may belong to many buyers. A default party
-  (`is_default`) is added to each new invoice of the buyer (`:default_inputs`). Roles are those an
-  issued invoice offers (`ThirdPartyRole.issuable/0`).
+  A buyer may have many parties and a party may belong to many buyers. The invoice wizard suggests
+  them once the buyer is chosen, a default party (`is_default`) right under the buyer, and adds
+  none on its own. Roles are those an issued invoice offers (`ThirdPartyRole.issuable/0`).
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
@@ -58,7 +58,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
       argument :party_id, :uuid_v7, description: "Only the buyers this counterparty is a party of."
 
       argument :is_default, :boolean,
-        description: "Only the parties added to new invoices by default, or only the others."
+        description: "Only the parties suggested for every new invoice of the buyer, or only the others."
 
       prepare build(filter: expr(buyer_id == ^arg(:buyer_id))), where: present(:buyer_id)
       prepare build(filter: expr(party_id == ^arg(:party_id))), where: present(:party_id)
@@ -78,12 +78,6 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
       primary? true
       accept @fields
     end
-
-    action :default_inputs, {:array, Firmowid.Invoicing.Types.ThirdPartyInput} do
-      description "The third parties a new invoice of the buyer starts with: its default parties, as invoice input."
-      argument :buyer_id, :uuid_v7, allow_nil?: false
-      run Firmowid.Invoicing.Actions.DefaultThirdPartyInputs
-    end
   end
 
   policies do
@@ -99,7 +93,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
       forbid_if always()
     end
 
-    policy [action_type([:read, :action]), {AtLeastRole, role: :invoicing}] do
+    policy [action_type(:read), {AtLeastRole, role: :invoicing}] do
       authorize_if always()
     end
 
@@ -161,7 +155,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
       allow_nil?: false,
       public?: true,
       default: false,
-      description: "Whether each new invoice of the buyer gets the party."
+      description: "Whether the party is suggested for every new invoice of the buyer."
 
     Resource.firmowid_timestamps()
   end

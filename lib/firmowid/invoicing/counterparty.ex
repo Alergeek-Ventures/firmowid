@@ -64,6 +64,7 @@ defmodule Firmowid.Invoicing.Counterparty do
     define :read, action: :read
     define :list, action: :list
     define :get, args: [:id], action: :by_id
+    define :update, action: :update
     define :destroy
   end
 

@@ -28,6 +28,7 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.TaxId
   alias Firmowid.Invoicing.ThirdPartyRole
+  alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer
 
   @max_parties 100
@@ -54,6 +55,27 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
 
       _unchanged ->
         :ok
+    end
+  end
+
+  @doc """
+  What is wrong with the parties as entered, before an invoice is made of them: each party's
+  position in the list (nil for the list as a whole), the field and the untranslated message.
+  The wizard shows them next to the party while it is still a draft.
+  """
+  @spec errors([struct() | map()]) :: [
+          %{index: non_neg_integer() | nil, field: atom(), message: String.t()}
+        ]
+  def errors(parties) do
+    prepared =
+      parties
+      |> Enum.with_index()
+      |> Enum.map(fn {party, index} ->
+        party |> PrepareThirdParties.attributes() |> Map.put(:index, index)
+      end)
+
+    for error <- Enum.flat_map(prepared, &party_errors/1) ++ list_errors(prepared) do
+      %{index: List.last(Map.get(error, :path) || []), field: error.field, message: error.message}
     end
   end
 
@@ -187,7 +209,7 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
   end
 
   defp identifier_error(%{role: role} = party) do
-    if ThirdPartyRole.requires_identifier?(role) and not polish_identifier?(party) do
+    if ThirdPartyRole.requires_identifier?(role) and not ThirdPartyInput.ksef_access?(party) do
       error(
         party,
         :tax_id,
@@ -197,13 +219,6 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
       )
     end
   end
-
-  defp polish_identifier?(%{internal_id: internal_id}) when is_binary(internal_id), do: true
-
-  defp polish_identifier?(%{tax_id: tax_id, country: country, type: type}) when is_binary(tax_id),
-    do: CountryCodes.tax_id_type(country, nil, type) == :nip
-
-  defp polish_identifier?(_party), do: false
 
   defp country_error(party, field) do
     case Map.fetch!(party, field) do
