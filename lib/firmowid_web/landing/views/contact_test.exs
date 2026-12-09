@@ -6,7 +6,7 @@ defmodule FirmowidWeb.Landing.Views.ContactTest do
   } do
     html = conn |> get(~p"/kontakt") |> html_response(200)
 
-    assert html =~ ~s(href="mailto:kontakt@firmowid.pl")
+    assert html =~ ~s(href="mailto:kontakt@firmowid.pl?subject=)
     assert html =~ ~s(href="mailto:stanislaw@firmowid.pl")
     assert html =~ ~s(href="https://alergeek.ventures/contact-details")
   end
