@@ -116,3 +116,5 @@ jobs:
             priv/gettext/pl/LC_MESSAGES/default.po
             priv/gettext/uk/LC_MESSAGES/default.po
           if-no-files-found: error
+          # Only jobs of the calling run download it; a week leaves room for "Re-run failed jobs".
+          retention-days: 7
