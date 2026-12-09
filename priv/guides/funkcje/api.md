@@ -2,7 +2,7 @@
 title: "Program do faktur z KSeF z publicznym API"
 description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 48 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-09
 landing:
   kicker: "Funkcje · API"
   note: "klucz zamiast logowania"
@@ -74,6 +74,26 @@ curl -X POST https://firmowid.pl/api/v1/issue_sales_invoice_from_api \
 ```
 
 Żeby faktura trafiła do KSeF, firma musi mieć w Firmowidzie połączenie z KSeF.
+
+## WooCommerce, Shopify i PrestaShop
+
+Firmowid nie ma wtyczki do żadnej z tych platform. Sklep łączysz przez API: własnym kodem, modułem sklepu albo narzędziem typu n8n czy Make, które wyśle żądanie HTTP po opłaceniu zamówienia.
+
+| Platforma   | Kiedy wysłać fakturę                  | Skąd sygnał                                 |
+| ----------- | ------------------------------------- | ------------------------------------------- |
+| WooCommerce | zamówienie zmienia status na opłacone | webhook „Order updated”                     |
+| Shopify     | zamówienie jest w pełni zapłacone     | webhook `orders/paid`                       |
+| PrestaShop  | zamówienie dostaje status płatności   | hook `actionOrderStatusPostUpdate` w module |
+
+Webhook WooCommerce przychodzi przy każdej zmianie zamówienia, więc integracja sprawdza status, zanim wyśle żądanie. Shopify ponawia webhook bez odpowiedzi. Dzięki `external_id` powtórka nie wystawi drugiej faktury.
+
+Trzy rzeczy, o które pytają sklepy przy podłączaniu:
+
+- **NIP klienta.** WooCommerce nie ma pola NIP w zamówieniu, dodaje je wtyczka albo własne pole formularza. PrestaShop zapisuje numer VAT w adresie, w polu `vat_number`. Ten numer trafia do `buyer_id`, a `buyer_type` dostaje `company`.
+- **Cena netto.** `unit_price` to cena netto, a sklepy zwykle trzymają brutto. Integracja przelicza ją i porównuje sumę faktury z kwotą zamówienia.
+- **Dostawa.** Koszt wysyłki idzie jako osobna pozycja w `items`, ze swoją stawką VAT.
+
+Numer faktury z odpowiedzi możesz zapisać w notatce zamówienia. Obsługa sklepu widzi go wtedy bez logowania do Firmowida.
 
 ## Klucze osobiste i firmowe
 
@@ -178,6 +198,10 @@ Tak. Operacja z sekcji [Faktura z zamówienia sklepu](#faktura-z-zamowienia-skle
 ### Czy API kosztuje dodatkowo?
 
 Nie. Jest w każdym planie, także w Darmowym. Ceny planów są w sekcji [Ile to kosztuje](#ile-to-kosztuje).
+
+### Czy Firmowid ma wtyczkę do WooCommerce, Shopify albo PrestaShop?
+
+Nie. Sklep na każdej z tych platform podłączasz przez API, a sygnał o opłaconym zamówieniu daje webhook albo moduł. Szczegóły są w sekcji [WooCommerce, Shopify i PrestaShop](#woocommerce-shopify-i-prestashop).
 
 ### Co się stanie, gdy sklep wyśle to samo zamówienie dwa razy?
 
