@@ -177,6 +177,70 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
       end
     end
 
+    test "reads the bank account number and its SWIFT code" do
+      xml = """
+      <?xml version="1.0" encoding="utf-8"?>
+      <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+        <Podmiot1>
+          <DaneIdentyfikacyjne>
+            <NIP>1234567890</NIP>
+            <Nazwa>Acme Sp. z o.o.</Nazwa>
+          </DaneIdentyfikacyjne>
+          <Adres>
+            <KodKraju>PL</KodKraju>
+            <AdresL1>ul. Przykładowa 1, 00-001 Warszawa</AdresL1>
+          </Adres>
+        </Podmiot1>
+        <Fa>
+          <KodWaluty>PLN</KodWaluty>
+          <P_1>2026-03-06</P_1>
+          <P_2>FV/1/2026</P_2>
+          <P_15>123.00</P_15>
+          <RodzajFaktury>VAT</RodzajFaktury>
+          <Platnosc>
+            <FormaPlatnosci>6</FormaPlatnosci>
+            <RachunekBankowy>
+              <NrRB>PL61109010140000071219812874</NrRB>
+              <SWIFT>WBKPPLPP</SWIFT>
+              <NazwaBanku>Bank Przykładowy</NazwaBanku>
+            </RachunekBankowy>
+          </Platnosc>
+        </Fa>
+      </Faktura>
+      """
+
+      assert {:ok, attrs} = InvoiceParser.parse(xml)
+      assert attrs.account_number == "PL61109010140000071219812874"
+      assert attrs.account_swift == "WBKPPLPP"
+    end
+
+    test "takes the SWIFT code of the account it reads, not of another one" do
+      xml = """
+      <?xml version="1.0" encoding="utf-8"?>
+      <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+        <Podmiot1>
+          <DaneIdentyfikacyjne><NIP>1234567890</NIP><Nazwa>Acme Sp. z o.o.</Nazwa></DaneIdentyfikacyjne>
+          <Adres><KodKraju>PL</KodKraju><AdresL1>ul. Przykładowa 1</AdresL1></Adres>
+        </Podmiot1>
+        <Fa>
+          <KodWaluty>PLN</KodWaluty>
+          <P_1>2026-03-06</P_1>
+          <P_2>FV/2/2026</P_2>
+          <P_15>123.00</P_15>
+          <RodzajFaktury>VAT</RodzajFaktury>
+          <Platnosc>
+            <RachunekBankowy><NrRB>PL61109010140000071219812874</NrRB></RachunekBankowy>
+            <RachunekBankowy><NrRB>DE89370400440532013000</NrRB><SWIFT>COBADEFFXXX</SWIFT></RachunekBankowy>
+          </Platnosc>
+        </Fa>
+      </Faktura>
+      """
+
+      assert {:ok, attrs} = InvoiceParser.parse(xml)
+      assert attrs.account_number == "PL61109010140000071219812874"
+      assert is_nil(attrs.account_swift)
+    end
+
     @tag capture_log: true
     test "returns error for invalid XML" do
       assert {:error, _} = InvoiceParser.parse("not xml at all")
@@ -223,6 +287,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
       # No payment fields
       assert is_nil(attrs.payment_method)
       assert is_nil(attrs.account_number)
+      assert is_nil(attrs.account_swift)
 
       # Core fields work
       assert attrs.seller_nip == "9999999999"

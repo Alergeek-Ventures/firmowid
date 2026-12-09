@@ -53,7 +53,9 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
         original_invoice_ksef_number: tns_xpath(~x"/Faktura/Fa/DaneFaKorygowanej/NrKSeFFaKorygowanej/text()"os),
         due_date: tns_xpath(~x"/Faktura/Fa/Platnosc/TerminPlatnosci/Termin/text()"os),
         payment_method: tns_xpath(~x"/Faktura/Fa/Platnosc/FormaPlatnosci/text()"os),
-        account_number: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowy/NrRB/text()"os),
+        # Platnosc may list several accounts: read the first one, its number with its SWIFT code.
+        account_number: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowy[1]/NrRB/text()"os),
+        account_swift: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowy[1]/SWIFT/text()"os),
         items_list: [
           tns_xpath(~x"/Faktura/Fa/FaWiersz"l),
           name: tns_xpath(~x"./P_7/text()"os),

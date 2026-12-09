@@ -446,6 +446,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
         :seller_address,
         :seller_display_name,
         :account_number,
+        :account_swift,
         :sale_date,
         :issue_date,
         :due_date,
@@ -749,6 +750,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
     attribute :seller_address, :string, public?: true
     attribute :seller_display_name, :string, public?: true
     attribute :account_number, :string, public?: true
+    attribute :account_swift, :string, public?: true
 
     attribute :sale_date, :date, public?: true
     attribute :issue_date, :date, public?: true
@@ -949,6 +951,16 @@ defmodule Firmowid.Invoicing.CostInvoice do
     calculate :effective_account_number,
               :string,
               expr(latest_correction_account_number || account_number)
+
+    # SWIFT identifies the bank of an account, so it follows the account number: a correction
+    # that states another account brings its own SWIFT, even none.
+    calculate :effective_account_swift,
+              :string,
+              expr(
+                if is_nil(latest_correction_account_number),
+                  do: account_swift,
+                  else: latest_correction_account_swift
+              )
   end
 
   aggregates do
@@ -990,6 +1002,12 @@ defmodule Firmowid.Invoicing.CostInvoice do
 
     first :latest_correction_account_number, :correction_invoices, :account_number do
       sort ksef_permanent_storage_date: :desc
+    end
+
+    first :latest_correction_account_swift, :correction_invoices, :account_swift do
+      sort ksef_permanent_storage_date: :desc
+      filter expr(not is_nil(account_number))
+      include_nil? true
     end
   end
 
