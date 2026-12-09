@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
     "/cennik",
     "/funkcje",
     "/faq",
+    "/kontakt",
     "/poradnik",
     "/pomoc",
     "/polityka-prywatnosci",
