@@ -73,7 +73,8 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     for {path, image} <- [{"/", "home"}, {"/ksef", "ksef"}, {"/historie/bonobo", "bonobo"}] do
       html = conn |> get(path) |> html_response(200)
 
-      assert html =~ ~s(<meta property="og:image" content="https://firmowid.pl/images/og/#{image}.png">)
+      assert html =~
+               ~s(<meta property="og:image" content="https://firmowid.pl/images/og/#{image}.png">)
     end
   end
 
