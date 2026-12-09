@@ -12,12 +12,12 @@ A ryczałt? Na fakturze go nie widać. Struktura FA(3) nie ma pola na stawkę ry
 
 ## Kto wystawia fakturę bez VAT
 
-| Podstawa             | Kto                                   | Co wpisać jako podstawę     |
-| -------------------- | ------------------------------------- | --------------------------- |
-| art. 113 ust. 1      | sprzedaż do 240 000 zł netto w roku   | art. 113 ust. 1 ustawy      |
-| art. 113 ust. 9      | firma założona w trakcie roku         | art. 113 ust. 9 ustawy      |
-| art. 43 ust. 1       | określone usługi, np. ubezpieczeniowe | konkretny punkt art. 43     |
-| przepisy z art. 82   | zwolnienia z rozporządzeń MF          | przepis rozporządzenia      |
+| Podstawa           | Kto                                   | Co wpisać jako podstawę |
+| ------------------ | ------------------------------------- | ----------------------- |
+| art. 113 ust. 1    | sprzedaż do 240 000 zł netto w roku   | art. 113 ust. 1 ustawy  |
+| art. 113 ust. 9    | firma założona w trakcie roku         | art. 113 ust. 9 ustawy  |
+| art. 43 ust. 1     | określone usługi, np. ubezpieczeniowe | konkretny punkt art. 43 |
+| przepisy z art. 82 | zwolnienia z rozporządzeń MF          | przepis rozporządzenia  |
 
 Limit z art. 113 ust. 1 dotyczy sprzedaży bez podatku „w poprzednim ani bieżącym roku podatkowym”. Kto zaczyna działalność w trakcie roku, liczy go w proporcji do okresu działalności w tym roku.
 
