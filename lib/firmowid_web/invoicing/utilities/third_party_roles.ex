@@ -9,6 +9,8 @@ defmodule FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles do
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Firmowid.Invoicing.ThirdPartyRole
+
   # The description FA(3) expects of a recipient that is no unit of the buyer, in the
   # invoice's language.
   @recipient_description "Odbiorca"
@@ -47,6 +49,8 @@ defmodule FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles do
   def label(:vat_group_member), do: gettext("VAT group member")
   def label(:co_buyer), do: gettext("Additional buyer")
   def label(:other), do: gettext("Someone else")
+  # A role the wizard does not offer, which only an imported invoice has.
+  def label(role), do: ThirdPartyRole.label(role)
 
   @doc "The role of a party in words: its own description for the other role."
   @spec party_label(%{role: atom(), role_description: String.t() | nil}) :: String.t()
