@@ -190,8 +190,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
       ksef_number: ksef_number,
       ksef_invoice_checksum: Ksef.compute_fa3_checksum(xml),
       ksef_permanent_storage_date: DateTime.to_naive(stored_at),
-      locked_at: DateTime.truncate(stored_at, :second),
-      item_names: Enum.map_join(attrs.sales_invoice_items, " ", & &1.name)
+      locked_at: DateTime.truncate(stored_at, :second)
     })
     |> Invoicing.import_sales_invoice_from_ksef(scope: scope)
     |> case do
