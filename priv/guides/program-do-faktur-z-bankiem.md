@@ -9,9 +9,9 @@ category: bank-i-platnosci
 > **Najważniejsze wnioski**
 >
 > - Osiem dużych banków ma moduł do faktur z KSeF z fakturowaniem za 0 zł. Automatyczne zamknięcie faktury sprzedaży wpłatą od klienta opisuje tylko Santander przez inFakt, a Millennium je zapowiada.
-> - Firmowid czyta konto przez Open Banking, tylko do odczytu, i sam przypina przelew do faktury sprzedaży albo kosztowej, gdy para jest prawie pewna.
-> - Jeden przelew za kilka faktur rozlicza asystent AI w aplikacji, plugin w ChatGPT albo Claude przez MCP.
-> - Plan Darmowy obejmuje jeden podłączony bank, a wygasłą zgodę odnawia się z pozycji w Skrzynce.
+> - Firmowid tylko czyta konto przez Open Banking. Gdy przelew i faktura (sprzedaży albo kosztowa) pasują prawie na pewno, łączy je sam.
+> - Przelew za trzy faktury naraz? Rozpisze go asystent AI w aplikacji, plugin w ChatGPT albo Claude przez MCP.
+> - Jeden bank jest w planie Darmowym. Zgoda wygasa po 90 dniach, a odnawia się ją z pozycji w Skrzynce.
 
 Faktury z KSeF da się dziś wystawiać prosto z bankowości: w mBanku, PKO, ING, Pekao i kilku innych bankach, często za 0 zł. Można też podpiąć konto do osobnego programu przez Open Banking. Kłopot zaczyna się przy pytaniu „kto mi już zapłacił?”. Strony banków chętnie opisują płacenie faktur kosztowych, a o tym, czy wpłata od klienta zamknie fakturę sprzedaży, prawie nic nie piszą.
 
@@ -38,7 +38,7 @@ PKO BP, Pekao i Millennium kierują swoje moduły przede wszystkim do jednoosobo
 
 ## Jak program do faktur łączy się z kontem w banku?
 
-Przez usługę dostępu do informacji o rachunku, wprowadzoną dyrektywą PSD2 i ustawą o usługach płatniczych. Dostawca takiej usługi musi mieć wpis w rejestrze Komisji Nadzoru Finansowego. Firmowid korzysta z GoCardless, a listę polskich banków pobiera od niego na bieżąco. mBank, PKO BP, ING i Pekao są na niej obok Millennium, Aliora, BNP Paribas, Revoluta i Wise.
+Przez usługę dostępu do informacji o rachunku. Ustawa o usługach płatniczych w art. 3 ust. 6 opisuje ją jako „usługę on-line polegającą na dostarczaniu skonsolidowanych informacji” o rachunku prowadzonym u innego dostawcy. Pobierać dane wolno, zlecać przelewy już nie, a dostawca usługi musi mieć wpis w rejestrze Komisji Nadzoru Finansowego. Firmowid korzysta z GoCardless, a listę polskich banków pobiera od niego na bieżąco. mBank, PKO BP, ING i Pekao są na niej obok Millennium, Aliora, BNP Paribas, Revoluta i Wise.
 
 Podłącza administrator. „Konta bankowe”, „Nowe konto”, kafel z logo banku i dalej zwykłe logowanie do bankowości, z SMS-em czy potwierdzeniem w aplikacji. Login i hasło Firmowid w ogóle nie widzi. Po powrocie od razu ściąga 90 dni historii, więc wrześniowe faktury łączą się z wrześniowymi wpłatami, choć konto podpięte zostało w grudniu.
 
@@ -70,7 +70,7 @@ Klient przelał 18 450 zł jednym przelewem, a w tytule napisał „faktury list
 
 W aplikacji asystent AI jest od planu Przedsiębiorca. Ten sam efekt w planie Darmowym daje [plugin w ChatGPT](/funkcje/chatgpt) albo [połączenie z Claude przez MCP](/funkcje/claude-chatgpt-mcp). Wystarczy napisać na przykład: „Przelew 18 450 zł od klienta z 12 grudnia opłacił trzy faktury z listopada, połącz je”. Narzędzia MCP przypinają przelew dopiero po zgodzie osoby z rolą księgowość albo administrator.
 
-Od 1 stycznia 2027 r. czynni podatnicy VAT wpisują w tytule przelewu numer KSeF albo identyfikator zbiorczy faktur (art. 108g ustawy o VAT). Zasady opisuje tekst o [numerze KSeF w przelewie](/poradnik/numer-ksef-w-przelewie-2027), a tytuł przelewu zbiorczego poradnik [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
+Za rok zgadywania będzie mniej. Art. 108g ustawy o VAT każe czynnemu podatnikowi płacącemu innemu czynnemu podatnikowi podać w przelewie numer faktury w KSeF „lub identyfikatora zbiorczego nadanego przez Krajowy System e-Faktur”. Obowiązek startuje 1 stycznia 2027 r. Zasady opisuje tekst o [numerze KSeF w przelewie](/poradnik/numer-ksef-w-przelewie-2027), a tytuł przelewu zbiorczego poradnik [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
 
 ## Ile banków można podłączyć w każdym planie?
 
@@ -94,10 +94,6 @@ Po odnowieniu historia, dopasowania i nazwa konta zostają na miejscu, a nowe pr
 ### Czy podłączenie banku do programu jest bezpieczne?
 
 Dostęp obejmuje tylko odczyt sald i historii, a logowanie odbywa się na stronie banku. Hasło do bankowości nie trafia ani do GoCardless, ani do Firmowida.
-
-### Czy program zrobi przelew za fakturę kosztową?
-
-Zgoda w Open Banking dotyczy odczytu, więc przelewy zleca się w bankowości. Firmowid po zapłacie sam odnajduje wydatek i przypina go do faktury kosztowej.
 
 ### Co, jeśli mojego banku nie ma na liście?
 
