@@ -7110,11 +7110,6 @@ msgstr ""
 msgid "For a decade, he has advised companies on software development, including startups from the Y Combinator ecosystem. He is obsessed with polished products and turning complex processes into simple tools."
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparty_form.html.heex
-#, elixir-autogen, elixir-format
-msgid "For a unit without a NIP of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
-msgstr ""
-
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "For civil-contract payments up to PLN 200, the total contractual amount is needed to determine the tax regime."
@@ -8093,6 +8088,11 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_connection/changes/take_tokens.ex
 #, elixir-autogen, elixir-format
 msgid "Install the app in live mode, not in a test environment."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Instead of the NIP, for a unit without one of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex

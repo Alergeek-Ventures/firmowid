@@ -45,8 +45,9 @@
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
             <%= if to_string(@form[:type].value) == "company" do %>
+              <%!-- A unit without a NIP of its own gives its internal ID instead. --%>
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
-                NIP/ID*
+                NIP/ID{if @form[:internal_id].value in [nil, ""], do: "*"}
               </label>
               <div class="flex gap-3">
                 <.input
@@ -104,7 +105,7 @@
                 />
                 <p class="mt-1 text-xs/snug text-grey-600">
                   {gettext(
-                    "For a unit without a NIP of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
+                    "Instead of the NIP, for a unit without one of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
                   )}
                 </p>
               </div>
