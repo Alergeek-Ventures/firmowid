@@ -229,9 +229,9 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute sitemap =~ "/poradnik/czy-trzeba-kupowac-program-do-ksef"
   end
 
-  test "the guide on KSeF invoices with ChatGPT redirects to the AI page", %{conn: conn} do
+  test "the old guide on KSeF invoices with ChatGPT redirects to the new one", %{conn: conn} do
     assert conn |> get("/poradnik/faktury-ksef-chatgpt-claude-mcp") |> redirected_to(301) ==
-             "/funkcje/claude-chatgpt-mcp"
+             "/poradnik/faktura-w-chatgpt-ksef"
 
     sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)
     refute sitemap =~ "/poradnik/faktury-ksef-chatgpt-claude-mcp"

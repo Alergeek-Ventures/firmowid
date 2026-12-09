@@ -75,12 +75,12 @@ defmodule FirmowidWeb.Infrastructure.Controllers.LegacyIndex do
 
   @doc """
   Permanently redirects the guide on KSeF invoices with ChatGPT and Claude to
-  the AI feature page, which covers the same topic.
+  the guide on invoices in ChatGPT, which answers the same queries.
   """
   def ai_guide(conn, _params) do
     conn
     |> put_status(301)
-    |> redirect(to: ~p"/funkcje/claude-chatgpt-mcp")
+    |> redirect(to: ~p"/poradnik/faktura-w-chatgpt-ksef")
   end
 
   @doc """
