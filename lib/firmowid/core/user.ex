@@ -337,6 +337,7 @@ defmodule Firmowid.Core.User do
       end
 
       change AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenChange
+      change Firmowid.Core.User.Changes.RejectBlockedGoogleAccount
       change AshAuthentication.Strategy.OAuth2.IdentityChange
     end
 
@@ -575,6 +576,10 @@ defmodule Firmowid.Core.User do
     end
 
     bypass [{SystemActorRole, roles: [:sign_in_recorder]}, action(:record_sign_in)] do
+      authorize_if expr(id == ^actor(:user_id))
+    end
+
+    bypass [{SystemActorRole, roles: [:blocked_sign_in]}, action(:read)] do
       authorize_if expr(id == ^actor(:user_id))
     end
 
