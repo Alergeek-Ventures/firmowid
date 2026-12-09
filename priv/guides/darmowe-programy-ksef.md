@@ -2,7 +2,7 @@
 title: "Darmowa aplikacja KSeF i program do faktur za 0 zł: 14 ofert"
 description: "Program do faktur z KSeF bez abonamentu: narzędzia MF, plany za 0 zł i licencje na komputer. Porównanie 14 darmowych programów: limity faktur, wysyłka do KSeF."
 published: 2026-10-30
-updated: 2026-12-08
+updated: 2026-12-11
 category: wybor-programu
 ---
 
@@ -57,6 +57,8 @@ Aplikacja Podatnika KSeF obsługuje wystawianie i odbiór faktur, UPO, korekty, 
 
 W planie Micro Fakturowni, w IFIRMIE i w PolskiejFakturze limit wynosi trzy faktury sprzedaży miesięcznie, przy czym PolskaFaktura wlicza do niego także korekty. W FakturzeXL i w Comarch Betterfly sprzedaż i koszty trafiają do jednej puli 10 dokumentów, którą wyczerpie już firma wystawiająca sześć faktur i odbierająca pięć kosztowych w miesiącu, a Biuromat dopuszcza 10 faktur i dwa konta użytkowników. Abonament wykupiony tylko po to, żeby wystawić kilka dodatkowych faktur, kosztuje zwykle więcej niż plan bez limitu.
 
+Najtańsze plany bez limitu kosztują od 4,99 zł netto miesięcznie, a ich ceny z 9 grudnia zestawiamy w poradniku [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef). Biuromat ma jeszcze plan Premium za 5 zł miesięcznie, tyle że z limitem 100 faktur.
+
 ## Programy bez limitu faktur
 
 Program na własny komputer bez limitu faktur to ProFak, udostępniany z kodem na licencji autora, albo KsefInvoice, darmowy, choć zamknięty. W chmurze bez limitu faktur działa plan Darmowy naszego Firmowida, [darmowego programu do faktur KSeF](/ksef), w którym są też dwa konta użytkowników, jedno konto bankowe z automatycznym dopasowaniem przelewów do faktur, ewidencja czasu w trzech projektach i 10 kredytów OCR miesięcznie, a kod programu udostępniamy na licencji AGPL-3.0. Księgowości ani magazynu Firmowid nie prowadzi, dlatego przy KPiR, ryczałcie i ZUS w jednym miejscu lepiej sprawdzą się IFIRMA, inFakt albo wFirma.
@@ -66,21 +68,6 @@ Program na własny komputer bez limitu faktur to ProFak, udostępniany z kodem n
 Trzy faktury to trzy faktury? Niekoniecznie. W PolskiejFakturze korekta zjada jedno miejsce w limicie, w Fakturozie już nie. Faktury kosztowe z KSeF Fakturownia, PolskaFaktura i Fakturoza biorą bez limitu. Comarch Betterfly i FakturaXL mają jedną pulę 10 dokumentów na wszystko. Czy koszty też do niej wpadają, strona Comarchu dziś wprost nie mówi.
 
 Grafik z czterema fakturami w listopadzie, z których jedną musiał poprawić, z trzema darmowymi fakturami nie wyjdzie. W puli 10 dokumentów zmieści się bez problemu, o ile w tym samym miesiącu nie przyjdzie mu sześć faktur kosztowych.
-
-## Ile kosztuje wyjście z limitu
-
-Ceny z 23 listopada 2026 r., najtańszy plan bez limitu faktur:
-
-| Program           | Plan     | Cena netto miesięcznie                    |
-| ----------------- | -------- | ----------------------------------------- |
-| Comarch Betterfly | Plus     | 4,99 zł, także przy płatności co miesiąc  |
-| PolskaFaktura     | PRO      | 11 zł (strona nie podaje, czy netto)      |
-| Fakturownia       | Start    | 12,49 zł przy płatności za rok            |
-| IFIRMA            | Faktura+ | 12,50 zł przy płatności za rok            |
-| Faktura.pl        | BASIC    | 18,99 zł przy umowie na 36 miesięcy       |
-| Fakturoza         | Firma    | 39,99 zł, przy płatności rocznej 31,99 zł |
-
-Biuromat ma jeszcze plan Premium za 5 zł miesięcznie, tyle że z limitem 100 faktur, a plan bez limitu wycenia indywidualnie.
 
 ## Plan darmowy czy okres próbny
 
