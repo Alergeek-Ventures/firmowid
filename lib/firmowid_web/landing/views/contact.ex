@@ -1,7 +1,7 @@
 defmodule FirmowidWeb.Landing.Views.Contact do
   @moduledoc """
-  Public contact page (`/kontakt`): the Firmowid mailbox, a direct line to
-  Stanisław and the company behind Firmowid, with a link to its own contact page.
+  Public contact page (`/kontakt`): the Firmowid mailbox and the company behind
+  Firmowid, with a link to its own contact page.
 
   The page is Polish only, like the guides, so its texts are not in Gettext.
   """
@@ -21,7 +21,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
      assign(socket,
        page_title: "Kontakt · Firmowid",
        meta_description:
-         "Napisz do zespołu Firmowida na kontakt@firmowid.pl albo bezpośrednio do Stanisława Madeja. Firmowid tworzy Alergeek Ventures sp. z o.o.",
+         "Napisz do zespołu Firmowida na kontakt@firmowid.pl. Firmowid tworzy Alergeek Ventures sp. z o.o.",
        public_marketing?: true,
        legal_entity: @legal_entity,
        company_contact_url: @company_contact_url,
@@ -40,15 +40,15 @@ defmodule FirmowidWeb.Landing.Views.Contact do
         <h1 class="mt-5 text-[42px] leading-[1.1] font-bold tracking-[-0.125rem] text-balance lg:text-[4.5rem] lg:leading-[1.02]">
           Masz pytanie o Firmowid?<br />
           <span class="relative isolate inline-block after:absolute after:-right-4 after:-bottom-1 after:-left-1 after:-z-1 after:h-5 after:bg-[url('/images/landing/decorations/hero-underline.svg')] after:bg-size-[100%_100%] after:bg-center after:bg-no-repeat after:content-['']">
-            Odpowiemy sami.
+            Chętnie pomożemy.
           </span>
         </h1>
         <p class="mx-auto mt-7 max-w-140 text-h5/6.75 text-grey-700 lg:text-lg/7">
-          Za Firmowidem stoją dwie osoby z Krakowa. Pytania o program, konto, abonament albo współpracę czytamy sami, bez call center i bez formularzy.
+          Firmowid tworzy Alergeek Ventures. Napisz w sprawie programu, konta, abonamentu albo współpracy, a odpowie ktoś z naszego zespołu.
         </p>
       </section>
 
-      <section class="mx-auto mt-16 grid w-[min(1140px,calc(100%-32px))] items-center gap-16 lg:mt-24 lg:grid-cols-[minmax(0,1fr)_278px] lg:gap-20">
+      <section class="mx-auto mt-16 w-[min(760px,calc(100%-32px))] lg:mt-24">
         <div class="relative">
           <div
             aria-hidden="true"
@@ -108,40 +108,6 @@ defmodule FirmowidWeb.Landing.Views.Contact do
               </button>
             </div>
           </div>
-        </div>
-
-        <div class="relative mx-auto w-full max-w-[278px]">
-          <p
-            aria-hidden="true"
-            class="absolute -top-11 left-0 z-20 -rotate-6 font-['Nothing_You_Could_Do',cursive] text-2xl whitespace-nowrap text-rust-500 lg:-left-10"
-          >
-            albo prosto do mnie
-          </p>
-          <article class="relative rounded-2xl bg-white p-5 max-lg:border max-lg:border-[#e3b79b] lg:h-[559px] lg:w-[278px] lg:p-6 lg:after:pointer-events-none lg:after:absolute lg:after:inset-0 lg:after:z-10 lg:after:bg-[url('/images/landing/frames/team-card.svg')] lg:after:bg-center lg:after:bg-no-repeat lg:after:content-['']">
-            <div class="relative aspect-square overflow-hidden rounded-lg bg-teal-600">
-              <img
-                src="/images/team-stanislaw-madej.webp"
-                alt="Stanisław Madej"
-                width="832"
-                height="1248"
-                decoding="async"
-                class="absolute top-[-12%] left-[-26%] h-auto w-[153%] max-w-none"
-              />
-            </div>
-            <h2 class="mt-6 mb-1.5 text-lg font-bold">Stanisław Madej</h2>
-            <p class="text-xs font-bold tracking-[0.08em] text-(--landing-accent) uppercase">
-              COO · Alergeek Ventures
-            </p>
-            <p class="mt-4 text-sm/[1.55] text-grey-700">
-              Wcześniej analityka danych w Accenture, PwC i Orange. Chętnie porozmawiam o wdrożeniu Firmowida w Twojej firmie.
-            </p>
-            <a
-              href="mailto:stanislaw@firmowid.pl"
-              class="relative z-20 mt-5 inline-flex items-center gap-1.5 text-base font-bold text-rust-700 underline-offset-4 hover:underline"
-            >
-              stanislaw@firmowid.pl <span aria-hidden="true">→</span>
-            </a>
-          </article>
         </div>
       </section>
 
