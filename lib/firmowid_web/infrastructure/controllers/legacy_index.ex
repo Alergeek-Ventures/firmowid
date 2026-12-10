@@ -102,4 +102,14 @@ defmodule FirmowidWeb.Infrastructure.Controllers.LegacyIndex do
     |> put_status(301)
     |> redirect(to: ~p"/poradnik/ksef-od-1-stycznia-2027-male-firmy")
   end
+
+  @doc """
+  Permanently redirects the guide on a program for a service firm to the guide
+  on choosing an invoicing program, which now has a section for service firms.
+  """
+  def service_firm_program(conn, _params) do
+    conn
+    |> put_status(301)
+    |> redirect(to: ~p"/poradnik/jak-wybrac-program-do-faktur")
+  end
 end
