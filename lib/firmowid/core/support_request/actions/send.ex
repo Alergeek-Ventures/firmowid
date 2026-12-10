@@ -36,7 +36,6 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
   @session_id ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
   @sentry_event_id ~r/\A[0-9a-f]{32}\z/
   @browser_value_limit 500
-  @note_categories %{bug: "coś nie działa", idea: "pomysł", question: "pytanie"}
 
   @impl true
   def run(input, _opts, %{actor: user, tenant: tenant} = context) do
@@ -65,29 +64,21 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
     {:ok, ticket.number}
   end
 
-  defp compose_params(user, %{message: message, category: category}) do
+  defp compose_params(user, %{message: message}) do
     Gettext.with_locale(Firmowid.Gettext, to_string(user.locale || :pl), fn ->
       %{
         # PostHog finds the person by this address. A distinct id would make it refuse a member
         # whose address changed after sign-in, the last time the app told PostHog the address.
         recipient_email: to_string(user.email),
-        email_subject:
-          gettext("%{category}: %{summary}",
-            category: category_label(category),
-            summary: summary(message)
-          ),
+        email_subject: summary(message),
         message: confirmation(message),
-        tags: ["aplikacja", Atom.to_string(category)]
+        tags: ["aplikacja"]
       }
     end)
   end
 
-  defp category_label(:bug), do: pgettext("support request category", "Something is not working")
-  defp category_label(:idea), do: pgettext("support request category", "Idea")
-  defp category_label(:question), do: pgettext("support request category", "Question")
-
   defp summary(message) do
-    first_line = message |> String.split("\n", parts: 2) |> hd() |> String.trim()
+    first_line = message |> String.trim() |> String.split("\n", parts: 2) |> hd() |> String.trim()
 
     if String.length(first_line) > 80,
       do: String.slice(first_line, 0, 79) <> "…",
@@ -109,14 +100,14 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
   end
 
   # The team reads the note in Polish.
-  defp note(user, organization, %{category: category, page: page, browser: browser}) do
+  defp note(user, organization, %{page: page, browser: browser}) do
     scope = %Scope{
       actor: %SystemActor{org_id: organization.id, role: :support_request},
       tenant: organization.id
     }
 
     sections = [
-      "**Zgłoszenie z aplikacji** · #{Map.fetch!(@note_categories, category)}",
+      "**Zgłoszenie z aplikacji**",
       section("Kto", [
         {"Użytkownik", "#{user.id} (#{role(user)})"},
         {"Język interfejsu", user.locale || "domyślny (pl)"}

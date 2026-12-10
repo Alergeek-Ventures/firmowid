@@ -115,11 +115,6 @@ msgstr ""
 msgid "%{category}, the largest cost"
 msgstr ""
 
-#: lib/firmowid/core/support_request/actions/send.ex
-#, elixir-autogen, elixir-format
-msgid "%{category}: %{summary}"
-msgstr ""
-
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "%{company} invites you to its team."
@@ -7840,13 +7835,6 @@ msgstr ""
 msgid "INVITATION"
 msgstr ""
 
-#: lib/firmowid/core/support_request/actions/send.ex
-#: lib/firmowid_web/support/components/form.ex
-#, elixir-autogen, elixir-format
-msgctxt "support request category"
-msgid "Idea"
-msgstr ""
-
 #: lib/firmowid/invoicing/country_codes.ex
 #, elixir-autogen, elixir-format
 msgid "Identification number"
@@ -11296,6 +11284,11 @@ msgstr ""
 msgid "Our server sends events about a signed-in account and asks which features to turn on whatever you choose in the cookie banner, and, unless you rejected analytics, anonymous events from the registration and sign-in pages; these events record that choice. Your browser sends events before you choose, without cookies and with a random identifier that is not stored; after you accept, with cookies and linked to your account. After you reject, your browser sends nothing to PostHog and the support form cannot send messages, but the events our server sends when you register or sign in still carry your IP address and give your profile a location. A recording is made only for a signed-in member of a company inside the application who accepted analytics, never on public pages or on the registration and sign-in pages. A recording stops when you withdraw your consent, sign out or leave the application, and in other open tabs when they are reloaded."
 msgstr ""
 
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Our support team will reply to %{email} within 24 hours. Watch for an email from %{support_email}."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/filter_bar.ex
 #, elixir-autogen, elixir-format
 msgctxt "transaction direction filter"
@@ -12230,13 +12223,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "tax period"
 msgid "Quarterly"
-msgstr ""
-
-#: lib/firmowid/core/support_request/actions/send.ex
-#: lib/firmowid_web/support/components/form.ex
-#, elixir-autogen, elixir-format
-msgctxt "support request category"
-msgid "Question"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex
@@ -14003,13 +13989,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Someone who is not listed can be added with \"Enter the details manually\"."
-msgstr ""
-
-#: lib/firmowid/core/support_request/actions/send.ex
-#: lib/firmowid_web/support/components/form.ex
-#, elixir-autogen, elixir-format
-msgctxt "support request category"
-msgid "Something is not working"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
@@ -17480,11 +17459,6 @@ msgstr ""
 msgid "We use these settings to work out how much you pay and when: ZUS and income tax advances by the 20th, VAT by the 25th of the month."
 msgstr ""
 
-#: lib/firmowid_web/support/components/form.ex
-#, elixir-autogen, elixir-format
-msgid "We will add the screen you are on and your browser details so we do not have to ask. We reply by email."
-msgstr ""
-
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "We will also delete the organizations you own and all their data: %{organizations}."
@@ -17607,11 +17581,6 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "What happens to a payment"
-msgstr ""
-
-#: lib/firmowid_web/support/components/form.ex
-#, elixir-autogen, elixir-format
-msgid "What is it about?"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex

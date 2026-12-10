@@ -54,18 +54,6 @@ defmodule FirmowidWeb.Support.Components.Form do
           phx-target={@myself}
           class="space-y-6"
         >
-          <fieldset>
-            <legend class="mb-2 text-sm font-medium text-grey-900">
-              {gettext("What is it about?")}
-            </legend>
-            <.radio_group field={@form[:category]} class="flex-wrap gap-x-4">
-              <:radio value="bug">
-                {pgettext("support request category", "Something is not working")}
-              </:radio>
-              <:radio value="idea">{pgettext("support request category", "Idea")}</:radio>
-              <:radio value="question">{pgettext("support request category", "Question")}</:radio>
-            </.radio_group>
-          </fieldset>
           <.input
             type="textarea"
             field={@form[:message]}
@@ -79,7 +67,9 @@ defmodule FirmowidWeb.Support.Components.Form do
           <input type="hidden" name="support[browser]" value="" />
           <p class="text-sm text-grey-700">
             {gettext(
-              "We will add the screen you are on and your browser details so we do not have to ask. We reply by email."
+              "Our support team will reply to %{email} within 24 hours. Watch for an email from %{support_email}.",
+              email: @current_user.email,
+              support_email: "pomoc@firmowid.pl"
             )}
           </p>
           <div class="flex justify-end gap-3">
@@ -103,7 +93,7 @@ defmodule FirmowidWeb.Support.Components.Form do
 
   def handle_event("support_submit", %{"support" => params}, socket) do
     form = build_form(params)
-    %{message: message, category: category} = Ecto.Changeset.apply_changes(form.source)
+    %{message: message} = Ecto.Changeset.apply_changes(form.source)
     page = page(socket)
     browser = browser(params["browser"])
     scope = socket.assigns.scope
@@ -112,7 +102,7 @@ defmodule FirmowidWeb.Support.Components.Form do
      socket
      |> assign(form: form, loading: true, status: nil)
      |> start_async(:send, fn ->
-       Core.send_support_request(message, category, page, browser, scope: scope)
+       Core.send_support_request(message, page, browser, scope: scope)
      end)}
   end
 
@@ -152,17 +142,13 @@ defmodule FirmowidWeb.Support.Components.Form do
   defp browser(nil), do: %{}
 
   defp empty_form do
-    build_form(%{"category" => "bug"})
+    build_form(%{})
   end
 
   defp build_form(params) do
-    {%{},
-     %{
-       message: :string,
-       category: Ecto.ParameterizedType.init(Ecto.Enum, values: Core.SupportRequest.categories())
-     }}
-    |> Ecto.Changeset.cast(params, [:message, :category])
-    |> Ecto.Changeset.validate_required([:message, :category])
+    {%{}, %{message: :string}}
+    |> Ecto.Changeset.cast(params, [:message])
+    |> Ecto.Changeset.validate_required([:message])
     |> Phoenix.Component.to_form(as: :support)
   end
 end
