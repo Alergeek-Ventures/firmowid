@@ -94,6 +94,54 @@ defmodule FirmowidWeb.Invoicing.Utilities.BankBadges do
                                           "mBank (firma)"
                                         )
 
+  # The four digits after the check digits of a Polish account number (NRB) identify its
+  # bank, after NBP's list of settlement numbers. Only banks a company is likely to pay
+  # into are listed; 1750 and 2030 are Raiffeisen Polbank's and BGŻ's numbers, which
+  # BNP Paribas took over.
+  @banks_by_settlement_code %{
+    "1020" => {"PKO Bank Polski", "PKO BP"},
+    "1030" => {"Citi Handlowy", "Citi Bank"},
+    "1050" => {"ING Bank Śląski", "ING"},
+    "1090" => {"Santander Bank Polska", "Santander"},
+    "1140" => {"mBank", "mBank"},
+    "1160" => {"Bank Millennium", "Millenium"},
+    "1240" => {"Bank Pekao", "Pekao SA"},
+    "1280" => {"HSBC", "HSBC"},
+    "1320" => {"Bank Pocztowy", nil},
+    "1540" => {"BOŚ Bank", nil},
+    "1560" => {"VeloBank", "Velo Bank"},
+    "1600" => {"BNP Paribas", "Paribas"},
+    "1680" => {"Plus Bank", nil},
+    "1750" => {"BNP Paribas", "Paribas"},
+    "1870" => {"Nest Bank", "Nest Bank"},
+    "1940" => {"Credit Agricole", "Credit Agricole"},
+    "2030" => {"BNP Paribas", "Paribas"},
+    "2490" => {"Alior Bank", "Alior Bank"},
+    "2910" => {"Aion Bank", "Aion Bank"}
+  }
+
+  @doc """
+  Returns the name and Figma badge variant of the bank a Polish account number belongs
+  to, or nil for a foreign account or a bank not listed. The badge is nil when Figma has
+  no logo for the bank.
+  """
+  @spec bank_for_account(String.t()) :: %{name: String.t(), badge: String.t() | nil} | nil
+  def bank_for_account(account_number) do
+    compact = account_number |> String.replace(~r/[\s-]/u, "") |> String.upcase()
+
+    case Regex.run(~r/^(?:PL)?\d{2}(\d{4})\d{20}$/, compact) do
+      [_all, code] -> bank_by_code(code)
+      nil -> nil
+    end
+  end
+
+  defp bank_by_code(code) do
+    case Map.fetch(@banks_by_settlement_code, code) do
+      {:ok, {name, badge}} -> %{name: name, badge: badge}
+      :error -> nil
+    end
+  end
+
   @doc """
   Returns the Figma bank badge variant for the given transaction.
   """
