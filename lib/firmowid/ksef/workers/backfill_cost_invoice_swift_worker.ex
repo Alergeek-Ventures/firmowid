@@ -33,22 +33,30 @@ defmodule Firmowid.Ksef.Workers.BackfillCostInvoiceSwiftWorker do
         skip_organization_id: true
       )
 
-    {filled, unreadable} = Enum.reduce(rows, {0, 0}, &fill_account_swift/2)
+    counts = Enum.reduce(rows, %{filled: 0, unreadable: 0, missing: 0}, &fill_account_swift/2)
 
-    Logger.info("Backfilled KSeF cost invoice SWIFT: checked=#{length(rows)} filled=#{filled} unreadable=#{unreadable}")
+    Logger.info(
+      "Backfilled KSeF cost invoice SWIFT: checked=#{length(rows)} filled=#{counts.filled} " <>
+        "unreadable=#{counts.unreadable} missing=#{counts.missing}"
+    )
 
     :ok
   end
 
-  # An XML the parser cannot read keeps its NULL SWIFT, so a retry sees only the rows left unfilled.
-  # A document S3 does not return fails the job, which then retries the rows still unfilled.
-  defp fill_account_swift([id, blob_path], {filled, unreadable}) do
-    {:ok, url} = S3Client.presigned_get_url(blob_path)
-    %{status: 200, body: xml} = Req.get!(url)
+  # An XML the parser cannot read, or one S3 no longer holds, keeps its NULL SWIFT, so a retry sees
+  # only the rows left unfilled. Any other S3 failure fails the job, which then retries those rows.
+  defp fill_account_swift([id, blob_path], counts) do
+    case S3Client.get_object(blob_path) do
+      {:ok, xml} -> fill_from_xml(id, xml, counts)
+      {:error, {:http_status, 404}} -> Map.update!(counts, :missing, &(&1 + 1))
+      {:error, reason} -> raise "Cannot read the KSeF XML #{blob_path}: #{inspect(reason)}"
+    end
+  end
 
+  defp fill_from_xml(id, xml, counts) do
     case InvoiceParser.parse(xml) do
       {:ok, %{account_swift: nil}} ->
-        {filled, unreadable}
+        counts
 
       {:ok, %{account_swift: account_swift}} ->
         %{num_rows: num_rows} =
@@ -58,10 +66,10 @@ defmodule Firmowid.Ksef.Workers.BackfillCostInvoiceSwiftWorker do
             skip_organization_id: true
           )
 
-        {filled + num_rows, unreadable}
+        Map.update!(counts, :filled, &(&1 + num_rows))
 
       {:error, _reason} ->
-        {filled, unreadable + 1}
+        Map.update!(counts, :unreadable, &(&1 + 1))
     end
   end
 end
