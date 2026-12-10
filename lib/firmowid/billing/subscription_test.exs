@@ -74,6 +74,7 @@ defmodule Firmowid.Billing.SubscriptionTest do
                "locale" => "pl",
                "billing_address_collection" => "required",
                "tax_id_collection" => %{"enabled" => true, "required" => "if_supported"},
+               "allow_promotion_codes" => true,
                "line_items" => %{
                  "data" => [
                    %{"price" => %{"lookup_key" => "firmowid_firma_monthly"}, "quantity" => 1}
