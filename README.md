@@ -402,7 +402,8 @@ narzędzie, więc nie linkujemy ich między sobą. Wersję przypina paczka npm
 `impeccable` w `assets/`. Launcher skilla przy pierwszym użyciu pobiera
 pasujący silnik do `~/.impeccable/bin/<wersja>/` i weryfikuje jego sumę
 SHA-256; katalogi `scripts/bin/` są w `.gitignore`, tak jak u twórców.
-Telemetria i sprawdzanie aktualizacji są wyłączone w `.impeccable/config.json`.
+Telemetria, sprawdzanie aktualizacji i hook designu są wyłączone w
+`.impeccable/config.json`.
 
 - Skan statyczny: `.agents/skills/impeccable/scripts/impeccable detect lib/firmowid_web/<feature>`
   (pliki `.ex` sprawdza tylko regexami).
