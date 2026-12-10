@@ -33,7 +33,7 @@ Build interactive widgets under `lib/firmowid_mcp/`, within the owning feature;
 use `FirmowidMcp.Invoicing.IssueInvoice` and its LiveView as the existing example.
 Follow `chatgpt-app-review` for what MCP must never collect.
 Reuse `Widgets` for tool/resource registration lookup and scoped tool execution,
-`Runtime` for the HTML shell, content-addressed URIs and resource metadata, and
+`Runtime` for the HTML shell and resource metadata, and
 `Session`/`LiveSession` for signed mounts, authorization and expiry. The
 existing `assets/js/mcp/bridge.js` connects LiveView to the Apps SDK, updates
 model context and opens external links. Share UI through
@@ -58,8 +58,9 @@ ownership rules.
    tunnel.
 4. After tool schemas or resource metadata change, ask a workspace administrator
    to refresh the app in workspace settings. Start a new conversation with the
-   app selected. Widget URIs are content-addressed by `FirmowidMcp.Runtime`; use
-   the generated URI rather than introducing manual versions.
+   app selected. Keep widget URIs stable, without versions or hashes: a published
+   app keeps calling the URIs its review approved, so a changed URI breaks every
+   widget in it. ChatGPT may show a cached HTML shell after a CSS or JS change.
 5. Submit a representative prompt. Verify the tool result and exercise the
    affected widget flow, including validation, submission and model-context
    updates where applicable.
