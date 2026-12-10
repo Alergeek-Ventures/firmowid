@@ -29,6 +29,17 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
 
   require Logger
 
+  # Errors of stored certificate material that stay the same on every attempt.
+  @unusable_credential_errors [
+    :invalid_certificate_credentials,
+    :invalid_private_key,
+    :private_key_password_required,
+    :certificate_key_mismatch,
+    :rsa_key_too_short,
+    :unsupported_ec_curve,
+    :unsupported_key_algorithm
+  ]
+
   @doc "Enqueues a KSeF session authentication worker for the given organization."
   @spec enqueue(Ash.UUID.t()) :: {:ok, Oban.Job.t()} | {:error, term()}
   def enqueue(organization_id) do
@@ -59,9 +70,9 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
 
         {:cancel, :invalid_credential_status}
 
-      # The stored key or its password cannot be read: retrying cannot help, and the user
+      # The stored certificate or key cannot sign: retrying cannot help, and the user
       # learns about it from the deleted credential, so fail at once instead of reporting it.
-      {:error, reason} when reason in [:invalid_private_key, :invalid_certificate_credentials] ->
+      {:error, reason} when reason in @unusable_credential_errors ->
         delete_failed_credential(scope, :invalid_credentials)
         {:cancel, reason}
 

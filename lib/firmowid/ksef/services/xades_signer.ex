@@ -59,6 +59,27 @@ defmodule Firmowid.Ksef.Services.XadesSigner do
   def sign(xml, certificate_pem, private_key_pem, private_key_password)
       when is_binary(xml) and is_binary(certificate_pem) and is_binary(private_key_pem) do
     # this whole code in a future could be replace by SingCore.XML.sign, but currently it does not support ES256
+    with {:ok, {certificate_der, sign_core_certificate, private_key, algorithm}} <-
+           load_credentials(certificate_pem, private_key_pem, private_key_password) do
+      build_signature(xml, certificate_der, sign_core_certificate, private_key, algorithm)
+    end
+  end
+
+  @doc """
+  Checks that the credentials can sign: the certificate is valid now, the
+  private key opens with the password, has a supported algorithm and belongs to
+  the certificate.
+  """
+  @spec validate_credentials(binary(), binary(), binary() | nil) :: :ok | {:error, error_reason()}
+  def validate_credentials(certificate_pem, private_key_pem, private_key_password)
+      when is_binary(certificate_pem) and is_binary(private_key_pem) do
+    with {:ok, _credentials} <-
+           load_credentials(certificate_pem, private_key_pem, private_key_password) do
+      :ok
+    end
+  end
+
+  defp load_credentials(certificate_pem, private_key_pem, private_key_password) do
     with {:ok, certificate} <- X509.Certificate.from_pem(certificate_pem),
          :ok <- validate_certificate(certificate),
          certificate_der = X509.Certificate.to_der(certificate),
@@ -66,7 +87,7 @@ defmodule Firmowid.Ksef.Services.XadesSigner do
          {:ok, private_key} <- decode_private_key(private_key_pem, private_key_password),
          {:ok, algorithm} <- validate_key(private_key),
          :ok <- validate_key_pair(certificate, private_key) do
-      build_signature(xml, certificate_der, sign_core_certificate, private_key, algorithm)
+      {:ok, {certificate_der, sign_core_certificate, private_key, algorithm}}
     end
   end
 

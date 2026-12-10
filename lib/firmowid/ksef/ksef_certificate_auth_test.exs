@@ -9,6 +9,7 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
   alias Ash.Error.Invalid
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.KsefTestHelpers
   alias Firmowid.Ksef.Workers.SessionWorker
   alias Firmowid.Repo
   alias Firmowid.Scope
@@ -129,22 +130,35 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
     assert %Credential{status: :working} = Ksef.get_credential!(scope: scope)
   end
 
-  test "removes authenticating credentials at once when the private key password is wrong",
-       %{
-         scope: scope,
-         credentials: credentials
-       } do
-    assert {:ok, %Credential{status: :authenticating}} =
-             Oban.Testing.with_testing_mode(:manual, fn ->
+  test "refuses a private key that does not open with the password or belongs to another certificate",
+       %{scope: scope, credentials: credentials} do
+    other_key = :secp256r1 |> X509.PrivateKey.new_ec() |> X509.PrivateKey.to_pem()
+
+    for {private_key, password} <- [{credentials.private_key, "incorrect"}, {other_key, nil}] do
+      assert {:error, %Invalid{errors: [%{field: :private_key}]}} =
                Credential.authenticate_with_uploaded_certificate(
                  credentials.certificate,
-                 credentials.private_key,
-                 "incorrect",
+                 private_key,
+                 password,
                  scope: scope
                )
-             end)
+    end
 
-    assert {:cancel, :invalid_private_key} =
+    assert Credential.get_internal!(scope: scope) == nil
+  end
+
+  test "removes a stored credential at once when its private key belongs to another certificate",
+       %{scope: scope, credentials: credentials} do
+    other_key = :secp256r1 |> X509.PrivateKey.new_ec() |> X509.PrivateKey.to_pem()
+
+    Ash.Seed.seed!(Credential, %{
+      organization_id: scope.tenant,
+      status: :authenticating,
+      auth_type: :certificate,
+      credentials: KsefTestHelpers.certificate_credentials(credentials.certificate, other_key)
+    })
+
+    assert {:cancel, :certificate_key_mismatch} =
              perform_job(SessionWorker, %{"organization_id" => scope.tenant})
 
     assert Credential.get_internal!(scope: scope) == nil
