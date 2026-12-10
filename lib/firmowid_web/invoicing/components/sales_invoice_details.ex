@@ -228,7 +228,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             trigger_label={gettext("Download")}
             button_label={gettext("Download")}
           />
-          <%!-- Figma "Menu / Faktura sprzedażowa": KSeF first, then the correction. --%>
+          <%!-- Figma "Menu / Faktura sprzedażowa": KSeF and the short items first, then the correction, then the cancelling items. --%>
           <.menu
             id="invoice-actions"
             label={gettext("More actions")}
@@ -239,8 +239,33 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               <.menu_item href={Ksef.invoice_url!(@invoice)}>
                 <span>{gettext("Show in")} <InvoicePage.ksef_wordmark /></span>
               </.menu_item>
-              <.menu_separator />
             <% end %>
+            <.menu_item
+              :if={@can_write_invoicing?}
+              navigate={
+                Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})
+              }
+            >
+              {gettext("Copy")}
+            </.menu_item>
+            <%!-- Only a writer can create the link; anyone can copy an existing one. --%>
+            <.menu_item
+              :if={@invoice.invoice_number && (@can_write_invoicing? or @invoice.share_token)}
+              id="share-invoice-button"
+              phx-hook="CopyToClipboard"
+              phx-click="create_share_link"
+            >
+              {gettext("Copy invoice link")}
+            </.menu_item>
+            <.menu_item
+              :if={@can_write_invoicing? && @invoice.share_token}
+              id="revoke-share-link-button"
+              tone="danger"
+              phx-click={show_modal("revoke-share-link-modal")}
+            >
+              {gettext("Revoke invoice link")}
+            </.menu_item>
+            <.menu_separator :if={@can_edit?} />
             <%= if @can_edit? do %>
               <%= if SubmissionInfo.edit_unavailable?(@invoice, @submission_info) do %>
                 <.menu_item
@@ -262,34 +287,10 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 </.menu_item>
               <% end %>
             <% end %>
-            <.menu_item
-              :if={@can_write_invoicing?}
-              navigate={
-                Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})
-              }
-            >
-              {gettext("Copy")}
-            </.menu_item>
-            <%!-- Only a writer can create the link; anyone can copy an existing one. --%>
-            <.menu_item
-              :if={@invoice.invoice_number && (@can_write_invoicing? or @invoice.share_token)}
-              id="share-invoice-button"
-              phx-hook="CopyToClipboard"
-              phx-click="create_share_link"
-            >
-              {gettext("Copy invoice link")}
-            </.menu_item>
             <.menu_separator :if={
-              @can_cancel? or @can_delete? or (@can_write_invoicing? && @invoice.share_token)
+              menu_has_short_items?(@invoice, @can_write_invoicing?) and
+                (@can_cancel? or @can_delete?)
             } />
-            <.menu_item
-              :if={@can_write_invoicing? && @invoice.share_token}
-              id="revoke-share-link-button"
-              tone="danger"
-              phx-click={show_modal("revoke-share-link-modal")}
-            >
-              {gettext("Revoke invoice link")}
-            </.menu_item>
             <.menu_item
               :if={@can_cancel?}
               tone="danger"
@@ -538,7 +539,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             <:action>
               <.button
                 type="button"
-                variant="ghost"
+                variant="link"
+                accent="teal"
                 size="small"
                 phx-click="toggle_document"
                 phx-target={@myself}
@@ -887,11 +889,18 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     """
   end
 
+  # The first group of the actions menu: Show in KSeF, Copy, Copy invoice link, Revoke invoice link.
+  defp menu_has_short_items?(invoice, can_write_invoicing?) do
+    can_write_invoicing? or not is_nil(invoice.ksef_number && invoice.ksef_invoice_checksum) or
+      not is_nil(invoice.invoice_number && invoice.share_token)
+  end
+
   defp disconnect_button(assigns) do
     ~H"""
     <.button
       type="button"
-      variant="ghost"
+      variant="link"
+      accent="teal"
       size="small"
       class="px-1.75"
       phx-click="disconnect"
