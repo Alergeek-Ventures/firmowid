@@ -47,12 +47,21 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
       assert :ok = validate_xml(xml, model)
     end
 
-    test "renders the seller bank account SWIFT after its number", %{model: model, org_id: org_id} do
-      invoice = %{build_domestic_invoice(org_id: org_id) | seller_account_swift: "WBKPPLPP"}
+    test "renders the seller bank account SWIFT, bank name and description after its number", %{
+      model: model,
+      org_id: org_id
+    } do
+      invoice = %{
+        build_domestic_invoice(org_id: org_id)
+        | seller_account_swift: "WBKPPLPP",
+          seller_account_bank_name: "Bank Przykładowy",
+          seller_account_description: "Rachunek VAT & zwrotów"
+      }
+
       xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
 
       assert xml =~
-               ~r{<NrRB>12345678901234567890123456</NrRB>\s*<SWIFT>WBKPPLPP</SWIFT>}
+               ~r{<NrRB>12345678901234567890123456</NrRB>\s*<SWIFT>WBKPPLPP</SWIFT>\s*<NazwaBanku>Bank Przykładowy</NazwaBanku>\s*<OpisRachunku>Rachunek VAT &amp; zwrotów</OpisRachunku>}
 
       assert :ok = validate_xml(xml, model)
     end

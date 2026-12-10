@@ -86,7 +86,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     {"RachunekBankowyFaktora/OpisRachunku", "factoring account description (OpisRachunku)"},
     {"RachunekBankowyFaktora/RachunekWlasnyBanku", "factor's bank's own account (RachunekWlasnyBanku)"},
     {"Skonto", "cash discount (Skonto)"},
-    {"RachunekBankowy/OpisRachunku", "bank account description (OpisRachunku)"},
     {"RachunekBankowy/RachunekWlasnyBanku", "bank's own account (RachunekWlasnyBanku)"},
     {"LinkDoPlatnosci", "payment link (LinkDoPlatnosci)"},
     {"IPKSeF", "payment identifier (IPKSeF)"}
@@ -140,6 +139,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          payment_description: text(doc, "/Faktura/Fa/Platnosc/OpisPlatnosci"),
          seller_account_number: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/NrRB"),
          seller_account_swift: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/SWIFT"),
+         seller_account_bank_name: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/NazwaBanku"),
+         seller_account_description: text(doc, "/Faktura/Fa/Platnosc/RachunekBankowy/OpisRachunku"),
          is_reverse_charge: text(doc, "/Faktura/Fa/Adnotacje/P_18") == "1",
          is_cash_account: text(doc, "/Faktura/Fa/Adnotacje/P_16") == "1",
          split_payment: text(doc, "/Faktura/Fa/Adnotacje/P_18A") == "1",
@@ -317,8 +318,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  # Payment instructions the sales invoice does not show: a factor's account, a cash discount
-  # for early payment, bank account details beyond its number and SWIFT code, or a payment link.
+  # Payment instructions the sales invoice does not show: a factor's account description, a cash
+  # discount for early payment, the bank's own account marker, or a payment link or identifier.
   defp supported_payment(doc) do
     case Enum.find(@unsupported_payment, fn {element, _reason} ->
            xpath(doc, tns(sigil_x("/Faktura/Fa/Platnosc/#{element}", ~c"o")))

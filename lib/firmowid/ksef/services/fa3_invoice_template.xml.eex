@@ -319,6 +319,8 @@
 				<RachunekBankowy>
 					<NrRB><%= ValidateSellerAccountForTransfer.compact(@invoice.seller_account_number) %></NrRB>
 					<%= if @invoice.seller_account_swift do %><SWIFT><%= @invoice.seller_account_swift %></SWIFT><% end %>
+					<%= if @invoice.seller_account_bank_name do %><NazwaBanku><%= @invoice.seller_account_bank_name %></NazwaBanku><% end %>
+					<%= if @invoice.seller_account_description do %><OpisRachunku><%= @invoice.seller_account_description %></OpisRachunku><% end %>
 				</RachunekBankowy>
 			<% end %>
 			<%= for party <- @third_parties, party.account_number do %>

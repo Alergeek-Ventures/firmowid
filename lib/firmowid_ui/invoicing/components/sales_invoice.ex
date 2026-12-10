@@ -965,6 +965,20 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   attr :sales_invoice, :map, required: true
 
+  # What the seller's account states besides its number. The spans follow the number on its
+  # line without whitespace between them.
+  defp account_details(assigns) do
+    ~H"""
+    <span :if={@sales_invoice.seller_account_swift not in [nil, ""]}> | SWIFT: {@sales_invoice.seller_account_swift}</span><span :if={
+      @sales_invoice.seller_account_bank_name not in [nil, ""]
+    }> | {if @sales_invoice.invoice_type == :foreign, do: "Bank", else: "bank"}: {@sales_invoice.seller_account_bank_name}</span><span :if={
+      @sales_invoice.seller_account_description not in [nil, ""]
+    }> | {if @sales_invoice.invoice_type == :foreign, do: "Opis / Description", else: "opis"}: {@sales_invoice.seller_account_description}</span>
+    """
+  end
+
+  attr :sales_invoice, :map, required: true
+
   defp payment_details(assigns) do
     ~H"""
     <h2 class="mb-2 text-[8px] font-bold text-grey-700/70 uppercase">
@@ -986,17 +1000,17 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
               :credit -> "Kredyt"
               :transfer -> "Przelew"
               :mobile -> "Mobilna"
-            end}<span :if={@sales_invoice.seller_account_number not in [nil, ""]}> | nr konta: {@sales_invoice.seller_account_number}</span><span :if={
-            @sales_invoice.seller_account_swift not in [nil, ""]
-          }> | SWIFT: {@sales_invoice.seller_account_swift}</span>
+            end}<span :if={@sales_invoice.seller_account_number not in [nil, ""]}> | nr konta: {@sales_invoice.seller_account_number}</span><.account_details sales_invoice={
+            @sales_invoice
+          } />
         </div>
         <div :if={
           is_nil(@sales_invoice.payment_description || @sales_invoice.payment_method) and
             @sales_invoice.seller_account_number not in [nil, ""]
         }>
-          Nr konta: {@sales_invoice.seller_account_number}<span :if={
-            @sales_invoice.seller_account_swift not in [nil, ""]
-          }> | SWIFT: {@sales_invoice.seller_account_swift}</span>
+          Nr konta: {@sales_invoice.seller_account_number}<.account_details sales_invoice={
+            @sales_invoice
+          } />
         </div>
       <% end %>
       <%= if @sales_invoice.invoice_type == :foreign do %>
@@ -1013,9 +1027,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             end}
         </div>
         <div :if={@sales_invoice.seller_account_number not in [nil, ""]}>
-          Nr konta / Bank account number: {@sales_invoice.seller_account_number}<span :if={
-            @sales_invoice.seller_account_swift not in [nil, ""]
-          }> | SWIFT: {@sales_invoice.seller_account_swift}</span>
+          Nr konta / Bank account number: {@sales_invoice.seller_account_number}<.account_details sales_invoice={
+            @sales_invoice
+          } />
         </div>
       <% end %>
       <div :if={@sales_invoice.is_paid_on_issue == true}>

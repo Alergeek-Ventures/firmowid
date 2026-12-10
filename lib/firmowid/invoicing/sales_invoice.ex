@@ -121,6 +121,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :seller_display_name,
                           :seller_address,
                           :seller_account_swift,
+                          :seller_account_bank_name,
+                          :seller_account_description,
                           :split_payment,
                           :payment_description,
                           :ksef_number,
@@ -532,6 +534,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :currency,
         :seller_account_number,
         :seller_account_swift,
+        :seller_account_bank_name,
+        :seller_account_description,
         :vat_exemption_type,
         :vat_exemption_basis,
         :buyer_type,
@@ -1438,6 +1442,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     attribute :seller_surname, :string, public?: true
     attribute :seller_account_number, :string, public?: true
     attribute :seller_account_swift, :string, public?: true
+    # FA(3) NazwaBanku and OpisRachunku of the seller's account, kept from an imported invoice.
+    attribute :seller_account_bank_name, :string, public?: true, constraints: [max_length: 256]
+    attribute :seller_account_description, :string, public?: true, constraints: [max_length: 256]
 
     attribute :buyer_type, :atom,
       constraints: [one_of: [:individual, :company]],

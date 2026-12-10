@@ -2,7 +2,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   @moduledoc """
   The payment details of an invoice in Figma's "Duży Modal Container", in sections a
   transfer form asks for them in: the invoice (amount, currency and title), the bank (its
-  logo and name, the account and SWIFT code) and the counterparty (initials and name, NIP
+  logo and name, the account, its SWIFT code and, from an imported sales invoice, the bank
+  name and account description it states) and the counterparty (initials and name, NIP
   and address), with the KSeF number last. Each detail has its own copy button; details
   the invoice lacks are left out. A cost invoice shows the seller's details to transfer to
   ("Transfer details"), a sales invoice the company's own details for the client
@@ -252,6 +253,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
       title: invoice.invoice_number,
       account: invoice.seller_account_number,
       swift: invoice.seller_account_swift,
+      bank_name: invoice.seller_account_bank_name,
+      account_description: invoice.seller_account_description,
       recipient: invoice.seller_display_name,
       nip: invoice.seller_nip,
       address: invoice.seller_address,
@@ -265,6 +268,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
       title: invoice.invoice_identifier,
       account: invoice.effective_account_number,
       swift: invoice.effective_account_swift,
+      bank_name: nil,
+      account_description: nil,
       recipient: invoice.effective_seller,
       nip: invoice.effective_seller_nip,
       address: invoice.effective_seller_address,
@@ -301,7 +306,9 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
     ])
     |> add_rows(bank_section, [
       row("account", gettext("Account"), details.account),
-      row("swift", "SWIFT", details.swift)
+      row("swift", "SWIFT", details.swift),
+      row("account-bank-name", pgettext("bank account", "Bank"), details.bank_name),
+      row("account-description", gettext("Description"), details.account_description)
     ])
     |> add_rows(counterparty_section, [
       row("nip", "NIP", details.nip),

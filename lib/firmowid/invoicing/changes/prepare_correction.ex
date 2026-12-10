@@ -25,6 +25,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef.SubmissionInfo
 
+  @account_details [:seller_account_swift, :seller_account_bank_name, :seller_account_description]
   @copied_fields [
     :seller_nip,
     :seller_display_name,
@@ -33,6 +34,8 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     :seller_surname,
     :seller_account_number,
     :seller_account_swift,
+    :seller_account_bank_name,
+    :seller_account_description,
     :vat_exemption_type,
     :vat_exemption_basis,
     :counterparty_id,
@@ -166,7 +169,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
   end
 
   defp prepare_from_snapshot(changeset, original_invoice, latest_snapshot) do
-    swift_given? = explicit?(changeset, :seller_account_swift)
+    account_details_given = Enum.filter(@account_details, &explicit?(changeset, &1))
 
     # Defaults are changes too, but they are not caller intent. Preserve explicit
     # values (including nil/false) and replace omitted/defaulted fields with the snapshot.
@@ -179,7 +182,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
           Ash.Changeset.force_change_attribute(cs, field, Map.get(latest_snapshot, field))
         end
       end)
-      |> drop_swift_of_another_account(latest_snapshot, swift_given?)
+      |> drop_details_of_another_account(latest_snapshot, account_details_given)
       |> drop_description_of_coded_payment()
 
     # Buyer tax identity must stay stable across corrections.
@@ -203,15 +206,16 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
   defp explicit?(changeset, field),
     do: field not in changeset.defaults and Ash.Changeset.changing_attribute?(changeset, field)
 
-  # The SWIFT code belongs to the corrected invoice's account; another account chosen in the
-  # correction would otherwise be shown with the old bank's code.
-  defp drop_swift_of_another_account(changeset, latest_snapshot, swift_given?) do
-    if not swift_given? and
-         Ash.Changeset.get_attribute(changeset, :seller_account_number) !=
-           latest_snapshot.seller_account_number do
-      Ash.Changeset.force_change_attribute(changeset, :seller_account_swift, nil)
-    else
+  # The SWIFT code, bank name and description belong to the corrected invoice's account; another
+  # account chosen in the correction would otherwise be shown with the old account's details.
+  defp drop_details_of_another_account(changeset, latest_snapshot, details_given) do
+    if Ash.Changeset.get_attribute(changeset, :seller_account_number) ==
+         latest_snapshot.seller_account_number do
       changeset
+    else
+      Enum.reduce(@account_details -- details_given, changeset, fn field, cs ->
+        Ash.Changeset.force_change_attribute(cs, field, nil)
+      end)
     end
   end
 

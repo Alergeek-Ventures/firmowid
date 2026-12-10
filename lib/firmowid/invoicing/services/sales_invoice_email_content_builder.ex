@@ -125,6 +125,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
         recipient: seller,
         account: if(lang == :en, do: iban(account), else: account),
         swift: invoice.seller_account_swift,
+        bank_name: invoice.seller_account_bank_name,
+        description: invoice.seller_account_description,
         title: invoice.invoice_number
       }
     end
@@ -157,6 +159,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
         transfer: "Dane do przelewu",
         recipient: "Odbiorca",
         account: "Numer konta",
+        bank_name: "Bank",
+        account_description: "Opis rachunku",
         title: "Tytuł przelewu",
         fallback: "Jeśli przycisk nie działa, otwórz link:"
       }
@@ -175,6 +179,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
         transfer: "Bank transfer details",
         recipient: "Recipient",
         account: "IBAN",
+        bank_name: "Bank",
+        account_description: "Account description",
         title: "Transfer title",
         fallback: "If the button doesn't work, open this link:"
       }
@@ -227,6 +233,15 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
             <.field :if={@content.transfer.swift not in [nil, ""]} label="SWIFT">
               {@content.transfer.swift}
             </.field>
+            <.field :if={@content.transfer.bank_name not in [nil, ""]} label={@copy.bank_name}>
+              {@content.transfer.bank_name}
+            </.field>
+            <.field
+              :if={@content.transfer.description not in [nil, ""]}
+              label={@copy.account_description}
+            >
+              {@content.transfer.description}
+            </.field>
             <.field label={@copy.title}>{@content.transfer.title}</.field>
           </div>
         </:right>
@@ -274,11 +289,15 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       content.lead,
       "",
       content.amount && "Do zapłaty: #{content.amount}",
-      content.due_date && "Termin płatności: #{content.due_date}",
-      content.transfer && "Numer konta: #{content.transfer.account}",
-      content.transfer && content.transfer.swift && "SWIFT: #{content.transfer.swift}",
-      content.transfer && "Tytuł przelewu: #{content.transfer.title}",
-      content.share_url && "\nZobacz fakturę: #{content.share_url}"
+      content.due_date && "Termin płatności: #{content.due_date}"
+      | transfer_lines(content.transfer, [
+          "Numer konta",
+          "SWIFT",
+          "Bank",
+          "Opis rachunku",
+          "Tytuł przelewu"
+        ]) ++
+          [content.share_url && "\nZobacz fakturę: #{content.share_url}"]
     ])
   end
 
@@ -288,12 +307,28 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       content.lead,
       "",
       content.amount && "Amount due: #{content.amount}",
-      content.due_date && "Due date: #{content.due_date}",
-      content.transfer && "IBAN: #{content.transfer.account}",
-      content.transfer && content.transfer.swift && "SWIFT: #{content.transfer.swift}",
-      content.transfer && "Transfer title: #{content.transfer.title}",
-      content.share_url && "\nView invoice: #{content.share_url}"
+      content.due_date && "Due date: #{content.due_date}"
+      | transfer_lines(content.transfer, [
+          "IBAN",
+          "SWIFT",
+          "Bank",
+          "Account description",
+          "Transfer title"
+        ]) ++
+          [content.share_url && "\nView invoice: #{content.share_url}"]
     ])
+  end
+
+  defp transfer_lines(nil, _labels), do: []
+
+  defp transfer_lines(transfer, [account, swift, bank_name, description, title]) do
+    [
+      "#{account}: #{transfer.account}",
+      transfer.swift && "#{swift}: #{transfer.swift}",
+      transfer.bank_name && "#{bank_name}: #{transfer.bank_name}",
+      transfer.description && "#{description}: #{transfer.description}",
+      "#{title}: #{transfer.title}"
+    ]
   end
 
   defp join_lines(lines) do
