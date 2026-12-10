@@ -28,7 +28,14 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   alias Firmowid.LocalDate
   alias FirmowidWeb.Landing.Utilities.GuideMarkdown
 
-  @type category :: %{slug: String.t(), name: String.t(), description: String.t()}
+  @type category :: %{
+          slug: String.t(),
+          name: String.t(),
+          description: String.t(),
+          product: product() | nil
+        }
+
+  @type product :: %{heading: String.t(), text: String.t(), link_path: String.t(), link_label: String.t()}
 
   @type image :: %{path: String.t(), width: pos_integer(), height: pos_integer()}
 
@@ -117,7 +124,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                 &%{
                   heading: Map.fetch!(&1, "heading"),
                   intro: Map.fetch!(&1, "intro"),
-                  read_next: Map.fetch!(&1, "read_next")
+                  read_next: Map.fetch!(&1, "read_next"),
+                  product_register: Map.fetch!(&1, "product_register")
                 }
               )
 
@@ -125,7 +133,20 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
     %{
       slug: Map.fetch!(category, "slug"),
       name: Map.fetch!(category, "name"),
-      description: Map.fetch!(category, "description")
+      description: Map.fetch!(category, "description"),
+      product:
+        case Map.get(category, "product") do
+          nil ->
+            nil
+
+          product ->
+            %{
+              heading: Map.fetch!(product, "heading"),
+              text: Map.fetch!(product, "text"),
+              link_path: Map.fetch!(product, "link_path"),
+              link_label: Map.fetch!(product, "link_label")
+            }
+        end
     }
   end
 
@@ -339,8 +360,11 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
 
   defp published?(guide), do: @show_scheduled or not Date.after?(guide.published, LocalDate.today())
 
-  @doc "Returns the heading and introduction of the guide index and the heading of the read-next list."
-  @spec index_page() :: %{heading: String.t(), intro: String.t(), read_next: String.t()}
+  @doc """
+  Returns the heading and introduction of the guide index, the heading of the
+  read-next list and the label of the sign-up button under a guide.
+  """
+  @spec index_page() :: %{heading: String.t(), intro: String.t(), read_next: String.t(), product_register: String.t()}
   def index_page, do: @index_page
 
   @doc "Returns the label of links from the /funkcje tiles to the feature pages."

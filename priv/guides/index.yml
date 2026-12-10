@@ -1,5 +1,7 @@
-# Heading and introduction of /poradnik, and the heading of the list under each guide.
+# Heading and introduction of /poradnik, the heading of the list under each guide
+# and the label of the sign-up button in the box about Firmowid.
 # Guides are Polish only, so this text is not translated.
 heading: Poradnik KSeF i fakturowania dla małych firm
 intro: Konkretne odpowiedzi dla JDG i małych firm. Od kiedy obowiązuje Cię KSeF, co robić przy awarii, jak wybrać program do faktur i połączyć go z bankiem. Każdy poradnik podaje źródła i datę ostatniej aktualizacji.
 read_next: Czytaj dalej
+product_register: Załóż darmowe konto

@@ -24,6 +24,9 @@ const LANDING_CTAS = new Set([
   "case_bonobo",
   "github",
   "open_source",
+  // Box about Firmowid under a guide
+  "guide_register",
+  "guide_feature",
 ]);
 const LANDING_PLANS = new Set(["start", "mini", "przedsiebiorca", "firma"]);
 const LANDING_BILLING_PERIODS = new Set(["monthly", "yearly"]);
