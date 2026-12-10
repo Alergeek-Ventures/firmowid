@@ -11,6 +11,10 @@ defmodule Firmowid.Finances.DuplicateTransactionMatcher do
   @date_tolerance_days 1
   @plain_card_replay_inserted_at_gap_days 7
   @nest_bank_institution_id "NEST_BANK_CORPORATE_NESBPLPW"
+  # GoCardless sandbox institutions use transactionId as a batch id shared by unrelated rows.
+  @shared_transaction_id_institution_prefixes ["SANDBOXFINANCE"]
+  @debtor_fields [:debtor_name, :debtor_account]
+  @creditor_fields [:creditor_name, :creditor_account]
 
   @type transaction_like :: map() | struct()
 
@@ -56,9 +60,60 @@ defmodule Firmowid.Finances.DuplicateTransactionMatcher do
   defp candidate_match?(left, right, opts) do
     same_amount?(left, right) and
       same_currency?(left, right) and
-      same_counterparty_fields?(left, right, opts) and
-      dates_within_tolerance?(left, right, opts) and
-      remittance_matches?(left, right, opts)
+      mismatched_fields(left, right, opts) == []
+  end
+
+  @doc """
+  Names the fields that stop two transactions with the same amount and currency
+  from matching: counterparty fields (`:direction` when one is income and the
+  other an expense), `:dates` and `:remittance_information_unstructured`.
+  """
+  @spec mismatched_fields(transaction_like(), transaction_like(), keyword()) :: [atom()]
+  def mismatched_fields(left, right, opts \\ []) do
+    counterparty_mismatches(left, right, opts) ++
+      if(dates_within_tolerance?(left, right, opts), do: [], else: [:dates]) ++
+      if(remittance_matches?(left, right, opts),
+        do: [],
+        else: [:remittance_information_unstructured]
+      )
+  end
+
+  @doc """
+  Returns whether two transactions have the same signed amount and currency and
+  dates within the matcher's tolerance.
+  """
+  @spec same_amount_and_date?(transaction_like(), transaction_like()) :: boolean()
+  def same_amount_and_date?(left, right) do
+    same_amount?(left, right) and same_currency?(left, right) and
+      dates_within_tolerance?(left, right, [])
+  end
+
+  @doc """
+  Returns whether two transactions are the same booking by the bank's own
+  `transaction_id`: the same non-empty id, signed amount and currency, and dates
+  within tolerance. Counterparty and remittance are not compared, as GoCardless
+  may send them differently when it re-sends a booking under a new
+  `internal_transaction_id`. Use only where
+  `transaction_id_identifies_booking?/1` holds for the institution.
+  """
+  @spec same_bank_transaction?(transaction_like(), transaction_like()) :: boolean()
+  def same_bank_transaction?(left, right) do
+    transaction_id = get_field(left, :transaction_id)
+
+    is_binary(transaction_id) and String.trim(transaction_id) != "" and
+      transaction_id == get_field(right, :transaction_id) and same_amount_and_date?(left, right)
+  end
+
+  @doc """
+  Returns whether an institution's `transaction_id` identifies a single booking
+  on a bank account. GoCardless sandbox institutions share one id across
+  unrelated rows.
+  """
+  @spec transaction_id_identifies_booking?(String.t() | nil) :: boolean()
+  def transaction_id_identifies_booking?(nil), do: true
+
+  def transaction_id_identifies_booking?(institution_id) do
+    not String.starts_with?(institution_id, @shared_transaction_id_institution_prefixes)
   end
 
   @spec replay_reference_date(transaction_like()) :: Date.t() | nil
@@ -115,59 +170,38 @@ defmodule Firmowid.Finances.DuplicateTransactionMatcher do
     end
   end
 
-  defp same_counterparty_fields?(left, right, opts) do
+  defp counterparty_mismatches(left, right, opts) do
+    case compared_counterparty_fields(left, right, opts) do
+      :direction_mismatch ->
+        [:direction]
+
+      fields ->
+        Enum.reject(fields, &comparable_field?(get_field(left, &1), get_field(right, &1)))
+    end
+  end
+
+  defp compared_counterparty_fields(left, right, opts) do
     if Keyword.get(opts, :external_counterparty_only?, false) do
-      same_external_counterparty_fields?(left, right, opts)
+      external_counterparty_fields(left, right, opts)
     else
-      same_all_counterparty_fields?(left, right)
+      @debtor_fields ++ @creditor_fields
     end
   end
 
-  defp same_all_counterparty_fields?(left, right) do
-    comparable_field?(get_field(left, :debtor_name), get_field(right, :debtor_name)) and
-      comparable_field?(get_field(left, :debtor_account), get_field(right, :debtor_account)) and
-      comparable_field?(get_field(left, :creditor_name), get_field(right, :creditor_name)) and
-      comparable_field?(get_field(left, :creditor_account), get_field(right, :creditor_account))
-  end
-
-  defp same_external_counterparty_fields?(left, right, opts) do
+  defp external_counterparty_fields(left, right, opts) do
     case account_aware_directions(left, right, opts) do
-      {:available, direction, direction} when direction in [:income, :expense] ->
-        same_external_counterparty_fields_for_direction?(left, right, direction)
-
-      {:available, _left_direction, _right_direction} ->
-        false
-
-      :unavailable ->
-        same_external_counterparty_fields_by_sign?(left, right)
+      {:available, :income, :income} -> @debtor_fields
+      {:available, :expense, :expense} -> @creditor_fields
+      {:available, _left_direction, _right_direction} -> :direction_mismatch
+      :unavailable -> counterparty_fields_by_sign(left)
     end
   end
 
-  defp same_external_counterparty_fields_for_direction?(left, right, :income) do
-    comparable_field?(get_field(left, :debtor_name), get_field(right, :debtor_name)) and
-      comparable_field?(get_field(left, :debtor_account), get_field(right, :debtor_account))
-  end
-
-  defp same_external_counterparty_fields_for_direction?(left, right, :expense) do
-    comparable_field?(get_field(left, :creditor_name), get_field(right, :creditor_name)) and
-      comparable_field?(get_field(left, :creditor_account), get_field(right, :creditor_account))
-  end
-
-  defp same_external_counterparty_fields_by_sign?(left, right) do
-    case transaction_side(left) do
-      :debtor ->
-        comparable_field?(get_field(left, :debtor_name), get_field(right, :debtor_name)) and
-          comparable_field?(get_field(left, :debtor_account), get_field(right, :debtor_account))
-
-      :creditor ->
-        comparable_field?(get_field(left, :creditor_name), get_field(right, :creditor_name)) and
-          comparable_field?(
-            get_field(left, :creditor_account),
-            get_field(right, :creditor_account)
-          )
-
-      :both ->
-        same_all_counterparty_fields?(left, right)
+  defp counterparty_fields_by_sign(transaction) do
+    case transaction_side(transaction) do
+      :debtor -> @debtor_fields
+      :creditor -> @creditor_fields
+      :both -> @debtor_fields ++ @creditor_fields
     end
   end
 

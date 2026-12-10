@@ -62,8 +62,10 @@ defmodule Firmowid.Sentry do
     :certificate_serial_number,
     :step,
     :failed_count,
-    :service
+    :service,
+    :transaction_record_ids
   ]
+  @list_extra_keys [:error_kinds, :transaction_record_ids]
   @log_keys [
     :view,
     :live_action,
@@ -485,7 +487,7 @@ defmodule Firmowid.Sentry do
   defp allowed_extra_value(map, key) do
     case Map.fetch(map, key) do
       {:ok, value} ->
-        if scalar?(value) or (key == :error_kinds and flat_scalar_list?(value)),
+        if scalar?(value) or (key in @list_extra_keys and flat_scalar_list?(value)),
           do: {:ok, value},
           else: :error
 

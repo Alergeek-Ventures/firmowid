@@ -227,7 +227,9 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
         {:error, {:all_transactions_invalid, length(parse_errors)}}
 
       true ->
-        do_upsert_transactions(transactions, bank_account, scope)
+        with :ok <- do_upsert_transactions(transactions, bank_account, scope) do
+          report_duplicate_transaction_ids(transactions, bank_account, scope)
+        end
     end
   end
 
@@ -321,6 +323,59 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
     )
   end
 
+  # The dedupe maps a re-sent booking onto its stored row. Two rows with one bank transaction_id
+  # mean a re-sent booking got past it. Only ids from this batch are checked: a new duplicate
+  # always carries one, and the whole account would be too much to scan on every sync.
+  defp report_duplicate_transaction_ids(transactions, bank_account, scope) do
+    transaction_ids =
+      for %{transaction_id: transaction_id} <- transactions,
+          is_binary(transaction_id) and String.trim(transaction_id) != "",
+          uniq: true,
+          do: transaction_id
+
+    if transaction_ids != [] and
+         DuplicateTransactionMatcher.transaction_id_identifies_booking?(bank_account.institution_id) do
+      query =
+        Transaction
+        |> Ash.Query.filter(expr(bank_account_id == ^bank_account.id and transaction_id in ^transaction_ids))
+        |> Ash.Query.select([:id, :transaction_id])
+
+      duplicate_record_ids =
+        %{}
+        |> Transaction.list!(query: query, scope: scope)
+        |> Enum.group_by(& &1.transaction_id, & &1.id)
+        |> Enum.flat_map(fn
+          {_transaction_id, [_, _ | _] = ids} -> Enum.sort(ids)
+          {_transaction_id, _single_id} -> []
+        end)
+
+      if duplicate_record_ids != [] do
+        report_duplicate_transaction_records(duplicate_record_ids, bank_account)
+      end
+    end
+
+    :ok
+  end
+
+  defp report_duplicate_transaction_records(record_ids, bank_account) do
+    Logger.error(
+      "Transactions sharing a bank transaction_id for bank account #{bank_account.id}: " <>
+        "stage=duplicate_check transaction_record_ids=#{inspect(record_ids)}"
+    )
+
+    Sentry.capture_exception(
+      RuntimeError.exception("Duplicate bank transaction_id after GoCardless sync"),
+      tags: %{
+        source: "gocardless_transaction_sync",
+        stage: "duplicate_check"
+      },
+      extra: %{
+        bank_account_id: bank_account.id,
+        transaction_record_ids: record_ids
+      }
+    )
+  end
+
   defp error_kinds(errors), do: errors |> Enum.map(&ErrorKind.classify/1) |> Enum.uniq()
 
   defp build_sync_scope(bank_account) do
@@ -382,49 +437,166 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
 
     existing_ids = MapSet.new(existing_transactions, & &1.internal_transaction_id)
 
+    new_transactions =
+      Enum.reject(transactions, &MapSet.member?(existing_ids, &1.internal_transaction_id))
+
+    # A stored row whose internal id is still in the snapshot is a separate booking, never a
+    # candidate: this keeps two real identical payments apart.
+    candidates =
+      Enum.reject(
+        existing_transactions,
+        &MapSet.member?(snapshot_ids, &1.internal_transaction_id)
+      )
+
+    transaction_id_matches = match_by_transaction_id(new_transactions, candidates, bank_account)
+    claimed_ids = MapSet.new(Map.values(transaction_id_matches), & &1.id)
+    unclaimed = Enum.reject(existing_transactions, &MapSet.member?(claimed_ids, &1.id))
+
     connected_account_iban = bank_account.iban
 
-    candidate_map =
-      existing_transactions
-      |> Enum.reject(&MapSet.member?(snapshot_ids, &1.internal_transaction_id))
-      |> build_candidate_transaction_buckets(connected_account_iban)
-
-    matcher_opts = [
-      institution_id: bank_account.institution_id,
-      external_counterparty_only?: true,
-      connected_account_iban: connected_account_iban
-    ]
+    dedupe = %{
+      bank_account: bank_account,
+      snapshot_ids: snapshot_ids,
+      existing_by_amount: Enum.group_by(unclaimed, &amount_key/1),
+      candidate_map:
+        unclaimed
+        |> Enum.reject(&MapSet.member?(snapshot_ids, &1.internal_transaction_id))
+        |> build_candidate_transaction_buckets(connected_account_iban),
+      matcher_opts: [
+        institution_id: bank_account.institution_id,
+        external_counterparty_only?: true,
+        connected_account_iban: connected_account_iban
+      ]
+    }
 
     Enum.map(transactions, fn transaction ->
-      candidates =
-        if MapSet.member?(existing_ids, transaction.internal_transaction_id) do
-          []
-        else
-          Map.get(candidate_map, transaction_match_key(transaction, connected_account_iban), [])
-        end
-
-      case DuplicateTransactionMatcher.unique_match(
-             transaction,
-             candidates,
-             matcher_opts
-           ) do
-        nil ->
+      cond do
+        MapSet.member?(existing_ids, transaction.internal_transaction_id) ->
           transaction
 
-        matched_transaction ->
-          Logger.info(
-            "Deduplicating GoCardless transaction #{inspect(transaction[:internal_transaction_id])} " <>
-              "against existing transaction #{matched_transaction.id} for bank account #{bank_account.id}"
-          )
-
-          transaction
-          |> Map.put(:internal_transaction_id, matched_transaction.internal_transaction_id)
-          |> Map.put(
+        Map.has_key?(transaction_id_matches, transaction.internal_transaction_id) ->
+          adopt_existing_identity(
+            transaction,
+            Map.fetch!(transaction_id_matches, transaction.internal_transaction_id),
             :transaction_id,
-            matched_transaction.transaction_id || transaction[:transaction_id]
+            bank_account
           )
+
+        true ->
+          dedupe_by_heuristic(transaction, dedupe)
       end
     end)
+  end
+
+  # GoCardless may re-send a booking under a new internal id, with counterparty or remittance
+  # fields changed, so the heuristic misses it; the bank's own transaction_id still identifies
+  # it. Each match must be unique on both sides: one stored row for the record, and one record
+  # claiming that row.
+  defp match_by_transaction_id(new_transactions, candidates, bank_account) do
+    if DuplicateTransactionMatcher.transaction_id_identifies_booking?(bank_account.institution_id) do
+      candidates_by_transaction_id = Enum.group_by(candidates, & &1.transaction_id)
+
+      new_transactions
+      |> Enum.flat_map(fn transaction ->
+        candidates_by_transaction_id
+        |> Map.get(transaction[:transaction_id], [])
+        |> Enum.filter(&DuplicateTransactionMatcher.same_bank_transaction?(&1, transaction))
+        |> case do
+          [stored] -> [{transaction.internal_transaction_id, stored}]
+          _none_or_several -> []
+        end
+      end)
+      |> Enum.group_by(fn {_internal_id, stored} -> stored.id end)
+      |> Enum.flat_map(fn
+        {_stored_id, [claim]} -> [claim]
+        {_stored_id, _several_claims} -> []
+      end)
+      |> Map.new()
+    else
+      %{}
+    end
+  end
+
+  defp dedupe_by_heuristic(transaction, dedupe) do
+    bucket =
+      Map.get(
+        dedupe.candidate_map,
+        transaction_match_key(transaction, dedupe.bank_account.iban),
+        []
+      )
+
+    case DuplicateTransactionMatcher.unique_match(transaction, bucket, dedupe.matcher_opts) do
+      nil ->
+        log_near_misses(transaction, bucket, dedupe)
+        transaction
+
+      matched_transaction ->
+        adopt_existing_identity(transaction, matched_transaction, :heuristic, dedupe.bank_account)
+    end
+  end
+
+  defp adopt_existing_identity(transaction, matched_transaction, matched_by, bank_account) do
+    Logger.info(
+      "Deduplicating GoCardless transaction #{inspect(transaction[:internal_transaction_id])} " <>
+        "against existing transaction #{matched_transaction.id} for bank account #{bank_account.id} " <>
+        "matched_by=#{matched_by}"
+    )
+
+    transaction
+    |> Map.put(:internal_transaction_id, matched_transaction.internal_transaction_id)
+    |> Map.put(
+      :transaction_id,
+      matched_transaction.transaction_id || transaction[:transaction_id]
+    )
+  end
+
+  # A new record is about to be inserted next to a stored row with the same amount and date.
+  # Log why no match was made, with ids and field names only, so a duplicate can be explained
+  # after the next sync has overwritten the differing fields.
+  defp log_near_misses(transaction, bucket, dedupe) do
+    near_misses =
+      dedupe.existing_by_amount
+      |> Map.get(amount_key(transaction), [])
+      |> Enum.filter(&DuplicateTransactionMatcher.same_amount_and_date?(&1, transaction))
+
+    if near_misses != [] do
+      {in_snapshot, outside_snapshot} =
+        Enum.split_with(
+          near_misses,
+          &MapSet.member?(dedupe.snapshot_ids, &1.internal_transaction_id)
+        )
+
+      reason =
+        cond do
+          outside_snapshot == [] -> "candidate_in_snapshot"
+          bucket == [] -> "empty_bucket"
+          several_matches?(transaction, bucket, dedupe.matcher_opts) -> "several_candidates"
+          true -> "candidate_mismatch"
+        end
+
+      details =
+        Enum.map(in_snapshot, &{&1.id, :in_snapshot}) ++
+          Enum.map(outside_snapshot, fn stored ->
+            {stored.id,
+             DuplicateTransactionMatcher.mismatched_fields(
+               stored,
+               transaction,
+               dedupe.matcher_opts
+             )}
+          end)
+
+      Logger.info(
+        "No existing match for new GoCardless transaction #{inspect(transaction[:internal_transaction_id])} " <>
+          "for bank account #{dedupe.bank_account.id}: reason=#{reason} near_misses=#{inspect(details)}"
+      )
+    end
+  end
+
+  defp several_matches?(transaction, bucket, matcher_opts) do
+    match?(
+      [_, _ | _],
+      DuplicateTransactionMatcher.matching_candidates(transaction, bucket, matcher_opts)
+    )
   end
 
   defp dedupe_final_upsert_batch(transactions, bank_account) do
@@ -491,10 +663,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
   end
 
   defp transaction_match_key(transaction, connected_account_iban) do
-    base_key = [
-      transaction.amount |> Money.to_decimal() |> normalized_amount(),
-      transaction.amount |> Money.to_currency_code() |> Atom.to_string() |> normalized_text()
-    ]
+    base_key = amount_key(transaction)
 
     case TransactionDirection.direction(transaction, connected_account_iban) do
       :income ->
@@ -511,6 +680,13 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
             normalized_text(Map.get(transaction, :creditor_account))
           ]
     end
+  end
+
+  defp amount_key(transaction) do
+    [
+      transaction.amount |> Money.to_decimal() |> normalized_amount(),
+      transaction.amount |> Money.to_currency_code() |> Atom.to_string() |> normalized_text()
+    ]
   end
 
   defp normalized_amount(value) do

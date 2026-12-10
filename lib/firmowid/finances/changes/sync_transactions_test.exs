@@ -3,6 +3,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
   use Firmowid.DataCase
 
   import Ash.Expr
+  import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures, only: [bank_account_fixture!: 2]
 
@@ -783,6 +784,173 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
                [older_transaction, exact_date_transaction]
              ) == exact_date_transaction
     end
+  end
+
+  describe "transaction_id dedupe" do
+    @describetag capture_log: true
+
+    test "matches a booking re-sent under a new internal id by its transaction_id", ctx do
+      existing = seed_booking(ctx, ctx.bank_account_2, "old-internal-id", "bank-tx-1")
+
+      stub_booked_transactions([
+        "new-internal-id"
+        |> api_booking("bank-tx-1")
+        |> Map.merge(%{
+          "debtorName" => "N/A",
+          "remittanceInformationUnstructured" => nil,
+          "remittanceInformationUnstructuredArray" => ["initial remittance", "extra line"]
+        })
+      ])
+
+      sync!(ctx, ctx.bank_account_2)
+
+      assert [transaction] = account_transactions(ctx, ctx.bank_account_2)
+      assert transaction.id == existing.id
+      assert transaction.internal_transaction_id == "old-internal-id"
+      assert transaction.debtor_name == "N/A"
+    end
+
+    test "keeps two identical payments with different transaction_ids apart", ctx do
+      existing = seed_booking(ctx, ctx.bank_account_2, "old-internal-id", "bank-tx-1")
+
+      stub_booked_transactions([
+        api_booking("new-internal-id-1", "bank-tx-1"),
+        api_booking("new-internal-id-2", "bank-tx-2")
+      ])
+
+      sync!(ctx, ctx.bank_account_2)
+
+      assert ctx
+             |> account_transactions(ctx.bank_account_2)
+             |> Map.new(&{&1.internal_transaction_id, {&1.id, &1.transaction_id}}) == %{
+               "old-internal-id" => {existing.id, "bank-tx-1"},
+               "new-internal-id-2" => {account_transaction_id(ctx, "new-internal-id-2"), "bank-tx-2"}
+             }
+    end
+
+    test "does not merge a booking with the same transaction_id and a different amount", ctx do
+      seed_booking(ctx, ctx.bank_account_2, "old-internal-id", "bank-tx-1")
+
+      stub_booked_transactions([
+        "new-internal-id"
+        |> api_booking("bank-tx-1")
+        |> Map.put("transactionAmount", %{"amount" => "150.00", "currency" => "PLN"})
+      ])
+
+      sync!(ctx, ctx.bank_account_2)
+
+      assert account_internal_ids(ctx, ctx.bank_account_2) == [
+               "new-internal-id",
+               "old-internal-id"
+             ]
+    end
+
+    test "does not merge by transaction_id while the stored internal id is still in the snapshot",
+         ctx do
+      seed_booking(ctx, ctx.bank_account_2, "internal-id-1", "bank-tx-1")
+
+      stub_booked_transactions([
+        api_booking("internal-id-1", "bank-tx-1"),
+        "internal-id-2"
+        |> api_booking("bank-tx-1")
+        |> Map.put("remittanceInformationUnstructured", "other remittance")
+      ])
+
+      sync!(ctx, ctx.bank_account_2)
+
+      assert account_internal_ids(ctx, ctx.bank_account_2) == ["internal-id-1", "internal-id-2"]
+    end
+
+    test "does not match by transaction_id for GoCardless sandbox institutions", ctx do
+      sandbox_account =
+        Ash.Seed.seed!(
+          BankAccount,
+          %{
+            iban: "PL44444444444444444444444444",
+            currency: "PLN",
+            name: "Sandbox account",
+            owner_name: "Firmowid",
+            institution_id: "SANDBOXFINANCE_SFIN0000",
+            institution_name: "Sandbox Finance",
+            gocardless_id: "gc-sandbox-account"
+          },
+          tenant: ctx.org_id
+        )
+
+      seed_booking(ctx, sandbox_account, "old-internal-id", "batch-1")
+
+      stub_booked_transactions([
+        "new-internal-id"
+        |> api_booking("batch-1")
+        |> Map.put("remittanceInformationUnstructured", "other remittance")
+      ])
+
+      log = capture_log(fn -> sync!(ctx, sandbox_account) end)
+
+      assert account_internal_ids(ctx, sandbox_account) == [
+               "new-internal-id",
+               "old-internal-id"
+             ]
+
+      refute log =~ "sharing a bank transaction_id"
+    end
+
+    test "reports rows sharing a transaction_id after the sync", ctx do
+      first = seed_booking(ctx, ctx.bank_account_2, "internal-id-1", "bank-tx-1")
+      second = seed_booking(ctx, ctx.bank_account_2, "internal-id-2", "bank-tx-1")
+
+      stub_booked_transactions([
+        api_booking("internal-id-1", "bank-tx-1"),
+        api_booking("internal-id-2", "bank-tx-1")
+      ])
+
+      log = capture_log(fn -> sync!(ctx, ctx.bank_account_2) end)
+
+      assert log =~
+               "Transactions sharing a bank transaction_id for bank account #{ctx.bank_account_2.id}"
+
+      assert log =~ first.id
+      assert log =~ second.id
+    end
+  end
+
+  defp seed_booking(ctx, bank_account, internal_transaction_id, transaction_id) do
+    today = Date.utc_today()
+
+    bank_account.id
+    |> transaction_attrs(internal_transaction_id)
+    |> Map.merge(%{transaction_id: transaction_id, booking_date: today, value_date: today})
+    |> Finances.upsert_transaction_from_sync!(actor: ctx.actor, tenant: ctx.org_id)
+  end
+
+  defp api_booking(internal_transaction_id, transaction_id) do
+    internal_transaction_id
+    |> api_transaction(Date.utc_today())
+    |> Map.put("transactionId", transaction_id)
+  end
+
+  defp sync!(ctx, bank_account) do
+    assert {:ok, _bank_account} = BankAccount.sync_from_gocardless(bank_account, ctx.ash_oban)
+  end
+
+  defp account_transactions(ctx, bank_account) do
+    %{}
+    |> Finances.list_transactions!(actor: ctx.actor, tenant: ctx.org_id)
+    |> Enum.filter(&(&1.bank_account_id == bank_account.id))
+  end
+
+  defp account_internal_ids(ctx, bank_account) do
+    ctx
+    |> account_transactions(bank_account)
+    |> Enum.map(& &1.internal_transaction_id)
+    |> Enum.sort()
+  end
+
+  defp account_transaction_id(ctx, internal_transaction_id) do
+    ctx
+    |> account_transactions(ctx.bank_account_2)
+    |> Enum.find(&(&1.internal_transaction_id == internal_transaction_id))
+    |> Map.fetch!(:id)
   end
 
   defp transaction_attrs(bank_account_id, internal_transaction_id) do
