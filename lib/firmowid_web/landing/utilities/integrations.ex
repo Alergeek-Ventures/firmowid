@@ -110,7 +110,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
           gettext("Open Banking: reading account numbers, balances and transfers so they can be matched to invoices."),
         data:
           gettext(
-            "We send GoCardless the bank you chose and the web address to return to. You sign in at your bank, and GoCardless passes us the account number and its holder, the balances, and the transfers from up to the last 90 days, then new ones every two days while the consent is valid and the account is within the number of bank accounts your plan allows: each with its date, amount, title and the other party's name and account number. According to GoCardless's terms, the service for users in the European Economic Area is provided by GoCardless SAS (Paris)."
+            "We send GoCardless the bank you chose and the web address to return to. You sign in at your bank, and GoCardless passes us the account number and its holder, the balances, and the transfers from up to the last 90 days, then new ones every two days while the consent is valid and the account is within the number of bank accounts your plan allows: each with its date, amount, title and the other party's name and account number. According to GoCardless's terms, the service for users in the European Economic Area is provided by GoCardless SAS (Paris), and GoCardless and Firmowid are separate controllers of this data: GoCardless does not process it on our behalf."
           ),
         activation:
           gettext("An administrator connects the account. The consent is valid for 90 days and then has to be renewed.")
@@ -283,7 +283,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
           ),
         data:
           gettext(
-            "The recipient's address, the message and its attachments, such as an invoice PDF or a file attached to a leave request. The recipients include your buyers. Resend only sends e-mail and receives none for us. The data is in the USA under the Data Privacy Framework."
+            "The recipient's address, the message and its attachments, such as an invoice PDF or a file attached to a leave request. The recipients include your buyers. Resend only sends e-mail and receives none for us. The data is in the USA under the standard contractual clauses."
           ),
         activation: gettext("Whenever Firmowid sends an e-mail, also when you send an invoice to a buyer.")
       },
