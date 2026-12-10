@@ -1,5 +1,5 @@
 ---
-title: "KSeF od 1 stycznia 2027 r.: co się zmienia dla małych firm"
+title: "KSeF 2027: co się zmienia od 1 stycznia dla małych firm"
 description: "Z końcem 2026 r. znika wyjątek do 10 000 zł brutto miesięcznie. Kogo od stycznia obejmie KSeF, co z numerem KSeF w przelewach i jak się przygotować."
 published: 2026-11-12
 updated: 2026-11-20
