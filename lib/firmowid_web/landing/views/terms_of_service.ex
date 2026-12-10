@@ -13,9 +13,6 @@ defmodule FirmowidWeb.Landing.Views.TermsOfService do
   alias Firmowid.Core.Terms
   alias FirmowidWeb.Landing.Utilities.TermsOfService
 
-  # Existing users are bound 14 days after the publication (§24 of the Terms).
-  @notice_days 14
-
   @impl true
   def mount(_params, _session, socket) do
     published = Date.from_iso8601!(Terms.version())
@@ -28,7 +25,7 @@ defmodule FirmowidWeb.Landing.Views.TermsOfService do
        intro:
          TermsOfService.intro(
            format_date(published),
-           published |> Date.add(@notice_days) |> format_date()
+           format_date(Terms.existing_users_from())
          ),
        sections: TermsOfService.sections()
      ), layout: false}

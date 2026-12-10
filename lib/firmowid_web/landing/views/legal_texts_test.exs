@@ -14,7 +14,7 @@ defmodule FirmowidWeb.Landing.Views.LegalTextsTest do
     assert html =~ TermsOfService.title()
     assert html =~ "§25."
     assert html =~ long_date(published)
-    assert html =~ published |> Date.add(14) |> long_date()
+    assert html =~ long_date(Terms.existing_users_from())
   end
 
   test "the Privacy Policy shows every section, its tables and the terms version date", %{
