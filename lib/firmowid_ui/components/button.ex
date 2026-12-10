@@ -57,6 +57,7 @@ defmodule FirmowidUI.Components.Button do
       "secondary",
       "outline",
       "ghost",
+      "link",
       "destructive",
       "success",
       "filter"

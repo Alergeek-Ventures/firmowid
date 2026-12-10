@@ -228,7 +228,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             <:action>
               <.button
                 type="button"
-                variant="ghost"
+                variant="link"
+                accent="rust"
                 size="small"
                 phx-click="toggle_document"
                 phx-target={@myself}
@@ -334,7 +335,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
               <.button
                 :if={@can_write_invoicing? and own_description?(@invoice)}
                 type="button"
-                variant="ghost"
+                variant="link"
+                accent="rust"
                 size="small"
                 phx-click="restore_description"
                 phx-target={@myself}
@@ -469,7 +471,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     ~H"""
     <.button
       type="button"
-      variant="ghost"
+      variant="link"
+      accent="rust"
       size="small"
       class="px-1.75"
       phx-click="disconnect"

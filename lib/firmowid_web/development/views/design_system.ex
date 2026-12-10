@@ -140,6 +140,8 @@ defmodule FirmowidWeb.Development.Views.DesignSystem do
             <.button type="button" size={size} variant="secondary">Secondary</.button>
             <.button type="button" size={size} variant="outline">Outline</.button>
             <.button type="button" size={size} variant="ghost">Ghost</.button>
+            <.button type="button" size={size} variant="link" accent="rust">Link koszt</.button>
+            <.button type="button" size={size} variant="link" accent="teal">Link sprzedaż</.button>
             <.button type="button" size={size} variant="destructive">Usuń</.button>
             <.button type="button" size={size} variant="success">Zatwierdź</.button>
             <.button type="button" size={size} variant="primary" disabled>Wyłączony</.button>
@@ -153,7 +155,9 @@ defmodule FirmowidWeb.Development.Views.DesignSystem do
                 {"tertiary", nil},
                 {"secondary", nil},
                 {"outline", nil},
-                {"ghost", nil}
+                {"ghost", nil},
+                {"link", "rust"},
+                {"link", "teal"}
               ]
             }
             class="flex flex-wrap items-center gap-3"

@@ -423,9 +423,12 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     ~H"""
     <div
       :if={@assistant? or @can_write}
-      class="flex flex-col gap-3 border-t border-grey-200 pt-4"
+      class="@container mt-2 flex flex-col gap-3 border-t border-grey-200 pt-6"
     >
-      <div :if={@assistant?} class="flex items-center justify-between gap-4">
+      <div
+        :if={@assistant?}
+        class="flex flex-col items-start gap-3 @md:flex-row @md:justify-between @md:gap-4"
+      >
         <p class="max-w-[325px] text-sm text-grey-700">
           <%= if @is_cost_invoice do %>
             {gettext("Is the right transfer not here? Firmowid will search older transactions.")}
@@ -449,7 +452,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           {gettext("Ask Firmowid")}
         </.button>
       </div>
-      <div :if={@can_write} class="flex items-start justify-between gap-4">
+      <div
+        :if={@can_write}
+        class="flex flex-col items-start gap-3 @md:flex-row @md:justify-between @md:gap-4"
+      >
         <p class="max-w-[325px] text-sm text-grey-700">
           <%= if @is_cost_invoice do %>
             {gettext(

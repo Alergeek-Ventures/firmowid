@@ -132,6 +132,20 @@ defmodule FirmowidUI.Utilities.ButtonStyles do
     ]
   end
 
+  def variant_classes("link", accent) do
+    [
+      "border-transparent bg-transparent text-grey-900",
+      # DESIGN.md (Easing): the link fades 100ms both ways on the standard ease-in-out curve, since the
+      # theme's ease-out makes the return to the resting colour look like a jump.
+      "ease-[cubic-bezier(0.4,0,0.2,1)]!",
+      link_hover_classes(accent),
+      "disabled:text-grey-600",
+      # Phones: the control keeps its look, but a centred, invisible box of at least 44 x 44px
+      # (or the control's own size when larger) takes the taps, without moving the layout.
+      "max-md:relative max-md:before:absolute max-md:before:top-1/2 max-md:before:left-1/2 max-md:before:size-full max-md:before:min-h-11 max-md:before:min-w-11 max-md:before:-translate-1/2"
+    ]
+  end
+
   def variant_classes("destructive", _accent) do
     [
       "border-transparent",
@@ -149,4 +163,9 @@ defmodule FirmowidUI.Utilities.ButtonStyles do
       "disabled:text-moss-500"
     ]
   end
+
+  # The "link" variant has no fill in any state; only the text takes the ledger colour on hover.
+  defp link_hover_classes(accent) when accent in [nil, "rust"], do: "hover:text-rust-700 active:text-rust-800"
+
+  defp link_hover_classes("teal"), do: "hover:text-teal-600 active:text-teal-700"
 end

@@ -393,6 +393,9 @@ what the app animates today.
   `cubic-bezier(0.23, 1, 0.32, 1)`, `ease-in-out` is
   `cubic-bezier(0.77, 0, 0.175, 1)`, and a bare `transition` uses `ease-out`.
   Write the utility, not a raw `cubic-bezier` (keyframe tokens and JS keep theirs).
+- **Link exception.** The colour of a `link` button's text and icon fades on hover for
+  100ms both ways with the standard `cubic-bezier(0.4, 0, 0.2, 1)`, because with
+  `ease-out` the return to the resting colour reads as a jump.
 
 ### Duration
 - **At most 300ms** for anything that answers the user, matched to its size:
@@ -619,7 +622,8 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Primary (directional):** a solid rust fill for cost-side actions and a solid teal fill for sales-side actions, with white text. Hover and active step to the deeper shades.
 - **Secondary (directional):** a pastel tint with deepest-shade text (rust or teal), or a grey tint for neutral.
 - **Special / Tertiary (neutral):** a black fill (hover graphite) or a graphite fill (hover charcoal) with white text. Use these for actions that belong to neither ledger side.
-- **Outline / Ghost:** grey-200 border or no border, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press.
+- **Outline / Ghost:** grey-200 border or no border, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
+- **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: `rust-700` on cost invoices and `teal-600` on sales ones (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
 - **Destructive / Success:** a brick-tint or moss-tint fill with deep text, not solid red or green.
 - **Loading:** buttons dim to 75% opacity during LiveView click and submit loading.
 
