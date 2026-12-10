@@ -2,7 +2,7 @@
 title: "Faktura zaliczkowa w KSeF: jak wystawić i rozliczyć zaliczkę"
 description: "Fakturę zaliczkową dla firmy wystawia się w KSeF jako rodzaj ZAL, a końcową jako ROZ z numerami KSeF zaliczek. Przy zaliczce 100% końcowej nie trzeba."
 published: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-10
 category: ksef-w-praktyce
 ---
 
@@ -64,9 +64,11 @@ Nie trzeba. O sprzedawcy, który dostał całą zapłatę z góry i wystawił na
 
 Numery wpisuje się w części FakturaZaliczkowa. Podręcznik podaje limit: „Element FakturaZaliczkowa może wystąpić w fakturze do 100 razy”.
 
-## Czy można anulować fakturę zaliczkową?
+## Jak skorygować albo anulować fakturę zaliczkową w KSeF?
 
-Nie, bo żadnej faktury z numerem KSeF nie da się anulować. Błąd albo zwrot zaliczki dokumentuje faktura korygująca z oznaczeniem KOR_ZAL. Zasady korekt opisuje tekst [korekta faktury w KSeF](/poradnik/korekta-faktury-ksef), a przypadek, w którym wpłata okazała się wyższa niż cena, tekst [zaliczka wyższa niż cena końcowa](/poradnik/zaliczka-za-wysoka-faktura-rozliczeniowa).
+Anulować jej nie można, bo żadnej faktury z numerem KSeF nie da się anulować. Błąd albo zwrot zaliczki dokumentuje faktura korygująca z oznaczeniem KOR_ZAL. Wystawia się ją, gdy sprzedawca zwrócił całość albo część zaliczki, gdy zmieniła się kwota albo stawka i gdy w fakturze jest pomyłka.
+
+Korekta podaje numer KSeF poprawianej faktury w polu NrKSeFFaKorygowanej. Kwotę wpisuje się jako różnicę, o czym podręcznik MF pisze: „W polu P_15 należy wówczas wskazać kwotę różnicy wartości zaliczki w stosunku do faktury pierwotnej”. Fakturę rozliczającą poprawia osobny rodzaj korekty, KOR_ROZ. Zasady korekt opisuje tekst [korekta faktury w KSeF](/poradnik/korekta-faktury-ksef), a przypadek, w którym wpłata okazała się wyższa niż cena, tekst [zaliczka wyższa niż cena końcowa](/poradnik/zaliczka-za-wysoka-faktura-rozliczeniowa).
 
 ## Faktura zaliczkowa w Firmowidzie
 
@@ -86,6 +88,6 @@ Przy zaliczce 100% to wystarcza, bo faktura końcowa nie jest wtedy obowiązkowa
 
 - [MF: Podręcznik KSeF 2.0, cz. II, rozdziały 2.6, 2.7, 2.8, 2.13.5 i 4.1](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 23.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 23.11.2026.
-- Ustawa z 11 marca 2004 r. o podatku od towarów i usług, art. 106b ust. 1a, art. 106f, art. 106i ust. 2 i 7.
+- Ustawa z 11 marca 2004 r. o podatku od towarów i usług, art. 106b ust. 1a, art. 106f, art. 106i ust. 2 i 7, art. 106j ust. 1 i 2.
 
 _To informacja ogólna, nie porada podatkowa._
