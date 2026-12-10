@@ -335,6 +335,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       <EntriesTable.table
         mode={@params.filter}
         by_month
+        opening_month={@params.month}
         name_first_month={@params.subfilter == :niedopasowane}
         invoicing_entries={
           listed_entries(@invoicing_entries, @newest_entries) &&
