@@ -97,6 +97,8 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
       locale: :pl,
       payment_method_types: [:card],
       line_items: [%{price: price["id"], quantity: 1}],
+      # Lets a buyer enter a promotion code created in the Stripe Dashboard.
+      allow_promotion_codes: true,
       billing_address_collection: :required,
       tax_id_collection: %{enabled: true, required: :if_supported},
       customer_update: %{name: :auto, address: :auto},
