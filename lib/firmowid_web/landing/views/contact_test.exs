@@ -15,4 +15,10 @@ defmodule FirmowidWeb.Landing.Views.ContactTest do
 
     assert html =~ ~s(href="/kontakt")
   end
+
+  test "the footer has a link that opens the cookie banner again", %{conn: conn} do
+    html = conn |> get(~p"/cennik") |> html_response(200)
+
+    assert html =~ "data-cookie-settings"
+  end
 end

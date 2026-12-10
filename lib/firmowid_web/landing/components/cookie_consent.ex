@@ -10,7 +10,8 @@ defmodule FirmowidWeb.Landing.Components.CookieConsent do
     can be associated with their account and Sentry Replay may be enabled.
   - **Rejected** — browser analytics and Replay remain disabled for future page loads.
 
-  The banner auto-hides when a preference has already been set.
+  The banner auto-hides when a preference has already been set. The "Cookie settings" link
+  in the landing footer opens it again with the stored answer marked (`aria-pressed`).
   """
   use FirmowidWeb, :html
 
@@ -52,7 +53,7 @@ defmodule FirmowidWeb.Landing.Components.CookieConsent do
                 type="button"
                 variant="outline"
                 size="small"
-                class="border-white/20 text-white/70 hover:border-white/40 hover:bg-transparent hover:text-white active:bg-white/10 disabled:border-white/10 disabled:text-white/40"
+                class="border-white/20 text-white/70 hover:border-white/40 hover:bg-transparent hover:text-white active:bg-white/10 disabled:border-white/10 disabled:text-white/40 aria-pressed:border-white aria-pressed:text-white"
               >
                 {gettext("Reject")}
               </FirmowidUI.Components.Button.button>
@@ -61,7 +62,7 @@ defmodule FirmowidWeb.Landing.Components.CookieConsent do
                 type="button"
                 variant="tertiary"
                 size="small"
-                class="bg-white text-black hover:bg-white/90 active:bg-white/80"
+                class="bg-white text-black ring-white/60 ring-offset-2 ring-offset-black hover:bg-white/90 active:bg-white/80 aria-pressed:ring-2"
               >
                 {gettext("Accept")}
               </FirmowidUI.Components.Button.button>
