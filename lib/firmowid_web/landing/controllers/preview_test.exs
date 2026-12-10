@@ -94,6 +94,28 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     assert "WebApplication" in types
   end
 
+  test "offers every plan and billing period at its net price", %{conn: conn} do
+    html = conn |> get(~p"/cennik") |> html_response(200)
+
+    offers =
+      ~r{<script type="application/ld\+json">(.*?)</script>}s
+      |> Regex.scan(html, capture: :all_but_first)
+      |> Enum.flat_map(fn [json] -> Jason.decode!(json)["@graph"] || [] end)
+      |> Enum.find(&(&1["@type"] == "WebApplication"))
+      |> Map.fetch!("offers")
+      |> Enum.map(&{&1["price"], &1["priceSpecification"]["billingDuration"]})
+
+    assert offers == [
+             {"0", "P1M"},
+             {"9", "P1M"},
+             {"84", "P1Y"},
+             {"29", "P1M"},
+             {"276", "P1Y"},
+             {"149", "P1M"},
+             {"1428", "P1Y"}
+           ]
+  end
+
   test "links to the KSeF page and the feature pages", %{conn: conn} do
     html = conn |> get(~p"/") |> html_response(200)
 

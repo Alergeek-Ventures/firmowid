@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   import FirmowidWeb.Infrastructure.Flags
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Billing.PlanCatalog
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Landing.Utilities.GuideStructuredData
 
@@ -313,6 +314,41 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     }
   end
 
+  @plan_names %{free: "Darmowy", mini: "Mini", przedsiebiorca: "Przedsiębiorca", firma: "Firma"}
+
+  # Every plan and billing period on the pricing page, with net prices from the plan catalog, so
+  # search engines and AI agents comparing offers see the paid plans and the yearly prices too.
+  defp offers(pricing_url) do
+    for plan <- [:free | PlanCatalog.paid_plans()],
+        rules = PlanCatalog.plan!(plan),
+        {period, price, duration} <- [
+          {:monthly, rules.monthly_price_pln, "P1M"},
+          {:yearly, rules.yearly_price_pln, "P1Y"}
+        ],
+        plan != :free or period == :monthly do
+      price = Decimal.to_string(price, :normal)
+
+      %{
+        "@type" => "Offer",
+        "name" => offer_name(plan, period),
+        "price" => price,
+        "priceCurrency" => "PLN",
+        "url" => pricing_url,
+        "priceSpecification" => %{
+          "@type" => "UnitPriceSpecification",
+          "price" => price,
+          "priceCurrency" => "PLN",
+          "billingDuration" => duration,
+          "valueAddedTaxIncluded" => false
+        }
+      }
+    end
+  end
+
+  defp offer_name(:free, _period), do: "Darmowy"
+  defp offer_name(plan, :monthly), do: @plan_names[plan] <> ", płatność miesięczna"
+  defp offer_name(plan, :yearly), do: @plan_names[plan] <> ", płatność roczna"
+
   # sobelow_skip ["XSS.Raw"]
   # Jason's html_safe encoding escapes closing script tags before marking JSON-LD as safe HTML.
   defp structured_data(assigns) do
@@ -378,12 +414,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         ],
         "isAccessibleForFree" => true,
         "license" => "https://www.gnu.org/licenses/agpl-3.0.html",
-        "offers" => %{
-          "@type" => "Offer",
-          "price" => "0",
-          "priceCurrency" => "PLN",
-          "url" => base_url <> "/cennik"
-        }
+        "offers" => offers(base_url <> "/cennik")
       }
     ]
 
