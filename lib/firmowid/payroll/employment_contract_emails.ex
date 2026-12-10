@@ -34,7 +34,7 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
     email =
       new()
       |> to(recipient)
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("Nowa umowa do podpisu")
       |> html_body(html)
       |> text_body(text)
@@ -64,7 +64,7 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
     email =
       new()
       |> to(recipients)
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("Podpisana umowa: #{employee_name}")
       |> html_body(html)
       |> text_body(text)
