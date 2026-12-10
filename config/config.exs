@@ -169,16 +169,15 @@ config :firmowid, Oban,
 # Packmatic URL source - increase connect timeout for batch downloads
 config :firmowid, Packmatic.Source.URL, timeout: 30_000
 
-# PostHog geolocation of browser and server events, and consent-gated session recordings.
-# Off in production until the new privacy policy and cookie texts take effect (FIR-443), which
-# also turns it on; the published texts still promise no location and no recordings.
-config :firmowid, :analytics_location_and_recordings, config_env() != :prod
+# PostHog geolocation of browser and server events, and consent-gated session recordings,
+# as the privacy policy of FIR-443 describes them. Turn it off only together with a policy
+# that no longer promises them.
+config :firmowid, :analytics_location_and_recordings, true
 config :firmowid, :environment, config_env()
 config :firmowid, :gotenberg, base_url: "http://localhost:3000"
-# The public integrations page waits for the new legal texts (FIR-443). Shown in
-# development and tests so it can be reviewed; in production it stays hidden
-# until this flag is flipped.
-config :firmowid, :integrations_page_published, config_env() != :prod
+# The public integrations page and the Data Processing Terms, published with the legal
+# texts of FIR-443, which link to both.
+config :firmowid, :integrations_page_published, true
 
 config :firmowid, :legal_entity, %{
   name: "Alergeek Ventures sp. z o.o.",
