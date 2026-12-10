@@ -28,6 +28,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     default: false,
     doc: "the list of every month, whose months are separated by a heading row"
 
+  attr :opening_month, Date,
+    default: nil,
+    doc:
+      "month the list of every month opens at once its rows arrive, when newer months (forecasts) come before it, unless the reader returns to their place on the list"
+
   attr :more_loading, :boolean,
     default: false,
     doc: "rows still on their way below the ones shown, which placeholder rows stand for"
@@ -104,6 +109,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       |> assign_new(:load_newer, fn -> nil end)
       |> assign_new(:load_more, fn -> nil end)
       |> assign_new(:by_month, fn -> false end)
+      |> assign_new(:opening_month, fn -> nil end)
       |> assign_new(:more_loading, fn -> false end)
       |> assign_new(:name_first_month, fn -> false end)
       |> assign_new(:expanded_group_ids, fn -> MapSet.new() end)
@@ -116,6 +122,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     <div
       id="invoicing-entries-list"
       phx-hook=".MonthScroll"
+      data-opening-month={@opening_month && Date.to_iso8601(@opening_month)}
       class={["flex flex-col", @by_month && "[overflow-anchor:none]"]}
     >
       <%!-- Coming into view (with a margin), each indicator loads the rows on its side. --%>
@@ -253,16 +260,60 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             // only placeholder rows, too short to get there, and then records where it stopped;
             // the place is read first, and once the rows are in the hook scrolls there again,
             // loading rows until the page reaches that far.
+            // Once reached, the place is dropped, but the list still does not open at the opening
+            // month, nor at the top of the page, where a place of 0 lies.
             this.restoreTo = window.history.state?.scroll;
+            this.returning = this.restoreTo != null;
             // Going back between filters or months keeps this hook, and the place too; any
             // other navigation drops a place still being restored.
             this.onNavigate = ({detail}) => {
               this.restoreTo = detail.pop ? window.history.state?.scroll : null;
+              this.returning = this.restoreTo != null;
             };
             window.addEventListener("phx:navigate", this.onNavigate);
             this.observe();
             this.sync();
-            this.handleEvent("scroll-to-month", ({month}) => this.scrollToMonth(month));
+            // A month the reader picks wins over the opening one still loading.
+            this.handleEvent("scroll-to-month", ({month}) => {
+              this.opening = null;
+              this.scrollToMonth(month);
+            });
+            this.open();
+          },
+          // Forecasts fill the months ahead, so the newest month may lie in the future; once the
+          // rows arrive, the list opens at the opening month instead, at once rather than gliding
+          // past the forecasts. Rows load until the month is among them, from the top as for a
+          // reader scrolling down, so going back finds the same place. A reader coming back keeps
+          // their place, and rows read anew after new params open the list again.
+          open() {
+            const rows = Array.from(this.el.querySelectorAll("tr[data-month]"));
+            if (!rows.length) {
+              this.opened = false;
+              this.opening = null;
+              return;
+            }
+            if (this.opening) {
+              const month = this.opening;
+              if (rows.some(row => row.dataset.month <= month)) {
+                this.opening = null;
+                this.scrollToMonth(month, true);
+              } else if (this.el.querySelector("table ~ [data-load]")) {
+                // Pushed from within a patch, the event's reply would come before the rows it
+                // adds, so the next rows are asked for once the patch is done.
+                const event = this.el.querySelector("table ~ [data-load]").dataset.load;
+                if (!this.loading) queueMicrotask(() => this.load(event));
+              } else if (!this.el.querySelector("[data-placeholder]")) {
+                // Every row is in and the month is older than all of them.
+                this.opening = null;
+              }
+              return;
+            }
+            if (this.opened) return;
+            this.opened = true;
+            const month = this.el.dataset.openingMonth;
+            if (this.returning || !month || rows[0].dataset.month <= month) return;
+            this.opening = month;
+            this.open();
           },
           restore() {
             if (!this.restoreTo || this.el.querySelector("[data-placeholder]")) return;
@@ -270,7 +321,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             const more = this.el.querySelector("table ~ [data-load]");
             if (window.scrollY >= this.restoreTo - 1 || !more) this.restoreTo = null;
           },
-          scrollToMonth(month) {
+          scrollToMonth(month, instant = false) {
             // Months run newest first; a month without entries scrolls to the next older one.
             const row = Array.from(this.el.querySelectorAll("tr[data-month]"))
               .find(row => row.dataset.month <= month);
@@ -291,7 +342,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             this.pending = !row.offsetHeight && this.el.firstElementChild.dataset.load ? month : null;
             // Gliding across many months takes seconds, so a far month is shown at once.
             const far = Math.abs(top - window.scrollY) > 3 * window.innerHeight;
-            window.scrollTo({top, behavior: far ? "instant" : "smooth"});
+            window.scrollTo({top, behavior: far || instant ? "instant" : "smooth"});
           },
           observe() {
             this.observer.disconnect();
@@ -314,6 +365,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               this.loading = false;
               if (this.pending) this.scrollToMonth(this.pending);
               this.restore();
+              this.open();
               // Observing again reports an indicator still in range, which loads the next months.
               this.observe();
             });
@@ -321,12 +373,14 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           // A patch may add rows, replace the indicators, or bring the rows in after placeholders.
           updated() {
             this.restore();
+            this.open();
             this.sync();
             this.observe();
           },
           // Joining again reads the rows anew under placeholders, so the reader's place is kept.
           disconnected() {
             this.restoreTo = window.scrollY;
+            this.returning = true;
           },
           // A reply lost with the connection would leave loading stuck.
           reconnected() {
