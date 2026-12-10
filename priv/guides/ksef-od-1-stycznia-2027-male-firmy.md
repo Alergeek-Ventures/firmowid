@@ -2,7 +2,7 @@
 title: "KSeF 2027: co się zmienia od 1 stycznia dla małych firm"
 description: "Z końcem 2026 r. znika wyjątek do 10 000 zł brutto miesięcznie. Kogo od stycznia obejmie KSeF, co z numerem KSeF w przelewach i jak się przygotować."
 published: 2026-11-12
-updated: 2026-12-09
+updated: 2026-12-10
 category: ksef-w-praktyce
 ---
 
@@ -24,6 +24,14 @@ Z końcem 2026 r. kończy się okres, w którym najmniejsze firmy mogły wystawi
 ## Czy firma zwolniona z VAT też wystawia faktury w KSeF?
 
 Tak, ponieważ status zwolnionego nie zdejmuje obowiązku z faktur dla innych firm, a zwolnieni, którzy w 2026 r. wystawiali je poza systemem, korzystali z tego samego limitu 10 000 zł co czynni podatnicy. Różnice, które zostają po 1 stycznia, dotyczą faktury wystawianej na żądanie nabywcy i przelewów, i opisujemy je w osobnym tekście o [zwolnieniu z VAT a KSeF od 2027 r.](/poradnik/zwolnienie-z-vat-a-ksef-2027)
+
+## Czy wynajmujący prywatnie musi wystawiać faktury w KSeF od 2027 r.?
+
+Tak, jeśli najemcą jest firma i poprosi o fakturę. Ministerstwo Finansów traktuje osobę, która wynajmuje lokal, jako podatnika VAT, także bez zarejestrowanej działalności. Do końca 2026 r. chronił ją limit 10 000 zł miesięcznie, a od 1 stycznia 2027 r. taką fakturę wystawia się już w KSeF.
+
+Sam PESEL do tego nie wystarczy. Podręcznik MF: „posiadanie identyfikatora podatkowego NIP jest niezbędne do wystawiania faktur w KSeF”. Wynajmujący składa więc w urzędzie skarbowym VAT-R i NIP-7, a zwolnienie z VAT zachowuje.
+
+Gdy najemcą jest osoba prywatna, nic się nie zmienia. Faktury wystawiać nie trzeba, a wystawioną dobrowolnie można wydać poza KSeF.
 
 ## Co z paragonem z NIP i fakturą z kasy?
 
@@ -73,6 +81,7 @@ Art. 106ni ustawy o VAT przewiduje karę do 100% kwoty podatku z faktury, a przy
 
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 11.11.2026.
 - [MF: Etapy wdrożenia KSeF 2.0](https://ksef.podatki.gov.pl/etapy-wdrozenia-ksef/), dostęp 20.11.2026.
+- [MF: Podręcznik KSeF 2.0, cz. II, rozdział 1.2.1](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 10.12.2026.
 - [MF: Poniżej 10 000 zł](https://ksef.podatki.gov.pl/ponizej-10-000-zl/), dostęp 20.11.2026.
 - [MF: Krok po kroku, JDG i MŚP](https://ksef.podatki.gov.pl/krok-po-kroku-jdg-i-msp/), dostęp 20.11.2026.
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 10.11.2026.
