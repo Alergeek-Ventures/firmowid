@@ -4,9 +4,9 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
   `FirmowidWeb.Landing.Components.LegalDocument`. The Data Processing Terms
   (`FirmowidWeb.Landing.Utilities.DataProcessingTerms`) are its annex.
 
-  The dates in the intro come from the version of the legal texts
-  (`Firmowid.Core.Terms.version/0` for new users, `Firmowid.Core.Terms.existing_users_from/0`
-  for existing ones). Bump the version whenever this text changes.
+  The date in the intro is the version of the legal texts
+  (`Firmowid.Core.Terms.version/0`), the day the text takes effect. Bump the version
+  whenever this text changes.
   """
 
   use Gettext, backend: Firmowid.Gettext
@@ -25,15 +25,9 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
         "Firmowid's Terms of Service set out the rules for using the service, the plans and payments, and the rights and obligations of the Service Provider and customers."
       )
 
-  @doc "The paragraph under the heading, with the two dates already formatted."
-  @spec intro(String.t(), String.t()) :: String.t()
-  def intro(new_users_from, existing_users_from),
-    do:
-      gettext(
-        "Terms of Service of the Firmowid service. They apply to new Users from %{new_users_from} and to existing Users from %{existing_users_from}.",
-        new_users_from: new_users_from,
-        existing_users_from: existing_users_from
-      )
+  @doc "The paragraph under the heading, with the date already formatted."
+  @spec intro(String.t()) :: String.t()
+  def intro(date), do: gettext("Terms of Service of the Firmowid service. In force from %{date}.", date: date)
 
   @doc "The sections of the document."
   @spec sections() :: [LegalDocument.section()]

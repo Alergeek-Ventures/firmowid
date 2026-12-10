@@ -5,16 +5,14 @@ defmodule FirmowidWeb.Landing.Views.LegalTextsTest do
   alias FirmowidWeb.Landing.Utilities.PrivacyPolicy
   alias FirmowidWeb.Landing.Utilities.TermsOfService
 
-  test "the Terms of Service show every section and the dates taken from the terms version", %{
+  test "the Terms of Service show every section and the date of the terms version", %{
     conn: conn
   } do
     html = conn |> get(~p"/regulamin") |> html_response(200)
-    published = Date.from_iso8601!(Terms.version())
 
     assert html =~ TermsOfService.title()
     assert html =~ "§25."
-    assert html =~ long_date(published)
-    assert html =~ long_date(Terms.existing_users_from())
+    assert html =~ Terms.version() |> Date.from_iso8601!() |> long_date()
   end
 
   test "the Privacy Policy shows every section, its tables and the terms version date", %{
