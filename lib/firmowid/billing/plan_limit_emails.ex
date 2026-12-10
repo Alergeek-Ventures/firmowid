@@ -86,7 +86,7 @@ defmodule Firmowid.Billing.PlanLimitEmails do
     email =
       new()
       |> to(Enum.map(admins, &to_string(&1.email)))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject(subject)
       |> html_body(html)
       |> text_body(text)

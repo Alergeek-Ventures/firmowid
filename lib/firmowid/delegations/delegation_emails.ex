@@ -35,7 +35,7 @@ defmodule Firmowid.Delegations.DelegationEmails do
     email =
       new()
       |> to(Enum.map(admins, &to_string(&1.email)))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("Rozliczenie delegacji do rozpatrzenia")
       |> html_body(to_html(submitted_settlement_html(assigns)))
       |> text_body(submitted_settlement_text(assigns))
@@ -69,7 +69,7 @@ defmodule Firmowid.Delegations.DelegationEmails do
     email =
       new()
       |> to(to_string(employee.user.email))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject(assigns.subject)
       |> html_body(to_html(reviewed_settlement_html(assigns)))
       |> text_body(reviewed_settlement_text(assigns))
@@ -87,7 +87,7 @@ defmodule Firmowid.Delegations.DelegationEmails do
     email =
       new()
       |> to(Enum.map(admins, &to_string(&1.email)))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("Nowe zgłoszenie delegacji")
       |> html_body(to_html(html(assigns)))
       |> text_body(text(assigns))
@@ -105,7 +105,7 @@ defmodule Firmowid.Delegations.DelegationEmails do
     email =
       new()
       |> to(to_string(employee.user.email))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("Delegacja została zatwierdzona")
       |> html_body(to_html(approval_html(assigns)))
       |> text_body(approval_text(assigns))
@@ -122,7 +122,7 @@ defmodule Firmowid.Delegations.DelegationEmails do
     email =
       new()
       |> to(to_string(employee.user.email))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("Delegacja została anulowana")
       |> html_body(to_html(cancellation_html(assigns)))
       |> text_body(cancellation_text(assigns))

@@ -73,7 +73,7 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
 
       Swoosh.Email.new()
       |> to(Enum.map(admins, &to_string(&1.email)))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> reply_to_employee(employee_email)
       |> subject(gettext("Hours record change request"))
       |> text_body(body)

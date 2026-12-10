@@ -36,7 +36,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
       Gettext.with_locale(Firmowid.Gettext, lang, fn ->
         new()
         |> to(to_string(user.email))
-        |> from({"Firmowid", "piotr@firmowid.pl"})
+        |> Mailer.from_notifications()
         |> subject(digest_subject(length(invoices)))
         |> html_body(html_email(invoices, invoice_summaries, welcome_period_ended?, lang))
         |> text_body(text_email(invoices, invoice_summaries, welcome_period_ended?))

@@ -42,7 +42,7 @@ defmodule Firmowid.Invoicing.StripeEmails do
     email =
       new()
       |> to(Enum.map(admins, &to_string(&1.email)))
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("#{assigns.company}: Stripe — #{count(length(rows))} do załatwienia ręcznie")
       |> html_body(html(assigns))
       |> text_body(text(assigns))

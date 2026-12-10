@@ -39,7 +39,7 @@ defmodule Firmowid.Timetracker.LeaveRequestEmails do
     email =
       new()
       |> to(recipients)
-      |> from({"Firmowid", "piotr@firmowid.pl"})
+      |> Mailer.from_notifications()
       |> subject("Nowy wniosek: #{employee_name}")
       |> html_body(html)
       |> text_body(text)
