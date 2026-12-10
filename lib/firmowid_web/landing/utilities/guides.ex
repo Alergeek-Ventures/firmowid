@@ -380,20 +380,22 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   end
 
   @doc """
-  Lists `count` other guides to read after `guide`: the most recently updated
-  ones from its category, then, if the category has too few, the most recently
-  updated ones from the other categories.
+  Lists `count` other guides to read after `guide`: the ones published after it
+  in its category, starting again from the oldest when the category ends, so
+  every guide of a category is linked from other guides. If the category has
+  too few, the most recently updated guides from the other categories follow.
   """
   @spec read_next(guide(), pos_integer()) :: [guide()]
   def read_next(guide, count \\ 3) do
     {same, other} =
       :guide
       |> in_section()
-      |> Enum.reject(&(&1.slug == guide.slug))
-      |> Enum.sort_by(& &1.updated, {:desc, Date})
+      |> Enum.sort_by(&{Date.to_gregorian_days(&1.published), &1.slug})
       |> Enum.split_with(&(&1.category.slug == guide.category.slug))
 
-    Enum.take(same ++ other, count)
+    {before, [_guide | later]} = Enum.split_while(same, &(&1.slug != guide.slug))
+
+    Enum.take(later ++ before ++ Enum.sort_by(other, & &1.updated, {:desc, Date}), count)
   end
 
   @doc "Finds a published page of a section by its slug."

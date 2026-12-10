@@ -37,6 +37,13 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     for next <- read_next, do: assert(html =~ ~s(href="#{next.path}"))
   end
 
+  test "every guide is on the read-next list of another guide" do
+    guides = Enum.flat_map(Guides.by_category(), fn {_category, guides} -> guides end)
+    linked = guides |> Enum.flat_map(&Guides.read_next/1) |> MapSet.new(& &1.slug)
+
+    for guide <- guides, do: assert(guide.slug in linked)
+  end
+
   test "the help index has its own search title and description", %{conn: conn} do
     html = conn |> get(~p"/pomoc") |> html_response(200)
     help = Guides.help_index_page()
