@@ -170,6 +170,10 @@ defmodule Firmowid.SystemActor do
   - `:onboarding_tracker` — reports the completed steps of a company's setup after the
     change commits (see `Firmowid.Analytics.capture_onboarding_step/2`). Bound to
     `org_id`, it reads that organization's owner and whether its onboarding is pending.
+
+  - `:wizard_state_expunger` — deletes the sales invoice wizard states of every organization
+    that nobody has changed for 30 days (see
+    `Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker`).
   """
 
   @type role ::
@@ -212,6 +216,7 @@ defmodule Firmowid.SystemActor do
           | :welcome_mailer
           | :support_request
           | :onboarding_tracker
+          | :wizard_state_expunger
 
   @enforce_keys [:org_id, :role]
   defstruct [:org_id, :role, :blob_id, :user_id]

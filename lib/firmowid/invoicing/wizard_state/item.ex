@@ -1,21 +1,17 @@
 # credo:disable-for-this-file ExDNA.Credo
 # This item resource intentionally mirrors SalesInvoiceItem VAT expressions for consistent
-# Ash in-memory/ETS behavior; de-duplication requires cross-resource calculation redesign.
+# behavior; de-duplication requires cross-resource calculation redesign.
 defmodule Firmowid.Invoicing.WizardState.Item do
   @moduledoc """
-  Standalone ETS resource for line items within a browser WizardState.
+  Line item within a browser WizardState.
 
-  Represents a single invoice line item during the wizard flow. Lives in its own
-  ETS table (`wizard_state_items`) and is related to WizardState via `has_many` /
-  `belongs_to`. Expression calculations for net/vat/gross mirror `SalesInvoiceItem`.
-
-  Multitenancy by `organization_id` provides org-level isolation, same as all
-  other resources. The ETS table is public (`private? false`) so it survives
-  across processes and is managed by `Ash.DataLayer.Ets.TableManager`.
+  Represents a single invoice line item during the wizard flow, related to WizardState via
+  `has_many` / `belongs_to`; the database deletes it with its state. Expression calculations
+  for net/vat/gross mirror `SalesInvoiceItem`.
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
-    data_layer: Ash.DataLayer.Ets,
+    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
   alias Firmowid.Checks.ActorRole
@@ -25,9 +21,18 @@ defmodule Firmowid.Invoicing.WizardState.Item do
 
   require Resource
 
-  ets do
-    private? false
-    table :wizard_state_items
+  postgres do
+    table "wizard_state_items"
+    repo Firmowid.Repo
+
+    references do
+      reference :wizard_state, on_delete: :delete
+    end
+
+    # Without the tenant prefix, so the cascade from a deleted state can use it.
+    custom_indexes do
+      index [:wizard_state_id], all_tenants?: true
+    end
   end
 
   code_interface do
@@ -70,13 +75,6 @@ defmodule Firmowid.Invoicing.WizardState.Item do
   end
 
   policies do
-    bypass [
-      {Firmowid.Checks.SystemActorRole, roles: [:organization_cleanup]},
-      action([:read, :destroy])
-    ] do
-      authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
-    end
-
     bypass {ActorRole, role: :admin} do
       authorize_if always()
     end

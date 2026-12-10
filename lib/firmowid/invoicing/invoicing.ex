@@ -586,6 +586,8 @@ defmodule Firmowid.Invoicing do
       define :list_wizard_states, action: :read
       define :get_wizard_state, action: :read, get_by: [:id]
       define :reset_wizard_state_bank_account, action: :reset_bank_account
+      define :list_abandoned_wizard_states, action: :abandoned
+      define :expunge_wizard_states, action: :expunge
     end
 
     resource SkippedKsefSalesInvoice do

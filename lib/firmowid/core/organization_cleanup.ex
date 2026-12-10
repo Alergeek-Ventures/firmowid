@@ -3,12 +3,10 @@ defmodule Firmowid.Core.OrganizationCleanup do
   Local cleanup through authorized Ash resource interfaces.
 
   The caller must authorize parent deletion before constructing a cleanup scope.
-  Database cleanup runs inside the parent's transaction; ETS wizard cleanup runs
-  after it commits. Each resource restricts the cleanup role to named actions and
+  Database cleanup runs inside the parent's transaction. Each resource restricts the cleanup role to named actions and
   records matching its organization.
   """
 
-  alias Ash.BulkResult
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Billing.Payment
   alias Firmowid.Billing.Snapshot
@@ -17,7 +15,6 @@ defmodule Firmowid.Core.OrganizationCleanup do
   alias Firmowid.Invoicing.KsefInvoiceDigestItem
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
   alias Firmowid.Invoicing.SkippedKsefSalesInvoice
-  alias Firmowid.Invoicing.WizardState
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
@@ -124,23 +121,6 @@ defmodule Firmowid.Core.OrganizationCleanup do
         end
       end)
     end
-  end
-
-  @doc "Removes ephemeral wizard data only after the organization's database deletion succeeds."
-  @spec remove_wizard_states(Scope.t()) :: :ok | {:error, term()}
-  def remove_wizard_states(scope) do
-    # Include orphaned items; the normal parent action retains its cascade.
-    Enum.reduce_while([WizardState.Item, WizardState], :ok, fn resource, :ok ->
-      case Ash.bulk_destroy(resource, :destroy, %{},
-             scope: scope,
-             strategy: [:atomic],
-             return_errors?: true,
-             stop_on_error?: true
-           ) do
-        %BulkResult{status: :success} -> {:cont, :ok}
-        %BulkResult{errors: errors} -> {:halt, {:error, Ash.Error.to_error_class(errors)}}
-      end
-    end)
   end
 
   defp destroy_records({:ok, records}, destroy, scope) do

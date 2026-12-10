@@ -2,7 +2,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   @moduledoc """
   LiveView for the sales invoice creator wizard.
 
-  Uses `WizardState` (Ash ETS resource) for ephemeral browser form state,
+  Uses `WizardState` for the browser form state, kept in Postgres across deploys,
   `AshPhoenix.Form` for per-step form building and validation, and
   `WizardState.issue` to save that state as a draft or issue it to KSeF.
 
