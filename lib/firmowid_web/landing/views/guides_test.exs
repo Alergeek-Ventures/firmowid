@@ -44,6 +44,22 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     for guide <- guides, do: assert(guide.slug in linked)
   end
 
+  test "a guide has a box about Firmowid, a help article has none", %{conn: conn} do
+    {:ok, guide} = Guides.fetch("revolut-wise-program-do-faktur")
+    product = guide.category.product
+
+    html = conn |> get(guide.path) |> html_response(200)
+
+    assert html =~ ~s(id="guide-product")
+    assert html =~ product.heading
+    assert html =~ ~s(href="#{product.link_path}")
+    assert html =~ Guides.index_page().product_register
+
+    help = build_conn() |> get(~p"/pomoc/polaczenie-z-ksef") |> html_response(200)
+
+    refute help =~ ~s(id="guide-product")
+  end
+
   test "the help index has its own search title and description", %{conn: conn} do
     html = conn |> get(~p"/pomoc") |> html_response(200)
     help = Guides.help_index_page()
