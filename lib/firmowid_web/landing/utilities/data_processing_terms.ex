@@ -72,7 +72,7 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
               [
                 gettext("identification and contact data: name, company name, NIP, address, e-mail, phone,"),
                 gettext("data from invoices and documents: line items, amounts, dates, account numbers,"),
-                gettext("data from bank accounts: accounts, transactions, transfer titles and parties,"),
+                gettext("data from bank accounts: accounts, transactions, payment references and parties to transfers,"),
                 gettext(
                   "work data: working time, projects, rates, salaries, leave and absences, business trips, contracts and employee documents,"
                 ),
