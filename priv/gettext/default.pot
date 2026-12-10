@@ -5950,6 +5950,11 @@ msgstr ""
 msgid "E-mail"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "E-mail for replies to invoices"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #, elixir-autogen, elixir-format
 msgid "E-mail it to the third parties too:"
@@ -8464,6 +8469,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices of Stripe payments go to KSeF, so connect the company to KSeF before Stripe."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices sent from Firmowid come from faktury@mail.firmowid.pl with your company's name. When a client replies, the reply goes to this address, or to the owner's address when it is empty."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -19130,6 +19140,11 @@ msgstr ""
 #: lib/firmowid/core/validations/validate_iban.ex
 #, elixir-autogen, elixir-format
 msgid "must be a valid bank account number (IBAN)"
+msgstr ""
+
+#: lib/firmowid/core/organization.ex
+#, elixir-autogen, elixir-format
+msgid "must be a valid e-mail address"
 msgstr ""
 
 #: lib/firmowid_ui/components/inputs.ex

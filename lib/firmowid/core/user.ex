@@ -502,6 +502,18 @@ defmodule Firmowid.Core.User do
                    )
     end
 
+    # The owner of the invoice processor's organization, whose address takes the replies to
+    # an invoice e-mail when the company set none.
+    bypass [{SystemActorRole, roles: [:sales_invoice_processor]}, action(:read)] do
+      authorize_if expr(
+                     not is_nil(^actor(:org_id)) and
+                       exists(
+                         member.organization,
+                         id == ^actor(:org_id) and owner_id == parent(id)
+                       )
+                   )
+    end
+
     # :list action — admin-only user listing, plus system actors that need
     # organization-wide factual user counts.
     bypass action(:list) do

@@ -85,22 +85,22 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
 
   defp send_invoice_email_to_valid_recipient(invoice, delivery_type, recipient_email, idempotency_key, scope, ash_opts) do
     with {:ok, share_url} <- SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope),
-         {:ok, organization} <- Core.get_organization(invoice.organization_id, ash_opts),
-         firmowid_branding = Invoicing.firmowid_branding?(organization),
+         {:ok, organization} <-
+           Core.get_organization(invoice.organization_id, Keyword.put(ash_opts, :load, [:owner])),
          {:ok, pdf_binary} <-
            Pdf.generate(invoice,
              scope: scope,
              include_internal_note: false,
-             firmowid_branding: firmowid_branding
+             firmowid_branding: Invoicing.firmowid_branding?(organization)
            ),
          {:ok, resend_response} <-
            deliver_email(
              invoice,
+             organization,
              delivery_type,
              recipient_email,
              share_url,
              pdf_binary,
-             firmowid_branding,
              idempotency_key,
              ash_opts
            ) do
@@ -125,11 +125,11 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
 
   defp deliver_email(
          invoice,
+         organization,
          delivery_type,
          recipient_email,
          share_url,
          pdf_binary,
-         firmowid_branding,
          idempotency_key,
          ash_opts
        ) do
@@ -138,7 +138,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
         invoice,
         delivery_type,
         share_url,
-        firmowid_branding,
+        Invoicing.firmowid_branding?(organization),
         ash_opts
       )
 
@@ -148,8 +148,11 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
         content_type: "application/pdf"
       )
 
+    # The seller's name in front of Firmowid's own subdomain: the client sees who sent the
+    # invoice, and the seller's mail domain needs no records for Resend. Replies go to the seller.
     new()
-    |> from({"Firmowid", "piotr@firmowid.pl"})
+    |> from({sender_name(invoice.seller_display_name), "faktury@mail.firmowid.pl"})
+    |> reply_to(organization.invoice_email || to_string(organization.owner.email))
     |> to(recipient_email)
     |> subject(subject)
     |> text_body(text_body)
@@ -157,5 +160,13 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
     |> attachment(pdf_attachment)
     |> put_provider_option(:idempotency_key, idempotency_key)
     |> Mailer.deliver()
+  end
+
+  # Swoosh's Resend adapter writes the name in front of the address as it is, so a comma, a
+  # quote or a line break in a company name would break the header; a quoted string on one
+  # line keeps it one name.
+  defp sender_name(seller) do
+    name = seller |> String.replace(~r/\s+/, " ") |> String.replace(["\\", "\""], &("\\" <> &1))
+    ~s("#{name} via Firmowid")
   end
 end
