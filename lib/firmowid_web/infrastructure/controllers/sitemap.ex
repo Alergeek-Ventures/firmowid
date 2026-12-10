@@ -60,6 +60,8 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
   end
 
   defp public_paths do
-    if Integrations.published?(), do: @public_paths ++ ["/integracje"], else: @public_paths
+    if Integrations.published?(),
+      do: @public_paths ++ ["/integracje", "/zasady-powierzenia"],
+      else: @public_paths
   end
 end

@@ -949,6 +949,11 @@ msgstr ""
 msgid "A project with recorded time cannot be deleted."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "A provider used only by a feature or Integration that the Customer enables processes data only from the moment it is enabled."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "A proxy in front of the application."
@@ -1009,6 +1014,11 @@ msgstr ""
 msgid "A sole proprietorship has exactly one owner."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "A transfer to a sub-processor outside the European Economic Area takes place in accordance with Chapter V GDPR: on the basis of a European Commission adequacy decision or standard contractual clauses."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "AGPL-3.0 license"
@@ -1037,6 +1047,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "AI features"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "AI features of the Service"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
@@ -1595,6 +1610,11 @@ msgstr ""
 msgid "After conversion"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "After the Agreement ends, the Service Provider deletes the entrusted data within the time limits set in the Terms of Service, unless the law requires it to be kept longer. Before deletion the Customer may download the data under §21 of the Terms of Service."
+msgstr ""
+
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "After the user deletes an account or an organization is deleted, the Controller immediately attempts to delete the associated data from the database. Full cleanup of data in the Service’s systems, including storage (Object Storage), may take up to 30 days. If an external service error occurs, deleting objects from storage may require manual intervention. Deletion does not cover data whose continued retention is required by law or data retained by external providers over which the Controller has no direct control; such data may be subject to those providers’ retention periods. Residual data may remain in the logs of external services (PostHog, Resend) for their standard retention periods."
@@ -2143,6 +2163,11 @@ msgctxt "support access"
 msgid "As"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "As of %{date}. The current list: firmowid.pl/zasady-powierzenia."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Ask"
@@ -2543,6 +2568,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Basic information"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Basis when data goes to a US company"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex
@@ -3006,6 +3036,16 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Categories in Analysis"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Categories of data:"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Categories of persons:"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -5227,6 +5267,21 @@ msgstr ""
 msgid "Customer database with cooperation statistics"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "DPF program"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Data"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Data Processing Terms"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "Data and security"
@@ -5971,6 +6026,16 @@ msgstr ""
 msgid "Duration"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Duration:"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "During that time the Customer may object on reasonable grounds. If the parties do not find a solution, the Customer may terminate the Agreement with a refund of the fee for the unused part of the Billing Period."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "E-mail"
@@ -5989,6 +6054,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/eu_vat_check.ex
 #, elixir-autogen, elixir-format
 msgid "EU VAT check"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Each party bears its own costs of the audit."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -6290,6 +6360,11 @@ msgstr ""
 msgid "Employment information"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Enabling a feature, an Integration, or a connection to KSeF or a bank is an instruction to process data to the extent needed for it to work."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "End"
@@ -6475,6 +6550,11 @@ msgctxt "KRS"
 msgid "Entered under number %{number}"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Entity and address"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
@@ -6532,6 +6612,16 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "country group"
 msgid "European Union"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "European Union"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "European Union and USA"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -7081,6 +7171,11 @@ msgstr ""
 msgid "Firmowid will match the transfer to the invoice on its own."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid's Data Processing Terms set out how we process personal data that customers enter into the service, and list our sub-processors."
+msgstr ""
+
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid's Privacy Policy describes the processing of data, cookies, and users' rights."
@@ -7539,6 +7634,11 @@ msgstr ""
 msgid "Google sign-in failed: the Google email is not verified."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Google sign-in, counterparty website icons"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
@@ -7901,6 +8001,11 @@ msgstr ""
 msgid "If an accounting office keeps your records and settles taxes, an invoicing program with KSeF is enough. You need accounting software when you handle those settlements yourself, and an ERP only when invoices come from orders, a warehouse or production. Firmowid does not keep the KPiR ledger, lump-sum tax, ZUS or tax returns, but it prepares a monthly ZIP package of documents for your accountant."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "If that is not enough, the Customer may carry out an audit no more than once a year, announced 30 days in advance, remotely, on working days, lasting up to one day."
+msgstr ""
+
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
 #, elixir-autogen, elixir-format
 msgid "If the account exists, we have sent password reset instructions."
@@ -7919,6 +8024,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "If the company's e-mail address is on its own domain, we take that domain and send nothing. Otherwise the company's name, short name, country and tax identifier go to OpenAI, and the model searches the web. A sole trader saved as a company is searched for by its name, which can be a person's name. Counterparties saved as private persons are never looked up."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "If the law requires the Service Provider to process data otherwise, it informs the Customer before starting, unless the law prohibits this."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -7954,6 +8064,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/components/queue.ex
 #, elixir-autogen, elixir-format
 msgid "In a week"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "In case of conflict between the Data Processing Terms and the Terms of Service on data protection matters, the Data Processing Terms prevail."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -8716,14 +8831,44 @@ msgstr ""
 msgid "It already has a matching transfer."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "It applies technical and organizational measures appropriate to the risk (Article 32 GDPR), in particular: encrypted connections, role-based access control, separation of Organization data, storing passwords and keys as hashes, backups and error monitoring."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "It does not depend on any person: it keeps working when the person who created it leaves the company. It has the role you choose below."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "It gives access to data only to authorized persons bound by confidentiality."
+msgstr ""
+
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "It has no matching transfer yet, so check whether it is waiting to be paid."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "It helps the Customer meet the obligations under Articles 32 to 36 GDPR, to the extent of the information it holds."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "It helps the Customer respond to requests from data subjects. A request that reaches the Service Provider is passed on to the Customer and not answered by the Service Provider itself."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "It makes available to the Customer the information needed to demonstrate compliance with Article 28 GDPR."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "It notifies the Customer of a breach of the entrusted data without undue delay and no later than 48 hours after discovering it, at the Owner's e-mail address. The notification contains the information under Article 33(3) GDPR known at that time."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -9163,6 +9308,11 @@ msgstr ""
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Last sign-in: none recorded."
+msgstr ""
+
+#: lib/firmowid_web/landing/views/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Last updated: %{date}"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
@@ -9855,6 +10005,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "Name the key, for example after the program that uses it."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Nature:"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/sidebar.ex
@@ -10717,6 +10872,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Notes"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Notes on the last column:"
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
@@ -11913,6 +12073,11 @@ msgstr ""
 msgid "Poland"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Poland (Warsaw)"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
 msgid "Polish banks: PKO Bank Polski (iPKO and iPKO Biznes), Inteligo, Bank Pekao, mBank (retail and Corporate), ING, Erste Bank Polska (retail and Corporate), Alior Bank, Bank Millennium, BNP Paribas (retail and Corporate), Nest Bank (Private and Corporate)."
@@ -12210,6 +12375,11 @@ msgctxt "invoice side filter"
 msgid "Purchase"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Purpose"
+msgstr ""
+
 #: lib/firmowid_web/delegations/views/delegation_form.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
@@ -12218,6 +12388,7 @@ msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "Purpose:"
 msgstr ""
@@ -13548,6 +13719,11 @@ msgstr ""
 msgid "Sent to KSeF!"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Sentry and PostHog keep our data in the EU, but they are US companies, which is why they also have an entry in this column."
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgctxt "month name after 'in'"
@@ -14616,6 +14792,11 @@ msgstr ""
 msgid "Technical details"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Terms for entrusting the processing of personal data, an annex to the Terms of Service. Capitalized terms have the meaning given in the Terms of Service."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
@@ -14647,6 +14828,31 @@ msgstr ""
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The Controller’s legitimate interest"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Customer agrees that the Service Provider may use the sub-processors listed in §9."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Customer is responsible for having a legal basis for processing the data it enters and for having informed the data subjects."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Customer is the controller of the personal data contained in the Customer Data, or processes it on behalf of another controller and is entitled to entrust it further."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Customer may check whether the Service Provider complies with the Data Processing Terms. In the first place, the Service Provider answers the Customer's questions in writing and makes documents available."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Data Processing Terms do not cover data of which the Service Provider is the controller. The Privacy Policy describes that data."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -14706,9 +14912,34 @@ msgstr ""
 msgid "The NIP in the token does not match the organization's NIP."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Service Provider concludes an agreement with each of them that imposes data protection obligations no less strict than the Data Processing Terms. It is liable to the Customer for their actions as for its own."
+msgstr ""
+
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The Service Provider does not verify the substantive correctness of data entered by users and is not responsible for consequences arising from inaccuracies in that data."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Service Provider gives at least 14 days' notice by e-mail or by a message in the Service before adding or changing a sub-processor."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Service Provider informs the Customer if it considers that an instruction infringes data protection law."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Service Provider is the processor. It processes this data on behalf of the Customer under Article 28 GDPR."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Service Provider processes data only on the Customer's documented instructions. The instructions are: the Terms of Service, the Data Processing Terms, the Organization's settings and the actions performed in the Service by the Customer's Users, AI Apps and API keys."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/terms_of_service.ex
@@ -14741,9 +14972,19 @@ msgstr ""
 msgid "The Service is available on a freemium model, comprising a free basic plan and paid subscription plans with an expanded range of features."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Service is not intended for processing special categories of data (Article 9 GDPR). If the Customer enters documents that may contain them, for example about absences, the Customer alone is responsible for the legal basis and for limiting the scope to what is necessary."
+msgstr ""
+
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The Service is provided on an “as is” basis ("
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The Service's servers, database and files are in Poland (Warsaw)."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/terms_of_service.ex
@@ -14836,6 +15077,11 @@ msgstr ""
 #: lib/firmowid_web/billing/components/plan_notice.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant is available in the %{plan} plan."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The auditor may not be a competitor of the Service Provider. The auditor signs a confidentiality undertaking and gets no access to other customers' data."
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
@@ -15276,6 +15522,11 @@ msgstr ""
 msgid "The first 60 days, when every plan gets these emails, are over. On the Free plan we no longer send emails about new invoices in KSeF or about problems with payments from Stripe. Invoices still download to Firmowid on their own, and the emails will come back with the Mini plan."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The following are not sub-processors, because the Customer itself passes data to them or they act as separate controllers: KSeF, the bank, the Open Banking provider (GoCardless S.A.S), public registers, NBP and Open Exchange Rates, providers of AI Apps, programs to which the Customer has given an API key, Integration providers and invoice recipients."
+msgstr ""
+
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The following providers support the operation of Firmowid. As part of their services, they process information needed to achieve the purposes described:"
@@ -15509,6 +15760,16 @@ msgstr ""
 msgid "The latest closed month, %{month}, ended with %{amount}; months before averaged %{usual}. What changed?"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The limits in paragraph 2 do not apply to an audit after a data breach or an audit required by a supervisory authority."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The list in §9 states the transfer basis for each provider."
+msgstr ""
+
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "The month is still in progress, so the hours may change. You can send the timesheet now, but sending it locks this month's hours."
@@ -15579,6 +15840,11 @@ msgstr ""
 #: lib/firmowid_web/infrastructure/components/error_html.ex
 #, elixir-autogen, elixir-format
 msgid "The page you are looking for does not exist or has been moved."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The parties' liability to each other is set out in the Terms of Service. This does not limit the rights of data subjects or liability to them under Article 82 GDPR."
 msgstr ""
 
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
@@ -15911,6 +16177,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #, elixir-autogen, elixir-format
 msgid "The wizard draft was not found, starting over."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "The “DPF program” (Data Privacy Framework) is an EU-recognized way of transferring data to US companies that have joined it."
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
@@ -16826,6 +17097,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Type what you are working on, choose a project and click Start. Sessions will line up here chronologically, and their totals will go to the timesheet."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "USA"
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/issuance.ex
@@ -17817,6 +18093,11 @@ msgstr ""
 msgid "Where could I spend less?"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Where the data is"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Whether the payout date is planned or actual"
@@ -18624,6 +18905,16 @@ msgstr ""
 msgid "administrator"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "all data in the application"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "all traffic to the application, IP address"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "also saved to the counterparty"
@@ -18632,6 +18923,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "analysis"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "analytics, session recordings, help form"
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex
@@ -18665,6 +18961,11 @@ msgstr ""
 #: lib/firmowid_ui/components/inputs.ex
 #, elixir-autogen, elixir-format
 msgid "are still associated with this entry"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "as in the Privacy Policy, §5"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -18769,6 +19070,11 @@ msgstr ""
 msgid "company name is required"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "company name, address, NIP, owner's e-mail"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "connecting"
@@ -18819,6 +19125,16 @@ msgctxt "contract status"
 msgid "current contract"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "data from bank accounts: accounts, transactions, transfer titles and parties,"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "data from invoices and documents: line items, amounts, dates, account numbers,"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
 msgid "default %{currency}"
@@ -18856,6 +19172,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "due %{date}"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "e-mail, name, photo; counterparty website address"
 msgstr ""
 
 #: lib/firmowid_web/delegations/views/delegation_form.ex
@@ -18899,6 +19220,16 @@ msgstr ""
 msgid "entered in the Register of Entrepreneurs maintained by the XI Commercial Division of the National Court Register of the District Court for Kraków-Śródmieście in Kraków under number"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "error reports and logs"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "events, account e-mail, company, role, approximate location"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "everyday work"
@@ -18932,6 +19263,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "for 60 days"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "for the term of the Agreement and until the data is deleted after it ends."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex
@@ -18986,6 +19322,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "hours worked unit"
 msgid "hrs"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "identification and contact data: name, company name, NIP, address, e-mail, phone,"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
@@ -19347,6 +19688,11 @@ msgstr ""
 msgid "none"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "not applicable"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "not seen in other months"
@@ -19415,6 +19761,11 @@ msgctxt "document filter"
 msgid "other"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "other data that the Customer enters into the Service."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice payment status"
@@ -19426,15 +19777,35 @@ msgstr ""
 msgid "paid %{date}"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "plan payments"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_payout_details.ex
 #, elixir-autogen, elixir-format
 msgctxt "salary period end"
 msgid "present"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "processing in IT systems: recording, storage, organization, reading from documents, compiling, transmission and erasure."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "profitability"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "providing the Service under the Terms of Service, including the operation of the features and Integrations enabled by the Customer."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "proxy in front of the application"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/queue.ex
@@ -19447,6 +19818,11 @@ msgstr[1] ""
 #: lib/firmowid/taxes/forecast/period.ex
 #, elixir-autogen, elixir-format
 msgid "quarter %{quarter} of %{year}"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "recipient's address, content, attachments"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
@@ -19507,9 +19883,24 @@ msgstr ""
 msgid "selected %{selected} of %{limit}"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "sending e-mails"
+msgstr ""
+
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "sent %{date}"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "servers worldwide"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "servers, database, files"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
@@ -19585,6 +19976,11 @@ msgstr ""
 msgid "skipped %{date}"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "standard contractual clauses"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "stays in the company"
@@ -19608,6 +20004,16 @@ msgstr ""
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
 msgid "suggested first"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "technical data, internal user and company ID, country and city"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "the Customer's counterparties and their representatives, the Customer's employees and collaborators, buyers and payers shown in documents, transfers and data from Integrations, other persons named in documents."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/terms_of_service.ex
@@ -19794,6 +20200,11 @@ msgctxt "landing hero headline"
 msgid "without limits."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "work data: working time, projects, rates, salaries, leave and absences, business trips, contracts and employee documents,"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "working hours"
@@ -19815,6 +20226,11 @@ msgstr ""
 msgid "§1. General provisions"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§1. Parties and subject"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "§10. Governing law and dispute resolution"
@@ -19823,6 +20239,11 @@ msgstr ""
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "§11. Contact"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§2. Scope, purpose and duration"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/terms_of_service.ex
@@ -19845,6 +20266,11 @@ msgstr ""
 msgid "§3. Purpose and legal basis for processing"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§3. The Customer's instructions"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "§4. Availability and limitation of liability"
@@ -19853,6 +20279,11 @@ msgstr ""
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "§4. Processors"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§4. The Service Provider's obligations"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
@@ -19865,9 +20296,19 @@ msgstr ""
 msgid "§5. Pricing"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§5. Sub-processors"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "§6. Personal data protection"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§6. Transfers outside the EEA"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
@@ -19880,6 +20321,11 @@ msgstr ""
 msgid "§7. Account deletion"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§7. Audits"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "§7. Cookies"
@@ -19890,6 +20336,11 @@ msgstr ""
 msgid "§8. Changes to the Privacy Policy"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§8. Termination and liability"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "§8. Termination of the agreement"
@@ -19898,6 +20349,11 @@ msgstr ""
 #: lib/firmowid_web/landing/views/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "§9. Changes to the Terms of Service"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "§9. List of sub-processors"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
@@ -19953,6 +20409,11 @@ msgstr ""
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "— working time entries and project assignments."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "“Standard contractual clauses” are a model contract approved by the European Commission for transfers of data outside the EU."
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
