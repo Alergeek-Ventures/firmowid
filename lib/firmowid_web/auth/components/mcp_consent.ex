@@ -114,14 +114,14 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
         <ul class="mbs-7 grid gap-3.5 text-sm text-grey-900">
           <.permission text={
             gettext(
-              "Reads the company's invoices, clients, transfers, salaries, working time and leave"
+              "Reads the company's invoices, clients, transfers, salaries, working time, leave and who works where"
             )
           }>
             <Lucideicons.eye class="size-4.5" />
           </.permission>
           <.permission text={
             gettext(
-              "Records working time and leave, adds notes and categories, and matches transfers with invoices and salaries"
+              "Records working time, leave and where you work, adds notes and categories, and matches transfers with invoices and salaries"
             )
           }>
             <Lucideicons.pencil_line class="size-4.5" />

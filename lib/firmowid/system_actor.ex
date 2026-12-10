@@ -106,8 +106,9 @@ defmodule Firmowid.SystemActor do
   - `:session_auto_stopper` — caps forgotten running timetracker sessions at
     12 hours. Can read sessions and run the auto-stop action.
 
-  - `:presence_reader` — lists the organization's members, running sessions and
-    accepted leave requests to tell every member who works now and where.
+  - `:presence_reader` — lists the organization's members, running sessions,
+    marked workplaces and accepted leave requests to tell every member who works
+    now and where.
 
   - `:anonymous` — unauthenticated share-token access. Can only read the specific
     invoice identified by the share token.

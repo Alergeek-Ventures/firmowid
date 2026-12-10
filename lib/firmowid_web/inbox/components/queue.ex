@@ -992,10 +992,14 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     """
   end
 
-  attr :id, :string, required: true, doc: "id of the session card the switch belongs to"
-  attr :remote, :boolean, required: true
+  attr :id, :string, required: true, doc: "id of the card the switch belongs to"
+  attr :remote, :boolean, required: true, doc: "nil when nothing is chosen yet"
 
-  # Where the running session is worked from; switching it saves at once.
+  attr :event, :string,
+    default: "set_workplace",
+    doc: "`set_workplace` for the running session, `mark_workplace` for the day's mark"
+
+  # Where the member works; switching it saves at once.
   defp workplace_switch(assigns) do
     ~H"""
     <div
@@ -1014,7 +1018,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         type="button"
         variant="unstyled"
         aria-pressed={to_string(@remote == remote)}
-        phx-click="set_workplace"
+        phx-click={@event}
         phx-value-remote={to_string(remote)}
         class={[
           "flex cursor-pointer items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-sm/[normal] font-medium transition-colors",
@@ -1331,10 +1335,19 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
   Who works today, for the member's own layer: the first five working people
   with their avatars and where they work, the rest of them behind "show more",
   and the others folded into one row of avatars that unfolds in place.
+
+  Without a running session, the member marks on it where they work today; a
+  running session shows its workplace on its own card instead.
   """
   attr :presence, :list,
     required: true,
     doc: "from `Firmowid.Timetracker.Session.team_presence/2`"
+
+  attr :workplace, :any,
+    default: nil,
+    doc: "the member's `Firmowid.Timetracker.DayWorkplace` for today or nil"
+
+  attr :markable, :boolean, default: false, doc: "whether the member marks their workplace here"
 
   def team_today(assigns) do
     {working, absent} = Enum.split_with(assigns.presence, &(&1.status in [:office, :remote]))
@@ -1352,6 +1365,14 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
             count: length(@presence)
           )}
         </span>
+      </div>
+      <div :if={@markable} class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <span class="text-sm/[1.35] text-grey-700">{gettext("You today")}</span>
+        <.workplace_switch
+          id="inbox-team"
+          remote={@workplace && @workplace.is_remote}
+          event="mark_workplace"
+        />
       </div>
       <ul :if={@working != []} id="inbox-team-working" class="flex flex-col gap-3">
         <li

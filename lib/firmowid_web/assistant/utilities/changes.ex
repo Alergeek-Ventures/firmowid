@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
+  alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
@@ -47,7 +48,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @tools Map.keys(@note_kinds) ++
            ~w(connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
-              create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft)
+              mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -170,6 +171,25 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp preview("add_sessions", %{"input" => %{"sessions" => [_ | _] = sessions}}, scope) do
     with {:ok, changes} <- all(sessions, &added_session(&1, scope)) do
       {:ok, [], List.flatten(changes)}
+    end
+  end
+
+  defp preview("mark_workplace", %{"input" => input}, scope) do
+    with %{"date" => date, "is_remote" => remote} <- input,
+         {:ok, date} <- parse(&Date.from_iso8601/1, date),
+         {:ok, remote?} when is_boolean(remote?) <- boolean(remote),
+         {:ok, marked} <- result(DayWorkplace.get_current(date, scope: scope)) do
+      {:ok, [],
+       [
+         change(gettext("Date"), nil, date(date)),
+         change(
+           gettext("Workplace"),
+           marked && workplace_label(marked.is_remote),
+           workplace_label(remote?)
+         )
+       ]}
+    else
+      _invalid -> :error
     end
   end
 
@@ -409,6 +429,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp time(datetime), do: Calendar.strftime(local(datetime), "%d.%m.%Y %H:%M")
 
   defp date(date), do: Calendar.strftime(date, "%d.%m.%Y")
+
+  defp workplace_label(true), do: pgettext("workplace", "Remotely")
+  defp workplace_label(false), do: pgettext("workplace", "In the office")
 
   defp yes_no(true), do: gettext("Yes")
   defp yes_no(_value), do: gettext("No")

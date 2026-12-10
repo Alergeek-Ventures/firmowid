@@ -36,6 +36,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
+  alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
@@ -177,7 +178,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             month: Queue.month(scope, today),
             month_duration: nil,
             session: nil,
-            last_session: nil
+            last_session: nil,
+            workplace: nil
           )
 
         :me ->
@@ -186,11 +188,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           {:ok, last_session} =
             Session.most_recent(scope: scope, not_found_error?: false, load: [:project])
 
+          workplace = DayWorkplace.get_current!(today, scope: scope)
+
           assign(socket,
             month: [],
             month_duration: Session.month_duration!(today, scope: scope),
             session: session,
-            last_session: last_session
+            last_session: continue_from(last_session, workplace),
+            workplace: workplace
           )
       end
 
@@ -355,6 +360,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   # Changes the session running now: another tab or the auto-stop may have
   # ended the one this page shows, and a finished session keeps its workplace.
+  # A member who marked today's workplace moves the mark along, so the team
+  # presence and Start keep the new workplace once the session stops.
   def handle_event("set_workplace", %{"remote" => remote}, %{assigns: %{session: %{id: id}}} = socket) do
     scope = socket.assigns.ash_scope
 
@@ -366,6 +373,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
                  Session.edit_current_user_session(%{id: id, is_remote: remote == "true"},
                    scope: scope
                  ) do
+            if socket.assigns.workplace,
+              do: DayWorkplace.mark!(socket.assigns.today, updated.is_remote, scope: scope)
+
             {:ok, %{updated | project: running.project}}
           end
 
@@ -374,6 +384,19 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       {:ok, other} ->
         session_changed({:ok, other}, socket)
     end
+  end
+
+  # Without a running session, the member marks where they work today.
+  def handle_event("mark_workplace", %{"remote" => remote}, socket) do
+    %{ash_scope: scope, today: today} = socket.assigns
+    workplace = DayWorkplace.mark!(today, remote == "true", scope: scope)
+
+    {:noreply,
+     assign(socket,
+       workplace: workplace,
+       last_session: continue_from(socket.assigns.last_session, workplace),
+       presence: Session.team_presence!(today, scope: scope)
+     )}
   end
 
   # A second click that arrives before the page shows the first one's result.
@@ -483,6 +506,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
     {:noreply, assign_items(socket)}
   end
+
+  # Start continues the last session from where the member marked they work today.
+  defp continue_from(%Session{} = last, %DayWorkplace{is_remote: remote}), do: %{last | is_remote: remote}
+
+  defp continue_from(last, _workplace), do: last
 
   # Reloads the page and the sidebar, which shows whether the session runs; the
   # session is assigned right away so a repeated click is ignored. A submitted
@@ -957,7 +985,12 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           />
           <.personal_month :if={@layer == :me} duration={@month_duration} today={@today} />
           <.month_list :if={@month != []} month={@month} />
-          <.team_today :if={@layer == :me and @presence != []} presence={@presence} />
+          <.team_today
+            :if={@layer == :me and @presence != []}
+            presence={@presence}
+            workplace={@workplace}
+            markable={is_nil(@session)}
+          />
           <.office_panel
             :if={@layer == :company and @presence != []}
             presence={@presence}

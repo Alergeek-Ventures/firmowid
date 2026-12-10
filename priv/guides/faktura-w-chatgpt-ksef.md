@@ -2,7 +2,7 @@
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-10
 category: ai-api-i-open-source
 ---
 
@@ -57,7 +57,7 @@ Inne zmiany, np. zapisanie godzin pracy albo połączenie przelewu z fakturą, C
 
 W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o nasze finanse, faktury i prognozy, dzięki czemu dowiadujemy się rzeczy, których wcześniej nie widzieliśmy. Możemy też robić znacznie bardziej zaawansowane analizy.
 
-Plugin Firmowida ma 48 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
+Plugin Firmowida ma 50 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
 
 | Obszar          | Przykładowe polecenie                                                |
 | --------------- | -------------------------------------------------------------------- |

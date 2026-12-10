@@ -58,8 +58,15 @@ defmodule FirmowidWeb.Management.Views.Employees do
       )
       |> assign(:selected_member, nil)
       |> assign(:impersonated?, not is_nil(Core.impersonator_id(socket.assigns.current_user)))
-      # Who works today, beside the table on wide screens.
-      |> assign(:presence, Session.team_presence!(Date.utc_today(), scope: scope))
+      # Who works today, beside the table on wide screens; the day of the
+      # browser's time zone, as in the inbox where members mark their workplace.
+      |> assign(
+        :presence,
+        socket.assigns.timezone
+        |> DateTime.now!()
+        |> DateTime.to_date()
+        |> Session.team_presence!(scope: scope)
+      )
       |> assign_invites()
       |> assign_form()
 
