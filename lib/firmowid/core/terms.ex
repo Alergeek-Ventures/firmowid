@@ -7,7 +7,7 @@ defmodule Firmowid.Core.Terms do
   Terms of Service or the Privacy Policy change.
   """
 
-  @version "2026-12-03"
+  @version "2026-12-10"
 
   @doc "The current version of the Terms of Service and the Privacy Policy."
   @spec version() :: String.t()

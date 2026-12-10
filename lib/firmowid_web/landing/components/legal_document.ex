@@ -14,14 +14,18 @@ defmodule FirmowidWeb.Landing.Components.LegalDocument do
     * `{:table, headers, rows}`: a table of plain-text cells.
 
   An item of a numbered list is `text`, `{:lead, lead, text}` (a bold label followed by the
-  text) or `{:list, intro, [text]}` (an intro, plain or `{:lead, lead}`, followed by a
-  bulleted list).
+  text), `{:list, intro, [text]}` (an intro, plain or `{:lead, lead}`, followed by a
+  bulleted list) or `{:list, intro, [text], tail}` (the same, with a sentence after the list).
   """
 
   use FirmowidWeb, :html
 
   @type text :: String.t()
-  @type item :: text() | {:lead, text(), text()} | {:list, text() | {:lead, text()}, [text()]}
+  @type item ::
+          text()
+          | {:lead, text(), text()}
+          | {:list, text() | {:lead, text()}, [text()]}
+          | {:list, text() | {:lead, text()}, [text()], text()}
   @type block :: {:p, text()} | {:ol, [item()]} | {:ul, [text()]} | {:table, [text()], [[text()]]}
   @type section :: %{title: text(), blocks: [block()]}
 
@@ -100,7 +104,11 @@ defmodule FirmowidWeb.Landing.Components.LegalDocument do
   end
 
   defp item(%{item: {:list, intro, entries}} = assigns) do
-    assigns = assign(assigns, intro: intro, entries: entries)
+    item(%{assigns | item: {:list, intro, entries, nil}})
+  end
+
+  defp item(%{item: {:list, intro, entries, tail}} = assigns) do
+    assigns = assign(assigns, intro: intro, entries: entries, tail: tail)
 
     ~H"""
     <%= case @intro do %>
@@ -112,6 +120,7 @@ defmodule FirmowidWeb.Landing.Components.LegalDocument do
     <ul>
       <li :for={entry <- @entries}>{entry}</li>
     </ul>
+    <p :if={@tail}>{@tail}</p>
     """
   end
 
