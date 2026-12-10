@@ -11,6 +11,8 @@ defmodule FirmowidMcp.Router do
   alias FirmowidMcp.Widgets
   alias FirmowidWeb.Auth.Components.ClientLogo
 
+  require Logger
+
   @security_schemes [%{"type" => "oauth2", "scopes" => ["mcp"]}]
 
   @impl true
@@ -46,39 +48,27 @@ defmodule FirmowidMcp.Router do
     conn
     |> Ash.PlugHelpers.set_context(context)
     |> put_resp_header("cache-control", "no-store")
-    |> resolve_resource_request()
+    |> log_unknown_resource()
     |> register_before_send(&decorate_response/1)
     |> Transport.call(opts)
   end
 
-  defp resolve_resource_request(conn) do
-    body = resolve_resource_request_uri(conn.body_params)
-    conn = %{conn | body_params: body, params: Map.merge(conn.params, body)}
+  # A published ChatGPT app keeps the widget URIs its review approved, so a host asking for
+  # an address this server does not serve shows only "Couldn't open Firmowid". Log it.
+  defp log_unknown_resource(conn) do
+    requests =
+      case conn.body_params do
+        %{"_json" => requests} when is_list(requests) -> requests
+        request -> [request]
+      end
 
-    # The transport requires the Mcp-Name header to match the body URI, so resolve both.
-    case {get_req_header(conn, "mcp-name"), body} do
-      {[_name], %{"method" => "resources/read", "params" => %{"uri" => uri}}} ->
-        put_req_header(conn, "mcp-name", uri)
-
-      _other ->
-        conn
+    for %{"method" => "resources/read", "params" => %{"uri" => uri}} <- requests,
+        is_nil(Widgets.for_resource(uri)) do
+      Logger.warning("MCP resources/read of an unknown resource: #{inspect(uri)}")
     end
-  end
 
-  defp resolve_resource_request_uri(%{"_json" => requests} = body) when is_list(requests) do
-    %{body | "_json" => Enum.map(requests, &resolve_resource_request_uri/1)}
+    conn
   end
-
-  defp resolve_resource_request_uri(%{"method" => "resources/read", "params" => %{"uri" => uri}} = body)
-       when is_binary(uri) do
-    # AshAi registers static URIs; expose content-addressed URIs at the transport boundary.
-    case Enum.find(Widgets.all(), &(Runtime.resource_uri(&1) == uri)) do
-      nil -> body
-      app -> put_in(body, ["params", "uri"], app.resource_uri())
-    end
-  end
-
-  defp resolve_resource_request_uri(body), do: body
 
   defp decorate_response(conn) do
     case Jason.decode(conn.resp_body || "") do
@@ -165,7 +155,7 @@ defmodule FirmowidMcp.Router do
         tool
 
       app ->
-        uri = Runtime.resource_uri(app)
+        uri = app.resource_uri()
 
         tool
         |> put_in(["inputSchema", "properties", "language"], Runtime.language_schema())
@@ -179,11 +169,7 @@ defmodule FirmowidMcp.Router do
   defp resource_metadata(resource) do
     if app = Widgets.for_resource(resource["uri"]) do
       metadata = Runtime.resource_metadata(app)
-      html = Map.get_lazy(resource, "text", &Runtime.document/0)
-
-      resource
-      |> Map.put("uri", Runtime.resource_uri(app, html))
-      |> Map.update("_meta", metadata, &Map.merge(&1, metadata))
+      Map.update(resource, "_meta", metadata, &Map.merge(&1, metadata))
     else
       resource
     end

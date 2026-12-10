@@ -49,19 +49,6 @@ defmodule FirmowidMcp.Runtime do
     |> IO.iodata_to_binary()
   end
 
-  @doc "Addresses the public HTML, bundled assets and resource metadata by their content."
-  @spec resource_uri(module()) :: String.t()
-  @spec resource_uri(module(), String.t()) :: String.t()
-  def resource_uri(app, html \\ document()) do
-    digest =
-      {html, resource_metadata(app)}
-      |> :erlang.term_to_binary([:deterministic])
-      |> then(&:crypto.hash(:sha256, &1))
-      |> Base.encode16(case: :lower)
-
-    String.trim_trailing(app.resource_uri(), ".html") <> "-" <> digest <> ".html"
-  end
-
   @doc "Describes the optional `language` argument of widget tools."
   @spec language_schema() :: map()
   def language_schema do
@@ -112,7 +99,7 @@ defmodule FirmowidMcp.Runtime do
       "locale" => locale,
       "messages" => messages,
       "socket_url" => socket_url(),
-      "resource_uri" => resource_uri(app),
+      "resource_uri" => app.resource_uri(),
       "tool_name" => app.tool_name(),
       "arguments" => arguments
     }
