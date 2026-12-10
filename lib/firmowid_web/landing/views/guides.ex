@@ -122,14 +122,26 @@ defmodule FirmowidWeb.Landing.Views.Guides do
       <div class="[&_table]:block [&_table]:overflow-x-auto [&_tr.firmowid]:bg-[#1c1f23] [&_tr.firmowid_*]:text-white [&_tr.firmowid>td:first-child]:ps-3 [&_tr.firmowid>td:last-child]:pe-3">
         {Phoenix.HTML.raw(@article.html)}
       </div>
-      <aside :if={@product} id="guide-product" class="not-prose mt-12 rounded-sm border border-grey-300 bg-white p-6">
+      <aside
+        :if={@product}
+        id="guide-product"
+        class="not-prose mt-12 rounded-sm border border-grey-300 bg-white p-6"
+      >
         <p class="text-xl font-semibold">{@product.heading}</p>
         <p class="mt-2 text-base/7">{@product.text}</p>
         <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <.landing_button navigate={~p"/zarejestruj"} variant={:rust} data-landing-cta="guide_register">
+          <.landing_button
+            navigate={~p"/zarejestruj"}
+            variant={:rust}
+            data-landing-cta="guide_register"
+          >
             {@product_register}
           </.landing_button>
-          <a href={@product.link_path} class="font-medium underline" data-landing-cta="guide_feature">
+          <a
+            href={@product.link_path}
+            class="font-medium underline"
+            data-landing-cta="guide_feature"
+          >
             {@product.link_label}
           </a>
         </div>

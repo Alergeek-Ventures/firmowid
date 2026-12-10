@@ -35,7 +35,12 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           product: product() | nil
         }
 
-  @type product :: %{heading: String.t(), text: String.t(), link_path: String.t(), link_label: String.t()}
+  @type product :: %{
+          heading: String.t(),
+          text: String.t(),
+          link_path: String.t(),
+          link_label: String.t()
+        }
 
   @type image :: %{path: String.t(), width: pos_integer(), height: pos_integer()}
 
@@ -364,7 +369,12 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   Returns the heading and introduction of the guide index, the heading of the
   read-next list and the label of the sign-up button under a guide.
   """
-  @spec index_page() :: %{heading: String.t(), intro: String.t(), read_next: String.t(), product_register: String.t()}
+  @spec index_page() :: %{
+          heading: String.t(),
+          intro: String.t(),
+          read_next: String.t(),
+          product_register: String.t()
+        }
   def index_page, do: @index_page
 
   @doc "Returns the label of links from the /funkcje tiles to the feature pages."
