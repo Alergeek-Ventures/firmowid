@@ -5,8 +5,8 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
   (`FirmowidWeb.Landing.Utilities.DataProcessingTerms`) are its annex.
 
   The dates in the intro come from the version of the legal texts
-  (`Firmowid.Core.Terms.version/0`): new users are bound from that day, existing users
-  14 days later (§24). Bump the version whenever this text changes.
+  (`Firmowid.Core.Terms.version/0` for new users, `Firmowid.Core.Terms.existing_users_from/0`
+  for existing ones). Bump the version whenever this text changes.
   """
 
   use Gettext, backend: Firmowid.Gettext
