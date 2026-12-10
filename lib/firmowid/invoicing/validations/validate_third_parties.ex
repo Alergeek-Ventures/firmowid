@@ -26,9 +26,11 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
   alias Firmowid.Core.Nip
   alias Firmowid.Invoicing.Changes.PrepareThirdParties
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.EuVatNumber
   alias Firmowid.Invoicing.TaxId
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Types.ThirdPartyInput
+  alias Firmowid.Invoicing.Validations.ValidateEuVatNumber
   alias Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer
 
   @max_parties 100
@@ -60,11 +62,12 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
 
   @doc """
   What is wrong with the parties as entered, before an invoice is made of them: each party's
-  position in the list (nil for the list as a whole), the field and the untranslated message.
+  position in the list (nil for the list as a whole), the field, the untranslated message and
+  the vars it names.
   The wizard shows them next to the party while it is still a draft.
   """
   @spec errors([struct() | map()]) :: [
-          %{index: non_neg_integer() | nil, field: atom(), message: String.t()}
+          %{index: non_neg_integer() | nil, field: atom(), message: String.t(), vars: keyword()}
         ]
   def errors(parties) do
     prepared =
@@ -75,7 +78,12 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
       end)
 
     for error <- Enum.flat_map(prepared, &party_errors/1) ++ list_errors(prepared) do
-      %{index: List.last(Map.get(error, :path) || []), field: error.field, message: error.message}
+      %{
+        index: List.last(Map.get(error, :path) || []),
+        field: error.field,
+        message: error.message,
+        vars: error.vars
+      }
     end
   end
 
@@ -187,12 +195,24 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
           do: error(party, :tax_id, gettext_noop("must be a valid NIP number"))
 
       :eu_vat ->
-        if !Regex.match?(~r/^(\d|[A-Z]|\+|\*){1,12}$/, tax_id),
-          do: error(party, :tax_id, gettext_noop("must be an EU VAT number"))
+        eu_vat_error(party)
 
       _other ->
         if String.length(tax_id) > 50,
           do: error(party, :tax_id, gettext_noop("must be at most 50 characters"))
+    end
+  end
+
+  # The number in its country's structure, as the buyer's is checked: every EU country but
+  # Poland has one in `EuVatNumber`.
+  defp eu_vat_error(%{tax_id: tax_id, country: country} = party) do
+    case EuVatNumber.check(country, tax_id) do
+      {:error, rule, _suggestions} ->
+        {message, vars} = ValidateEuVatNumber.rejection(rule, country)
+        error(party, :tax_id, message, vars)
+
+      _valid ->
+        nil
     end
   end
 
@@ -289,11 +309,12 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
     )
   end
 
-  defp error(party, field, message) do
+  defp error(party, field, message, vars \\ []) do
     InvalidAttribute.exception(
       field: field,
       path: [:third_parties, party.index],
-      message: message
+      message: message,
+      vars: vars
     )
   end
 

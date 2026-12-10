@@ -26,13 +26,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.SearchableSelect
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Error.Changes.StaleRecord
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.EuVatNumber
   alias Firmowid.Invoicing.IdentifierNormalization
+  alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Invoicing.Validations.ValidateThirdParties
   alias Firmowid.Invoicing.WizardState
@@ -48,6 +51,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   @recent_invoices 3
   @suggested 3
+
+  # How many of the buyer's latest invoices are read for the parties they named.
+  @history_invoices 10
 
   @heading "text-lg/tight font-medium text-grey-900"
 
@@ -118,6 +124,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
        recorded: MapSet.new(),
        relations_of: :none,
        relations: [],
+       # The parties the buyer's latest invoices named and the address book does not remember:
+       # `%{id, name, party}`, the newest invoice first.
+       history: [],
        unit_of: nil
      )}
   end
@@ -132,7 +141,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   defp load_relations(%{assigns: %{draft: %{counterparty_id: id}, relations_of: id}} = socket), do: socket
 
   defp load_relations(%{assigns: %{draft: %{counterparty_id: nil}}} = socket) do
-    assign(socket, relations_of: nil, relations: [], unit_of: nil)
+    assign(socket, relations_of: nil, relations: [], history: [], unit_of: nil)
   end
 
   defp load_relations(%{assigns: %{draft: %{counterparty_id: id}, scope: scope}} = socket) do
@@ -153,7 +162,60 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         _none_or_several -> nil
       end
 
-    assign(socket, relations_of: id, relations: relations, unit_of: unit_of)
+    assign(socket,
+      relations_of: id,
+      relations: relations,
+      history: history(id, relations, scope),
+      unit_of: unit_of
+    )
+  end
+
+  # The parties of the buyer's latest issued invoices, each once and in the role of the newest
+  # invoice that named it. A party the address book remembers for the buyer is left to it.
+  defp history(buyer_id, relations, scope) do
+    remembered = MapSet.new(relations, & &1.party_id)
+
+    %{submission: :confirmed, listing_sort: :newest, limit: @history_invoices}
+    |> Invoicing.list_sales_invoices!(
+      query: [filter: [counterparty_id: buyer_id]],
+      load: [third_parties: [counterparty: [:display_label]]],
+      scope: scope
+    )
+    |> Enum.flat_map(& &1.third_parties)
+    |> Enum.filter(
+      &(&1.role in ThirdPartyRole.issuable() and
+          not MapSet.member?(remembered, &1.counterparty_id) and
+          not archived?(&1.counterparty))
+    )
+    |> Enum.uniq_by(&same_party_key/1)
+    |> Enum.map(&history_party/1)
+  end
+
+  defp archived?(%Counterparty{archived_at: archived_at}), do: archived_at != nil
+  defp archived?(_no_counterparty), do: false
+
+  # What makes two parties the same one: the counterparty, or for a party typed by hand its
+  # identifier and name.
+  defp same_party_key(%{counterparty_id: id}) when is_binary(id), do: id
+  defp same_party_key(party), do: {party.internal_id || party.tax_id, party_name(party)}
+
+  # A counterparty's party is suggested with the counterparty's data of today, a party typed by
+  # hand as the invoice stated it; both in the role the invoice gave them.
+  defp history_party(%{counterparty: %Counterparty{} = counterparty} = party) do
+    %{
+      id: party.id,
+      name: counterparty.display_label,
+      party: ThirdPartyInput.from_counterparty(counterparty, role_attributes(party))
+    }
+  end
+
+  defp history_party(party) do
+    attributes =
+      party
+      |> Map.take(ThirdPartyInput.fields())
+      |> Map.put(:send_email, ThirdPartyInput.send_email_by_default?(party.role, party.email))
+
+    %{id: party.id, name: party_name(party), party: struct(ThirdPartyInput, attributes)}
   end
 
   # The counterparties of the picker on the screen, without those the invoice already names.
@@ -218,6 +280,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       "name" => "",
       "identifier" => "",
       "address" => "",
+      "country" => "PL",
       "role_description" => "",
       "share" => ""
     }
@@ -327,6 +390,26 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
           {:noreply, socket |> put_parties(parties) |> load_results() |> open_invalid(length(parties) - 1)}
         end
+    end
+  end
+
+  # A party of the buyer's earlier invoices, accepted.
+  def handle_event("add_history", %{"id" => id}, socket) do
+    %{history: history, draft: draft} = socket.assigns
+
+    case Enum.find(history, &(&1.id == id)) do
+      # A second click of the same button finds the party already on the invoice.
+      %{party: party} ->
+        if on_invoice?(draft, party) do
+          {:noreply, socket}
+        else
+          parties = draft.third_parties ++ [party]
+
+          {:noreply, socket |> put_parties(parties) |> load_results() |> open_invalid(length(parties) - 1)}
+        end
+
+      nil ->
+        {:noreply, socket}
     end
   end
 
@@ -467,6 +550,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         "field" => Atom.to_string(field_id),
         "name" => party.full_name || "",
         "identifier" => party.internal_id || party.tax_id || "",
+        "country" => party.country || "PL",
         "role_description" => if(field_id == :other, do: party.role_description || "", else: ""),
         "share" => if(party.share, do: Decimal.to_string(party.share, :normal), else: ""),
         "only_here" => "false"
@@ -490,9 +574,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   # What is wrong with one party, by the field of the accordion that states it.
   defp form_errors(parties, index) do
-    for %{index: ^index, field: field, message: message} <- ValidateThirdParties.errors(parties),
+    for %{index: ^index, field: field} = error <- ValidateThirdParties.errors(parties),
         reduce: %{} do
-      errors -> Map.put_new(errors, form_field(field), Gettext.gettext(Firmowid.Gettext, message))
+      errors ->
+        message = Gettext.gettext(Firmowid.Gettext, error.message, Map.new(error.vars))
+        Map.put_new(errors, form_field(field), message)
     end
   end
 
@@ -558,7 +644,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   # Someone typed by hand: a company by default, in Poland, as the buyer typed by hand is.
   defp save(%{assigns: %{draft: draft}} = socket, "new", form, confirmed?) do
-    party = struct(ThirdPartyInput, type: :company, country: "PL", send_email: false)
+    party = struct(ThirdPartyInput, type: :company, send_email: false)
     save_party(socket, form, party, length(draft.third_parties), confirmed?)
   end
 
@@ -671,13 +757,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         },
         else: %{full_name: blank_to_nil(form["name"])}
 
+    # A counterparty's party keeps its country; one typed by hand states it in the form.
+    country =
+      if party.counterparty_id,
+        do: party.country,
+        else: CountryCodes.normalize(form["country"] || "PL")
+
     names
     |> Map.merge(ThirdPartyRoles.attributes(field, form["role_description"]))
     |> Map.merge(%{
       share: if(field.id == :co_buyer, do: blank_to_nil(form["share"])),
-      address: blank_to_nil(form["address"])
+      address: blank_to_nil(form["address"]),
+      country: country
     })
-    |> Map.merge(identifiers(party, form["identifier"]))
+    |> Map.merge(identifiers(%{party | country: country}, form["identifier"]))
   end
 
   # The field shows the internal ID, or else the tax ID, and changes only the one it holds; the
@@ -686,10 +779,17 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     typed_tax_id = tax_id(identifier, party.country)
 
     cond do
-      typed_internal_id = internal_id(identifier) -> %{internal_id: typed_internal_id}
-      party.internal_id && typed_tax_id -> %{internal_id: nil, tax_id: typed_tax_id}
-      party.internal_id -> %{internal_id: nil}
-      true -> %{tax_id: typed_tax_id}
+      typed_internal_id = polish?(party.country) && internal_id(identifier) ->
+        %{internal_id: typed_internal_id}
+
+      party.internal_id && typed_tax_id ->
+        %{internal_id: nil, tax_id: typed_tax_id}
+
+      party.internal_id ->
+        %{internal_id: nil}
+
+      true ->
+        %{tax_id: typed_tax_id}
     end
   end
 
@@ -699,15 +799,29 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     if Regex.match?(~r/^\d{10}-\d{5}$/, compact), do: compact
   end
 
+  # The tax ID as FA(3) takes it for the country: a NIP as its digits, an EU VAT number without
+  # separators and without the country's prefix, which KSeF states apart (KodUE).
   defp tax_id(identifier, country) do
     compact = String.replace(identifier || "", ~r/\s/, "")
 
     cond do
-      compact == "" or internal_id(identifier) -> nil
-      CountryCodes.normalize(country || "PL") == "PL" -> String.replace(compact, "-", "")
-      true -> compact
+      compact == "" ->
+        nil
+
+      polish?(country) ->
+        if(internal_id(identifier), do: nil, else: String.replace(compact, "-", ""))
+
+      CountryCodes.eu_country?(country) ->
+        compact
+        |> EuVatNumber.normalize()
+        |> EuVatNumber.strip_prefix(CountryCodes.normalize(country))
+
+      true ->
+        compact
     end
   end
+
+  defp polish?(country), do: CountryCodes.normalize(country || "PL") == "PL"
 
   defp buyer_form_field(field) when field in [:buyer_full_name, :buyer_given_name, :buyer_surname], do: :name
 
@@ -754,10 +868,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   defp role_attributes(relation), do: Map.take(relation, [:role, :role_description, :share])
 
-  defp on_invoice?(draft, relation) do
+  # Whether the invoice already names the party in that role: a remembered relation's
+  # counterparty, or a party of an earlier invoice.
+  defp on_invoice?(draft, %{party_id: party_id, role: role}) do
+    Enum.any?(draft.third_parties, &(&1.counterparty_id == party_id and &1.role == role))
+  end
+
+  defp on_invoice?(draft, party) do
     Enum.any?(
       draft.third_parties,
-      &(&1.counterparty_id == relation.party_id and &1.role == relation.role)
+      &(same_party_key(&1) == same_party_key(party) and &1.role == party.role)
     )
   end
 
@@ -791,14 +911,38 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     end
   end
 
-  # The buyer's other remembered parties. A role the invoice already names is not suggested again.
-  defp suggested(%{relations: relations, draft: draft}) do
+  # The buyer's other remembered parties, then the parties of its earlier invoices. A role the
+  # invoice already names is not suggested again.
+  defp suggested(%{relations: relations, history: history, draft: draft}) do
     taken = MapSet.new(draft.third_parties, &ThirdPartyRoles.of/1)
 
-    relations
-    |> Enum.reject(&(&1.is_default or on_invoice?(draft, &1) or MapSet.member?(taken, ThirdPartyRoles.of(&1))))
-    |> Enum.take(@suggested)
-    |> Enum.map(&%{id: &1.id, name: &1.party.display_label, label: role_label(&1)})
+    remembered =
+      for relation <- relations,
+          not relation.is_default and not on_invoice?(draft, relation),
+          not MapSet.member?(taken, ThirdPartyRoles.of(relation)) do
+        %{
+          event: "add_relation",
+          id: relation.id,
+          name: relation.party.display_label,
+          label: role_label(relation),
+          source: gettext("remembered for the buyer")
+        }
+      end
+
+    earlier =
+      for %{party: party} = entry <- history,
+          not on_invoice?(draft, party),
+          not MapSet.member?(taken, ThirdPartyRoles.of(party)) do
+        %{
+          event: "add_history",
+          id: entry.id,
+          name: entry.name,
+          label: role_label(party),
+          source: gettext("from earlier invoices")
+        }
+      end
+
+    Enum.take(remembered ++ earlier, @suggested)
   end
 
   # What the picker on the screen is for; nil when none is shown.
@@ -1030,14 +1174,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
                 <p class="min-w-0 flex-1 truncate">
                   <span class="font-medium text-grey-900">{row.name}</span>
                   {gettext("as: %{role}", role: row.label)}
-                  <span class="text-grey-600">({gettext("remembered for the buyer")})</span>
+                  <span class="text-grey-600">({row.source})</span>
                 </p>
                 <.button
                   type="button"
                   size="small"
                   variant="tertiary"
                   accent="teal"
-                  phx-click="add_relation"
+                  phx-click={row.event}
                   phx-value-id={row.id}
                   phx-target={@myself}
                   class="-my-1.5"
@@ -1413,6 +1557,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         buyer?: editing.id == "buyer",
         dom_id: "party-form-#{editing.id}",
         focus: if(editing.id == "new", do: "field", else: "identifier"),
+        # Only a party of no counterparty states its country here.
+        country:
+          if(editing.id != "buyer" and is_nil(assigns.counterparty_id),
+            do:
+              to_form(%{"country" => editing.form["country"]},
+                as: "party",
+                id: "party-form-#{editing.id}"
+              )[:country]
+          ),
         only_here:
           to_form(
             %{
@@ -1456,9 +1609,21 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
               else: gettext("Name")
           }
           errors={List.wrap(@editing.errors[:name])}
+          class={[@country && "sm:col-span-2"]}
           autocomplete="off"
           spellcheck="false"
         />
+        <%!-- The country comes before the identifier, which is named after it. --%>
+        <div :if={@country}>
+          <.label for={@country.id} class="mb-2">
+            {pgettext("sales invoice creator", "Country")}
+          </.label>
+          <.searchable_select
+            field={@country}
+            options={CountryCodes.country_options()}
+            prompt={gettext("Choose a country")}
+          />
+        </div>
         <div :if={@person?} class="grid grid-cols-2 gap-2">
           <.input
             id={"#{@dom_id}-given-name"}
@@ -1482,7 +1647,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           name="party[identifier]"
           value={@editing.form["identifier"]}
           label={
-            if @buyer?, do: gettext("NIP or tax ID"), else: gettext("NIP or internal ID (IDWew)")
+            if @buyer?, do: gettext("NIP or tax ID"), else: identifier_label(@editing.form["country"])
           }
           errors={List.wrap(@editing.errors[:identifier])}
           autocomplete="off"
@@ -1582,6 +1747,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       </div>
     </form>
     """
+  end
+
+  # What the identifier of a party is called in its country, as on the buyer's form: Poland has
+  # the NIP or the internal ID, the EU the VAT number, elsewhere a tax identifier.
+  defp identifier_label(country) do
+    cond do
+      polish?(country) -> gettext("NIP or internal ID (IDWew)")
+      CountryCodes.eu_country?(country) -> "VAT-EU"
+      true -> gettext("Tax identifier")
+    end
   end
 
   # The role of a party: chosen when it is typed by hand, changed when it is edited.
