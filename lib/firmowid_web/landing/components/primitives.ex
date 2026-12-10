@@ -397,6 +397,13 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
               >
                 {gettext("Integrations and providers")}
               </.link>
+              <button
+                type="button"
+                data-cookie-settings
+                class="block cursor-pointer py-1 text-left text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
+              >
+                {gettext("Cookie settings")}
+              </button>
             </div>
           </div>
 

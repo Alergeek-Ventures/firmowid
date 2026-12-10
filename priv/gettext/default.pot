@@ -4274,6 +4274,11 @@ msgstr ""
 msgid "Convert at the NBP rate"
 msgstr ""
 
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "Cookie settings"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
