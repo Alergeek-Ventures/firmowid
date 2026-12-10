@@ -633,6 +633,7 @@ defmodule Firmowid.Sentry do
     name = Atom.to_string(module)
 
     name == "Elixir.Firmowid" or String.starts_with?(name, "Elixir.Firmowid.") or
-      name == "Elixir.FirmowidWeb" or String.starts_with?(name, "Elixir.FirmowidWeb.")
+      name == "Elixir.FirmowidWeb" or String.starts_with?(name, "Elixir.FirmowidWeb.") or
+      name == "Elixir.FirmowidMcp" or String.starts_with?(name, "Elixir.FirmowidMcp.")
   end
 end
