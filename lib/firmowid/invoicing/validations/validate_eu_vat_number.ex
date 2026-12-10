@@ -53,16 +53,23 @@ defmodule Firmowid.Invoicing.Validations.ValidateEuVatNumber do
   @impl true
   def atomic(_changeset, _opts, _context), do: {:not_atomic, "EU VAT number rules need the submitted values"}
 
+  @doc "The untranslated message of a failed rule and the vars it names, for a number of `country`."
+  @spec rejection(:format | :checksum, String.t()) :: {String.t(), keyword()}
+  def rejection(rule, country) do
+    {message(rule),
+     [
+       country: CountryCodes.country_name(CountryCodes.normalize(country)),
+       pattern: EuVatNumber.pattern(country)
+     ]}
+  end
+
   # Ash turns the error's other keys into its message vars.
   defp reject(changeset, opts, rule, country) do
-    vars = [
-      country: CountryCodes.country_name(CountryCodes.normalize(country)),
-      pattern: EuVatNumber.pattern(country)
-    ]
+    {message, vars} = rejection(rule, country)
 
     case opts[:confirmation_argument] do
       nil ->
-        {:error, [field: opts[:id_field], message: message(rule)] ++ vars}
+        {:error, [field: opts[:id_field], message: message] ++ vars}
 
       argument ->
         if Ash.Changeset.get_argument(changeset, argument) == true do

@@ -3385,6 +3385,7 @@ msgstr ""
 msgid "Choose a counterparty other than the buyer."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
@@ -14412,6 +14413,7 @@ msgstr ""
 msgid "Tax costs"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #, elixir-autogen, elixir-format
 msgid "Tax identifier"
@@ -18806,6 +18808,11 @@ msgctxt "date range start"
 msgid "from"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
+#, elixir-autogen, elixir-format
+msgid "from earlier invoices"
+msgstr ""
+
 #: lib/firmowid_ui/components/inputs.ex
 #, elixir-autogen, elixir-format
 msgid "has already been taken"
@@ -19070,7 +19077,6 @@ msgid "must be accepted"
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/validate_tax_id.ex
-#: lib/firmowid/invoicing/validations/validate_third_parties.ex
 #, elixir-autogen, elixir-format
 msgid "must be an EU VAT number"
 msgstr ""

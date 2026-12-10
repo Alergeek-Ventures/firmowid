@@ -129,7 +129,9 @@ defmodule Firmowid.Invoicing.EuVatNumber do
   defp repairs("SE", <<_::binary-size(10)>> = number), do: [number, number <> "01"]
   defp repairs(_country, number), do: [number]
 
-  defp strip_prefix(number, country) do
+  @doc "Removes the country prefix a VAT number was written with; Greece's is EL or GR."
+  @spec strip_prefix(String.t(), String.t()) :: String.t()
+  def strip_prefix(number, country) do
     prefix = if country == "EL", do: ["EL", "GR"], else: [country]
 
     case Enum.find(prefix, &String.starts_with?(number, &1)) do

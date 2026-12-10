@@ -203,6 +203,23 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   defp third_party_name(party), do: party.full_name
 
+  # The tax ID by its kind, which KSeF's document states the same way: a Polish company's NIP, an
+  # EU company's VAT number with its country's prefix as the buyer's has, otherwise the number
+  # of the party's country, which a person abroad may give too.
+  defp third_party_tax_id_label(party, foreign?) do
+    case CountryCodes.tax_id_type(party.country, nil, party.type) do
+      :nip -> if(foreign?, do: "NIP / Tax ID:", else: "NIP:")
+      :eu_vat -> "VAT-ID:"
+      _other -> if(foreign?, do: "Nr identyfikacyjny / ID number:", else: "Nr identyfikacyjny:")
+    end
+  end
+
+  defp third_party_tax_id(%{country: country, tax_id: tax_id} = party) do
+    if CountryCodes.tax_id_type(country, nil, party.type) == :eu_vat,
+      do: country <> tax_id,
+      else: tax_id
+  end
+
   attr :parties, :list, required: true
   attr :foreign?, :boolean, required: true
 
@@ -225,9 +242,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           </span>
           <span :if={party.address not in [nil, ""]} class="whitespace-pre-line">{party.address}</span>
           <span :if={party.tax_id not in [nil, ""]} class="text-[8px]">
-            {if @foreign?, do: "NIP / Tax ID:", else: "NIP:"}
+            {third_party_tax_id_label(party, @foreign?)}
           </span>
-          <span :if={party.tax_id not in [nil, ""]}>{party.tax_id}</span>
+          <span :if={party.tax_id not in [nil, ""]}>{third_party_tax_id(party)}</span>
           <span :if={party.internal_id not in [nil, ""]} class="text-[8px]">IDWew:</span>
           <span :if={party.internal_id not in [nil, ""]}>{party.internal_id}</span>
         </div>
