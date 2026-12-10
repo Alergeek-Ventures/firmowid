@@ -15343,7 +15343,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
-msgid "Terms of Service of the Firmowid service. They apply to new Users from %{new_users_from} and to existing Users from %{existing_users_from}."
+msgid "Terms of Service of the Firmowid service. In force from %{date}."
 msgstr ""
 
 #: lib/firmowid_web/management/components/work_distribution.ex

@@ -15,18 +15,12 @@ defmodule FirmowidWeb.Landing.Views.TermsOfService do
 
   @impl true
   def mount(_params, _session, socket) do
-    published = Date.from_iso8601!(Terms.version())
-
     {:ok,
      assign(socket,
        page_title: TermsOfService.title() <> " · Firmowid",
        meta_description: TermsOfService.description(),
        public_marketing?: true,
-       intro:
-         TermsOfService.intro(
-           format_date(published),
-           format_date(Terms.existing_users_from())
-         ),
+       intro: Terms.version() |> Date.from_iso8601!() |> format_date() |> TermsOfService.intro(),
        sections: TermsOfService.sections()
      ), layout: false}
   end
