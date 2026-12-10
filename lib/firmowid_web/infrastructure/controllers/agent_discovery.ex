@@ -2,12 +2,13 @@ defmodule FirmowidWeb.Infrastructure.Controllers.AgentDiscovery do
   @moduledoc """
   Serves public discovery documents that let AI agents find the Firmowid MCP
   server: the AI Catalog, the MCP Server Card, the RFC 9727 API catalog, the
-  Agent Skills index and the Markdown version of the home page.
+  Agent Skills index, llms.txt and the Markdown version of the home page.
   """
   use FirmowidWeb, :controller
 
   alias AshAi.Mcp.Server
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Landing.Utilities.Guides
 
   @server_card_type "application/mcp-server-card+json"
 
@@ -102,6 +103,17 @@ defmodule FirmowidWeb.Infrastructure.Controllers.AgentDiscovery do
 
   defp read_skill, do: read_priv("priv/agent_skills/#{@skill_name}/SKILL.md")
 
+  @doc "Returns `llms.txt` without the pages scheduled for a later date."
+  @spec llms_txt(Plug.Conn.t(), map()) :: Plug.Conn.t()
+  # sobelow_skip ["XSS.SendResp"]
+  # The body is the fixed llms.txt from application priv, never request input.
+  def llms_txt(conn, _params) do
+    conn
+    |> put_resp_content_type("text/plain")
+    |> put_resp_header("cache-control", "public, max-age=3600")
+    |> send_resp(200, published_llms_txt())
+  end
+
   @doc "Returns `llms.txt` as the Markdown representation of the home page."
   @spec markdown_home(Plug.Conn.t(), map()) :: Plug.Conn.t()
   # sobelow_skip ["XSS.SendResp"]
@@ -110,8 +122,28 @@ defmodule FirmowidWeb.Infrastructure.Controllers.AgentDiscovery do
     conn
     |> put_resp_content_type("text/markdown")
     |> put_resp_header("vary", "accept")
-    |> send_resp(200, read_priv("priv/static/llms.txt"))
+    |> send_resp(200, published_llms_txt())
   end
+
+  @doc """
+  Removes the lines of an llms.txt that link to any of `paths` on firmowid.pl.
+
+  A guide is listed in llms.txt when its pull request merges, which can be days
+  before its `published` date, so the lines of pages that still answer 404 are dropped.
+  """
+  @spec without_pages(String.t(), [String.t()]) :: String.t()
+  def without_pages(text, []), do: text
+
+  def without_pages(text, paths) do
+    links = Enum.map(paths, &"firmowid.pl#{&1})")
+
+    text
+    |> String.split("\n")
+    |> Enum.reject(&String.contains?(&1, links))
+    |> Enum.join("\n")
+  end
+
+  defp published_llms_txt, do: without_pages(read_priv("priv/static/llms.txt"), Guides.scheduled_paths())
 
   @doc "Returns the RFC 9727 API catalog for the MCP endpoint."
   @spec api_catalog(Plug.Conn.t(), map()) :: Plug.Conn.t()

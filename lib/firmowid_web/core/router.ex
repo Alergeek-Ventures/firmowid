@@ -146,6 +146,8 @@ defmodule FirmowidWeb.Core.Router do
   scope "/", FirmowidWeb do
     get "/.well-known/openai-apps-challenge", Infrastructure.Controllers.OpenaiChallenge, :show
     get "/.well-known/security.txt", Infrastructure.Controllers.SecurityTxt, :show
+    # Served here, not from priv/static, so pages before their publish date stay out.
+    get "/llms.txt", AgentDiscovery, :llms_txt
     get "/.well-known/ai-catalog.json", AgentDiscovery, :ai_catalog
     get "/.well-known/api-catalog", AgentDiscovery, :api_catalog
     get "/.well-known/agent-skills/index.json", AgentDiscovery, :agent_skills
