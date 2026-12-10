@@ -19127,7 +19127,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
-msgid "data from bank accounts: accounts, transactions, transfer titles and parties,"
+msgid "data from bank accounts: accounts, transactions, payment references and parties to transfers,"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
