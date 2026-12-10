@@ -96,6 +96,10 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
     }
   end
 
+  defp failure({:invalid_document, unreadable_fields}, blob) do
+    Map.put(failure(:invalid_document, blob), :unreadable_fields, unreadable_fields)
+  end
+
   defp failure({:duplicate_ksef_invoice, cost_invoice_id}, _blob) do
     %{
       error: ":duplicate_ksef_invoice",

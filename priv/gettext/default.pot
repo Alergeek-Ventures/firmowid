@@ -1677,6 +1677,7 @@ msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
@@ -4805,6 +4806,11 @@ msgstr ""
 msgid "Could not process the file."
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
+#, elixir-autogen, elixir-format
+msgid "Could not read from the file: %{fields}."
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Could not reject the business trip."
@@ -5156,6 +5162,7 @@ msgid "Credit"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -5923,6 +5930,7 @@ msgid "Drop the file to upload it"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #, elixir-autogen, elixir-format
 msgid "Due date"
 msgstr ""
@@ -8344,6 +8352,7 @@ msgid "Invoice note"
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/components/invoice_number.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -8579,6 +8588,7 @@ msgid "Issue correction invoice"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -8765,6 +8775,7 @@ msgid "Item removed"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
@@ -12914,6 +12925,7 @@ msgid "Sale %{date}"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
@@ -13335,6 +13347,7 @@ msgid "Self-host, open source (AGPL-3.0)"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format

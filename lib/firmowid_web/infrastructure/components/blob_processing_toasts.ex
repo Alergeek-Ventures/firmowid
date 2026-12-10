@@ -90,6 +90,12 @@ defmodule FirmowidWeb.Infrastructure.Components.BlobProcessingToasts do
   defp duplicate_cost_invoice_id(%{"cost_invoice_id" => id}), do: id
   defp duplicate_cost_invoice_id(%{cost_invoice_id: id}), do: id
 
+  defp processing_failure_message(%{"unreadable_fields" => [_ | _] = fields}, _filename),
+    do: unreadable_fields_message(fields)
+
+  defp processing_failure_message(%{unreadable_fields: [_ | _] = fields}, _filename),
+    do: unreadable_fields_message(fields)
+
   # The message is a msgid stored by the processing job; older blobs hold Polish text.
   defp processing_failure_message(%{"error_message" => message}, _filename) when is_binary(message),
     do: Gettext.gettext(Firmowid.Gettext, message)
@@ -98,4 +104,19 @@ defmodule FirmowidWeb.Infrastructure.Components.BlobProcessingToasts do
     do: Gettext.gettext(Firmowid.Gettext, message)
 
   defp processing_failure_message(_metadata, filename), do: filename
+
+  defp unreadable_fields_message(fields) do
+    labels = Enum.map_join(fields, ", ", &(&1 |> unreadable_field_label() |> String.downcase()))
+    gettext("Could not read from the file: %{fields}.", fields: labels)
+  end
+
+  # The required fields of Firmowid.Blobs.Utils.ProcessCostInvoiceBlob.
+  defp unreadable_field_label("seller"), do: gettext("Seller")
+  defp unreadable_field_label("invoice_identifier"), do: gettext("Invoice number")
+  defp unreadable_field_label("sale_date"), do: gettext("Sale date")
+  defp unreadable_field_label("issue_date"), do: gettext("Issue date")
+  defp unreadable_field_label("due_date"), do: gettext("Due date")
+  defp unreadable_field_label("total_amount"), do: gettext("Amount")
+  defp unreadable_field_label("currency"), do: gettext("Currency")
+  defp unreadable_field_label("items_list"), do: gettext("Items")
 end

@@ -55,15 +55,16 @@ defmodule Firmowid.Blobs.Utils.ExtractedDocumentValidationTest do
       "items_list" => []
     }
 
-    for metadata <- [
-          Map.put(complete, "issue_date", "2026-02-30"),
-          Map.put(complete, "issue_date", nil),
-          Map.put(complete, "seller", nil),
-          Map.put(complete, "total_amount", nil)
+    # The sale and due dates fall back to the issue date, so a bad issue date takes all three.
+    for {metadata, unreadable_fields} <- [
+          {Map.put(complete, "issue_date", "2026-02-30"), ~w(issue_date sale_date due_date)},
+          {Map.put(complete, "issue_date", nil), ~w(issue_date sale_date due_date)},
+          {Map.put(complete, "seller", nil), ~w(seller)},
+          {Map.put(complete, "total_amount", nil), ~w(total_amount)}
         ] do
       stub_extract(metadata)
 
-      assert {:error, :invalid_document} =
+      assert {:error, {:invalid_document, ^unreadable_fields}} =
                ProcessCostInvoiceBlob.run_processing(@document, nil, [])
     end
   end

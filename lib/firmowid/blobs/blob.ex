@@ -233,24 +233,23 @@ defmodule Firmowid.Blobs.Blob do
       argument :error_code, :string
       argument :error_message, :string
       argument :cost_invoice_id, :uuid_v7
+      argument :unreadable_fields, {:array, :string}
       change transition_state(:failed)
 
       change fn changeset, _context ->
-        error = Ash.Changeset.get_argument(changeset, :error)
-        error_code = Ash.Changeset.get_argument(changeset, :error_code)
-        error_message = Ash.Changeset.get_argument(changeset, :error_message)
-        cost_invoice_id = Ash.Changeset.get_argument(changeset, :cost_invoice_id)
-
-        metadata = %{
-          error: error || "unknown_error",
-          error_code: error_code || "processing_failed",
-          error_message: error_message || gettext_noop("Could not process the file.")
-        }
-
         metadata =
-          if cost_invoice_id,
-            do: Map.put(metadata, :cost_invoice_id, cost_invoice_id),
-            else: metadata
+          Map.reject(
+            %{
+              error: Ash.Changeset.get_argument(changeset, :error) || "unknown_error",
+              error_code: Ash.Changeset.get_argument(changeset, :error_code) || "processing_failed",
+              error_message:
+                Ash.Changeset.get_argument(changeset, :error_message) ||
+                  gettext_noop("Could not process the file."),
+              cost_invoice_id: Ash.Changeset.get_argument(changeset, :cost_invoice_id),
+              unreadable_fields: Ash.Changeset.get_argument(changeset, :unreadable_fields)
+            },
+            fn {_key, value} -> is_nil(value) end
+          )
 
         Ash.Changeset.force_change_attribute(changeset, :processing_metadata, metadata)
       end
