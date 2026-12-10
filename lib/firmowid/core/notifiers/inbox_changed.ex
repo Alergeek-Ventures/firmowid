@@ -3,7 +3,7 @@ defmodule Firmowid.Core.Notifiers.InboxChanged do
   Tells the organization's open pages that something the inbox shows changed:
   a leave request, a timesheet change request, a business trip, a contract, an
   invoice, a sales invoice the KSeF import skipped, a Stripe payment or refund, a bank
-  connection, the KSeF connection, a work session or an item the company put aside.
+  connection, the KSeF connection, a work session, where a member works today or an item the company put aside.
 
   Resources list it in `simple_notifiers`; the kind of change follows from the
   resource. Subscribers get `{:inbox_changed, kind}` after the change commits and reload
@@ -31,6 +31,7 @@ defmodule Firmowid.Core.Notifiers.InboxChanged do
     Firmowid.Invoicing.StripeRefund => :books,
     Firmowid.Payroll.UserEmploymentContract => :personal,
     Firmowid.Timetracker.Session => :presence,
+    Firmowid.Timetracker.DayWorkplace => :presence,
     Firmowid.Core.InboxSnooze => :attention
   }
 

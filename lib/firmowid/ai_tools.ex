@@ -14,6 +14,8 @@ defmodule Firmowid.AiTools do
     :start_session,
     :edit_session,
     :add_sessions,
+    :mark_workplace,
+    :get_team_presence,
     :list_leave_requests,
     :create_leave_request,
     :update_profile,
@@ -68,8 +70,8 @@ defmodule Firmowid.AiTools do
   # or the assistant see their Stripe payments in the app instead.
   @api_only [:issue_sales_invoice_from_api, :get_stripe_payment]
 
-  # These act on the signed-in person's own time, leave and profile. A company API key belongs to
-  # no person, so it is not given them.
+  # These act on the signed-in person's own time, workplace, leave and profile, or read the team
+  # of the person's company. A company API key belongs to no person, so it is not given them.
   @personal [
     :list_sessions,
     :get_current_session,
@@ -77,6 +79,8 @@ defmodule Firmowid.AiTools do
     :start_session,
     :edit_session,
     :add_sessions,
+    :mark_workplace,
+    :get_team_presence,
     :list_leave_requests,
     :create_leave_request,
     :update_profile,

@@ -11,6 +11,7 @@ defmodule Firmowid.Timetracker do
 
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.PlanIncludes
+  alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
@@ -35,6 +36,8 @@ defmodule Firmowid.Timetracker do
   end
 
   resources do
+    resource DayWorkplace
+
     resource Firmowid.Timetracker.HoursRecord do
       define :list_hours_records, action: :list
     end
@@ -138,6 +141,33 @@ defmodule Firmowid.Timetracker do
           "must not end before it starts, stay within one calendar month, last at most 24 hours and must not overlap " <>
           "any other session, including the running one from its start onwards. Months with a submitted hours record are locked. " <>
           "All sessions are added or none; an error names the failing item as sessions.<index>."
+
+    tool :mark_workplace, DayWorkplace, :mark,
+      annotations: [
+        title: "Mark where you work",
+        read_only_hint: false,
+        destructive_hint: false,
+        open_world_hint: false
+      ],
+      description:
+        "Mark whether the authenticated user works in the office (is_remote false) or remotely (is_remote true) " <>
+          "on a date, without tracking time, e.g. for staff on a fixed salary. One mark per day; marking the day " <>
+          "again replaces it, and a future day can be marked ahead. Teammates see it in the team presence on that " <>
+          "day while the user has no running session. It records no working hours. " <>
+          "To change the workplace of a session use edit_session instead."
+
+    tool :get_team_presence, Session, :team_presence,
+      annotations: [
+        title: "Get team presence",
+        read_only_hint: true,
+        destructive_hint: false,
+        open_world_hint: false
+      ],
+      description:
+        "Who in the authenticated user's company works today and where: office, remote, leave (accepted leave) " <>
+          "or away. A running work session counts first, then the workplace the person marked for today, then " <>
+          "accepted leave. Pass today's date; other days are refused (the day before or after is accepted only " <>
+          "for time zones). Returns names (nil for members without one) and states only."
 
     tool :list_leave_requests, LeaveRequest, :list_current_user do
       annotations title: "List leave requests",

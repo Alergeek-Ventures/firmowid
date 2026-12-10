@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "48 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "50 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
-updated: 2026-12-03
+updated: 2026-12-10
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 48 narzędzi: 25 czyta dane, 23 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego dwie operacje tylko dla programów: fakturę z zamówienia sklepu i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 50 narzędzi: 26 czyta dane, 24 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego dwie operacje tylko dla programów: fakturę z zamówienia sklepu i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -32,23 +32,25 @@ Adres zwrotny klienta musi być w HTTPS. Wyjątkiem jest adres lokalny (`localho
 - **Odczyt + widżet** otwiera podgląd dokumentu. Fakturę albo korektę wystawia dopiero kliknięcie w tym podglądzie.
 - **Rola** to najniższa rola w Firmowidzie, która może użyć narzędzia. Kolejność ról: pracownik, fakturowanie, księgowość, admin.
 
-## Czas pracy, urlopy, profil (11)
+## Czas pracy, urlopy, profil (13)
 
-| Narzędzie              | Typ    | Co robi                                                                                                                            | Rola      |
-| ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `list_sessions`        | odczyt | pokazuje Twoje sesje pracy od najnowszych; zawsze tylko własne, także na koncie admina                                             | pracownik |
-| `get_current_session`  | odczyt | zwraca trwającą sesję, jeśli jakaś jest                                                                                            | pracownik |
-| `start_session`        | zapis  | zaczyna sesję teraz, z opisem i projektem; trwająca sesja zostaje zatrzymana                                                       | pracownik |
-| `stop_current_session` | zapis  | kończy trwającą sesję                                                                                                              | pracownik |
-| `edit_session`         | zapis  | zmienia Twoją sesję: opis, czas, projekt, pracę zdalną; sesji z miesiąca ze złożoną ewidencją nie da się zmienić                   | pracownik |
-| `add_sessions`         | zapis  | dodaje zakończone sesje z przeszłości, wszystkie naraz albo żadną; jedna sesja ma najwyżej 24 godziny i nie może nachodzić na inną | pracownik |
-| `list_leave_requests`  | odczyt | pokazuje Twoje wnioski o nieobecność                                                                                               | pracownik |
-| `create_leave_request` | zapis  | składa wniosek o nieobecność z powodem: niedyspozycja, wypoczynek albo inne; data początku nie może być przeszła                   | pracownik |
-| `list_projects`        | odczyt | pokazuje projekty, do których jesteś przypisany, aktywne albo zarchiwizowane                                                       | pracownik |
-| `update_profile`       | zapis  | zmienia Twój profil: imię i nazwisko, telefon, adresy, numer konta do wypłaty, widoczność daty urodzin                             | pracownik |
-| `get_shared_birthday`  | odczyt | zwraca Twoją datę urodzin, jeśli ją udostępniasz                                                                                   | pracownik |
+| Narzędzie              | Typ    | Co robi                                                                                                                                                        | Rola      |
+| ---------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `list_sessions`        | odczyt | pokazuje Twoje sesje pracy od najnowszych; zawsze tylko własne, także na koncie admina                                                                         | pracownik |
+| `get_current_session`  | odczyt | zwraca trwającą sesję, jeśli jakaś jest                                                                                                                        | pracownik |
+| `start_session`        | zapis  | zaczyna sesję teraz, z opisem i projektem; trwająca sesja zostaje zatrzymana                                                                                   | pracownik |
+| `stop_current_session` | zapis  | kończy trwającą sesję                                                                                                                                          | pracownik |
+| `edit_session`         | zapis  | zmienia Twoją sesję: opis, czas, projekt, pracę zdalną; sesji z miesiąca ze złożoną ewidencją nie da się zmienić                                               | pracownik |
+| `add_sessions`         | zapis  | dodaje zakończone sesje z przeszłości, wszystkie naraz albo żadną; jedna sesja ma najwyżej 24 godziny i nie może nachodzić na inną                             | pracownik |
+| `mark_workplace`       | zapis  | oznacza, czy danego dnia pracujesz w biurze, czy zdalnie, bez mierzenia czasu; dzień można oznaczyć z wyprzedzeniem, a ponowne oznaczenie zastępuje poprzednie | pracownik |
+| `get_team_presence`    | odczyt | pokazuje, kto z firmy dziś pracuje i gdzie: w biurze, zdalnie, na urlopie albo wcale; tylko imiona i stany, tylko na dziś                                      | pracownik |
+| `list_leave_requests`  | odczyt | pokazuje Twoje wnioski o nieobecność                                                                                                                           | pracownik |
+| `create_leave_request` | zapis  | składa wniosek o nieobecność z powodem: niedyspozycja, wypoczynek albo inne; data początku nie może być przeszła                                               | pracownik |
+| `list_projects`        | odczyt | pokazuje projekty, do których jesteś przypisany, aktywne albo zarchiwizowane                                                                                   | pracownik |
+| `update_profile`       | zapis  | zmienia Twój profil: imię i nazwisko, telefon, adresy, numer konta do wypłaty, widoczność daty urodzin                                                         | pracownik |
+| `get_shared_birthday`  | odczyt | zwraca Twoją datę urodzin, jeśli ją udostępniasz                                                                                                               | pracownik |
 
-Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin innych osób.
+Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin innych osób. `get_team_presence` pokazuje tylko dzisiejszy stan zespołu, bez godzin i powodów nieobecności.
 
 `create_leave_request` działa w planach Przedsiębiorca i Firma, w tańszych zwraca odmowę, a własne wnioski można przeglądać w każdym planie.
 
@@ -136,7 +138,7 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 | Rola         | Zakres                                                                                                                                                        |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pracownik    | 11 narzędzi czasu pracy, urlopów i profilu oraz lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`)                                      |
+| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu oraz lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`)                           |
 | fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                  |
 | księgowość   | dodatkowo podglądy i szkice faktur, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie, ustawienia i prognoza podatków |
 | admin        | dodatkowo cztery narzędzia wynagrodzeń                                                                                                                        |

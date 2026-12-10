@@ -394,9 +394,11 @@ defmodule Firmowid.Timetracker.Session do
 
     action :team_presence, {:array, :map} do
       description """
-      Where the organization's active members are on `date`: working now in the
-      office or remotely (a running session), on accepted leave covering `date`,
-      or neither. Exposes only this state, not sessions or leave reasons.
+      Where the organization's active members are on `date`: in the office or
+      remotely (a running session, else the member's workplace marked for
+      `date`), on accepted leave covering `date`, or neither. Exposes only this
+      state, not sessions or leave reasons, and only for today, give or take a
+      day for the caller's time zone.
       """
 
       constraints items: [

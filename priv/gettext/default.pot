@@ -3270,6 +3270,11 @@ msgstr ""
 msgid "Check the trip times suggested from your tickets. Enter local times in Poland."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check who works today"
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/hours_record/components/upload_form.ex
 #, elixir-autogen, elixir-format
@@ -5209,6 +5214,7 @@ msgstr ""
 msgid "Data:"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #: lib/firmowid_web/timetracker/components/session.ex
@@ -7914,6 +7920,7 @@ msgctxt "hours record badge"
 msgid "In progress"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/inbox/components/queue.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
@@ -9488,6 +9495,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "month name in a date"
 msgid "March"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Mark where you work"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -12261,7 +12273,7 @@ msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #, elixir-autogen, elixir-format
-msgid "Reads the company's invoices, clients, transfers, salaries, working time and leave"
+msgid "Reads the company's invoices, clients, transfers, salaries, working time, leave and who works where"
 msgstr ""
 
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
@@ -12331,7 +12343,7 @@ msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #, elixir-autogen, elixir-format
-msgid "Records working time and leave, adds notes and categories, and matches transfers with invoices and salaries"
+msgid "Records working time, leave and where you work, adds notes and categories, and matches transfers with invoices and salaries"
 msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
@@ -12421,6 +12433,7 @@ msgstr ""
 msgid "Remote work"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/inbox/components/queue.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
@@ -17902,6 +17915,7 @@ msgstr ""
 msgid "Working time session started"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/inbox/components/queue.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
@@ -18266,6 +18280,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "You start for free."
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/queue.ex
+#, elixir-autogen, elixir-format
+msgid "You today"
 msgstr ""
 
 #: lib/firmowid_web/organization/components/onboarding_header.ex

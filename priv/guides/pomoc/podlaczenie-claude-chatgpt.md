@@ -2,7 +2,7 @@
 title: "Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku"
 description: "W ChatGPT instalujesz plugin Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
 published: 2026-12-01
-updated: 2026-12-03
+updated: 2026-12-10
 category: claude-i-chatgpt
 ---
 
@@ -30,13 +30,13 @@ Ekran ma nagłówek „Połączyć Claude z Firmowidem?” albo z nazwą innego 
 
 Pod spodem jest lista tego, co program dostanie:
 
-| Napis na ekranie zgody                                                                                      | Rodzaj dostępu         |
-| ----------------------------------------------------------------------------------------------------------- | ---------------------- |
-| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy i urlopy w firmie”                        | odczyt                 |
-| „Zapisuje czas pracy i urlopy, dodaje notatki i kategorie oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis                  |
-| „Zmienia Twój profil, w tym numer konta do wypłaty”                                                         | zapis                  |
-| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                             | zapis po potwierdzeniu |
-| „Nie dostaje danych logowania do KSeF ani do banku”                                                         | brak dostępu           |
+| Napis na ekranie zgody                                                                                                     | Rodzaj dostępu         |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy, urlopy i miejsca pracy zespołu”                         | odczyt                 |
+| „Zapisuje czas pracy, urlopy i miejsce pracy, dodaje notatki i kategorie oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis                  |
+| „Zmienia Twój profil, w tym numer konta do wypłaty”                                                                        | zapis                  |
+| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                                            | zapis po potwierdzeniu |
+| „Nie dostaje danych logowania do KSeF ani do banku”                                                                        | brak dostępu           |
 
 Kliknij **Zezwól**. Przycisk „Odrzuć” przerywa połączenie. Stopka mówi, dokąd wrócisz po decyzji.
 
@@ -50,7 +50,7 @@ Wróć do rozmowy i sprawdź, czy połączenie działa.
 | „Które faktury sprzedaży nie mają przelewu?”                   | odczyt, potrzebna rola z dostępem do finansów              |
 | „Przygotuj fakturę dla klienta takiego jak w zeszłym miesiącu” | otwiera podgląd, fakturę wystawia dopiero Twoje kliknięcie |
 
-AI widzi tyle, na ile pozwala Twoja rola w firmie. Pracownik zobaczy swój czas, urlopy i projekty, a faktur firmy nie.
+AI widzi tyle, na ile pozwala Twoja rola w firmie. Pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
 
 ## Co warto wiedzieć po podłączeniu
 
