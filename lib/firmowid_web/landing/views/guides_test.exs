@@ -189,6 +189,19 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute build_conn() |> get(~p"/sitemap.xml") |> response(200) =~ "/funkcje/asystent"
   end
 
+  test "the service firm program guide redirects to the choosing guide", %{conn: conn} do
+    old = "/poradnik/program-do-faktur-dla-firmy-uslugowej"
+    target = "/poradnik/jak-wybrac-program-do-faktur"
+
+    assert conn |> get(old) |> redirected_to(301) == target
+
+    html = build_conn() |> get(target) |> html_response(200)
+    sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)
+
+    assert html =~ "Co jeszcze sprawdzić w firmie usługowej z zespołem?"
+    refute sitemap =~ old
+  end
+
   test "the open-source page is a feature page at its own address", %{conn: conn} do
     html = conn |> get(~p"/open-source") |> html_response(200)
     sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)

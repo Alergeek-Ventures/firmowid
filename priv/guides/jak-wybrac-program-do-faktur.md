@@ -1,14 +1,14 @@
 ---
-title: "Jak wybrać program do faktur? 9 rzeczy, które warto sprawdzić przed rejestracją"
-description: "Wybór programu do faktur z KSeF: limit dokumentów, koszty, bank, waluty, użytkownicy, czas pracy, eksport dla biura księgowego i cena po okresie próbnym."
+title: "Jaki program do faktur wybrać? Porównanie 5 programów"
+description: "Porównanie programów do faktur z KSeF: ceny, bank, czas pracy i księgowość. Do tego 9 rzeczy do sprawdzenia w cenniku i test na własnych danych w 30 minut."
 published: 2026-11-02
-updated: 2026-11-27
+updated: 2026-12-10
 category: wybor-programu
 ---
 
 Kiedy porównujesz programy do faktur z KSeF, na stronach głównych wszystkie wyglądają podobnie. Różnice widać dopiero w cenniku: co liczy się do limitu, czy program sam pobiera faktury kosztowe, ile kont bankowych obejmuje plan. Co dokładnie musisz sprawdzić? Te 9 punktów pomoże Ci szybko odrzucić złe opcje, zanim przeniesiesz kontrahentów.
 
-Firmowid to nasz program, więc piszemy też o nim, ale lista przyda Ci się przy wyborze dowolnego programu. Jeśli wolisz od razu zobaczyć gotowe zestawienia, przejdź do sekcji „Gdzie znaleźć porównanie programów” niżej.
+Firmowid to nasz program, więc piszemy też o nim, ale lista przyda Ci się przy wyborze dowolnego programu. Jeśli wolisz od razu zobaczyć gotowe zestawienia, przejdź do sekcji „Porównanie programów do faktur z KSeF” niżej.
 
 Punkty są ułożone od najważniejszych. Pierwsze dwa dotyczą każdej firmy. Kolejne zależą od tego, czy masz kilka kont, klientów z zagranicy albo zespół.
 
@@ -100,9 +100,43 @@ Zanim przeniesiesz wszystko, zrób krótki test. Po nim będziesz wiedzieć, czy
 4. Podłącz bank i zobacz, czy przelewy same trafiły do faktur.
 5. Wygeneruj eksport za miesiąc i wyślij go biuru księgowemu z pytaniem, czy mu to wystarczy.
 
-## Gdzie znaleźć porównanie programów
+## Co jeszcze sprawdzić w firmie usługowej z zespołem?
 
-Lista powyżej mówi, czego szukać. Żeby nie sprawdzać kilkudziesięciu cenników samodzielnie, skorzystaj z gotowych zestawień. Dwa przygotował Wojciech Matuła:
+W firmie usługowej, w której pracuje od 2 do 20 osób, o wyborze decydują dwie rzeczy spoza faktury: godziny wpisane do konkretnego projektu i wiedza, czy klient zapłacił. Do testu z poprzedniej sekcji dołóż trzy kroki:
+
+1. Załóż projekt i dodaj do niego dwie osoby.
+2. Wpisz po jednej sesji czasu każdej z nich i sprawdź sumę godzin osobno dla projektu i dla pracownika.
+3. Zaloguj się jako zwykły pracownik i zobacz, czy nie ma wglądu w finanse firmy.
+
+To, czy wystarczy jeden program, czy lepiej sprawdzi się kilka narzędzi, zależy od tego, co dziś robisz ręcznie.
+
+| Sytuacja                                                    | Rozsądny układ                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------- |
+| faktury wystawia jedna osoba, a zespół nie rejestruje czasu | program do faktur i KSeF                                 |
+| rozliczasz klientów według godzin                           | program z czasem przypisanym do projektu i fakturowaniem |
+| co miesiąc ręcznie szukasz wpłat                            | program z połączeniem bankowym i dopasowaniem transakcji |
+| używane narzędzia dobrze wymieniają dane                    | osobny program do faktur, czasu i banku                  |
+| dane trzeba przepisywać między narzędziami                  | jeden program obejmujący te czynności                    |
+
+![Kiedy firmie usługowej wystarczy jeden program, a kiedy kilka narzędzi do faktur, czasu pracy i banku.](/images/guides/jeden-program-czy-kilka-firma-uslugowa.webp)
+
+## Porównanie programów do faktur z KSeF
+
+Pięć programów, które najczęściej trafiają na listy kandydatów. Ceny netto za miesiąc przy płatności za rok, stan na 9 grudnia 2026 r.
+
+| Program     | Faktury z KSeF bez limitu | Przelewy z banku przy fakturach | Czas pracy w projektach           | Księgowość w programie           |
+| ----------- | ------------------------- | ------------------------------- | --------------------------------- | -------------------------------- |
+| Firmowid    | 0 zł, plan Darmowy        | od 0 zł, jedno konto            | od 0 zł, trzy projekty            | nie, paczka dla biura księgowego |
+| inFakt      | 9,90 zł, plan Mini        | konto firmowe inFaktu           | brak w opisie oferty              | od planu Standard, 39,90 zł      |
+| Fakturownia | 12,49 zł, plan Start      | od planu Standard, 28,46 zł     | nie                               | od planu Pro                     |
+| iFirma      | 12,50 zł, plan Faktura+   | integracja z kontami bankowymi  | cennik nie podaje                 | osobny pakiet, od 149 zł         |
+| wFirma      | 60 zł, pakiet Księgowość  | w pakiecie Księgowość           | ewidencja w pakiecie Kadry, 60 zł | w pakiecie Księgowość            |
+
+Najlepszy program do faktur zależy więc od tego, czego szukasz poza fakturą. Kto sam prowadzi KPiR, patrzy na ostatnią kolumnę. Zespół, który sprzedaje godziny, patrzy na dwie środkowe. Wszystkie ceny planów bez limitu zebraliśmy w tekście [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef).
+
+## Gdzie znaleźć ranking programów do faktur
+
+Szersze zestawienia, z kilkudziesięcioma programami, przygotował Wojciech Matuła:
 
 - [Programy do faktur z KSeF: ranking](https://wojciechmatula.com/programy-do-faktur-z-ksef/): programy oceniane pod kątem integracji z KSeF;
 - [Najlepsze programy do fakturowania: ranking](https://wojciechmatula.com/program-do-faktur/): szersze porównanie z cenami, zaletami i wadami.
@@ -124,5 +158,6 @@ Jeśli z listy powyżej najważniejsze są dla Ciebie punkty 3 i 6 (bank i czas 
 ## Źródła
 
 - Cennik i funkcje Firmowid: https://firmowid.pl/cennik ; https://firmowid.pl/funkcje ; dostęp 2.11.2026
+- Cenniki: [inFakt](https://www.infakt.pl/cennik/), [Fakturownia](https://fakturownia.pl/cennik), [iFirma](https://www.ifirma.pl/cennik/), [wFirma](https://wfirma.pl/cennik), dostęp 9.12.2026.
 - Programy do faktur z KSeF, ranking: https://wojciechmatula.com/programy-do-faktur-z-ksef/
 - Najlepsze programy do fakturowania, ranking: https://wojciechmatula.com/program-do-faktur/
