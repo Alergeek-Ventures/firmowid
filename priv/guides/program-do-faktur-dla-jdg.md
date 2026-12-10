@@ -84,14 +84,14 @@ Ryczałt również nie. Forma opodatkowania decyduje o ewidencji, którą prowad
 
 ## Porównanie programów do faktur z KSeF dla JDG
 
-| Program                       | Najtańszy plan z KSeF      | Cena netto za miesiąc | Bank                           | Okres próbny          | Księgowość               | Stan na    |
-| ----------------------------- | -------------------------- | --------------------- | ------------------------------ | --------------------- | ------------------------ | ---------- |
-| Aplikacja Podatnika KSeF (MF) | jedyny                     | 0 zł                  | nie                            | nie dotyczy           | nie                      | 23.11.2026 |
-| Firmowid                      | Darmowy, bez limitu faktur | 0 zł                  | 1 konto w planie Darmowym      | 60 dni płatnego planu | nie                      | 1.12.2026  |
-| Fakturownia                   | Micro, 3 faktury           | 0 zł                  | od planu Standard              | 30 dni                | od planu Pro             | 1.12.2026  |
-| wFirma                        | Księgowość, z fakturami    | 60 zł                 | w pakiecie Księgowość          | 30 dni                | w tym pakiecie           | 9.12.2026  |
-| iFirma                        | do 3 faktur                | 0 zł, potem 12,50 zł  | integracja z kontami bankowymi | cennik nie podaje     | osobny pakiet, 149 zł    | 1.12.2026  |
-| inFakt                        | Mini                       | od 9,90 zł            | własne konto firmowe           | 30 dni                | od planu Standard        | 1.12.2026  |
+| Program                       | Najtańszy plan z KSeF      | Cena netto za miesiąc | Bank                           | Okres próbny          | Księgowość            | Stan na    |
+| ----------------------------- | -------------------------- | --------------------- | ------------------------------ | --------------------- | --------------------- | ---------- |
+| Aplikacja Podatnika KSeF (MF) | jedyny                     | 0 zł                  | nie                            | nie dotyczy           | nie                   | 23.11.2026 |
+| Firmowid                      | Darmowy, bez limitu faktur | 0 zł                  | 1 konto w planie Darmowym      | 60 dni płatnego planu | nie                   | 1.12.2026  |
+| Fakturownia                   | Micro, 3 faktury           | 0 zł                  | od planu Standard              | 30 dni                | od planu Pro          | 1.12.2026  |
+| wFirma                        | Księgowość, z fakturami    | 60 zł                 | w pakiecie Księgowość          | 30 dni                | w tym pakiecie        | 9.12.2026  |
+| iFirma                        | do 3 faktur                | 0 zł, potem 12,50 zł  | integracja z kontami bankowymi | cennik nie podaje     | osobny pakiet, 149 zł | 1.12.2026  |
+| inFakt                        | Mini                       | od 9,90 zł            | własne konto firmowe           | 30 dni                | od planu Standard     | 1.12.2026  |
 
 Ceny przy płatności rocznej, w Fakturowni bez zniżek. inFakt w planie Mini wymaga konta firmowego inFakt.
 
