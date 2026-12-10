@@ -226,6 +226,10 @@ defmodule FirmowidWeb.Core.Router do
 
     post "/rozliczenia/:org_id/impersonacja", FirmowidWeb.Admin.Controllers.Impersonation, :create
 
+    get "/zgloszenia/:organization_id/:id/:filename",
+        FirmowidWeb.Admin.Controllers.SupportAttachment,
+        :show
+
     if Mix.env() != :dev do
       live_dashboard "/dashboard",
         metrics: Telemetry,

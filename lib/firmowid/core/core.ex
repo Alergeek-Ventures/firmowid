@@ -235,7 +235,7 @@ defmodule Firmowid.Core do
     resource OauthConsent
 
     resource SupportRequest do
-      define :send_support_request, action: :send, args: [:message, :page, :browser]
+      define :send_support_request, action: :send, args: [:message, :page, :browser, :attachments]
     end
 
     resource RegisteredCompany do

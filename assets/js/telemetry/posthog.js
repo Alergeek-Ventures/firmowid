@@ -286,6 +286,41 @@ export function recordedSessionId() {
   return posthog.get_session_id();
 }
 
+/**
+ * Whether the help form can record this tab when the member asks it to. The click is the consent
+ * (see the privacy policy), so it does not wait for the cookie banner, but it keeps every other
+ * rule of `recordingAllowed`: only where the server marks the page recordable, never in the team's
+ * browsers or after the member opted out of analytics.
+ */
+export function recordingOnRequestAvailable() {
+  return posthogInitialized &&
+    telemetryConfig.analyticsLocationAndRecordings &&
+    telemetryConfig.sessionRecording &&
+    !telemetryConfig.publicMarketing &&
+    Boolean(telemetryConfig.currentUserId) &&
+    !internalTraffic() &&
+    !posthog.has_opted_out_capturing();
+}
+
+/**
+ * Records this tab for a support request, past the project's sampling and triggers. Returns
+ * whether this call started the recording: one that was already running is not the form's to stop.
+ */
+export function startRecordingOnRequest() {
+  if (posthog.sessionRecordingStarted()) return false;
+  posthog.startSessionRecording(true);
+  return true;
+}
+
+export function stopRecordingOnRequest() {
+  posthog.stopSessionRecording();
+}
+
+/** The id of the session a recording on request belongs to. */
+export function currentSessionId() {
+  return posthog.get_session_id();
+}
+
 export function resetPosthog() {
   posthog.reset();
   // reset() drops super properties; keep the page's surface and the team-browser marker.

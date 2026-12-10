@@ -154,11 +154,16 @@ defmodule Firmowid.S3Client do
   end
 
   @doc """
-  Generates a presigned GET URL for an object key.
+  Generates a presigned GET URL for an object key. `:response` sets the headers the object is
+  served with, for example `[content_disposition: "attachment"]`.
   """
   @spec presigned_get_url(object_key(), keyword()) :: {:ok, String.t()} | {:error, Exception.t()}
   def presigned_get_url(object_key, opts \\ []) do
     expires = Keyword.get(opts, :expires_in, 86_400)
+
+    query =
+      for {header, value} <- Keyword.get(opts, :response, []),
+          do: {"response-" <> String.replace(to_string(header), "_", "-"), value}
 
     {:ok,
      ReqS3.presign_url(
@@ -166,6 +171,7 @@ defmodule Firmowid.S3Client do
        key: object_key,
        method: :get,
        expires: expires,
+       query: query,
        endpoint_url: endpoint_url(),
        access_key_id: aws_access_key_id(),
        secret_access_key: aws_secret_access_key()

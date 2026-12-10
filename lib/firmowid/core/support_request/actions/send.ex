@@ -17,6 +17,7 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
 
   alias Firmowid.Core
   alias Firmowid.Core.Services.PosthogSupportClient
+  alias Firmowid.Core.Services.SupportAttachments
   alias Firmowid.Core.UserRole
   alias Firmowid.Finances
   alias Firmowid.Ksef
@@ -36,6 +37,7 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
   @session_id ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/
   @sentry_event_id ~r/\A[0-9a-f]{32}\z/
   @browser_value_limit 500
+  @max_sessions 10
 
   @impl true
   def run(input, _opts, %{actor: user, tenant: tenant} = context) do
@@ -100,7 +102,7 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
   end
 
   # The team reads the note in Polish.
-  defp note(user, organization, %{page: page, browser: browser}) do
+  defp note(user, organization, %{page: page, browser: browser, attachments: attachments}) do
     scope = %Scope{
       actor: %SystemActor{org_id: organization.id, role: :support_request},
       tenant: organization.id
@@ -129,18 +131,31 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
         "Przeglądarka",
         for({key, label} <- @browser_fields, do: {label, browser_value(browser[key])}) ++
           [
-            {"Nagranie sesji", replay_url(browser["session_id"])},
+            {"Nagranie sesji", replay_urls(browser["session_id"])},
             {"Ostatni błąd w Sentry (event id)", matching(browser["sentry_event_id"], @sentry_event_id)}
           ]
+      ),
+      if(attachments != [],
+        do:
+          section(
+            "Załączniki (otworzy je tylko superużytkownik)",
+            Enum.map(attachments, &attachment/1)
+          )
       )
     ]
 
-    Enum.join(sections, "\n\n")
+    sections |> Enum.reject(&is_nil/1) |> Enum.join("\n\n")
   end
 
   defp section(title, rows) do
     lines = for {label, value} <- rows, value not in [nil, ""], do: "- #{label}: #{value}"
     Enum.join(["**#{title}**" | lines], "\n")
+  end
+
+  # The name is the stored one, which holds only letters, digits, dots, dashes and underscores.
+  defp attachment(key) do
+    {organization_id, id, filename} = SupportAttachments.parts(key)
+    {filename, url(~p"/admin/zgloszenia/#{organization_id}/#{id}/#{filename}")}
   end
 
   defp role(%{member: %{role: role}}), do: UserRole.label(role)
@@ -181,9 +196,14 @@ defmodule Firmowid.Core.SupportRequest.Actions.Send do
     "`" <> (value |> String.replace("`", "'") |> String.replace(~r/\s+/u, " ")) <> "`"
   end
 
-  defp replay_url(session_id) do
-    if is_binary(session_id) and session_id =~ @session_id,
-      do: PosthogSupportClient.replay_url(session_id)
+  # A recording the member asked for spans a new session after each full page load; the last
+  # ones show the problem.
+  defp replay_urls(session_ids) do
+    session_ids
+    |> List.wrap()
+    |> Enum.filter(&(is_binary(&1) and &1 =~ @session_id))
+    |> Enum.take(-@max_sessions)
+    |> Enum.map_join(" ", &PosthogSupportClient.replay_url/1)
   end
 
   defp matching(value, pattern) do

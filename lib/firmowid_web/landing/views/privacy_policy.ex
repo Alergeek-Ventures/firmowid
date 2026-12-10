@@ -145,7 +145,7 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
         </li>
         <li>
           <strong>PostHog Inc.</strong> {gettext(
-            "(2261 Market Street, #4008, San Francisco, CA 94114, USA) — analytics of Service usage, including the activities described in §3, and handling messages sent through the help form: the message, the sender’s email address, and the account, organization, screen and browser details attached to it, which we reply to by email. We use PostHog services provided in the European Union."
+            "(2261 Market Street, #4008, San Francisco, CA 94114, USA) — analytics of Service usage, including the activities described in §3, and handling messages sent through the help form: the message, the sender’s email address, and the account, organization, screen and browser details attached to it, which we reply to by email. When the sender clicks to record the problem, PostHog records their browser tab until they finish, also if they have not accepted analytics cookies. Screenshots and files added to a message are stored by Firmowid, not by PostHog. We use PostHog services provided in the European Union."
           )}
         </li>
         <li>
