@@ -32,17 +32,17 @@ inFakt łączy faktury z księgowością i biurem księgowym, a Firmowid łączy
 
 Ceny netto, stan na 9.12.2026. inFakt podaje kwoty miesięczne przy rozliczeniu rocznym. Firmowid podaje cenę miesięczną, a w nawiasie sumę za rok przy płatności z góry.
 
-| Plan                      | Netto                            | Najważniejsze w planie                                           |
-| ------------------------- | -------------------------------- | ---------------------------------------------------------------- |
-| inFakt Mini               | 9,90 zł / mies.                  | faktury i wysyłka do KSeF, faktury kosztowe z KSeF, konto firmowe |
-| inFakt Standard           | 39,90 zł / mies.                 | samodzielne księgowanie kosztów, podatki i ZUS, JPK              |
-| inFakt Plus               | 59,90 zł / mies.                 | automatyczne księgowanie kosztów, API i serwer MCP               |
-| inFakt Komfort            | od 200 zł / mies.                | księgowy inFaktu prowadzi księgowość                             |
-| inFakt Premium            | od 699 zł / mies.                | doradca podatkowy, priorytetowa obsługa                          |
-| Firmowid Darmowy          | 0 zł                             | 2 osoby, 1 bank, 3 projekty                                      |
-| Firmowid Mini             | 9 zł / mies. (84 zł rocznie)     | 3 osoby, 2 banki, 10 projektów                                   |
-| Firmowid Przedsiębiorca   | 29 zł / mies. (276 zł rocznie)   | 5 osób, wnioski urlopowe, asystent AI w aplikacji                |
-| Firmowid Firma            | 149 zł / mies. (1428 zł rocznie) | osoby i banki bez limitu, delegacje                              |
+| Plan                    | Netto                            | Najważniejsze w planie                                            |
+| ----------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| inFakt Mini             | 9,90 zł / mies.                  | faktury i wysyłka do KSeF, faktury kosztowe z KSeF, konto firmowe |
+| inFakt Standard         | 39,90 zł / mies.                 | samodzielne księgowanie kosztów, podatki i ZUS, JPK               |
+| inFakt Plus             | 59,90 zł / mies.                 | automatyczne księgowanie kosztów, API i serwer MCP                |
+| inFakt Komfort          | od 200 zł / mies.                | księgowy inFaktu prowadzi księgowość                              |
+| inFakt Premium          | od 699 zł / mies.                | doradca podatkowy, priorytetowa obsługa                           |
+| Firmowid Darmowy        | 0 zł                             | 2 osoby, 1 bank, 3 projekty                                       |
+| Firmowid Mini           | 9 zł / mies. (84 zł rocznie)     | 3 osoby, 2 banki, 10 projektów                                    |
+| Firmowid Przedsiębiorca | 29 zł / mies. (276 zł rocznie)   | 5 osób, wnioski urlopowe, asystent AI w aplikacji                 |
+| Firmowid Firma          | 149 zł / mies. (1428 zł rocznie) | osoby i banki bez limitu, delegacje                               |
 
 Źródła: [cennik inFaktu](https://www.infakt.pl/cennik/) i [cennik Firmowida](/cennik). Plany inFaktu w tabeli są dla jednoosobowej działalności. Spółka płaci za inFakt Faktury 19,90 zł, za Samodzielną księgowość 49,90 zł, a z księgowym od 620 zł netto miesięcznie. Za darmo inFakt tylko zakłada działalność, potem księgowość kosztuje od 220 zł.
 
