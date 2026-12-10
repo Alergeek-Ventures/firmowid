@@ -425,6 +425,10 @@ Telemetria i sprawdzanie aktualizacji są wyłączone w `.impeccable/config.json
   Instalator kopiuje silnik do `scripts/bin/` każdego skilla; usuń te kopie
   (`rm -rf .claude/skills/impeccable/scripts/bin .agents/skills/impeccable/scripts/bin .opencode/skills/impeccable/scripts/bin`),
   bo `mix usage_rules.sync` wczytuje wszystkie pliki z `.claude/skills`.
+  Z `.opencode/commands/impeccable.md` usuń linię `agent: build`, którą dopisuje
+  instalator. Bez tego `/impeccable` kończy się błędem `Agent not found: build`
+  u osób, które wyłączyły agenta `build` w OpenCode. Bez tej linii komenda
+  działa na agencie bieżącej sesji.
 
 ## Zmienne środowiskowe
 
