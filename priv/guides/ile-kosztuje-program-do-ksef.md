@@ -14,19 +14,19 @@ Drożej robi się dopiero wtedy, gdy do faktur dochodzi więcej osób, połącze
 
 Ceny netto za miesiąc ze stron producentów, sprawdzone 9 grudnia 2026 r. Każdy z tych planów wysyła faktury do KSeF bez limitu liczby faktur.
 
-| Program                  | Plan               | Cena / mies. | Warunek ceny        |
-| ------------------------ | ------------------ | ------------ | ------------------- |
-| Aplikacja Podatnika KSeF | narzędzie MF       | 0 zł         | bez warunków        |
-| Firmowid                 | Darmowy            | 0 zł         | 2 użytkowników      |
-| Comarch Betterfly        | eFaktury Plus      | 4,99 zł      | 59,88 zł za rok     |
-| Firmowid                 | Mini               | 9 zł         | płatność miesięczna |
-| inFakt                   | Mini               | 9,90 zł      | rozliczenie roczne  |
-| FakturaXL                | Pełny              | 9,99 zł      | płatność za rok     |
-| PolskaFaktura            | PRO                | 11 zł        | bez umowy na okres  |
-| Fakturownia              | Start              | 12,49 zł     | plan na 12 miesięcy |
-| iFirma                   | Faktura+           | 12,50 zł     | płatność za rok     |
-| Faktura.pl               | BASIC              | 18,99 zł     | cykl 3-letni        |
-| wFirma                   | Księgowość         | 60 zł        | rozliczenie roczne  |
+| Program                  | Plan          | Cena / mies. | Warunek ceny        |
+| ------------------------ | ------------- | ------------ | ------------------- |
+| Aplikacja Podatnika KSeF | narzędzie MF  | 0 zł         | bez warunków        |
+| Firmowid                 | Darmowy       | 0 zł         | 2 użytkowników      |
+| Comarch Betterfly        | eFaktury Plus | 4,99 zł      | 59,88 zł za rok     |
+| Firmowid                 | Mini          | 9 zł         | płatność miesięczna |
+| inFakt                   | Mini          | 9,90 zł      | rozliczenie roczne  |
+| FakturaXL                | Pełny         | 9,99 zł      | płatność za rok     |
+| PolskaFaktura            | PRO           | 11 zł        | bez umowy na okres  |
+| Fakturownia              | Start         | 12,49 zł     | plan na 12 miesięcy |
+| iFirma                   | Faktura+      | 12,50 zł     | płatność za rok     |
+| Faktura.pl               | BASIC         | 18,99 zł     | cykl 3-letni        |
+| wFirma                   | Księgowość    | 60 zł        | rozliczenie roczne  |
 
 FakturaXL i PolskaFaktura nie piszą na cennikach, czy 9,99 zł i 11 zł to ceny netto. Fakturownia daje kod rabatowy na 20%, z którym Start kosztuje 9,99 zł. Faktura.pl liczy BASIC za 18,99 zł tylko w umowie na trzy lata. wFirma nie sprzedaje samego pakietu Fakturowanie i CRM, więc faktury dostaje się w niej razem z Księgowością.
 
