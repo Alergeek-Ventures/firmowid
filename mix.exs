@@ -78,7 +78,7 @@ defmodule Firmowid.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:ash_authentication_oauth2_server, "~> 0.4.0"},
+      {:ash_authentication_oauth2_server, "~> 0.5.0"},
       {:ash_ai, "~> 1.5.4"},
       {:sourceror, "~> 1.8"},
       {:ash, "~> 3.36"},
@@ -145,7 +145,7 @@ defmodule Firmowid.MixProject do
       {:ecto_psql_extras, "~> 0.6"},
       {:any_ascii, "~> 0.3.3"},
       {:multipart, "~> 0.6.0"},
-      {:posthog, "~> 2.24.0"},
+      {:posthog, "~> 2.26.1"},
       {:ecto_dev_logger, "~> 0.14"},
       {:nx, "~> 0.13.1"},
       {:mdex, "~> 0.7"},
