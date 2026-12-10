@@ -35,6 +35,11 @@ defmodule Firmowid.Core.SupportRequest do
         default %{}
       end
 
+      argument :attachments, {:array, :string} do
+        description "Storage keys of the files the member added (see `Firmowid.Core.Services.SupportAttachments`)."
+        default []
+      end
+
       run Send
     end
   end
