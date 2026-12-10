@@ -60,6 +60,10 @@ defmodule Firmowid.AiTools do
     :forecast_taxes
   ]
 
+  # A file reaches a tool only from a client that hands one over by address, as ChatGPT does for
+  # files shared in a conversation; the assistant's chat and the API take no files.
+  @mcp_only [:add_cost_invoice_from_file]
+
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
   # to the user, and the assistant reads it with wait_for_ksef_submissions when asked.
   @assistant_only [:wait_for_ksef_submissions]
@@ -89,7 +93,7 @@ defmodule Firmowid.AiTools do
 
   @doc "Returns the tools exposed by the MCP server."
   @spec mcp() :: [atom()]
-  def mcp, do: @shared
+  def mcp, do: @shared ++ @mcp_only
 
   @doc "Returns the tools exposed to the in-app assistant."
   @spec assistant() :: [atom()]
