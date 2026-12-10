@@ -12,6 +12,7 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
 
   Guidelines:
   - Dates should be in YYYY-MM-DD format
+  - A receipt may print only the date it was paid ("Date paid", "Data zapłaty") instead of an issue date; use that date as the issue date
   - If the payment term is given as a number of days (e.g., "Termin płatności: 14 dni", "30 days net"), set due_date to the issue date plus that number of days
   - Currency should be a 3-letter ISO 4217 code (e.g., PLN, USD, EUR)
   - For Polish invoices: "Sprzedawca" = seller, "Data wystawienia" = issue date, "Data sprzedaży/dostawy" = sale date
@@ -65,8 +66,8 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   @required_cost_invoice_fields ~w(
     seller
     invoice_identifier
-    sale_date
     issue_date
+    sale_date
     due_date
     total_amount
     currency
@@ -89,30 +90,32 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   end
 
   defp ensure_cost_invoice_document(%{"document_type" => "cost_invoice"} = extracted_metadata) do
-    missing_fields =
-      Enum.reject(@required_cost_invoice_fields, &(not is_nil(extracted_metadata[&1])))
+    case unreadable_fields(extracted_metadata) do
+      [] ->
+        :ok
 
-    if Enum.empty?(missing_fields) and valid_dates?(extracted_metadata) do
-      :ok
-    else
-      Logger.warning(
-        "Cost invoice extraction has missing fields or invalid dates: missing_fields=#{inspect(missing_fields)} document_type=cost_invoice"
-      )
+      unreadable_fields ->
+        Logger.warning(
+          "Cost invoice extraction has missing fields or invalid dates: missing_fields=#{inspect(unreadable_fields)} document_type=cost_invoice"
+        )
 
-      {:error, :invalid_document}
+        {:error, {:invalid_document, unreadable_fields}}
     end
   end
 
   defp ensure_cost_invoice_document(_), do: {:error, :invalid_document}
 
-  defp valid_dates?(metadata) do
-    Enum.all?(~w(sale_date issue_date due_date), fn key ->
-      case metadata[key] do
-        value when is_binary(value) -> match?({:ok, _}, Date.from_iso8601(value))
-        _ -> false
-      end
+  # The required fields the model left out, and the dates it gave in a shape that does not parse.
+  defp unreadable_fields(metadata) do
+    Enum.filter(@required_cost_invoice_fields, fn
+      key when key in ~w(sale_date issue_date due_date) -> not valid_date?(metadata[key])
+      key -> is_nil(metadata[key])
     end)
   end
+
+  defp valid_date?(value) when is_binary(value), do: match?({:ok, _date}, Date.from_iso8601(value))
+
+  defp valid_date?(_value), do: false
 
   defp create_invoice(extracted_metadata, blob, _opts) do
     attrs =

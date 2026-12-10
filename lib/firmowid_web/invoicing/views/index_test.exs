@@ -497,7 +497,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       rendered = render(view)
 
       assert rendered =~ "Nieprawidłowy dokument"
-      assert rendered =~ "Plik nie zawiera danych wymaganych dla faktury kosztowej."
+      assert rendered =~ "Nie udało się odczytać z pliku: kwota."
       assert cost_invoices_for_upload_month(user) == []
     end
 
