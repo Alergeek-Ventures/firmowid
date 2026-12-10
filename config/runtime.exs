@@ -322,6 +322,19 @@ else
     enable_error_tracking: false
 end
 
+# Support requests from the help form become PostHog Support email tickets
+# Env vars:
+#   POSTHOG_SUPPORT_API_KEY - personal API key with the ticket:write scope; without it the form
+#     cannot send
+#   POSTHOG_PROJECT_ID - id of the PostHog project whose Support inbox receives the requests
+#   POSTHOG_APP_HOST - PostHog app host, defaults to "https://eu.posthog.com"
+if posthog_support_api_key = System.get_env("POSTHOG_SUPPORT_API_KEY") do
+  config :firmowid, :posthog_support,
+    api_key: posthog_support_api_key,
+    project_id: System.fetch_env!("POSTHOG_PROJECT_ID"),
+    host: System.get_env("POSTHOG_APP_HOST", "https://eu.posthog.com")
+end
+
 # Shared browser and server Sentry DSN
 config :sentry,
   dsn: sentry_dsn,

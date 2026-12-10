@@ -1,45 +1,25 @@
-import posthog from "posthog-js";
+import { lastEventId } from "@sentry/browser";
 
-import { consentAccepted, consentRejected } from "../telemetry/consent";
-import { enableConversations, resetPosthog } from "../telemetry/posthog";
+import { recordedSessionId } from "../telemetry/posthog";
+
+// What the browser can tell the team about itself. The server lists only the keys it knows.
+function browserContext() {
+  return {
+    user_agent: navigator.userAgent,
+    viewport: `${window.innerWidth}×${window.innerHeight}`,
+    screen: `${window.screen.width}×${window.screen.height} @${window.devicePixelRatio}x`,
+    language: navigator.language,
+    online: navigator.onLine,
+    session_id: recordedSessionId(),
+    sentry_event_id: lastEventId(),
+  };
+}
 
 export const SupportForm = {
   mounted() {
-    this.handleEvent("support:submit", async ({ message, email }) => {
-      // Start Conversations for the visitor's own support request when analytics consent is
-      // pending. Without PostHog on the page (cookies rejected earlier) it stays unavailable.
-      if (!posthog.conversations?.isAvailable()) {
-        await enableConversations();
-      }
-
-      if (!posthog.conversations?.isAvailable()) {
-        this.pushEventTo(this.el, "support_ticket_failed", { reason: "unavailable" });
-        return;
-      }
-
-      // While the cookie choice is open the page's events are unlinked and short-lived, and a
-      // help request carries their email: send it with fresh ids and reset again once answered.
-      // After a rejection PostHog already dropped the identity and captures nothing, so a reset
-      // would only clear the stored refusal.
-      const undecided = !consentAccepted() && !consentRejected();
-      if (undecided) resetPosthog();
-
-      try {
-        const response = await posthog.conversations.sendMessage(message, { email }, true);
-
-        if (!response) {
-          this.pushEventTo(this.el, "support_ticket_failed", { reason: "failed" });
-          return;
-        }
-
-        this.el.querySelector("textarea").value = "";
-        this.pushEventTo(this.el, "support_ticket_sent", { ticket_id: response.ticket_id });
-      } catch (error) {
-        console.warn("PostHog Support ticket creation failed", error);
-        this.pushEventTo(this.el, "support_ticket_failed", { reason: "failed" });
-      } finally {
-        if (undecided) resetPosthog();
-      }
+    // The form element hears the submit before LiveView's document listener reads the form.
+    this.el.addEventListener("submit", () => {
+      this.el.querySelector("input[name='support[browser]']").value = JSON.stringify(browserContext());
     });
   },
 };

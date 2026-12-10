@@ -162,6 +162,10 @@ defmodule Firmowid.SystemActor do
     that organization's admins with their member names and reads its KSeF connection
     status and its bank accounts.
 
+  - `:support_request` — describes the organization in the private note of a support
+    request a member sent (see `Firmowid.Core.SupportRequest.Actions.Send`). Bound to
+    `org_id`, it reads that organization's bank accounts.
+
   - `:onboarding_tracker` — reports the completed steps of a company's setup after the
     change commits (see `Firmowid.Analytics.capture_onboarding_step/2`). Bound to
     `org_id`, it reads that organization's owner and whether its onboarding is pending.
@@ -205,6 +209,7 @@ defmodule Firmowid.SystemActor do
           | :billing
           | :stripe_invoicing
           | :welcome_mailer
+          | :support_request
           | :onboarding_tracker
 
   @enforce_keys [:org_id, :role]

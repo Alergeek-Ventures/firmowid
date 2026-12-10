@@ -216,7 +216,7 @@ defmodule Firmowid.Finances.BankAccount do
     end
 
     # invoice_matcher, cost_invoice_processor, billing_snapshotter,
-    # analysis_classifier, tax_forecaster and welcome_mailer: read-only access
+    # analysis_classifier, tax_forecaster, welcome_mailer and support_request: read-only access
     bypass {SystemActorRole,
             roles: [
               :invoice_matcher,
@@ -224,7 +224,8 @@ defmodule Firmowid.Finances.BankAccount do
               :billing_snapshotter,
               :analysis_classifier,
               :tax_forecaster,
-              :welcome_mailer
+              :welcome_mailer,
+              :support_request
             ]} do
       authorize_if action(:read)
     end

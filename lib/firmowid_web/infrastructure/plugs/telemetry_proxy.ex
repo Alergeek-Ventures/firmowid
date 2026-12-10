@@ -17,8 +17,7 @@ defmodule FirmowidWeb.Infrastructure.Plugs.TelemetryProxy do
     "/_x/3d81/" => "/s/",
     "/_x/4c6e/" => "/flags/",
     "/_x/5ab2/" => "/array/",
-    "/_x/6f93/" => "/static/",
-    "/_x/7c2e/" => "/api/conversations/v1/"
+    "/_x/6f93/" => "/static/"
   }
   @posthog_methods ~w(GET HEAD POST)
   @posthog_body_limit 1_000_000

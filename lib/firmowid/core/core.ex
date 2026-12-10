@@ -3,7 +3,7 @@ defmodule Firmowid.Core do
   Core domain — accounts, organizations and their members.
 
   Owns the User, Member, Organization, OrganizationInvite, Token, UserIdentity,
-  OAuth, ApiKey, ServiceAccount, RegisteredCompany and SupportAccess resources.
+  OAuth, ApiKey, ServiceAccount, RegisteredCompany, SupportAccess and SupportRequest resources.
   Authentication flows (password, Google OAuth, confirmation, password reset) are
   handled by `ash_authentication` on the User resource.
 
@@ -90,6 +90,7 @@ defmodule Firmowid.Core do
   alias Firmowid.Core.OrganizationInvite
   alias Firmowid.Core.RegisteredCompany
   alias Firmowid.Core.SupportAccess
+  alias Firmowid.Core.SupportRequest
   alias Firmowid.Core.User
   alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.KsefInvoiceDigestItem
@@ -232,6 +233,10 @@ defmodule Firmowid.Core do
     end
 
     resource OauthConsent
+
+    resource SupportRequest do
+      define :send_support_request, action: :send, args: [:message, :category, :page, :browser]
+    end
 
     resource RegisteredCompany do
       define :list_registered_companies, action: :by_nips, args: [:nips]
