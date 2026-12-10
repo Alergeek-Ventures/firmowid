@@ -68,7 +68,7 @@ Ceny netto, plan Darmowy bez karty. KPiR, ryczałtu ani deklaracji Firmowid nie 
 - [Fakturownia: cennik](https://fakturownia.pl/cennik), dostęp 9.12.2026.
 - [iFirma: cennik](https://www.ifirma.pl/cennik), dostęp 9.12.2026.
 - [wFirma: cennik](https://wfirma.pl/cennik), dostęp 9.12.2026.
-- [inFakt: cennik](https://www.infakt.pl/cennik/), dostęp 9.12.2026.
+- [inFakt: cennik](https://www.infakt.pl/cennik/) i [plan Mini](https://www.infakt.pl/program-do-ksef/), dostęp 10.12.2026.
 - [Faktura.pl: cennik](https://www.faktura.pl/cennik), dostęp 9.12.2026.
 - [FakturaXL: cennik](https://www.fakturaxl.pl/cennik), dostęp 9.12.2026.
 - [Comarch Betterfly: cennik](https://www.comarchbetterfly.pl/cennik/), dostęp 9.12.2026.
