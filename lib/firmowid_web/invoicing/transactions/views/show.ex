@@ -6,8 +6,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   use FirmowidWeb, :live_view
 
   import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
+  import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
 
   alias Ash.Notifier.Notification
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -17,6 +19,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias Firmowid.Payroll
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents
   alias FirmowidWeb.Invoicing.Transactions.Components.ShowComponents
@@ -48,19 +51,43 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
   @impl true
   def mount(_params, _session, socket) do
+    can_upload? = Ash.can?({CostInvoice, :create}, socket.assigns.ash_scope)
+
     if connected?(socket) do
       organization_id = socket.assigns.current_org.id
       Endpoint.subscribe("transaction:updated:#{organization_id}")
       Endpoint.subscribe("sales_invoice:updated:#{organization_id}")
       Endpoint.subscribe("cost_invoice:updated:#{organization_id}")
+
+      if can_upload? do
+        Endpoint.subscribe("cost_invoice:created:#{organization_id}")
+        Endpoint.subscribe("blob:updated:#{organization_id}")
+        Endpoint.subscribe("blob:destroyed:#{organization_id}")
+      end
     end
 
-    {:ok,
-     socket
-     |> assign(:no_padding, true)
-     |> assign(:page_title, gettext("Transaction"))
-     |> assign(:return_to, nil)
-     |> assign(:salary_admin?, socket.assigns.current_user.member.role == :admin)}
+    socket =
+      socket
+      |> assign(:no_padding, true)
+      |> assign(:page_title, gettext("Transaction"))
+      |> assign(:return_to, nil)
+      |> assign(:salary_admin?, socket.assigns.current_user.member.role == :admin)
+      |> assign(:can_upload?, can_upload?)
+
+    socket =
+      if can_upload? do
+        socket
+        |> allow_upload(
+          :file,
+          [progress: guard_upload_progress(&handle_progress/3, :ash_scope)] ++
+            CostInvoiceUpload.upload_options()
+        )
+        |> CostInvoiceUpload.assign_counts()
+      else
+        socket
+      end
+
+    {:ok, socket}
   end
 
   @impl true
@@ -116,7 +143,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
                 assistant?={AssistantNavigation.available?(@current_org)}
                 transaction={@transaction}
                 return_to={@return_to}
-              />
+              >
+                <:invoice_upload :if={@can_upload? and @transaction.direction == :expense}>
+                  <ShowComponents.invoice_upload
+                    upload={@uploads.file}
+                    uploading={@currently_uploading_count}
+                    processing={@processing_blobs_count}
+                  />
+                </:invoice_upload>
+              </ShowComponents.linked_state>
             <% true -> %>
               <div class="flex flex-col gap-18">
                 <ShowComponents.invoice_suggestions suggestions={@invoice_suggestions} />
@@ -126,7 +161,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
                   transaction={@transaction}
                   can_write={Ash.can?({Transaction, :set_skip_invoicing}, @current_user)}
                   show_no_recommendations={@invoice_suggestions == [] and @salary_suggestions == []}
-                />
+                >
+                  <:invoice_upload :if={@can_upload? and @transaction.direction == :expense}>
+                    <ShowComponents.invoice_upload
+                      upload={@uploads.file}
+                      uploading={@currently_uploading_count}
+                      processing={@processing_blobs_count}
+                    />
+                  </:invoice_upload>
+                </ShowComponents.empty_state>
               </div>
           <% end %>
         </InvoiceDetails.main>
@@ -204,6 +247,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     end
   end
 
+  def handle_event("upload", _params, socket) do
+    {:noreply,
+     socket
+     |> CostInvoiceUpload.cancel_rejected()
+     |> CostInvoiceUpload.assign_counts()}
+  end
+
   def handle_event("connect_salary", %{"member_id" => member_id, "month" => month}, socket) do
     result =
       Finances.connect_transaction_salary(
@@ -254,7 +304,46 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
      )}
   end
 
+  # A new invoice, such as one uploaded here, may be among the suggestions.
+  def handle_info(%Broadcast{payload: %Notification{resource: CostInvoice, action: %{type: :create}}}, socket) do
+    {:noreply,
+     socket
+     |> assign_transaction(socket.assigns.transaction)
+     |> CostInvoiceUpload.assign_counts()}
+  end
+
+  def handle_info(%Broadcast{payload: %Notification{resource: Blob} = notification}, socket) do
+    CostInvoiceUpload.toast_failure(notification)
+    {:noreply, CostInvoiceUpload.assign_counts(socket)}
+  end
+
   def handle_info(%Broadcast{}, socket), do: {:noreply, socket}
+
+  defp handle_progress(:file, _entry, socket) do
+    socket =
+      case uploaded_entries(socket, :file) do
+        {[_ | _] = entries, []} ->
+          transaction = socket.assigns.transaction
+
+          # A file already read into a pending invoice gets the same chance to
+          # join this transaction as a new one.
+          for {:ok, {:existing_cost_invoice, cost_invoice}} <-
+                CostInvoiceUpload.consume(socket, entries, %{"transaction_id" => transaction.id}) do
+            InvoiceMatching.match_cost_invoice_to_transaction(
+              cost_invoice.id,
+              transaction.id,
+              InvoiceMatching.matcher_scope(cost_invoice.organization_id)
+            )
+          end
+
+          CostInvoiceUpload.assign_counts(socket)
+
+        _in_progress ->
+          socket
+      end
+
+    {:noreply, socket}
+  end
 
   defp connect_invoice_transaction(%CostInvoice{} = invoice, transaction_id, scope) do
     Invoicing.connect_cost_invoice_transactions(invoice, [transaction_id], scope: scope)

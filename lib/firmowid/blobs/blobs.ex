@@ -136,6 +136,10 @@ defmodule Firmowid.Blobs do
   Used by the manual upload flow where blobs are processed asynchronously via AshOban
   (OpenAI extraction). For KSeF invoices (already-parsed XML), use `create_blob/4`
   with `find_blob_with_cost_invoice/2` for duplicate recovery instead.
+
+  Besides the Ash options, `opts` takes `:processing_metadata`, kept on a new
+  blob until it is read: a `"transaction_id"` there links the invoice to that
+  transaction when they match (`Firmowid.Invoicing.InvoiceMatching.match_cost_invoice_to_transaction/3`).
   """
   @spec create_or_retry_cost_invoice_blob(String.t(), String.t(), String.t(), keyword()) ::
           {:ok, Blob.t()}
@@ -144,6 +148,7 @@ defmodule Firmowid.Blobs do
           | {:ok, {:existing_cost_invoice, CostInvoice.t()}}
           | {:error, term()}
   def create_or_retry_cost_invoice_blob(path, content_type, original_filename, opts) do
+    {processing_metadata, opts} = Keyword.pop(opts, :processing_metadata, %{})
     scope = Keyword.fetch!(opts, :scope)
 
     case create_blob_for_processing(
@@ -151,7 +156,7 @@ defmodule Firmowid.Blobs do
            content_type,
            original_filename,
            :cost_invoice,
-           %{},
+           processing_metadata,
            opts
          ) do
       {:ok, blob} ->

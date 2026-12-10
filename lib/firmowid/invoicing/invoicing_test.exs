@@ -7,14 +7,112 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
 
   defp scope_for(user) do
     %Scope{actor: user, tenant: user.member.organization_id}
+  end
+
+  describe "match_cost_invoice_to_transaction/3" do
+    test "links an invoice uploaded for a transaction only above 90% and only once" do
+      admin = admin_fixture()
+      scope = InvoiceMatching.matcher_scope(admin.member.organization_id)
+      bank_account = bank_account_fixture!(admin)
+      invoice = uploaded_cost_invoice!(admin)
+      payment = uploaded_invoice_payment!(admin, bank_account, %{})
+      second_payment = uploaded_invoice_payment!(admin, bank_account, %{})
+
+      weak_payment =
+        uploaded_invoice_payment!(admin, bank_account, %{
+          creditor_name: "Another Company S.A.",
+          remittance_information_unstructured: "Order 77",
+          booking_date: ~D[2026-02-20],
+          value_date: ~D[2026-02-20]
+        })
+
+      # Scored, unlike a payment outside the matching window, but too weakly.
+      assert [{_transaction, weak_score}] =
+               InvoiceMatching.score_and_sort_transactions(
+                 Invoicing.get_cost_invoice!(invoice.id, load: [:effective_amount], scope: scope),
+                 Finances.list_transactions!(%{ids: [weak_payment.id]},
+                   load: [:amount],
+                   scope: scope
+                 )
+               )
+
+      assert weak_score < 0.9
+
+      assert InvoiceMatching.match_cost_invoice_to_transaction(invoice.id, weak_payment.id, scope) ==
+               :ok
+
+      assert linked_transaction_ids(invoice, scope) == []
+
+      assert InvoiceMatching.match_cost_invoice_to_transaction(invoice.id, payment.id, scope) ==
+               :ok
+
+      assert linked_transaction_ids(invoice, scope) == [payment.id]
+
+      assert InvoiceMatching.match_cost_invoice_to_transaction(
+               invoice.id,
+               second_payment.id,
+               scope
+             ) == :ok
+
+      assert linked_transaction_ids(invoice, scope) == [payment.id]
+    end
+  end
+
+  defp uploaded_cost_invoice!(admin) do
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: "Supplier Sp. z o.o.",
+      seller_display_name: "Supplier Sp. z o.o.",
+      invoice_identifier: "CI/UPLOAD/#{System.unique_integer([:positive])}",
+      sale_date: ~D[2026-01-10],
+      issue_date: ~D[2026-01-10],
+      due_date: ~D[2026-01-24],
+      amount: Money.new!("PLN", Decimal.new("-100.00")),
+      skip_invoicing: false,
+      organization_id: admin.member.organization_id
+    })
+  end
+
+  defp uploaded_invoice_payment!(admin, bank_account, attrs) do
+    unique = System.unique_integer([:positive])
+
+    Ash.Seed.seed!(
+      Transaction,
+      Map.merge(
+        %{
+          transaction_id: "TX-UPLOAD-#{unique}",
+          internal_transaction_id: "INT-TX-UPLOAD-#{unique}",
+          creditor_name: "Supplier Sp. z o.o.",
+          creditor_account: "PL02114020040000300201355387",
+          debtor_name: "Firmowid Sp. z o.o.",
+          debtor_account: "PL61109010140000071219812874",
+          amount: Money.new!("PLN", Decimal.new("-100.00")),
+          booking_date: ~D[2026-01-12],
+          value_date: ~D[2026-01-12],
+          remittance_information_unstructured: "Payment for invoice",
+          bank_account_id: bank_account.id,
+          skip_invoicing: false,
+          organization_id: admin.member.organization_id
+        },
+        attrs
+      )
+    )
+  end
+
+  defp linked_transaction_ids(invoice, scope) do
+    invoice.id
+    |> Invoicing.get_cost_invoice!(load: [:transactions], scope: scope)
+    |> Map.fetch!(:transactions)
+    |> Enum.map(& &1.id)
   end
 
   describe "manual transaction disconnect" do
