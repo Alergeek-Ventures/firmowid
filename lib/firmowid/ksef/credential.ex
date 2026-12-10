@@ -32,6 +32,7 @@ defmodule Firmowid.Ksef.Credential do
   alias Firmowid.Ksef.Actions.ConnectionStatus
   alias Firmowid.Ksef.Changes.RevokeSupersededCertificate
   alias Firmowid.Ksef.Changes.SetCredentialExpiration
+  alias Firmowid.Ksef.Services.XadesSigner
   alias Firmowid.Ksef.Validations.ValidateKsefToken
   alias Firmowid.Ksef.Validations.ValidateSignedAuthTokenRequest
   alias Firmowid.Ksef.Workers.CertificateEnrollmentWorker
@@ -304,10 +305,13 @@ defmodule Firmowid.Ksef.Credential do
 
       # Both files arrive as the raw bytes the user uploaded. Bytes that are not
       # text (a DER file, or a PEM file with binary data after it) are refused here
-      # rather than failing when stored as JSON below.
+      # rather than failing when stored as JSON below. A key that does not open with
+      # the password or belongs to another certificate is refused here too, before
+      # the session worker tries to sign in with it.
       validate fn changeset, _context ->
         certificate = Ash.Changeset.get_argument(changeset, :certificate)
         private_key = Ash.Changeset.get_argument(changeset, :private_key)
+        password = Ash.Changeset.get_argument(changeset, :private_key_password)
         message = gettext_noop("Could not sign in to KSeF. Check the files and the key password.")
 
         cond do
@@ -315,7 +319,8 @@ defmodule Firmowid.Ksef.Credential do
               not match?({:ok, _certificate}, X509.Certificate.from_pem(certificate)) ->
             {:error, field: :certificate, message: message}
 
-          not String.valid?(private_key) ->
+          not String.valid?(private_key) or
+              XadesSigner.validate_credentials(certificate, private_key, password) != :ok ->
             {:error, field: :private_key, message: message}
 
           true ->
