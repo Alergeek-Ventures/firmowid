@@ -129,6 +129,9 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
           <.permission text={gettext("Changes your profile, including the bank account for your pay")}>
             <Lucideicons.user_round_pen class="size-4.5" />
           </.permission>
+          <.permission text={gettext("Adds cost invoices from files you share in the conversation")}>
+            <Lucideicons.file_up class="size-4.5" />
+          </.permission>
           <.permission text={
             gettext("Saves invoice drafts, which go to KSeF only after you confirm them")
           }>

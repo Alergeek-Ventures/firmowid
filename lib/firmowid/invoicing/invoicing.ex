@@ -332,6 +332,26 @@ defmodule Firmowid.Invoicing do
                     "and title before proposing a match. Pass an original invoice ID, not a correction. Changes nothing."
     end
 
+    # ChatGPT hands a file shared in the conversation to the file argument. AshAi takes
+    # `_meta` only as an option, so the whole tool is written with options.
+    tool :add_cost_invoice_from_file, CostInvoice, :add_from_file,
+      _meta: %{"openai/fileParams" => ["file"]},
+      annotations: [
+        title: "Add cost invoice from a file",
+        read_only_hint: false,
+        destructive_hint: false,
+        open_world_hint: true
+      ],
+      description:
+        "Add a cost invoice (an invoice, receipt or bill the company paid or must pay) from a PDF or a photo " <>
+          "the user shares in the conversation, only when the user asks to add it to Firmowid. Invoices " <>
+          "from KSeF arrive on their own, so this is for documents from outside KSeF. Firmowid reads the " <>
+          "file in the background, usually within a minute, then lists it in list_cost_invoices. When the " <>
+          "user names the transfer that paid it, pass transaction_id: the invoice is linked to that " <>
+          "transaction when they match closely, otherwise check suggest_cost_invoice_transactions once " <>
+          "it is read. Uploading the same file again does not add it twice. Reading files counts toward " <>
+          "the plan's monthly document limit. Requires an accountant or administrator."
+
     tool :suggest_cost_invoice_transactions, CostInvoice, :transaction_suggestions do
       annotations title: "Suggest cost invoice payments",
                   read_only_hint: true,
@@ -473,6 +493,7 @@ defmodule Firmowid.Invoicing do
       define :list_cost_invoices, action: :list
       define :get_cost_invoice, action: :by_id, args: [:id]
       define :get_cost_invoice_by_blob_id, action: :read, get_by: [:blob_id]
+      define :add_cost_invoice_from_file, action: :add_from_file, args: [:file]
       define :toggle_cost_invoice_skip, action: :toggle_skip
       define :destroy_cost_invoice, action: :destroy
 

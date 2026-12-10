@@ -1531,6 +1531,11 @@ msgstr ""
 msgid "Address is required"
 msgstr ""
 
+#: lib/firmowid_web/auth/components/mcp_consent.ex
+#, elixir-autogen, elixir-format
+msgid "Adds cost invoices from files you share in the conversation"
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Advance"

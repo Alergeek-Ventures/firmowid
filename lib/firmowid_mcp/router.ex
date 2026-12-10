@@ -5,6 +5,7 @@ defmodule FirmowidMcp.Router do
   import Plug.Conn
 
   alias AshAi.Mcp.Router, as: Transport
+  alias FirmowidMcp.FileParams
   alias FirmowidMcp.Invoicing.Privacy
   alias FirmowidMcp.Ksef
   alias FirmowidMcp.Runtime
@@ -23,7 +24,7 @@ defmodule FirmowidMcp.Router do
     |> Keyword.put(:otp_app, :firmowid)
     |> Keyword.put(:mcp_name, "Firmowid")
     |> Keyword.put(:instructions, FirmowidMcp.instructions())
-    |> Keyword.put(:tool_argument_transformer, &Privacy.validate_arguments/3)
+    |> Keyword.put(:tool_argument_transformer, &__MODULE__.tool_arguments/3)
     |> Keyword.put(:mcp_icons, &__MODULE__.server_icons/1)
     |> Transport.init()
   end
@@ -125,6 +126,12 @@ defmodule FirmowidMcp.Router do
 
   defp decorate(response, _request, _conn), do: response
 
+  @doc "Moves file arguments back under `input` (`FirmowidMcp.FileParams`) and refuses PESEL."
+  @spec tool_arguments(struct(), map(), map()) :: {:ok, map()} | {:error, String.t()}
+  def tool_arguments(tool, arguments, context) do
+    Privacy.validate_arguments(tool, FileParams.arguments(tool, arguments), context)
+  end
+
   @doc "Returns the app favicon as the server icon, read per request from the endpoint's runtime URL."
   @spec server_icons(keyword()) :: [map()]
   def server_icons(_opts) do
@@ -140,6 +147,7 @@ defmodule FirmowidMcp.Router do
   defp tool_metadata(%{"name" => name} = tool) do
     tool =
       tool
+      |> FileParams.schema()
       |> Map.new(fn
         {key, schema} when key in ["inputSchema", "outputSchema"] ->
           {key, Privacy.schema(schema, key == "inputSchema")}

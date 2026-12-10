@@ -63,6 +63,7 @@ config :firmowid, :bank_data_api_client,
 config :firmowid, :billing, seller_organization_id: "00000000-0000-0000-0000-000000000001"
 config :firmowid, :ceidg_api_request_options, plug: Firmowid.Test.Support.CeidgApiStub
 config :firmowid, :ceidg_api_token, "test-ceidg-api-token"
+config :firmowid, :cost_invoice_file_request_options, plug: {Req.Test, :cost_invoice_file}
 
 # Gotenberg is not running during tests, so it is excluded from /health.
 config :firmowid, :health_checks, [:database, :oban]

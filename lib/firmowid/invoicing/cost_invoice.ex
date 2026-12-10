@@ -614,6 +614,38 @@ defmodule Firmowid.Invoicing.CostInvoice do
       run {Firmowid.Invoicing.Actions.TransactionSuggestions, load: [:effective_amount, :transactions]}
     end
 
+    action :add_from_file, :map do
+      description "Add a cost invoice from a PDF or an image the AI client hands over by a temporary download address."
+
+      constraints fields: [
+                    status: [
+                      type: :atom,
+                      allow_nil?: false,
+                      constraints: [one_of: [:reading, :already_added]],
+                      description:
+                        "reading: Firmowid reads the file in the background, usually within a minute. " <>
+                          "already_added: the file is already a cost invoice, cost_invoice_id."
+                    ],
+                    cost_invoice_id: [type: :uuid, allow_nil?: true]
+                  ]
+
+      argument :file, :map do
+        allow_nil? false
+        description "The invoice file: a PDF or a PNG, JPG, WEBP or GIF image, up to 8 MB."
+
+        constraints fields: [
+                      download_url: [type: :string, allow_nil?: false],
+                      file_id: [type: :string, allow_nil?: false],
+                      mime_type: [type: :string, allow_nil?: true],
+                      file_name: [type: :string, allow_nil?: true]
+                    ]
+      end
+
+      argument :transaction_id, :uuid, description: "The bank transaction this invoice pays, when the user names one."
+
+      run Firmowid.Invoicing.Actions.AddCostInvoiceFromFile
+    end
+
     action :match_transactions do
       description "Matches a newly created cost invoice to pending bank transactions."
       argument :signal, Signals.CostInvoiceCreated, allow_nil?: false
