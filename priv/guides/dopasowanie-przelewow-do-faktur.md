@@ -49,7 +49,7 @@ O tym, kto może pobierać informacje z rachunku bankowego, rozstrzyga ustawa z 
 
 ## Opłacone i nieopłacone faktury w Firmowidzie
 
-[Firmowid](/funkcje/bank), nasz program, pobiera transakcje z banku przez Open Banking i co godzinę próbuje połączyć je z fakturami sprzedażowymi i kosztowymi. Sam łączy tylko pary, co do których prawie nie ma wątpliwości. Przy pozostałych strona faktury pokazuje pasujące przelewy z przyciskiem „Zatwierdź”, więc ostatnie słowo należy do Ciebie.
+Firmowid, nasz program, [pobiera transakcje z banku przez Open Banking](/funkcje/bank) i co godzinę próbuje połączyć je z fakturami sprzedażowymi i kosztowymi. Sam łączy tylko pary, co do których prawie nie ma wątpliwości. Przy pozostałych strona faktury pokazuje pasujące przelewy z przyciskiem „Zatwierdź”, więc ostatnie słowo należy do Ciebie.
 
 | Miejsce w programie | Co tam widać                                                                                                         |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
