@@ -16,9 +16,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
+  alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
   alias FirmowidWeb.Invoicing.Utilities.Navigation
+  alias Phoenix.LiveView.Rendered
 
   attr :transaction, Transaction, required: true
   attr :return_to, :string, default: nil
@@ -120,6 +122,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :transaction, Transaction, required: true
   attr :return_to, :string, default: nil
   attr :assistant?, :boolean, default: false, doc: "whether the plan offers the assistant"
+  slot :invoice_upload, doc: "the control for uploading another invoice for this transaction"
 
   def linked_state(assigns) do
     assigns =
@@ -137,11 +140,17 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         <.linked_invoice_card :for={card <- @cards} card={card} />
       </div>
 
-      <div :if={@assistant?} class="space-y-6">
+      <div :if={@assistant? or @invoice_upload != []} class="space-y-6">
         <h3 class="leading-tight font-medium">{gettext("What else can you do?")}</h3>
 
         <div class="grid grid-cols-[1fr_8rem] gap-6 lg:gap-x-10">
-          <div class="col-span-full grid grid-cols-subgrid">
+          <div
+            :for={invoice_upload <- @invoice_upload}
+            class="col-span-full grid grid-cols-subgrid items-center"
+          >
+            {render_slot(invoice_upload)}
+          </div>
+          <div :if={@assistant?} class="col-span-full grid grid-cols-subgrid">
             <p class="self-center text-sm/snug text-balance text-grey-700">
               {gettext("Ask Firmowid to help find more invoices for this transaction.")}
             </p>
@@ -164,7 +173,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :suggestions, :list, required: true
 
   @doc "Renders invoice recommendations for a transaction with explicit manual confirmation."
-  @spec invoice_suggestions(map()) :: Phoenix.LiveView.Rendered.t()
+  @spec invoice_suggestions(map()) :: Rendered.t()
   def invoice_suggestions(assigns) do
     assigns =
       assigns
@@ -213,6 +222,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :can_write, :boolean, default: true
   attr :show_no_recommendations, :boolean, default: true
   attr :assistant?, :boolean, default: false, doc: "whether the plan offers the assistant"
+  slot :invoice_upload, doc: "the control for uploading the invoice for this transaction"
 
   def empty_state(assigns) do
     ~H"""
@@ -241,11 +251,20 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       </div>
 
       <div class="space-y-6">
-        <h3 :if={@can_write and @show_no_recommendations} class="leading-tight font-medium">
+        <h3
+          :if={(@can_write or @invoice_upload != []) and @show_no_recommendations}
+          class="leading-tight font-medium"
+        >
           {gettext("What else can you do?")}
         </h3>
 
         <div class="grid grid-cols-[1fr_8rem] gap-6 lg:gap-x-10">
+          <div
+            :for={invoice_upload <- @invoice_upload}
+            class="col-span-full grid grid-cols-subgrid items-center"
+          >
+            {render_slot(invoice_upload)}
+          </div>
           <div
             :if={not @show_no_recommendations and @assistant?}
             class="col-span-full grid grid-cols-subgrid items-center"
@@ -285,6 +304,48 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         </div>
       </div>
     </div>
+    """
+  end
+
+  attr :upload, Phoenix.LiveView.UploadConfig, required: true
+  attr :uploading, :integer, required: true, doc: "files still being sent"
+
+  attr :processing, :integer,
+    required: true,
+    doc: "cost invoice files the organization is still reading"
+
+  @doc """
+  The description and control of an invoice upload on a transaction's page, as
+  two cells of the subgrid row around them.
+  """
+  @spec invoice_upload(map()) :: Rendered.t()
+  def invoice_upload(assigns) do
+    ~H"""
+    <p class="text-sm/snug text-balance text-grey-700">
+      {gettext(
+        "Have the invoice for this payment? Upload it as a PDF or a photo. Firmowid links it when it matches the transaction."
+      )}
+    </p>
+
+    <form
+      id="transaction-invoice-upload"
+      phx-change="upload"
+      phx-submit="upload"
+      phx-drop-target={@upload.ref}
+    >
+      <div class="hidden">
+        <.live_file_input upload={@upload} />
+      </div>
+      <.button as="label" for={@upload.ref} variant="tertiary" size="small" class="relative w-full">
+        <CostInvoiceUpload.processing_badge
+          id="transaction-invoice-upload-indicator"
+          uploading={@uploading}
+          processing={@processing}
+        />
+        <Lucideicons.upload aria-hidden="true" class="size-4" />
+        {gettext("Upload invoice")}
+      </.button>
+    </form>
     """
   end
 

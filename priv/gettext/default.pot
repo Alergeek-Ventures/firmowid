@@ -7577,6 +7577,11 @@ msgstr ""
 msgid "Have neither an invoice nor a ticket?"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Have the invoice for this payment? Upload it as a PDF or a photo. Firmowid links it when it matches the transaction."
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Health insurance"
@@ -16991,6 +16996,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Upload error: %{error}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Upload invoice"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex

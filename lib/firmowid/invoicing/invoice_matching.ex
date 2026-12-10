@@ -16,6 +16,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   require Logger
 
+  # Whoever uploads an invoice on a transaction's page says which payment it
+  # belongs to, so that pair needs far less certainty than automatic matching.
+  @uploaded_invoice_link_threshold 0.9
+
   @doc "Builds the scope automatic matching runs with for one organization."
   @spec matcher_scope(Ash.UUID.t()) :: Scope.t()
   def matcher_scope(organization_id) do
@@ -129,6 +133,41 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       &Invoicing.connect_cost_invoice_transactions_auto_match!/4,
       scope
     )
+  end
+
+  @doc """
+  Links a cost invoice uploaded on a transaction's page to that transaction
+  when they score above 90%. Otherwise the invoice stays pending, among the
+  transaction's suggestions when it falls within their window.
+  """
+  @spec match_cost_invoice_to_transaction(Ash.UUID.t(), Ash.UUID.t(), Scope.t()) :: :ok
+  def match_cost_invoice_to_transaction(cost_invoice_id, transaction_id, scope) do
+    # Automatic matching may have linked the invoice elsewhere already, and the
+    # transaction may have stopped taking invoices (a salary, say) meanwhile.
+    invoices =
+      Invoicing.list_cost_invoices!(%{ids: [cost_invoice_id], reconciliation: :pending},
+        load: [:effective_amount],
+        scope: scope
+      )
+
+    transactions =
+      %{ids: [transaction_id]}
+      |> Finances.list_transactions!(load: [:amount, :invoice_matchable?], scope: scope)
+      |> Enum.filter(& &1.invoice_matchable?)
+
+    with [invoice] <- invoices,
+         [{transaction, prediction_score}]
+         when prediction_score > @uploaded_invoice_link_threshold <-
+           score_and_sort_transactions(invoice, transactions) do
+      Invoicing.connect_cost_invoice_transactions_auto_match!(
+        invoice,
+        [transaction.id],
+        prediction_score,
+        scope
+      )
+    end
+
+    :ok
   end
 
   @doc """

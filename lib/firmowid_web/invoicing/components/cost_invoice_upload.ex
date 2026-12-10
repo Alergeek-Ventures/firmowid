@@ -94,16 +94,20 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
 
   @doc """
   Consumes the uploaded entries and returns what became of each, as
-  `Firmowid.Blobs.create_or_retry_cost_invoice_blob/4` reports it.
+  `Firmowid.Blobs.create_or_retry_cost_invoice_blob/4` reports it. New blobs
+  carry `processing_metadata`.
   """
-  @spec consume(LiveView.Socket.t(), [Phoenix.LiveView.UploadEntry.t()]) :: [term()]
-  def consume(socket, entries) do
+  @spec consume(LiveView.Socket.t(), [Phoenix.LiveView.UploadEntry.t()], map()) :: [term()]
+  def consume(socket, entries, processing_metadata \\ %{}) do
     scope = socket.assigns.ash_scope
 
     for entry <- entries do
       LiveView.consume_uploaded_entry(socket, entry, fn %{path: path} ->
         result =
-          Blobs.create_or_retry_cost_invoice_blob(path, entry.client_type, entry.client_name, scope: scope)
+          Blobs.create_or_retry_cost_invoice_blob(path, entry.client_type, entry.client_name,
+            scope: scope,
+            processing_metadata: processing_metadata
+          )
 
         toast(result)
         with {:error, error} <- result, do: OcrLimit.toast_refusal(error, entry.client_name)

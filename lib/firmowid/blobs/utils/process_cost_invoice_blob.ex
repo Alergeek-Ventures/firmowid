@@ -3,6 +3,7 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   Processes a pending blob into a cost invoice by extracting metadata.
   """
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Services.OpenAIDocumentExtraction
 
   require Logger
@@ -124,8 +125,23 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
       |> Map.put("organization_id", blob.organization_id)
       |> Map.put("blob_id", blob.id)
 
-    with {:ok, _cost_invoice} <- Invoicing.create_cost_invoice_from_document(attrs), do: :ok
+    with {:ok, cost_invoice} <- Invoicing.create_cost_invoice_from_document(attrs) do
+      link_uploaded_transaction(cost_invoice, blob)
+    end
   end
+
+  # A file uploaded on a transaction's page names that transaction, which takes
+  # the invoice at a lower score than the general matching the creation signal
+  # starts in the background.
+  defp link_uploaded_transaction(cost_invoice, %{processing_metadata: %{"transaction_id" => transaction_id}}) do
+    InvoiceMatching.match_cost_invoice_to_transaction(
+      cost_invoice.id,
+      transaction_id,
+      InvoiceMatching.matcher_scope(cost_invoice.organization_id)
+    )
+  end
+
+  defp link_uploaded_transaction(_cost_invoice, _blob), do: :ok
 
   defp maybe_fallback(extracted_metadata) do
     issue_date = extracted_metadata["issue_date"]
