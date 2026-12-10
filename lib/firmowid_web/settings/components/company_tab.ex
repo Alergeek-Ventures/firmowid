@@ -55,6 +55,9 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         :if={@section == :organization}
         company_form={@company_form}
         register={RegisterCheck.status(@current_org)}
+        owner_email={
+          Enum.find_value(@organization_users, &(&1.id == @current_org.owner_id && &1.email))
+        }
       />
 
       <.invoice_branding_section
@@ -100,6 +103,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
   attr :company_form, :map, required: true
   attr :register, :map, required: true
+  attr :owner_email, :any, required: true
 
   defp company_details_form(assigns) do
     ~H"""
@@ -218,6 +222,25 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
             />
           </Helpers.settings_field>
         </div>
+      </div>
+
+      <div class="flex flex-col gap-2 border-bs border-grey-200 pbs-5">
+        <Helpers.settings_field
+          label={gettext("E-mail for replies to invoices")}
+          for={@company_form[:invoice_email].id}
+        >
+          <.input
+            field={@company_form[:invoice_email]}
+            type="email"
+            placeholder={@owner_email}
+            input_class="w-full sm:max-w-sm"
+          />
+        </Helpers.settings_field>
+        <p class="text-sm/snug text-grey-600">
+          {gettext(
+            "Invoices sent from Firmowid come from faktury@mail.firmowid.pl with your company's name. When a client replies, the reply goes to this address, or to the owner's address when it is empty."
+          )}
+        </p>
       </div>
 
       <div class="flex justify-end">

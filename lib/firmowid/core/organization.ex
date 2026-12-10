@@ -162,12 +162,21 @@ defmodule Firmowid.Core.Organization do
         :industry,
         :bills_hourly,
         :vat_exemption_type,
-        :vat_exemption_basis
+        :vat_exemption_basis,
+        :invoice_email
       ]
 
       argument :is_same_correspondence_address, :boolean
 
       pipe_through [:company_details]
+
+      # One plain address: a comma, a colon (a pasted "mailto:"), a bracket or a quote would
+      # make Resend read another address or none in the Reply-To of every invoice e-mail.
+      validate match(
+                 :invoice_email,
+                 ~r/^[^\s@,;:<>"()\[\]\\]+@[^\s@,;:<>"()\[\]\\]+\.[^\s@,;:<>"()\[\]\\]+$/
+               ),
+               message: gettext_noop("must be a valid e-mail address")
 
       change RecalculateForecasts,
         where: any([changing(:legal_form), changing(:is_vat_payer), changing(:is_cash_account)])
@@ -461,6 +470,12 @@ defmodule Firmowid.Core.Organization do
       allow_nil?: false,
       default: false,
       description: "Whether the company asked to leave Firmowid's logo and link off its invoices."
+
+    attribute :invoice_email, :string,
+      public?: true,
+      allow_nil?: true,
+      constraints: [max_length: 255, trim?: true, allow_empty?: false],
+      description: "Where clients' replies to the company's invoice e-mails go; the owner's address when not set."
 
     attribute :vat_exemption_type, :atom,
       public?: true,
