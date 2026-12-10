@@ -361,6 +361,10 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   @spec in_section(section()) :: [guide()]
   def in_section(section), do: Enum.filter(@guides, &(&1.section == section and published?(&1)))
 
+  @doc "Lists the paths of pages whose `published` date has not come yet, so static lists can leave them out."
+  @spec scheduled_paths() :: [String.t()]
+  def scheduled_paths, do: for(guide <- @guides, not published?(guide), do: guide.path)
+
   @show_scheduled Application.compile_env(:firmowid, :environment) == :dev
 
   defp published?(guide), do: @show_scheduled or not Date.after?(guide.published, LocalDate.today())
