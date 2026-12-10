@@ -6,7 +6,7 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
   import Firmowid.AccountsFixtures
 
   import Firmowid.Ksef.KsefTestHelpers,
-    only: [company_seal: 1, certificate_credentials: 2, random_nip: 0]
+    only: [certificate_credentials: 2, connect_to_ksef_test!: 1]
 
   alias Ash.Error.Invalid
   alias Firmowid.Core
@@ -18,7 +18,6 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.OfflineCertificate
-  alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.Ksef.Workers.CertificateEnrollmentWorker
   alias Firmowid.Ksef.Workers.SubmissionWorker
@@ -379,33 +378,6 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
       assert page =~ "Faktura znajduje się w KSeF"
       assert page =~ corrected.ksef_number
     end
-  end
-
-  defp connect_to_ksef_test!(scope) do
-    original_config = Application.fetch_env!(:firmowid, :ksef)
-    Application.put_env(:firmowid, :ksef, Keyword.put(original_config, :request_options, []))
-    on_exit(fn -> Application.put_env(:firmowid, :ksef, original_config) end)
-
-    # KSeF refuses the leading zero of the fixture organization's NIP.
-    nip = random_nip()
-
-    scope.tenant
-    |> Core.get_organization!(scope: scope)
-    |> Ash.Seed.update!(%{nip: nip})
-
-    {seal, seal_key} = company_seal(nip)
-
-    assert {:ok, %{access_token: access_token}} =
-             ApiClient.auth_with_ksef_certificate(nip, seal, seal_key, nil)
-
-    Cachex.put(:ksef, {:access_token, scope.tenant}, access_token)
-
-    Ash.Seed.seed!(Credential, %{
-      organization_id: scope.tenant,
-      status: :working,
-      auth_type: :certificate,
-      credentials: certificate_credentials(seal, seal_key)
-    })
   end
 
   # Accepts every submission and sends the test process what each sending carried.

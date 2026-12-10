@@ -12,8 +12,11 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   All `build_*` functions require an `org_id:` keyword option specifying the
   organization UUID to use for the seeded records.
   """
+  alias Firmowid.Core
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -69,14 +72,15 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   end
 
   @doc """
-  Returns a random valid NIP that KSeF accepts (no leading zero). A fresh NIP per run keeps
-  external tests clear of KSeF's per-taxpayer limits.
+  Returns a random valid NIP that KSeF accepts: FA(3)'s `TNrNIP` has no leading zero and no two
+  zeros after the first digit. A fresh NIP per run keeps external tests clear of KSeF's
+  per-taxpayer limits.
   """
   @spec random_nip() :: String.t()
   def random_nip do
     nip = Enum.map_join(1..10, fn _ -> Enum.random(0..9) end)
 
-    if Firmowid.Core.Nip.valid?(nip) and not String.starts_with?(nip, "0"),
+    if Firmowid.Core.Nip.valid?(nip) and Regex.match?(~r/^[1-9](\d[1-9]|[1-9]\d)\d{7}$/, nip),
       do: nip,
       else: random_nip()
   end
@@ -88,6 +92,39 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
       "certificate" => certificate,
       "private_key" => private_key,
       "private_key_password" => nil
+    })
+  end
+
+  @doc """
+  Connects the scope's organization to the KSeF test environment for the running test: gives it a
+  random NIP, signs in with a self-signed company seal and stores a working certificate credential.
+  Only the KSeF test environment accepts the seal.
+  """
+  @spec connect_to_ksef_test!(Scope.t()) :: Credential.t()
+  def connect_to_ksef_test!(scope) do
+    original_config = Application.fetch_env!(:firmowid, :ksef)
+    Application.put_env(:firmowid, :ksef, Keyword.put(original_config, :request_options, []))
+    ExUnit.Callbacks.on_exit(fn -> Application.put_env(:firmowid, :ksef, original_config) end)
+
+    # KSeF refuses the leading zero of the fixture organization's NIP.
+    nip = random_nip()
+
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{nip: nip})
+
+    {seal, seal_key} = company_seal(nip)
+
+    {:ok, %{access_token: access_token}} =
+      ApiClient.auth_with_ksef_certificate(nip, seal, seal_key, nil)
+
+    Cachex.put(:ksef, {:access_token, scope.tenant}, access_token)
+
+    Ash.Seed.seed!(Credential, %{
+      organization_id: scope.tenant,
+      status: :working,
+      auth_type: :certificate,
+      credentials: certificate_credentials(seal, seal_key)
     })
   end
 
