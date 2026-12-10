@@ -3,8 +3,9 @@ defmodule Firmowid.Ksef.Workers.BackfillCostInvoiceSwiftWorker do
   One-off fill of the bank SWIFT code of KSeF cost invoices imported before the parser read it.
   The job re-parses each stored invoice XML and keeps the SWIFT code its bank account states.
 
-  Enqueued by the `BackfillKsefCostInvoiceSwift` migration, because the XML lives in S3, which a
-  migration cannot read. Remove this worker once the job has run in production.
+  Enqueued by the `BackfillKsefCostInvoiceSwift` migration and again by
+  `RequeueKsefCostInvoiceSwiftBackfill`, because the XML lives in S3, which a migration cannot
+  read. Remove this worker once the job has run in production.
   """
 
   use Oban.Worker, queue: :cost_invoices, max_attempts: 3
