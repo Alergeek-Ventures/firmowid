@@ -500,7 +500,6 @@ defmodule Firmowid.Core do
       result =
         with :ok <- transact(fn -> destroy_user_in_transaction(user, opts) end) do
           Enum.each(captured, &OrganizationExternalCleanup.run/1)
-          each_ok(owned, fn {organization, _opts} -> remove_wizard_states(organization) end)
         end
 
       Enum.each(owned, fn {organization, _opts} ->
@@ -527,17 +526,12 @@ defmodule Firmowid.Core do
       result =
         with :ok <- transact(fn -> destroy_organization_in_transaction(organization, opts) end) do
           OrganizationExternalCleanup.run(captured)
-          remove_wizard_states(organization)
         end
 
       report_local_failure(result, organization, "organization_delete")
       result
     end
   end
-
-  # Wizard state lives in ETS, outside the database transaction.
-  defp remove_wizard_states(organization),
-    do: OrganizationCleanup.remove_wizard_states(organization_cleanup_scope(organization))
 
   defp report_local_failure({:error, reason}, %Organization{id: id}, step),
     do: OrganizationExternalCleanup.report_local_failure(id, step, reason)
@@ -598,7 +592,6 @@ defmodule Firmowid.Core do
   It deletes dependent projects and tag definitions, clears organization
   assignment for users, ends the organization's OAuth connections, and then
   destroys the organization.
-  The public wrapper removes ephemeral wizard state after the database transaction succeeds.
   Prefer `destroy_organization/2` in regular application code.
   """
   @spec destroy_organization_in_transaction(Organization.t(), Keyword.t()) ::

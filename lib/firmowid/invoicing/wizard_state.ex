@@ -5,14 +5,12 @@
 # related changes/validations.
 defmodule Firmowid.Invoicing.WizardState do
   @moduledoc """
-  Ephemeral ETS-backed browser invoice wizard state, distinct from saved drafts; actions describe each step.
+  Browser invoice wizard state, distinct from saved drafts; actions describe each step.
 
-  ## ETS scoping
-
-  `private? false` means the ETS table is managed by `Ash.DataLayer.Ets.TableManager`,
-  a GenServer that owns a named, public table shared across all processes. States
-  persist for the BEAM VM lifecycle. Multitenancy via `organization_id` provides
-  org isolation, same as Postgres resources.
+  Stored in Postgres, so a wizard survives deploys and restarts. When its structure changes
+  incompatibly, the migration may simply delete the states. Deleting the organization deletes its
+  states, and `Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker` deletes the ones
+  nobody has touched for 30 days.
 
   ## Items relationship
 
@@ -20,13 +18,14 @@ defmodule Firmowid.Invoicing.WizardState do
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
-    data_layer: Ash.DataLayer.Ets,
+    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
   use Gettext, backend: Firmowid.Gettext
 
   alias AshMoney.Types.Money
   alias Firmowid.Checks.ActorRole
+  alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.Actions.IssueWizardState
   alias Firmowid.Invoicing.Calculations
   alias Firmowid.Invoicing.Changes
@@ -35,8 +34,13 @@ defmodule Firmowid.Invoicing.WizardState do
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Invoicing.WizardState
 
-  ets do
-    private? false
+  postgres do
+    table "wizard_states"
+    repo Firmowid.Repo
+
+    references do
+      reference :organization, on_delete: :delete, index?: true
+    end
   end
 
   code_interface do
@@ -81,11 +85,21 @@ defmodule Firmowid.Invoicing.WizardState do
       run IssueWizardState
     end
 
+    # Its items go with it: the database deletes them along with the state.
     destroy :destroy do
       description "Delete a wizard draft and its items."
       primary? true
-      require_atomic? false
-      change cascade_destroy(:items)
+    end
+
+    read :abandoned do
+      description "List wizard states of all organizations that nobody has changed for 30 days."
+      multitenancy :allow_global
+      filter expr(updated_at < ago(30, :day))
+    end
+
+    destroy :expunge do
+      description "Delete an abandoned wizard state of any organization and its items."
+      multitenancy :allow_global
     end
 
     create :create do
@@ -319,11 +333,8 @@ defmodule Firmowid.Invoicing.WizardState do
   end
 
   policies do
-    bypass [
-      {Firmowid.Checks.SystemActorRole, roles: [:organization_cleanup]},
-      action([:read, :destroy])
-    ] do
-      authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
+    bypass [{SystemActorRole, roles: [:wizard_state_expunger]}, action([:abandoned, :expunge])] do
+      authorize_if always()
     end
 
     bypass {ActorRole, role: :admin} do
@@ -344,6 +355,9 @@ defmodule Firmowid.Invoicing.WizardState do
 
   changes do
     change {Changes.ClearVatExemptionBasis, []}
+    # An update that changes only items leaves the state's own fields as they were, and Ash then
+    # skips its update with the timestamp; expunging abandoned states relies on it.
+    change set_attribute(:updated_at, &DateTime.utc_now/0), on: [:update]
   end
 
   validations do
@@ -360,7 +374,6 @@ defmodule Firmowid.Invoicing.WizardState do
 
   attributes do
     uuid_v7_primary_key :id
-    attribute :organization_id, :uuid_v7, allow_nil?: false, public?: true
 
     attribute :step, :atom,
       constraints: [one_of: [:counterparty, :items, :payment, :preview]],
@@ -439,8 +452,16 @@ defmodule Firmowid.Invoicing.WizardState do
   end
 
   relationships do
+    belongs_to :organization, Firmowid.Core.Organization do
+      allow_nil? false
+      attribute_type :uuid_v7
+      attribute_writable? true
+      public? true
+    end
+
     has_many :items, WizardState.Item do
       destination_attribute :wizard_state_id
+      sort index: :asc
     end
   end
 
