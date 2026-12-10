@@ -36,6 +36,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     :seller_address,
     :seller_account_number,
     :seller_account_swift,
+    :seller_account_bank_name,
+    :seller_account_description,
     :buyer_type,
     :buyer_id,
     :buyer_full_name,

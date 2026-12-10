@@ -378,6 +378,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         number: "OTHER/#{suffix}",
         kind: "VAT",
         swift: "WBKPPLPP",
+        bank_name: "Bank Przykładowy",
+        account_description: "Rachunek VAT",
         split_payment: true,
         payment_description: String.duplicate("x", 256)
       },
@@ -392,6 +394,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
           sales_invoice_xml(invoice.number,
             kind: invoice.kind,
             swift: invoice[:swift],
+            bank_name: invoice[:bank_name],
+            account_description: invoice[:account_description],
             split_payment: invoice[:split_payment],
             payment_description: invoice[:payment_description]
           ),
@@ -422,6 +426,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert imported.buyer_full_name == "Kupiec Sp. z o.o."
     assert imported.seller_account_number == "12345678901234567890123456"
     assert imported.seller_account_swift == "WBKPPLPP"
+    assert imported.seller_account_bank_name == "Bank Przykładowy"
+    assert imported.seller_account_description == "Rachunek VAT"
     assert imported.split_payment
     assert imported.payment_method == nil
     assert imported.payment_description == String.duplicate("x", 256)
@@ -1138,7 +1144,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
             #{opts[:term] || "<Termin>2026-03-20</Termin>"}
           </TerminPlatnosci>
           #{if opts[:partially_paid], do: "<ZnacznikZaplatyCzesciowej>1</ZnacznikZaplatyCzesciowej><ZaplataCzesciowa><KwotaZaplatyCzesciowej>50.00</KwotaZaplatyCzesciowej><DataZaplatyCzesciowej>2026-03-06</DataZaplatyCzesciowej></ZaplataCzesciowa>"}
-          #{Keyword.get_lazy(opts, :payment, fn -> payment_method_xml(opts[:payment_description]) <> "<RachunekBankowy><NrRB>12345678901234567890123456</NrRB>#{swift_xml(opts[:swift])}</RachunekBankowy>" end)}
+          #{Keyword.get_lazy(opts, :payment, fn -> payment_method_xml(opts[:payment_description]) <> "<RachunekBankowy><NrRB>12345678901234567890123456</NrRB>#{swift_xml(opts[:swift])}#{optional_xml("NazwaBanku", opts[:bank_name])}#{optional_xml("OpisRachunku", opts[:account_description])}</RachunekBankowy>" end)}
         </Platnosc>
       </Fa>
     </Faktura>
@@ -1153,4 +1159,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
   defp swift_xml(nil), do: ""
   defp swift_xml(swift), do: "<SWIFT>#{swift}</SWIFT>"
+
+  defp optional_xml(_element, nil), do: ""
+  defp optional_xml(element, value), do: "<#{element}>#{value}</#{element}>"
 end

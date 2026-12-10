@@ -17,6 +17,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilderTest do
       payment_method: :transfer,
       seller_account_number: "61 1090 1014 0000 0712 1981 2874",
       seller_account_swift: "WBKPPLPP",
+      seller_account_bank_name: "Bank Przykładowy",
+      seller_account_description: "Rachunek VAT",
       third_parties: []
     }
 
@@ -32,6 +34,9 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilderTest do
     assert html =~ "SWIFT"
     assert html =~ "WBKPPLPP"
     assert text =~ "SWIFT: WBKPPLPP"
+    assert html =~ "Bank Przykładowy"
+    assert text =~ "Bank: Bank Przykładowy"
+    assert text =~ "Opis rachunku: Rachunek VAT"
     assert text =~ "12\u00A0300,00\u00A0zł"
     assert text =~ share_url
   end

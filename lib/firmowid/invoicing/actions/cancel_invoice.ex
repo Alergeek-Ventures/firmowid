@@ -22,6 +22,8 @@ defmodule Firmowid.Invoicing.Actions.CancelInvoice do
     :seller_surname,
     :seller_account_number,
     :seller_account_swift,
+    :seller_account_bank_name,
+    :seller_account_description,
     :counterparty_id,
     :buyer_type,
     :buyer_id,
