@@ -15,8 +15,6 @@ defmodule Firmowid.Core.SupportRequest do
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Core.SupportRequest.Actions.Send
 
-  @categories [:bug, :idea, :question]
-
   resource do
     require_primary_key? false
   end
@@ -26,7 +24,6 @@ defmodule Firmowid.Core.SupportRequest do
       description "Send a message to the Firmowid team and return the number of its ticket."
 
       argument :message, :string, allow_nil?: false, constraints: [max_length: 4000]
-      argument :category, :atom, allow_nil?: false, constraints: [one_of: @categories]
 
       argument :page, :map do
         description "The screen the member wrote from: `path`, `view` and `live_action`."
@@ -47,8 +44,4 @@ defmodule Firmowid.Core.SupportRequest do
       authorize_if {AtLeastRole, role: :employee}
     end
   end
-
-  @doc "Returns the categories a member files a message under."
-  @spec categories() :: [atom()]
-  def categories, do: @categories
 end
