@@ -68,8 +68,7 @@ function posthogOptions() {
         "/s/": "/_x/3d81/",
         "/flags/": "/_x/4c6e/",
         "/array/": "/_x/5ab2/",
-        "/static/": "/_x/6f93/",
-        "/api/conversations/v1/": "/_x/7c2e/"
+        "/static/": "/_x/6f93/"
       };
 
       const entry = Object.entries(paths).find(([original]) => url.pathname.startsWith(original));
@@ -119,7 +118,8 @@ function posthogOptions() {
     },
     enable_recording_console_log: false,
     disable_surveys: true,
-    disable_conversations: !consentAccepted(),
+    // Support requests go through the server (see FirmowidWeb.Support.Components.Form).
+    disable_conversations: true,
     advanced_disable_feature_flags: true,
   };
 }
@@ -130,46 +130,6 @@ function registerInternalTraffic(instance = posthog) {
   } else {
     instance.unregister("is_internal");
   }
-}
-
-// Conversations stay off until the visitor accepts analytics, and PostHog hands its remote
-// config to each extension only once. Keep that result so a late start can replay it.
-let conversationsRemoteConfig;
-
-function rememberConversationsRemoteConfig(instance = posthog) {
-  const conversations = instance.conversations;
-  if (!conversations) return;
-
-  const onRemoteConfig = conversations.onRemoteConfig.bind(conversations);
-  conversations.onRemoteConfig = (result) => {
-    conversationsRemoteConfig = result;
-    return onRemoteConfig(result);
-  };
-}
-
-function startConversations(instance = posthog) {
-  instance.set_config({ disable_conversations: false });
-
-  if (conversationsRemoteConfig) {
-    instance.conversations.onRemoteConfig(conversationsRemoteConfig);
-  }
-}
-
-/**
- * Start Conversations when it never loaded and wait until it can send. The support form
- * calls it for the visitor's own help request, including before they accept analytics.
- */
-export async function enableConversations() {
-  const conversations = posthogInitialized && posthog.conversations;
-  if (!conversations) return false;
-
-  startConversations();
-
-  for (let attempt = 0; attempt < 100 && !conversations.isAvailable(); attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-
-  return conversations.isAvailable();
 }
 
 // Session recording follows the switch and the visitor's consent, and runs only where the server
@@ -190,7 +150,6 @@ function recordingAllowed() {
 function applyIdentifiedState(instance = posthog) {
   if (consentAccepted()) {
     instance.set_config({ persistence: "localStorage+cookie" });
-    startConversations(instance);
   }
 
   const previousUserId = instance.get_property("$user_id");
@@ -295,7 +254,6 @@ export function bootPosthog() {
     return;
   }
 
-  rememberConversationsRemoteConfig();
   posthog.init(telemetryConfig.posthogApiKey, posthogOptions());
   posthogInitialized = true;
 }
@@ -315,10 +273,17 @@ export function acceptPosthog() {
 export function optOutPosthog() {
   if (!posthogInitialized) return;
   posthog.stopSessionRecording();
-  // reset() replays the remote config, which would start Conversations again and store its id.
-  posthog.set_config({ disable_conversations: true });
   posthog.reset();
   posthog.opt_out_capturing();
+}
+
+/**
+ * The id of this session's recording, for a support request; empty when nothing records. The
+ * server builds the link: `get_session_replay_url` would point at this site, PostHog's api_host.
+ */
+export function recordedSessionId() {
+  if (!posthogInitialized || !posthog.sessionRecordingStarted()) return "";
+  return posthog.get_session_id();
 }
 
 export function resetPosthog() {

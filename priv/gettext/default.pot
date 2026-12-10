@@ -115,6 +115,11 @@ msgstr ""
 msgid "%{category}, the largest cost"
 msgstr ""
 
+#: lib/firmowid/core/support_request/actions/send.ex
+#, elixir-autogen, elixir-format
+msgid "%{category}: %{summary}"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "%{company} invites you to its team."
@@ -725,7 +730,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "(2261 Market Street, #4008, San Francisco, CA 94114, USA) — analytics of Service usage, including the activities described in §3. We use PostHog services provided in the European Union."
+msgid "(2261 Market Street, #4008, San Francisco, CA 94114, USA) — analytics of Service usage, including the activities described in §3, and handling messages sent through the help form: the message, the sender’s email address, and the account, organization, screen and browser details attached to it, which we reply to by email. We use PostHog services provided in the European Union."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex
@@ -7825,6 +7830,13 @@ msgstr ""
 msgid "INVITATION"
 msgstr ""
 
+#: lib/firmowid/core/support_request/actions/send.ex
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgctxt "support request category"
+msgid "Idea"
+msgstr ""
+
 #: lib/firmowid/invoicing/country_codes.ex
 #, elixir-autogen, elixir-format
 msgid "Identification number"
@@ -9578,6 +9590,11 @@ msgstr ""
 #: lib/firmowid/invoicing/country_codes.ex
 #, elixir-autogen, elixir-format
 msgid "Melilla"
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Message sent. We will reply to %{email}."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/controls.ex
@@ -12200,6 +12217,13 @@ msgctxt "tax period"
 msgid "Quarterly"
 msgstr ""
 
+#: lib/firmowid/core/support_request/actions/send.ex
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgctxt "support request category"
+msgid "Question"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/faq.ex
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
@@ -13966,6 +13990,13 @@ msgstr ""
 msgid "Someone who is not listed can be added with \"Enter the details manually\"."
 msgstr ""
 
+#: lib/firmowid/core/support_request/actions/send.ex
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgctxt "support request category"
+msgid "Something is not working"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Something needs your urgent attention."
@@ -14358,16 +14389,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "avatar menu"
 msgid "Superadmin panel"
-msgstr ""
-
-#: lib/firmowid_web/landing/views/privacy_policy.ex
-#, elixir-autogen, elixir-format
-msgid "Support conversation (PostHog)"
-msgstr ""
-
-#: lib/firmowid_web/support/components/form.ex
-#, elixir-autogen, elixir-format
-msgid "Support request sent"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/hero.ex
@@ -17394,6 +17415,11 @@ msgstr ""
 msgid "We found no transfers matching this invoice. You can search older transactions or skip searching."
 msgstr ""
 
+#: lib/firmowid/core/support_request/actions/send.ex
+#, elixir-autogen, elixir-format
+msgid "We got your message and will reply to this email."
+msgstr ""
+
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "We have sent a confirmation link to the new email address."
@@ -17432,6 +17458,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "We use these settings to work out how much you pay and when: ZUS and income tax advances by the 20th, VAT by the 25th of the month."
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "We will add the screen you are on and your browser details so we do not have to ask. We reply by email."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -17556,6 +17587,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "What happens to a payment"
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "What is it about?"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
@@ -18084,6 +18120,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "You can connect the bank at any time in the settings."
+msgstr ""
+
+#: lib/firmowid/core/support_request/actions/send.ex
+#, elixir-autogen, elixir-format
+msgid "You can reply to it with more details, screenshots or files."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -19821,11 +19862,6 @@ msgstr ""
 #: lib/firmowid_web/landing/views/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "— stores information about consent to or refusal of analytics cookies. Validity: 1 year. After a refusal, the analytics tool also remembers it in the browser’s local storage, so that it does not start again."
-msgstr ""
-
-#: lib/firmowid_web/landing/views/privacy_policy.ex
-#, elixir-autogen, elixir-format
-msgid "— when a user sends a message through the help form, the browser stores an identifier of the conversation. Without consent to analytics cookies, the message is sent with a new identifier that is not linked to the user’s earlier activity on the page."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/privacy_policy.ex

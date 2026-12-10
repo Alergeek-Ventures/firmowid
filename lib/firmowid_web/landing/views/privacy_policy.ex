@@ -145,7 +145,7 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
         </li>
         <li>
           <strong>PostHog Inc.</strong> {gettext(
-            "(2261 Market Street, #4008, San Francisco, CA 94114, USA) — analytics of Service usage, including the activities described in §3. We use PostHog services provided in the European Union."
+            "(2261 Market Street, #4008, San Francisco, CA 94114, USA) — analytics of Service usage, including the activities described in §3, and handling messages sent through the help form: the message, the sender’s email address, and the account, organization, screen and browser details attached to it, which we reply to by email. We use PostHog services provided in the European Union."
           )}
         </li>
         <li>
@@ -228,11 +228,6 @@ defmodule FirmowidWeb.Landing.Views.PrivacyPolicy do
         <li>
           <strong>{gettext("Analytics cookies (PostHog)")}</strong> {gettext(
             "— help analyze use of the Service in the browser. They are optional and are stored after consent. Before a choice is made, we count page views and clicks anonymously and only in the browser’s memory: nothing is stored in the browser, and the data is not linked to an account and contains no location or ad click identifiers. Choosing “Reject” disables this form of analytics. Cookie settings apply to browser analytics; account-related analytics is described in §3."
-          )}
-        </li>
-        <li>
-          <strong>{gettext("Support conversation (PostHog)")}</strong> {gettext(
-            "— when a user sends a message through the help form, the browser stores an identifier of the conversation. Without consent to analytics cookies, the message is sent with a new identifier that is not linked to the user’s earlier activity on the page."
           )}
         </li>
         <li>
