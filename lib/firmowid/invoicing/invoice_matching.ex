@@ -102,6 +102,39 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   @doc """
+  Pending invoices of both sides with the pending transaction that fits each best, when it
+  scores at least `min_score`, best first. A transaction is recommended for the one invoice it
+  fits best.
+  """
+  @spec recommendations(Scope.t(), float()) :: [{struct(), Transaction.t(), float()}]
+  def recommendations(scope, min_score) do
+    transactions = list_pending_transactions(scope)
+
+    cost_invoices =
+      Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
+        load: [:effective_amount, :effective_seller_display_name, :effective_seller],
+        scope: scope
+      )
+
+    sales_invoices =
+      Invoicing.list_sales_invoices!(
+        %{kind: :vat, reconciliation: :pending, submission: :confirmed},
+        load: [:effective_buyer_display_name_label, :effective_amount_due],
+        scope: scope
+      )
+
+    (cost_invoices ++ sales_invoices)
+    |> Enum.flat_map(fn invoice ->
+      case score_and_sort_transactions(invoice, transactions) do
+        [{transaction, score} | _] when score >= min_score -> [{invoice, transaction, score}]
+        _none_or_unsure -> []
+      end
+    end)
+    |> Enum.sort_by(fn {_invoice, _transaction, score} -> score end, :desc)
+    |> Enum.uniq_by(fn {_invoice, transaction, _score} -> transaction.id end)
+  end
+
+  @doc """
   Auto-matches all unmatched cost invoices for an organization.
   """
   @spec match_cost_invoices(Scope.t()) :: :ok

@@ -24,17 +24,18 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
       when is_nil(issue_date) or is_nil(due_date), do: []
 
   def pre_filter_invoice_transactions(%module{} = invoice, transactions) when module in [CostInvoice, SalesInvoice] do
+    # Computed once per invoice: the inbox filters every pending transaction for every pending invoice.
+    past_cutoff = Date.shift(invoice.issue_date, day: -30)
+    future_cutoff = Date.shift(invoice.due_date, day: 60)
+
     Enum.filter(transactions, fn transaction ->
-      within_time_window?(invoice.issue_date, invoice.due_date, transaction.booking_date) and
+      within_time_window?(past_cutoff, future_cutoff, transaction.booking_date) and
         within_amount_window?(invoice, transaction) and
         on_invoice_side?(module, transaction)
     end)
   end
 
-  defp within_time_window?(issue_date, due_date, transaction_date) do
-    past_cutoff = Date.shift(issue_date, day: -30)
-    future_cutoff = Date.shift(due_date, day: 60)
-
+  defp within_time_window?(past_cutoff, future_cutoff, transaction_date) do
     Date.compare(transaction_date, past_cutoff) in [:gt, :eq] and
       Date.compare(transaction_date, future_cutoff) in [:lt, :eq]
   end

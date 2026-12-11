@@ -1,8 +1,8 @@
 ---
 title: "Skrzynka: wszystko, co czeka na Ciebie, na jednej liście"
-description: "Skrzynka to pierwszy ekran Firmowida: faktury po terminie, wnioski urlopowe, delegacje i pilne sprawy z KSeF i banku na jednej liście. Jest w każdym planie."
+description: "Skrzynka to pierwszy ekran Firmowida: faktury po terminie, przelewy do potwierdzenia, wnioski urlopowe, delegacje i pilne sprawy z KSeF i banku na jednej liście. Jest w każdym planie."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-11
 landing:
   kicker: "Funkcje · Skrzynka"
   note: "wszystko na jednej liście"
@@ -32,7 +32,7 @@ Skrzynka otwiera się po zalogowaniu. Nie jest pocztą ani kolejką dokumentów,
 
 ## Co trafia do Skrzynki
 
-Sprawy są ułożone w grupach, zawsze w tej samej kolejności: najpierw pilne, potem decyzje dla zespołu, na końcu faktury po terminie.
+Sprawy są ułożone w grupach, zawsze w tej samej kolejności: najpierw pilne, potem decyzje dla zespołu, na końcu księgowość: faktury po terminie i przelewy do potwierdzenia.
 
 | Grupa         | Sprawa                                           | Co robisz                 |
 | ------------- | ------------------------------------------------ | ------------------------- |
@@ -48,8 +48,9 @@ Sprawy są ułożone w grupach, zawsze w tej samej kolejności: najpierw pilne, 
 | Do zrobienia  | Twoja delegacja do rozliczenia, z terminem       | „Rozlicz”                 |
 | Księgowość    | faktura sprzedażowa po terminie bez płatności    | „Sprawdź”                 |
 | Księgowość    | faktura kosztowa po terminie bez płatności       | „Sprawdź”                 |
+| Księgowość    | faktura z pasującym przelewem                    | „Zatwierdź”               |
 
-Przy fakturze po terminie widać kwotę, termin i liczbę dni zwłoki. W każdej grupie jest pięć spraw, a resztę rozwija przycisk „Pokaż jeszcze”. Pole „Szukaj w skrzynce” filtruje listę po tytule, osobie i dacie.
+Przy fakturze po terminie widać kwotę, termin i liczbę dni zwłoki. Gdy do faktury bez płatności pasuje przelew, wiersz pokazuje zamiast terminu jego kwotę i datę, a „Zatwierdź” dopasowuje go do faktury. Faktura po terminie dostaje ten przycisk we własnym wierszu. Poza fakturami po terminie takich par widać naraz najwyżej dziesięć, najpewniejszych. W każdej grupie jest pięć spraw, a resztę rozwija przycisk „Pokaż jeszcze”. Pole „Szukaj w skrzynce” filtruje listę po tytule, osobie i dacie.
 
 ## Firma i Ty
 
@@ -58,7 +59,7 @@ Skrzynka ma dwie warstwy. W warstwie „Firma” są sprawy całej firmy, a w wa
 | Kto                             | Co widzi                                                             |
 | ------------------------------- | -------------------------------------------------------------------- |
 | Właściciel                      | wszystkie grupy w warstwie „Firma” i swoje sprawy w warstwie „Ty”    |
-| Osoba z dostępem do księgowości | grupę „Księgowość”, czyli faktury po terminie                        |
+| Osoba z dostępem do księgowości | grupę „Księgowość”: faktury po terminie i przelewy do potwierdzenia  |
 | Pracownik                       | tylko warstwę „Ty”: swoje sprawy, licznik czasu i godziny w miesiącu |
 
 Pracownik nie zobaczy faktur, przelewów ani spraw innych osób. Obok listy w warstwie „Firma” są przychody i koszty bieżącego miesiąca oraz „Dziś w firmie”, czyli kto pracuje w biurze, kto zdalnie, a kto nie pracuje.
@@ -69,13 +70,14 @@ Pod listą jest rząd „Na skróty” z akcjami, których firma używa najczę�
 
 Spraw nie oznacza się jako załatwione. Sprawa znika automatycznie, gdy przestaje być aktualna.
 
-| Sprawa                               | Znika, gdy                                                       |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| Faktura po terminie                  | przelew zostanie dopasowany do faktury                           |
-| Bank                                 | odnowisz zgodę i przelewy znów się pobierają                     |
-| KSeF                                 | połączysz KSeF                                                   |
-| Wniosek, ewidencja, delegacja, umowa | zapadnie decyzja albo dokument zostanie podpisany lub rozliczony |
-| Limit planu                          | firma mieści się w planie albo wybierzesz wyższy                 |
+| Sprawa                               | Znika, gdy                                                          |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| Faktura po terminie                  | przelew zostanie dopasowany do faktury                              |
+| Faktura z pasującym przelewem        | zatwierdzisz przelew albo któreś z nich zostanie rozliczone inaczej |
+| Bank                                 | odnowisz zgodę i przelewy znów się pobierają                        |
+| KSeF                                 | połączysz KSeF                                                      |
+| Wniosek, ewidencja, delegacja, umowa | zapadnie decyzja albo dokument zostanie podpisany lub rozliczony    |
+| Limit planu                          | firma mieści się w planie albo wybierzesz wyższy                    |
 
 Lista odświeża się automatycznie, gdy ktoś z zespołu coś zmieni. Odłożona sprawa trafia do grupy „Odłożone” i jest ukryta dla całej firmy, a przycisk „Przywróć” zwraca ją na listę. Przelewy do faktur dopasowuje [integracja z bankiem](/funkcje/bank).
 
@@ -133,7 +135,7 @@ W grupie „Pilne” pojawia się sprawa z przyciskiem „Odnów zgodę”. Peł
 
 ### Kiedy faktura trafia do grupy „Księgowość”?
 
-Po terminie płatności, jeśli nie ma dopasowanego przelewu. Znika, gdy przelew zostanie dopasowany.
+Po terminie płatności, jeśli nie ma dopasowanego przelewu, albo wcześniej, gdy pasuje do niej przelew. Znika, gdy przelew zostanie dopasowany.
 
 ### Czy pracownik widzi faktury firmy?
 

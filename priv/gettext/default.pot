@@ -1849,6 +1849,11 @@ msgstr ""
 msgid "Already have an account?"
 msgstr ""
 
+#: lib/firmowid_web/inbox/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Already settled."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Always verify the copied details against the invoice!"
@@ -4210,6 +4215,7 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
@@ -8930,6 +8936,7 @@ msgstr ""
 msgid "Invoice"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
@@ -12189,11 +12196,6 @@ msgstr ""
 msgid "Overdue cost invoice %{number} after correction %{correction}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Overdue invoices with no matched payment."
-msgstr ""
-
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Overdue invoices without a matched payment"
@@ -12531,6 +12533,11 @@ msgstr ""
 msgid "Payment due date:"
 msgstr ""
 
+#: lib/firmowid_web/inbox/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Payment matched."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -12587,6 +12594,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Payments in Stripe become invoices on their own and go to KSeF"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Payments to check."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -21973,6 +21985,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "landing compass"
 msgid "transaction matching"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "transfer of %{amount} from %{date}"
 msgstr ""
 
 #: lib/firmowid_web/delegations/utilities/delegation_presentation.ex

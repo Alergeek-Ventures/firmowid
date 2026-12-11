@@ -2,7 +2,7 @@
 title: "Które programy dopasowują przelewy do faktur: import to nie Open Banking"
 description: "Jak automatycznie sprawdzać, które faktury są opłacone: import MT940 a Open Banking, porównanie programów, które łączą przelewy z fakturami, i ich darmowych planów."
 published: 2026-11-06
-updated: 2026-12-04
+updated: 2026-12-11
 category: bank-i-platnosci
 ---
 
@@ -51,11 +51,11 @@ O tym, kto może pobierać informacje z rachunku bankowego, rozstrzyga ustawa z 
 
 Firmowid, nasz program, [pobiera transakcje z banku przez Open Banking](/funkcje/bank) i co godzinę próbuje połączyć je z fakturami sprzedażowymi i kosztowymi. Sam łączy tylko pary, co do których prawie nie ma wątpliwości. Przy pozostałych strona faktury pokazuje pasujące przelewy z przyciskiem „Zatwierdź”, więc ostatnie słowo należy do Ciebie.
 
-| Miejsce w programie | Co tam widać                                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Lista faktur        | plakietka „Komplet” przy fakturze z przypiętym przelewem; filtr „Niedopasowane” z liczbą pozycji bez pary w miesiącu |
-| Karta kontrahenta   | filtry „Nieopłacone” i „Opłacone”, czyli od razu widać, który klient zalega                                          |
-| Skrzynka            | „Zaległa faktura sprzedażowa” z kwotą, terminem i liczbą dni zwłoki                                                  |
+| Miejsce w programie | Co tam widać                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Lista faktur        | plakietka „Komplet” przy fakturze z przypiętym przelewem; filtr „Niedopasowane” z liczbą pozycji bez pary w miesiącu         |
+| Karta kontrahenta   | filtry „Nieopłacone” i „Opłacone”, czyli od razu widać, który klient zalega                                                  |
+| Skrzynka            | „Zaległa faktura sprzedażowa” z kwotą, terminem i liczbą dni zwłoki; faktura z pasującym przelewem i przyciskiem „Zatwierdź” |
 
 Fakturę zapłaconą gotówką albo na inne konto oznacza się przyciskiem „Pomiń”, a program uznaje ją za rozliczoną poza systemem. Przelew za kilka faktur rozlicza asystent AI, o czym piszemy w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
 
