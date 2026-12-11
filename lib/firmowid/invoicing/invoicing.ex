@@ -30,7 +30,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List sales invoices as data for questions, summaries, analysis and tables in the conversation." <>
-                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization. An absent invoice_number identifies a draft. Each invoice is listed once, with its corrections folded in: sum effective_amount, the gross total after corrections, while amount is the total stated on the invoice itself; effective_due_date is the due date after corrections. Ask for kind kor to list corrections as documents of their own, also to find a correction by its number. effective_amount_due is what the buyer pays after corrections: the gross total plus the invoice's charges and minus its deductions (FA(3) Rozliczenie). Use after/before keyset cursors with the same filters to navigate pages."
+                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization. An absent invoice_number identifies a draft. Each invoice is listed once, with its corrections folded in: sum effective_amount, the gross total after corrections, while amount is the total stated on the invoice itself; effective_due_date is the due date and effective_counterparty_id the buyer's counterparty after corrections. Ask for kind kor to list corrections as documents of their own, also to find a correction by its number. effective_amount_due is what the buyer pays after corrections: the gross total plus the invoice's charges and minus its deductions (FA(3) Rozliczenie). Use after/before keyset cursors with the same filters to navigate pages."
 
       action_parameters [:limit]
 
@@ -59,6 +59,7 @@ defmodule Firmowid.Invoicing do
         :effective_amount,
         :effective_amount_due,
         :effective_due_date,
+        :effective_counterparty_id,
         :ksef_submission_status
       ]
     end

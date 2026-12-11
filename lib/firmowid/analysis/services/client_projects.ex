@@ -26,14 +26,17 @@ defmodule Firmowid.Analysis.Services.ClientProjects do
            SalesInvoice
            # Drafts may still change client or vanish, and a correction repeats its invoice.
            |> Ash.Query.filter(
-             not is_nil(counterparty_id) and not is_nil(invoice_number) and
+             not is_nil(effective_counterparty_id) and not is_nil(invoice_number) and
                not is_correction
            )
-           |> Ash.Query.select([:id, :counterparty_id])
-           |> Ash.Query.load(entity_tags: [:kind, :tag_definition_id, :assignment_source])
+           |> Ash.Query.select([:id])
+           |> Ash.Query.load([
+             :effective_counterparty_id,
+             entity_tags: [:kind, :tag_definition_id, :assignment_source]
+           ])
            |> Ash.read(scope: scope) do
       invoices
-      |> Enum.group_by(& &1.counterparty_id)
+      |> Enum.group_by(& &1.effective_counterparty_id)
       |> Enum.flat_map(fn {_client, invoices} ->
         case client_project(invoices) do
           nil -> []

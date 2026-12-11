@@ -1,6 +1,7 @@
 defmodule Firmowid.Invoicing.Calculations.CooperationValue do
   @moduledoc """
-  Calculates the cooperation value for a given counterparty.
+  Calculates the cooperation value for a given counterparty: its paid sales invoices, each once
+  in its state after corrections, which belongs to the buyer of that state.
   If there are invoices with single currency, it returns the total value and that currency.
   If there are invoices with multiple currencies, it converts all values to PLN and returns the total in PLN.
   Counterparty with no invoices returns nil.
@@ -8,19 +9,23 @@ defmodule Firmowid.Invoicing.Calculations.CooperationValue do
   use Ash.Resource.Calculation
 
   alias Firmowid.Currencies.Converter
+  alias Firmowid.Invoicing.SalesInvoice
 
   @impl true
-  def load(_query, _opts, _context) do
-    [sales_invoices: [:effective_amount, :sale_date, :reconciliation_status]]
-  end
+  def calculate(counterparties, _opts, context) do
+    ids = Enum.map(counterparties, & &1.id)
 
-  @impl true
-  def calculate(records, _opts, _context) do
-    Enum.map(records, fn counterparty ->
-      counterparty.sales_invoices
+    invoices =
+      (Ash.Context.to_opts(context) ++
+         [
+           query: [filter: [effective_counterparty_id: [in: ids]]],
+           load: [:effective_counterparty_id, :effective_amount, :reconciliation_status]
+         ])
+      |> SalesInvoice.list!()
       |> Enum.filter(&(&1.reconciliation_status == :matched))
-      |> total()
-    end)
+      |> Enum.group_by(& &1.effective_counterparty_id)
+
+    Enum.map(counterparties, &total(Map.get(invoices, &1.id, [])))
   end
 
   @doc """

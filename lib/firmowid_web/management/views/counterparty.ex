@@ -807,7 +807,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp list_sales_invoices(counterparty_id, payments_visible?, scope) do
     Invoicing.list_sales_invoices!(%{submission: :confirmed},
       scope: scope,
-      query: [filter: [counterparty_id: counterparty_id]],
+      query: [filter: [effective_counterparty_id: counterparty_id]],
       load: [:effective_amount] ++ if(payments_visible?, do: [:reconciliation_status], else: [])
     )
   end
