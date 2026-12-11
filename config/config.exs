@@ -185,7 +185,9 @@ config :firmowid, :legal_entity, %{
   address: "ul. Władysława Syrokomli 24/10, 30-102 Kraków",
   krs: "0000874932",
   nip: "6793209719",
-  regon: "387738728"
+  regon: "387738728",
+  registry_court: "Sąd Rejonowy dla Krakowa-Śródmieścia w Krakowie, XI Wydział Gospodarczy KRS",
+  share_capital: "10 100,00 zł"
 }
 
 config :firmowid,

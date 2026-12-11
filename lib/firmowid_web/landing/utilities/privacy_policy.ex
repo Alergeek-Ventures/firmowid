@@ -215,11 +215,6 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                "Cloudflare, Inc.",
                gettext("proxy through which all traffic to the application passes"),
                gettext("servers worldwide")
-             ],
-             [
-               "Google Ireland Limited",
-               gettext("Google sign-in; counterparty website icons (receives only the website address)"),
-               gettext("EU and USA")
              ]
            ]},
           {:p, gettext("Recipients that are separate controllers and act under their own terms:")},
@@ -243,11 +238,20 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                gettext("only the currency and date")
              ],
              [
-               gettext("GoCardless S.A.S, Paris (Open Banking provider, supervised by ACPR)"),
+               gettext("GoCardless SAS, Paris (Open Banking provider, supervised by ACPR)"),
                gettext(
                  "when a user connects a bank account; it retrieves the data from the bank on the basis of the user's consent and passes it to us"
                ),
                gettext("account number, owner, transfers")
+             ],
+             [
+               "Google Ireland Limited",
+               gettext(
+                 "when you sign in with a Google account; when the counterparty list shows a company's website icon"
+               ),
+               gettext(
+                 "at sign-in Google passes us your e-mail, name, photo and account identifier; for an icon we send only the website address"
+               )
              ],
              [
                gettext("Provider of the AI app chosen by the user, e.g. OpenAI (ChatGPT), Anthropic (Claude), Cursor"),
@@ -290,7 +294,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              gettext(
                "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
              ),
-             gettext("You can obtain a copy of the safeguards by writing to kontakt@firmowid.pl."),
+             gettext(
+               "Cloudflare routes traffic through servers in many countries. Where data goes outside the EEA to a country other than the USA, the transfer is based on standard contractual clauses."
+             ),
+             gettext("You can obtain a copy of the standard contractual clauses by writing to kontakt@firmowid.pl."),
              gettext(
                "When you connect Firmowid to an AI app or an integration, the data goes to the provider you chose, under its terms. This may mean a transfer outside the EEA."
              )

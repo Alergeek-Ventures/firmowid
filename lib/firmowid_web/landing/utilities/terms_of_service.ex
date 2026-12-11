@@ -132,7 +132,10 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
              gettext(
                "Some features additionally require: authorization in KSeF, an account at a bank supported by the Open Banking provider, an account with an AI App provider or an account with an Integration provider."
              ),
-             gettext("The User takes care of the security of their device, password and e-mail inbox.")
+             gettext("The User takes care of the security of their device, password and e-mail inbox."),
+             gettext(
+               "Using services provided by electronic means carries the risks typical of the internet: theft of login details (phishing), malicious software and takeover of an Account or e-mail inbox. To limit them, the User should keep the system and browser up to date, use antivirus software and a unique password, and check that the address of the page is firmowid.pl before logging in."
+             )
            ]}
         ]
       },
@@ -846,6 +849,15 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
                 ),
                 gettext(
                   "they may withdraw from the Agreement within 14 days of its conclusion without giving a reason, by sending a statement to kontakt@firmowid.pl,"
+                ),
+                gettext(
+                  "to meet the deadline it is enough to send the statement before the period expires; the statement may also be sent by post to the Service Provider's address given in §1,"
+                ),
+                gettext(
+                  "they may use this model statement, although it is not mandatory: “Alergeek Ventures sp. z o.o., ul. Władysława Syrokomli 24/10, 30-102 Kraków, kontakt@firmowid.pl. I hereby withdraw from the agreement for the provision of the Firmowid service concluded on [date]. Full name, company name and NIP, e-mail address of the Account, date.”,"
+                ),
+                gettext(
+                  "after withdrawal the Service Provider refunds the payments received within 14 days, using the same payment method and without any fees, subject to the next point,"
                 ),
                 gettext(
                   "if, at their express request, a paid Plan started before that period expired, on withdrawal they pay for the time the Plan was used up to the day of withdrawal."

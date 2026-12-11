@@ -79,7 +79,7 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
                 gettext("other data that the Customer enters into the Service.")
               ]},
              gettext(
-               "The Service is not intended for processing special categories of data (Article 9 GDPR). If the Customer enters documents that may contain them, for example about absences, the Customer alone is responsible for the legal basis and for limiting the scope to what is necessary."
+               "The Service is not designed for the deliberate processing of special categories of data (Article 9 GDPR). Employee documents that the Customer uploads, for example sick notes, may nevertheless contain health data. The Customer decides whether to upload them, is responsible for the legal basis and limits the scope to what is necessary. The Service Provider processes such data in the same way as other Customer Data: when an uploaded file goes through data reading, the whole file goes to the AI Features provider from the list in §9."
              ),
              {:lead, gettext("Purpose:"),
               gettext(
@@ -157,7 +157,7 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
                "A provider used only by a feature or Integration that the Customer enables processes data only from the moment it is enabled."
              ),
              gettext(
-               "The following are not sub-processors, because the Customer itself passes data to them or they act as separate controllers: KSeF, the bank, the Open Banking provider (GoCardless S.A.S), public registers, NBP and Open Exchange Rates, providers of AI Apps, programs to which the Customer has given an API key, Integration providers and invoice recipients."
+               "The following are not sub-processors, because the Customer itself passes data to them or they act as separate controllers: KSeF, the bank, the Open Banking provider (GoCardless SAS), public registers, NBP and Open Exchange Rates, providers of AI Apps, programs to which the Customer has given an API key, Integration providers and invoice recipients."
              )
            ]}
         ]
@@ -231,6 +231,18 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
              gettext("Where the data is"),
              gettext("Basis when data goes to a US company")
            ], subprocessors()},
+          {:p,
+           gettext(
+             "Providers to which the Service Provider passes data as a controller. They do not process Customer Data on the Customer's behalf and are not sub-processors; they are listed here for transparency. Google acts as a separate controller when a User signs in with a Google account."
+           )},
+          {:table,
+           [
+             gettext("Entity and address"),
+             gettext("Purpose"),
+             gettext("Data"),
+             gettext("Where the data is"),
+             gettext("Basis when data goes to a US company")
+           ], controller_providers()},
           {:p, gettext("Notes on the last column:")},
           {:ul,
            [
@@ -254,7 +266,6 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
     scc = gettext("standard contractual clauses")
     dpf = gettext("DPF program")
     eu = gettext("European Union")
-    eu_us = gettext("European Union and USA")
     usa = gettext("USA")
 
     [
@@ -271,13 +282,6 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
         gettext("as in the Privacy Policy, §5"),
         usa,
         scc
-      ],
-      [
-        "Stripe Payments Europe, Limited, One Wilton Park, Wilton Place, Dublin 2",
-        gettext("plan payments"),
-        gettext("company name, address, NIP, owner's e-mail"),
-        eu_us,
-        dpf
       ],
       [
         "Resend (Plus Five Five, Inc.), 2261 Market Street #5039, San Francisco",
@@ -305,6 +309,21 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
         gettext("proxy in front of the application"),
         gettext("all traffic to the application, IP address"),
         gettext("servers worldwide"),
+        gettext("DPF program; standard contractual clauses for other countries outside the EEA")
+      ]
+    ]
+  end
+
+  defp controller_providers do
+    dpf = gettext("DPF program")
+    eu_us = gettext("European Union and USA")
+
+    [
+      [
+        "Stripe Payments Europe, Limited, One Wilton Park, Wilton Place, Dublin 2",
+        gettext("plan payments"),
+        gettext("company name, address, NIP, owner's e-mail"),
+        eu_us,
         dpf
       ],
       [
