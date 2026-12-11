@@ -273,6 +273,14 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute sitemap =~ "/poradnik/faktury-ksef-chatgpt-claude-mcp"
   end
 
+  test "the alternatywa-dla-fakturowni guide redirects to the comparison", %{conn: conn} do
+    assert conn |> get("/poradnik/alternatywa-dla-fakturowni") |> redirected_to(301) ==
+             "/poradnik/firmowid-a-fakturownia"
+
+    sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)
+    refute sitemap =~ "/poradnik/alternatywa-dla-fakturowni"
+  end
+
   test "an unknown guide is not found", %{conn: conn} do
     assert_error_sent 404, fn -> get(conn, ~p"/poradnik/nie-ma-takiego") end
   end
