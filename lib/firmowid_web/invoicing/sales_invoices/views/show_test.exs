@@ -292,7 +292,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
         corrected_invoice_id: original_invoice.id,
         organization_id: admin.member.organization_id,
         is_reverse_charge: false,
-        ksef_invoice_kind: :kor
+        ksef_invoice_kind: :kor,
+        currency_rate_source: :nbp
       })
 
     Ash.Seed.seed!(SalesInvoiceItem, %{
@@ -303,7 +304,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       quantity: Decimal.new("4"),
       unit: "szt.",
       unit_price: Decimal.new("50.00"),
-      vat_rate: "23"
+      vat_rate: "23",
+      currency_rate: Decimal.new("4.0")
     })
 
     correction = Ash.load!(correction, [:sales_invoice_items], scope: scope)
