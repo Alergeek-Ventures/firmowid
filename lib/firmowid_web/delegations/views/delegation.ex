@@ -533,14 +533,14 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
           [trip] ->
             case Trip.local_datetime(trip, :departure) do
               %NaiveDateTime{} = datetime ->
-                {0, NaiveDateTime.to_iso8601(datetime), expense.inserted_at, expense.id}
+                {0, NaiveDateTime.to_iso8601(datetime), DateTime.to_unix(expense.inserted_at), expense.id}
 
               nil ->
-                {1, "", expense.inserted_at, expense.id}
+                {1, "", DateTime.to_unix(expense.inserted_at), expense.id}
             end
 
           _ ->
-            {1, "", expense.inserted_at, expense.id}
+            {1, "", DateTime.to_unix(expense.inserted_at), expense.id}
         end
       end,
       :asc

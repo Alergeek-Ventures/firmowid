@@ -44,7 +44,7 @@ defmodule FirmowidWeb.Timetracker.Utilities.GroupedSessionForm do
       project_id: parent_session.project_id,
       start_end_times:
         sessions
-        |> Enum.sort_by(& &1.start_datetime)
+        |> Enum.sort_by(& &1.start_datetime, DateTime)
         |> Enum.map(fn session ->
           start_date = DateTime.to_date(session.start_datetime)
           end_date = session.end_datetime && DateTime.to_date(session.end_datetime)
