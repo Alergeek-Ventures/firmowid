@@ -62,7 +62,10 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :is_correctable,
           :is_cancellable,
           :is_cancelled,
+          :effective_amount,
+          :effective_amount_due,
           sales_invoice_items: [:net_value, :vat_value, :gross_value],
+          collective_correction_shares: [correction: [:invoice_number, :issue_date]],
           corrections: [
             :net_value,
             :vat_value,
@@ -338,8 +341,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               accent="teal"
               amount={
                 if(@invoice.is_paid_on_issue,
-                  do: @latest_invoice_snapshot.amount,
-                  else: @latest_invoice_snapshot.amount_due
+                  do: @invoice.effective_amount,
+                  else: @invoice.effective_amount_due
                 )
               }
             />
@@ -669,6 +672,19 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   piece_id="vat-value"
                 />
                 <InvoicePage.detail_row
+                  :for={share <- @invoice.collective_correction_shares}
+                  label={gettext("Collective correction")}
+                  value={Money.new(@invoice.effective_amount.currency, share.gross)}
+                  note={
+                    gettext(
+                      "Part of correction %{number} of %{date}. KSeF states it for several invoices together, so we split it in proportion to their amounts.",
+                      number: share.correction.invoice_number,
+                      date: Firmowid.Cldr.Date.to_string!(share.correction.issue_date, format: :long)
+                    )
+                  }
+                  piece_id={"collective-correction-#{share.id}"}
+                />
+                <InvoicePage.detail_row
                   :if={@invoice.payment_method != nil}
                   label={gettext("Payment method")}
                   value={InvoicePage.payment_method_label(@invoice.payment_method)}
@@ -712,7 +728,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             :if={@matching_visible?}
             invoice={@invoice}
             state={@payment_state}
-            snapshot={@latest_invoice_snapshot}
             potential_transactions={@potential_transactions}
             can_write={@can_write_invoicing?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
@@ -756,7 +771,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   attr :invoice, SalesInvoice, required: true
   attr :state, :atom, required: true
-  attr :snapshot, :map, required: true
   attr :potential_transactions, :list, required: true
   attr :can_write, :boolean, required: true
   attr :assistant?, :boolean, required: true
@@ -771,7 +785,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       title={gettext("Payment")}
     >
       <:action :if={@state not in [:draft, :cancelled]}>
-        <.payment_details invoice={@invoice} snapshot={@snapshot} />
+        <.payment_details invoice={@invoice} />
       </:action>
       <InvoicePage.panel_text>{waiting_text(@state)}</InvoicePage.panel_text>
     </InvoicePage.panel>
@@ -795,7 +809,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           label={gettext("Payment date")}
           value={@invoice.payment_date}
         />
-        <InvoicePage.detail_row label={gettext("Amount")} value={@snapshot.amount} />
+        <InvoicePage.detail_row label={gettext("Amount")} value={@invoice.effective_amount} />
       </div>
     </InvoicePage.panel>
     """
@@ -830,7 +844,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       <:action>
         <div class="flex gap-2">
           <.disconnect_button :if={length(@invoice.transactions) > 1} />
-          <.payment_details invoice={@invoice} snapshot={@snapshot} />
+          <.payment_details invoice={@invoice} />
         </div>
       </:action>
       <InvoicePage.panel_text>
@@ -862,7 +876,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       data-state={@state}
       title={gettext("Match incoming payment")}
     >
-      <:action><.payment_details invoice={@invoice} snapshot={@snapshot} /></:action>
+      <:action><.payment_details invoice={@invoice} /></:action>
       <InvoicePage.panel_text>
         <%= cond do %>
           <% @state == :overdue -> %>
@@ -898,7 +912,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   end
 
   attr :invoice, SalesInvoice, required: true
-  attr :snapshot, :map, required: true
 
   defp payment_details(assigns) do
     ~H"""
@@ -906,7 +919,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       id="bank-transfer-modal"
       module={FirmowidWeb.Invoicing.Components.BankTransferModal}
       invoice={@invoice}
-      amount={@snapshot.amount_due}
+      amount={@invoice.effective_amount_due}
     />
     """
   end

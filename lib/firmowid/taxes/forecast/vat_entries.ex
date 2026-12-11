@@ -63,7 +63,14 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   def cost_date(%{ksef_permanent_storage_date: stored_at} = invoice),
     do: Enum.max([invoice.sale_date, invoice.issue_date, NaiveDateTime.to_date(stored_at)], Date)
 
-  defp output_entries(%{ksef_invoice_kind: :kor, corrected_invoice: nil}), do: []
+  # A collective correction has no single corrected invoice to compare with. Its own lines are
+  # the VAT differences it divides among the invoices it corrects.
+  defp output_entries(%{ksef_invoice_kind: :kor, corrected_invoice: nil} = correction) do
+    change =
+      if correction.currency == "PLN", do: vat_value(correction), else: vat_in_pln(correction)
+
+    [%{side: :output, amount: change, date: Corrections.date(correction)}]
+  end
 
   defp output_entries(%{ksef_invoice_kind: :kor} = correction) do
     change =

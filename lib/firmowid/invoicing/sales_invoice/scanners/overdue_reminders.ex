@@ -102,13 +102,15 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
     SalesInvoice
     |> Ash.Query.filter(id in ^root_ids)
     |> Ash.Query.load([
+      :is_cancelled,
       :reconciliation_status,
       :latest_correction,
       corrections: [:reconciliation_status]
     ])
     |> then(&SalesInvoice.list!(query: &1, scope: scope))
     |> Enum.reject(fn root ->
-      Enum.any?([root | root.corrections], &(&1.reconciliation_status == :matched))
+      root.is_cancelled or
+        Enum.any?([root | root.corrections], &(&1.reconciliation_status == :matched))
     end)
     |> MapSet.new(&root_latest_id/1)
   end

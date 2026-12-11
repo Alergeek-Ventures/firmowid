@@ -92,12 +92,17 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # FA(3) makes the unit optional, while every Firmowid line has one.
   @default_unit "szt."
 
+  # How far a group's VAT may differ from its net at its rate, as `VerifyImportedDocument` allows.
+  @rounding_tolerance Decimal.new("0.01")
+
   @doc """
   Parses FA(3) XML into attributes for `SalesInvoice.import_from_ksef`, including
   `:sales_invoice_items`, `:ksef_gross_total` and, for a correction,
-  `:corrected_invoice_ksef_number` and `:corrected_lines` (the net value and VAT rate of
-  each line it lists before the correction). A correction that lists no lines has both
-  `:sales_invoice_items` and `:corrected_lines` nil.
+  `:corrected_invoice_ksef_number` (exactly one corrected invoice), or
+  `:corrected_invoice_ksef_numbers` and `:corrected_invoice_count`, and `:corrected_lines`
+  (the net value and VAT rate of each line it lists before the correction). A correction that
+  lists no lines has both `:sales_invoice_items` and `:corrected_lines` nil, unless it is a
+  collective one, which gets one line per VAT rate group.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
   def parse(xml) when is_binary(xml) do
@@ -111,7 +116,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          :ok <- buyer_country_consistent(doc),
          :ok <- addresses_fit(doc),
          :ok <- single_footer(doc),
-         {:ok, items, corrected_lines} <- items(doc, kind),
+         corrected_invoices = corrected_invoices(doc),
+         {:ok, items, corrected_lines} <- items(doc, kind, corrected_invoices.count > 1),
          :ok <- one_rate_per_group(items),
          :ok <- single_due_date(doc),
          :ok <- supported_payment(doc),
@@ -148,7 +154,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          invoice_note: text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury"),
          correction_reason: text(doc, "/Faktura/Fa/PrzyczynaKorekty"),
          correction_effect: Map.get(@correction_effects, text(doc, "/Faktura/Fa/TypKorekty")),
-         corrected_invoice_ksef_number: text(doc, "/Faktura/Fa/DaneFaKorygowanej/NrKSeFFaKorygowanej"),
+         corrected_invoice_ksef_number: single_corrected_invoice_number(corrected_invoices),
+         corrected_invoice_ksef_numbers: corrected_invoices.ksef_numbers,
+         corrected_invoice_count: corrected_invoices.count,
          corrected_lines: corrected_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
@@ -771,51 +779,112 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
+  # Every DaneFaKorygowanej names the invoice it corrects: by its KSeF number, or as one issued
+  # outside KSeF, which has no number to link it by.
+  defp corrected_invoices(doc) do
+    numbers =
+      doc
+      |> xpath(tns(~x"/Faktura/Fa/DaneFaKorygowanej"l))
+      |> Enum.map(&text(&1, "./NrKSeFFaKorygowanej"))
+
+    %{count: length(numbers), ksef_numbers: Enum.reject(numbers, &is_nil/1)}
+  end
+
+  # A correction of exactly one invoice names it, as it always did; a collective one names none.
+  defp single_corrected_invoice_number(%{count: 1, ksef_numbers: [number]}), do: number
+  defp single_corrected_invoice_number(_references), do: nil
+
   # A correction lists the lines before (StanPrzed) and after it; the invoice keeps the latter.
   # One that changes no line lists none, and the import keeps the lines of the state it corrects.
-  defp items(doc, kind) do
-    rows =
-      doc
-      |> xpath(tns(~x"/Faktura/Fa/FaWiersz"l))
-      |> Enum.map(fn row ->
-        %{
-          name: text(row, "./P_7"),
-          unit: text(row, "./P_8A"),
-          quantity: text(row, "./P_8B"),
-          unit_price: text(row, "./P_9A"),
-          discount: text(row, "./P_10"),
-          net_value: text(row, "./P_11"),
-          gross_value: text(row, "./P_11A"),
-          vat_value: text(row, "./P_11Vat"),
-          vat_rate: text(row, "./P_12"),
-          gtu: text(row, "./GTU"),
-          currency_rate: text(row, "./KursWaluty"),
-          before?: text(row, "./StanPrzed") == "1"
-        }
-      end)
+  # A collective correction may list only the names of what it discounts, without StanPrzed, and
+  # states its differences per VAT rate group instead; without any line it gets one per group.
+  defp items(doc, kind, collective?) do
+    rows = item_rows(doc)
 
-    cond do
-      kind == :kor and rows == [] ->
-        {:ok, nil, nil}
-
-      kind == :kor and not Enum.any?(rows, & &1.before?) ->
-        {:error, {:unsupported, "correction listing only differences"}}
-
-      true ->
-        rows
-        |> Enum.reject(& &1.before?)
-        |> Enum.with_index()
-        |> Enum.reduce_while({:ok, []}, fn {row, index}, {:ok, items} ->
-          case item(row, index) do
-            {:ok, item} -> {:cont, {:ok, [item | items]}}
-            error -> {:halt, error}
-          end
-        end)
-        |> then(fn
-          {:ok, items} -> {:ok, Enum.reverse(items), corrected_lines(kind, rows)}
-          error -> error
-        end)
+    if kind == :kor and not Enum.any?(rows, & &1.before?) do
+      correction_differences(doc, rows, collective?)
+    else
+      parsed_items(rows, kind)
     end
+  end
+
+  defp item_rows(doc) do
+    doc
+    |> xpath(tns(~x"/Faktura/Fa/FaWiersz"l))
+    |> Enum.map(fn row ->
+      %{
+        name: text(row, "./P_7"),
+        unit: text(row, "./P_8A"),
+        quantity: text(row, "./P_8B"),
+        unit_price: text(row, "./P_9A"),
+        discount: text(row, "./P_10"),
+        net_value: text(row, "./P_11"),
+        gross_value: text(row, "./P_11A"),
+        vat_value: text(row, "./P_11Vat"),
+        vat_rate: text(row, "./P_12"),
+        gtu: text(row, "./GTU"),
+        currency_rate: text(row, "./KursWaluty"),
+        before?: text(row, "./StanPrzed") == "1"
+      }
+    end)
+  end
+
+  # A correction without the state before it states only the differences. A collective one gives
+  # them per VAT rate group, while one of a single invoice leaves its lines unknown.
+  defp correction_differences(doc, _rows, true), do: {:ok, group_items(doc), nil}
+  defp correction_differences(_doc, [], false), do: {:ok, nil, nil}
+
+  defp correction_differences(_doc, _rows, false), do: {:error, {:unsupported, "correction listing only differences"}}
+
+  defp parsed_items(rows, kind) do
+    rows
+    |> Enum.reject(& &1.before?)
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, []}, fn {row, index}, {:ok, items} ->
+      case item(row, index) do
+        {:ok, item} -> {:cont, {:ok, [item | items]}}
+        error -> {:halt, error}
+      end
+    end)
+    |> then(fn
+      {:ok, items} -> {:ok, Enum.reverse(items), corrected_lines(kind, rows)}
+      error -> error
+    end)
+  end
+
+  # A collective correction without lines states its differences per VAT rate group; one line per
+  # non-zero group gives the row the same net, VAT and gross totals as the document.
+  defp group_items(doc) do
+    %{net_groups: net_groups, groups: groups} = vat_groups(doc)
+    vat_by_rates = Map.new(groups, &{&1.rates, &1.vat})
+
+    net_groups
+    |> Enum.reject(&Decimal.eq?(&1.net, 0))
+    |> Enum.with_index()
+    |> Enum.map(fn {group, index} ->
+      rate = group_rate(group, Map.get(vat_by_rates, group.rates, Decimal.new(0)))
+
+      %{
+        index: index,
+        name: "Korekta (stawka #{rate})",
+        unit: @default_unit,
+        quantity: Decimal.new(1),
+        unit_price: group.net,
+        discount: nil,
+        vat_rate: rate,
+        gtu: nil,
+        currency_rate: nil
+      }
+    end)
+  end
+
+  # 23% and 22% share P_13_1/P_14_1, as 8% and 7% share P_13_2/P_14_2; the group's VAT tells which one.
+  defp group_rate(%{rates: [rate | _] = rates, net: net}, vat) do
+    Enum.find(rates, rate, fn rate ->
+      expected = Decimal.mult(net, Decimal.div(VatRate.to_numeric(rate), 100))
+
+      Decimal.compare(Decimal.abs(Decimal.sub(expected, vat)), @rounding_tolerance) != :gt
+    end)
   end
 
   # FA(3) sums 22% with 23% and 7% with 8% in one total, which Firmowid's correction

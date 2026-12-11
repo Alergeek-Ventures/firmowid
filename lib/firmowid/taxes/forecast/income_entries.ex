@@ -87,7 +87,15 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   @spec cost_date(struct()) :: Date.t()
   def cost_date(invoice), do: invoice.sale_date || invoice.issue_date
 
-  defp revenue(%{ksef_invoice_kind: :kor, corrected_invoice: nil}), do: []
+  # A collective correction has no single corrected invoice. Its lines are the differences it
+  # divides among the invoices it corrects, and those count their full amounts.
+  defp revenue(%{ksef_invoice_kind: :kor, corrected_invoice: nil} = correction) do
+    entry(
+      :revenue,
+      to_pln(correction.net_value, correction.currency, correction.issue_date),
+      Corrections.date(correction)
+    )
+  end
 
   defp revenue(%{ksef_invoice_kind: :kor} = correction) do
     change = Corrections.change(correction, :net_value)

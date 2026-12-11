@@ -47,7 +47,9 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
       from_document? and currency != "PLN" and Enum.any?(items, &stated_rate/1) ->
         document_rates(changeset, items)
 
-      Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind) == :kor ->
+      # A collective correction corrects several invoices, so it has no one state to take rates from.
+      Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind) == :kor and
+          not is_nil(Ash.Changeset.get_attribute(changeset, :corrected_invoice_id)) ->
         corrected_rates(changeset, items, opts)
 
       currency == "PLN" ->

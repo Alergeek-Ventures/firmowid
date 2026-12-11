@@ -23,8 +23,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   @doc """
   Builds localized email content for a sales invoice delivery type.
 
-  The invoice must have `:amount_due`, `:is_paid_on_issue`, `:is_correction` and `:third_parties`
-  loaded.
+  The invoice must have `:effective_amount_due`, `:effective_due_date`, `:is_paid_on_issue`,
+  `:is_correction` and `:third_parties` loaded.
   Without `firmowid_branding` the email leaves out the note that the invoice was
   issued in Firmowid.
   """
@@ -51,7 +51,9 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     # leave amounts to the PDF. An invoice paid on issue asks for nothing: no
     # amount due, due date or transfer details.
     paid? = invoice.is_paid_on_issue == true
-    amount = if paid? or invoice.is_correction == true, do: nil, else: invoice.amount_due
+
+    amount =
+      if paid? or invoice.is_correction == true, do: nil, else: invoice.effective_amount_due
 
     %{
       lang: lang,
@@ -59,7 +61,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       headline: headline(delivery_type, lang, seller, number),
       lead: lead(delivery_type, lang, seller, number, invoice.buyer_display_name),
       amount: amount && Money.to_string!(amount, locale: lang),
-      due_date: if(paid?, do: nil, else: format_date(invoice.due_date)),
+      due_date: if(paid?, do: nil, else: format_date(invoice.effective_due_date)),
       transfer: if(paid?, do: nil, else: transfer(invoice, seller, lang)),
       invoice_number: number,
       share_url: if(share_url in [nil, ""], do: nil, else: share_url),

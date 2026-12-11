@@ -579,6 +579,8 @@ defmodule Firmowid.Invoicing do
     resource Firmowid.Invoicing.SalesInvoiceSettlementEntry
     resource Firmowid.Invoicing.SalesInvoiceThirdParty
 
+    resource Firmowid.Invoicing.SalesInvoiceCorrectionShare
+
     resource Firmowid.Invoicing.CounterpartyThirdParty do
       define :list_counterparty_third_parties, action: :list
       define :create_counterparty_third_party, action: :create

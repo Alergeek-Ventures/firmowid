@@ -59,8 +59,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     return_to = Navigation.return_to_path(params["powrot_do"])
 
     if sales_invoice.ksef_invoice_kind == :kor do
+      # A collective correction has no single original to show: its amounts are on the invoices
+      # it corrects, and opening the creator would start a new draft.
       redirect_path =
-        Navigation.sales_invoice_show_path(sales_invoice.corrected_invoice_id, return_to)
+        case sales_invoice.corrected_invoice_id do
+          nil ->
+            Navigation.invoices_list_path()
+
+          corrected_invoice_id ->
+            Navigation.sales_invoice_show_path(corrected_invoice_id, return_to)
+        end
 
       {:ok, redirect(socket, to: redirect_path)}
     else
