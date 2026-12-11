@@ -527,7 +527,11 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
 
     case DuplicateTransactionMatcher.unique_match(transaction, bucket, dedupe.matcher_opts) do
       nil ->
-        log_near_misses(transaction, bucket, dedupe)
+        # GoCardless sandbox accounts repeat identical demo bookings, so their near misses are noise.
+        if DuplicateTransactionMatcher.transaction_id_identifies_booking?(dedupe.bank_account.institution_id) do
+          log_near_misses(transaction, bucket, dedupe)
+        end
+
         transaction
 
       matched_transaction ->
@@ -707,7 +711,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
 
     case dates do
       [] -> {nil, nil}
-      _ -> {Enum.min(dates), Enum.max(dates)}
+      _ -> {Enum.min(dates, Date), Enum.max(dates, Date)}
     end
   end
 end

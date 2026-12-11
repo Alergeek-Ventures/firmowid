@@ -895,6 +895,40 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
       refute log =~ "sharing a bank transaction_id"
     end
 
+    # Dates compared as plain structs order by day of month, which once narrowed the candidate
+    # window of a snapshot crossing a month to nothing.
+    for {path, incoming_transaction_id, changes} <- [
+          {"transaction_id", "bank-tx-1", %{"remittanceInformationUnstructured" => "other remittance"}},
+          {"heuristic", "bank-tx-2", %{}}
+        ] do
+      test "matches a stored row by #{path} when the snapshot crosses a month boundary", ctx do
+        existing =
+          seed_booking(ctx, ctx.bank_account_2, "old-internal-id", "bank-tx-1", ~D[2026-12-03])
+
+        stub_booked_transactions([
+          "other-1"
+          |> api_booking("bank-tx-3", ~D[2026-11-30])
+          |> Map.put("transactionAmount", %{"amount" => "10.00", "currency" => "PLN"}),
+          "new-internal-id"
+          |> api_booking(unquote(incoming_transaction_id), ~D[2026-12-03])
+          |> Map.merge(unquote(Macro.escape(changes))),
+          "other-2"
+          |> api_booking("bank-tx-4", ~D[2026-12-10])
+          |> Map.put("transactionAmount", %{"amount" => "20.00", "currency" => "PLN"})
+        ])
+
+        sync!(ctx, ctx.bank_account_2)
+
+        assert account_internal_ids(ctx, ctx.bank_account_2) == [
+                 "old-internal-id",
+                 "other-1",
+                 "other-2"
+               ]
+
+        assert account_transaction_id(ctx, "old-internal-id") == existing.id
+      end
+    end
+
     test "reports rows sharing a transaction_id after the sync", ctx do
       first = seed_booking(ctx, ctx.bank_account_2, "internal-id-1", "bank-tx-1")
       second = seed_booking(ctx, ctx.bank_account_2, "internal-id-2", "bank-tx-1")
@@ -914,18 +948,16 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
     end
   end
 
-  defp seed_booking(ctx, bank_account, internal_transaction_id, transaction_id) do
-    today = Date.utc_today()
-
+  defp seed_booking(ctx, bank_account, internal_transaction_id, transaction_id, date \\ Date.utc_today()) do
     bank_account.id
     |> transaction_attrs(internal_transaction_id)
-    |> Map.merge(%{transaction_id: transaction_id, booking_date: today, value_date: today})
+    |> Map.merge(%{transaction_id: transaction_id, booking_date: date, value_date: date})
     |> Finances.upsert_transaction_from_sync!(actor: ctx.actor, tenant: ctx.org_id)
   end
 
-  defp api_booking(internal_transaction_id, transaction_id) do
+  defp api_booking(internal_transaction_id, transaction_id, date \\ Date.utc_today()) do
     internal_transaction_id
-    |> api_transaction(Date.utc_today())
+    |> api_transaction(date)
     |> Map.put("transactionId", transaction_id)
   end
 
