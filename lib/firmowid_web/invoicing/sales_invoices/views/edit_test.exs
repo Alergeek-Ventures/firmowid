@@ -521,7 +521,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
       quantity: Decimal.new("1"),
       unit: "szt.",
       unit_price: Decimal.new("0.3333"),
-      vat_rate: "23"
+      vat_rate: "23",
+      currency_rate: Decimal.new("4.0")
     })
 
     Ash.Seed.update!(invoice, %{

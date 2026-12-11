@@ -152,6 +152,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         """
       end
     end
+
+    # `Changes.SetCurrencyRates` gives every line of an issued foreign-currency invoice its rate.
+    check_constraints do
+      check_constraint :currency_rate_source,
+                       "sales_invoices_issued_foreign_currency_has_rates",
+                       check: """
+                       invoice_number IS NULL OR currency IS NULL OR currency = 'PLN'
+                       OR currency_rate_source IS NOT NULL
+                       """,
+                       message: "must be set on an issued invoice in a foreign currency"
+    end
   end
 
   # Whether an invoice is paid or skipped stays hidden from those who only issue invoices.

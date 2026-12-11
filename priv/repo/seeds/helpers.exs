@@ -297,7 +297,14 @@ defmodule Firmowid.Seeds.Helpers do
       |> Map.put(:organization_id, org_id)
       |> Map.put(:ksef_invoice_kind, :vat)
 
-    invoice = Ash.Seed.seed!(SalesInvoice, invoice_data, tenant: org_id)
+    currency_rate = seed_currency_rate(invoice_data)
+
+    invoice =
+      Ash.Seed.seed!(
+        SalesInvoice,
+        Map.merge(invoice_data, currency_rate_source(currency_rate, invoice_data)),
+        tenant: org_id
+      )
 
     Enum.with_index(items_raw, fn item_raw, index ->
       item_data =
@@ -306,7 +313,8 @@ defmodule Firmowid.Seeds.Helpers do
         |> Map.merge(%{
           sales_invoice_id: invoice.id,
           organization_id: org_id,
-          index: index
+          index: index,
+          currency_rate: currency_rate
         })
         |> ensure_decimal_fields([:quantity, :unit_price])
 
@@ -315,6 +323,22 @@ defmodule Firmowid.Seeds.Helpers do
 
     invoice
   end
+
+  # Seeding skips `Changes.SetCurrencyRates` and does not call NBP, so a foreign-currency invoice
+  # converts at a fixed rate in place of NBP's.
+  @seed_currency_rates %{"EUR" => "4.2500", "GBP" => "4.9500", "USD" => "3.9500"}
+
+  defp seed_currency_rate(invoice_data) do
+    case Map.get(invoice_data, :currency, "PLN") do
+      "PLN" -> nil
+      currency -> Decimal.new(Map.fetch!(@seed_currency_rates, currency))
+    end
+  end
+
+  defp currency_rate_source(nil, _invoice_data), do: %{}
+
+  defp currency_rate_source(_currency_rate, invoice_data),
+    do: %{currency_rate_source: :nbp, nbp_table: "001/A/NBP/SEED", nbp_table_date: Map.get(invoice_data, :issue_date)}
 
   defp atomize_string_keys(map) do
     Map.new(map, fn

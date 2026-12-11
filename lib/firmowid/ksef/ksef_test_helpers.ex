@@ -171,7 +171,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     item_count = Keyword.get(opts, :items, 1)
 
     invoice =
-      Ash.Seed.seed!(SalesInvoice, %{
+      seed_invoice!(%{
         invoice_number: unique_invoice_number(),
         issue_date: ~D[2026-01-15],
         sale_date: Keyword.get(opts, :sale_date, ~D[2026-01-15]),
@@ -212,7 +212,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     org_id = Keyword.fetch!(opts, :org_id)
 
     invoice =
-      Ash.Seed.seed!(SalesInvoice, %{
+      seed_invoice!(%{
         invoice_number: unique_invoice_number(),
         issue_date: ~D[2026-01-15],
         sale_date: ~D[2026-01-15],
@@ -277,7 +277,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     org_id = Keyword.fetch!(opts, :org_id)
 
     invoice =
-      Ash.Seed.seed!(SalesInvoice, %{
+      seed_invoice!(%{
         invoice_type: :foreign,
         invoice_number: unique_invoice_number(),
         issue_date: ~D[2026-01-15],
@@ -326,7 +326,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     org_id = Keyword.fetch!(opts, :org_id)
 
     invoice =
-      Ash.Seed.seed!(SalesInvoice, %{
+      seed_invoice!(%{
         invoice_number: unique_invoice_number(),
         issue_date: ~D[2026-01-15],
         sale_date: ~D[2026-01-15],
@@ -378,7 +378,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     org_id = Keyword.fetch!(opts, :org_id)
 
     invoice =
-      Ash.Seed.seed!(SalesInvoice, %{
+      seed_invoice!(%{
         invoice_type: :foreign,
         invoice_number: unique_invoice_number(),
         issue_date: ~D[2026-01-15],
@@ -427,7 +427,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     org_id = Keyword.fetch!(opts, :org_id)
 
     invoice =
-      Ash.Seed.seed!(SalesInvoice, %{
+      seed_invoice!(%{
         invoice_number: unique_invoice_number(),
         issue_date: ~D[2026-01-15],
         sale_date: ~D[2026-01-15],
@@ -485,7 +485,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   @spec build_correction_invoice(map(), keyword()) :: map()
   def build_correction_invoice(original, opts \\ []) do
     correction =
-      Ash.Seed.seed!(SalesInvoice, %{
+      seed_invoice!(%{
         invoice_number: unique_invoice_number("KOR/"),
         issue_date: ~D[2026-01-20],
         sale_date: ~D[2026-01-15],
@@ -496,6 +496,10 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
         # Copy fields from original
         invoice_type: original.invoice_type,
         currency: original.currency,
+        # A correction converts at the rate of the invoice it corrects.
+        currency_rate_source: original.currency_rate_source,
+        nbp_table: original.nbp_table,
+        nbp_table_date: original.nbp_table_date,
         seller_nip: original.seller_nip,
         seller_display_name: original.seller_display_name,
         seller_address: original.seller_address,
@@ -577,10 +581,14 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   defp stub_rate_source(issue_date),
     do: %{currency_rate_source: :nbp, nbp_table: "001/A/NBP/TEST", nbp_table_date: issue_date}
 
+  # An issued foreign-currency invoice converts at the NBP test stub's rate.
+  defp seed_invoice!(%{currency: "PLN"} = attrs), do: Ash.Seed.seed!(SalesInvoice, attrs)
+
+  defp seed_invoice!(attrs), do: Ash.Seed.seed!(SalesInvoice, Map.merge(stub_rate_source(attrs.issue_date), attrs))
+
   # A foreign-currency invoice's lines convert at the NBP test stub's rate, as if issued.
   defp seed_items!(invoice, item_attrs) do
     currency_rate = if invoice.currency != "PLN", do: Decimal.new("4.0")
-    if currency_rate, do: Ash.Seed.update!(invoice, stub_rate_source(invoice.issue_date))
 
     item_attrs
     |> Enum.with_index()

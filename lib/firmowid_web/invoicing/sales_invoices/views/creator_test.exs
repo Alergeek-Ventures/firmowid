@@ -1107,7 +1107,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
         buyer_address: "Legacy Strasse 1",
         buyer_country: "DE",
         organization_id: admin.member.organization_id,
-        ksef_invoice_kind: :vat
+        ksef_invoice_kind: :vat,
+        currency_rate_source: :nbp
       })
 
     Ash.Seed.seed!(Firmowid.Invoicing.SalesInvoiceItem, %{
@@ -1118,7 +1119,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
       quantity: Decimal.new("1"),
       unit: "szt.",
       unit_price: Decimal.new("100.00"),
-      vat_rate: "23"
+      vat_rate: "23",
+      currency_rate: Decimal.new("4.0")
     })
 
     Ash.load!(invoice, [:sales_invoice_items], scope: scope_for(admin))

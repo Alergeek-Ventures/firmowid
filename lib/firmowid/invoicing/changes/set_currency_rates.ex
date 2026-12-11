@@ -48,7 +48,7 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
         document_rates(changeset, items)
 
       Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind) == :kor ->
-        corrected_rates(changeset, items, from_document?, opts)
+        corrected_rates(changeset, items, opts)
 
       currency == "PLN" ->
         no_rates(changeset, items)
@@ -73,20 +73,18 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
     end
   end
 
-  defp corrected_rates(changeset, items, from_document?, opts) do
+  defp corrected_rates(changeset, items, opts) do
     with {:ok, reference} <- reference(changeset, opts),
          :ok <- same_currency(changeset, reference) do
       if reference.currency == "PLN",
         do: no_rates(changeset, items),
-        else: put_corrected_rates(changeset, items, reference, from_document?)
+        else: put_corrected_rates(changeset, items, reference)
     else
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end
 
-  # An invoice saved before invoices kept their rates, and not filled in since, gives its
-  # correction none: the correction converts at NBP's rate of its own dates, as it did then.
-  defp put_corrected_rates(changeset, items, reference, from_document?) do
+  defp put_corrected_rates(changeset, items, reference) do
     case corrected_rate(reference, items) do
       {:ok, rate_of} ->
         changeset
@@ -95,9 +93,6 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
           :currency_rate_source,
           reference.currency_rate_source
         )
-
-      :not_kept ->
-        nbp_rates(changeset, items, from_document?)
 
       {:error, error} ->
         Ash.Changeset.add_error(changeset, error)
@@ -111,15 +106,9 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
   end
 
   defp corrected_rate(reference, items) do
-    cond do
-      Enum.any?(reference.sales_invoice_items, &is_nil(&1.currency_rate)) ->
-        :not_kept
-
-      rate = CurrencyRates.common_rate(reference.sales_invoice_items) ->
-        {:ok, fn _item -> rate end}
-
-      true ->
-        rates_by_name(reference.sales_invoice_items, items)
+    case CurrencyRates.common_rate(reference.sales_invoice_items) do
+      nil -> rates_by_name(reference.sales_invoice_items, items)
+      rate -> {:ok, fn _item -> rate end}
     end
   end
 
@@ -130,7 +119,7 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
       reference_items
       |> Enum.group_by(& &1.name, & &1.currency_rate)
       |> Map.new(fn {name, rates} ->
-        {name, Enum.uniq_by(rates, &(&1 && Decimal.normalize(&1)))}
+        {name, Enum.uniq_by(rates, &Decimal.normalize/1)}
       end)
 
     if Enum.all?(items, &match?([_rate], rates[field(&1, :name)])) do
