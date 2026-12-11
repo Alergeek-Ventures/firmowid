@@ -222,7 +222,7 @@ defmodule Firmowid.Analysis do
     open_invoices =
       Enum.frequencies_by(
         unpaid_invoices.income ++ unpaid_invoices.expenses,
-        &Date.beginning_of_month(&1.sale_date)
+        &entry_month/1
       )
 
     current_month = Date.beginning_of_month(Date.utc_today())
@@ -484,12 +484,16 @@ defmodule Firmowid.Analysis do
   end
 
   defp rate_date(%Transaction{booking_date: date}), do: date
+  defp rate_date(%SalesInvoice{} = invoice), do: invoice.effective_sale_date
   defp rate_date(invoice), do: invoice.sale_date
 
   @doc "Returns the month the totals count an entry in: its salary month, else its booking or sale month."
   @spec entry_month(SalesInvoice.t() | CostInvoice.t() | Transaction.t()) :: Date.t()
   def entry_month(%Transaction{salary_month: %Date{} = month}), do: month
   def entry_month(%Transaction{booking_date: date}), do: Date.beginning_of_month(date)
+
+  def entry_month(%SalesInvoice{} = invoice), do: Date.beginning_of_month(invoice.effective_sale_date)
+
   def entry_month(invoice), do: Date.beginning_of_month(invoice.sale_date)
 
   defp counterparty_name(%CostInvoice{} = invoice), do: invoice.effective_seller_display_name || "?"
@@ -624,17 +628,20 @@ defmodule Firmowid.Analysis do
       date_from: Date.new!(year, 1, 1),
       date_to: Date.new!(year, 12, 31),
       date_field: :sale_date,
-      merge_corrections: true,
       reconciliation: :pending
     }
 
     sales_invoices =
       args
       |> Map.put(:submission, :confirmed)
-      |> Invoicing.list_sales_invoices!(load: [:effective_amount], scope: analysis_scope)
+      |> Invoicing.list_sales_invoices!(
+        load: [:effective_amount, :effective_sale_date],
+        scope: analysis_scope
+      )
 
     {refunds, costs} =
       args
+      |> Map.put(:merge_corrections, true)
       |> Invoicing.list_cost_invoices!(load: [:effective_amount], scope: analysis_scope)
       |> Enum.split_with(&Money.positive?(&1.effective_amount))
 
@@ -643,7 +650,7 @@ defmodule Firmowid.Analysis do
 
   defp unpaid_invoice_sums(invoices) do
     invoices
-    |> Enum.group_by(&Date.beginning_of_month(&1.sale_date))
+    |> Enum.group_by(&entry_month/1)
     |> Map.new(fn {month, invoices} ->
       {month,
        invoices
@@ -680,12 +687,13 @@ defmodule Firmowid.Analysis do
     own_accounts = OwnAccounts.load(scope)
 
     sales_invoices =
-      %{date_from: date_from, date_to: date_to, date_field: :sale_date, merge_corrections: true}
+      %{date_from: date_from, date_to: date_to, date_field: :sale_date}
       |> Invoicing.list_sales_invoices!(
         load: [
           :effective_buyer_display_name_label,
           :effective_buyer_id,
           :effective_amount,
+          :effective_sale_date,
           :sales_invoice_items,
           :transactions,
           :expected_transactions

@@ -101,7 +101,7 @@ defmodule Firmowid.Analysis.Actions.ListEntries do
       section: :income,
       counterparty: invoice.effective_buyer_display_name_label,
       description: Enum.map_join(invoice.sales_invoice_items, ", ", & &1.name),
-      date: invoice.sale_date || invoice.issue_date
+      date: invoice.effective_sale_date || invoice.issue_date
     }
   end
 

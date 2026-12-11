@@ -36,7 +36,7 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
       |> Ash.Query.filter(ksef_number == ^ksef_number)
       |> Ash.Query.select([:id, :ksef_invoice_kind, :corrected_invoice_id])
 
-    case SalesInvoice.list(Keyword.put(opts, :query, query)) do
+    case SalesInvoice.list(%{documents: true}, Keyword.put(opts, :query, query)) do
       {:ok, [%SalesInvoice{ksef_invoice_kind: :kor, corrected_invoice_id: id}]} ->
         link_to(changeset, id, opts)
 
@@ -60,7 +60,7 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
       |> Ash.Query.filter(corrected_invoice_id == ^original_id and locked_at == ^locked_at)
       |> Ash.Query.select([:id])
 
-    case SalesInvoice.list(Keyword.put(opts, :query, query)) do
+    case SalesInvoice.list(%{documents: true}, Keyword.put(opts, :query, query)) do
       {:ok, []} ->
         Ash.Changeset.force_change_attribute(changeset, :corrected_invoice_id, original_id)
 

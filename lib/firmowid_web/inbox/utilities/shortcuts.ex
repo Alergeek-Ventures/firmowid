@@ -106,7 +106,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Shortcuts do
   end
 
   defp issued_sales_invoices(scope, from) do
-    %{inserted_from: from}
+    %{inserted_from: from, documents: true}
     |> Invoicing.query_to_list_sales_invoices(scope: scope)
     |> Ash.count!(scope: scope)
   end

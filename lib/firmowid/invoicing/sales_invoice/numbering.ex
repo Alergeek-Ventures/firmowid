@@ -138,7 +138,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Numbering do
     query = if omit_invoice_id, do: Ash.Query.filter(query, id != ^omit_invoice_id), else: query
 
     query
-    |> then(&SalesInvoice.list!(Keyword.put(opts, :query, &1)))
+    |> then(&SalesInvoice.list!(%{documents: true}, Keyword.put(opts, :query, &1)))
     |> Enum.map(& &1.invoice_number)
   end
 

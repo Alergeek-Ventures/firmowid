@@ -808,7 +808,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     Invoicing.list_sales_invoices!(%{submission: :confirmed},
       scope: scope,
       query: [filter: [counterparty_id: counterparty_id]],
-      load: [:amount] ++ if(payments_visible?, do: [:reconciliation_status], else: [])
+      load: [:effective_amount] ++ if(payments_visible?, do: [:reconciliation_status], else: [])
     )
   end
 
@@ -829,7 +829,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             kind: :sales,
             number: invoice.invoice_number,
             issue_date: invoice.issue_date,
-            amount: invoice.amount,
+            amount: invoice.effective_amount,
             # Not loaded for the sales invoicing role, which does not see payments.
             reconciliation_status: invoice.reconciliation_status
           }

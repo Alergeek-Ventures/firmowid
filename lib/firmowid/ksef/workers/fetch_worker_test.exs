@@ -411,7 +411,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     invoices =
       SalesInvoice
       |> Ash.Query.load(:sales_invoice_items)
-      |> then(&SalesInvoice.list!(scope: sales_invoice_scope(organization_id), query: &1))
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
       |> Map.new(&{&1.invoice_number, &1})
 
     assert map_size(invoices) == 3
@@ -672,7 +677,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         latest_correction: :invoice_number,
         sales_invoice_items: [:net_value, :gross_value]
       ])
-      |> then(&SalesInvoice.list!(scope: scope, query: &1))
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
       |> Map.new(&{&1.invoice_number, &1})
 
     assert invoices |> Map.keys() |> Enum.sort() ==
@@ -783,7 +788,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     invoices =
       SalesInvoice
       |> Ash.Query.load(sales_invoice_items: [:net_value])
-      |> then(&SalesInvoice.list!(scope: sales_invoice_scope(organization_id), query: &1))
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
       |> Map.new(&{&1.invoice_number, &1})
 
     assert lines(invoices["NOLINES/#{suffix}"]) == [{"A", "100.00"}]
@@ -975,8 +985,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     |> then(&assert &1 == :ok)
 
     invoices =
-      [scope: sales_invoice_scope(organization_id)]
-      |> SalesInvoice.list!()
+      %{documents: true}
+      |> SalesInvoice.list!(scope: sales_invoice_scope(organization_id))
       |> Map.new(&{&1.invoice_number, &1})
 
     assert %{buyer_id: nil, buyer_country: "DE", buyer_full_name: "Acme GmbH"} =

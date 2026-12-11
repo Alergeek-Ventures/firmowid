@@ -221,6 +221,86 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert Money.to_currency_code(invoice.effective_amount) == :PLN
     end
 
+    test "lists an invoice once in its state after corrections, its documents on request" do
+      user = admin_fixture()
+      scope = scope_for(user)
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+
+      invoice =
+        user
+        |> create_sales_invoice!(Map.put(base_invoice_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
+        |> Ash.Seed.update!(%{ksef_number: "5261040828-20260110-ABCDEF123456-AB"})
+
+      # Sent to KSeF when issued, numbered by KSeF before the next one is issued.
+      correct = fn sale_date, price, locked_at, ksef_number ->
+        {:ok, correction} =
+          Oban.Testing.with_testing_mode(:manual, fn ->
+            SalesInvoice.correct(
+              %{
+                original_invoice_id: invoice.id,
+                invoice_number: "FK/#{System.unique_integer([:positive])}",
+                sale_date: sale_date,
+                sales_invoice_items: [base_item_attrs(%{unit_price: Decimal.new(price)})]
+              },
+              scope: scope
+            )
+          end)
+
+        Ash.Seed.update!(correction, %{locked_at: locked_at, ksef_number: ksef_number})
+      end
+
+      first =
+        correct.(
+          ~D[2026-01-20],
+          "50",
+          ~U[2026-01-20 10:00:00Z],
+          "5261040828-20260111-ABCDEF123457-AB"
+        )
+
+      latest =
+        correct.(
+          ~D[2026-02-15],
+          "40",
+          ~U[2026-02-15 10:00:00Z],
+          "5261040828-20260112-ABCDEF123458-AB"
+        )
+
+      listed = fn arguments ->
+        arguments |> SalesInvoice.list!(scope: scope) |> Enum.map(& &1.id) |> Enum.sort()
+      end
+
+      # Once, in the latest correction's state: 49.20 sold in February, not the first's 61.50 of January.
+      assert listed.(%{}) == [invoice.id]
+
+      assert listed.(%{amount_from: Decimal.new("49"), amount_to: Decimal.new("50")}) == [
+               invoice.id
+             ]
+
+      assert listed.(%{amount_from: Decimal.new("61"), amount_to: Decimal.new("62")}) == []
+
+      assert listed.(%{
+               date_field: :sale_date,
+               date_from: ~D[2026-02-01],
+               date_to: ~D[2026-02-28]
+             }) == [invoice.id]
+
+      assert listed.(%{
+               date_field: :sale_date,
+               date_from: ~D[2026-01-01],
+               date_to: ~D[2026-01-31]
+             }) == []
+
+      assert listed.(%{documents: true}) == Enum.sort([invoice.id, first.id, latest.id])
+
+      assert listed.(%{
+               documents: true,
+               amount_from: Decimal.new("61"),
+               amount_to: Decimal.new("62")
+             }) == [first.id]
+
+      assert listed.(%{kind: :kor}) == Enum.sort([first.id, latest.id])
+    end
+
     test "waits with the next correction until KSeF numbers the previous one" do
       user = admin_fixture()
       scope = scope_for(user)

@@ -13,8 +13,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       `date_field` (`:issue_date` | `:sale_date` | `:due_date` | `:any`),
       `kind` (`:vat` | `:kor` | `:advance`), `reconciliation` (`:pending` | `:matched` | `:skipped`),
       `submission` (`:draft` | `:confirmed`), `ids`, `amount_from`/`amount_to` (absolute value,
-      inclusive), `merge_corrections` (each invoice once, with its latest correction as its
-      `effective_amount`), `inserted_from` (inclusive), `inserted_to` (exclusive)
+      inclusive), `documents` (every document on its own, see below), `inserted_from` (inclusive),
+      `inserted_to` (exclusive). It lists each invoice once, with its dates and amount compared
+      after its corrections, unless the caller asks for documents: with `documents`, a `kind`
+      or `ids`
     * `:by_id` — single record by ID, preloads items, transactions, corrections, corrected_invoice
     * `:by_share_token` — public invoice projection by share token (cross-tenant)
 
@@ -71,6 +73,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.Changes
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Preparations.FilterByDateField
   alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SalesInvoice.Preview
@@ -83,6 +86,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.Validations
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.LocalDate
+  alias Firmowid.Preparations.FilterByAmount
   alias Firmowid.Resource
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -253,10 +257,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       argument :amount_to, :decimal, description: "Maximum gross amount, inclusive, compared as an absolute value."
 
-      argument :merge_corrections, :boolean,
+      argument :documents, :boolean,
         default: false,
         description:
-          "Hide corrections of an existing invoice and compare amounts after corrections. Use for totals and rankings."
+          "List every document on its own, a correction next to the invoice it corrects, and compare " <>
+            "each document's own dates and amount. By default each invoice is listed once in its state " <>
+            "after corrections."
 
       argument :date_field, :atom do
         constraints one_of: [:issue_date, :sale_date, :due_date, :any]
@@ -326,7 +332,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         message: "Must be a recognized currency code"
 
       # Date filtering — conditional on date_field
-      prepare {Firmowid.Invoicing.Preparations.FilterByDateField, []}
+      prepare {FilterByDateField, effective?: true} do
+        where argument_does_not_equal(:documents, true)
+      end
+
+      prepare {FilterByDateField, []} do
+        where argument_equals(:documents, true)
+      end
 
       prepare {Firmowid.Preparations.ParadeDBSearch,
                columns:
@@ -341,11 +353,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         where present(:currency)
       end
 
-      prepare {Firmowid.Preparations.FilterByAmount, []}
+      prepare {FilterByAmount, field: :effective_amount} do
+        where argument_does_not_equal(:documents, true)
+      end
 
-      # A correction of an invoice in Firmowid is already its original's effective_amount.
+      prepare {FilterByAmount, []} do
+        where argument_equals(:documents, true)
+      end
+
+      # An invoice in Firmowid stands for its corrections: they are its state, not invoices of their own.
       prepare build(filter: expr(ksef_invoice_kind != :kor or is_nil(corrected_invoice_id))) do
-        where argument_equals(:merge_corrections, true)
+        where [argument_does_not_equal(:documents, true), absent(:kind), absent(:ids)]
       end
 
       prepare build(
@@ -1565,6 +1583,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # outside KSeF. One on its way to KSeF, possibly to be rejected, does not count until then.
     has_one :latest_correction, __MODULE__ do
       destination_attribute :corrected_invoice_id
+      # The first of the corrections in this sort, also where a filter joins it.
+      from_many? true
 
       filter expr(
                not is_nil(ksef_number) or not is_nil(ksef_offline_xml) or

@@ -44,7 +44,7 @@ defmodule Firmowid.Taxes.Forecast.Documents do
     %{
       sales_invoices:
         dates
-        |> Map.put(:submission, :confirmed)
+        |> Map.merge(%{submission: :confirmed, documents: true})
         |> Invoicing.list_sales_invoices!(
           Keyword.put(opts, :load, [
             :vat_value,
