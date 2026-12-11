@@ -133,6 +133,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     socket =
       socket
       |> assign(assigns)
+      |> assign_new(:cancel_view, fn -> cancel_view(assigns[:open_cancel_action]) end)
       |> assign(
         invoice: invoice,
         submission_info: submission_info,
@@ -205,6 +206,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   attr :firmowid_branding, :boolean, required: true
   attr :current_user, :map, required: true
   attr :return_to, :string, default: nil
+
+  attr :open_cancel_action, :atom,
+    default: nil,
+    values: [nil, :cancel_and_reissue],
+    doc: "the cancelling question the invoice page opens with, set by the edit page's own action"
+
   attr :scope, :map, required: true
 
   @impl true
@@ -219,12 +226,19 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       |> gettext(number: "__NUMBER__")
       |> String.split("__NUMBER__", parts: 2)
 
+    [cancel_and_new_before, cancel_and_new_after] =
+      "Are you sure you want to cancel invoice %{number}? We will issue a correction invoice that zeroes the items, then open a new invoice with a copy of this one to fix the buyer."
+      |> gettext(number: "__NUMBER__")
+      |> String.split("__NUMBER__", parts: 2)
+
     assigns =
       assign(assigns,
         delete_before: delete_before,
         delete_after: delete_after,
         cancel_before: cancel_before,
-        cancel_after: cancel_after
+        cancel_after: cancel_after,
+        cancel_and_new_before: cancel_and_new_before,
+        cancel_and_new_after: cancel_and_new_after
       )
 
     ~H"""
@@ -321,9 +335,25 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               :if={@can_cancel?}
               tone="danger"
               description={gettext("We will issue a correction that zeroes all the items.")}
-              phx-click={show_modal("cancel-invoice-modal")}
+              phx-click={JS.push("open_cancel_modal", value: %{mode: "cancel"}, target: @myself)}
             >
               {gettext("Cancel invoice")}
+            </.menu_item>
+            <%!-- Cancelling first, because a correction cannot change the buyer's tax identity. --%>
+            <.menu_item
+              :if={@can_cancel?}
+              id="cancel-and-reissue-invoice-button"
+              tone="danger"
+              description={
+                gettext(
+                  "We will cancel this invoice and open a new one with a copy of it, to fix the buyer."
+                )
+              }
+              phx-click={
+                JS.push("open_cancel_modal", value: %{mode: "cancel_and_new"}, target: @myself)
+              }
+            >
+              {gettext("Cancel and issue a new one")}
             </.menu_item>
             <.menu_item
               :if={@can_delete?}
@@ -439,6 +469,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       <.modal
         :if={@can_cancel?}
         id="cancel-invoice-modal"
+        show={@cancel_view.open?}
         on_cancel={hide_modal("cancel-invoice-modal")}
       >
         <.form
@@ -447,8 +478,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           phx-submit={JS.exec("data-cancel", to: "#cancel-invoice-modal") |> JS.push("cancel")}
         >
           <p>
-            {@cancel_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@cancel_after}
+            <%= if @cancel_view.mode == :cancel_and_new do %>
+              {@cancel_and_new_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@cancel_and_new_after}
+            <% else %>
+              {@cancel_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@cancel_after}
+            <% end %>
           </p>
+          <input type="hidden" name="mode" value={to_string(@cancel_view.mode)} />
           <div class="mt-4">
             <.input
               id="cancel-invoice-correction-reason"
@@ -491,7 +527,9 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               {gettext("Back")}
             </.button>
             <.button type="submit" variant="destructive" phx-disable-with={gettext("Cancelling...")}>
-              {gettext("Cancel invoice")}
+              {if @cancel_view.mode == :cancel_and_new,
+                do: gettext("Cancel and issue a new one"),
+                else: gettext("Cancel invoice")}
             </.button>
           </div>
         </.form>
@@ -1076,6 +1114,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     {:noreply, update(socket, :show_document, &(not &1))}
   end
 
+  def handle_event("open_cancel_modal", %{"mode" => "cancel_and_new"}, socket),
+    do: open_cancel_modal(socket, :cancel_and_new)
+
+  def handle_event("open_cancel_modal", %{"mode" => "cancel"}, socket), do: open_cancel_modal(socket, :cancel)
+
   def handle_event("save_internal_note", %{"internal_note" => note}, socket) do
     updated_invoice =
       SalesInvoice.update_internal_note!(socket.assigns.invoice, note, scope: socket.assigns.scope)
@@ -1114,6 +1157,17 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         {:noreply, socket}
     end
   end
+
+  # The modal is already in the page, so its `show` alone would not open it again.
+  defp open_cancel_modal(socket, mode) do
+    {:noreply,
+     socket
+     |> assign(:cancel_view, %{open?: true, mode: mode})
+     |> push_event("js-exec", %{to: "#cancel-invoice-modal", attr: "phx-show"})}
+  end
+
+  defp cancel_view(nil), do: %{open?: false, mode: :cancel}
+  defp cancel_view(:cancel_and_reissue), do: %{open?: true, mode: :cancel_and_new}
 
   defp show_timeline_button?(submission_info), do: SubmissionInfo.attempted?(submission_info)
 

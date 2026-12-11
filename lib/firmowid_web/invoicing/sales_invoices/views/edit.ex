@@ -549,6 +549,22 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     {:noreply, socket}
   end
 
+  # A correction cannot change the buyer's tax identity or country, so fixing one means
+  # cancelling this invoice and issuing a new one with a copy of it.
+  def handle_event("cancel_and_reissue", _params, socket) do
+    invoice = socket.assigns.invoice
+
+    root =
+      if invoice.ksef_invoice_kind == :kor,
+        do: invoice.corrected_invoice || invoice,
+        else: invoice
+
+    {:noreply,
+     socket
+     |> push_event("unsaved-changed", %{value: false})
+     |> push_navigate(to: Navigation.sales_invoice_cancel_and_reissue_path(root, socket.assigns.return_to))}
+  end
+
   def handle_event("select_bank_account", %{"account_id" => account_id}, socket) do
     selected_account = Enum.find(socket.assigns.bank_accounts, &(&1.id == account_id))
 

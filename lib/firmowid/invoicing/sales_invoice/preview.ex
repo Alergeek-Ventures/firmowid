@@ -7,6 +7,24 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
   alias Firmowid.Invoicing.Types.ThirdPartyInput
 
   @totals [:net_value, :vat_value, :gross_value]
+
+  # What the correction's preview needs of the invoice it corrects: the amounts of the items it
+  # replaces and the buyer whose details changed (the rule is the KSeF one, Podmiot2K).
+  @reference_fields [
+    :id,
+    :invoice_number,
+    :ksef_number,
+    :amount,
+    :buyer_type,
+    :buyer_id,
+    :buyer_pesel,
+    :buyer_full_name,
+    :buyer_given_name,
+    :buyer_surname,
+    :buyer_display_name,
+    :buyer_address,
+    :buyer_country
+  ]
   @invoice_calculations [
     :amount,
     :amount_due,
@@ -107,7 +125,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
 
   defp reference_snapshot(invoice) when is_map(invoice) do
     invoice
-    |> Map.take([:id, :invoice_number, :ksef_number, :amount])
+    |> Map.take(@reference_fields)
     |> Map.put(:sales_invoice_items, items_snapshot(invoice))
   end
 

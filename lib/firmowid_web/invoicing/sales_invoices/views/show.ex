@@ -57,6 +57,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       end
 
     return_to = Navigation.return_to_path(params["powrot_do"])
+    cancel_action = Navigation.sales_invoice_show_action(params)
 
     if sales_invoice.ksef_invoice_kind == :kor do
       # A collective correction has no single original to show: its amounts are on the invoices
@@ -96,6 +97,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
         |> assign(:no_padding, true)
         |> assign(:page_title, gettext("Sales invoice"))
         |> assign(:return_to, return_to)
+        |> assign(:cancel_action, cancel_action)
 
       {:ok, socket}
     end
@@ -117,6 +119,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       matching_visible?={@matching_visible?}
       current_user={@current_user}
       return_to={@return_to}
+      open_cancel_action={@cancel_action}
       scope={@ash_scope}
       feature_flags={@feature_flags}
     />
@@ -162,15 +165,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       confirm_corrected_buyer_vat_id: params["confirm_corrected_buyer_vat_id"] == "true"
     }
 
+    # A new invoice fixing the buyer copies the chain's state from before the cancelling
+    # correction zeroes it.
+    copy_source_id =
+      if params["mode"] == "cancel_and_new", do: latest_snapshot_id(socket)
+
     case SalesInvoice.cancel(socket.assigns.invoice.id, arguments, scope: socket.assigns.ash_scope) do
       {:ok, correction} ->
         {:noreply,
          socket
-         |> put_flash(
-           :info,
-           gettext("A cancelling correction was issued and its submission to KSeF has started.")
-         )
-         |> push_navigate(to: Navigation.sales_invoice_summary_path(correction, socket.assigns.return_to))}
+         |> put_flash(:info, cancellation_message(params["mode"]))
+         |> push_navigate(
+           to:
+             cancellation_target(
+               params["mode"],
+               correction,
+               copy_source_id,
+               socket.assigns.return_to
+             )
+         )}
 
       {:error, %Ash.Error.Invalid{errors: [%{message: message} = error | _rest]} = invalid}
       when is_binary(message) ->
@@ -248,6 +261,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
      socket
      |> assign(:invoice, refresh_invoice(socket))
      |> put_flash(:info, gettext("The invoice link has been revoked."))}
+  end
+
+  defp cancellation_message("cancel_and_new"),
+    do: gettext("The invoice was cancelled. We are opening a new one with a copy of it.")
+
+  defp cancellation_message(_mode),
+    do: gettext("A cancelling correction was issued and its submission to KSeF has started.")
+
+  defp cancellation_target("cancel_and_new", _correction, copy_source_id, _return_to),
+    do: Navigation.sales_invoice_creator_path(%{skopiuj: copy_source_id})
+
+  defp cancellation_target(_mode, correction, _copy_source_id, return_to),
+    do: Navigation.sales_invoice_summary_path(correction, return_to)
+
+  defp latest_snapshot_id(socket) do
+    socket.assigns.invoice
+    |> Ash.load!(:effective_snapshot, scope: socket.assigns.ash_scope)
+    |> Map.fetch!(:effective_snapshot)
+    |> Map.fetch!(:id)
   end
 
   defp assign_refreshed_invoice(socket) do

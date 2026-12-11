@@ -254,7 +254,88 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     """
   end
 
+  # The buyer as the document shows it, also for the buyer a correction replaces.
+  attr :buyer, :map, required: true
+  attr :invoice_type, :atom, required: true
+
+  defp buyer_details(assigns) do
+    ~H"""
+    <div class="grid grid-cols-[auto_1fr] gap-1">
+      <%= if @buyer.buyer_type == :company do %>
+        <span class="text-[8px]">
+          {case @invoice_type do
+            :poland -> "Nazwa:"
+            :foreign -> "Nazwa / Name:"
+          end}
+        </span>
+        <span class="font-bold">
+          {@buyer.buyer_full_name}
+        </span>
+      <% end %>
+
+      <%= if @buyer.buyer_type == :individual do %>
+        <span class="text-[8px]">
+          {case @invoice_type do
+            :poland -> "Imię i nazwisko:"
+            :foreign -> "Imię i nazwisko / Name and surname:"
+          end}
+        </span>
+        <span>{@buyer.buyer_given_name} {@buyer.buyer_surname}</span>
+      <% end %>
+
+      <%= if @buyer.buyer_address && @buyer.buyer_address != "" do %>
+        <span class="text-[8px]">
+          {case @invoice_type do
+            :poland -> "Adres:"
+            :foreign -> "Adres / Address:"
+          end}
+        </span>
+        <span>{@buyer.buyer_address}</span>
+      <% end %>
+
+      <%= if @buyer.buyer_type == :individual do %>
+        <%= cond do %>
+          <% @buyer.buyer_id not in [nil, ""] and
+              not CountryCodes.pesel_country?(@buyer.buyer_country) -> %>
+            <%!-- An individual abroad, identified by their own country's number as in KSeF --%>
+            <span class="text-[8px]">{personal_id_label(@buyer)}:</span>
+            <span class="text-[10px]">{@buyer.buyer_id}</span>
+          <% @buyer.buyer_pesel not in [nil, ""] -> %>
+            <span class="text-[8px]">PESEL:</span>
+            <span class="text-[10px]">{@buyer.buyer_pesel}</span>
+          <% true -> %>
+            {nil}
+        <% end %>
+      <% else %>
+        <%!-- An imported invoice may name a buyer without a tax ID (FA(3) BrakID). --%>
+        <span :if={@buyer.buyer_id not in [nil, ""]} class="text-[8px]">
+          {case @invoice_type do
+            :poland -> "NIP:"
+            :foreign -> "VAT-ID:"
+          end}
+        </span>
+        <span :if={@buyer.buyer_id not in [nil, ""]} class="text-[10px]">
+          <%= if @invoice_type == :foreign and @buyer.buyer_country do %>
+            {@buyer.buyer_country}{@buyer.buyer_id}
+          <% else %>
+            {@buyer.buyer_id}
+          <% end %>
+        </span>
+      <% end %>
+    </div>
+    """
+  end
+
+  # The rule that puts Podmiot2K in the KSeF XML decides whether the paper shows the buyer
+  # the correction replaces.
+  defp buyer_changed?(_sales_invoice, nil), do: false
+  defp buyer_changed?(_sales_invoice, %Ash.NotLoaded{}), do: false
+
+  defp buyer_changed?(sales_invoice, reference_invoice),
+    do: InvoiceRenderer.buyer_data_changed?(sales_invoice, reference_invoice)
+
   attr :sales_invoice, :map, required: true
+  attr :reference_invoice, :map, default: nil
 
   defp seller_buyer_section(assigns) do
     ~H"""
@@ -307,69 +388,17 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             :foreign -> "NABYWCA / BUYER"
           end}
         </h2>
-        <div class="grid grid-cols-[auto_1fr] gap-1">
-          <%= if @sales_invoice.buyer_type == :company do %>
-            <span class="text-[8px]">
-              {case @sales_invoice.invoice_type do
-                :poland -> "Nazwa:"
-                :foreign -> "Nazwa / Name:"
-              end}
-            </span>
-            <span class="font-bold">
-              {@sales_invoice.buyer_full_name}
-            </span>
-          <% end %>
-
-          <%= if @sales_invoice.buyer_type == :individual do %>
-            <span class="text-[8px]">
-              {case @sales_invoice.invoice_type do
-                :poland -> "Imię i nazwisko:"
-                :foreign -> "Imię i nazwisko / Name and surname:"
-              end}
-            </span>
-            <span>{@sales_invoice.buyer_given_name} {@sales_invoice.buyer_surname}</span>
-          <% end %>
-
-          <%= if @sales_invoice.buyer_address && @sales_invoice.buyer_address != "" do %>
-            <span class="text-[8px]">
-              {case @sales_invoice.invoice_type do
-                :poland -> "Adres:"
-                :foreign -> "Adres / Address:"
-              end}
-            </span>
-            <span>{@sales_invoice.buyer_address}</span>
-          <% end %>
-
-          <%= if @sales_invoice.buyer_type == :individual do %>
-            <%= cond do %>
-              <% @sales_invoice.buyer_id not in [nil, ""] and
-                  not CountryCodes.pesel_country?(@sales_invoice.buyer_country) -> %>
-                <%!-- An individual abroad, identified by their own country's number as in KSeF --%>
-                <span class="text-[8px]">{personal_id_label(@sales_invoice)}:</span>
-                <span class="text-[10px]">{@sales_invoice.buyer_id}</span>
-              <% @sales_invoice.buyer_pesel not in [nil, ""] -> %>
-                <span class="text-[8px]">PESEL:</span>
-                <span class="text-[10px]">{@sales_invoice.buyer_pesel}</span>
-              <% true -> %>
-                {nil}
-            <% end %>
-          <% else %>
-            <%!-- An imported invoice may name a buyer without a tax ID (FA(3) BrakID). --%>
-            <span :if={@sales_invoice.buyer_id not in [nil, ""]} class="text-[8px]">
-              {case @sales_invoice.invoice_type do
-                :poland -> "NIP:"
-                :foreign -> "VAT-ID:"
-              end}
-            </span>
-            <span :if={@sales_invoice.buyer_id not in [nil, ""]} class="text-[10px]">
-              <%= if @sales_invoice.invoice_type == :foreign and @sales_invoice.buyer_country do %>
-                {@sales_invoice.buyer_country}{@sales_invoice.buyer_id}
-              <% else %>
-                {@sales_invoice.buyer_id}
-              <% end %>
-            </span>
-          <% end %>
+        <%!-- A correction that changes the buyer shows the one it replaces, as the items do. --%>
+        <div :if={buyer_changed?(@sales_invoice, @reference_invoice)} class="mb-1">
+          <p class="text-[7px] text-grey-500 uppercase">Przed korektą</p>
+          <div class="[&_span]:text-grey-500 [&_span]:line-through">
+            <.buyer_details
+              buyer={@reference_invoice}
+              invoice_type={@sales_invoice.invoice_type}
+            />
+          </div>
         </div>
+        <.buyer_details buyer={@sales_invoice} invoice_type={@sales_invoice.invoice_type} />
       </div>
     </div>
     """
@@ -1271,7 +1300,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       />
       <.invoice_header_details :if={not @body_chrome} sales_invoice={@sales_invoice} />
       <hr class="my-6 border-grey-200" />
-      <.seller_buyer_section sales_invoice={@sales_invoice} />
+      <.seller_buyer_section
+        sales_invoice={@sales_invoice}
+        reference_invoice={@reference_invoice}
+      />
       <.third_parties_section
         :if={third_parties(@sales_invoice) != []}
         parties={third_parties(@sales_invoice)}

@@ -2340,6 +2340,11 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
+msgid "Are you sure you want to cancel invoice %{number}? We will issue a correction invoice that zeroes the items, then open a new invoice with a copy of this one to fix the buyer."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
 msgid "Are you sure you want to cancel invoice %{number}? We will issue a correction invoice that zeroes the items."
 msgstr ""
 
@@ -3218,6 +3223,12 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Cancel"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Cancel and issue a new one"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegation.ex
@@ -16356,6 +16367,11 @@ msgstr ""
 msgid "The buyer's EU VAT number %{number} does not match the %{country} format. If it is wrong, fix the counterparty, cancel this invoice and issue a new one."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "The buyer's NIP, PESEL and country do not change with a correction."
+msgstr ""
+
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "The change applies to the %{count} session of this task in %{month}"
@@ -16885,6 +16901,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice was cancelled with a correction. There are no payments to match."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice was cancelled. We are opening a new one with a copy of it."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -19143,6 +19164,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "We will also delete the organizations you own and all their data: %{organizations}."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "We will cancel this invoice and open a new one with a copy of it, to fix the buyer."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex

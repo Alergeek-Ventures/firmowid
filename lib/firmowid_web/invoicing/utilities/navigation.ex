@@ -210,6 +210,36 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
     do: append_return_to(~p"/sprzedazowe/#{id}", normalize_return_to(return_to))
 
   @doc """
+  Builds the path of the invoice page that cancels the invoice and opens the creator with a copy
+  of it, to fix what a correction must not change.
+  """
+  @spec sales_invoice_cancel_and_reissue_path(
+          SalesInvoice.t() | Ash.UUID.t(),
+          return_destination()
+        ) :: String.t()
+  def sales_invoice_cancel_and_reissue_path(invoice_or_id, return_to \\ nil)
+
+  def sales_invoice_cancel_and_reissue_path(%SalesInvoice{id: id}, return_to),
+    do: sales_invoice_cancel_and_reissue_path(id, return_to)
+
+  def sales_invoice_cancel_and_reissue_path(id, return_to) when is_binary(id) do
+    query =
+      QueryParams.compact(
+        akcja: "anuluj-i-wystaw-nowa",
+        powrot_do: normalize_return_to(return_to)
+      )
+
+    ~p"/sprzedazowe/#{id}?#{query}"
+  end
+
+  @doc """
+  Reads the action the invoice page opens for: cancelling the invoice and issuing a new one.
+  """
+  @spec sales_invoice_show_action(map()) :: :cancel_and_reissue | nil
+  def sales_invoice_show_action(%{"akcja" => "anuluj-i-wystaw-nowa"}), do: :cancel_and_reissue
+  def sales_invoice_show_action(_params), do: nil
+
+  @doc """
   Builds the canonical sales invoice edit path with an optional return destination.
   """
   @spec sales_invoice_edit_path(SalesInvoice.t() | Ash.UUID.t(), return_destination()) ::
