@@ -21,6 +21,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
   alias FirmowidWeb.Billing.Utilities.OcrLimit
+  alias FirmowidWeb.Infrastructure.Components.UploadBadge
 
   require Logger
 
@@ -224,7 +225,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
       </.plan_locked_button>
       <form
         :if={@can_upload? && @document_upload}
-        class="relative"
+        class="relative flex"
         phx-submit="upload"
         phx-change="upload"
         phx-target={@myself}
@@ -239,18 +240,18 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
           as="label"
           variant="tertiary"
           size="small"
-          class="relative py-1.75"
+          class="py-1.75"
           type="button"
           for={@document_upload.ref}
         >
-          <.upload_indicator
-            id={@id}
-            currently_uploading_count={@currently_uploading_count}
-            processing_blobs_count={@processing_blobs_count}
-          />
           <.icon name="hero-plus" class="size-4" />
           <.add_document_label feature_flags={@feature_flags} />
         </.button>
+        <UploadBadge.upload_badge
+          id={"#{@id}-upload-count-indicator"}
+          uploading={@currently_uploading_count}
+          processing={@processing_blobs_count}
+        />
         <.upload_error_messages
           upload={@document_upload}
           not_accepted={gettext("Only PDF, DOC and DOCX files are allowed.")}
@@ -644,59 +645,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
     end)
 
     :ok
-  end
-
-  attr :id, :string, required: true
-  attr :currently_uploading_count, :integer, required: true
-  attr :processing_blobs_count, :integer, required: true
-
-  defp upload_indicator(%{currently_uploading_count: 0, processing_blobs_count: 0} = assigns) do
-    ~H"""
-    """
-  end
-
-  defp upload_indicator(assigns) do
-    ~H"""
-    <span
-      id={"#{@id}-upload-count-indicator"}
-      phx-hook="Tippy"
-      data-tippy-content={
-        gettext("The files are being processed and will be available in Firmowid in a few moments")
-      }
-      class="absolute -top-3.5 -right-3.5 flex size-7 items-center justify-center overflow-hidden rounded-full bg-grey-100"
-    >
-      <span class="absolute block size-full animate-pulse bg-rust-600" />
-      <span class="z-10 flex size-5 items-center justify-center rounded-full bg-grey-100">
-        <.upload_indicator_icon
-          currently_uploading_count={@currently_uploading_count}
-          processing_blobs_count={@processing_blobs_count}
-        />
-      </span>
-    </span>
-    """
-  end
-
-  defp upload_indicator_icon(%{currently_uploading_count: count} = assigns) when count > 0 do
-    ~H"""
-    <Lucideicons.arrow_up class="size-4 leading-none text-rust-900" />
-    """
-  end
-
-  defp upload_indicator_icon(%{processing_blobs_count: 1} = assigns) do
-    ~H"""
-    <.icon name="hero-arrow-up-circle-solid" class="size-5 leading-none text-white" />
-    """
-  end
-
-  defp upload_indicator_icon(%{processing_blobs_count: 0} = assigns) do
-    ~H"""
-    """
-  end
-
-  defp upload_indicator_icon(assigns) do
-    ~H"""
-    <span>{@processing_blobs_count}</span>
-    """
   end
 
   attr :status, :atom, required: true

@@ -16,7 +16,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
-  alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
+  alias FirmowidWeb.Infrastructure.Components.UploadBadge
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
   alias FirmowidWeb.Invoicing.Utilities.Navigation
@@ -329,6 +329,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
     <form
       id="transaction-invoice-upload"
+      class="relative flex"
       phx-change="upload"
       phx-submit="upload"
       phx-drop-target={@upload.ref}
@@ -336,15 +337,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <div class="hidden">
         <.live_file_input upload={@upload} />
       </div>
-      <.button as="label" for={@upload.ref} variant="tertiary" size="small" class="relative w-full">
-        <CostInvoiceUpload.processing_badge
-          id="transaction-invoice-upload-indicator"
-          uploading={@uploading}
-          processing={@processing}
-        />
+      <.button as="label" for={@upload.ref} variant="tertiary" size="small" class="w-full">
         <Lucideicons.upload aria-hidden="true" class="size-4" />
         {gettext("Upload invoice")}
       </.button>
+      <UploadBadge.upload_badge
+        id="transaction-invoice-upload-indicator"
+        uploading={@uploading}
+        processing={@processing}
+      />
     </form>
     """
   end

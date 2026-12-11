@@ -12,7 +12,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
 
   alias FirmowidUI.Utilities.ButtonStyles
   alias FirmowidWeb.Inbox.Utilities.Queue
-  alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
+  alias FirmowidWeb.Infrastructure.Components.UploadBadge
   alias FirmowidWeb.Settings.Components.TaxDifferences
   alias FirmowidWeb.Settings.Utilities.TaxSettings
 
@@ -828,12 +828,16 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           {gettext("What your company does most often.")}
         </p>
       </div>
-      <%!-- On phones one row that scrolls sideways, from edge to edge. --%>
-      <ul class="flex flex-wrap gap-2 max-md:-mx-4 max-md:scrollbar-none max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4">
+      <%!-- On phones one row that scrolls sideways, from edge to edge. The scroller clips,
+           so its top padding leaves room for the upload badge above the first row. --%>
+      <ul class="flex flex-wrap gap-2 max-md:-mx-4 max-md:-mt-3 max-md:scrollbar-none max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:pt-3">
         <li :for={shortcut <- @shortcuts} class="shrink-0">
+          <%!-- The badge reaches 10px past the control and the gap is 8px: while it shows,
+               the control moves its neighbour away. --%>
           <form
             :if={shortcut.target == :upload}
             id="inbox-upload-form"
+            class="relative flex [--upload-badge-border:var(--color-grey-200)] has-data-upload-badge:me-1.25 motion-safe:transition-[margin-inline-end] motion-safe:duration-200"
             phx-change="upload"
             phx-submit="upload"
           >
@@ -849,12 +853,12 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
             >
               <.live_file_input upload={@upload} class="sr-only" />
               <Lucideicons.render! name={shortcut.icon} aria-hidden="true" />{shortcut.label}
-              <CostInvoiceUpload.processing_badge
-                id="inbox-upload-count-indicator"
-                uploading={@uploading}
-                processing={@processing}
-              />
             </.button>
+            <UploadBadge.upload_badge
+              id="inbox-upload-count-indicator"
+              uploading={@uploading}
+              processing={@processing}
+            />
           </form>
           <.link
             :if={shortcut.target != :upload}
