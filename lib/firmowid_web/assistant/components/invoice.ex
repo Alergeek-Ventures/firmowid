@@ -54,7 +54,6 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
         <div class="pointer-events-none zoom-[.2]" aria-hidden="true">
           <InvoicePreview.sales_invoice
             sales_invoice={IssuanceWidget.without_personal_ids(@invoice)}
-            currency_rate={@issuance.currency_rate}
             show_vat={@issuance.show_vat}
             reference_invoice={@invoice.reference_invoice}
             footer_logo_data_uri={~p"/images/invoice_firmowid_logo.png"}

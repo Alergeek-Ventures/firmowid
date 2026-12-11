@@ -15,8 +15,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   The XML template is compiled from `fa3_invoice_template.xml.eex` at compile time
   using `EEx.function_from_file/5`.
   """
-  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer
@@ -82,13 +82,12 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
     reference_invoice = Map.get(invoice, :reference_invoice)
     vat_summary = calculate_vat_summary(invoice, reference_invoice)
-    currency_rate = currency_rate(invoice, vat_summary)
 
     assigns = [
       invoice: xml_escape(invoice),
       reference_invoice: if(reference_invoice, do: xml_escape(reference_invoice)),
-      vat_summary: add_vat_pln(vat_summary, currency_rate, invoice, reference_invoice),
-      currency_rate: currency_rate,
+      vat_summary: add_vat_pln(vat_summary, invoice, reference_invoice),
+      currency_rate: CurrencyRates.common_rate(invoice.sales_invoice_items),
       settlement: settlement(invoice),
       third_parties: Enum.map(invoice.third_parties, &third_party/1),
       roles: MapSet.new(invoice.third_parties, & &1.role)
@@ -273,13 +272,10 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   @spec format_vat_rate(String.t()) :: String.t()
   def format_vat_rate(rate) when is_binary(rate), do: rate
 
-  # FA(3) sums 23% with 22% (P_13_1) and 8% with 7% (P_13_2); every other rate has its own field.
-  @rate_groups [["23", "22"], ["8", "7"]]
-
   # The schema's order of the totals, P_13_1 to P_13_10, by the first rate of each.
   @summary_order ["23", "8", "5", "4", "3", "0 KR", "0 WDT", "0 EX", "zw", "np I", "np II", "oo"]
 
-  # P_14_xW: a foreign-currency invoice's VAT in PLN at the NBP rate, for the groups FA(3)
+  # P_14_xW: a foreign-currency invoice's VAT in PLN at its lines' rates, for the groups FA(3)
   # converts (23/22%, 8/7%, 5%, 4%).
   @pln_converted_rates ["23", "22", "8", "7", "5", "4"]
 
@@ -290,7 +286,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
     {after_items, before_items} = summary_states(invoice, reference_invoice)
 
     (after_items ++ (before_items || []))
-    |> Enum.map(&rate_group(&1.vat_rate))
+    |> Enum.map(&VatRate.group(&1.vat_rate))
     |> Enum.uniq()
     |> Enum.map(fn [rate | _] = rates ->
       %{
@@ -305,28 +301,15 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
     |> Enum.sort_by(fn group -> Enum.find_index(@summary_order, &(&1 == group.rate)) end)
   end
 
-  # The NBP rate converting a foreign-currency invoice's VAT to PLN, when it states any.
-  defp currency_rate(%{currency: "PLN"}, _summary), do: nil
-
-  defp currency_rate(invoice, summary) do
-    if Enum.any?(summary, &(&1.rate in @pln_converted_rates)) do
-      %{rate: rate} =
-        Invoicing.get_currency_rate(invoice) ||
-          raise "NBP exchange rate unavailable for #{invoice.currency} on #{invoice.issue_date}"
-
-      Decimal.from_float(rate)
-    end
-  end
-
   # A correction's VAT in PLN is the difference of the converted states after and before it.
-  defp add_vat_pln(summary, nil, _invoice, _reference_invoice), do: summary
+  defp add_vat_pln(summary, %{currency: "PLN"}, _reference_invoice), do: summary
 
-  defp add_vat_pln(summary, rate, invoice, reference_invoice) do
+  defp add_vat_pln(summary, invoice, reference_invoice) do
     {after_items, before_items} = summary_states(invoice, reference_invoice)
 
     Enum.map(summary, fn group ->
       if group.rate in @pln_converted_rates,
-        do: Map.put(group, :vat_pln, pln_change(after_items, before_items, group.rates, rate)),
+        do: Map.put(group, :vat_pln, pln_change(after_items, before_items, group.rates)),
         else: group
     end)
   end
@@ -336,21 +319,18 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
   defp summary_states(%{sales_invoice_items: items}, _reference_invoice), do: {items, nil}
 
-  defp rate_group(rate), do: Enum.find(@rate_groups, [rate], &(rate in &1))
-
   defp group_change(after_items, nil, rates, field), do: group_sum(after_items, rates, field)
 
   defp group_change(after_items, before_items, rates, field),
     do: Decimal.sub(group_sum(after_items, rates, field), group_sum(before_items, rates, field))
 
-  defp pln_change(after_items, nil, rates, rate), do: to_pln(group_sum(after_items, rates, :vat_value), rate)
+  defp pln_change(after_items, nil, rates), do: group_pln(after_items, rates)
 
-  defp pln_change(after_items, before_items, rates, rate),
+  defp pln_change(after_items, before_items, rates),
     do:
-      Decimal.sub(
-        to_pln(group_sum(after_items, rates, :vat_value), rate),
-        to_pln(group_sum(before_items, rates, :vat_value), rate)
-      )
+      Decimal.sub(group_pln(after_items, rates), group_pln(CurrencyRates.state_before(before_items, after_items), rates))
+
+  defp group_pln(items, rates), do: items |> Enum.filter(&(&1.vat_rate in rates)) |> CurrencyRates.vat_in_pln()
 
   defp group_sum(items, rates, field) do
     items
@@ -358,8 +338,6 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
     |> Enum.reduce(Decimal.new(0), &Decimal.add(&2, Map.fetch!(&1, field)))
     |> Decimal.round(2)
   end
-
-  defp to_pln(vat, rate), do: vat |> Decimal.mult(rate) |> Decimal.round(2)
 
   @doc """
   Renders the buyer identification XML fragment for FA(3) Podmiot2/Podmiot2K.

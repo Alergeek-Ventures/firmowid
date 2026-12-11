@@ -585,7 +585,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                       <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
                         sales_invoice={invoice}
                         logo_url={assigns[:logo_url]}
-                        currency_rate={Invoicing.get_currency_rate(invoice)}
                         show_vat={@show_vat_for_sales_invoice}
                         reference_invoice={invoice.reference_invoice}
                         firmowid_branding={@firmowid_branding}

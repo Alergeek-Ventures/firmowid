@@ -9,12 +9,12 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   says so. Cost invoices count on the latest of their sale date,
   issue date and the day KSeF stored them. Cash accounting moves an invoice to
   the days of its linked bank transfers; an invoice in another currency
-  converts at its NBP rate. A refund from the tax office is an incoming skipped
-  transfer. See `Firmowid.Taxes.TaxYear.Actions.Forecast` for
+  converts at its lines' exchange rates, as its document states its VAT in
+  PLN. A refund from the tax office is an incoming skipped transfer. See `Firmowid.Taxes.TaxYear.Actions.Forecast` for
   the rules and simplifications.
   """
 
-  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Taxes.Forecast.Corrections
   alias Firmowid.Taxes.Forecast.PublicOffices
   alias Firmowid.Taxes.Forecast.Vat
@@ -66,13 +66,16 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   defp output_entries(%{ksef_invoice_kind: :kor, corrected_invoice: nil}), do: []
 
   defp output_entries(%{ksef_invoice_kind: :kor} = correction) do
-    change = Corrections.change(correction, :vat_value)
+    change =
+      if correction.currency == "PLN",
+        do: Corrections.change(correction, :vat_value),
+        else: Decimal.sub(vat_in_pln(correction), vat_in_pln(state_before(correction)))
 
-    [%{side: :output, amount: in_pln(change, correction), date: Corrections.date(correction)}]
+    [%{side: :output, amount: change, date: Corrections.date(correction)}]
   end
 
   defp output_entries(invoice) do
-    vat = invoice |> vat_value() |> in_pln(invoice)
+    vat = if invoice.currency == "PLN", do: vat_value(invoice), else: vat_in_pln(invoice)
 
     if invoice.is_cash_account,
       do: paid_entries(:output, vat, invoice.gross_value, invoice.currency, invoice.transactions),
@@ -115,17 +118,13 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   # An invoice without lines has no VAT to sum.
   defp vat_value(invoice), do: invoice.vat_value || Decimal.new(0)
 
-  defp in_pln(vat, %{currency: "PLN"}), do: vat
+  defp vat_in_pln(invoice), do: CurrencyRates.vat_in_pln(invoice.sales_invoice_items)
 
-  defp in_pln(vat, invoice) do
-    if Decimal.eq?(vat, 0) do
-      vat
-    else
-      %{rate: rate} =
-        Invoicing.get_currency_rate(invoice) ||
-          raise "NBP exchange rate unavailable for #{invoice.currency} on #{invoice.issue_date}"
+  defp state_before(correction) do
+    before_items = Corrections.state_before(correction).sales_invoice_items
 
-      vat |> Decimal.mult(Decimal.from_float(rate)) |> Decimal.round(2)
-    end
+    %{
+      sales_invoice_items: CurrencyRates.state_before(before_items, correction.sales_invoice_items)
+    }
   end
 end

@@ -124,7 +124,6 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
             <div class={[@stacked && "@max-[38rem]:zoom-[.58] @max-[22rem]:zoom-[.47]"]}>
               <InvoicePreview.sales_invoice
                 sales_invoice={without_personal_ids(@issuance.invoice)}
-                currency_rate={@issuance.currency_rate}
                 show_vat={@issuance.show_vat}
                 reference_invoice={@issuance.invoice.reference_invoice}
                 footer_logo_data_uri={@footer_logo_url}

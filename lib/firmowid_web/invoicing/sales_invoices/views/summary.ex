@@ -64,8 +64,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
       Ksef.subscribe_ksef_status(current_user.member.organization_id)
     end
 
-    currency_rate = Invoicing.get_currency_rate(invoice)
-
     {previous_invoices, invoice} = get_previous_invoices(invoice, scope)
 
     socket =
@@ -76,7 +74,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
       |> assign(:submission_info, submission_info)
       |> assign(:can_resend?, can_resend?)
       |> assign(:can_correct?, Ash.can?({SalesInvoice, :correct}, scope))
-      |> assign(:currency_rate, currency_rate)
       |> assign(:return_to, return_to)
       |> assign(:page_title, gettext("Sales invoice"))
 
@@ -276,7 +273,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
               <div class="origin-top-left" style={"transform: scale(#{scale})"}>
                 <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
                   sales_invoice={previous_invoice}
-                  currency_rate={@currency_rate}
                   show_vat={@current_org.is_vat_payer}
                   firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                   reference_invoice={previous_invoice.reference_invoice}
@@ -310,7 +306,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             <div class="w-full max-w-[650px] overflow-hidden rounded-lg border border-grey-200 bg-white shadow-sm">
               <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
                 sales_invoice={@invoice}
-                currency_rate={@currency_rate}
                 show_vat={@current_org.is_vat_payer}
                 firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                 reference_invoice={@invoice.reference_invoice}

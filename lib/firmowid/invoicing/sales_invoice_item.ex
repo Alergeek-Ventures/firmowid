@@ -59,7 +59,19 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
     create :create do
       description "Create a sales invoice line item."
       primary? true
-      accept [:index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu]
+
+      accept [
+        :index,
+        :name,
+        :quantity,
+        :unit,
+        :unit_price,
+        :discount,
+        :vat_rate,
+        :gtu,
+        :currency_rate
+      ]
+
       validate {ValidateLineDiscount, []}
       validate {ValidateVatRate, []}
     end
@@ -68,7 +80,19 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
       description "Update a sales invoice line item."
       primary? true
       require_atomic? false
-      accept [:index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu]
+
+      accept [
+        :index,
+        :name,
+        :quantity,
+        :unit,
+        :unit_price,
+        :discount,
+        :vat_rate,
+        :gtu,
+        :currency_rate
+      ]
+
       validate {ValidateLineDiscount, []}
       validate {ValidateVatRate, []}
     end
@@ -105,6 +129,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
     attribute :gtu, :string,
       public?: true,
       constraints: [match: ~r/^GTU_(0[1-9]|1[0-3])$/]
+
+    # PLN for one unit of a foreign-currency invoice's currency, at which the line's VAT converts
+    # (FA(3) KursWaluty); `Changes.SetCurrencyRates` sets it. Nil on a PLN invoice.
+    attribute :currency_rate, :decimal, public?: true
 
     Resource.firmowid_timestamps()
   end

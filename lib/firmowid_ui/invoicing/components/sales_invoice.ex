@@ -13,6 +13,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.VatRate
@@ -1237,7 +1238,6 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :logo_url, :string, default: nil
   attr :footer_logo_data_uri, :string, default: nil
   attr :reference_invoice, :map, default: nil
-  attr :currency_rate, :map, default: nil
   attr :body_chrome, :boolean, default: true
   attr :class, :any, default: nil
   attr :include_internal_note_page, :boolean, default: false
@@ -1250,9 +1250,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   Renders an invoice or correction as an A4 document, optionally followed by its internal note.
 
   Corrections require a loaded `reference_invoice`; all invoices require their
-  items and monetary calculations. Foreign-currency previews show the existing
-  unavailable-rate notice when `currency_rate` is nil. PDF callers enforce rate
-  availability before rendering.
+  items and monetary calculations. A foreign-currency invoice shows the exchange rates of its
+  lines; only a draft saved while NBP was unreachable has none.
   """
   @spec sales_invoice(map()) :: Phoenix.LiveView.Rendered.t()
   def sales_invoice(assigns) do
@@ -1308,21 +1307,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
               :foreign -> "Przewalutowanie / Currency conversion"
             end}
           </h2>
-          <div :if={@currency_rate}>
-            <div class="text-[10px]/[14px]">
-              Kurs {@sales_invoice.currency} / {@sales_invoice.currency} exchange rate: {@currency_rate.rate
-              |> Firmowid.Cldr.Number.to_string!(format: "#0.0000 ¤¤", currency: "PLN", locale: "pl")}
-            </div>
-            <div class="mt-1 text-[8px]">
-              Kurs waluty wg. tabeli kursów średnich nr {@currency_rate.table_number} z dnia {@currency_rate.effective_date}
-              <br />
-              Exchange rate according to average exchange rate table No. {@currency_rate.table_number} of {@currency_rate.effective_date}
-            </div>
-          </div>
-          <%!-- NBP can be unreachable; previews still render, while PDF generation refuses to run without a rate. --%>
-          <div :if={is_nil(@currency_rate)} class="text-[10px]/[14px]">
-            {gettext("Could not fetch the NBP exchange rate. Please try again shortly.")}
-          </div>
+          <.currency_rates sales_invoice={@sales_invoice} />
         </div>
       <% end %>
       <%= if InvoiceRenderer.has_exempt_items?(@sales_invoice) do %>
@@ -1429,4 +1414,65 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
     rows ++ removed
   end
+
+  attr :sales_invoice, :map, required: true
+
+  # The rates of the lines: one for the whole invoice, or each line's when the document states
+  # different ones. A draft saved while NBP was unreachable has none yet.
+  defp currency_rates(assigns) do
+    items = assigns.sales_invoice.sales_invoice_items
+
+    assigns =
+      assign(assigns,
+        rate: CurrencyRates.common_rate(items),
+        positions: Enum.with_index(items, 1),
+        rated?: Enum.all?(items, & &1.currency_rate)
+      )
+
+    ~H"""
+    <div :if={@rated? and @rate}>
+      <div class="text-[10px]/[14px]">
+        Kurs {@sales_invoice.currency} / {@sales_invoice.currency} exchange rate: {format_currency_rate(
+          @rate
+        )}
+      </div>
+      <.currency_rate_source sales_invoice={@sales_invoice} />
+    </div>
+    <div :if={@rated? and is_nil(@rate)}>
+      <div :for={{item, position} <- @positions} class="text-[10px]/[14px]">
+        Kurs {@sales_invoice.currency}, poz. {position} / {@sales_invoice.currency} exchange rate, item {position}: {format_currency_rate(
+          item.currency_rate
+        )}
+      </div>
+      <.currency_rate_source sales_invoice={@sales_invoice} />
+    </div>
+    <div :if={not @rated?} class="text-[10px]/[14px]">
+      {gettext("Could not fetch the NBP exchange rate. Please try again shortly.")}
+    </div>
+    """
+  end
+
+  attr :sales_invoice, :map, required: true
+
+  defp currency_rate_source(%{sales_invoice: %{currency_rate_source: :nbp}} = assigns) do
+    ~H"""
+    <div class="mt-1 text-[8px]">
+      Kurs waluty wg. tabeli kursów średnich nr {@sales_invoice.nbp_table} z dnia {@sales_invoice.nbp_table_date}
+      <br />
+      Exchange rate according to average exchange rate table No. {@sales_invoice.nbp_table} of {@sales_invoice.nbp_table_date}
+    </div>
+    """
+  end
+
+  defp currency_rate_source(%{sales_invoice: %{currency_rate_source: :document}} = assigns) do
+    ~H"""
+    <div class="mt-1 text-[8px]">
+      Kurs waluty podany przez wystawcę na fakturze w KSeF <br />
+      Exchange rate stated by the issuer on the invoice in KSeF
+    </div>
+    """
+  end
+
+  defp format_currency_rate(rate),
+    do: Firmowid.Cldr.Number.to_string!(rate, format: "#0.0000## ¤¤", currency: "PLN", locale: "pl")
 end

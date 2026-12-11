@@ -182,7 +182,6 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
         original_invoice_id: invoice.id,
         invoice_number: "FK/#{System.unique_integer([:positive])}",
         issue_date: ~D[2026-01-11],
-        currency: "PLN",
         sales_invoice_items: [base_item_attrs(%{unit_price: Decimal.new("50")})]
       }
 
@@ -218,7 +217,63 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert correction.seller_account_bank_name == "Bank Przykładowy"
       assert correction.seller_account_description == "Rachunek VAT"
       assert Decimal.equal?(Money.to_decimal(invoice.effective_amount), Decimal.new("61.50"))
-      assert Money.to_currency_code(invoice.effective_amount) == :PLN
+      assert Money.to_currency_code(invoice.effective_amount) == :EUR
+    end
+
+    test "a correction converts at the corrected invoice's exchange rates, in its currency" do
+      user = admin_fixture()
+      scope = scope_for(user)
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+
+      invoice =
+        create_sales_invoice!(
+          user,
+          Map.merge(base_invoice_attrs(), %{
+            ksef_number: "5261040828-20260110-ABCDEF123456-AB",
+            currency_rate_source: :document,
+            sales_invoice_items: [
+              base_item_attrs(%{currency_rate: Decimal.new("4.25")}),
+              base_item_attrs(%{index: 1, name: "Hosting", currency_rate: Decimal.new("4.30")})
+            ]
+          })
+        )
+
+      correct = fn attrs ->
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          attrs
+          |> Map.merge(%{
+            original_invoice_id: invoice.id,
+            invoice_number: "FK/#{System.unique_integer([:positive])}"
+          })
+          |> SalesInvoice.correct(scope: scope, load: [:sales_invoice_items])
+        end)
+      end
+
+      corrected_items = [
+        base_item_attrs(%{index: 0, name: "Hosting", unit_price: Decimal.new("50")}),
+        base_item_attrs(%{index: 1})
+      ]
+
+      assert {:error, %Invalid{errors: [%{field: :sales_invoice_items}]}} =
+               correct.(%{
+                 sales_invoice_items: corrected_items ++ [base_item_attrs(%{index: 2, name: "Support"})]
+               })
+
+      for currency <- ["USD", "PLN"] do
+        assert {:error, %Invalid{errors: [%{field: :currency}]}} =
+                 correct.(%{currency: currency, sales_invoice_items: corrected_items})
+      end
+
+      # A later sale date does not change the rates (art. 31b of the VAT Act).
+      assert {:ok, correction} =
+               correct.(%{sale_date: ~D[2026-02-10], sales_invoice_items: corrected_items})
+
+      assert correction.currency_rate_source == :document
+
+      assert correction.sales_invoice_items
+             |> Enum.sort_by(& &1.index)
+             |> Enum.map(&Decimal.to_string(&1.currency_rate)) ==
+               ["4.30", "4.25"]
     end
 
     test "lists an invoice once in its state after corrections, its documents on request" do

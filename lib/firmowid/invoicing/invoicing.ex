@@ -8,7 +8,6 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Blobs
   alias Firmowid.Core
-  alias Firmowid.Currencies.NbpApiClient
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
@@ -862,42 +861,6 @@ defmodule Firmowid.Invoicing do
         }) :: boolean()
   def firmowid_branding?(%{billing_plan: plan, hide_firmowid_branding: hide?}) do
     not (hide? and PlanCatalog.includes?(plan, :unbranded_invoices))
-  end
-
-  @doc """
-  Returns the currency exchange rate for a sales invoice.
-
-  For PLN invoices, returns nil (no conversion needed).
-  For other currencies, fetches the NBP exchange rate for the currency conversion date.
-  """
-  @spec get_currency_rate(map()) :: map() | nil
-  def get_currency_rate(%{currency: "PLN"}), do: nil
-
-  def get_currency_rate(%{currency: currency, issue_date: %Date{} = issue_date, sale_date: %Date{} = sale_date}) do
-    conversion_date = get_currency_conversion_date(issue_date, sale_date)
-
-    case NbpApiClient.get_exchange_rate(currency, conversion_date) do
-      {:ok, rate} -> rate
-      {:error, _reason} -> nil
-    end
-  end
-
-  def get_currency_rate(%{currency: currency, issue_date: %Date{} = issue_date, sale_date: nil}) do
-    case NbpApiClient.get_exchange_rate(currency, issue_date) do
-      {:ok, rate} -> rate
-      {:error, _reason} -> nil
-    end
-  end
-
-  def get_currency_rate(_), do: nil
-
-  @doc """
-  Returns the currency conversion date for a sales invoice.
-  Uses the earlier of issue_date and sale_date.
-  """
-  @spec get_currency_conversion_date(Date.t(), Date.t()) :: Date.t()
-  def get_currency_conversion_date(issue_date, sale_date) do
-    if Date.before?(issue_date, sale_date), do: issue_date, else: sale_date
   end
 
   @doc """

@@ -2,7 +2,7 @@
 title: "Faktura w walucie obcej w KSeF: euro, kurs i VAT w złotych"
 description: "W KSeF można wystawić fakturę w euro i w innej walucie, także dla polskiej firmy. Kwoty zostają w walucie, a sam VAT przelicza się na złote po kursie NBP."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-11
 category: ksef-w-praktyce
 ---
 
@@ -76,9 +76,11 @@ Na pytanie, czy wizualizacja może być po angielsku albo dwujęzyczna, MF odpow
 
 [Firmowid](/ksef), nasz program do faktur, wystawia faktury w 32 walutach obcych z tabeli A NBP. Lista walut ma grupy „Popularne” (PLN, EUR, USD) i „Wszystkie”. Dla nabywcy spoza Polski program ustawia EUR.
 
-Kurs pobiera sam. Jest to średni kurs NBP z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Na PDF jest sekcja „Przewalutowanie / Currency conversion” z numerem tabeli i datą kursu. Faktura dla nabywcy spoza Polski jest dwujęzyczna, po polsku i angielsku. Pod kodem QR ma podpis „View in KSeF”.
+Kurs pobiera sam i zapisuje go na fakturze przy wystawieniu. Jest to średni kurs NBP z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Korekta przelicza VAT po kursie faktury korygowanej, jak każe art. 31b ustawy o VAT. Na PDF jest sekcja „Przewalutowanie / Currency conversion” z numerem tabeli i datą kursu. Faktura dla nabywcy spoza Polski jest dwujęzyczna, po polsku i angielsku. Pod kodem QR ma podpis „View in KSeF”.
 
-Czego nie ma. Dla polskiej firmy z NIP pole waluty jest zablokowane i zostaje PLN. Kursu EBC program nie stosuje. Wersji tylko po angielsku nie ma. Gdy NBP nie odpowiada, w miejscu kursu widać komunikat „Nie udało się pobrać kursu NBP. Spróbuj ponownie za chwilę”.
+Faktura wystawiona w innym programie i pobrana z KSeF zachowuje kurs podany przez wystawcę, także inny dla każdej pozycji. Gdy dokument nie podaje kursu, Firmowid przyjmuje kurs NBP według tej samej zasady.
+
+Czego nie ma. Dla polskiej firmy z NIP pole waluty jest zablokowane i zostaje PLN. Kursu EBC program nie stosuje. Wersji tylko po angielsku nie ma. Gdy NBP nie odpowiada, faktury nie da się wystawić, a program prosi o ponowienie za chwilę.
 
 ![Faktura w walucie obcej w KSeF: walutę wskazuje pole KodWaluty z kodem ISO 4217, na przykład EUR. Kwoty netto i VAT przy stawce 23% w polach P_13_1 i P_14_1 są w walucie obcej, a VAT w złotych trafia do pola P_14_1W. Kurs dla pozycji podaje się w polu KursWaluty, do 6 miejsc po kropce. Do przeliczenia służy średni kurs NBP z ostatniego dnia roboczego przed powstaniem obowiązku podatkowego.](/images/guides/faktura-w-walucie-ksef-pola.webp)
 

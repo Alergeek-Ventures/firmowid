@@ -549,7 +549,39 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   end
 
   # Seeds invoice line items from a list of attribute maps.
+  @doc """
+  Moves a seeded invoice to `currency`, converting at the NBP test stub's rate of 4.00 as if it
+  had been issued in it.
+  """
+  @spec in_currency(SalesInvoice.t(), String.t()) :: SalesInvoice.t()
+  def in_currency(invoice, currency) do
+    invoice =
+      Ash.Seed.update!(
+        invoice,
+        Map.put(stub_rate_source(invoice.issue_date), :currency, currency)
+      )
+
+    items =
+      Enum.map(
+        invoice.sales_invoice_items,
+        &Ash.Seed.update!(&1, %{currency_rate: Decimal.new("4.0")})
+      )
+
+    Ash.load!(
+      %{invoice | sales_invoice_items: items},
+      [sales_invoice_items: [:net_value, :vat_value, :gross_value]],
+      load_opts(invoice.organization_id)
+    )
+  end
+
+  defp stub_rate_source(issue_date),
+    do: %{currency_rate_source: :nbp, nbp_table: "001/A/NBP/TEST", nbp_table_date: issue_date}
+
+  # A foreign-currency invoice's lines convert at the NBP test stub's rate, as if issued.
   defp seed_items!(invoice, item_attrs) do
+    currency_rate = if invoice.currency != "PLN", do: Decimal.new("4.0")
+    if currency_rate, do: Ash.Seed.update!(invoice, stub_rate_source(invoice.issue_date))
+
     item_attrs
     |> Enum.with_index()
     |> Enum.each(fn {attrs, index} ->
@@ -558,7 +590,8 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
         Map.merge(attrs, %{
           sales_invoice_id: invoice.id,
           organization_id: invoice.organization_id,
-          index: index
+          index: index,
+          currency_rate: currency_rate
         })
       )
     end)

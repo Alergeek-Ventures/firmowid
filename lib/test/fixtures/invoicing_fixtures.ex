@@ -98,11 +98,33 @@ defmodule Firmowid.InvoicingFixtures do
 
     {items, attrs} = Map.pop(attrs, :sales_invoice_items, [])
 
+    # A foreign-currency invoice converts at the rate of the NBP test stub, as if issued.
+    {attrs, currency_rate} =
+      if Map.get(attrs, :currency, "PLN") == "PLN",
+        do: {attrs, nil},
+        else:
+          {Map.merge(
+             %{
+               currency_rate_source: :nbp,
+               nbp_table: "001/A/NBP/TEST",
+               nbp_table_date: attrs.issue_date
+             },
+             attrs
+           ), Decimal.new("4.0")}
+
     items =
       items
       |> Enum.with_index()
       |> Enum.map(fn {item, index} ->
-        Map.merge(%{index: index, vat_rate: "23", organization_id: organization_id}, item)
+        Map.merge(
+          %{
+            index: index,
+            vat_rate: "23",
+            currency_rate: currency_rate,
+            organization_id: organization_id
+          },
+          item
+        )
       end)
 
     SalesInvoice

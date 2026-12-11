@@ -14,14 +14,18 @@ defmodule Firmowid.Taxes.Forecast.Corrections do
   all of them the `field`.
   """
   @spec change(SalesInvoice.t(), :vat_value | :net_value) :: Decimal.t()
-  def change(%{corrected_invoice: corrected} = correction, field) do
-    before =
-      corrected.corrections
-      |> Enum.take_while(&(&1.id != correction.id))
-      |> Enum.filter(& &1.invoice_number)
-      |> List.last(corrected)
+  def change(correction, field), do: Decimal.sub(value(correction, field), value(state_before(correction), field))
 
-    Decimal.sub(value(correction, field), value(before, field))
+  @doc """
+  Returns the state a correction changes: the issued correction before it, or the invoice it
+  corrects. The correction needs `corrected_invoice` loaded with its `corrections`.
+  """
+  @spec state_before(SalesInvoice.t()) :: SalesInvoice.t()
+  def state_before(%{corrected_invoice: corrected} = correction) do
+    corrected.corrections
+    |> Enum.take_while(&(&1.id != correction.id))
+    |> Enum.filter(& &1.invoice_number)
+    |> List.last(corrected)
   end
 
   @doc """

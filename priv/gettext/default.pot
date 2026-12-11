@@ -849,6 +849,11 @@ msgstr ""
 msgid "A correction cannot change the invoice's charges and deductions."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/set_currency_rates.ex
+#, elixir-autogen, elixir-format
+msgid "A correction cannot change the invoice's currency."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "A document is missing dates. Complete them to use its details."
@@ -5046,6 +5051,7 @@ msgstr ""
 msgid "Could not fetch the NBP exchange rate."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/set_currency_rates.ex
 #: lib/firmowid_ui/invoicing/components/sales_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "Could not fetch the NBP exchange rate. Please try again shortly."
@@ -10435,7 +10441,7 @@ msgstr ""
 msgid "NBP and Open Exchange Rates"
 msgstr ""
 
-#: lib/firmowid/invoicing/changes/verify_imported_document.ex
+#: lib/firmowid/invoicing/changes/set_currency_rates.ex
 #, elixir-autogen, elixir-format
 msgid "NBP does not publish an exchange rate for %{currency}"
 msgstr ""
@@ -16220,6 +16226,11 @@ msgstr ""
 msgid "The conversation changed. Review its current state before continuing."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/set_currency_rates.ex
+#, elixir-autogen, elixir-format
+msgid "The corrected invoice converts its lines at different exchange rates, so its correction can only change its existing lines."
+msgstr ""
+
 #: lib/firmowid/invoicing/validations/validate_eu_vat_number.ex
 #, elixir-autogen, elixir-format
 msgid "The corrected invoice has a buyer VAT number that does not match the %{country} format (%{pattern}). The correction must repeat it: confirm that you are correcting that invoice and issue a new one with the right number."
@@ -21627,7 +21638,12 @@ msgstr ""
 
 #: lib/firmowid/invoicing/changes/verify_imported_document.ex
 #, elixir-autogen, elixir-format
-msgid "the invoice in KSeF converts VAT to PLN using a different exchange rate than NBP"
+msgid "the invoice in KSeF converts VAT to PLN at other exchange rates than its lines"
+msgstr ""
+
+#: lib/firmowid/invoicing/changes/set_currency_rates.ex
+#, elixir-autogen, elixir-format
+msgid "the invoice in KSeF states an exchange rate for only some of its lines"
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/check_if_locked.ex

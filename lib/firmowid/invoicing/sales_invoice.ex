@@ -601,6 +601,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         where Validations.CorrectedRatesNormalized
       end
 
+      change Changes.SetCurrencyRates
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       change Changes.SetItemNames
 
@@ -672,6 +673,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       # The document's own VAT rates are kept, so no reverse-charge normalization here.
       change Changes.PrepareInvoiceItems
+      change {Changes.SetCurrencyRates, from_document?: true}
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       change manage_relationship(:settlement_entries, type: :direct_control)
       change Changes.PrepareThirdParties
@@ -1453,6 +1455,15 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     attribute :currency, :string, public?: true
 
+    # Where the exchange rates of a foreign-currency invoice's lines come from: NBP's table, named
+    # below, or the KSeF document the invoice was imported from (see `CurrencyRates`).
+    attribute :currency_rate_source, :atom,
+      constraints: [one_of: [:nbp, :document]],
+      public?: true
+
+    attribute :nbp_table, :string, public?: true
+    attribute :nbp_table_date, :date, public?: true
+
     attribute :seller_nip, :string, public?: true
     attribute :seller_vat_prefix, :string, public?: true
     attribute :seller_display_name, :string, public?: true
@@ -1649,6 +1660,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.PrepareInvoiceItems
 
       change {Changes.NormalizeReverseChargeVatRates, source: :argument, field: :sales_invoice_items}
+
+      change Changes.SetCurrencyRates
     end
 
     pipeline :apply_invoice_body do

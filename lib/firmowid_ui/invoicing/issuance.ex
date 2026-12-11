@@ -50,7 +50,6 @@ defmodule FirmowidUI.Invoicing.Issuance do
     :confirmation_id,
     :context,
     invoice: nil,
-    currency_rate: nil,
     issued_id: nil,
     phase: :review,
     connection: nil,
@@ -109,7 +108,6 @@ defmodule FirmowidUI.Invoicing.Issuance do
         %{
           issuance
           | invoice: nil,
-            currency_rate: nil,
             errors: [gettext("Unable to load the invoice preview. Try again.")]
         }
     end
@@ -202,8 +200,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
 
   @doc "Drops loaded document data when the interface's authorization ends."
   @spec clear(t()) :: t()
-  def clear(issuance),
-    do: %{issuance | invoice: nil, currency_rate: nil, connection: nil, errors: [], submission_info: nil}
+  def clear(issuance), do: %{issuance | invoice: nil, connection: nil, errors: [], submission_info: nil}
 
   @doc "Whether the user can confirm now: under review, connected to KSeF and numbered."
   @spec confirmable?(t()) :: boolean()
@@ -273,7 +270,6 @@ defmodule FirmowidUI.Invoicing.Issuance do
         %{
           issuance
           | invoice: Map.merge(invoice, issuance.edited_notes || %{}),
-            currency_rate: Invoicing.get_currency_rate(invoice),
             invoice_number: number,
             next_numbers_by_series:
               Invoicing.get_next_numbers_for_series(invoice.issue_date, [scope: scope],
@@ -287,7 +283,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
       )
     else
       {:error, error} ->
-        %{issuance | invoice: nil, currency_rate: nil, errors: error_messages(error)}
+        %{issuance | invoice: nil, errors: error_messages(error)}
     end
   end
 
@@ -421,7 +417,6 @@ defmodule FirmowidUI.Invoicing.Issuance do
     %{
       issuance
       | invoice: invoice,
-        currency_rate: Invoicing.get_currency_rate(invoice),
         issued_id: invoice.id,
         phase: info.status,
         submission_info: info,
@@ -432,7 +427,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
   # KSeF rejection removes a correction and returns an invoice to an unnumbered draft.
   defp withdrawn(issuance) do
     phase = if issuance.kind == :correction, do: :deleted, else: :returned_to_draft
-    %{issuance | invoice: nil, currency_rate: nil, phase: phase, errors: []}
+    %{issuance | invoice: nil, phase: phase, errors: []}
   end
 
   defp error_messages(%{errors: errors}) do

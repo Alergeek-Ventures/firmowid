@@ -353,7 +353,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
   # ---------------------------------------------------------------------------
 
   describe "render_fa3/1 - foreign currency VAT in PLN" do
-    # The NBP test stub returns a rate of 4.00.
+    # `in_currency/2` converts at 4.00.
     test "converts a foreign-currency invoice's VAT and a correction's change to PLN", %{
       model: model,
       org_id: org_id
@@ -361,7 +361,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
       original =
         [org_id: org_id]
         |> build_domestic_invoice()
-        |> Ash.Seed.update!(%{currency: "EUR"})
+        |> in_currency("EUR")
         |> simulate_ksef_submission(with_ksef_number: true)
 
       xml = original |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
@@ -382,7 +382,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
       original =
         [org_id: org_id, quantity: Decimal.new("0.0002")]
         |> build_domestic_invoice()
-        |> Ash.Seed.update!(%{currency: "EUR"})
+        |> in_currency("EUR")
         |> simulate_ksef_submission(with_ksef_number: true)
 
       correction =
@@ -599,12 +599,13 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
   # ---------------------------------------------------------------------------
 
   describe "render_fa3/1 - advance invoices" do
-    # The NBP test stub returns a rate of 4.00.
+    # `in_currency/2` converts at 4.00.
     test "ZAL in a foreign currency states the rate its VAT was converted at", %{org_id: org_id} do
       invoice =
         [org_id: org_id]
         |> build_domestic_invoice()
-        |> Ash.Seed.update!(%{ksef_invoice_kind: :advance, currency: "EUR"})
+        |> in_currency("EUR")
+        |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
 
       xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
 
