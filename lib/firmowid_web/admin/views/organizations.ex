@@ -1,6 +1,7 @@
 defmodule FirmowidWeb.Admin.Views.Organizations do
   @moduledoc """
-  Superuser billing organizations list with live usage preview.
+  Superuser list of customer organizations: who they are, how far they got with
+  Firmowid, where they stand with billing and when someone last signed in.
   """
 
   use FirmowidWeb, :live_view
@@ -15,11 +16,13 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   alias Firmowid.Billing.SnapshotCalculator
   alias Firmowid.Core
   alias Firmowid.Ksef
+  alias FirmowidWeb.Admin.Components.AdminTabs
   alias FirmowidWeb.Admin.Components.SettlementComponents
   alias FirmowidWeb.Admin.Utilities.Navigation
+  alias FirmowidWeb.Admin.Utilities.OrganizationOverview
   alias FirmowidWeb.Billing.Utilities.Worksheet
 
-  @page_limit 25
+  @timezone "Europe/Warsaw"
 
   @legal_form_abbreviations [
     {"spółka komandytowo-akcyjna", "S.K.A."},
@@ -41,28 +44,37 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
     parsed = Navigation.list_params(params)
     search = Navigation.parse_search(parsed)
     plan_filter = Navigation.parse_plan(parsed)
-    only_over_limit? = Navigation.parse_only_over_limit?(parsed)
     current_month = Month.current()
+    now = DateTime.utc_now()
 
-    page =
-      list_organizations_page(socket.assigns.current_user,
-        search: search,
-        plan_filter: plan_filter
-      )
+    filters = %{
+      only_over_limit?: Navigation.parse_only_over_limit?(parsed),
+      stage: Navigation.parse_stage(parsed),
+      billing_stage: Navigation.parse_billing_stage(parsed),
+      sign_in: Navigation.parse_sign_in(parsed)
+    }
 
-    rows = build_rows(page.results, current_month, only_over_limit?, ksef_statuses(page.results))
+    organizations = list_organizations(socket.assigns.current_user, search, plan_filter)
+    ksef_statuses = Ksef.connection_statuses(Enum.map(organizations, & &1.id))
+
+    rows =
+      organizations
+      |> Enum.map(&build_row(&1, socket.assigns.current_user, current_month, ksef_statuses, now))
+      |> Enum.filter(&matches_filters?(&1, filters, now))
+      |> sort_rows(Navigation.parse_sort(parsed))
 
     socket =
       socket
       |> assign(:params, parsed)
       |> assign(:search, search)
       |> assign(:plan_filter, plan_filter)
-      |> assign(:only_over_limit?, only_over_limit?)
+      |> assign(:filters, filters)
+      |> assign(:now, now)
       |> assign(:current_month, current_month)
-      |> assign(:form, to_form(%{"tylko_nadwyzki" => only_over_limit?}))
+      |> assign(:form, to_form(%{"tylko_nadwyzki" => filters.only_over_limit?}))
+      |> assign(:filter_form, to_form(Map.take(parsed, ~w(etap rozliczenie logowanie sortuj))))
+      |> assign(:total_count, length(organizations))
       |> assign(:rows, rows)
-      |> assign(:keyset, next_keyset(page))
-      |> assign(:more?, page.more?)
 
     {:noreply, socket}
   end
@@ -70,6 +82,13 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   @impl true
   def handle_event("search", %{"szukaj" => search}, socket) do
     params = Map.put(socket.assigns.params, "szukaj", String.trim(search))
+
+    {:noreply, push_patch(socket, to: Navigation.settlements_path(params))}
+  end
+
+  def handle_event("filter", filters, socket) do
+    params =
+      Map.merge(socket.assigns.params, Map.take(filters, ~w(etap rozliczenie logowanie sortuj)))
 
     {:noreply, push_patch(socket, to: Navigation.settlements_path(params))}
   end
@@ -92,7 +111,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
   def handle_event("toggle_over_limit", _params, socket) do
     params =
-      if socket.assigns.only_over_limit? do
+      if socket.assigns.filters.only_over_limit? do
         Map.delete(socket.assigns.params, "tylko_nadwyzki")
       else
         Map.put(socket.assigns.params, "tylko_nadwyzki", "1")
@@ -101,72 +120,23 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
     {:noreply, push_patch(socket, to: Navigation.settlements_path(params))}
   end
 
-  def handle_event("show_more", _params, socket) do
-    page =
-      list_organizations_page(
-        socket.assigns.current_user,
-        search: socket.assigns.search,
-        plan_filter: socket.assigns.plan_filter,
-        keyset: socket.assigns.keyset
-      )
-
-    rows =
-      build_rows(
-        page.results,
-        socket.assigns.current_month,
-        socket.assigns.only_over_limit?,
-        ksef_statuses(page.results)
-      )
-
-    {:noreply,
-     socket
-     |> assign(:rows, socket.assigns.rows ++ rows)
-     |> assign(:keyset, next_keyset(page))
-     |> assign(:more?, page.more?)}
-  end
-
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="mx-auto flex w-full max-w-7xl flex-col gap-3 pb-4">
-      <div class="sticky top-navbar z-10 flex flex-col gap-6 bg-grey-100 py-4">
-        <div class="flex items-center justify-between gap-4">
-          <form class="flex gap-4" phx-submit="search">
-            <div class="flex h-11 w-90 items-center gap-2 rounded-lg border border-grey-200 bg-grey-100 p-1 focus-within:ring-2">
-              <Lucideicons.search class="size-6 shrink-0 text-grey-500" />
-              <.input
-                type="text"
-                name="szukaj"
-                value={@search}
-                placeholder={gettext("Search organizations")}
-                phx-change="search"
-                phx-debounce="300"
-                input_class="h-full bg-transparent! border-none py-0 px-1 text-sm"
-                class="w-full border-transparent focus:border-none focus:ring-0 focus:outline-hidden"
-              />
-            </div>
-          </form>
-        </div>
-
+    <div class="mx-auto flex w-full max-w-7xl flex-col pb-4">
+      <div class="z-10 flex flex-col gap-4 bg-grey-100 py-4 lg:sticky lg:top-navbar">
+        <AdminTabs.admin_tabs active={:organizations} />
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex flex-wrap items-center gap-6">
-            <div class="flex items-center gap-3">
-              <span class="text-sm font-normal text-grey-700/70">{gettext("Filters:")}</span>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <.button
-                  :for={plan <- PlanCatalog.plans()}
-                  type="button"
-                  variant="filter"
-                  data-active={@plan_filter == plan}
-                  phx-click="filter_plan"
-                  phx-value-plan={Atom.to_string(plan)}
-                >
-                  {Worksheet.plan_label(plan)}
-                </.button>
-              </div>
-            </div>
-          </div>
+          <form class="w-full sm:w-90" phx-submit="search">
+            <.search_field
+              name="szukaj"
+              value={@search}
+              size="medium"
+              placeholder={gettext("Search organizations")}
+              phx-change="search"
+              phx-debounce="300"
+            />
+          </form>
           <.switch
             class="ml-auto flex-row-reverse gap-4 select-none"
             label={gettext("Only over the limit")}
@@ -174,83 +144,175 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
             phx-click="toggle_over_limit"
           />
         </div>
+
+        <.form
+          for={@filter_form}
+          id="organization-filters"
+          phx-change="filter"
+          class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          <.input
+            field={@filter_form[:etap]}
+            type="select"
+            label={gettext("Stage")}
+            options={[
+              {gettext("All stages"), ""}
+              | Enum.map(Navigation.stage_values(), fn {value, stage} ->
+                  {SettlementComponents.stage_label(stage), value}
+                end)
+            ]}
+          />
+          <.input
+            field={@filter_form[:rozliczenie]}
+            type="select"
+            label={gettext("Billing")}
+            options={[
+              {gettext("All"), ""}
+              | Enum.map(Navigation.billing_stage_values(), fn {value, stage} ->
+                  {billing_stage_filter_label(stage), value}
+                end)
+            ]}
+          />
+          <.input
+            field={@filter_form[:logowanie]}
+            type="select"
+            label={gettext("Last sign-in")}
+            options={[
+              {gettext("Any time"), ""}
+              | Enum.map(Navigation.sign_in_values(), fn {value, filter} ->
+                  {sign_in_filter_label(filter), value}
+                end)
+            ]}
+          />
+          <.input
+            field={@filter_form[:sortuj]}
+            type="select"
+            label={gettext("Order")}
+            options={
+              Enum.map(Navigation.sort_values(), fn {value, sort} -> {sort_label(sort), value} end)
+            }
+          />
+        </.form>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div class="flex items-center gap-3">
+            <span class="text-sm text-grey-700">{gettext("Plan:")}</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <.button
+                :for={plan <- PlanCatalog.plans()}
+                type="button"
+                variant="filter"
+                data-active={@plan_filter == plan}
+                phx-click="filter_plan"
+                phx-value-plan={Atom.to_string(plan)}
+              >
+                {Worksheet.plan_label(plan)}
+              </.button>
+            </div>
+          </div>
+          <p class="text-sm/snug text-grey-700 tabular-nums">
+            {gettext("%{shown} of %{total} organizations", shown: length(@rows), total: @total_count)}
+          </p>
+        </div>
       </div>
 
-      <%= if Enum.empty?(@rows) do %>
-        <p class="text-sm/snug text-grey-700">
-          <%= if @search != "" or not is_nil(@plan_filter) or @only_over_limit? do %>
-            {gettext("No organizations found for the selected filters.")}
-          <% else %>
-            {gettext("No organizations to display.")}
-          <% end %>
-        </p>
-      <% else %>
-        <div class="hidden gap-x-6 px-4 text-sm/snug text-grey-700 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto]">
-          <p>{gettext("Organization")}</p>
-          <p>{gettext("Plan")}</p>
-          <p>{gettext("Since")}</p>
-          <p>{gettext("Usage")}</p>
-          <span />
+      <.empty_state
+        :if={@rows == []}
+        size="small"
+        title={
+          if @total_count > 0 or @search != "" or not is_nil(@plan_filter),
+            do: gettext("No organizations found for the selected filters."),
+            else: gettext("No organizations to display.")
+        }
+      />
+
+      <div :if={@rows != []} class="rounded-sm bg-white">
+        <div class={[
+          "hidden gap-x-8 border-b border-grey-200 py-3 ps-4 pe-12 text-xs/snug font-medium text-grey-700 lg:grid",
+          columns_styles()
+        ]}>
+          <p>{gettext("Organization and owner")}</p>
+          <p>{gettext("Stage")}</p>
+          <p>{gettext("Billing")}</p>
+          <p>{gettext("Last sign-in")}</p>
         </div>
 
-        <div id="organizations-list" class="grid gap-2">
+        <div id="organizations-list" class="divide-y divide-grey-200">
           <div
             :for={row <- @rows}
             :key={row.org.id}
-            class="grid items-center gap-x-6 gap-y-2 rounded-sm bg-white p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_auto]"
+            id={"organization-#{row.org.id}"}
+            class={[
+              "relative grid grid-cols-2 items-start gap-x-8 gap-y-3 py-3 ps-4 pe-12 text-sm/snug",
+              columns_styles()
+            ]}
           >
-            <div class="min-w-0 space-y-1">
-              <div class="flex flex-row flex-wrap items-center gap-2">
-                <.link
-                  kind="unstyled"
-                  navigate={Navigation.settlement_path(row.org.id, %{"miesiac" => @current_month})}
-                  class="text-base/snug font-medium hover:underline"
-                >{short_org_name(row.org.name)}</.link>
-                <SettlementComponents.billing_status_badge
-                  :if={row.org.in_welcome_period?}
-                  status={:welcome_period}
-                />
-                <.ksef_status_badge status={row.ksef_status} />
+            <div class="col-span-2 flex min-w-0 items-start gap-3 lg:col-span-1">
+              <SettlementComponents.org_logo logo={row.overview.logo} name={row.org.display_name} />
+              <div class="min-w-0">
+                <p class="flex flex-wrap items-baseline gap-x-2">
+                  <.link
+                    kind="unstyled"
+                    navigate={Navigation.settlement_path(row.org.id, %{"miesiac" => @current_month})}
+                    class="font-medium text-grey-900 hover:underline"
+                  >{short_org_name(row.org.name)}</.link>
+                  <span class="text-grey-500 tabular-nums">NIP {row.org.nip}</span>
+                </p>
+                <p class="truncate text-grey-700" title={owner_line(row.overview.owner)}>
+                  {owner_name(row.overview.owner)}<span :if={row.overview.owner}> · <.link
+                    kind="unstyled"
+                    mailto={to_string(row.overview.owner.email)}
+                    class="hover:text-grey-900 hover:underline"
+                  >{row.overview.owner.email}</.link></span>
+                </p>
               </div>
-              <p class="text-sm/snug text-grey-500">NIP: {row.org.nip}</p>
             </div>
 
-            <div class="space-y-1 text-sm/snug">
-              <p class="font-medium">{row.worksheet.selected_plan_label}</p>
-              <p class="text-grey-700">
-                {gettext("%{amount} / mo.", amount: row.worksheet.monthly_price_text)}
-              </p>
+            <div class="col-span-2 flex min-w-0 flex-col gap-1 lg:col-span-1">
+              <.column_label>{gettext("Stage")}</.column_label>
+              <SettlementComponents.stage_badge stage={row.stage} />
             </div>
 
-            <div class="space-y-1 text-sm/snug">
-              <p>{format_date(row.started_on)}</p>
-              <p class="text-grey-700">
-                {ngettext("%{count} day", "%{count} days", row.age_days)}
-              </p>
-            </div>
-
-            <div class="space-y-1 text-sm/snug">
-              <div
-                :for={usage <- row.worksheet.usage_rows}
-                class="flex items-center justify-between gap-4"
-              >
-                <span class="text-grey-700">{usage.label}</span>
-                <span class={usage_value_styles(usage)}>
-                  {over_limit_prefix(usage)}{usage.total_text}
-                </span>
+            <div class="flex min-w-0 flex-col gap-1">
+              <.column_label>{gettext("Billing")}</.column_label>
+              <div>
+                <p>
+                  <span class="font-medium text-grey-900">{row.worksheet.selected_plan_label}</span>
+                  <span class="text-grey-700 tabular-nums">
+                    · {gettext("%{amount} / mo.", amount: row.worksheet.monthly_price_text)}
+                  </span>
+                </p>
+                <p
+                  :if={row.billing_note}
+                  class={["tabular-nums", billing_note_styles(elem(row.billing_note, 0))]}
+                >
+                  {elem(row.billing_note, 1)}
+                </p>
               </div>
-              <div class="flex items-center justify-between gap-4">
-                <span class={fitting_plan_label_styles(row.worksheet)}>{gettext("Fits the plan")}</span>
-                <span class={fitting_plan_name_styles(row.worksheet)}>
-                  {row.worksheet.fitting_plan_label}
-                </span>
+            </div>
+
+            <div class="flex min-w-0 flex-col gap-1">
+              <.column_label>{gettext("Last sign-in")}</.column_label>
+              <div>
+                <%= if row.overview.last_sign_in do %>
+                  <p class="text-grey-900 tabular-nums">
+                    {format_datetime(row.overview.last_sign_in.last_signed_in_at)}
+                  </p>
+                  <p class="text-grey-700">
+                    {days_ago(row.overview.last_sign_in.last_signed_in_at, @now)} · {sign_in_person(
+                      row.overview
+                    )}
+                  </p>
+                <% else %>
+                  <p class="text-grey-700">{gettext("None recorded")}</p>
+                <% end %>
               </div>
             </div>
 
             <.link
               kind="unstyled"
               navigate={Navigation.settlement_path(row.org.id, %{"miesiac" => @current_month})}
-              class="justify-self-end text-grey-500 hover:text-grey-700"
+              class="absolute inset-e-3 inset-bs-3 flex size-6 items-center justify-center rounded-sm text-grey-500 transition-colors hover:bg-grey-100 hover:text-grey-900"
               aria-label={
                 gettext("Open settlement for %{organization}",
                   organization: short_org_name(row.org.name)
@@ -261,105 +323,136 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
             </.link>
           </div>
         </div>
-
-        <.button
-          :if={@more?}
-          variant="ghost"
-          size="small"
-          phx-click="show_more"
-          class="mt-4 w-full self-center"
-        >
-          {gettext("Show more")}
-        </.button>
-      <% end %>
+      </div>
     </div>
     """
   end
 
-  defp list_organizations_page(current_user, opts) do
-    search = Keyword.get(opts, :search, "")
-    plan_filter = opts[:plan_filter]
-    keyset = opts[:keyset]
+  slot :inner_block, required: true
 
-    page_opts =
-      Enum.reject([limit: @page_limit, after: keyset], fn {_key, val} -> is_nil(val) end)
-
-    %{search: search, billing_plan: plan_filter}
-    |> Core.query_to_list_organizations()
-    |> Ash.Query.load([:in_welcome_period?])
-    |> Ash.Query.sort(inserted_at: :desc, id: :desc)
-    |> Ash.read!(actor: current_user, page: page_opts)
-  end
-
-  defp filter_over_limit(rows, false), do: rows
-  defp filter_over_limit(rows, true), do: Enum.filter(rows, & &1.over_limit?)
-
-  defp build_rows(organizations, current_month, only_over_limit?, ksef_statuses) do
-    organizations
-    |> Enum.map(&build_row(&1, current_month, ksef_statuses))
-    |> filter_over_limit(only_over_limit?)
-  end
-
-  defp build_row(org, current_month, ksef_statuses) do
-    usage_source = SnapshotCalculator.build_snapshot_attrs!(org, current_month)
-    worksheet = Worksheet.build(usage_source)
-    started_on = DateTime.to_date(org.inserted_at)
-
-    %{
-      org: org,
-      worksheet: worksheet,
-      started_on: started_on,
-      age_days: max(Date.diff(Date.utc_today(), started_on), 0),
-      over_limit?: worksheet.over_limit?,
-      ksef_status: Map.get(ksef_statuses, org.id, :not_connected)
-    }
-  end
-
-  defp ksef_statuses(organizations), do: Ksef.connection_statuses(Enum.map(organizations, & &1.id))
-
-  defp usage_value_styles(%{over_limit: over_limit}) when over_limit > 0, do: "font-medium text-rust-700"
-
-  defp usage_value_styles(_usage), do: "font-medium"
-
-  # Over the limit the whole line stands out; otherwise only the plan name does.
-  defp fitting_plan_label_styles(%{over_limit?: true}), do: "font-medium text-rust-700"
-  defp fitting_plan_label_styles(_worksheet), do: "text-grey-700"
-
-  defp fitting_plan_name_styles(%{over_limit?: true}), do: "font-medium text-rust-700"
-  defp fitting_plan_name_styles(_worksheet), do: "font-medium"
-
-  defp over_limit_prefix(%{over_limit: over_limit}) when over_limit > 0, do: "(+#{over_limit}) "
-  defp over_limit_prefix(_usage), do: ""
-
-  # The connected and broken-off states call for attention; without a credential the
-  # row keeps plain text, because that is the default state of new organizations.
-  attr :status, :atom, required: true, values: [:connected, :connecting, :expired, :not_connected]
-
-  def ksef_status_badge(assigns) do
+  # The header row names the columns on wide screens; stacked rows name each section.
+  defp column_label(assigns) do
     ~H"""
-    <span class={ksef_status_badge_styles(@status)}>{ksef_status_badge_label(@status)}</span>
+    <p class="text-xs/snug font-medium text-grey-700 lg:hidden">{render_slot(@inner_block)}</p>
     """
   end
 
-  # The exact msgids are the connections feature's own labels: one concept, one term.
-  defp ksef_status_badge_label(:connected), do: gettext("Connected to KSeF")
-  defp ksef_status_badge_label(:connecting), do: gettext("Connecting to KSeF")
-  defp ksef_status_badge_label(:expired), do: gettext("The KSeF connection has expired")
-  defp ksef_status_badge_label(:not_connected), do: gettext("No connection to KSeF")
-
-  defp ksef_status_badge_styles(:connected) do
-    "inline-flex items-center rounded-full bg-teal-100 px-3 py-1 text-sm/tight text-teal-700"
+  # Every organization, not a page: the stage, billing and sign-in filters need all
+  # rows, and there are few enough customers to read them on each visit.
+  defp list_organizations(current_user, search, plan_filter) do
+    Core.list_organizations!(%{search: search, billing_plan: plan_filter},
+      actor: current_user,
+      load: [:in_welcome_period?, :welcome_period_ends_at, :plan_granted?],
+      query: [sort: [inserted_at: :desc, id: :desc]]
+    )
   end
 
-  defp ksef_status_badge_styles(:connecting) do
-    "inline-flex items-center rounded-full bg-grey-200 px-3 py-1 text-sm/tight text-grey-900"
+  defp build_row(org, actor, current_month, ksef_statuses, now) do
+    usage_source = SnapshotCalculator.build_snapshot_attrs!(org, current_month)
+    worksheet = Worksheet.build(usage_source)
+    overview = OrganizationOverview.load!(org, actor)
+    ksef_status = Map.get(ksef_statuses, org.id, :not_connected)
+    bank_accounts_count = usage_source.synced_bank_accounts_count
+
+    row = %{
+      org: org,
+      worksheet: worksheet,
+      overview: overview,
+      stage: OrganizationOverview.stage(org, ksef_status, bank_accounts_count, overview, now),
+      billing_source: OrganizationOverview.billing_source(org),
+      over_limit?: worksheet.over_limit?,
+      last_sign_in_at: OrganizationOverview.last_sign_in_at(overview)
+    }
+
+    Map.put(row, :billing_note, billing_note(row))
   end
 
-  defp ksef_status_badge_styles(:expired) do
-    "inline-flex items-center rounded-full bg-rust-100 px-3 py-1 text-sm/tight text-rust-700"
+  defp matches_filters?(row, filters, now) do
+    (not filters.only_over_limit? or row.over_limit?) and
+      (is_nil(filters.stage) or row.stage == filters.stage) and
+      matches_billing_stage?(row, filters.billing_stage) and
+      matches_sign_in?(row.last_sign_in_at, filters.sign_in, now)
   end
 
-  defp ksef_status_badge_styles(:not_connected), do: "text-sm/snug text-grey-500"
+  defp matches_billing_stage?(_row, nil), do: true
+  defp matches_billing_stage?(row, :welcome_period), do: row.org.in_welcome_period?
+  defp matches_billing_stage?(row, source), do: row.billing_source == source
+
+  defp matches_sign_in?(_last_sign_in_at, nil, _now), do: true
+  defp matches_sign_in?(nil, :older_or_never, _now), do: true
+  defp matches_sign_in?(nil, _filter, _now), do: false
+  defp matches_sign_in?(at, :last_7_days, now), do: DateTime.diff(now, at, :day) < 7
+  defp matches_sign_in?(at, :last_30_days, now), do: DateTime.diff(now, at, :day) < 30
+  defp matches_sign_in?(at, :older_or_never, now), do: DateTime.diff(now, at, :day) >= 30
+
+  defp sort_rows(rows, :registration), do: rows
+
+  # Organizations nobody signed in to go last.
+  defp sort_rows(rows, :last_sign_in) do
+    {signed_in, never} = Enum.split_with(rows, & &1.last_sign_in_at)
+    Enum.sort_by(signed_in, & &1.last_sign_in_at, {:desc, DateTime}) ++ never
+  end
+
+  defp columns_styles do
+    "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,0.9fr)]"
+  end
+
+  defp billing_stage_filter_label(:welcome_period), do: gettext("Welcome period")
+  defp billing_stage_filter_label(source), do: billing_source_label(source)
+
+  defp billing_source_label(source), do: SettlementComponents.billing_source_label(source)
+
+  # The one billing fact worth a second line, most pressing first; the detail page has
+  # the rest.
+  defp billing_note(%{over_limit?: true} = row) do
+    {:alert, gettext("Over the limit, fits the %{plan} plan", plan: row.worksheet.fitting_plan_label)}
+  end
+
+  defp billing_note(%{org: %{plan_limit_decision_on: %Date{} = date}}) do
+    {:alert, gettext("Must choose a plan from %{date}", date: format_date(date))}
+  end
+
+  defp billing_note(%{billing_source: source}) when source in [:stripe, :granted, :blocked] do
+    {:muted, billing_source_label(source)}
+  end
+
+  defp billing_note(%{org: %{in_welcome_period?: true} = org}) do
+    {:muted, gettext("Welcome period until %{date}", date: format_date(org.welcome_period_ends_at))}
+  end
+
+  defp billing_note(_row), do: nil
+
+  defp billing_note_styles(:alert), do: "font-medium text-rust-700"
+  defp billing_note_styles(:muted), do: "text-grey-700"
+
+  defp sign_in_filter_label(:last_7_days), do: gettext("In the last 7 days")
+  defp sign_in_filter_label(:last_30_days), do: gettext("In the last 30 days")
+  defp sign_in_filter_label(:older_or_never), do: gettext("Over 30 days ago or never")
+
+  defp sort_label(:registration), do: gettext("Newest registrations first")
+  defp sort_label(:last_sign_in), do: gettext("Latest sign-ins first")
+
+  defp owner_name(%{member: %{name: name}}) when is_binary(name) and name != "", do: name
+  defp owner_name(_owner), do: gettext("Owner without a name")
+
+  defp owner_line(nil), do: owner_name(nil)
+  defp owner_line(owner), do: "#{owner_name(owner)} · #{owner.email}"
+
+  defp sign_in_person(%{last_sign_in: %{id: id}, owner: %{id: id}}), do: gettext("owner")
+
+  defp sign_in_person(%{last_sign_in: user}) do
+    case user.member do
+      %{name: name} when is_binary(name) and name != "" -> name
+      _member -> user.email
+    end
+  end
+
+  defp days_ago(datetime, now) do
+    case DateTime.diff(now, datetime, :day) do
+      0 -> gettext("today")
+      days -> ngettext("%{count} day ago", "%{count} days ago", days)
+    end
+  end
 
   # sobelow_skip ["DOS.Regex"]
   # Patterns come from the @legal_form_abbreviations literals, not user input.
@@ -371,9 +464,11 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
   defp format_date(%Date{} = date), do: Calendar.strftime(date, "%d.%m.%Y")
 
-  defp next_keyset(%{results: []}), do: nil
+  defp format_date(%DateTime{} = datetime), do: datetime |> DateTime.shift_zone!(@timezone) |> format_date_only()
 
-  defp next_keyset(%{results: results}) do
-    results |> List.last() |> Map.get(:__metadata__) |> Map.get(:keyset)
+  defp format_date_only(datetime), do: Calendar.strftime(datetime, "%d.%m.%Y")
+
+  defp format_datetime(datetime) do
+    datetime |> DateTime.shift_zone!(@timezone) |> Calendar.strftime("%d.%m.%Y, %H:%M")
   end
 end

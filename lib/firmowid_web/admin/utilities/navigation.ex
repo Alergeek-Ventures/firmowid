@@ -8,10 +8,14 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   alias Firmowid.Billing.PlanCatalog
   alias FirmowidWeb.Infrastructure.Utilities.QueryParams
 
-  @list_param_keys ~w(szukaj plan tylko_nadwyzki)
+  @list_param_keys ~w(szukaj plan tylko_nadwyzki etap rozliczenie logowanie sortuj)
   @detail_param_keys ~w(miesiac)
   @param_atom_keys %{
+    "etap" => :etap,
+    "logowanie" => :logowanie,
     "miesiac" => :miesiac,
+    "rozliczenie" => :rozliczenie,
+    "sortuj" => :sortuj,
     "plan" => :plan,
     "szukaj" => :szukaj,
     "tylko_nadwyzki" => :tylko_nadwyzki
@@ -58,6 +62,62 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
     Map.get(params, "tylko_nadwyzki") in ["1", "true", "tak"]
   end
 
+  @stages [
+    {"pierwsze-kroki", :first_steps},
+    {"bez-polaczen", :not_connected},
+    {"polaczona", :connected},
+    {"wystawia-faktury", :invoicing},
+    {"aktywna", :active}
+  ]
+
+  @billing_stages [
+    {"okres-powitalny", :welcome_period},
+    {"stripe", :stripe},
+    {"nadany-recznie", :granted},
+    {"darmowy", :free},
+    {"zablokowana", :blocked}
+  ]
+
+  @sign_in_filters [
+    {"7-dni", :last_7_days},
+    {"30-dni", :last_30_days},
+    {"dawniej-lub-nigdy", :older_or_never}
+  ]
+
+  @sorts [{"rejestracja", :registration}, {"logowanie", :last_sign_in}]
+
+  @doc "Returns the URL values of the stage filter, in the order of the stages."
+  @spec stage_values() :: [{String.t(), atom()}]
+  def stage_values, do: @stages
+
+  @doc "Returns the URL values of the billing stage filter."
+  @spec billing_stage_values() :: [{String.t(), atom()}]
+  def billing_stage_values, do: @billing_stages
+
+  @doc "Returns the URL values of the last sign-in filter."
+  @spec sign_in_values() :: [{String.t(), atom()}]
+  def sign_in_values, do: @sign_in_filters
+
+  @doc "Returns the URL values of the list order."
+  @spec sort_values() :: [{String.t(), atom()}]
+  def sort_values, do: @sorts
+
+  @doc "Parses the stage filter from list query params."
+  @spec parse_stage(map()) :: atom() | nil
+  def parse_stage(params) when is_map(params), do: find_value(@stages, params["etap"])
+
+  @doc "Parses the billing stage filter from list query params."
+  @spec parse_billing_stage(map()) :: atom() | nil
+  def parse_billing_stage(params) when is_map(params), do: find_value(@billing_stages, params["rozliczenie"])
+
+  @doc "Parses the last sign-in filter from list query params."
+  @spec parse_sign_in(map()) :: atom() | nil
+  def parse_sign_in(params) when is_map(params), do: find_value(@sign_in_filters, params["logowanie"])
+
+  @doc "Parses the list order from list query params; newest registrations first by default."
+  @spec parse_sort(map()) :: :registration | :last_sign_in
+  def parse_sort(params) when is_map(params), do: find_value(@sorts, params["sortuj"]) || :registration
+
   @doc """
   Builds the canonical billing organizations list path.
   """
@@ -77,10 +137,20 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   end
 
   @doc """
+  Builds the path of the customer accounts that belong to no organization.
+  """
+  @spec accounts_without_organization_path() :: String.t()
+  def accounts_without_organization_path, do: ~p"/admin/konta-bez-firmy"
+
+  @doc """
   Builds the path that signs the superuser in as the organization's owner.
   """
   @spec impersonation_path(String.t()) :: String.t()
   def impersonation_path(org_id) when is_binary(org_id), do: ~p"/admin/rozliczenia/#{org_id}/impersonacja"
+
+  defp find_value(values, raw) do
+    Enum.find_value(values, fn {key, value} -> if key == raw, do: value end)
+  end
 
   defp find_plan(raw) do
     Enum.find(PlanCatalog.plans(), &(Atom.to_string(&1) == raw))

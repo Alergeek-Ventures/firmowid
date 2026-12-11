@@ -268,6 +268,7 @@ defmodule FirmowidWeb.Core.Router do
       ] do
       live "/rozliczenia", FirmowidWeb.Admin.Views.Organizations, :index
       live "/rozliczenia/:org_id", FirmowidWeb.Admin.Views.Settlement, :show
+      live "/konta-bez-firmy", FirmowidWeb.Admin.Views.AccountsWithoutOrganization, :index
     end
   end
 

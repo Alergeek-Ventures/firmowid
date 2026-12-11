@@ -170,6 +170,7 @@ defmodule Firmowid.Core do
       define :get_user, action: :read, get_by: [:id]
       define :get_user_by_email, action: :read, get_by: [:email]
       define :list_users, action: :list
+      define :list_users_without_organization, action: :list_without_organization
       define :get_org_user, action: :get_org_user
       define :change_email, action: :change_email
       define :update_current_profile, action: :update_current_profile
