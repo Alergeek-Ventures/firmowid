@@ -3,8 +3,11 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Scope
   alias Firmowid.Timetracker
@@ -77,6 +80,52 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     refute overdue_item(view, two) =~ "KOR/C1"
 
     refute has_element?(view, "#item-overdue-cost-#{moved.id}")
+  end
+
+  test "an overdue invoice's recommended payment is confirmed from its row, unless taken meanwhile",
+       %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+    today = "Europe/Warsaw" |> DateTime.now!() |> DateTime.to_date()
+    invoice = seed_cost_invoice!(organization_id, "FV/7/2026", Date.add(today, -10), "-1230.00")
+    other = seed_cost_invoice!(organization_id, "FV/8/2026", Date.add(today, -10), "-1230.00")
+
+    transaction =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account_fixture_for_organization!(organization_id).id,
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-1230.00"),
+        creditor_name: "Acme Sp. z o.o.",
+        remittance_information_unstructured: "Zapłata za FV/7/2026",
+        booking_date: Date.add(today, -11),
+        value_date: Date.add(today, -11)
+      })
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/skrzynka")
+    item_id = "overdue-cost-#{invoice.id}-#{transaction.id}"
+    confirm = %{"id" => item_id, "decision" => "confirm_match"}
+    assert has_element?(view, "#item-#{item_id} button", "Zatwierdź")
+
+    # Another invoice takes the payment after the inbox showed it: confirming leaves it there.
+    Invoicing.connect_cost_invoice_transactions!(other, [transaction.id], scope: scope)
+    render_click(view, "decide_item", confirm)
+    assert transactions_of(invoice, scope) == []
+
+    Invoicing.disconnect_cost_invoice_transactions!(other, [transaction.id], scope: scope)
+    {:ok, view, _html} = live(conn, ~p"/skrzynka")
+    render_click(view, "decide_item", confirm)
+
+    assert transactions_of(invoice, scope) == [transaction.id]
+    refute has_element?(view, "#item-#{item_id}")
+  end
+
+  defp transactions_of(invoice, scope) do
+    invoice
+    |> Ash.load!(:transactions, scope: scope)
+    |> Map.fetch!(:transactions)
+    |> Enum.map(& &1.id)
   end
 
   defp overdue_item(view, invoice), do: view |> element("#item-overdue-cost-#{invoice.id}") |> render()

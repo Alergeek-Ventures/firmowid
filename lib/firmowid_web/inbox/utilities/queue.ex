@@ -6,7 +6,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   Uses policy-scoped domain reads for integration alerts, counterparty EU VAT
   numbers that the periodic check rejected, company details that contradict the
   registers, team approvals, personal signatures and settlements, overdue
-  invoices, expected payments that have not arrived, sales invoices the KSeF
+  invoices, expected payments that have not arrived, payments the matching recommends for
+  unmatched invoices, to confirm or look at, sales invoices the KSeF
   import skipped and what the Stripe integration left to the company; usage above the billing plan comes from
   `Firmowid.Billing.PlanLimits`. Each item links to the page
   where it is dealt with; pending leave requests also offer inline decisions.
@@ -30,6 +31,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias Firmowid.Delegations
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Ksef
   alias Firmowid.Payroll
   alias Firmowid.Taxes
@@ -79,9 +83,15 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   @spec items(:company | :me, Ash.Scope.t(), Organization.t(), Date.t()) :: [item()]
   def items(:company, %{actor: %{member: %{role: role}}} = scope, organization, today)
       when role in [:admin, :accountant] do
+    recommendations =
+      InvoiceMatching.recommendations(scope, RecommendationThresholds.high_threshold())
+
+    overdue = overdue_invoice_items(scope, today, recommendations)
+
     attention_items(scope, organization) ++
-      overdue_invoice_items(scope, today) ++
+      overdue ++
       late_expected_payment_items(scope, today) ++
+      recommended_match_items(recommendations, overdue, scope) ++
       skipped_ksef_invoice_items(scope) ++ stripe_items(scope, today)
   end
 
@@ -146,7 +156,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   def tier_hint(:urgent), do: gettext("Something needs your urgent attention.")
   def tier_hint(:people), do: gettext("Someone on the team is waiting for your decision.")
   def tier_hint(:personal), do: gettext("Things waiting for you.")
-  def tier_hint(:books), do: gettext("Overdue invoices with no matched payment.")
+  def tier_hint(:books), do: gettext("Payments to check.")
   def tier_hint(:info), do: gettext("These invoices are already in KSeF. Nothing to do.")
 
   # Usage is counted only while a decision day is set. Nothing once the usage
@@ -560,7 +570,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
   defp delegation_title(%{status: :submitted}), do: gettext("Business trip settlement awaiting review")
 
-  defp overdue_invoice_items(scope, today) do
+  # An overdue invoice with a recommended payment offers to confirm it in its own row.
+  defp overdue_invoice_items(scope, today, recommendations) do
+    recommended =
+      Map.new(recommendations, fn {invoice, transaction, _score} -> {invoice.id, transaction} end)
+
     sales =
       Invoicing.list_sales_invoices!(
         %{overdue_on: today, kind: :vat, submission: :confirmed},
@@ -582,8 +596,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       )
 
     Enum.sort_by(
-      Enum.map(sales, &overdue_invoice_item(&1, :sales, today)) ++
-        Enum.map(costs, &overdue_invoice_item(&1, :cost, today)),
+      Enum.map(sales, &overdue_invoice_item(&1, :sales, today, recommended[&1.id])) ++
+        Enum.map(costs, &overdue_invoice_item(&1, :cost, today, recommended[&1.id])),
       & &1.due_date,
       Date
     )
@@ -593,7 +607,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   defp overdue_amount(invoice, :sales), do: invoice.effective_amount_due
   defp overdue_amount(invoice, :cost), do: invoice.effective_amount
 
-  defp overdue_invoice_item(invoice, side, today) do
+  defp overdue_invoice_item(invoice, side, today, nil) do
     %{
       id: "overdue-#{side}-#{invoice.id}",
       tier: :books,
@@ -606,12 +620,20 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       context: gettext("due %{date}", date: Calendar.strftime(invoice.effective_due_date, "%d.%m.%Y")),
       person: invoice |> counterparty_name(side) |> short_legal_forms(),
       action: gettext("Review"),
-      href:
-        if(side == :sales,
-          do: InvoicingNavigation.sales_invoice_show_path(invoice),
-          else: InvoicingNavigation.cost_invoice_show_path(invoice)
-        )
+      href: invoice_show_path(invoice, side)
     }
+  end
+
+  # With a payment to confirm the row is a new stage, which putting the overdue invoice aside
+  # does not hide.
+  defp overdue_invoice_item(invoice, side, today, transaction) do
+    invoice
+    |> overdue_invoice_item(side, today, nil)
+    |> Map.merge(%{
+      id: overdue_match_id(invoice, side, transaction),
+      context: transfer_context(transaction),
+      decisions: [confirm_match_decision(invoice, side, transaction)]
+    })
   end
 
   # A payout can take a few days to reach the account, so an expected payment is late only
@@ -646,6 +668,70 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       }
     end)
   end
+
+  # A busy company can have hundreds of unmatched entries, so the inbox shows only the payments
+  # the invoice page would recommend, and of those only the surest: with more of them the bar
+  # rises to the score of the last one that fits.
+  @recommended_matches_limit 10
+
+  defp overdue_match_id(invoice, side, transaction), do: "overdue-#{side}-#{invoice.id}-#{transaction.id}"
+
+  # Overdue invoices offer theirs in their own rows, which show anyway, so the limit leaves them
+  # out. Those put aside keep their places in the put-aside list without taking any of the limit.
+  defp recommended_match_items(recommendations, overdue, scope) do
+    overdue_ids = MapSet.new(overdue, & &1.id)
+    put_aside = MapSet.new(Core.list_inbox_snoozes!(scope: scope), & &1.item_id)
+
+    items =
+      for {invoice, transaction, _score} <- recommendations,
+          side = if(match?(%CostInvoice{}, invoice), do: :cost, else: :sales),
+          not MapSet.member?(overdue_ids, overdue_match_id(invoice, side, transaction)) do
+        recommended_match_item(invoice, side, transaction)
+      end
+
+    {aside, open} = Enum.split_with(items, &MapSet.member?(put_aside, &1.id))
+
+    Enum.take(open, @recommended_matches_limit) ++ aside
+  end
+
+  defp recommended_match_item(invoice, side, transaction) do
+    %{
+      id: "match-#{invoice.id}-#{transaction.id}",
+      tier: :books,
+      side: side,
+      icon: "file-chart-column",
+      title: gettext("Invoice %{number}", number: invoice_number(invoice, side)),
+      context: transfer_context(transaction),
+      person: invoice |> counterparty_name(side) |> short_legal_forms(),
+      action: gettext("Review"),
+      href: invoice_show_path(invoice, side),
+      decisions: [confirm_match_decision(invoice, side, transaction)]
+    }
+  end
+
+  defp transfer_context(transaction) do
+    gettext("transfer of %{amount} from %{date}",
+      amount: Money.to_string!(Money.abs(transaction.amount), minimum_grouping_digits: 1),
+      date: Calendar.strftime(transaction.booking_date, "%d.%m.%Y")
+    )
+  end
+
+  defp confirm_match_decision(invoice, side, transaction) do
+    %{
+      action: :confirm_match,
+      record_id: "#{side}:#{invoice.id}:#{transaction.id}",
+      label: gettext("Confirm"),
+      icon: "check",
+      show_label?: true
+    }
+  end
+
+  defp invoice_number(invoice, :sales), do: invoice.invoice_number
+  defp invoice_number(invoice, :cost), do: invoice.invoice_identifier || invoice.id
+
+  defp invoice_show_path(invoice, :sales), do: InvoicingNavigation.sales_invoice_show_path(invoice)
+
+  defp invoice_show_path(invoice, :cost), do: InvoicingNavigation.cost_invoice_show_path(invoice)
 
   defp counterparty_name(invoice, :sales), do: invoice.effective_buyer_display_name_label
 

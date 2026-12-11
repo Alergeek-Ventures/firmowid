@@ -23,6 +23,12 @@ defmodule Firmowid.Invoicing.RecommendationThresholds do
   end
 
   @doc """
+  The score from which `prediction_level/2` marks an invoice's best candidate `:high`.
+  """
+  @spec high_threshold() :: float()
+  def high_threshold, do: @confidence_high_threshold
+
+  @doc """
   Returns index of the highest scoring candidate above the green threshold.
 
   Returns `-1` when no candidate reaches the threshold.

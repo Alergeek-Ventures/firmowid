@@ -30,10 +30,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
   import Phoenix.Component, except: [link: 1]
 
+  alias Ash.Error.Invalid
   alias Ash.Notifier.Notification
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.Finances
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.DayWorkplace
@@ -311,7 +315,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   def handle_event("decide_item", %{"id" => id, "decision" => action}, socket) do
     decision =
-      with %{actor: %{member: %{role: :admin}}} <- socket.assigns.ash_scope,
+      with %{actor: %{member: %{role: role}}} when role in [:admin, :accountant] <-
+             socket.assigns.ash_scope,
            %{} = item <- Enum.find(socket.assigns.items, &(&1.id == id)) do
         Enum.find(Map.get(item, :decisions, []), &(Atom.to_string(&1.action) == action))
       else
@@ -417,6 +422,53 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       {:error, error} ->
         {:error, error}
     end
+  end
+
+  # The item names the invoice and the recommended transaction. An invoice matched meanwhile
+  # keeps its payment, and a transaction matched or skipped meanwhile stays as it is: the
+  # connection would accept both, as one payment may settle several invoices.
+  defp decide(%{action: :confirm_match, record_id: record_id}, scope) do
+    [side, invoice_id, transaction_id] = String.split(record_id, ":")
+
+    {get, connect} =
+      case side do
+        "cost" ->
+          {&Invoicing.get_cost_invoice/2, &Invoicing.connect_cost_invoice_transactions/3}
+
+        "sales" ->
+          {&Invoicing.get_sales_invoice/2, &Invoicing.connect_sales_invoice_transactions/3}
+      end
+
+    pending_transaction? =
+      Finances.list_transactions!(%{ids: [transaction_id], reconciliation: :pending},
+        scope: scope
+      ) != []
+
+    case get.(invoice_id, scope: scope, load: [:reconciliation_status], not_found_error?: false) do
+      {:ok, %{reconciliation_status: :pending} = invoice} when pending_transaction? ->
+        case connect.(invoice, [transaction_id], scope: scope) do
+          # A salary or an expected payment took the transaction since the check above. Another
+          # invoice taking it in that instant is not caught, as on the invoice page.
+          {:error, %Invalid{}} -> :stale_match
+          connected -> connected
+        end
+
+      {:ok, _matched_or_deleted} ->
+        :stale_match
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  defp decision_changed({:ok, %invoice{}}, socket) when invoice in [CostInvoice, SalesInvoice] do
+    LiveToast.send_toast(:info, gettext("Payment matched."))
+    refresh_queue(socket)
+  end
+
+  defp decision_changed(:stale_match, socket) do
+    LiveToast.send_toast(:info, gettext("Already settled."))
+    refresh_queue(socket)
   end
 
   defp decision_changed({:ok, %LeaveRequest{status: status}}, socket) do
@@ -525,7 +577,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
      |> push_patch(to: Navigation.inbox_path(socket.assigns.layer))}
   end
 
-  defp session_changed({:error, %error{}}, socket) when error in [Ash.Error.Forbidden, Ash.Error.Invalid] do
+  defp session_changed({:error, %error{}}, socket) when error in [Ash.Error.Forbidden, Invalid] do
     LiveToast.send_toast(
       :error,
       gettext("The session could not be changed here. Open Time tracking.")
