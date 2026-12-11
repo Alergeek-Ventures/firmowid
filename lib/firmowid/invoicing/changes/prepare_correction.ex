@@ -28,6 +28,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
   @account_details [:seller_account_swift, :seller_account_bank_name, :seller_account_description]
   @copied_fields [
     :seller_nip,
+    :seller_vat_prefix,
     :seller_display_name,
     :seller_address,
     :seller_name,

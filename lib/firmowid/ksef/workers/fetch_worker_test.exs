@@ -377,6 +377,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         ksef_number: "KSEF-OTHER-#{suffix}",
         number: "OTHER/#{suffix}",
         kind: "VAT",
+        seller_vat_prefix: "PL",
         swift: "WBKPPLPP",
         bank_name: "Bank Przykładowy",
         account_description: "Rachunek VAT",
@@ -393,6 +394,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         xml:
           sales_invoice_xml(invoice.number,
             kind: invoice.kind,
+            seller_vat_prefix: invoice[:seller_vat_prefix],
             swift: invoice[:swift],
             bank_name: invoice[:bank_name],
             account_description: invoice[:account_description],
@@ -423,6 +425,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert imported.ksef_number == "KSEF-OTHER-#{suffix}"
     assert imported.issue_date == ~D[2026-03-06]
     assert imported.seller_display_name == "Other Software Seller"
+    assert imported.seller_vat_prefix == "PL"
     assert imported.buyer_full_name == "Kupiec Sp. z o.o."
     assert imported.seller_account_number == "12345678901234567890123456"
     assert imported.seller_account_swift == "WBKPPLPP"
@@ -1112,6 +1115,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     <?xml version="1.0" encoding="utf-8"?>
     <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
       <Podmiot1>
+        #{optional_xml("PrefiksPodatnika", opts[:seller_vat_prefix])}
         <DaneIdentyfikacyjne>
           <NIP>7191575524</NIP>
           <Nazwa>Other Software Seller</Nazwa>

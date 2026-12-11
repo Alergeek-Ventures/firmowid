@@ -32,6 +32,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     :should_send_emails,
     :counterparty_id,
     :seller_nip,
+    :seller_vat_prefix,
     :seller_display_name,
     :seller_address,
     :seller_account_number,

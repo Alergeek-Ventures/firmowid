@@ -79,8 +79,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     {"Fa/FaWiersz/P_12_Zal_15", "annex 15 goods (P_12_Zal_15)"},
     {"Fa/FaWiersz/KwotaAkcyzy", "excise duty (KwotaAkcyzy)"},
     {"Fa/ZwrotAkcyzy", "excise refund (ZwrotAkcyzy)"},
-    {"Fa/WarunkiTransakcji/PodmiotPosredniczacy", "intermediary in a chain transaction (PodmiotPosredniczacy)"},
-    {"Podmiot1/PrefiksPodatnika", "seller VAT prefix (PrefiksPodatnika)"}
+    {"Fa/WarunkiTransakcji/PodmiotPosredniczacy", "intermediary in a chain transaction (PodmiotPosredniczacy)"}
   ]
   @unsupported_payment [
     {"RachunekBankowyFaktora/OpisRachunku", "factoring account description (OpisRachunku)"},
@@ -599,6 +598,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp seller(doc) do
     %{
       seller_nip: text(doc, "/Faktura/Podmiot1/DaneIdentyfikacyjne/NIP"),
+      seller_vat_prefix: text(doc, "/Faktura/Podmiot1/PrefiksPodatnika"),
       seller_display_name: text(doc, "/Faktura/Podmiot1/DaneIdentyfikacyjne/Nazwa"),
       seller_address: address(doc, "/Faktura/Podmiot1/Adres")
     }

@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing.Actions.CancelInvoice do
     :due_date,
     :invoice_type,
     :seller_nip,
+    :seller_vat_prefix,
     :seller_display_name,
     :seller_address,
     :seller_name,
