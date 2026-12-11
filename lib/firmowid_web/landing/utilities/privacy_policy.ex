@@ -100,7 +100,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
               )},
              {:lead, gettext("Session recordings."),
               gettext(
-                "We record only a signed-in company member in the application who has accepted analytics. We do not record public pages, registration or sign-in. In the recording, all text and form fields are masked, and images, icons and document previews are omitted. What is visible is the page layout, window size, clicks, scrolling and mouse movement, moments of typing (each character as an asterisk) and whether checkboxes are ticked. We store page addresses without record identifiers, search text and tokens. The recording ends when consent is withdrawn, on sign-out or on leaving the application. Basis: consent (point a)."
+                "We record only a signed-in company member in the application who has accepted analytics or has clicked to record the problem in the help form. Such a recording lasts until you finish it and is not available after you click “Reject”. We do not record public pages, registration or sign-in. In the recording, all text and form fields are masked, and images, icons and document previews are omitted. What is visible is the page layout, window size, clicks, scrolling and mouse movement, moments of typing (each character as an asterisk) and whether checkboxes are ticked. We store page addresses without record identifiers, search text and tokens. The recording ends when consent is withdrawn, on sign-out or on leaving the application. Basis: consent (point a)."
               )},
              {:lead, gettext("Error reports."),
               gettext(
@@ -108,7 +108,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
               )},
              {:lead, gettext("Contact and support."),
               gettext(
-                "E-mail address, content of messages and requests, including complaints. A message from the help form in the application goes to PostHog together with the account e-mail address, the full address of the page from which it was sent and a link to your session. After you click “Reject”, the form does not work; in that case, send an e-mail. Purpose: replying and handling the request. Basis: our legitimate interest (point f) or performance of a contract (point b)."
+                "E-mail address, content of messages and requests, including complaints. A message from the help form in the application goes to PostHog as a request that we answer by e-mail. It comes with the account e-mail address, the user identifier and role, the company name and plan, the status of the KSeF and bank account connections, the address of the page from which it was sent, browser details (type, window and screen size, language) and a link to the session recording, if one was running. Screenshots and files added to the message are stored by Firmowid, not by PostHog; in a screenshot, values entered in form fields are masked. Purpose: replying and handling the request. Basis: our legitimate interest (point f) or performance of a contract (point b)."
               )},
              {:lead, gettext("Our team's access to a customer account."),
               gettext(
@@ -334,6 +334,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              [
                gettext("Messages from the help form in the application (PostHog)"),
                gettext("7 years")
+             ],
+             [
+               gettext("Screenshots and files from the help form"),
+               gettext("as long as the company is in Firmowid")
              ],
              [
                gettext("Support requests and complaints sent by e-mail"),
