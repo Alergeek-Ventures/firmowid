@@ -33,7 +33,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   @impl true
   def update(assigns, socket) do
-    alias Firmowid.Invoicing.Calculations.AnnotatedCorrections
+    alias Firmowid.Invoicing.Services.SalesInvoiceChain
     # Fetch submission info when invoice is assigned
     submission_info =
       if assigns[:invoice] do
@@ -42,8 +42,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         %SubmissionInfo{status: :not_submitted}
       end
 
-    # Use already-loaded corrections and annotate directly
-    # (Ash.load! with :annotated_corrections re-fetches, losing attribute selection)
+    # Annotate the loaded corrections directly: loading them again through a calculation
+    # re-fetches them and loses the attribute selection.
     invoice =
       assigns.invoice
       |> Ash.load!(
@@ -74,7 +74,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         ],
         scope: assigns.scope
       )
-      |> then(fn inv -> %{inv | corrections: AnnotatedCorrections.annotate(inv)} end)
+      |> then(fn inv -> %{inv | corrections: SalesInvoiceChain.annotate(inv)} end)
 
     latest_invoice_snapshot =
       assigns.invoice
@@ -108,6 +108,19 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       |> List.first(%{})
       |> Map.get(:name, "")
 
+    # A correction is edited from the chain's last document. It waits, as PrepareCorrection
+    # does, for KSeF to number every correction before it, then for the invoice itself.
+    last_document = List.last(invoice.corrections, invoice)
+    blocking_document = SalesInvoiceChain.correction_awaiting_ksef(invoice) || invoice
+
+    blocking_submission =
+      if blocking_document == invoice,
+        do: submission_info,
+        else: SubmissionInfo.for_invoice(blocking_document)
+
+    correction_unavailable? =
+      SubmissionInfo.edit_unavailable?(blocking_document, blocking_submission)
+
     internal_notes =
       invoice.corrections
       |> Enum.map(& &1.internal_note)
@@ -122,6 +135,10 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         party_display_name: latest_invoice_snapshot.buyer_display_name_label,
         description: description,
         latest_invoice_snapshot: latest_invoice_snapshot,
+        last_document: last_document,
+        blocking_document: blocking_document,
+        blocking_submission: blocking_submission,
+        correction_unavailable?: correction_unavailable?,
         buyer_vat_number_rejected?: not cancelled? and EuVatReview.number_rejected?(latest_invoice_snapshot),
         # Only issued invoices that are not cancelled need action on their buyer number;
         # a draft (no number yet) with a broken number is stopped when it is issued.
@@ -134,7 +151,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         cancelled?: cancelled?,
         show_timeline_button: show_timeline_button?(submission_info)
       )
-      |> assign(permissions(invoice, cancelled?, assigns))
+      |> assign(permissions(invoice, cancelled?, correction_unavailable?, assigns))
       |> assign_payment_state()
       |> assign_category()
 
@@ -143,7 +160,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   # The sales invoicing role edits drafts but issues no corrections, and deletes only an
   # unnumbered draft, which the destroy policy decides for the invoice itself.
-  defp permissions(invoice, cancelled?, %{current_user: user, scope: scope}) do
+  defp permissions(invoice, cancelled?, correction_unavailable?, %{current_user: user, scope: scope}) do
     can_write_invoicing? = Ash.can?({SalesInvoice, :revise}, user)
     can_correct? = Ash.can?({SalesInvoice, :correct}, user)
 
@@ -151,7 +168,10 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       can_write_invoicing?: can_write_invoicing?,
       # A draft is edited; an issued invoice only through a correction.
       can_edit?: can_write_invoicing? and (invoice.is_draft or (invoice.is_correctable and can_correct?)),
-      can_cancel?: invoice.is_cancellable and not cancelled? and Ash.can?({SalesInvoice, :cancel}, user),
+      # Cancelling issues a correction, which waits like any other until KSeF numbers the last one.
+      can_cancel?:
+        invoice.is_cancellable and not cancelled? and not correction_unavailable? and
+          Ash.can?({SalesInvoice, :cancel}, user),
       can_delete?: invoice.is_deletable and Ash.can?({invoice, :destroy}, scope)
     }
   end
@@ -267,11 +287,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             </.menu_item>
             <.menu_separator :if={@can_edit?} />
             <%= if @can_edit? do %>
-              <%= if SubmissionInfo.edit_unavailable?(@invoice, @submission_info) do %>
+              <%= if @correction_unavailable? do %>
                 <.menu_item
                   id="edit-invoice-button"
                   disabled
-                  title={SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
+                  title={
+                    SubmissionInfo.edit_unavailable_reason(@blocking_document, @blocking_submission)
+                  }
                   description={edit_description(@invoice)}
                   class="disabled:cursor-not-allowed disabled:text-grey-400"
                 >
@@ -280,7 +302,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               <% else %>
                 <.menu_item
                   id="edit-invoice-link"
-                  navigate={Navigation.sales_invoice_edit_path(@latest_invoice_snapshot, @return_to)}
+                  navigate={Navigation.sales_invoice_edit_path(@last_document, @return_to)}
                   description={edit_description(@invoice)}
                 >
                   {edit_label(@invoice)}

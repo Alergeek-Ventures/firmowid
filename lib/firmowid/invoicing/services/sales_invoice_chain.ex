@@ -1,15 +1,19 @@
 defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
   @moduledoc """
-  Helpers for traversing sales invoice correction chains.
+  The chain of a sales invoice and its corrections, in the order KSeF holds them.
 
-  Corrections are stored as sibling rows that all point to the original VAT
-  invoice through `corrected_invoice_id`. This module exposes a single place
-  for resolving the root, latest, and previous invoice in that chain.
+  Corrections are stored as sibling rows that all point to the original VAT invoice
+  through `corrected_invoice_id`, as FA(3) points every correction at the original.
+  They follow each other in the order KSeF stored them (`locked_at`), and a correction
+  that is not locked yet, on its way to KSeF, comes last. The `corrections` relationship
+  loads them in this order and `precedes?/2` compares two of them by it.
+
+  Each correction corrects the state before it: the latest correction preceding it, or
+  the original. The invoice's current state is its `latest_correction`, which counts only
+  issued corrections (see `SalesInvoice`).
   """
 
-  alias Firmowid.Invoicing.Calculations.AnnotatedCorrections
   alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Invoicing.Utilities.SafeTimestamp
 
   @spec root_invoice(SalesInvoice.t(), keyword()) :: SalesInvoice.t()
   def root_invoice(%SalesInvoice{ksef_invoice_kind: :kor, corrected_invoice: %SalesInvoice{} = root}, _opts) do
@@ -23,34 +27,53 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
 
   def root_invoice(%SalesInvoice{} = invoice, _opts), do: invoice
 
-  @spec ordered_chain(SalesInvoice.t(), keyword()) :: [SalesInvoice.t()]
-  def ordered_chain(%SalesInvoice{} = invoice, opts) do
-    root =
-      invoice
-      |> root_invoice(opts)
-      |> Ash.load!([:corrections], opts)
-
-    [root | root.corrections]
+  @doc """
+  Whether correction `a` comes before correction `b` in their chain, as the `corrections`
+  relationship orders them. `b` may be a correction not saved yet, without `inserted_at`.
+  """
+  @spec precedes?(map(), map()) :: boolean()
+  def precedes?(a, b) do
+    case {a.locked_at, b.locked_at} do
+      {nil, nil} -> inserted_before?(a, b)
+      {nil, _locked_at} -> false
+      {_locked_at, nil} -> true
+      {locked_at, locked_at} -> inserted_before?(a, b)
+      {a_locked_at, b_locked_at} -> DateTime.before?(a_locked_at, b_locked_at)
+    end
   end
 
-  @spec latest_invoice(SalesInvoice.t(), keyword()) :: SalesInvoice.t()
-  def latest_invoice(%SalesInvoice{} = invoice, opts) do
-    invoice
-    |> ordered_chain(opts)
-    |> List.last()
+  defp inserted_before?(_a, %{inserted_at: nil}), do: true
+  defp inserted_before?(a, b), do: DateTime.before?(a.inserted_at, b.inserted_at)
+
+  @doc """
+  Returns the first of `invoice`'s loaded corrections that KSeF has not numbered yet, or `nil`.
+  The next correction of the invoice waits for it, since it would correct a state KSeF does not hold.
+  """
+  @spec correction_awaiting_ksef(SalesInvoice.t()) :: SalesInvoice.t() | nil
+  def correction_awaiting_ksef(%SalesInvoice{corrections: corrections}) when is_list(corrections),
+    do: Enum.find(corrections, &is_nil(&1.ksef_number))
+
+  @doc """
+  Returns the state `correction` corrects: the latest of `invoice`'s loaded corrections
+  preceding it, or `invoice` itself.
+  """
+  @spec state_before(SalesInvoice.t(), map()) :: SalesInvoice.t()
+  def state_before(%SalesInvoice{corrections: corrections} = invoice, correction) when is_list(corrections) do
+    corrections
+    |> Enum.filter(&(&1.id != correction.id and precedes?(&1, correction)))
+    |> List.last(invoice)
   end
 
-  @spec previous_invoice(SalesInvoice.t(), keyword()) :: SalesInvoice.t() | nil
-  def previous_invoice(%SalesInvoice{} = invoice, opts) do
-    chain = ordered_chain(invoice, opts)
-    current_id = invoice.id
-
-    chain
-    |> Enum.with_index()
-    |> Enum.find_value(fn
-      {%SalesInvoice{id: ^current_id}, 0} -> nil
-      {%SalesInvoice{id: ^current_id}, index} -> Enum.at(chain, index - 1)
-      _other -> nil
+  @doc """
+  Returns `invoice`'s loaded corrections, each with the state it corrects as its
+  `reference_invoice` and `invoice` as its `corrected_invoice`.
+  """
+  @spec annotate(SalesInvoice.t()) :: [SalesInvoice.t()]
+  def annotate(%SalesInvoice{corrections: corrections} = invoice) when is_list(corrections) do
+    corrections
+    |> Enum.zip([invoice | corrections])
+    |> Enum.map(fn {correction, reference} ->
+      %{correction | reference_invoice: reference, corrected_invoice: invoice}
     end)
   end
 
@@ -86,22 +109,11 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
   defp assemble_public_shared_chain([]), do: []
 
   defp assemble_public_shared_chain(invoices) do
-    root = Enum.find(invoices, &is_nil(&1.corrected_invoice_id))
+    {[root], corrections} = Enum.split_with(invoices, &is_nil(&1.corrected_invoice_id))
 
-    corrections =
-      invoices
-      |> Enum.reject(&is_nil(&1.corrected_invoice_id))
-      |> Enum.sort_by(&SafeTimestamp.safe_timestamp/1, DateTime)
+    root = %{root | corrections: Enum.sort(corrections, &precedes?/2), reference_invoice: nil}
+    annotated_corrections = root |> annotate() |> Enum.map(&%{&1 | corrections: []})
 
-    root = %{root | corrections: corrections, reference_invoice: nil}
-
-    annotated_corrections =
-      root
-      |> AnnotatedCorrections.annotate()
-      |> Enum.map(&%{&1 | corrections: []})
-
-    root = %{root | corrections: annotated_corrections}
-
-    [root | annotated_corrections]
+    [%{root | corrections: annotated_corrections} | annotated_corrections]
   end
 end

@@ -11,8 +11,8 @@ defmodule Firmowid.Invoicing.Changes.KeepCorrectedItems do
   """
   use Ash.Resource.Change
 
-  alias Firmowid.Invoicing.Calculations.ReferenceInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
   @item_fields [:index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu]
 
@@ -33,12 +33,14 @@ defmodule Firmowid.Invoicing.Changes.KeepCorrectedItems do
 
     case SalesInvoice.by_id(corrected_invoice_id, Keyword.put(opts, :load, load)) do
       {:ok, corrected} ->
+        locked_at = Ash.Changeset.get_attribute(changeset, :locked_at)
+
         before =
-          ReferenceInvoice.state_before(
-            corrected,
-            nil,
-            Ash.Changeset.get_attribute(changeset, :locked_at)
-          )
+          SalesInvoiceChain.state_before(corrected, %{
+            id: nil,
+            locked_at: locked_at,
+            inserted_at: nil
+          })
 
         items = Enum.map(before.sales_invoice_items, &Map.take(&1, @item_fields))
         Ash.Changeset.set_argument(changeset, :sales_invoice_items, items)

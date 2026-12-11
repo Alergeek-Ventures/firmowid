@@ -67,7 +67,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Core.Organization
   alias Firmowid.Finances
   alias Firmowid.Invoicing, as: InvoicingDomain
-  alias Firmowid.Invoicing.Calculations.AnnotatedCorrections
   alias Firmowid.Invoicing.Calculations.TaxIdType
   alias Firmowid.Invoicing.Changes
   alias Firmowid.Invoicing.Counterparty
@@ -1554,15 +1553,25 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       attribute_writable? true
     end
 
+    # In the order KSeF stored them, one still on its way to KSeF last (see SalesInvoiceChain).
     has_many :corrections, __MODULE__ do
       source_attribute :id
       destination_attribute :corrected_invoice_id
       sort locked_at: :asc_nils_last, inserted_at: :asc
     end
 
+    # The correction that sets the invoice's current state: the last issued one. A correction is
+    # issued once KSeF numbers it or it is issued offline24, or when it corrects an invoice issued
+    # outside KSeF. One on its way to KSeF, possibly to be rejected, does not count until then.
     has_one :latest_correction, __MODULE__ do
       destination_attribute :corrected_invoice_id
-      sort locked_at: :desc_nils_last, inserted_at: :desc
+
+      filter expr(
+               not is_nil(ksef_number) or not is_nil(ksef_offline_xml) or
+                 is_nil(parent(ksef_number))
+             )
+
+      sort locked_at: :desc_nils_first, inserted_at: :desc
     end
 
     has_many :sales_invoice_items, SalesInvoiceItem do
@@ -1779,12 +1788,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     calculate :reference_invoice, :struct, Firmowid.Invoicing.Calculations.ReferenceInvoice do
       constraints instance_of: __MODULE__
-    end
-
-    calculate :annotated_corrections,
-              {:array, :struct},
-              AnnotatedCorrections do
-      constraints items: [instance_of: __MODULE__]
     end
 
     # Boolean status calculations — DB-pushable, filterable, sortable

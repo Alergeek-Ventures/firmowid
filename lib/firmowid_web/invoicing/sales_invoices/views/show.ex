@@ -4,11 +4,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
   alias Ash.Notifier.Notification
   alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.Calculations.AnnotatedCorrections
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceTransaction
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Ksef
   alias FirmowidUI.Components.Inputs
@@ -67,7 +67,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       potential_transactions = potential_transactions(sales_invoice, matching_visible?, scope)
 
       sales_invoice =
-        then(sales_invoice, fn inv -> %{inv | corrections: AnnotatedCorrections.annotate(inv)} end)
+        then(sales_invoice, fn inv -> %{inv | corrections: SalesInvoiceChain.annotate(inv)} end)
 
       logo_url = Invoicing.get_logo_url(sales_invoice.organization_id, scope: scope)
 
@@ -263,7 +263,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     invoice =
       Invoicing.get_sales_invoice!(id, load: detail_loads(matching_visible?), scope: scope)
 
-    %{invoice | corrections: AnnotatedCorrections.annotate(invoice)}
+    %{invoice | corrections: SalesInvoiceChain.annotate(invoice)}
   end
 
   defp detail_loads(true = _matching_visible?), do: [{:transactions, [:amount]} | @detail_loads]
@@ -278,19 +278,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     {:noreply, assign_refreshed_invoice(socket)}
   end
 
+  # The invoice's state and the corrections it allows follow KSeF numbering its corrections too.
   def handle_info({:ksef_invoice_status, %{invoice_id: invoice_id, status: status}}, socket) do
-    # Handle KSeF submission status updates
-    if socket.assigns.invoice.id == invoice_id do
-      invoice = refresh_invoice(socket)
+    %{invoice: invoice} = socket.assigns
 
-      socket =
-        socket
-        |> assign(:invoice, invoice)
-        |> ksef_status_flash(status)
+    cond do
+      invoice.id == invoice_id ->
+        {:noreply, socket |> assign(:invoice, refresh_invoice(socket)) |> ksef_status_flash(status)}
 
-      {:noreply, socket}
-    else
-      {:noreply, socket}
+      Enum.any?(invoice.corrections, &(&1.id == invoice_id)) ->
+        {:noreply, assign(socket, :invoice, refresh_invoice(socket))}
+
+      true ->
+        {:noreply, socket}
     end
   end
 

@@ -161,7 +161,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert Money.to_currency_code(invoice.amount) == :EUR
     end
 
-    test "uses the latest correction amount and currency as the effective amount" do
+    test "takes the effective amount from the latest correction once KSeF numbers it" do
       user = admin_fixture()
       scope = scope_for(user)
 
@@ -207,6 +207,11 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
                  SalesInvoice.correct(correction_attrs, scope: scope)
                end)
 
+      # On its way to KSeF, the correction does not change the state KSeF holds yet.
+      invoice = Ash.load!(invoice, [:effective_amount], scope: scope)
+      assert Decimal.equal?(Money.to_decimal(invoice.effective_amount), Decimal.new("123.00"))
+
+      Ash.Seed.update!(correction, %{ksef_number: "5261040828-20260111-ABCDEF123457-AB"})
       invoice = Ash.load!(invoice, [:effective_amount], scope: scope)
 
       assert correction.seller_account_swift == "WBKPPLPP"
@@ -214,6 +219,37 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert correction.seller_account_description == "Rachunek VAT"
       assert Decimal.equal?(Money.to_decimal(invoice.effective_amount), Decimal.new("61.50"))
       assert Money.to_currency_code(invoice.effective_amount) == :PLN
+    end
+
+    test "waits with the next correction until KSeF numbers the previous one" do
+      user = admin_fixture()
+      scope = scope_for(user)
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+
+      invoice =
+        user
+        |> create_sales_invoice!(Map.put(base_invoice_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
+        |> Ash.Seed.update!(%{ksef_number: "5261040828-20260110-ABCDEF123456-AB"})
+
+      correction_attrs = fn price ->
+        %{
+          original_invoice_id: invoice.id,
+          invoice_number: "FK/#{System.unique_integer([:positive])}",
+          sales_invoice_items: [base_item_attrs(%{unit_price: Decimal.new(price)})]
+        }
+      end
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert {:ok, correction} = SalesInvoice.correct(correction_attrs.("50"), scope: scope)
+
+        assert {:error, %Invalid{errors: errors}} =
+                 SalesInvoice.correct(correction_attrs.("40"), scope: scope)
+
+        assert Enum.any?(errors, &match?(%InvalidAttribute{field: :original_invoice_id}, &1))
+
+        Ash.Seed.update!(correction, %{ksef_number: "5261040828-20260111-ABCDEF123457-AB"})
+        assert {:ok, _next} = SalesInvoice.correct(correction_attrs.("40"), scope: scope)
+      end)
     end
 
     test "drops the SWIFT code, bank name and description when a correction pays to another account" do

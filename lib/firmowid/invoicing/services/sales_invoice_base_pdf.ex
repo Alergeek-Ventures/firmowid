@@ -16,7 +16,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
   """
   @spec generate(SalesInvoice.t(), keyword()) :: {:ok, binary()} | {:error, term()}
   def generate(%SalesInvoice{} = invoice, opts) do
-    alias Firmowid.Invoicing.Calculations.AnnotatedCorrections
+    alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
     show_vat = Keyword.get(opts, :show_vat, true)
     ash_opts = [scope: Keyword.fetch!(opts, :scope)]
@@ -30,7 +30,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
       invoice
       |> Ash.load!(base_loads(invoice), ash_opts)
       |> maybe_load_reference_invoice(ash_opts)
-      |> then(fn inv -> %{inv | corrections: AnnotatedCorrections.annotate(inv)} end)
+      |> then(fn inv -> %{inv | corrections: SalesInvoiceChain.annotate(inv)} end)
 
     with {:ok, currency_rate} <- currency_rate(invoice) do
       html_content =

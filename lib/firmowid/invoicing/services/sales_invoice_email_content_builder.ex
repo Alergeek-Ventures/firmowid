@@ -19,7 +19,6 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
   @doc """
   Builds localized email content for a sales invoice delivery type.
@@ -86,7 +85,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   end
 
   defp previous_invoice_number(invoice, ash_opts) do
-    case SalesInvoiceChain.previous_invoice(invoice, ash_opts) do
+    case Ash.load!(invoice, :reference_invoice, ash_opts).reference_invoice do
       %{invoice_number: number} when is_binary(number) -> number
       _previous -> nil
     end
