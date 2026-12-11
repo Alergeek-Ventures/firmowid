@@ -2124,7 +2124,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/utilities/vat_exemption.ex
 #, elixir-autogen, elixir-format
-msgid "Art. 113 sec. 1 and 9 (turnover limit of up to PLN 200 thousand)"
+msgid "Art. 113 sec. 1 and 9 (turnover limit of up to PLN 240 thousand)"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/utilities/vat_exemption.ex
