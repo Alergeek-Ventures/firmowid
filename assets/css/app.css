@@ -39,6 +39,57 @@
   color: var(--color-grey-200);
 }
 
+/* ── Upload badge (UploadBadge.upload_badge/1) ─────────────────────── */
+/* The badge follows its control and sits on the control's top-right corner,
+   which is cut around it with a gap, so it covers neither the label nor what
+   lies next to the control. The control's own mask would hide a badge inside
+   it, hence a sibling. A mask rather than border-shape, which Firefox and
+   Safari lack. The mask
+   reaches past the border box (no-clip) to keep the FAB's shadow. A wrapper
+   sets --upload-badge-inset to move the badge onto a pill's curve. Physical
+   sides, since a gradient's centre has no logical form. */
+:has(> [data-upload-badge]) {
+  --upload-badge-size: 1.25rem;
+  --upload-badge-cut: calc(var(--upload-badge-size) / 2 + 0.1875rem);
+  --upload-badge-reach: 2rem;
+}
+:has(+ [data-upload-badge]) {
+  --upload-badge-centre: calc(var(--upload-badge-reach) + var(--upload-badge-inset, 0px));
+  mask-image: radial-gradient(
+    circle at calc(100% - var(--upload-badge-centre)) var(--upload-badge-centre),
+    transparent var(--upload-badge-cut),
+    #000 calc(var(--upload-badge-cut) + 0.5px)
+  );
+  mask-position: center;
+  mask-size: calc(100% + 2 * var(--upload-badge-reach)) calc(100% + 2 * var(--upload-badge-reach));
+  mask-repeat: no-repeat;
+  mask-clip: no-clip;
+}
+/* A control with a visible border sets --upload-badge-border to its colour:
+   the border then follows the cut. The ring belongs to the control, so it
+   scales with it when pressed; the part outside the control is clipped. */
+:has(+ [data-upload-badge])::after {
+  content: "";
+  position: absolute;
+  top: var(--upload-badge-inset, 0px);
+  right: var(--upload-badge-inset, 0px);
+  translate: 50% -50%;
+  inline-size: calc(2 * var(--upload-badge-cut) + 3px);
+  block-size: calc(2 * var(--upload-badge-cut) + 3px);
+  border: 1px solid var(--upload-badge-border, transparent);
+  border-radius: 50%;
+  clip-path: inset(50% 50% 0 0);
+  pointer-events: none;
+}
+[data-upload-badge] {
+  position: absolute;
+  top: var(--upload-badge-inset, 0px);
+  right: var(--upload-badge-inset, 0px);
+  translate: 50% -50%;
+  min-inline-size: var(--upload-badge-size);
+  block-size: var(--upload-badge-size);
+}
+
 /* ── Avatars (avatar_image/1) ───────────────────────────────────────── */
 /* The picture fades in over its blurred placeholder once loaded, then the
    placeholder goes, since it would show through a transparent logo. One

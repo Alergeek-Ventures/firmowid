@@ -16479,9 +16479,8 @@ msgstr ""
 msgid "The file was uploaded."
 msgstr ""
 
-#: lib/firmowid_web/documents/components/documents_section.ex
 #: lib/firmowid_web/inbox/views/index.ex
-#: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
+#: lib/firmowid_web/infrastructure/components/upload_badge.ex
 #, elixir-autogen, elixir-format
 msgid "The files are being processed and will be available in Firmowid in a few moments"
 msgstr ""

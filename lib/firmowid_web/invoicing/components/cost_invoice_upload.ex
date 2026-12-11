@@ -2,8 +2,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   @moduledoc """
   Turns files uploaded in a LiveView into cost invoices: each becomes a blob
   that is read in the background. Tells the user about a file that is already
-  in the system, already being read, or that could not be read, and shows on
-  the upload control how many files are still on their way.
+  in the system, already being read, or that could not be read, and counts
+  the files still on their way for the upload badge.
   """
 
   use FirmowidWeb, :html
@@ -58,38 +58,6 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
       _entry, socket ->
         socket
     end)
-  end
-
-  @doc """
-  The pulsing badge in the corner of an upload control while files are sent
-  or read: an arrow while sending or for one file, the count for more. Its
-  parent must be positioned (`relative`). Renders nothing when all is done.
-  """
-  attr :id, :string, required: true
-  attr :uploading, :integer, required: true
-  attr :processing, :integer, required: true
-
-  def processing_badge(assigns) do
-    ~H"""
-    <span
-      :if={@uploading > 0 or @processing > 0}
-      id={@id}
-      phx-hook="Tippy"
-      data-tippy-content={
-        gettext("The files are being processed and will be available in Firmowid in a few moments")
-      }
-      class="absolute -top-3 -right-3 flex size-7 items-center justify-center overflow-hidden rounded-full bg-grey-100"
-    >
-      <span class="absolute block size-full animate-pulse bg-rust-600" />
-      <span class="z-10 flex size-5 items-center justify-center rounded-full bg-grey-100">
-        <Lucideicons.arrow_up
-          :if={@uploading > 0 or @processing == 1}
-          class="size-4 leading-none text-rust-900"
-        />
-        <span :if={@uploading == 0 and @processing > 1}>{@processing}</span>
-      </span>
-    </span>
-    """
   end
 
   @doc """

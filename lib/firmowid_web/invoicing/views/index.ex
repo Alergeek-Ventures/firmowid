@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias FirmowidWeb.Analysis.Utilities.CategoryColors
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
+  alias FirmowidWeb.Infrastructure.Components.UploadBadge
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias FirmowidWeb.Invoicing.Components.EntriesTable
@@ -272,7 +273,13 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
           class="md:gap-3! md:*:gap-3!"
         >
           <:action :if={@can_upload?}>
-            <form id="upload-form" phx-change="upload" phx-submit="upload">
+            <%!-- On phones the control is a 56px pill: its curve passes 8px in from the corner. --%>
+            <form
+              id="upload-form"
+              class="relative flex max-md:[--upload-badge-inset:0.5rem]"
+              phx-change="upload"
+              phx-submit="upload"
+            >
               <div class="hidden">
                 <.live_file_input upload={@uploads.file} />
               </div>
@@ -284,24 +291,17 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
                 class="relative md:group-data-fold-ksef/toolbar:px-1.75! md:[&>svg]:size-5!"
                 data-fab
               >
-                <%= if @currently_uploading_count > 0 or @processing_blobs_count > 0 do %>
-                  <CostInvoiceUpload.processing_badge
-                    id="upload-count-indicator"
-                    uploading={@currently_uploading_count}
-                    processing={@processing_blobs_count}
-                  />
-                <% else %>
-                  <span
-                    id="upload-count-indicator"
-                    phx-hook="Tippy"
-                    data-tippy-content={
-                      gettext(
-                        "Invoices from foreign counterparties as PDF files or their photos (PNG, JPG)"
-                      )
-                    }
-                    class="absolute top-0 left-0 size-full"
-                  />
-                <% end %>
+                <span
+                  :if={@currently_uploading_count == 0 and @processing_blobs_count == 0}
+                  id="upload-hint"
+                  phx-hook="Tippy"
+                  data-tippy-content={
+                    gettext(
+                      "Invoices from foreign counterparties as PDF files or their photos (PNG, JPG)"
+                    )
+                  }
+                  class="absolute top-0 left-0 size-full"
+                />
                 <Lucideicons.file />
                 <span class="block sm:grow sm:text-center md:group-data-fold-ksef-short/toolbar:hidden">
                   {gettext("Invoice from outside KSeF")}
@@ -310,6 +310,11 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
                   {pgettext("toolbar short label", "Outside KSeF")}
                 </span>
               </FirmowidUI.Components.Button.button>
+              <UploadBadge.upload_badge
+                id="upload-count-indicator"
+                uploading={@currently_uploading_count}
+                processing={@processing_blobs_count}
+              />
             </form>
           </:action>
           <:action :if={@can_issue?}>
