@@ -112,5 +112,6 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
 
   defp filter_counterparty(query, nil), do: query
 
-  defp filter_counterparty(query, counterparty_id), do: Ash.Query.filter(query, counterparty_id == ^counterparty_id)
+  defp filter_counterparty(query, counterparty_id),
+    do: Ash.Query.filter(query, effective_counterparty_id == ^counterparty_id)
 end

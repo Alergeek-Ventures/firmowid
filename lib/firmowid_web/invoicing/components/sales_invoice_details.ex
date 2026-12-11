@@ -61,6 +61,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :reconciliation_status,
           :is_correctable,
           :is_cancellable,
+          :is_cancelled,
           sales_invoice_items: [:net_value, :vat_value, :gross_value],
           corrections: [
             :net_value,
@@ -101,7 +102,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         scope: assigns.scope
       )
 
-    cancelled? = Decimal.eq?(Money.to_decimal(latest_invoice_snapshot.amount), 0)
+    cancelled? = invoice.is_cancelled
 
     description =
       latest_invoice_snapshot.sales_invoice_items
@@ -151,7 +152,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         cancelled?: cancelled?,
         show_timeline_button: show_timeline_button?(submission_info)
       )
-      |> assign(permissions(invoice, cancelled?, correction_unavailable?, assigns))
+      |> assign(permissions(invoice, correction_unavailable?, assigns))
       |> assign_payment_state()
       |> assign_category()
 
@@ -160,7 +161,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   # The sales invoicing role edits drafts but issues no corrections, and deletes only an
   # unnumbered draft, which the destroy policy decides for the invoice itself.
-  defp permissions(invoice, cancelled?, correction_unavailable?, %{current_user: user, scope: scope}) do
+  defp permissions(invoice, correction_unavailable?, %{current_user: user, scope: scope}) do
     can_write_invoicing? = Ash.can?({SalesInvoice, :revise}, user)
     can_correct? = Ash.can?({SalesInvoice, :correct}, user)
 
@@ -170,7 +171,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       can_edit?: can_write_invoicing? and (invoice.is_draft or (invoice.is_correctable and can_correct?)),
       # Cancelling issues a correction, which waits like any other until KSeF numbers the last one.
       can_cancel?:
-        invoice.is_cancellable and not cancelled? and not correction_unavailable? and
+        invoice.is_cancellable and not correction_unavailable? and
           Ash.can?({SalesInvoice, :cancel}, user),
       can_delete?: invoice.is_deletable and Ash.can?({invoice, :destroy}, scope)
     }

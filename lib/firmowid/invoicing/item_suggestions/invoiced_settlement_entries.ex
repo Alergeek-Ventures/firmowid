@@ -33,7 +33,7 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedSettlementEntries do
 
     own =
       if counterparty_id,
-        do: Enum.filter(invoices, &(&1.counterparty_id == counterparty_id)),
+        do: Enum.filter(invoices, &(&1.effective_counterparty_id == counterparty_id)),
         else: []
 
     case Enum.uniq_by(distinct(own) ++ distinct(invoices), &key/1) do
@@ -44,9 +44,10 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedSettlementEntries do
 
   defp invoices(scope) do
     SalesInvoice
-    |> Ash.Query.select([:id, :currency, :issue_date, :counterparty_id])
+    |> Ash.Query.select([:id, :currency, :issue_date])
     |> Ash.Query.filter(ksef_invoice_kind != :kor)
     |> Ash.Query.sort(issue_date: :desc)
+    |> Ash.Query.load(:effective_counterparty_id)
     |> Ash.Query.load(settlement_entries: Ash.Query.select(SalesInvoiceSettlementEntry, [:kind, :reason, :amount]))
     |> then(
       &Invoicing.list_sales_invoices!(

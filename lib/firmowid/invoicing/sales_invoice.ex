@@ -1863,8 +1863,26 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     "An advance invoice would need a KOR_ZAL, which Firmowid does not issue."
     end
 
-    calculate :is_cancellable, :boolean, expr(is_correctable and not is_nil(ksef_number)) do
-      description "Can be cancelled with a zero-value correction: a correctable invoice KSeF accepted."
+    # The chain belongs to the buyer of its current state. A correction keeps the counterparty it
+    # was issued with, none when the invoice was linked to one only later; then the invoice's own.
+    calculate :effective_counterparty_id,
+              :uuid_v7,
+              expr(^ref([:latest_correction], :counterparty_id) || counterparty_id) do
+      description "The counterparty the invoice belongs to: the buyer of its state after corrections."
+    end
+
+    # KSeF knows no cancellation: an invoice is cancelled by a correction to zero.
+    calculate :is_cancelled,
+              :boolean,
+              expr(exists(latest_correction, true) and effective_amount[:amount] == 0) do
+      description "Cancelled: its latest issued correction brings its total to zero."
+    end
+
+    calculate :is_cancellable,
+              :boolean,
+              expr(is_correctable and not is_nil(ksef_number) and not is_cancelled) do
+      description "Can be cancelled with a zero-value correction: a correctable invoice KSeF accepted, " <>
+                    "not cancelled yet."
     end
 
     calculate :reconciliation_status,

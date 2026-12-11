@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
@@ -354,6 +355,141 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
              }) == [first.id]
 
       assert listed.(%{kind: :kor}) == Enum.sort([first.id, latest.id])
+    end
+
+    test "cancels an invoice once, and its chain belongs to the buyer after corrections" do
+      user = invoicing_admin_fixture()
+      scope = scope_for(user)
+      organization_id = user.member.organization_id
+      InvoicingFixtures.connect_ksef!(organization_id)
+
+      [first_buyer, later_buyer] =
+        for name <- ["Acme Sp. z o.o.", "Beta Sp. z o.o."] do
+          Ash.Seed.seed!(
+            Counterparty,
+            %{organization_id: organization_id, country: "PL", full_name: name},
+            tenant: organization_id
+          )
+        end
+
+      original =
+        user
+        |> create_sales_invoice!(Map.put(base_invoice_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
+        |> Ash.Seed.update!(%{
+          counterparty_id: first_buyer.id,
+          ksef_number: "5261040828-20260110-ABCDEF123456-AB"
+        })
+
+      {:ok, cancellation} =
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          SalesInvoice.cancel(original.id, scope: scope)
+        end)
+
+      # Imported from KSeF, a correction may name another buyer.
+      Ash.Seed.update!(cancellation, %{
+        counterparty_id: later_buyer.id,
+        locked_at: ~U[2026-01-11 10:00:00Z],
+        ksef_number: "5261040828-20260111-ABCDEF123457-AB"
+      })
+
+      original =
+        Ash.load!(original, [:is_cancelled, :is_cancellable, :effective_counterparty_id], scope: scope)
+
+      assert original.is_cancelled
+      refute original.is_cancellable
+      assert original.effective_counterparty_id == later_buyer.id
+      assert {:error, _} = SalesInvoice.cancel(original.id, scope: scope)
+
+      of_buyer = fn buyer ->
+        Enum.map(
+          Invoicing.list_sales_invoices!(
+            scope: scope,
+            query: [filter: [effective_counterparty_id: buyer.id]]
+          ),
+          & &1.id
+        )
+      end
+
+      assert of_buyer.(later_buyer) == [original.id]
+      assert of_buyer.(first_buyer) == []
+    end
+
+    test "keeps an invoice linked to its buyer after a correction issued before the link" do
+      user = invoicing_admin_fixture()
+      scope = scope_for(user)
+      organization_id = user.member.organization_id
+      InvoicingFixtures.connect_ksef!(organization_id)
+
+      buyer =
+        Ash.Seed.seed!(
+          Counterparty,
+          %{organization_id: organization_id, country: "PL", full_name: "Acme Sp. z o.o."},
+          tenant: organization_id
+        )
+
+      original =
+        user
+        |> create_sales_invoice!(Map.put(base_invoice_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
+        |> Ash.Seed.update!(%{
+          counterparty_id: nil,
+          ksef_number: "5261040828-20260110-ABCDEF123456-AB"
+        })
+
+      {:ok, correction} =
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          SalesInvoice.correct(
+            %{
+              original_invoice_id: original.id,
+              invoice_number: "FK/#{System.unique_integer([:positive])}",
+              sales_invoice_items: [base_item_attrs(%{unit_price: Decimal.new("50")})]
+            },
+            scope: scope
+          )
+        end)
+
+      Ash.Seed.update!(correction, %{
+        locked_at: ~U[2026-01-11 10:00:00Z],
+        ksef_number: "5261040828-20260111-ABCDEF123457-AB"
+      })
+
+      Ash.Seed.update!(original, %{counterparty_id: buyer.id})
+
+      uncorrected =
+        user
+        |> create_sales_invoice!(Map.put(base_invoice_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
+        |> Ash.Seed.update!(%{counterparty_id: buyer.id})
+
+      assert Ash.load!(original, :effective_counterparty_id, scope: scope).effective_counterparty_id ==
+               buyer.id
+
+      listed =
+        Invoicing.list_sales_invoices!(
+          scope: scope,
+          query: [filter: [effective_counterparty_id: buyer.id]]
+        )
+
+      assert listed |> Enum.map(& &1.id) |> Enum.sort() ==
+               Enum.sort([original.id, uncorrected.id])
+
+      # The paid invoice counts once, at its total after the correction.
+      expected =
+        Ash.Seed.seed!(Firmowid.Finances.ExpectedTransaction, %{
+          date: ~D[2026-01-24],
+          amount: Money.new!("EUR", "61.50"),
+          description: "Payment",
+          organization_id: organization_id
+        })
+
+      Ash.Seed.seed!(Firmowid.Invoicing.SalesInvoiceExpectedTransaction, %{
+        sales_invoice_id: original.id,
+        expected_transaction_id: expected.id,
+        organization_id: organization_id
+      })
+
+      assert %{cooperation_value: %{total: total, currency: "EUR"}} =
+               Ash.load!(buyer, :cooperation_value, scope: scope)
+
+      assert Decimal.equal?(total, Decimal.new("61.50"))
     end
 
     test "waits with the next correction until KSeF numbers the previous one" do

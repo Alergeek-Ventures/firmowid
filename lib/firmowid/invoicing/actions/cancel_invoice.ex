@@ -96,7 +96,7 @@ defmodule Firmowid.Invoicing.Actions.CancelInvoice do
         Keyword.put(opts, :action, :correct)
       )
     else
-      {:error, "can only cancel KSeF-submitted VAT invoices"}
+      {:error, "can only cancel a VAT invoice KSeF accepted that is not cancelled yet"}
     end
   end
 end
