@@ -10,7 +10,6 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
   import Phoenix.Component, except: [link: 1]
 
   alias FirmowidWeb.Infrastructure.Plugs.Locale
-  alias FirmowidWeb.Landing.Utilities.Guides
   alias FirmowidWeb.Landing.Utilities.Integrations
   alias Phoenix.LiveView.Rendered
 
@@ -359,7 +358,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
               <a
                 href={~p"/pomoc"}
                 class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >{Guides.help_index_page().heading}</a>
+              >{gettext("Help")}</a>
               <a
                 href={~p"/open-source"}
                 class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"

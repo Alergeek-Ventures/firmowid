@@ -7619,6 +7619,7 @@ msgid "Health insurance"
 msgstr ""
 
 #: lib/firmowid/mailer/letter.ex
+#: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Help"
 msgstr ""
