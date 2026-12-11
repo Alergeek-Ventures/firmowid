@@ -12,7 +12,7 @@ defmodule FirmowidWeb.Invoicing.Utilities.VatExemption do
   alias Firmowid.Invoicing.VatExemption
 
   @select_options [
-    {gettext_noop("Art. 113 sec. 1 and 9 (turnover limit of up to PLN 200 thousand)"), :art_113},
+    {gettext_noop("Art. 113 sec. 1 and 9 (turnover limit of up to PLN 240 thousand)"), :art_113},
     {gettext_noop("Art. 43 sec. 1 (exemption based on the type of services)"), :art_43},
     {gettext_noop("Art. 82 sec. 3 (regulations of the Minister of Finance)"), :art_82_ust_3},
     {gettext_noop("Directive 2006/112/EC (EU transactions)"), :directive_2006_112},
