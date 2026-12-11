@@ -69,7 +69,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
             "These features send data to OpenAI. OpenAI Ireland Ltd processes the data under a data processing agreement with standard contractual clauses. The data is not used to train models. OpenAI keeps the data we send and the responses in its abuse logs for up to 30 days. When the model searches the web, the query goes to the services OpenAI uses, on their terms."
           ),
         note:
-          gettext("Matching transfers to invoices is done by Firmowid's own model on our server, not by an AI provider."),
+          gettext("Matching transfers to invoices is done by Firmowid's own program on our server, not by an AI provider."),
         entries: ai_entries()
       },
       %{

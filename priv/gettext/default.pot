@@ -3979,6 +3979,11 @@ msgstr ""
 msgid "Closing the account"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Cloudflare routes traffic through servers in many countries. Where data goes outside the EEA to a country other than the USA, the transfer is based on standard contractual clauses."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Code valid until"
@@ -5545,6 +5550,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "DPF program"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "DPF program; standard contractual clauses for other countries outside the EEA"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -7986,7 +7996,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "GoCardless S.A.S, Paris (Open Banking provider, supervised by ACPR)"
+msgid "GoCardless SAS, Paris (Open Banking provider, supervised by ACPR)"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -8037,11 +8047,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "Google sign-in, counterparty website icons"
-msgstr ""
-
-#: lib/firmowid_web/landing/utilities/privacy_policy.ex
-#, elixir-autogen, elixir-format
-msgid "Google sign-in; counterparty website icons (receives only the website address)"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
@@ -10204,7 +10209,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Matching transfers to invoices is done by Firmowid's own model on our server, not by an AI provider."
+msgid "Matching transfers to invoices is done by Firmowid's own program on our server, not by an AI provider."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -12896,6 +12901,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Providers that process data on our behalf. The table in the Data Processing Terms gives the addresses, the scope of data and the basis for transfers to the USA."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Providers to which the Service Provider passes data as a controller. They do not process Customer Data on the Customer's behalf and are not sub-processors; they are listed here for transparency. Google acts as a separate controller when a User signs in with a Google account."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -15853,7 +15863,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
-msgid "The Service is not intended for processing special categories of data (Article 9 GDPR). If the Customer enters documents that may contain them, for example about absences, the Customer alone is responsible for the legal basis and for limiting the scope to what is necessary."
+msgid "The Service is not designed for the deliberate processing of special categories of data (Article 9 GDPR). Employee documents that the Customer uploads, for example sick notes, may nevertheless contain health data. The Customer decides whether to upload them, is responsible for the legal basis and limits the scope to what is necessary. The Service Provider processes such data in the same way as other Customer Data: when an uploaded file goes through data reading, the whole file goes to the AI Features provider from the list in §9."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -16483,7 +16493,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
-msgid "The following are not sub-processors, because the Customer itself passes data to them or they act as separate controllers: KSeF, the bank, the Open Banking provider (GoCardless S.A.S), public registers, NBP and Open Exchange Rates, providers of AI Apps, programs to which the Customer has given an API key, Integration providers and invoice recipients."
+msgid "The following are not sub-processors, because the Customer itself passes data to them or they act as separate controllers: KSeF, the bank, the Open Banking provider (GoCardless SAS), public registers, NBP and Open Exchange Rates, providers of AI Apps, programs to which the Customer has given an API key, Integration providers and invoice recipients."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -18476,6 +18486,11 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/terms_of_service.ex
+#, elixir-autogen, elixir-format
+msgid "Using services provided by electronic means carries the risks typical of the internet: theft of login details (phishing), malicious software and takeover of an Account or e-mail inbox. To limit them, the User should keep the system and browser up to date, use antivirus software and a unique password, and check that the address of the page is firmowid.pl before logging in."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Using the Firmowid app"
@@ -19617,7 +19632,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "You can obtain a copy of the safeguards by writing to kontakt@firmowid.pl."
+msgid "You can obtain a copy of the standard contractual clauses by writing to kontakt@firmowid.pl."
 msgstr ""
 
 #: lib/firmowid/core/support_request/actions/send.ex
@@ -20131,6 +20146,11 @@ msgstr ""
 msgid "after the account is connected"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/terms_of_service.ex
+#, elixir-autogen, elixir-format
+msgid "after withdrawal the Service Provider refunds the payments received within 14 days, using the same payment method and without any fees, subject to the next point,"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "all data in the application"
@@ -20258,6 +20278,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "at most 30 days at OpenAI, in logs for detecting abuse"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "at sign-in Google passes us your e-mail, name, photo and account identifier; for an icon we send only the website address"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -21657,6 +21682,11 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
+msgid "they may use this model statement, although it is not mandatory: “Alergeek Ventures sp. z o.o., ul. Władysława Syrokomli 24/10, 30-102 Kraków, kontakt@firmowid.pl. I hereby withdraw from the agreement for the provision of the Firmowid service concluded on [date]. Full name, company name and NIP, e-mail address of the Account, date.”,"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/terms_of_service.ex
+#, elixir-autogen, elixir-format
 msgid "they may withdraw from the Agreement within 14 days of its conclusion without giving a reason, by sending a statement to kontakt@firmowid.pl,"
 msgstr ""
 
@@ -21675,6 +21705,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "to %{number} · %{buyer}"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/terms_of_service.ex
+#, elixir-autogen, elixir-format
+msgid "to meet the deadline it is enough to send the statement before the period expires; the statement may also be sent by post to the Service Provider's address given in §1,"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
@@ -21839,6 +21874,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "when the program calls the API"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "when you sign in with a Google account; when the counterparty list shows a company's website icon"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex

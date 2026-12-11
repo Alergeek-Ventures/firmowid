@@ -191,6 +191,18 @@ defmodule FirmowidWeb.Landing.Views.Contact do
               </dt>
               <dd class="mt-1 font-medium tabular-nums">{@legal_entity.regon}</dd>
             </div>
+            <div class="col-span-3">
+              <dt class="text-caps-sm font-semibold tracking-[.08em] text-grey-600 uppercase">
+                Sąd rejestrowy
+              </dt>
+              <dd class="mt-1 font-medium">{@legal_entity.registry_court}</dd>
+            </div>
+            <div class="col-span-3">
+              <dt class="text-caps-sm font-semibold tracking-[.08em] text-grey-600 uppercase">
+                Kapitał zakładowy
+              </dt>
+              <dd class="mt-1 font-medium tabular-nums">{@legal_entity.share_capital}</dd>
+            </div>
           </dl>
         </div>
       </section>
