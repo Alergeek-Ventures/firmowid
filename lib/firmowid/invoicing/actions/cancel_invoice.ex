@@ -10,44 +10,10 @@ defmodule Firmowid.Invoicing.Actions.CancelInvoice do
   alias Firmowid.Invoicing.Services.CorrectionReason
   alias Firmowid.LocalDate
 
-  @correction_snapshot_load [
-    :sales_invoice_items,
-    :sale_date,
-    :due_date,
-    :invoice_type,
-    :seller_nip,
-    :seller_vat_prefix,
-    :seller_display_name,
-    :seller_address,
-    :seller_name,
-    :seller_surname,
-    :seller_account_number,
-    :seller_account_swift,
-    :seller_account_bank_name,
-    :seller_account_description,
-    :counterparty_id,
-    :buyer_type,
-    :buyer_id,
-    :buyer_full_name,
-    :buyer_given_name,
-    :buyer_surname,
-    :buyer_display_name,
-    :buyer_address,
-    :buyer_country,
-    :buyer_is_different_mail_address,
-    :buyer_mail_address,
-    :buyer_mail_country,
-    :buyer_email,
-    :buyer_phone,
-    :buyer_description,
-    :buyer_pesel,
-    :payment_method,
-    :payment_description,
-    :currency,
-    :is_reverse_charge,
-    :is_cash_account,
-    :split_payment
-  ]
+  # Only what the cancelling correction states itself: the items it zeroes and the dates and
+  # kind it keeps. Everything else comes from the corrected invoice through
+  # `Changes.PrepareCorrection`, which owns the fields a correction copies.
+  @cancelled_snapshot_load [:sales_invoice_items, :sale_date, :due_date, :invoice_type]
 
   @impl true
   def run(input, _opts, context) do
@@ -59,7 +25,7 @@ defmodule Firmowid.Invoicing.Actions.CancelInvoice do
       |> Ash.load!([:effective_snapshot, :is_cancellable], opts)
 
     if invoice.is_cancellable do
-      latest = Ash.load!(invoice.effective_snapshot, @correction_snapshot_load, opts)
+      latest = Ash.load!(invoice.effective_snapshot, @cancelled_snapshot_load, opts)
 
       issue_date = LocalDate.today()
 

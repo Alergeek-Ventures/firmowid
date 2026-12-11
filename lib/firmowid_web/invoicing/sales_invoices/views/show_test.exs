@@ -417,20 +417,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
         Cachex.clear(:ksef)
       end)
 
-      :ok
-    end
-
-    test "submits the cancellation correction and navigates to its summary", %{conn: conn} do
-      admin = admin_fixture()
-      seed_ksef_submission_state!(admin.member.organization_id)
-      invoice = sales_invoice_fixture!(admin)
-
-      Ash.Seed.update!(invoice, %{
-        ksef_number: "KSEF-ORIGINAL",
-        ksef_invoice_checksum: "original-hash",
-        locked_at: DateTime.utc_now()
-      })
-
       Req.Test.stub(:ksef_api, fn conn ->
         case {conn.method, conn.request_path} do
           {"POST", "/sessions/online"} ->
@@ -459,6 +445,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
         end
       end)
 
+      :ok
+    end
+
+    test "submits the cancellation correction and navigates to its summary", %{conn: conn} do
+      admin = admin_fixture()
+      seed_ksef_submission_state!(admin.member.organization_id)
+      invoice = sales_invoice_fixture!(admin)
+
+      Ash.Seed.update!(invoice, %{
+        ksef_number: "KSEF-ORIGINAL",
+        ksef_invoice_checksum: "original-hash",
+        locked_at: DateTime.utc_now()
+      })
+
       conn = log_in_user(conn, admin)
       {:ok, view, html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
       assert html =~ "Anuluj fakturę"
@@ -478,6 +478,39 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       assert correction.ksef_number == "KSEF-CANCELLATION"
       assert correction.ksef_invoice_checksum == "cancellation-hash"
       assert_redirect(view, Navigation.sales_invoice_summary_path(correction))
+    end
+
+    test "cancels the invoice and opens a new one with a copy of it", %{conn: conn} do
+      admin = admin_fixture()
+      seed_ksef_submission_state!(admin.member.organization_id)
+      invoice = sales_invoice_fixture!(admin)
+
+      Ash.Seed.update!(invoice, %{
+        ksef_number: "KSEF-ORIGINAL",
+        ksef_invoice_checksum: "original-hash",
+        locked_at: DateTime.utc_now()
+      })
+
+      {:ok, view, _html} = live(log_in_user(conn, admin), ~p"/sprzedazowe/#{invoice.id}")
+
+      view
+      |> element("#cancel-and-reissue-invoice-button")
+      |> render_click()
+
+      assert has_element?(
+               view,
+               "#cancel-invoice-form input[name=mode][value=cancel_and_new]"
+             )
+
+      view
+      |> form("#cancel-invoice-form", %{correction_reason: "Błędny nabywca"})
+      |> render_submit()
+
+      cancelled_invoice =
+        Invoicing.get_sales_invoice!(invoice.id, load: [:corrections], scope: scope_for(admin))
+
+      assert [%{ksef_invoice_kind: :kor}] = cancelled_invoice.corrections
+      assert_redirect(view, Navigation.sales_invoice_creator_path(%{skopiuj: invoice.id}))
     end
   end
 

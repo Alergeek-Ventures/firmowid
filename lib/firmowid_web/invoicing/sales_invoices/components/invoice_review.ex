@@ -75,6 +75,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
             <div class="overflow-clip rounded-lg border border-grey-200 bg-white shadow-sm">
               <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
                 sales_invoice={@preview_invoice}
+                reference_invoice={Map.get(@preview_invoice, :reference_invoice)}
                 show_vat={@organization.is_vat_payer}
                 logo_url={@logo_url}
                 firmowid_branding={Firmowid.Invoicing.firmowid_branding?(@organization)}

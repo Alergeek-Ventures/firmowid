@@ -356,14 +356,22 @@
           <div class="space-y-4">
             <p class="text-sm font-medium text-grey-700">{gettext("Basic details")}</p>
 
+            <%!-- The company's tax identity is read here: another one takes a new invoice. --%>
             <div
               :if={
-                to_string(@form[:buyer_type].value) == "company" and @form[:buyer_tax_id].value
+                to_string(@form[:buyer_type].value) == "company" and
+                  @form[:buyer_id].value not in [nil, ""]
               }
               class="space-y-1"
             >
-              <p class="text-sm text-grey-500">NIP</p>
-              <p class="font-medium text-grey-900">{@form[:buyer_tax_id].value}</p>
+              <p class="text-sm text-grey-500">
+                {case @invoice.buyer_id_type do
+                  :nip -> "NIP"
+                  :eu_vat -> "VAT-EU"
+                  _ -> pgettext("sales invoice creator", "Identifier")
+                end}
+              </p>
+              <p class="font-medium text-grey-900">{@form[:buyer_id].value}</p>
             </div>
 
             <.input
@@ -433,23 +441,44 @@
               input_class="resize-none min-h-[6rem]"
             />
 
-            <%= if to_string(@form[:buyer_country].value) == "PL" do %>
-              <div class="space-y-1">
-                <p class="text-sm text-grey-500">
-                  {pgettext("sales invoice creator", "Country")}
-                </p>
-                <p class="font-medium text-grey-900">{gettext("Poland")}</p>
-              </div>
-            <% else %>
-              <.searchable_select
-                field={@form[:buyer_country]}
-                options={@country_options}
-                prompt={gettext("Choose a country")}
-                aria-label={pgettext("sales invoice creator", "Country")}
-              />
+            <%!-- A correction keeps the buyer's country (Changes.PrepareCorrection), so it is no choice. --%>
+            <%= cond do %>
+              <% @invoice.invoice_number -> %>
+                <div class="space-y-1">
+                  <p class="text-sm text-grey-500">
+                    {pgettext("sales invoice creator", "Country")}
+                  </p>
+                  <p class="font-medium text-grey-900">
+                    {Firmowid.Invoicing.CountryCodes.country_name(
+                      Firmowid.Invoicing.CountryCodes.normalize(@invoice.buyer_country)
+                    )}
+                  </p>
+                </div>
+              <% to_string(@form[:buyer_country].value) == "PL" -> %>
+                <div class="space-y-1">
+                  <p class="text-sm text-grey-500">
+                    {pgettext("sales invoice creator", "Country")}
+                  </p>
+                  <p class="font-medium text-grey-900">{gettext("Poland")}</p>
+                </div>
+              <% true -> %>
+                <.searchable_select
+                  field={@form[:buyer_country]}
+                  options={@country_options}
+                  prompt={gettext("Choose a country")}
+                  aria-label={pgettext("sales invoice creator", "Country")}
+                />
             <% end %>
           </div>
         </div>
+
+        <%!-- The Ministry's rule: a correction keeps the buyer's tax identity and country. --%>
+        <p
+          :if={@invoice.invoice_number}
+          class="rounded-lg bg-grey-50 px-5 py-3 text-sm text-grey-600"
+        >
+          {gettext("The buyer's NIP, PESEL and country do not change with a correction.")}
+        </p>
 
         <div class="space-y-4">
           <p class="text-sm font-medium text-grey-700">{gettext("Additional information")}</p>
@@ -475,7 +504,15 @@
           />
         </div>
 
-        <div class="flex justify-end pt-4">
+        <div class="flex justify-end gap-4 pt-4">
+          <.button
+            :if={@invoice.invoice_number}
+            type="button"
+            variant="secondary"
+            phx-click="cancel_and_reissue"
+          >
+            {gettext("Cancel and issue a new one")}
+          </.button>
           <.button
             type="button"
             variant="primary"
