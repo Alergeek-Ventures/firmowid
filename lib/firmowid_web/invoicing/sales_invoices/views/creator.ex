@@ -341,19 +341,17 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   # exemption behind: its "zw" lines start with the buyer's default rate instead.
   defp copied_exemption(base_invoice, organization) do
     if organization.is_vat_payer and
-         VatExemption.seller_exemption?(base_invoice.vat_exemption_type),
-       do: {nil, nil, default_vat_rate(base_invoice)},
-       else: {base_invoice.vat_exemption_type, base_invoice.vat_exemption_basis, "zw"}
-  end
+         VatExemption.seller_exemption?(base_invoice.vat_exemption_type) do
+      rate =
+        VatRate.default_rate(
+          base_invoice.buyer_country,
+          base_invoice.buyer_pesel,
+          base_invoice.buyer_type
+        )
 
-  # The rate a new line to the invoice's buyer starts with, as `PrepareInvoiceItems` gives it.
-  defp default_vat_rate(invoice) do
-    country = CountryCodes.normalize(invoice.buyer_country || "PL")
-    id_type = CountryCodes.tax_id_type(country, invoice.buyer_pesel, invoice.buyer_type)
-
-    case VatRate.available_rates(country, id_type) do
-      {:fixed, rate} -> rate
-      {:select, _rates, rate} -> rate
+      {nil, nil, rate}
+    else
+      {base_invoice.vat_exemption_type, base_invoice.vat_exemption_basis, "zw"}
     end
   end
 

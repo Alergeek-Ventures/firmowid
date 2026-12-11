@@ -289,21 +289,34 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   defp format_amount(currency, amount), do: Money.to_string!(Money.new(currency, amount), currency_symbol: "")
 
   defp compute_vat_options(_invoice, _is_reverse_charge, false) do
-    {VatRate.select_options_short(["zw"]), true}
+    {:forced, VatRate.select_options_short(["zw"]), true}
   end
 
-  defp compute_vat_options(invoice, is_reverse_charge, true) do
-    if is_reverse_charge do
-      {VatRate.select_options_short(["oo"]), true}
-    else
-      buyer_id_type = invoice.buyer_id_type
+  defp compute_vat_options(_invoice, true, true) do
+    {:forced, VatRate.select_options_short(["oo"]), true}
+  end
 
-      case VatRate.available_rates(invoice.buyer_country, buyer_id_type) do
-        {:select, rates, _default} -> {VatRate.select_options_short(rates), false}
-        {:fixed, rate} -> {VatRate.select_options_short([rate]), true}
-      end
+  defp compute_vat_options(invoice, false, true) do
+    case VatRate.available_rates(invoice.buyer_country, invoice.buyer_id_type) do
+      {:select, rates, _default} -> {:defaults, VatRate.select_options_short(rates), false}
+      {:fixed, rate} -> {:defaults, VatRate.select_options_short([rate]), true}
     end
   end
+
+  # The buyer context only decides what a new line starts with, so a line already priced at
+  # another rate keeps it and a change elsewhere in the form does not replace it. Reverse
+  # charge and a seller who does not charge VAT are the form's own state and replace it.
+  defp item_vat_options(:defaults, options, rate) do
+    rate = to_string(rate || "")
+
+    if rate != "" and not Enum.any?(options, &(elem(&1, 1) == rate)) do
+      [{VatRate.short_label(rate), rate} | options]
+    else
+      options
+    end
+  end
+
+  defp item_vat_options(:forced, options, _rate), do: options
 
   defp summary_item_net(%{quantity: qty, unit_price: price} = item) when not is_nil(qty) and not is_nil(price) do
     (parse_decimal(qty) || Decimal.new(0))
@@ -436,7 +449,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
     show_vat = Map.get(input_assigns, :show_vat, true)
     is_reverse_charge = get_reverse_charge(source)
-    {vat_options, vat_disabled?} = compute_vat_options(invoice, is_reverse_charge, show_vat)
+
+    {vat_context, vat_options, vat_disabled?} =
+      compute_vat_options(invoice, is_reverse_charge, show_vat)
 
     currency = get_currency(source) || "PLN"
     items_form = build_form(source)
@@ -467,6 +482,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
       unit_vat?: show_vat and not to_boolean(items_form[:is_reverse_charge].value),
       rubric: input_assigns.rubric,
       number: numbering(length(input_assigns.rubric), show_exemption?),
+      vat_context: vat_context,
       vat_options: vat_options,
       vat_disabled?: vat_disabled?,
       name_error: name_error,
@@ -753,7 +769,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                       <.input
                         field={item[:vat_rate]}
                         type="select"
-                        options={@vat_options}
+                        options={item_vat_options(@vat_context, @vat_options, item[:vat_rate].value)}
                         aria-label={gettext("Item %{number}: VAT rate", number: item.index + 1)}
                         phx-debounce
                         container_class="w-24"

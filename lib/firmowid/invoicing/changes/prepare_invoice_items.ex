@@ -2,7 +2,6 @@ defmodule Firmowid.Invoicing.Changes.PrepareInvoiceItems do
   @moduledoc "Supplies line ordering and contextual VAT defaults before relationship changes."
   use Ash.Resource.Change
 
-  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Ksef.VatRate
 
   @doc "Defaults omitted item indices and VAT rates using the invoice's buyer identity."
@@ -30,16 +29,11 @@ defmodule Firmowid.Invoicing.Changes.PrepareInvoiceItems do
   end
 
   defp default_rate(changeset) do
-    country = Ash.Changeset.get_attribute(changeset, :buyer_country)
-    country = if country, do: CountryCodes.normalize(country), else: "PL"
-    pesel = Ash.Changeset.get_attribute(changeset, :buyer_pesel)
-    type = Ash.Changeset.get_attribute(changeset, :buyer_type)
-    id_type = CountryCodes.tax_id_type(country, pesel, type)
-
-    case VatRate.available_rates(country, id_type) do
-      {:fixed, rate} -> rate
-      {:select, _rates, rate} -> rate
-    end
+    VatRate.default_rate(
+      Ash.Changeset.get_attribute(changeset, :buyer_country),
+      Ash.Changeset.get_attribute(changeset, :buyer_pesel),
+      Ash.Changeset.get_attribute(changeset, :buyer_type)
+    )
   end
 
   defp default_if_nil(item, field, default) do
