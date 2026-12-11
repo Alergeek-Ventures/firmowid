@@ -821,7 +821,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
-msgid "A complaint may be submitted by e-mail to kontakt@firmowid.pl or through the help form in the application. The form does not work for a User who has rejected analytics in the cookie banner; in that case the complaint is submitted by e-mail."
+msgid "A complaint may be submitted by e-mail to kontakt@firmowid.pl or through the help form in the application."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -852,6 +852,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "A document is missing dates. Complete them to use its details."
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "A file can have up to 10 MB."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -1380,9 +1385,19 @@ msgstr ""
 msgid "Add a charge or deduction"
 msgstr ""
 
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Add a file"
+msgstr ""
+
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Add a party"
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Add a picture, a PDF, a text file, a spreadsheet or a document."
 msgstr ""
 
 #: lib/firmowid_web/management/views/projects.html.heex
@@ -1626,6 +1641,11 @@ msgstr ""
 msgid "Address is required"
 msgstr ""
 
+#: lib/firmowid_web/auth/components/mcp_consent.ex
+#, elixir-autogen, elixir-format
+msgid "Adds cost invoices from files you share in the conversation"
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Advance"
@@ -1817,6 +1837,7 @@ msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
@@ -2115,7 +2136,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Analytics of how the application is used and, after you accept analytics, recordings of your sessions in the application."
+msgid "Analytics of how the application is used and, after you accept analytics or when you ask the support form to record a problem, recordings of your sessions in the application."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -2318,7 +2339,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/utilities/vat_exemption.ex
 #, elixir-autogen, elixir-format
-msgid "Art. 113 sec. 1 and 9 (turnover limit of up to PLN 200 thousand)"
+msgid "Art. 113 sec. 1 and 9 (turnover limit of up to PLN 240 thousand)"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/utilities/vat_exemption.ex
@@ -2635,6 +2656,7 @@ msgstr ""
 msgid "Bank"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
 msgctxt "bank account"
@@ -5104,6 +5126,11 @@ msgstr ""
 msgid "Could not process the file."
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
+#, elixir-autogen, elixir-format
+msgid "Could not read from the file: %{fields}."
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Could not reject the business trip."
@@ -5455,6 +5482,7 @@ msgid "Credit"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -5831,6 +5859,7 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/trips.ex
+#: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
@@ -6120,6 +6149,7 @@ msgstr ""
 
 #: lib/firmowid/core/welcome_email.ex
 #: lib/firmowid_web/hours_record/components/document.ex
+#: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Done"
 msgstr ""
@@ -6301,6 +6331,7 @@ msgid "Drop the file to upload it"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #, elixir-autogen, elixir-format
 msgid "Due date"
 msgstr ""
@@ -6342,12 +6373,17 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "E-mail address, content of messages and requests, including complaints. A message from the help form in the application goes to PostHog together with the account e-mail address, the full address of the page from which it was sent and a link to your session. After you click “Reject”, the form does not work; in that case, send an e-mail. Purpose: replying and handling the request. Basis: our legitimate interest (point f) or performance of a contract (point b)."
+msgid "E-mail address, content of messages and requests, including complaints. A message from the help form in the application goes to PostHog as a request that we answer by e-mail. It comes with the account e-mail address, the user identifier and role, the company name and plan, the status of the KSeF and bank account connections, the address of the page from which it was sent, browser details (type, window and screen size, language) and a link to the session recording, if one was running. Screenshots and files added to the message are stored by Firmowid, not by PostHog; in a screenshot, values entered in form fields are masked. Purpose: replying and handling the request. Basis: our legitimate interest (point f) or performance of a contract (point b)."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "E-mail address, password in hashed form, first and last name, profile photo, language, date of birth (if you provide it), Google account identifier when signing in with Google, consents granted to AI apps, hashes of API keys. Purpose: creating and maintaining the account. Basis: performance of a contract (Article 6(1)(b) GDPR)."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "E-mail for replies to invoices"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
@@ -6950,7 +6986,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form carries its text, your account's e-mail address, the full address of the page you sent it from and a link to your session in PostHog. The data is in the EU; events are kept for 7 years and recordings for 30 days."
+msgid "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form becomes a ticket in PostHog with its text and your account's e-mail address; a note only our team sees adds your role, the company, the page you sent it from, your browser and a link to your session recording. Screenshots and files you add to the message stay in Firmowid's storage, and the note links them for our team. The data is in the EU; events are kept for 7 years and recordings for 30 days."
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
@@ -8082,6 +8118,11 @@ msgstr ""
 msgid "Have neither an invoice nor a ticket?"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Have the invoice for this payment? Upload it as a PDF or a photo. Firmowid links it when it matches the transaction."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Head of the National Revenue Administration (KSeF)"
@@ -8093,6 +8134,7 @@ msgid "Health insurance"
 msgstr ""
 
 #: lib/firmowid/mailer/letter.ex
+#: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Help"
 msgstr ""
@@ -8902,6 +8944,7 @@ msgid "Invoice note"
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/components/invoice_number.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -9024,6 +9067,11 @@ msgstr ""
 msgid "Invoices of Stripe payments go to KSeF, so connect the company to KSeF before Stripe."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices sent from Firmowid come from faktury@mail.firmowid.pl with your company's name. When a client replies, the reply goes to this address, or to the owner's address when it is empty."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices that reach KSeF automatically"
@@ -9127,6 +9175,7 @@ msgid "Issue correction invoice"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -9348,6 +9397,7 @@ msgid "Item removed"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
@@ -10198,6 +10248,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Members of the Service Provider's team may enter an Organization as its Owner only:"
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Message sent. We will reply to %{email}."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/controls.ex
@@ -11916,7 +11971,12 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Our server sends events about a signed-in account and asks which features to turn on whatever you choose in the cookie banner, and, unless you rejected analytics, anonymous events from the registration and sign-in pages; these events record that choice. Your browser sends events before you choose, without cookies and with a random identifier that is not stored; after you accept, with cookies and linked to your account. After you reject, your browser sends nothing to PostHog and the support form cannot send messages, but the events our server sends when you register or sign in still carry your IP address and give your profile a location. A recording is made only for a signed-in member of a company inside the application who accepted analytics, never on public pages or on the registration and sign-in pages. A recording stops when you withdraw your consent, sign out or leave the application, and in other open tabs when they are reloaded."
+msgid "Our server sends events about a signed-in account and asks which features to turn on whatever you choose in the cookie banner, and, unless you rejected analytics, anonymous events from the registration and sign-in pages; these events record that choice. Your browser sends events before you choose, without cookies and with a random identifier that is not stored; after you accept, with cookies and linked to your account. After you reject, your browser sends nothing to PostHog, but the events our server sends when you register or sign in still carry your IP address and give your profile a location. A recording is made only for a signed-in member of a company inside the application who accepted analytics, never on public pages or on the registration and sign-in pages. When you click “Record the problem” in the support form, we record your tab even before you choose in the cookie banner, until you click “Done”; after you reject analytics the form does not offer it. A recording stops when you withdraw your consent, sign out or leave the application, and in other open tabs when they are reloaded."
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Our support team will reply to %{email} within 24 hours. Watch for an email from %{support_email}."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -13081,9 +13141,24 @@ msgstr ""
 msgid "Record of our team's access to a customer account"
 msgstr ""
 
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Record the problem"
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Recorded events in the organization, independent of the selected billing month. The numbers cover the last 30 days (rolling 720 hours). These are not sign-in dates."
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Recording of this tab"
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Recording this tab. Show us the problem, then click Done."
 msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
@@ -13202,6 +13277,11 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Remove %{file}"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
@@ -13267,6 +13347,11 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/upload_form.ex
 #, elixir-autogen, elixir-format
 msgid "Remove the file"
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Remove the recording"
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
@@ -13612,6 +13697,7 @@ msgid "Sale %{date}"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
@@ -13841,6 +13927,16 @@ msgstr ""
 msgid "Scope"
 msgstr ""
 
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Screenshot"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Screenshots and files from the help form"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Search analysis entries"
@@ -14038,6 +14134,7 @@ msgid "Self-host, open source (AGPL-3.0)"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
@@ -14484,6 +14581,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Show unpaid sales invoices past their due date, oldest first, with how many days each is overdue."
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Show us what you see (optional)"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/project_switcher.ex
@@ -15150,11 +15252,6 @@ msgctxt "avatar menu"
 msgid "Superadmin panel"
 msgstr ""
 
-#: lib/firmowid_web/support/components/form.ex
-#, elixir-autogen, elixir-format
-msgid "Support request sent"
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Support requests and complaints sent by e-mail"
@@ -15193,6 +15290,11 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "Take back the correction request"
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "Taking a screenshot…"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
@@ -16924,6 +17026,11 @@ msgstr ""
 msgid "The scope of features depends on the Plan. The current scope is described in the Price List."
 msgstr ""
 
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "The screenshot did not work. Take one with your system and add it as a file."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/financial_overview.ex
 #, elixir-autogen, elixir-format
 msgid "The selected categories have no entries in this period."
@@ -17262,6 +17369,11 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/complete_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "This field is required."
+msgstr ""
+
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "This file cannot be added."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
@@ -18243,6 +18355,11 @@ msgstr ""
 msgid "Upload error: %{error}"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Upload invoice"
+msgstr ""
+
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Upload the certificate and private key"
@@ -18705,6 +18822,11 @@ msgstr ""
 msgid "We found no transfers matching this invoice. You can search older transactions or skip searching."
 msgstr ""
 
+#: lib/firmowid/core/support_request/actions/send.ex
+#, elixir-autogen, elixir-format
+msgid "We got your message and will reply to this email."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We have not appointed a data protection officer."
@@ -18732,7 +18854,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "We record only a signed-in company member in the application who has accepted analytics. We do not record public pages, registration or sign-in. In the recording, all text and form fields are masked, and images, icons and document previews are omitted. What is visible is the page layout, window size, clicks, scrolling and mouse movement, moments of typing (each character as an asterisk) and whether checkboxes are ticked. We store page addresses without record identifiers, search text and tokens. The recording ends when consent is withdrawn, on sign-out or on leaving the application. Basis: consent (point a)."
+msgid "We record only a signed-in company member in the application who has accepted analytics or has clicked to record the problem in the help form. Such a recording lasts until you finish it and is not available after you click “Reject”. We do not record public pages, registration or sign-in. In the recording, all text and form fields are masked, and images, icons and document previews are omitted. What is visible is the page layout, window size, clicks, scrolling and mouse movement, moments of typing (each character as an asterisk) and whether checkboxes are ticked. We store page addresses without record identifiers, search text and tokens. The recording ends when consent is withdrawn, on sign-out or on leaving the application. Basis: consent (point a)."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -19458,6 +19580,11 @@ msgstr ""
 msgid "You can add only one file."
 msgstr ""
 
+#: lib/firmowid_web/support/components/form.ex
+#, elixir-autogen, elixir-format
+msgid "You can add up to %{count} files."
+msgstr ""
+
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "You can also simply reply to this email. And if something does not work, report it with the “Feedback” button in the app 🙂"
@@ -19491,6 +19618,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "You can obtain a copy of the safeguards by writing to kontakt@firmowid.pl."
+msgstr ""
+
+#: lib/firmowid/core/support_request/actions/send.ex
+#, elixir-autogen, elixir-format
+msgid "You can reply to it with more details, screenshots or files."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -20096,6 +20228,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "as in the Privacy Policy, §5"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "as long as the company is in Firmowid"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -20812,6 +20949,11 @@ msgstr ""
 #: lib/firmowid/core/validations/validate_iban.ex
 #, elixir-autogen, elixir-format
 msgid "must be a valid bank account number (IBAN)"
+msgstr ""
+
+#: lib/firmowid/core/organization.ex
+#, elixir-autogen, elixir-format
+msgid "must be a valid e-mail address"
 msgstr ""
 
 #: lib/firmowid_ui/components/inputs.ex

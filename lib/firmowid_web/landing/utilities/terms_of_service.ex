@@ -635,7 +635,7 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
           {:ol,
            [
              gettext(
-               "A complaint may be submitted by e-mail to kontakt@firmowid.pl or through the help form in the application. The form does not work for a User who has rejected analytics in the cookie banner; in that case the complaint is submitted by e-mail."
+               "A complaint may be submitted by e-mail to kontakt@firmowid.pl or through the help form in the application."
              ),
              gettext(
                "A complaint should contain: the Account's e-mail address, the name of the Organization, a description of the problem and what the Customer expects."
