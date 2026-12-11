@@ -69,6 +69,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Signals
+  alias Firmowid.Preparations.FilterByAmount
   alias Firmowid.Resource
   alias Firmowid.Taxes.Changes.RecalculateForecasts
 
@@ -275,7 +276,13 @@ defmodule Firmowid.Invoicing.CostInvoice do
         where present(:currency)
       end
 
-      prepare {Firmowid.Preparations.FilterByAmount, []}
+      prepare {FilterByAmount, field: :effective_amount} do
+        where argument_equals(:merge_corrections, true)
+      end
+
+      prepare {FilterByAmount, []} do
+        where argument_does_not_equal(:merge_corrections, true)
+      end
 
       # Linked corrections affect the original's amount and have no separate reconciliation state.
       prepare build(filter: expr(is_nil(original_invoice_ksef_number) or is_nil(original_invoice.id))) do

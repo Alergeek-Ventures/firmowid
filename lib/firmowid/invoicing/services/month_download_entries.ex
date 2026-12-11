@@ -63,7 +63,7 @@ defmodule Firmowid.Invoicing.Services.MonthDownloadEntries do
 
     sales_invoices =
       if include_opts.include_sales do
-        %{date_from: date_range_from, date_to: date_range_to, date_field: :any}
+        %{date_from: date_range_from, date_to: date_range_to, date_field: :any, documents: true}
         |> SalesInvoice.list!(Keyword.put(ash_opts, :load, [:buyer_display_name_label]))
         |> Enum.map(fn invoice ->
           file_name =

@@ -879,9 +879,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       Invoicing.query_to_list_cost_invoices(Map.put(@unmatched_cost, :merge_corrections, true),
         scope: scope
       ),
-      Invoicing.query_to_list_sales_invoices(Map.put(@unmatched_sales, :merge_corrections, true),
-        scope: scope
-      )
+      Invoicing.query_to_list_sales_invoices(@unmatched_sales, scope: scope)
     ]
     |> Enum.flat_map(fn query ->
       query
@@ -1154,7 +1152,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   end
 
   defp list_sales_invoices(from, to, extra_args, matching_visible?, scope) do
-    args = Map.merge(%{date_from: from, date_to: to, merge_corrections: true}, extra_args)
+    args = Map.merge(%{date_from: from, date_to: to}, extra_args)
 
     Invoicing.list_sales_invoices!(args,
       load: @sales_invoice_loads ++ if(matching_visible?, do: @sales_invoice_matching_loads, else: []),

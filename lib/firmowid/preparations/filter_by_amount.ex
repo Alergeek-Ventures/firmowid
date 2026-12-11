@@ -4,21 +4,19 @@ defmodule Firmowid.Preparations.FilterByAmount do
 
   Cost invoices and expenses are stored as negative amounts and corrections may change
   the sign, so `amount_from` and `amount_to` compare the absolute value, both inclusive.
-  With `merge_corrections` an invoice listing shows each invoice after its corrections,
-  so the filter compares `effective_amount`; otherwise each record's own `amount`.
+  The `field` option names the Money compared, `:amount` by default; an invoice listing
+  that shows each invoice after its corrections compares `:effective_amount`.
   """
   use Ash.Resource.Preparation
 
-  import Ash.Expr, only: [expr: 1]
+  import Ash.Expr, only: [expr: 1, ref: 1]
 
   require Ash.Query
 
   @impl true
-  def prepare(query, _opts, _context) do
-    amount =
-      if query.arguments[:merge_corrections],
-        do: expr(effective_amount[:amount]),
-        else: expr(amount[:amount])
+  def prepare(query, opts, _context) do
+    field = Keyword.get(opts, :field, :amount)
+    amount = expr(get_path(^ref(field), [:amount]))
 
     # Ash has no abs/1; the explicit type keeps Ash from comparing the result as Money.
     absolute = expr(type(fragment("abs(?)", ^amount), :decimal))

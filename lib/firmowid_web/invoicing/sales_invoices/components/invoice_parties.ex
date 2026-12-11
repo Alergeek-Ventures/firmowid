@@ -170,12 +170,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     )
   end
 
-  # The parties of the buyer's latest issued invoices, each once and in the role of the newest
-  # invoice that named it. A party the address book remembers for the buyer is left to it.
+  # The parties of the buyer's latest issued documents, a correction too, each once and in the
+  # role of the newest document that named it. A party the address book remembers for the buyer
+  # is left to it.
   defp history(buyer_id, relations, scope) do
     remembered = MapSet.new(relations, & &1.party_id)
 
-    %{submission: :confirmed, listing_sort: :newest, limit: @history_invoices}
+    %{submission: :confirmed, listing_sort: :newest, limit: @history_invoices, documents: true}
     |> Invoicing.list_sales_invoices!(
       query: [filter: [counterparty_id: buyer_id]],
       load: [third_parties: [counterparty: [:display_label]]],

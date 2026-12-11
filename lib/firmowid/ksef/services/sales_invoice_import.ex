@@ -109,7 +109,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
 
     SalesInvoice
     |> Ash.Query.filter(ksef_number in ^ksef_numbers or invoice_number in ^invoice_numbers)
-    |> then(&SalesInvoice.list!(scope: scope, query: &1))
+    |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
   end
 
   defp import_invoice(ksef_number, xml, attrs, stored_at, known, scope) do

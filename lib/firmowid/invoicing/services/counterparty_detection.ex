@@ -136,7 +136,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   # Newest first, so each group's first entry is its latest invoice.
   defp unlinked_invoices(scope) do
     sales =
-      %{submission: :confirmed}
+      %{submission: :confirmed, documents: true}
       |> SalesInvoice.query_to_list(scope: scope)
       |> Ash.Query.filter(is_nil(counterparty_id))
       |> Ash.Query.load(:amount)

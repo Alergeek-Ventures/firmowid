@@ -26,7 +26,8 @@ defmodule FirmowidWeb.Admin.Utilities.OrganizationActivity do
     inserted_window = %{inserted_from: from, inserted_to: now}
     cost_filters = %{source: :manual_import, is_ksef_imported: false}
 
-    sales = Invoicing.list_sales_invoices!(%{}, latest_options(:inserted_at, scope))
+    sales =
+      Invoicing.list_sales_invoices!(%{documents: true}, latest_options(:inserted_at, scope))
 
     costs =
       Invoicing.list_cost_invoices!(
@@ -75,7 +76,9 @@ defmodule FirmowidWeb.Admin.Utilities.OrganizationActivity do
       sales:
         summary(
           sales,
-          Invoicing.query_to_list_sales_invoices(inserted_window, scope: scope),
+          Invoicing.query_to_list_sales_invoices(Map.put(inserted_window, :documents, true),
+            scope: scope
+          ),
           :inserted_at,
           scope
         ),
