@@ -13,9 +13,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.Calculations.AnnotatedCorrections
   alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Invoicing.Utilities.SafeTimestamp
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
   alias FirmowidUI.Components.Inputs
@@ -430,11 +429,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
           ]
         ]
       )
-      |> then(fn inv -> %{inv | corrections: AnnotatedCorrections.annotate(inv)} end)
+      |> then(fn inv -> %{inv | corrections: SalesInvoiceChain.annotate(inv)} end)
 
     previous_invoices =
       original_invoice.corrections
-      |> Enum.filter(&DateTime.before?(SafeTimestamp.safe_timestamp(&1), SafeTimestamp.safe_timestamp(invoice)))
+      |> Enum.take_while(&(&1.id != invoice.id))
       |> List.insert_at(0, original_invoice)
       |> Enum.reverse()
 

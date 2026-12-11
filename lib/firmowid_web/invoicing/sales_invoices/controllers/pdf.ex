@@ -48,10 +48,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
   end
 
   defp render_sales_invoice(conn, %SalesInvoice{} = sales_invoice, logo_url) do
-    alias Firmowid.Invoicing.Calculations.AnnotatedCorrections
+    alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
     sales_invoice =
-      then(sales_invoice, fn inv -> %{inv | corrections: AnnotatedCorrections.annotate(inv)} end)
+      then(sales_invoice, fn inv -> %{inv | corrections: SalesInvoiceChain.annotate(inv)} end)
 
     sales_invoice =
       case sales_invoice.reference_invoice do

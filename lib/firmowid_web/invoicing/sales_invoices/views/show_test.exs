@@ -479,6 +479,71 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     end
   end
 
+  describe "a correction on its way to KSeF" do
+    test "keeps the invoice from another correction until KSeF numbers it", %{conn: conn} do
+      admin = admin_fixture()
+      invoice = sales_invoice_fixture!(admin)
+
+      Ash.Seed.update!(invoice, %{
+        ksef_number: "KSEF-ORIGINAL",
+        locked_at: ~U[2026-01-10 10:00:00Z]
+      })
+
+      correction =
+        seed_correction!(admin, invoice, %{
+          invoice_number: "FK/1",
+          locked_at: ~U[2026-01-11 10:00:00Z]
+        })
+
+      # Another program's correction KSeF stored later does not lift the wait for the first one.
+      seed_correction!(admin, invoice, %{
+        invoice_number: "FK/2",
+        ksef_number: "KSEF-OTHER-PROGRAM",
+        locked_at: ~U[2026-01-11 10:05:00Z]
+      })
+
+      {:ok, view, _html} = live(log_in_user(conn, admin), ~p"/sprzedazowe/#{invoice.id}")
+      assert has_element?(view, "#edit-invoice-button[disabled]")
+      refute has_element?(view, "#edit-invoice-link")
+
+      Ash.Seed.update!(correction, %{ksef_number: "KSEF-CORRECTION"})
+      send(view.pid, {:ksef_invoice_status, %{invoice_id: correction.id, status: :submitted}})
+
+      assert has_element?(view, "#edit-invoice-link")
+    end
+  end
+
+  defp seed_correction!(admin, invoice, attrs) do
+    invoice
+    |> Map.take([
+      :invoice_type,
+      :currency,
+      :payment_method,
+      :seller_nip,
+      :seller_display_name,
+      :seller_address,
+      :seller_account_number,
+      :buyer_type,
+      :buyer_id,
+      :buyer_full_name,
+      :buyer_display_name,
+      :buyer_address,
+      :buyer_country,
+      :issue_date,
+      :sale_date,
+      :due_date
+    ])
+    |> Map.merge(%{
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: invoice.id,
+      sales_invoice_items: [
+        %{name: "Line", quantity: Decimal.new("1"), unit: "szt", unit_price: Decimal.new("80")}
+      ]
+    })
+    |> Map.merge(attrs)
+    |> InvoicingFixtures.seed_sales_invoice!(tenant: invoice.organization_id, actor: admin)
+  end
+
   defp sales_invoice_fixture!(admin) do
     {:ok, invoice} =
       InvoicingFixtures.seed_sales_invoice(

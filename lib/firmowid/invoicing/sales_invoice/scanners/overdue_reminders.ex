@@ -94,29 +94,27 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
     )
   end
 
+  # The reminder goes for the document holding the invoice's current state, unless a payment is
+  # linked to any document of its chain: the original invoice or one of its corrections.
   defp latest_unpaid_invoice_ids_for_batch(invoices, scope) do
     root_ids = Enum.uniq(Enum.map(invoices, &(&1.corrected_invoice_id || &1.id)))
 
     SalesInvoice
-    |> Ash.Query.filter(id in ^root_ids or corrected_invoice_id in ^root_ids)
-    |> Ash.Query.load(:reconciliation_status)
+    |> Ash.Query.filter(id in ^root_ids)
+    |> Ash.Query.load([
+      :reconciliation_status,
+      :latest_correction,
+      corrections: [:reconciliation_status]
+    ])
     |> then(&SalesInvoice.list!(query: &1, scope: scope))
-    |> Enum.group_by(&(&1.corrected_invoice_id || &1.id))
-    # Payment can remain linked to the original invoice or an earlier correction.
-    |> Enum.reject(fn {_root_id, chain} ->
-      Enum.any?(chain, &(&1.reconciliation_status == :matched))
+    |> Enum.reject(fn root ->
+      Enum.any?([root | root.corrections], &(&1.reconciliation_status == :matched))
     end)
-    |> Map.new(fn {root_id, chain} ->
-      latest_invoice =
-        chain
-        |> Enum.sort_by(&{datetime_sort_value(&1.locked_at), datetime_sort_value(&1.inserted_at)})
-        |> List.last()
-
-      {root_id, latest_invoice.id}
-    end)
-    |> Map.values()
-    |> MapSet.new()
+    |> MapSet.new(&root_latest_id/1)
   end
+
+  defp root_latest_id(%SalesInvoice{latest_correction: %SalesInvoice{id: id}}), do: id
+  defp root_latest_id(%SalesInvoice{id: id}), do: id
 
   defp process_batch(invoices, latest_unpaid_invoice_ids, scope) do
     Enum.reduce(
@@ -135,10 +133,4 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
       end
     )
   end
-
-  defp datetime_sort_value(nil), do: 9_999_999_999_999_999
-  defp datetime_sort_value(%DateTime{} = value), do: DateTime.to_unix(value, :microsecond)
-
-  defp datetime_sort_value(%NaiveDateTime{} = value),
-    do: DateTime.to_unix(DateTime.from_naive!(value, "Etc/UTC"), :microsecond)
 end

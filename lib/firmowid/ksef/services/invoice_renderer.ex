@@ -17,8 +17,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   """
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.ThirdPartyRole
-  alias Firmowid.Invoicing.Utilities.SafeTimestamp
   alias Firmowid.Invoicing.Validations.ValidateSellerAccountForTransfer
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Ksef.VatRate
@@ -601,37 +601,14 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
       current.gtu != reference.gtu
   end
 
-  # Builds the correction chain for a KOR invoice, annotating each correction
-  # with its reference_invoice. Uses already-loaded data — no Ash.load! calls.
-  defp annotate_correction_chain(%{ksef_invoice_kind: :kor} = invoice) do
-    original = invoice.corrected_invoice
-    corrections = Enum.sort_by(original.corrections, &SafeTimestamp.safe_timestamp/1, DateTime)
-    references = [original | corrections]
-
-    # zip/1 intentionally truncates: corrections has N elements, references has N+1.
-    # Each correction[i] gets references[i] as its "before" state. The extra reference
-    # (last element = last correction) would be for a future correction not yet created.
-    annotated =
-      [corrections, references]
-      |> Enum.zip()
-      |> Enum.map(fn {correction, reference} ->
-        correction
-        |> Map.put(:reference_invoice, reference)
-        |> Map.put(:corrected_invoice, original)
-      end)
-
-    # Find the reference for this specific KOR
-    my_ref =
-      corrections
-      |> Enum.reject(fn c ->
-        c.id == invoice.id or SafeTimestamp.safe_after?(c, SafeTimestamp.safe_timestamp(invoice))
-      end)
-      |> Enum.max_by(&SafeTimestamp.safe_timestamp/1, DateTime, fn -> original end)
-
-    invoice
-    |> Map.put(:corrections, annotated)
-    |> Map.put(:reference_invoice, my_ref)
-    |> Map.put(:corrected_invoice, original)
+  # Annotates the chain of a KOR invoice from its already-loaded corrected invoice, and gives
+  # the correction the state it corrects as its reference_invoice. No Ash.load! calls.
+  defp annotate_correction_chain(%{ksef_invoice_kind: :kor, corrected_invoice: original} = invoice) do
+    %{
+      invoice
+      | corrections: SalesInvoiceChain.annotate(original),
+        reference_invoice: SalesInvoiceChain.state_before(original, invoice)
+    }
   end
 
   @doc "Returns true when the invoice has at least one VAT-exempt (zw) line item."
