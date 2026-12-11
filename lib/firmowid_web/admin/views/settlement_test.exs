@@ -8,17 +8,12 @@ defmodule FirmowidWeb.Admin.Views.SettlementTest do
   alias Firmowid.Billing.Month
   alias Firmowid.Core
 
-  test "a system admin sees the owner's phone in an organization's settlement, also after a plan change",
+  test "a system admin sees the owner's e-mail in an organization's settlement, also after a plan change",
        %{
          conn: conn
        } do
     owner = admin_fixture()
-
-    Core.update_member_profile!(owner.member, %{phone: "+48 600 700 800"},
-      actor: owner,
-      tenant: owner.member.organization_id
-    )
-
+    owner_email = to_string(owner.email)
     superuser = Ash.Seed.update!(admin_fixture(), %{system_role: :superuser})
     superuser = Core.load_member(superuser)
     current_month = Month.current()
@@ -29,10 +24,10 @@ defmodule FirmowidWeb.Admin.Views.SettlementTest do
         ~p"/admin/rozliczenia/#{owner.member.organization_id}?miesiac=#{Date.to_iso8601(current_month)}"
       )
 
-    assert html =~ "+48 600 700 800"
+    assert html =~ owner_email
 
     assert render_hook(lv, "save-current-plan", %{"plan" => %{"billing_plan" => "firma"}}) =~
-             "+48 600 700 800"
+             owner_email
 
     assert Core.get_organization!(owner.member.organization_id, authorize?: false).billing_plan ==
              :firma
