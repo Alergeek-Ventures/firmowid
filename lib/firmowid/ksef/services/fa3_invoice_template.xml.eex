@@ -8,6 +8,7 @@
 		<SystemInfo>Firmowid</SystemInfo>
 	</Naglowek>
 	<Podmiot1>
+		<%= if @invoice.seller_vat_prefix do %><PrefiksPodatnika><%= @invoice.seller_vat_prefix %></PrefiksPodatnika><% end %>
 		<DaneIdentyfikacyjne>
 			<NIP><%= @invoice.seller_nip %></NIP>
 			<Nazwa><%= T.seller_name(@invoice) %></Nazwa>

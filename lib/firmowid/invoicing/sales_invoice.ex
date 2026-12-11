@@ -118,6 +118,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :correction_reason,
                           :correction_effect,
                           :seller_nip,
+                          :seller_vat_prefix,
                           :seller_display_name,
                           :seller_address,
                           :seller_account_swift,
@@ -1436,6 +1437,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     attribute :currency, :string, public?: true
 
     attribute :seller_nip, :string, public?: true
+    attribute :seller_vat_prefix, :string, public?: true
     attribute :seller_display_name, :string, public?: true
     attribute :seller_address, :string, public?: true
     attribute :seller_name, :string, public?: true

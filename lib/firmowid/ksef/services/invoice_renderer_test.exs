@@ -317,6 +317,19 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
       assert :ok = validate_xml(xml, model)
     end
 
+    test "renders the seller VAT prefix of an imported invoice before its NIP", %{
+      model: model,
+      org_id: org_id
+    } do
+      invoice = %{build_eu_vat_invoice(org_id: org_id) | seller_vat_prefix: "PL"}
+      xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+      assert xml =~
+               ~r{<Podmiot1>\s*<PrefiksPodatnika>PL</PrefiksPodatnika>\s*<DaneIdentyfikacyjne>}
+
+      assert :ok = validate_xml(xml, model)
+    end
+
     test "other ID buyer (non-EU with NrID) passes XSD validation", %{
       model: model,
       org_id: org_id
