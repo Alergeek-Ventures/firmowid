@@ -1,0 +1,121 @@
+defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
+  @moduledoc false
+  use FirmowidWeb.ConnCase, async: true
+
+  import Firmowid.AccountsFixtures
+  import Phoenix.LiveViewTest
+
+  alias Firmowid.Invoicing
+  alias Firmowid.InvoicingFixtures
+  alias Firmowid.Scope
+  alias FirmowidUI.Invoicing.Components.SalesInvoice
+
+  @loads [
+    :net_value,
+    :vat_value,
+    :gross_value,
+    :amount,
+    :amount_due,
+    :corrected_invoice,
+    sales_invoice_items: [:net_value, :vat_value, :gross_value]
+  ]
+
+  test "a correction prints its own VAT rates although the seller no longer charges VAT" do
+    scope = scope()
+    original = polish_invoice!(scope)
+
+    html = original |> correction!(scope, "23") |> render_correction(original)
+
+    assert html =~ "Całkowita wartość VAT:"
+    assert html =~ "Wartość brutto"
+  end
+
+  test "a correction moved entirely to zw still prints the VAT of the corrected invoice" do
+    scope = scope()
+    original = polish_invoice!(scope)
+
+    html = original |> correction!(scope, "zw") |> render_correction(original)
+
+    assert html =~ "Całkowita wartość VAT:"
+    assert html =~ "Wartość brutto"
+  end
+
+  defp render_correction(correction, reference) do
+    render_component(&SalesInvoice.sales_invoice/1, %{
+      sales_invoice: correction,
+      reference_invoice: reference,
+      show_vat: false,
+      firmowid_branding: false
+    })
+  end
+
+  defp scope do
+    admin = admin_fixture()
+    %Scope{actor: admin, tenant: admin.member.organization_id}
+  end
+
+  defp polish_invoice!(scope) do
+    %{
+      invoice_number: "FV/UI/#{System.unique_integer([:positive])}",
+      issue_date: ~D[2026-01-10],
+      sale_date: ~D[2026-01-10],
+      due_date: ~D[2026-01-24],
+      payment_method: :transfer,
+      seller_account_number: "PL61109010140000071219812874",
+      invoice_type: :poland,
+      currency: "PLN",
+      seller_nip: "6161525811",
+      seller_display_name: "Bytecraft",
+      seller_address: "Address",
+      buyer_type: :company,
+      buyer_id: "1111111111",
+      buyer_full_name: "Acme Sp. z o.o.",
+      buyer_address: "Buyer address",
+      buyer_country: "PL",
+      sales_invoice_items: [
+        %{name: "Line", quantity: Decimal.new("1"), unit: "szt", unit_price: Decimal.new("100")}
+      ]
+    }
+    |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
+    |> load!(scope)
+  end
+
+  defp correction!(original, scope, vat_rate) do
+    %{
+      invoice_number: "KZ/UI/#{System.unique_integer([:positive])}",
+      issue_date: ~D[2026-01-11],
+      sale_date: original.sale_date,
+      due_date: original.due_date,
+      payment_method: original.payment_method,
+      seller_account_number: original.seller_account_number,
+      invoice_type: :poland,
+      currency: "PLN",
+      seller_nip: original.seller_nip,
+      seller_display_name: original.seller_display_name,
+      seller_address: original.seller_address,
+      buyer_type: :company,
+      buyer_id: original.buyer_id,
+      buyer_full_name: original.buyer_full_name,
+      buyer_address: original.buyer_address,
+      buyer_country: original.buyer_country,
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: original.id,
+      correction_reason: "Corrected line",
+      sales_invoice_items: [
+        %{
+          name: "Corrected line",
+          quantity: Decimal.new("1"),
+          unit: "szt",
+          unit_price: Decimal.new("100"),
+          vat_rate: vat_rate
+        }
+      ]
+    }
+    |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
+    |> load!(scope)
+  end
+
+  defp load!(invoice, scope) do
+    Invoicing.get_sales_invoice!(invoice.id, load: @loads, scope: scope)
+  end
+end

@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   alias Firmowid.Invoicing.Types.SettlementEntryInput
   alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
+  alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Invoicing.FormHelpers
@@ -175,6 +176,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       |> assign(:page_title, gettext("Edit invoice"))
       |> assign(:country_options, Firmowid.Invoicing.CountryCodes.country_options())
       |> assign(:invoice, invoice)
+      |> assign(:show_vat, show_vat?(organization, invoice, reference_invoice))
       |> assign(:return_to, return_to)
       |> assign(:logo_url, logo_url)
       |> assign(:organization, organization)
@@ -219,6 +221,21 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       socket
     end
   end
+
+  # A new invoice follows the seller's VAT status, while a correction restates the corrected
+  # invoice's taxation: it shows VAT whenever the correction or the corrected invoice carries a
+  # rate other than `zw`.
+  defp show_vat?(organization, %{invoice_number: nil}, _reference_invoice), do: organization.is_vat_payer
+
+  defp show_vat?(organization, invoice, reference_invoice) do
+    organization.is_vat_payer or not_exempt?(invoice) or not_exempt?(reference_invoice)
+  end
+
+  defp not_exempt?(%{sales_invoice_items: items}) when is_list(items) do
+    Enum.any?(items, &(&1.vat_rate != "zw"))
+  end
+
+  defp not_exempt?(_invoice), do: false
 
   # The third parties a correction keeps: those of the corrected invoice as it stands after its
   # latest correction. A draft is not a correction.
@@ -425,9 +442,22 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
   @impl true
   def handle_event("add_item", _params, socket) do
+    source = socket.assigns.form.source
+
+    default_vat_rate =
+      if socket.assigns.show_vat do
+        VatRate.default_rate(
+          AshPhoenix.Form.value(source, :buyer_country),
+          AshPhoenix.Form.value(source, :buyer_pesel),
+          AshPhoenix.Form.value(source, :buyer_type)
+        )
+      else
+        "zw"
+      end
+
     ash_form =
-      AshPhoenix.Form.add_form(socket.assigns.form.source, :sales_invoice_items,
-        params: %{"vat_rate" => "23", "quantity" => "1", "unit" => "szt."}
+      AshPhoenix.Form.add_form(source, :sales_invoice_items,
+        params: %{"vat_rate" => default_vat_rate, "quantity" => "1", "unit" => "szt."}
       )
 
     {:noreply,

@@ -111,6 +111,29 @@ defmodule Firmowid.Ksef.VatRate do
   end
 
   @doc """
+  The rate a new line for this buyer identity starts with, the one its rate select shows:
+  the fixed context rate or the context's default.
+
+  ## Examples
+
+      iex> VatRate.default_rate("PL", nil, :company)
+      "23"
+
+      iex> VatRate.default_rate("DE", nil, :company)
+      "np II"
+  """
+  @spec default_rate(String.t() | nil, String.t() | nil, atom() | nil) :: String.t()
+  def default_rate(country, buyer_pesel, buyer_type) do
+    country = CountryCodes.normalize(country || "PL")
+    id_type = CountryCodes.tax_id_type(country, buyer_pesel, buyer_type)
+
+    case available_rates(country, id_type) do
+      {:fixed, rate} -> rate
+      {:select, _rates, rate} -> rate
+    end
+  end
+
+  @doc """
   Whether the buyer is charged Polish VAT, which only the Polish invoice template shows:
   the foreign one states VAT as not applicable.
   """

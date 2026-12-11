@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
   import Firmowid.AccountsFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
@@ -228,7 +229,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
 
   defp draft_fixture!(admin) do
     admin.member.organization_id
-    |> Firmowid.Core.get_organization!(actor: admin, tenant: admin.member.organization_id)
+    |> Core.get_organization!(actor: admin, tenant: admin.member.organization_id)
     |> Ash.Seed.update!(%{address: "Seller address"})
 
     Ash.Seed.seed!(SalesInvoice, %{
@@ -572,6 +573,137 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
       |> render_submit()
 
     assert html =~ "Rabat musi mieścić się między zerem a wartością pozycji przed rabatem."
+  end
+
+  test "a correction keeps a line's own VAT rate when the buyer's context fixes another", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    invoice = foreign_draft_fixture!(admin)
+    [item] = invoice.sales_invoice_items
+
+    Ash.Seed.update!(item, %{
+      quantity: Decimal.new("1"),
+      unit_price: Decimal.new("450"),
+      vat_rate: "23"
+    })
+
+    # A German company with a VAT-EU id takes np II, while the line was invoiced at 23%.
+    Ash.Seed.update!(invoice, %{
+      buyer_country: "DE",
+      buyer_id: "DE123456789",
+      buyer_address: "Hafenstrasse 12, 20359 Hamburg",
+      invoice_number: "KZ/DE/TEST/2026",
+      ksef_number: "KSEF-TEST",
+      ksef_invoice_checksum: "test-checksum"
+    })
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+
+    vat_select = "select[name='form[sales_invoice_items][0][vat_rate]']"
+    assert has_element?(view, vat_select <> " option[value='23'][selected]")
+
+    # Validating the form after another change, as a browser does, keeps the saved rate.
+    view
+    |> form("#invoice-form", form: %{correction_reason: "Poprawa adresu nabywcy"})
+    |> render_change()
+
+    assert has_element?(view, vat_select <> " option[value='23'][selected]")
+    assert has_element?(view, "#items_list", "553,50")
+  end
+
+  test "a correction of an invoice issued with VAT shows its rates to a seller who no longer charges it",
+       %{
+         conn: conn
+       } do
+    admin = admin_fixture()
+    invoice = draft_fixture!(admin)
+
+    Ash.Seed.update!(invoice, %{
+      invoice_number: "FV/TEST/NO-VAT-ORG",
+      ksef_number: "KSEF-TEST",
+      ksef_invoice_checksum: "test-checksum"
+    })
+
+    # The seller charged VAT when the invoice was issued; today the organization is exempt.
+    Ash.Seed.update!(
+      Core.get_organization!(admin.member.organization_id,
+        scope: %{tenant: admin.member.organization_id, actor: admin}
+      ),
+      %{is_vat_payer: false, vat_exemption_type: :art_113}
+    )
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+
+    vat_select = "select[name='form[sales_invoice_items][0][vat_rate]']"
+    assert has_element?(view, vat_select <> " option[value='23'][selected]")
+
+    view
+    |> form("#invoice-form", form: %{correction_reason: "Poprawa adresu nabywcy"})
+    |> render_change()
+
+    assert has_element?(view, vat_select <> " option[value='23'][selected]")
+    assert has_element?(view, "#items_list", "123,00")
+  end
+
+  test "a correction whose lines all became zw still shows the VAT column after a reload", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    original = draft_fixture!(admin)
+
+    Ash.Seed.update!(original, %{
+      invoice_number: "FV/TEST/TAXED",
+      ksef_number: "KSEF-TEST",
+      ksef_invoice_checksum: "test-checksum"
+    })
+
+    # The seller charged VAT when it issued the invoice; today the organization is exempt.
+    Ash.Seed.update!(
+      Core.get_organization!(organization_id, scope: %{tenant: organization_id, actor: admin}),
+      %{is_vat_payer: false, vat_exemption_type: :art_113}
+    )
+
+    correction =
+      Ash.Seed.seed!(SalesInvoice, %{
+        organization_id: organization_id,
+        invoice_number: "KZ/TEST/ZW",
+        issue_date: Date.utc_today(),
+        sale_date: original.sale_date,
+        due_date: original.due_date,
+        payment_method: :cash,
+        currency: "PLN",
+        buyer_type: :company,
+        buyer_country: "PL",
+        buyer_id: "1111111111",
+        buyer_full_name: "Buyer Company",
+        buyer_address: "Buyer address",
+        ksef_number: "KSEF-TEST-KOR",
+        ksef_invoice_checksum: "test-checksum-kor",
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: original.id,
+        correction_reason: "Poprawa stawki",
+        sales_invoice_items: [
+          %{
+            organization_id: organization_id,
+            index: 0,
+            name: "Consulting",
+            quantity: Decimal.new(1),
+            unit: "szt",
+            unit_price: Decimal.new(100),
+            vat_rate: "zw"
+          }
+        ]
+      })
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{correction.id}/edytuj")
+
+    vat_select = "select[name='form[sales_invoice_items][0][vat_rate]']"
+    assert has_element?(view, vat_select <> " option[value='zw'][selected]")
   end
 
   test "a draft opens the edit form, but an invoice issued outside KSeF cannot be edited", %{

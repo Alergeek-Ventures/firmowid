@@ -77,6 +77,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :logo_url, :string, default: nil
 
   def sales_invoice_print_header(assigns) do
+    assigns = Map.put(assigns, :show_vat, shows_vat?(assigns))
+
     ~H"""
     <div class="absolute inset-x-0 top-8 flex justify-between px-8 text-[10px]">
       <div class="flex flex-col gap-x-2">
@@ -1289,6 +1291,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             "reference_invoice is required when rendering a correction invoice (ksef_invoice_kind: :kor)"
     end
 
+    assigns = Map.put(assigns, :show_vat, shows_vat?(assigns))
+
     ~H"""
     <Print.a4_page>
       <.invoice_header
@@ -1387,6 +1391,22 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     />
     """
   end
+
+  # A document prints the VAT its items state, and a correction also the VAT the corrected
+  # invoice stated: a seller outside VAT that issued an invoice with a rate carrying VAT still
+  # shows it. Rates that state no VAT (exempt and not subject) are not such a statement.
+  # Outside that case the caller decides.
+  defp shows_vat?(%{show_vat: true}), do: true
+
+  defp shows_vat?(assigns) do
+    states_vat?(assigns.sales_invoice) or states_vat?(Map.get(assigns, :reference_invoice))
+  end
+
+  defp states_vat?(%{sales_invoice_items: items}) when is_list(items) do
+    Enum.any?(items, &(&1.vat_rate not in ["zw", "np I", "np II"]))
+  end
+
+  defp states_vat?(_invoice), do: false
 
   defp correction_items_table_changed?(
          %{sales_invoice_items: current_items, invoice_type: invoice_type},

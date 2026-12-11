@@ -6,7 +6,7 @@
     id="invoice-form"
     class={[
       "grid gap-x-2",
-      if(@current_org.is_vat_payer,
+      if(@show_vat,
         do: "grid-cols-[min-content_1fr_repeat(7,min-content)]",
         else: "grid-cols-[min-content_1fr_repeat(6,min-content)]"
       )
@@ -48,7 +48,7 @@
           item_price_input_modes={@item_price_input_modes}
           gross_item_price_inputs={@gross_item_price_inputs}
           focused_item_price_input_index={@focused_item_price_input_index}
-          show_vat={@current_org.is_vat_payer}
+          show_vat={@show_vat}
           item_suggestions={@item_suggestions}
           settlement_suggestions={@settlement_suggestions}
         />
@@ -262,7 +262,7 @@
               <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
                 sales_invoice={@invoice}
                 reference_invoice={@reference_invoice}
-                show_vat={@current_org.is_vat_payer}
+                show_vat={@show_vat}
                 firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                 logo_url={@logo_url}
               />
@@ -281,7 +281,7 @@
               <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
                 sales_invoice={@preview_invoice}
                 reference_invoice={@invoice}
-                show_vat={@current_org.is_vat_payer}
+                show_vat={@show_vat}
                 firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
                 logo_url={@logo_url}
               />
@@ -294,7 +294,7 @@
           ]}>
             <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
               sales_invoice={@preview_invoice}
-              show_vat={@current_org.is_vat_payer}
+              show_vat={@show_vat}
               firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
               logo_url={@logo_url}
               reference_invoice={@reference_invoice}
