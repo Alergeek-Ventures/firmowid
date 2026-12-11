@@ -35,9 +35,12 @@ defmodule Firmowid.Taxes.Forecast.Corrections do
 
   A forecast reads one year's documents, so a correction of an invoice from another year keeps
   its issue date rather than fall out of both years; so does a correction of a cash accounting
-  invoice, whose VAT counts on its payments rather than its sale date.
+  invoice, whose VAT counts on its payments rather than its sale date. A collective correction
+  has no one invoice to take a date from, so it keeps its issue date too.
   """
   @spec date(SalesInvoice.t()) :: Date.t()
+  def date(%{correction_effect: :original_date, corrected_invoice: nil} = correction), do: correction.issue_date
+
   def date(%{correction_effect: :original_date, corrected_invoice: corrected} = correction) do
     if corrected.is_cash_account or corrected.sale_date.year != correction.issue_date.year,
       do: correction.issue_date,

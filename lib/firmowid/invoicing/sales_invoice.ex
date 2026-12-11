@@ -77,6 +77,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SalesInvoice.Preview
+  alias Firmowid.Invoicing.SalesInvoiceCorrectionShare
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Invoicing.SalesInvoiceItem
@@ -373,7 +374,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       # An invoice in Firmowid stands for its corrections: they are its state, not invoices of their own.
-      prepare build(filter: expr(ksef_invoice_kind != :kor or is_nil(corrected_invoice_id))) do
+      # A collective correction is folded into the invoices it corrects through its shares.
+      prepare build(
+                filter:
+                  expr(
+                    ksef_invoice_kind != :kor or
+                      (is_nil(corrected_invoice_id) and not exists(given_correction_shares, true))
+                  )
+              ) do
         where [argument_does_not_equal(:documents, true), absent(:kind), absent(:ids)]
       end
 
@@ -662,6 +670,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         description: "The lines after the document; nil for a correction that lists none."
 
       argument :corrected_invoice_ksef_number, :string
+      argument :corrected_invoice_ksef_numbers, {:array, :string}, default: []
+      argument :corrected_invoice_count, :integer, default: 1
       argument :corrected_lines, {:array, :map}
       argument :ksef_gross_total, :decimal, allow_nil?: false
       argument :ksef_vat, :map, allow_nil?: false
@@ -669,6 +679,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :third_parties, {:array, :map}, default: []
 
       change Changes.LinkCorrectedKsefInvoice
+      change Changes.RecordCollectiveCorrectionShares
       change Changes.KeepCorrectedItems
 
       # Locked from the start, so its item names are set before it is saved.
@@ -1616,6 +1627,19 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       sort locked_at: :desc_nils_first, inserted_at: :desc
     end
 
+    # The parts of collective corrections that apply to this invoice. A collective correction has
+    # no single corrected invoice, so it reduces this invoice's amount through these shares.
+    has_many :collective_correction_shares, SalesInvoiceCorrectionShare do
+      source_attribute :id
+      destination_attribute :sales_invoice_id
+    end
+
+    # The shares a collective correction distributes across the invoices it corrects.
+    has_many :given_correction_shares, SalesInvoiceCorrectionShare do
+      source_attribute :id
+      destination_attribute :correction_id
+    end
+
     has_many :sales_invoice_items, SalesInvoiceItem do
       sort index: :asc
     end
@@ -1751,13 +1775,35 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                 end
               )
 
+    # A collective correction states only differences per VAT rate group, so its shares add to the
+    # invoice's amount no matter where the other corrections of the chain stand.
     calculate :effective_amount,
               Money,
               expr(
                 if exists(latest_correction, true) do
-                  ^ref([:latest_correction], :amount)
+                  composite_type(
+                    %{
+                      currency: ^ref([:latest_correction], :currency),
+                      amount:
+                        if(is_nil(^ref([:latest_correction], :rounded_gross_value)),
+                          do: 0,
+                          else: ^ref([:latest_correction], :rounded_gross_value)
+                        ) + collective_correction_gross
+                    },
+                    Money
+                  )
                 else
-                  amount
+                  if is_nil(amount) do
+                    nil
+                  else
+                    composite_type(
+                      %{
+                        currency: amount[:currency],
+                        amount: amount[:amount] + collective_correction_gross
+                      },
+                      Money
+                    )
+                  end
                 end
               )
 
@@ -1784,24 +1830,40 @@ defmodule Firmowid.Invoicing.SalesInvoice do
               )
 
     # The charges and deductions belong to the invoice they settle: a correction carries none,
-    # so after one the buyer pays its gross total adjusted by the original's settlement.
+    # so after one the buyer pays its gross total adjusted by the original's settlement. A
+    # cancelled invoice asks for nothing, its settlement included.
     calculate :effective_amount_due,
               Money,
               expr(
-                if exists(latest_correction, true) do
-                  composite_type(
-                    %{
-                      currency: ^ref([:latest_correction], :currency),
-                      amount:
-                        if(is_nil(^ref([:latest_correction], :rounded_gross_value)),
-                          do: 0,
-                          else: ^ref([:latest_correction], :rounded_gross_value)
-                        ) + settlement_charges - settlement_deductions
-                    },
-                    Money
-                  )
-                else
-                  amount_due
+                cond do
+                  is_cancelled ->
+                    composite_type(%{currency: currency, amount: 0}, Money)
+
+                  exists(latest_correction, true) ->
+                    composite_type(
+                      %{
+                        currency: ^ref([:latest_correction], :currency),
+                        amount:
+                          if(is_nil(^ref([:latest_correction], :rounded_gross_value)),
+                            do: 0,
+                            else: ^ref([:latest_correction], :rounded_gross_value)
+                          ) + settlement_charges - settlement_deductions +
+                            collective_correction_gross
+                      },
+                      Money
+                    )
+
+                  is_nil(amount_due) ->
+                    nil
+
+                  true ->
+                    composite_type(
+                      %{
+                        currency: amount_due[:currency],
+                        amount: amount_due[:amount] + collective_correction_gross
+                      },
+                      Money
+                    )
                 end
               )
 
@@ -1869,9 +1931,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     "or a VAT invoice's `paid_on`."
     end
 
-    calculate :is_correctable, :boolean, expr(ksef_invoice_kind == :vat and is_confirmed) do
+    # A collective correction of the invoice is not in its chain, so a correction issued here
+    # would state the wrong amount before it.
+    calculate :is_correctable,
+              :boolean,
+              expr(
+                ksef_invoice_kind == :vat and is_confirmed and
+                  not exists(collective_correction_shares, true)
+              ) do
       description "Firmowid can issue a correction of it: an issued VAT invoice. " <>
-                    "An advance invoice would need a KOR_ZAL, which Firmowid does not issue."
+                    "An advance invoice would need a KOR_ZAL, which Firmowid does not issue. " <>
+                    "One reduced by a collective correction needs a correction issued in KSeF."
     end
 
     # The chain belongs to the buyer of its current state. A correction keeps the counterparty it
@@ -1885,8 +1955,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # KSeF knows no cancellation: an invoice is cancelled by a correction to zero.
     calculate :is_cancelled,
               :boolean,
-              expr(exists(latest_correction, true) and effective_amount[:amount] == 0) do
-      description "Cancelled: its latest issued correction brings its total to zero."
+              expr(
+                (exists(latest_correction, true) or exists(collective_correction_shares, true)) and
+                  effective_amount[:amount] == 0
+              ) do
+      description "Cancelled: its latest correction, or the collective corrections of it, bring its total to zero."
     end
 
     calculate :is_cancellable,
@@ -1953,6 +2026,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       filter expr(kind == :deduction)
       default 0
     end
+
+    sum :collective_correction_gross, :collective_correction_shares, :gross, default: 0
   end
 
   identities do

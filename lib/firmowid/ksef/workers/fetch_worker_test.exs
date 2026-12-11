@@ -735,6 +735,282 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert buyer_correction.item_names == "A B"
   end
 
+  test "imports a collective correction as one KOR split across the invoices it corrects", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    first = "KSEF-VAT1-#{suffix}"
+    second = "KSEF-VAT2-#{suffix}"
+    third = "KSEF-VAT3-#{suffix}"
+
+    [
+      {first, sales_invoice_xml("FV1/#{suffix}", lines: [{"A", "100.00", false}])},
+      {second, sales_invoice_xml("FV2/#{suffix}", lines: [{"A", "200.00", false}])},
+      {third, sales_invoice_xml("FV3/#{suffix}", lines: [{"A", "300.00", false}])},
+      # A collective correction names its invoices but states only the differences per rate group.
+      {"KSEF-COLLECTIVE-#{suffix}",
+       sales_invoice_xml("KOR-COL/#{suffix}",
+         kind: "KOR",
+         corrects: [first, second, third],
+         rows: "",
+         totals: {"-60.00", "-13.80"},
+         gross_total: "-73.80"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    scope = sales_invoice_scope(organization_id)
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load([
+        :effective_amount,
+        :gross_value,
+        collective_correction_shares: [:net, :vat, :gross],
+        given_correction_shares: [:net, :vat, :gross, :sales_invoice_id]
+      ])
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
+      |> Map.new(&{&1.invoice_number, &1})
+
+    correction = invoices["KOR-COL/#{suffix}"]
+    assert is_nil(correction.corrected_invoice_id)
+    assert length(correction.given_correction_shares) == 3
+
+    shares = Map.new(correction.given_correction_shares, &{&1.sales_invoice_id, &1})
+
+    assert correction.given_correction_shares
+           |> Enum.map(& &1.gross)
+           |> Enum.reduce(&Decimal.add/2)
+           |> Decimal.equal?(Decimal.new("-73.80"))
+
+    for {number, share_gross} <- [
+          {"FV1/#{suffix}", "-12.30"},
+          {"FV2/#{suffix}", "-24.60"},
+          {"FV3/#{suffix}", "-36.90"}
+        ] do
+      invoice = invoices[number]
+      assert Decimal.equal?(shares[invoice.id].gross, Decimal.new(share_gross))
+      assert invoice.collective_correction_shares == [shares[invoice.id]]
+      # The share is the difference, so a reduction of the invoice is a negative share.
+      assert Decimal.equal?(
+               invoice.effective_amount.amount,
+               Decimal.add(invoice.gross_value, Decimal.new(share_gross))
+             )
+    end
+
+    # The correction is the invoices' state, so the default chain listing hides it; documents show it.
+    numbers = %{} |> SalesInvoice.list!(scope: scope) |> Enum.map(& &1.invoice_number)
+    refute "KOR-COL/#{suffix}" in numbers
+    assert "FV1/#{suffix}" in numbers
+
+    documents =
+      %{documents: true} |> SalesInvoice.list!(scope: scope) |> Enum.map(& &1.invoice_number)
+
+    assert "KOR-COL/#{suffix}" in documents
+  end
+
+  test "leaves a collective correction of invoices Firmowid cannot point at for a later import",
+       %{
+         organization_id: organization_id
+       } do
+    suffix = System.unique_integer([:positive])
+    known = "KSEF-VAT-#{suffix}"
+    unknown = "KSEF-UNKNOWN-#{suffix}"
+
+    skipped = [
+      "KSEF-COLLECTIVE-#{suffix}",
+      "KSEF-COLLECTIVE-#{suffix}-NO-NUMBER",
+      "KSEF-COLLECTIVE-#{suffix}-TWICE"
+    ]
+
+    [
+      {known, sales_invoice_xml("FV/#{suffix}", lines: [{"A", "200.00", false}])},
+      # Its second invoice is in neither this package nor Firmowid.
+      {"KSEF-COLLECTIVE-#{suffix}",
+       sales_invoice_xml("KOR-UNKNOWN/#{suffix}",
+         kind: "KOR",
+         corrects: [known, unknown],
+         rows: "",
+         totals: {"-20.00", "-4.60"},
+         gross_total: "-24.60"
+       )},
+      # This one names an invoice issued outside KSeF, so it has no number to link it by.
+      {"KSEF-COLLECTIVE-#{suffix}-NO-NUMBER",
+       sales_invoice_xml("KOR-NO-NUMBER/#{suffix}",
+         kind: "KOR",
+         corrects: [known, nil],
+         rows: "",
+         totals: {"-20.00", "-4.60"},
+         gross_total: "-24.60"
+       )},
+      # And this one names the same invoice twice, so its differences cannot be divided.
+      {"KSEF-COLLECTIVE-#{suffix}-TWICE",
+       sales_invoice_xml("KOR-TWICE/#{suffix}",
+         kind: "KOR",
+         corrects: [known, known],
+         rows: "",
+         totals: {"-20.00", "-4.60"},
+         gross_total: "-24.60"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> skipped_ksef_numbers()
+    |> then(&assert &1 == skipped)
+
+    scope = sales_invoice_scope(organization_id)
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load([:amount, :effective_amount, :collective_correction_shares])
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
+
+    # No correction was recorded, so the invoice it names stays at its full amount.
+    assert [invoice] = invoices
+    assert invoice.invoice_number == "FV/#{suffix}"
+    assert invoice.collective_correction_shares == []
+    assert Decimal.equal?(invoice.effective_amount.amount, invoice.amount.amount)
+
+    # Each one stays listed for the organization until a later import records it.
+    listed =
+      [scope: scope]
+      |> Invoicing.list_skipped_ksef_sales_invoices!()
+      |> Enum.map(& &1.ksef_number)
+      |> Enum.sort()
+
+    assert listed == skipped
+  end
+
+  test "skips a collective correction in another currency than the invoices it corrects", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    euro = "KSEF-EUR-#{suffix}"
+    zloty = "KSEF-PLN-#{suffix}"
+    correction = "KSEF-MIXED-KOR-#{suffix}"
+
+    [
+      {euro, sales_invoice_xml("EUR/#{suffix}", currency: "EUR", currency_rates: ["4.25"])},
+      {zloty, sales_invoice_xml("PLN/#{suffix}", lines: [{"A", "200.00", false}])},
+      # Its differences are in zloty, so they cannot be divided among invoices in two currencies.
+      {correction,
+       sales_invoice_xml("KOR-MIXED/#{suffix}",
+         kind: "KOR",
+         corrects: [euro, zloty],
+         rows: "",
+         totals: {"-30.00", "-6.90"},
+         gross_total: "-36.90"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> skipped_ksef_numbers()
+    |> then(&assert &1 == [correction])
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load([:amount, :effective_amount, :collective_correction_shares])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+
+    assert length(invoices) == 2
+    assert Enum.all?(invoices, &(&1.collective_correction_shares == []))
+
+    assert Enum.all?(invoices, fn invoice ->
+             Decimal.equal?(invoice.effective_amount.amount, invoice.amount.amount)
+           end)
+  end
+
+  test "leaves a correction of a collective correction for a later import", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    first = "KSEF-VAT1-#{suffix}"
+    second = "KSEF-VAT2-#{suffix}"
+    collective = "KSEF-COLLECTIVE-#{suffix}"
+
+    [
+      {first, sales_invoice_xml("FV1/#{suffix}", lines: [{"A", "100.00", false}])},
+      {second, sales_invoice_xml("FV2/#{suffix}", lines: [{"A", "200.00", false}])},
+      {collective,
+       sales_invoice_xml("KOR-COL/#{suffix}",
+         kind: "KOR",
+         corrects: [first, second],
+         rows: "",
+         totals: {"-30.00", "-6.90"},
+         gross_total: "-36.90"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    # A collective correction has no single original invoice, so there is nothing to link it to.
+    [
+      %{
+        ksef_number: "KSEF-KOR-OF-COLLECTIVE-#{suffix}",
+        xml:
+          sales_invoice_xml("KOR-OF-COL/#{suffix}",
+            kind: "KOR",
+            corrects: collective,
+            rows: "",
+            totals: {"0.00", "0.00"},
+            gross_total: "0.00"
+          ),
+        permanent_storage_date: "2026-03-09T09:00:00Z"
+      }
+    ]
+    |> import_sales_package!(organization_id)
+    |> skipped_ksef_numbers()
+    |> then(&assert &1 == ["KSEF-KOR-OF-COLLECTIVE-#{suffix}"])
+
+    scope = sales_invoice_scope(organization_id)
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load(given_correction_shares: [:gross])
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
+
+    assert invoices |> Enum.map(& &1.invoice_number) |> Enum.sort() ==
+             Enum.sort(["FV1/#{suffix}", "FV2/#{suffix}", "KOR-COL/#{suffix}"])
+
+    assert length(Enum.find(invoices, &(&1.invoice_number == "KOR-COL/#{suffix}")).given_correction_shares) == 2
+  end
+
   test "gives a correction without lines imported after a later one the lines before it", %{
     organization_id: organization_id
   } do
@@ -1177,15 +1453,6 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         rows_xml(lines, Keyword.get(opts, :currency_rates, []))
       end)
 
-    corrected =
-      case Keyword.fetch(opts, :corrects) do
-        {:ok, ksef_number} ->
-          "<NrKSeF>1</NrKSeF><NrKSeFFaKorygowanej>#{ksef_number}</NrKSeFFaKorygowanej>"
-
-        :error ->
-          "<NrKSeFN>1</NrKSeFN>"
-      end
-
     """
     <?xml version="1.0" encoding="utf-8"?>
     <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
@@ -1214,7 +1481,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         #{if opts[:split_payment], do: "<Adnotacje><P_18A>1</P_18A></Adnotacje>"}
         <RodzajFaktury>#{kind}</RodzajFaktury>
         #{opts[:correction_effect_xml]}
-        #{if kind == "KOR", do: "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-03-06</DataWystFaKorygowanej><NrFaKorygowanej>X</NrFaKorygowanej>#{corrected}</DaneFaKorygowanej>"}
+        #{if kind == "KOR", do: corrected_xml(Keyword.get(opts, :corrects))}
         #{rows}
         #{if due = opts[:settlement], do: "<Rozliczenie><Obciazenia><Kwota>20.00</Kwota><Powod>Opłata</Powod></Obciazenia><SumaObciazen>20.00</SumaObciazen><DoZaplaty>#{due}</DoZaplaty></Rozliczenie>"}
         #{opts[:settlement_xml]}
@@ -1228,6 +1495,23 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       </Fa>
     </Faktura>
     """
+  end
+
+  # One DaneFaKorygowanej per corrected invoice; no number when the invoice was issued outside KSeF.
+  defp corrected_xml(numbers) when is_list(numbers), do: Enum.map_join(numbers, &dane_fa_korygowanej/1)
+
+  defp corrected_xml(ksef_number), do: dane_fa_korygowanej(ksef_number)
+
+  # An invoice issued outside KSeF has no number to link it by.
+  defp dane_fa_korygowanej(nil) do
+    "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-03-06</DataWystFaKorygowanej>" <>
+      "<NrFaKorygowanej>X</NrFaKorygowanej><NrKSeFN>1</NrKSeFN></DaneFaKorygowanej>"
+  end
+
+  defp dane_fa_korygowanej(ksef_number) do
+    "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-03-06</DataWystFaKorygowanej>" <>
+      "<NrFaKorygowanej>X</NrFaKorygowanej><NrKSeF>1</NrKSeF>" <>
+      "<NrKSeFFaKorygowanej>#{ksef_number}</NrKSeFFaKorygowanej></DaneFaKorygowanej>"
   end
 
   defp payment_method_xml(nil), do: "<FormaPlatnosci>6</FormaPlatnosci>"

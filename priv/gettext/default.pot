@@ -845,6 +845,7 @@ msgstr ""
 msgid "A correction cannot change the invoice's charges and deductions."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex
 #: lib/firmowid/invoicing/changes/set_currency_rates.ex
 #, elixir-autogen, elixir-format
 msgid "A correction cannot change the invoice's currency."
@@ -4058,6 +4059,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Collecting payments for a paid plan."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Collective correction"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/profile_tab.ex
@@ -12376,6 +12382,11 @@ msgstr ""
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Paid through Stripe"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Part of correction %{number} of %{date}. KSeF states it for several invoices together, so we split it in proportion to their amounts."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -21836,6 +21847,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "the fee for a paid Plan for a Billing Period."
+msgstr ""
+
+#: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "the invoice being corrected is a collective correction of several invoices"
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex

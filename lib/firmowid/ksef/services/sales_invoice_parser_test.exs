@@ -142,6 +142,44 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert items(attrs) == items(correction)
   end
 
+  test "reads a collective correction's invoices and gives it a line per rate group", %{
+    org_id: org_id
+  } do
+    original =
+      simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+    xml = original |> build_correction_invoice() |> render()
+
+    xml =
+      Regex.replace(~r/<DaneFaKorygowanej>.*?<\/DaneFaKorygowanej>/s, xml, fn _match ->
+        Enum.map_join(["KSEF-A", "KSEF-B", "KSEF-C"], fn number ->
+          "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-01-15</DataWystFaKorygowanej>" <>
+            "<NrFaKorygowanej>FV/1</NrFaKorygowanej><NrKSeF>1</NrKSeF>" <>
+            "<NrKSeFFaKorygowanej>#{number}</NrKSeFFaKorygowanej></DaneFaKorygowanej>"
+        end)
+      end)
+
+    xml = Regex.replace(~r/<FaWiersz>.*?<\/FaWiersz>/s, xml, "")
+    xml = Regex.replace(~r/<P_13_1>[^<]*<\/P_13_1>/, xml, "<P_13_1>-100.00</P_13_1>")
+    xml = Regex.replace(~r/<P_14_1>[^<]*<\/P_14_1>/, xml, "<P_14_1>-23.00</P_14_1>")
+    xml = Regex.replace(~r/<P_15>[^<]*<\/P_15>/, xml, "<P_15>-123.00</P_15>")
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+
+    assert attrs.corrected_invoice_count == 3
+    assert attrs.corrected_invoice_ksef_numbers == ["KSEF-A", "KSEF-B", "KSEF-C"]
+    assert is_nil(attrs.corrected_invoice_ksef_number)
+    assert is_nil(attrs.corrected_lines)
+
+    assert [%{unit_price: price, quantity: quantity, vat_rate: "23"}] = attrs.sales_invoice_items
+    assert Decimal.equal?(price, Decimal.new("-100.00"))
+    assert Decimal.equal?(quantity, Decimal.new(1))
+
+    assert %{net_groups: [%{net: net} | _], groups: [%{vat: vat} | _]} = attrs.ksef_vat
+    assert Decimal.equal?(net, Decimal.new("-100.00"))
+    assert Decimal.equal?(vat, Decimal.new("-23.00"))
+  end
+
   test "reads a correction of the buyer's name, which lists no lines", %{org_id: org_id} do
     original =
       simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
