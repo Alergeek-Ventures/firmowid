@@ -50,7 +50,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   attr :invoice_number_errors, :list, default: []
   attr :series_suggestions, :map, required: true
   attr :organization, :map, required: true
-  attr :currency_rate, :any, required: true
   attr :logo_url, :any, required: true
   attr :counterparty_check, :map, required: true
   attr :should_send_emails, :boolean, required: true
@@ -76,7 +75,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
             <div class="overflow-clip rounded-lg border border-grey-200 bg-white shadow-sm">
               <FirmowidUI.Invoicing.Components.SalesInvoice.sales_invoice
                 sales_invoice={@preview_invoice}
-                currency_rate={@currency_rate}
                 show_vat={@organization.is_vat_payer}
                 logo_url={@logo_url}
                 firmowid_branding={Firmowid.Invoicing.firmowid_branding?(@organization)}

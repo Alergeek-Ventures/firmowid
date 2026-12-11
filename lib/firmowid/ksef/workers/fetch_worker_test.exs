@@ -604,13 +604,6 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
            "<TerminOpis><Ilosc>14</Ilosc><Jednostka>dni</Jednostka>" <>
              "<ZdarzeniePoczatkowe>wystawienie faktury</ZdarzeniePoczatkowe></TerminOpis>"
        )},
-      # At the NBP test rate of 4.00, 23.00 EUR of VAT is 92.00 PLN, not 99.00.
-      {"KSEF-EURVAT-#{suffix}", sales_invoice_xml("EUR/#{suffix}", currency: "EUR", vat_pln: "99.00")},
-      {"KSEF-EUR-#{suffix}", sales_invoice_xml("EUROK/#{suffix}", currency: "EUR", vat_pln: "92.00")},
-      # Converting VAT to PLN per line may leave P_14_1W a grosz off Firmowid's 92.00, which is
-      # accepted; two grosze are not.
-      {"KSEF-EURLINE-#{suffix}", sales_invoice_xml("EURLINE/#{suffix}", currency: "EUR", vat_pln: "92.01")},
-      {"KSEF-EURTWO-#{suffix}", sales_invoice_xml("EURTWO/#{suffix}", currency: "EUR", vat_pln: "92.02")},
       {"KSEF-TIE-#{suffix}",
        sales_invoice_xml("TIE/#{suffix}",
          kind: "KOR",
@@ -650,8 +643,6 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       &assert &1 ==
                 Enum.sort([
                   "KSEF-PARTPAID-#{suffix}",
-                  "KSEF-EURVAT-#{suffix}",
-                  "KSEF-EURTWO-#{suffix}",
                   "KSEF-SETTLEMENT-OFF-#{suffix}",
                   "KSEF-WORKDAYS-#{suffix}",
                   "KSEF-TIE-#{suffix}",
@@ -688,8 +679,6 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "KOR1/#{suffix}",
                "KOR2/#{suffix}",
                "KOR3/#{suffix}",
-               "EUROK/#{suffix}",
-               "EURLINE/#{suffix}",
                "SPLIT/#{suffix}",
                "ROZL/#{suffix}",
                "BRUTTO/#{suffix}",
@@ -797,6 +786,77 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       |> Map.new(&{&1.invoice_number, &1})
 
     assert lines(invoices["NOLINES/#{suffix}"]) == [{"A", "100.00"}]
+  end
+
+  test "imports a foreign-currency invoice at the exchange rates it states, else at NBP's", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    mixed = "KSEF-MIXED-#{suffix}"
+    two_lines = [{"A", "100.00", false}, {"B", "100.00", false}]
+    before_correction = [{"A", "100.00", true}, {"B", "100.00", true}]
+    eur = &sales_invoice_xml("#{&1}/#{suffix}", [currency: "EUR"] ++ &2)
+
+    [
+      # No rate and no VAT in PLN: NBP's (the test stub's 4.00).
+      {"KSEF-NBP-#{suffix}", eur.("NBP", [])},
+      # 23.00 EUR of VAT stated as 97.75 PLN converts at 4.25.
+      {"KSEF-PLNVAT-#{suffix}", eur.("PLNVAT", vat_pln: "97.75")},
+      # Rates on the lines and no VAT in PLN, as other software states them.
+      {"KSEF-LINES-#{suffix}", eur.("LINES", currency_rates: ["4.25"])},
+      {mixed, eur.("MIXED", lines: two_lines, currency_rates: ["4.25", "4.30"], vat_pln: "196.65")},
+      # 23.00 EUR at the 4.25 its line states is 97.75 PLN, not 92.00.
+      {"KSEF-CONFLICT-#{suffix}", eur.("CONFLICT", currency_rates: ["4.25"], vat_pln: "92.00")},
+      # A correction that states no rates keeps each corrected line's rate.
+      {"KSEF-KOR-#{suffix}",
+       eur.("KOR",
+         kind: "KOR",
+         corrects: mixed,
+         lines: before_correction ++ [{"A", "50.00", false}, {"B", "100.00", false}]
+       )},
+      # A new line has no rate the corrected invoice states.
+      {"KSEF-NEWLINE-#{suffix}",
+       eur.("NEWLINE",
+         kind: "KOR",
+         corrects: mixed,
+         lines: before_correction ++ two_lines ++ [{"C", "10.00", false}]
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, second} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{second}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> skipped_ksef_numbers()
+    |> then(&assert &1 == Enum.sort(["KSEF-CONFLICT-#{suffix}", "KSEF-NEWLINE-#{suffix}"]))
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load(:sales_invoice_items)
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+      |> Map.new(&{&1.invoice_number, &1})
+
+    rates = fn number ->
+      invoice = invoices["#{number}/#{suffix}"]
+      items = Enum.sort_by(invoice.sales_invoice_items, & &1.index)
+
+      {invoice.currency_rate_source, invoice.nbp_table, Enum.map(items, &Decimal.to_string(&1.currency_rate, :normal))}
+    end
+
+    assert rates.("NBP") == {:nbp, "001/A/NBP/TEST", ["4.0"]}
+    assert rates.("PLNVAT") == {:document, nil, ["4.25"]}
+    assert rates.("LINES") == {:document, nil, ["4.25"]}
+    assert rates.("MIXED") == {:document, nil, ["4.25", "4.30"]}
+    assert rates.("KOR") == {:document, nil, ["4.25", "4.30"]}
   end
 
   defp lines(invoice) do
@@ -1067,10 +1127,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
   defp normalize_line({name, price, net, before?}), do: {name, price, net, nil, before?}
   defp normalize_line(line), do: line
 
-  defp rows_xml(lines) do
+  defp rows_xml(lines, currency_rates) do
     lines
     |> Enum.with_index(1)
     |> Enum.map_join(fn {{name, price, net, discount, before?}, index} ->
+      currency_rate = Enum.at(currency_rates, index - 1)
+
       """
       <FaWiersz>
         <NrWierszaFa>#{index}</NrWierszaFa>
@@ -1081,6 +1143,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         #{if discount, do: "<P_10>#{discount}</P_10>"}
         <P_11>#{net}</P_11>
         <P_12>23</P_12>
+        #{if currency_rate, do: "<KursWaluty>#{currency_rate}</KursWaluty>"}
         #{if before?, do: "<StanPrzed>1</StanPrzed>"}
       </FaWiersz>
       """
@@ -1110,7 +1173,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     gross_total = Keyword.get_lazy(opts, :gross_total, fn -> gross_total(lines) end)
 
     rows =
-      Keyword.get_lazy(opts, :rows, fn -> rows_xml(lines) end)
+      Keyword.get_lazy(opts, :rows, fn ->
+        rows_xml(lines, Keyword.get(opts, :currency_rates, []))
+      end)
 
     corrected =
       case Keyword.fetch(opts, :corrects) do

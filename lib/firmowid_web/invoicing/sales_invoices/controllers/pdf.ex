@@ -72,7 +72,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
     render(conn, :sales_invoice,
       layout: false,
       sales_invoice: sales_invoice,
-      currency_rate: Invoicing.get_currency_rate(sales_invoice),
       reference_invoice: sales_invoice.reference_invoice,
       class: "mx-auto",
       show_vat: conn.assigns.current_org.is_vat_payer,

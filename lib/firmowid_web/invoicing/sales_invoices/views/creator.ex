@@ -602,7 +602,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     case WizardState.preview(invoice.id, %{invoice_number: invoice_number}, scope: scope) do
       {:ok, preview_invoice} ->
         counterparty_check = InvoiceReview.counterparty_check(invoice.counterparty_id, scope)
-        currency_rate = Invoicing.get_currency_rate(preview_invoice)
 
         socket
         |> assign(:organization, organization)
@@ -610,7 +609,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         |> assign(:logo_url, logo_url)
         |> assign(:preview_invoice, preview_invoice)
         |> assign(:preview_error, nil)
-        |> assign(:currency_rate, currency_rate)
         |> assign(:series_suggestions, series_suggestions)
         |> assign(:invoice_warnings, invoice_warnings)
         |> assign(:counterparty_check, counterparty_check)

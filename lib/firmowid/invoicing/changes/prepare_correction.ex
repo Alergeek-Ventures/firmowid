@@ -86,6 +86,9 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     :ksef_number,
     :sale_date,
     :due_date,
+    :currency_rate_source,
+    :nbp_table,
+    :nbp_table_date,
     :invoice_type | @copied_fields
   ]
 

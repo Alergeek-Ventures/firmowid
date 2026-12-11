@@ -123,6 +123,13 @@ defmodule Firmowid.Ksef.VatRate do
   end
 
   @doc """
+  Returns the rates FA(3) sums with `rate` in one field: 23% with 22% (P_13_1, P_14_1) and 8%
+  with 7% (P_13_2, P_14_2); every other rate has its own field.
+  """
+  @spec group(String.t()) :: [String.t()]
+  def group(rate), do: Enum.find([["23", "22"], ["8", "7"]], [rate], &(rate in &1))
+
+  @doc """
   Returns the numeric value of a VAT rate for calculations.
 
   Non-numeric rates (`zw`, `oo`, `np I`, `np II`) return `Decimal.new(0)`

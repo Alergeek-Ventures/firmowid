@@ -152,7 +152,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          corrected_lines: corrected_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
-         sales_invoice_items: items,
+         sales_invoice_items: stated_rates(items, kind, doc),
          settlement_entries: settlement_entries,
          third_parties: third_parties
        })}
@@ -661,7 +661,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # The document's VAT per rate group (P_14_x), with its PLN amount (P_14_xW) for a foreign
-  # currency, and the exchange rates stated on lines (KursWaluty).
+  # currency.
   defp vat_groups(doc) do
     groups =
       for {group, rates} <- @vat_groups do
@@ -671,18 +671,81 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         %{rates: rates, vat: Decimal.new(vat), vat_pln: vat_pln && Decimal.new(vat_pln)}
       end
 
-    line_rates =
-      doc
-      |> xpath(tns(~x"/Faktura/Fa/FaWiersz/KursWaluty/text()"ls))
-      |> Enum.map(&(&1 |> String.trim() |> Decimal.new()))
-
     net_groups =
       for {group, rates} <- @net_groups do
         # An omitted group carries no net value.
         %{rates: rates, net: Decimal.new(text(doc, "/Faktura/Fa/P_13_#{group}") || "0")}
       end
 
-    %{groups: groups, net_groups: net_groups, line_rates: line_rates}
+    %{groups: groups, net_groups: net_groups}
+  end
+
+  # The exchange rates the document states for its lines: each line's KursWaluty or, for an
+  # invoice that states none, the rates its P_14_xW divided by P_14_x give. A line the document
+  # gives no rate takes the one rate it states for the others. A correction that states none
+  # converts at the corrected invoice's rates, so its P_14_xW are not divided.
+  defp stated_rates(nil, _kind, _doc), do: nil
+
+  defp stated_rates(items, kind, doc) do
+    items =
+      if Enum.any?(items, & &1.currency_rate) or kind == :kor,
+        do: items,
+        else: converted_rates(items, converted_groups(doc))
+
+    case items
+         |> Enum.map(& &1.currency_rate)
+         |> Enum.reject(&is_nil/1)
+         |> Enum.uniq_by(&Decimal.normalize/1) do
+      [rate] -> Enum.map(items, &Map.put(&1, :currency_rate, rate))
+      _none_or_several -> items
+    end
+  end
+
+  # The rate groups whose VAT the document converts, the one with the most VAT first: its
+  # P_14_xW gives the rate most precisely.
+  defp converted_groups(doc) do
+    for_result =
+      for {group, rates} <- @vat_groups,
+          vat_pln = text(doc, "/Faktura/Fa/P_14_#{group}W"),
+          vat = Decimal.new(text(doc, "/Faktura/Fa/P_14_#{group}") || "0"),
+          not Decimal.eq?(vat, 0) do
+        vat_pln = Decimal.new(vat_pln)
+        %{rates: rates, vat: vat, vat_pln: vat_pln, rate: divided_rate(vat, vat_pln)}
+      end
+
+    Enum.sort_by(for_result, & &1.vat, {:desc, Decimal})
+  end
+
+  defp converted_rates(items, []), do: items
+
+  # One rate that converts every group's VAT to its P_14_xW is the rate of the whole invoice;
+  # otherwise each group keeps its own and a line without converted VAT takes the first one.
+  defp converted_rates(items, [first | _others] = groups) do
+    if Enum.all?(groups, &converts?(&1, first.rate)) do
+      Enum.map(items, &Map.put(&1, :currency_rate, first.rate))
+    else
+      Enum.map(items, fn item ->
+        group = Enum.find(groups, first, &(item.vat_rate in &1.rates))
+        Map.put(item, :currency_rate, group.rate)
+      end)
+    end
+  end
+
+  # P_14_xW is checked to the grosz per rate group, as `VerifyImportedDocument` checks it.
+  defp converts?(group, rate),
+    do: group.vat |> Decimal.mult(rate) |> Decimal.sub(group.vat_pln) |> Decimal.abs() |> Decimal.compare("0.01") != :gt
+
+  # NBP publishes rates to four decimal places, so a rate at four that converts the VAT to
+  # P_14_xW is the one the issuer used; otherwise the rate keeps the six FA(3) allows.
+  defp divided_rate(vat, vat_pln) do
+    rate = vat_pln |> Decimal.div(vat) |> Decimal.round(4)
+
+    rate =
+      if converts?(%{vat: vat, vat_pln: vat_pln}, rate),
+        do: rate,
+        else: vat_pln |> Decimal.div(vat) |> Decimal.round(6)
+
+    Decimal.normalize(rate)
   end
 
   defp exemption(doc) do
@@ -726,6 +789,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
           vat_value: text(row, "./P_11Vat"),
           vat_rate: text(row, "./P_12"),
           gtu: text(row, "./GTU"),
+          currency_rate: text(row, "./KursWaluty"),
           before?: text(row, "./StanPrzed") == "1"
         }
       end)
@@ -794,7 +858,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          unit_price: unit_price(row, quantity),
          discount: decimal(row.discount),
          vat_rate: row.vat_rate,
-         gtu: row.gtu
+         gtu: row.gtu,
+         currency_rate: decimal(row.currency_rate)
        }}
     end
   end

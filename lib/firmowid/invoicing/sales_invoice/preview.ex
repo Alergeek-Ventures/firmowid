@@ -185,7 +185,17 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     items
     |> Enum.reduce_while({:ok, []}, fn attrs, {:ok, items} ->
       attrs =
-        Map.take(attrs, [:index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu])
+        Map.take(attrs, [
+          :index,
+          :name,
+          :quantity,
+          :unit,
+          :unit_price,
+          :discount,
+          :vat_rate,
+          :gtu,
+          :currency_rate
+        ])
 
       changeset =
         attrs

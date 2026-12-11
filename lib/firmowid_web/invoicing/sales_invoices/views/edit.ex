@@ -66,7 +66,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       invoice_number_errors={Keyword.get_values(@form.errors, :invoice_number)}
       series_suggestions={@series_suggestions}
       organization={@organization}
-      currency_rate={@currency_rate}
       logo_url={@logo_url}
       counterparty_check={@counterparty_check}
       should_send_emails={@preview_invoice.should_send_emails}
@@ -853,7 +852,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     socket
     |> assign(:form, phoenix_form)
     |> assign(:preview_invoice, preview_invoice)
-    |> assign(:currency_rate, Invoicing.get_currency_rate(preview_invoice))
     |> assign(:stale_preview_invoice?, stale?)
     |> maybe_auto_fill_correction_reason()
   end

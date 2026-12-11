@@ -12,7 +12,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Shared do
   """
   use FirmowidWeb, :controller
 
-  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoicePdf
   alias Firmowid.Scope
@@ -53,7 +52,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Shared do
           logo_url: logo_url,
           lang: lang,
           buyer_display_name: invoice.buyer_display_name_label || "",
-          currency_rate: Invoicing.get_currency_rate(invoice),
           show_vat: show_vat,
           firmowid_branding: firmowid_branding
         )
