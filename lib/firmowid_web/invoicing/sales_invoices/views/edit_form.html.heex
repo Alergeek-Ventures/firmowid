@@ -378,7 +378,8 @@
 
             <div
               :if={
-                to_string(@form[:buyer_type].value) == "individual" and @form[:buyer_pesel].value and
+                to_string(@form[:buyer_type].value) == "individual" and
+                  @form[:buyer_pesel].value not in [nil, ""] and
                   (@form[:buyer_id].value in [nil, ""] or
                      Firmowid.Invoicing.CountryCodes.pesel_country?(@invoice.buyer_country))
               }
