@@ -66,6 +66,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Invoicing.Changes.ComputeCostInvoiceDescription
   alias Firmowid.Invoicing.Changes.ComputeCostInvoiceSellerDisplayName
   alias Firmowid.Invoicing.Changes.RecordManualMatch
+  alias Firmowid.Invoicing.Changes.SkipHistory
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Signals
@@ -492,6 +493,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
       end
 
       change {BindInvoiceCounterparty, tax_id: :seller_nip, country: :seller_country_code, nip_country?: true}
+
+      change SkipHistory
 
       change fn changeset, _context ->
         validate_amount_sign(changeset)

@@ -707,6 +707,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change {Changes.BindInvoiceCounterparty,
               tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
 
+      change Changes.SkipHistory
       # An advance invoice from other software documents a payment received like one issued here.
       change Changes.ExpectPayment
       # Last, to compare the saved invoice and its items with the KSeF document.
