@@ -99,19 +99,31 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
              SalesInvoiceParser.parse(mismatched_xml)
   end
 
-  test "rejects a price derived from P_11 that needs more than 8 decimal places", %{
+  test "derives a unit price to 8 decimal places from a net that the quantity does not divide", %{
     org_id: org_id
   } do
     xml =
       [org_id: org_id]
       |> build_domestic_invoice()
       |> render()
-      |> String.replace(~r/<P_8B>[^<]+<\/P_8B>/, "<P_8B>1000000000</P_8B>")
       |> String.replace(~r/<P_9A>[^<]+<\/P_9A>\s*/, "")
+
+    thirds =
+      xml
+      |> String.replace(~r/<P_8B>[^<]+<\/P_8B>/, "<P_8B>3</P_8B>")
+      |> String.replace(~r/<P_11>[^<]+<\/P_11>/, "<P_11>100.00</P_11>")
+
+    assert {:ok, %{sales_invoice_items: [item]}} = SalesInvoiceParser.parse(thirds)
+    assert Decimal.equal?(item.unit_price, Decimal.new("33.33333334"))
+
+    # No price of 8 decimal places reproduces this net, so the line cannot be stored.
+    tiny =
+      xml
+      |> String.replace(~r/<P_8B>[^<]+<\/P_8B>/, "<P_8B>1000000000</P_8B>")
       |> String.replace(~r/<P_11>[^<]+<\/P_11>/, "<P_11>1.00</P_11>")
 
-    assert {:error, {:unsupported, "derived unit price needs more than 8 decimal places"}} =
-             SalesInvoiceParser.parse(xml)
+    assert {:error, {:unsupported, "line net value differs from quantity, unit price and discount"}} =
+             SalesInvoiceParser.parse(tiny)
   end
 
   test "reads a Polish buyer without a tax ID as an individual", %{org_id: org_id} do

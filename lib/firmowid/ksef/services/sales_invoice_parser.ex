@@ -962,10 +962,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         error
 
       is_nil(price) ->
-        {:error, {:unsupported, "line net value not divisible by its quantity"}}
-
-      is_nil(row.unit_price) and not Decimal.equal?(price, Decimal.round(price, 8)) ->
-        {:error, {:unsupported, "derived unit price needs more than 8 decimal places"}}
+        {:error, {:unsupported, "line with zero quantity"}}
 
       true ->
         nil
@@ -1019,12 +1016,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     Decimal.sub(Decimal.mult(price, quantity), decimal(discount) || Decimal.new(0))
   end
 
-  # Without P_9A, derive the price only when P_11 plus P_10 divides exactly by the quantity.
   defp unit_price(%{unit_price: unit_price}, _quantity) when not is_nil(unit_price), do: Decimal.new(unit_price)
 
-  # A line priced in gross (P_9B and P_11A, no net) gets the net unit price Firmowid stores,
-  # to 8 decimal places; the checks of the line's gross and the document's totals then decide
-  # whether it reproduces the document.
+  # Without P_9A, a line gets the net unit price Firmowid stores, to 8 decimal places, from its
+  # net (P_11 plus P_10) or, priced in gross, from P_11A. The checks of the line's net and gross
+  # and of the document's totals then decide whether it reproduces the document.
   defp unit_price(%{net_value: nil, gross_value: gross, discount: nil, vat_rate: rate}, quantity)
        when not is_nil(gross) do
     if Decimal.eq?(quantity, 0) or not VatRate.valid?(rate) do
@@ -1044,12 +1040,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     net_before_discount =
       Decimal.add(Decimal.new(row.net_value), decimal(row.discount) || Decimal.new(0))
 
-    if Decimal.eq?(quantity, 0) do
-      nil
-    else
-      price = Decimal.div(net_before_discount, quantity)
-      if Decimal.equal?(Decimal.mult(price, quantity), net_before_discount), do: price
-    end
+    # Rounded up, so the line's value before the discount never falls below P_11 plus P_10,
+    # and a discount of the whole line stays within it.
+    if Decimal.eq?(quantity, 0),
+      do: nil,
+      else: net_before_discount |> Decimal.div(quantity) |> Decimal.round(8, :ceiling)
   end
 
   defp decimal(nil), do: nil
