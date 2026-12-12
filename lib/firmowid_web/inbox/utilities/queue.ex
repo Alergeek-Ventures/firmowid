@@ -157,7 +157,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   def tier_hint(:people), do: gettext("Someone on the team is waiting for your decision.")
   def tier_hint(:personal), do: gettext("Things waiting for you.")
   def tier_hint(:books), do: gettext("Payments to check.")
-  def tier_hint(:info), do: gettext("These invoices are already in KSeF. Nothing to do.")
+
+  def tier_hint(:info), do: gettext("Fetched from KSeF. These are complex documents, so it takes a moment.")
 
   # Usage is counted only while a decision day is set. Nothing once the usage
   # fits the plan again, until the scheduled check ends the decision.
@@ -781,7 +782,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
   # A sales invoice issued outside Firmowid that the KSeF import could not record yet
   # (`Firmowid.Invoicing.SkippedKsefSalesInvoice`). Engineers get the cause and the
-  # item goes away once a later import records the invoice, so it only informs.
+  # item goes away once a later import records the invoice, so it only tells the company that
+  # the invoice arrived and is still being processed.
   defp skipped_ksef_invoice_items(scope) do
     [scope: scope]
     |> Invoicing.list_skipped_ksef_sales_invoices!()
@@ -790,19 +792,20 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
         id: "ksef-skipped-#{invoice.id}",
         tier: :info,
         icon: "file-clock",
-        # Who it was issued to and for how much tell the company which invoice it is.
+        # Its number, amount and buyer tell the company which invoice it is.
         title:
-          [
-            invoice.buyer_name,
-            invoice.currency |> Money.new(invoice.gross_total) |> Money.to_string!()
-          ]
-          |> Enum.reject(&is_nil/1)
-          |> Enum.join(" · "),
+          Enum.join(
+            [
+              invoice.invoice_number,
+              invoice.currency |> Money.new(invoice.gross_total) |> Money.to_string!()
+            ],
+            " · "
+          ),
         context:
-          gettext("Issued %{date} · sync in progress",
+          gettext("from %{date} · processing, appears soon",
             date: Calendar.strftime(invoice.issue_date, "%d.%m.%Y")
           ),
-        person: nil
+        person: invoice.buyer_name
       }
     end)
   end
