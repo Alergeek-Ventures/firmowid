@@ -16,7 +16,6 @@ defmodule Firmowid.Taxes.TaxYear do
 
   alias AshOban.Checks.AshObanInteraction
   alias Firmowid.Checks.ActorRole
-  alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.LocalDate
   alias Firmowid.Resource
@@ -217,8 +216,10 @@ defmodule Firmowid.Taxes.TaxYear do
       forbid_if always()
     end
 
+    # The partners' profit shares, income tax forms and ZUS are the owners' own affairs: only an
+    # admin sees them, in the taxes card as through the assistant, MCP and the API.
     policy action_type([:read, :action]) do
-      authorize_if {AtLeastRole, role: :accountant}
+      authorize_if {ActorRole, role: :admin}
     end
 
     policy action_type([:create, :update]) do

@@ -77,7 +77,7 @@ Podpowiedź pojawia się, gdy dwa okresy wskazują to samo, a żadne inne ustawi
 
 **Pilnować terminów.** Firmowid przelicza prognozę codziennie oraz zaraz po zapisaniu ustawień, nowej fakturze, przelewie czy zmianie kategorii. Po dopasowaniu przelewu do urzędu skarbowego albo ZUS spodziewana płatność się zamyka. Jeśli zostaje niezapłacona, w skrzynce pojawia się powiadomienie.
 
-**Pytać w ChatGPT i Claude.** Prognozę zwraca narzędzie `forecast_taxes` przez MCP, w każdym planie, także Darmowym, osobom z rolą księgowość albo admin. Po podłączeniu [pluginu w ChatGPT](/funkcje/chatgpt) albo [Claude](/pomoc/podlaczenie-claude-chatgpt) sprawdzają się pytania takie jak:
+**Pytać w ChatGPT i Claude.** Prognozę zwraca narzędzie `forecast_taxes` przez MCP, w każdym planie, także Darmowym, osobom z rolą admin. Po podłączeniu [pluginu w ChatGPT](/funkcje/chatgpt) albo [Claude](/pomoc/podlaczenie-claude-chatgpt) sprawdzają się pytania takie jak:
 
 - „Ile mam odłożyć na podatki i ZUS do końca stycznia?”
 - „Dlaczego zaliczka za listopad jest wyższa niż za październik?”

@@ -921,17 +921,18 @@ defmodule Firmowid.TaxesTest do
       assert Enum.all?(company_forecasts, &(&1.kind in [:vat, :cit]))
     end
 
-    test "is for accountants and above, and empty for a year that was not saved", %{
+    test "is for admins only, and empty for a year that was not saved", %{
       org_id: org_id,
       scope: scope
     } do
       create_company_tax_year(scope)
-      invoicing = user_in_org_fixture(org_id, %{role: :invoicing})
+      accountant = user_in_org_fixture(org_id, %{role: :accountant})
+      accountant_scope = %Firmowid.Scope{actor: accountant, tenant: org_id}
 
-      assert {:error, %Forbidden{}} =
-               Taxes.forecast_taxes(2026,
-                 scope: %Firmowid.Scope{actor: invoicing, tenant: org_id}
-               )
+      assert {:error, %Forbidden{}} = Taxes.forecast_taxes(2026, scope: accountant_scope)
+      assert {:error, %Forbidden{}} = Taxes.suggest_tax_settings(2026, scope: accountant_scope)
+      assert {:ok, []} = Taxes.list_tax_years(%{}, scope: accountant_scope)
+      assert {:ok, []} = Partner.read(scope: accountant_scope)
 
       assert {:ok, []} = forecast(scope, 2025)
     end

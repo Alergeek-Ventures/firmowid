@@ -18,13 +18,11 @@ defmodule Firmowid.Taxes.Forecast.DetectionTest do
   setup do
     admin = admin_fixture()
     org_id = admin.member.organization_id
-    accountant = user_in_org_fixture(org_id, %{role: :accountant})
 
     %{
       admin: admin,
       org_id: org_id,
       scope: %Scope{actor: admin, tenant: org_id},
-      accountant_scope: %Scope{actor: accountant, tenant: org_id},
       bank_account: bank_account_fixture_for_organization!(org_id)
     }
   end
@@ -117,7 +115,7 @@ defmodule Firmowid.Taxes.Forecast.DetectionTest do
   defp suggestions(scope), do: Map.new(Taxes.suggest_tax_settings!(2026, scope: scope), &{&1.setting, &1})
 
   test "suggests the ZUS settings whose contributions the payments equal", context do
-    %{admin: admin, scope: scope, accountant_scope: accountant_scope} = context
+    %{admin: admin, scope: scope} = context
     tax_year = save_year(scope, admin, :sole_proprietorship, owner(:tax_scale, :none))
     seed_revenue(scope, 1..4)
 
@@ -127,8 +125,7 @@ defmodule Firmowid.Taxes.Forecast.DetectionTest do
     for date <- [~D[2026-03-16], ~D[2026-04-16], ~D[2026-05-15]],
         do: seed_transfer(context, @zus_account, "-2665.81", date)
 
-    # Read as an accountant, who may not save the year but sees what the forecast sees.
-    suggestions = suggestions(accountant_scope)
+    suggestions = suggestions(scope)
 
     assert %{
              social_insurance: %{value: :full, transfers: 3, year: 2026},
@@ -148,7 +145,7 @@ defmodule Firmowid.Taxes.Forecast.DetectionTest do
   end
 
   test "suggests the lump sum rate whose advances the payments equal", context do
-    %{admin: admin, scope: scope, accountant_scope: accountant_scope} = context
+    %{admin: admin, scope: scope} = context
 
     tax_year =
       save_year(
@@ -165,7 +162,7 @@ defmodule Firmowid.Taxes.Forecast.DetectionTest do
     for {number, date} <- [{1, ~D[2026-02-20]}, {2, ~D[2026-03-20]}, {3, ~D[2026-04-20]}],
         do: seed_transfer(context, @tax_account, "-1170", date, "1234567890 26M0#{number} PPE")
 
-    suggestions = suggestions(accountant_scope)
+    suggestions = suggestions(scope)
 
     assert %{lump_sum_rate: %{value: rate, transfers: 3}} = suggestions
     assert Decimal.eq?(rate, 12)

@@ -21,7 +21,7 @@ defmodule Firmowid.Taxes do
                     "of a limited company, the accident insurance rate in percent, and the partners who pay their " <>
                     "own income tax and ZUS: member_id, profit_share in percent, income_tax, lump_sum_rate, " <>
                     "pit_advances, social_insurance and voluntary_sickness. An empty list means nothing is set yet. " <>
-                    "The settings are entered and confirmed by the accountant in the company settings. Changes nothing."
+                    "The settings are entered and confirmed by an admin in the company settings. Changes nothing."
 
       load [:legal_form, :partners]
     end
