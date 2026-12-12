@@ -85,7 +85,7 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     assert_no_email_sent()
   end
 
-  test "selects only undigested KSeF invoices before run cutoff" do
+  test "selects only undigested KSeF invoices stored in KSeF within the last week, before run cutoff" do
     user = user_fixture()
     organization_id = user.member.organization_id
 
@@ -105,6 +105,14 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
         invoice_identifier: "CI-KSEF-FUTURE-1",
         ksef_number: "KSEF-#{System.unique_integer([:positive])}",
         inserted_at: DateTime.shift(now, minute: 10)
+      })
+
+    _history_invoice =
+      insert_cost_invoice!(organization_id, %{
+        invoice_identifier: "CI-KSEF-HISTORY-1",
+        ksef_number: "KSEF-#{System.unique_integer([:positive])}",
+        ksef_permanent_storage_date: now |> DateTime.shift(day: -8) |> DateTime.to_naive(),
+        inserted_at: DateTime.shift(now, minute: -20)
       })
 
     _manual_invoice =
@@ -487,7 +495,7 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
         skip_invoicing: false,
         organization_id: organization_id,
         ksef_number: nil,
-        ksef_permanent_storage_date: ~N[2026-01-01 12:00:00],
+        ksef_permanent_storage_date: NaiveDateTime.utc_now(),
         ksef_downloaded_at: DateTime.utc_now()
       )
 

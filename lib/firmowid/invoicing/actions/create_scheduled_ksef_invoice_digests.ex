@@ -1,6 +1,8 @@
 defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
   @moduledoc """
-  Builds KSeF invoice digests for all currently eligible undigested invoices.
+  Builds KSeF invoice digests for all currently eligible undigested invoices: those
+  stored in KSeF within the last week. Older ones imported later are history and never
+  announced.
 
   The email about a digest goes to organizations with `ksef_invoice_emails?`: the
   plans with `:ksef_invoice_emails` and every plan in its first 60 days. The first
@@ -12,6 +14,7 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
 
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.Workers.SendKsefInvoiceDigestWorker
   alias Firmowid.Ksef
@@ -21,6 +24,11 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
 
   require Ash.Query
   require Logger
+
+  # A digest announces invoices that newly appeared in KSeF. One stored there earlier and imported
+  # only now, when a company connects KSeF or an import reaches back into its history, is not news.
+  # A week covers the longest gap between digests, Friday afternoon to Monday morning, with margin.
+  @announced_days 7
 
   @doc false
   @impl true
@@ -151,15 +159,21 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
     Enum.filter(organizations, &(&1.id in organization_ids))
   end
 
-  defp invoice_ids_for_window(organization, inserted_to, actor) do
+  defp invoice_ids_for_window(organization, run_started_at, actor) do
+    stored_from =
+      run_started_at
+      |> DateTime.shift(day: -@announced_days)
+      |> DateTime.to_naive()
+
     %{
-      inserted_to: inserted_to,
+      inserted_to: run_started_at,
       source: :ksef,
       in_digest: :no
     }
     |> Invoicing.list_cost_invoices!(
       tenant: organization.id,
-      actor: actor
+      actor: actor,
+      query: Ash.Query.filter(CostInvoice, ksef_permanent_storage_date >= ^stored_from)
     )
     |> Enum.map(& &1.id)
   end
