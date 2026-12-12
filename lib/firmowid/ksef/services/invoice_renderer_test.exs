@@ -444,6 +444,38 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
       assert :ok = validate_xml(xml, model)
     end
 
+    test "states the period the correction changes VAT in, and omits it when unstated", %{
+      model: model,
+      org_id: org_id
+    } do
+      original =
+        simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+      correction =
+        original
+        |> build_correction_invoice()
+        |> Ash.Seed.update!(%{
+          correction_reason: "Obniżka ceny po negocjacjach",
+          correction_effect: :issue_date
+        })
+
+      xml = correction |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+      assert xml =~
+               ~r{<PrzyczynaKorekty>Obniżka ceny po negocjacjach</PrzyczynaKorekty>\s*<TypKorekty>2</TypKorekty>\s*<DaneFaKorygowanej>}
+
+      assert :ok = validate_xml(xml, model)
+
+      xml =
+        correction
+        |> Ash.Seed.update!(%{correction_effect: nil})
+        |> InvoiceRenderer.render_fa3()
+        |> IO.iodata_to_binary()
+
+      refute xml =~ "<TypKorekty>"
+      assert :ok = validate_xml(xml, model)
+    end
+
     test "KOR for reverse charge invoice passes XSD validation", %{model: model, org_id: org_id} do
       original =
         simulate_ksef_submission(build_reverse_charge_invoice(org_id: org_id),
@@ -863,6 +895,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
         sale_date: ~D[2026-01-27],
         due_date: nil,
         correction_reason: "obniżka ceny o 200 zł z uwagi na uszkodzenia estetyczne",
+        # The example states TypKorekty 3: the correction counts on dates other than its own.
+        correction_effect: :other_dates,
         ksef_invoice_kind: :kor,
         corrected_invoice_id: original.id,
         invoice_type: original.invoice_type,
@@ -953,6 +987,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
         sale_date: nil,
         due_date: nil,
         correction_reason: "błędna nazwa nabywcy",
+        # The example states TypKorekty 1: the correction counts on the corrected invoice's date.
+        correction_effect: :original_date,
         ksef_invoice_kind: :kor,
         corrected_invoice_id: original.id,
         invoice_type: original.invoice_type,
@@ -1015,7 +1051,6 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
       "IDNabywcy",
       "UU_ID",
       "P_1M",
-      "TypKorekty",
       "Platnosc",
       "Stopka"
     ]

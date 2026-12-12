@@ -525,6 +525,20 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
   defp blank_to_nil(value), do: value
 
+  # FA(3) TypKorekty codes and the correction effects they stand for. The parser reads the same
+  # mapping, so the two directions cannot drift.
+  @correction_effects %{"1" => :original_date, "2" => :issue_date, "3" => :other_dates}
+  @correction_effect_codes Map.new(@correction_effects, fn {code, effect} -> {effect, code} end)
+
+  @doc "The effect on the VAT register a correction states in TypKorekty, or nil when it states none."
+  @spec correction_effect_from_code(String.t() | nil) :: atom() | nil
+  def correction_effect_from_code(code), do: Map.get(@correction_effects, code)
+
+  @doc "The FA(3) TypKorekty code of a correction's effect, or nil when the correction states none."
+  @spec correction_effect_code(atom() | nil) :: String.t() | nil
+  def correction_effect_code(nil), do: nil
+  def correction_effect_code(effect), do: Map.fetch!(@correction_effect_codes, effect)
+
   @doc """
   Checks if buyer data changed between the current invoice and the reference invoice.
   For correction invoices, the reference is the previous correction (or original if first correction).

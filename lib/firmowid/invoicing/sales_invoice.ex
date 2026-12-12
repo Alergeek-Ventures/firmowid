@@ -104,7 +104,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     :third_parties,
                     :invoice_number,
                     :issue_date,
-                    :correction_reason
+                    :correction_reason,
+                    :correction_effect
                   ]
   # An imported document arrives complete, with the seller and dates the other software issued,
   # and already locked like an invoice KSeF confirmed.
@@ -133,8 +134,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :ksef_number,
                           :ksef_invoice_checksum,
                           :ksef_permanent_storage_date,
-                          :related_parties,
-                          :receipt_invoice,
                           :locked_at
                         ]
 
@@ -566,6 +565,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :sale_date,
         :due_date,
         :correction_reason,
+        :correction_effect,
         :payment_method,
         :payment_description,
         :currency,
@@ -590,7 +590,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :should_send_emails,
         :is_reverse_charge,
         :is_cash_account,
-        :split_payment
+        :split_payment,
+        :related_parties,
+        :receipt_invoice
       ]
 
       argument :original_invoice_id, :uuid_v7, allow_nil?: false

@@ -169,6 +169,36 @@
         <p class="mt-1 text-xs text-grey-400">
           {gettext("Required by law (Art. 106j(2)(3) of the VAT Act). Maximum 256 characters.")}
         </p>
+        <%!-- The period the correction changes VAT in (FA(3) TypKorekty), stated only when chosen. --%>
+        <div class="mt-6 flex flex-col gap-1.5">
+          <label
+            for={@form[:correction_effect].id}
+            class="flex items-center text-sm font-medium text-grey-700"
+          >
+            {gettext("Correction settlement period")}
+            <Lucideicons.info
+              id="correction-effect-tooltip"
+              phx-hook="Tippy"
+              data-tippy-content={
+                gettext(
+                  "In which month the correction changes VAT. A reduction is usually settled in the correction's period, and an increase caused by a mistake in the corrected invoice's period."
+                )
+              }
+              class="ml-0.5 size-4"
+            />
+          </label>
+          <.input
+            field={@form[:correction_effect]}
+            type="select"
+            container_class="w-fit min-w-72"
+            options={[
+              {gettext("Not stated"), ""},
+              {gettext("In the corrected invoice's period"), "original_date"},
+              {gettext("In the correction's period"), "issue_date"},
+              {gettext("In another period"), "other_dates"}
+            ]}
+          />
+        </div>
         <%!-- A correction keeps the parties of the invoice it corrects (Changes.CorrectThirdParties). --%>
         <div
           :if={@corrected_parties != []}
@@ -231,6 +261,51 @@
           }
           class="min-h-24"
         />
+      </div>
+
+      <%!-- KSeF markers of the whole document; a correction keeps both of the invoice it corrects. --%>
+      <div
+        :if={@invoice.invoice_number}
+        class="col-start-2 col-end-9 flex flex-row flex-wrap gap-x-8 gap-y-3"
+      >
+        <.switch
+          field={@form[:receipt_invoice]}
+          color="teal"
+          class="flex-row-reverse gap-2 text-sm text-grey-700"
+        >
+          <:label_slot>
+            {gettext("Invoice for a receipt (FP)")}
+            <Lucideicons.info
+              id="receipt-invoice-tooltip"
+              phx-hook="Tippy"
+              data-tippy-content={
+                gettext(
+                  "Turn on when the sale was already rung up on a fiscal cash register and this invoice documents the receipt. The marker is carried over from the corrected invoice – change it only if it was set wrong there."
+                )
+              }
+              class="ml-0.5 size-4"
+            />
+          </:label_slot>
+        </.switch>
+        <.switch
+          field={@form[:related_parties]}
+          color="teal"
+          class="flex-row-reverse gap-2 text-sm text-grey-700"
+        >
+          <:label_slot>
+            {gettext("Related parties (TP)")}
+            <Lucideicons.info
+              id="related-parties-tooltip"
+              phx-hook="Tippy"
+              data-tippy-content={
+                gettext(
+                  "Turn on when the buyer is related to you, e.g. it is your company, a partner or a family member (Article 32(2) of the VAT Act). The marker is carried over from the corrected invoice – change it only if it was set wrong there."
+                )
+              }
+              class="ml-0.5 size-4"
+            />
+          </:label_slot>
+        </.switch>
       </div>
 
       <div class="col-start-2 col-end-9">

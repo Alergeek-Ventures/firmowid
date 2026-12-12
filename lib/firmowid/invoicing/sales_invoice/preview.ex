@@ -72,8 +72,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     :vat_exemption_basis,
     :invoice_note,
     :internal_note,
-    :correction_reason,
-    :correction_type
+    :correction_reason
   ]
 
   @doc "Projects the reviewed document and delivery choice for confirmation and finalization."
