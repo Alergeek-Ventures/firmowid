@@ -145,7 +145,7 @@ defmodule FirmowidWeb.Infrastructure.Controllers.AgentDiscovery do
 
   defp published_llms_txt, do: without_pages(read_priv("priv/static/llms.txt"), Guides.scheduled_paths())
 
-  @doc "Returns the RFC 9727 API catalog for the MCP endpoint."
+  @doc "Returns the RFC 9727 API catalog for the MCP endpoint and the public REST API."
   @spec api_catalog(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def api_catalog(conn, _params) do
     mcp_url = Firmowid.Oauth2Server.resource_url()
@@ -159,9 +159,25 @@ defmodule FirmowidWeb.Infrastructure.Controllers.AgentDiscovery do
           %{
             "anchor" => mcp_url,
             "service-desc" => [%{"href" => server_card_url(), "type" => @server_card_type}],
-            "service-doc" => [%{"href" => "#{Endpoint.url()}/#asystent", "type" => "text/html"}],
+            "service-doc" => [
+              %{"href" => "#{Endpoint.url()}/funkcje/claude-chatgpt-mcp", "type" => "text/html"}
+            ],
             "service-meta" => [
               %{"href" => protected_resource_metadata_url(mcp_url), "type" => "application/json"}
+            ],
+            "status" => [%{"href" => "#{Endpoint.url()}/health", "type" => "application/json"}]
+          },
+          %{
+            "anchor" => "#{Endpoint.url()}/api/v1",
+            "service-desc" => [
+              %{
+                "href" => "#{Endpoint.url()}/api/v1/openapi.json",
+                "type" => "application/vnd.oai.openapi+json;version=3.1"
+              }
+            ],
+            "service-doc" => [
+              %{"href" => "#{Endpoint.url()}/api/v1/docs", "type" => "text/html"},
+              %{"href" => "#{Endpoint.url()}/funkcje/api", "type" => "text/html"}
             ],
             "status" => [%{"href" => "#{Endpoint.url()}/health", "type" => "application/json"}]
           }
