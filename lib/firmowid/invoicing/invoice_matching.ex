@@ -155,20 +155,6 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   @doc """
-  Auto-matches a single cost invoice to the best available transaction.
-  """
-  @spec match_cost_invoice(String.t(), Scope.t()) :: :ok
-  def match_cost_invoice(cost_invoice_id, scope) do
-    %{ids: [cost_invoice_id], reconciliation: :pending}
-    |> Invoicing.list_cost_invoices!(load: [:effective_amount], scope: scope)
-    |> match_invoices(
-      list_pending_transactions(scope),
-      &Invoicing.connect_cost_invoice_transactions_auto_match!/4,
-      scope
-    )
-  end
-
-  @doc """
   Links a cost invoice uploaded on a transaction's page to that transaction
   when they score above 90%. Otherwise the invoice stays pending, among the
   transaction's suggestions when it falls within their window.
