@@ -23,6 +23,36 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     assert has_element?(view, ~s(#item-ksef-disconnected a[href="/ustawienia/ksef"]))
   end
 
+  test "only a member who sees an item puts it aside or brings it back, also from a toast", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+
+    employee =
+      user_in_org_fixture(admin.member.organization_id, %{name: "Jan Kowalski", role: :employee})
+
+    {:ok, employee_view, _html} = conn |> log_in_user(employee) |> live(~p"/skrzynka")
+
+    # The company's KSeF item is not in the employee's queue, so its toast events do nothing.
+    render_hook(employee_view, "undo_item", %{"id" => "ksef-disconnected", "days" => "30"})
+    {:ok, admin_view, _html} = build_conn() |> log_in_user(admin) |> live(~p"/skrzynka")
+    assert has_element?(admin_view, "#item-ksef-disconnected")
+
+    # The admin removes it for good, switches to their own layer and undoes the removal from
+    # the toast, so it is put aside again.
+    render_hook(admin_view, "snooze_item", %{"id" => "ksef-disconnected", "days" => "30"})
+    render_hook(admin_view, "remove_item", %{"id" => "ksef-disconnected"})
+    render_patch(admin_view, ~p"/skrzynka?warstwa=ty")
+    render_hook(admin_view, "undo_item", %{"id" => "ksef-disconnected", "days" => "30"})
+    render_patch(admin_view, ~p"/skrzynka")
+    refute has_element?(admin_view, "#item-ksef-disconnected")
+    assert has_element?(admin_view, "#inbox-put-aside-toggle")
+
+    render_hook(employee_view, "restore_item", %{"id" => "ksef-disconnected"})
+    {:ok, admin_view, _html} = build_conn() |> log_in_user(admin) |> live(~p"/skrzynka")
+    refute has_element?(admin_view, "#item-ksef-disconnected")
+  end
+
   test "a pending leave request leads the admin to the employee's leaves", %{conn: conn} do
     admin = admin_fixture(%{plan: :przedsiebiorca})
     employee = user_in_org_fixture(admin.member.organization_id, %{name: "Jan Kowalski"})

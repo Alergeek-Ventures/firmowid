@@ -158,6 +158,13 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # `FirmowidWeb.Inbox.Hooks.LiveQueue`).
   def handle_info(:inbox_tick, socket), do: {:noreply, reload(socket)}
 
+  defp undo(id, nil, scope) do
+    with %{} = snooze <- Core.get_inbox_snooze!(id, scope: scope, not_found_error?: false),
+         do: Core.restore_inbox_item!(snooze, scope: scope)
+  end
+
+  defp undo(id, days, scope), do: Core.snooze_inbox_item!(id, String.to_integer(days), scope: scope)
+
   # Reloads the current layer and marks the items that were not there before,
   # so the page can point them out.
   defp reload(socket) do
@@ -211,13 +218,17 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   defp assign_items(socket) do
     %{layer: layer, ash_scope: scope, current_org: organization, today: today} = socket.assigns
 
-    {items, put_aside} =
-      layer
-      |> Queue.items(scope, organization, today)
-      |> Queue.split_put_aside(scope)
+    all_items = Queue.items(layer, scope, organization, today)
+    {items, put_aside} = Queue.split_put_aside(all_items, scope)
 
-    # Items hidden for good are not listed anywhere.
+    # Items hidden for good are not listed anywhere. The ids are kept across reloads, so a toast
+    # still undoes its step after a layer switch, or after the item left the queue.
     assign(socket,
+      item_ids:
+        MapSet.union(
+          Map.get(socket.assigns, :item_ids, MapSet.new()),
+          MapSet.new(all_items, & &1.id)
+        ),
       items: items,
       put_aside: Enum.filter(put_aside, fn {_item, snooze} -> snooze.until end)
     )
@@ -268,15 +279,13 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   def handle_event("restore_item", %{"id" => id}, socket) do
     scope = socket.assigns.ash_scope
 
+    # The snooze is the company's, so a member brings back only an item of their own queue.
     # Someone else may have brought it back already; the refresh shows the queue as it is.
-    case Core.get_inbox_snooze!(id, scope: scope, not_found_error?: false) do
-      nil ->
-        :ok
+    with true <- id in socket.assigns.item_ids,
+         %{} = snooze <- Core.get_inbox_snooze!(id, scope: scope, not_found_error?: false) do
+      Core.restore_inbox_item!(snooze, scope: scope)
 
-      snooze ->
-        Core.restore_inbox_item!(snooze, scope: scope)
-
-        restored_toast(id, days_left(snooze.until, socket))
+      restored_toast(id, days_left(snooze.until, socket))
     end
 
     refresh_queue(socket)
@@ -299,16 +308,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # From a toast: puts the item back where it was, aside until a day (`days`)
   # or in the queue.
   def handle_event("undo_item", %{"id" => id} = params, socket) do
-    scope = socket.assigns.ash_scope
-
-    case params["days"] do
-      nil ->
-        with %{} = snooze <- Core.get_inbox_snooze!(id, scope: scope, not_found_error?: false),
-             do: Core.restore_inbox_item!(snooze, scope: scope)
-
-      days ->
-        Core.snooze_inbox_item!(id, String.to_integer(days), scope: scope)
-    end
+    # As in `snooze_item`: a member touches only an item of their own queue.
+    if id in socket.assigns.item_ids, do: undo(id, params["days"], socket.assigns.ash_scope)
 
     refresh_queue(socket)
   end
