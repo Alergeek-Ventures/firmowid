@@ -472,6 +472,78 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
              Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id))
   end
 
+  test "skips invoices issued more than two months before their import", %{
+    organization_id: organization_id,
+    scope: scope
+  } do
+    suffix = System.unique_integer([:positive])
+    today = Firmowid.LocalDate.today()
+    recent = today |> Date.shift(month: -1) |> Date.to_iso8601()
+    old = today |> Date.shift(month: -2) |> Date.add(-1) |> Date.to_iso8601()
+    {old_number, recent_number} = {"OLD/#{suffix}", "RECENT/#{suffix}"}
+
+    assert :ok =
+             import_sales_package!(
+               for {number, issue_date} <- [{old_number, old}, {recent_number, recent}] do
+                 %{
+                   ksef_number: "KSEF-#{number}",
+                   xml: sales_invoice_xml(number, issue_date: issue_date),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               end,
+               organization_id
+             )
+
+    assert %{^old_number => true, ^recent_number => false} =
+             %{documents: true}
+             |> SalesInvoice.list!(scope: sales_invoice_scope(organization_id))
+             |> Map.new(&{&1.invoice_number, &1.skip_invoicing})
+
+    encryption_data = Encryption.generate_encryption_data()
+
+    for_result =
+      for {identifier, issue_date} <- [{"OLD", old}, {"RECENT", recent}] do
+        %{
+          ksef_number: "KSEF-COST-#{identifier}-#{suffix}",
+          xml:
+            invoice_xml(
+              invoice_identifier: identifier,
+              total_amount: "10.00",
+              issue_date: issue_date
+            ),
+          permanent_storage_date: "2026-03-08T09:00:00Z"
+        }
+      end
+
+    {zip_binary, encrypted_package} = build_encrypted_package(for_result, encryption_data)
+
+    part = package_part(zip_binary, encrypted_package, "https://ksef.example/downloads/package-1")
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      case conn.request_path do
+        "/invoices/exports/export-ref-1" ->
+          Req.Test.json(conn, %{
+            "status" => %{"code" => 200},
+            "package" => %{"parts" => [part], "isTruncated" => false}
+          })
+
+        "/downloads/package-1" ->
+          Plug.Conn.send_resp(conn, 200, encrypted_package)
+      end
+    end)
+
+    assert :ok =
+             perform_job(
+               FetchWorker,
+               poll_export_args(organization_id, encryption_data, "export-ref-1")
+             )
+
+    assert %{"OLD" => true, "RECENT" => false} =
+             ["KSEF-COST-OLD-#{suffix}", "KSEF-COST-RECENT-#{suffix}"]
+             |> cost_invoices_by_ksef_number(scope)
+             |> Map.new(&{&1.invoice_identifier, &1.skip_invoicing})
+  end
+
   test "recognizes its own invoice awaiting KSeF's confirmation when it cannot import that kind",
        %{
          organization_id: organization_id
@@ -1402,7 +1474,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       </Podmiot1>
       <Fa>
         <KodWaluty>#{Keyword.get(opts, :currency, "PLN")}</KodWaluty>
-        <P_1>2026-03-06</P_1>
+        <P_1>#{Keyword.get(opts, :issue_date, "2026-03-06")}</P_1>
         <P_2>#{invoice_identifier}</P_2>
         <P_15>#{total_amount}</P_15>
         <RodzajFaktury>#{Keyword.get(opts, :kind, "VAT")}</RodzajFaktury>
@@ -1618,7 +1690,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       </Podmiot2>
       <Fa>
         <KodWaluty>#{Keyword.get(opts, :currency, "PLN")}</KodWaluty>
-        <P_1>2026-03-06</P_1>
+        <P_1>#{Keyword.get(opts, :issue_date, "2026-03-06")}</P_1>
         <P_2>#{invoice_number}</P_2>
         <P_13_1>#{net_total}</P_13_1>
         <P_14_1>#{vat_total}</P_14_1>

@@ -64,6 +64,8 @@ defmodule Firmowid.Invoicing.Changes.ExpectPayment do
   end
 
   defp create_expected(%{is_paid_on_issue: false}, _opts), do: {:ok, nil}
+  # A skipped invoice is settled outside the bank.
+  defp create_expected(%{skip_invoicing: true}, _opts), do: {:ok, nil}
 
   defp create_expected(invoice, opts) do
     Finances.create_expected_transaction(
