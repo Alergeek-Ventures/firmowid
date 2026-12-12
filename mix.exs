@@ -160,7 +160,7 @@ defmodule Firmowid.MixProject do
       # Ash already requires it in every environment, so `only: :test` would diverge.
       {:stream_data, "~> 1.4"},
       {:openai_ex, "~> 0.10.0"},
-      {:req_llm, "~> 1.31.0"},
+      {:req_llm, "~> 1.32.0"},
       {:live_debugger, "~> 1.0", only: [:dev], runtime: Mix.env() == :dev},
       {:oban_web, "~> 2.11"},
       {:igniter, "~> 0.5", only: [:dev]},
