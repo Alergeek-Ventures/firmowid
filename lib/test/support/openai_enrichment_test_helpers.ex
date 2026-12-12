@@ -37,6 +37,25 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers do
     {:ok, base_url}
   end
 
+  @doc """
+  Points OpenaiEx at a local stub that answers history reconciliation requests with
+  `decide.(prompt)`: the map of the answer.
+  """
+  @spec stub_openai_history_reconciliation((String.t() -> map())) :: {:ok, String.t()}
+  def stub_openai_history_reconciliation(decide) do
+    previous_openai_ex = Application.get_env(:firmowid, :openai_ex)
+    {:ok, base_url} = start_openai_ex_http_stub()
+    Application.put_env(:firmowid, :openai_ex, base_url: base_url)
+    Application.put_env(:firmowid, :openai_history_reconciliation, decide)
+
+    ExUnit.Callbacks.on_exit(fn ->
+      Application.put_env(:firmowid, :openai_ex, previous_openai_ex)
+      Application.delete_env(:firmowid, :openai_history_reconciliation)
+    end)
+
+    {:ok, base_url}
+  end
+
   defp start_http_stub(plug, path_suffix) do
     {:ok, pid} = Bandit.start_link(plug: plug, ip: {0, 0, 0, 0}, port: 0, startup_log: false)
 
@@ -104,6 +123,15 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers.OpenAIExHttpStub do
         %{"input" => [%{"content" => [%{"type" => type} | _]} | _]} = request
         when type in ["input_file", "input_image"] ->
           document_result(request)
+
+        %{"text" => %{"format" => %{"name" => "history_reconciliation"}}, "input" => prompt} ->
+          decide = Application.fetch_env!(:firmowid, :openai_history_reconciliation)
+
+          {200,
+           prompt
+           |> decide.()
+           |> Jason.encode!()
+           |> OpenAIEnrichmentTestHelpers.openai_responses_json()}
 
         %{"instructions" => _} ->
           {200,

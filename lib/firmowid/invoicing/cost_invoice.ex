@@ -65,8 +65,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Invoicing.Changes.BindInvoiceCounterparty
   alias Firmowid.Invoicing.Changes.ComputeCostInvoiceDescription
   alias Firmowid.Invoicing.Changes.ComputeCostInvoiceSellerDisplayName
+  alias Firmowid.Invoicing.Changes.ReconcileHistory
   alias Firmowid.Invoicing.Changes.RecordManualMatch
-  alias Firmowid.Invoicing.Changes.SkipHistory
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Signals
@@ -297,6 +297,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
                       effective_amount[:amount] < 0 and
                       effective_payment_method == :bank_transfer and
                       skip_invoicing == false and
+                      awaiting_history_reconciliation == false and
                       not exists(transactions, true) and
                       not exists(correction_invoices, exists(transactions, true))
                   )
@@ -494,7 +495,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
 
       change {BindInvoiceCounterparty, tax_id: :seller_nip, country: :seller_country_code, nip_country?: true}
 
-      change SkipHistory
+      change ReconcileHistory
 
       change fn changeset, _context ->
         validate_amount_sign(changeset)
@@ -505,6 +506,14 @@ defmodule Firmowid.Invoicing.CostInvoice do
       validate string_length(:internal_note, max: 10_000) do
         where present(:internal_note)
       end
+    end
+
+    update :settle_history do
+      description "Mark an invoice from a KSeF history import as reconciled, skipped when no payment was found."
+      accept []
+      argument :skip, :boolean, allow_nil?: false
+      change set_attribute(:awaiting_history_reconciliation, false)
+      change set_attribute(:skip_invoicing, true), where: [argument_equals(:skip, true)]
     end
 
     update :toggle_skip do
@@ -738,7 +747,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
       authorize_if action([
                      :connect_transactions,
                      :disconnect_transactions,
-                     :disconnect_all_transactions
+                     :disconnect_all_transactions,
+                     :settle_history
                    ])
     end
 
@@ -819,6 +829,14 @@ defmodule Firmowid.Invoicing.CostInvoice do
     attribute :items_list, {:array, :map}, public?: true, allow_nil?: false, default: []
 
     attribute :skip_invoicing, :boolean, default: false, public?: true
+
+    attribute :awaiting_history_reconciliation, :boolean do
+      default false
+      allow_nil? false
+
+      description "Imported from KSeF more than two months after its issue and not yet linked to its " <>
+                    "payment or skipped by Firmowid.Invoicing.HistoryReconciliation; until then it is not overdue."
+    end
 
     attribute :ksef_number, :string, public?: true
     attribute :ksef_permanent_storage_date, :naive_datetime, public?: true
