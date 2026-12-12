@@ -19,6 +19,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   - Uses `restrictToPermanentStorageHwmDate = true` to activate KSeF's HWM
     (High Water Mark) completeness guarantee — exports only include invoices up
     to a point where KSeF guarantees no new invoices will appear.
+  - KSeF caps an export's date range at 100 days, so an export covers at most 90 days
+    and a page that finishes a window before the present enqueues the next window from
+    where it ended: the organization's history imports without waiting for the dispatcher.
   - For truncated cost-invoice exports, the next-page fetch is scheduled **before**
     processing invoices, so a mid-processing crash won't lose the continuation point.
     Sales-invoice pages schedule it **after** they are saved, so a correction on the next
@@ -55,6 +58,10 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   @snooze_seconds 30
   @max_snooze_count 120
 
+  # KSeF refuses an export whose date range spans more than 100 days (counted in UTC), so a
+  # history import walks forward through shorter windows instead of asking for it all at once.
+  @window_days 90
+
   @impl Oban.Worker
   def timeout(_job), do: to_timeout(minute: 20)
 
@@ -71,22 +78,40 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   end
 
   defp initiate_export(args, organization_id) do
-    date_from = parse_datetime!(args["date_from"])
+    export = export_window(args)
     encryption_data = Encryption.generate_encryption_data()
 
-    case perform_initiate_export(date_from, subject_type(args), encryption_data, organization_id) do
+    case perform_initiate_export(export, encryption_data, organization_id) do
       {:ok, reference_number} ->
-        schedule_poll_job(
-          reference_number,
-          encryption_data,
-          organization_id,
-          args["date_from"],
-          subject_type(args)
-        )
+        schedule_poll_job(reference_number, encryption_data, organization_id, export)
 
       {:error, _reason} = error ->
         error
     end
+  end
+
+  # An export starts where it was asked to and ends @window_days later, or now once the history
+  # has caught up with the present. Its args carry that end and whether another window follows,
+  # so a page continuing a truncated export stays inside the same window.
+  defp export_window(%{"date_to" => date_to} = args) when is_binary(date_to) do
+    %{
+      "date_from" => args["date_from"],
+      "date_to" => date_to,
+      "more_history" => args["more_history"] == true,
+      "subject_type" => subject_type(args)
+    }
+  end
+
+  defp export_window(args) do
+    window_end = DateTime.shift(parse_datetime!(args["date_from"]), day: @window_days)
+    now = DateTime.utc_now()
+
+    %{
+      "date_from" => args["date_from"],
+      "date_to" => DateTime.to_iso8601(Enum.min([window_end, now], DateTime)),
+      "more_history" => DateTime.before?(window_end, now),
+      "subject_type" => subject_type(args)
+    }
   end
 
   defp poll_export(%{"reference_number" => reference_number} = args, scope, job) do
@@ -122,10 +147,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   defp handle_expired_export(args, scope) do
     Logger.warning("KSeF export expired, re-initiating from #{args["date_from"]}")
 
-    # Re-initiate the export from the original date_from instead of retrying the expired reference
+    # Re-initiate the export for the same window instead of retrying the expired reference.
     initiate_export(
       %{
         "date_from" => args["date_from"],
+        "date_to" => args["date_to"],
+        "more_history" => args["more_history"],
         "organization_id" => scope.tenant,
         "subject_type" => subject_type(args)
       },
@@ -136,12 +163,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   # Jobs queued before sales invoice imports carry no subject type and fetch cost invoices.
   defp subject_type(args), do: Map.get(args, "subject_type", "Subject2")
 
-  defp perform_initiate_export(date_from, subject_type, encryption_data, organization_id) do
+  defp perform_initiate_export(export, encryption_data, organization_id) do
     filters = %{
-      "subjectType" => subject_type,
+      "subjectType" => export["subject_type"],
       "dateRange" => %{
         "dateType" => "PermanentStorage",
-        "from" => DateTime.to_iso8601(date_from),
+        "from" => export["date_from"],
+        "to" => export["date_to"],
         "restrictToPermanentStorageHwmDate" => true
       }
     }
@@ -155,7 +183,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     ApiClient.initiate_invoice_export(session, filters, encryption_data)
   end
 
-  defp process_downloaded_package(%{"parts" => []}, _args, _scope, job) do
+  defp process_downloaded_package(%{"parts" => []} = package, args, scope, job) do
     Logger.info("KSeF export completed with no invoices to download")
 
     stamp_job_meta(job, %{
@@ -164,6 +192,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
       skipped_duplicate: 0,
       is_truncated: false
     })
+
+    schedule_following_fetch(package, args, scope.tenant)
 
     :ok
   end
@@ -190,7 +220,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     case subject_type(args) do
       "Subject2" ->
         # Scheduled BEFORE processing, so a worker killed mid-processing keeps the continuation.
-        schedule_continuation_fetch(package, args, scope.tenant)
+        schedule_following_fetch(package, args, scope.tenant)
         create_cost_invoices_from_package(metadata, invoices, scope, job, is_truncated)
 
       "Subject1" ->
@@ -201,7 +231,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
 
         # Scheduled AFTER this page is saved, so corrections on the next page find their originals.
         # A job that fails before this point is retried and schedules it then.
-        schedule_continuation_fetch(package, args, scope.tenant)
+        schedule_following_fetch(package, args, scope.tenant)
 
         case summary.skipped do
           [] -> :ok
@@ -215,10 +245,25 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   # Poll jobs queued before the export key was encrypted carry it in plain text.
   defp export_key!(%{"encryption_key" => export_key}), do: Base.decode64!(export_key)
 
-  defp schedule_continuation_fetch(package, args, organization_id) do
-    if package["isTruncated"] do
-      {:ok, _job} =
-        schedule_next_fetch(package["lastPermanentStorageDate"], args, organization_id)
+  # A truncated package continues inside its window from its last invoice. A window that ended
+  # before now leaves the rest of the history, so the next export starts where it ended: the
+  # history imports in consecutive windows without waiting for the next dispatcher run.
+  defp schedule_following_fetch(package, args, organization_id) do
+    cond do
+      package["isTruncated"] ->
+        {:ok, _job} =
+          schedule_next_fetch(
+            Map.take(args, ["date_to", "more_history"]),
+            package["lastPermanentStorageDate"],
+            args,
+            organization_id
+          )
+
+      args["more_history"] ->
+        {:ok, _job} = schedule_next_fetch(%{}, args["date_to"], args, organization_id)
+
+      true ->
+        :ok
     end
   end
 
@@ -456,31 +501,35 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     end
   end
 
-  defp schedule_poll_job(reference_number, encryption_data, organization_id, date_from, subject_type) do
+  defp schedule_poll_job(reference_number, encryption_data, organization_id, export) do
     %{
       "action" => "poll_export",
       "organization_id" => organization_id,
-      "subject_type" => subject_type,
+      "subject_type" => export["subject_type"],
       "reference_number" => reference_number,
       "export_key" => encryption_data.key |> Firmowid.Vault.encrypt!() |> Base.encode64(),
       "encryption_iv" => Base.encode64(encryption_data.iv),
-      "date_from" => date_from
+      "date_from" => export["date_from"],
+      "date_to" => export["date_to"],
+      "more_history" => export["more_history"]
     }
     |> new(schedule_in: 15)
     |> Firmowid.Oban.insert(skip_organization_id: true)
   end
 
   # One continuation per export page: a retry of the page finds it already queued or done.
-  defp schedule_next_fetch(last_permanent_storage_date, args, organization_id) do
-    Logger.info("Scheduling next KSeF fetch starting from #{last_permanent_storage_date}")
+  # The window keys are kept only when the next export continues the same window.
+  defp schedule_next_fetch(window, date_from, args, organization_id) do
+    Logger.info("Scheduling next KSeF fetch starting from #{date_from}")
 
     %{
       "action" => "initiate_export",
       "organization_id" => organization_id,
       "subject_type" => subject_type(args),
-      "date_from" => last_permanent_storage_date,
+      "date_from" => date_from,
       "continues" => args["reference_number"]
     }
+    |> Map.merge(window)
     |> new(unique: [keys: [:continues], period: :infinity, states: :all])
     |> Firmowid.Oban.insert(skip_organization_id: true)
   end

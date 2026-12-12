@@ -70,7 +70,7 @@ defmodule Firmowid.KsefTest do
              ~r"/invoice/6161525811/15-01-2026/P1JKi8CTY08T-poVeR4JrOh9PIKEMAtgjSzm_q99-ak$"
   end
 
-  test "the next fetch of sales invoices starts at the oldest one an import skipped, at most 90 days back" do
+  test "the next fetch of sales invoices starts at the oldest one an import skipped, however old" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
 
@@ -91,7 +91,8 @@ defmodule Firmowid.KsefTest do
       )
     end)
 
-    # KSeF refuses an export spanning more than 100 days, which would also stop newer invoices.
+    # The fetch walks forward from the skipped invoice in windows, so an old one is no reason
+    # to leave it out.
     long_ago = NaiveDateTime.shift(NaiveDateTime.utc_now(:second), day: -200)
     record_skipped_sales_invoice!("1111111111-20260501-ABCDEF-ABCDEF-AB", long_ago, scope)
 
@@ -99,11 +100,28 @@ defmodule Firmowid.KsefTest do
       Repo.delete_all(Oban.Job, oban_jobs: true)
       assert :ok = Ksef.fetch_new_invoices(%Scope{actor: admin, tenant: organization_id})
 
-      assert [%{args: %{"date_from" => date_from}}] =
-               all_enqueued(worker: FetchWorker, args: %{"subject_type" => "Subject1"})
+      assert_enqueued(
+        worker: FetchWorker,
+        args: %{"subject_type" => "Subject1", "date_from" => iso8601(long_ago)}
+      )
+    end)
+  end
 
-      {:ok, date_from, 0} = DateTime.from_iso8601(date_from)
-      assert DateTime.diff(DateTime.utc_now(), date_from, :day) == 90
+  test "the first fetch of an organization starts when KSeF became mandatory" do
+    admin = admin_fixture()
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert :ok =
+               Ksef.fetch_new_invoices(%Scope{actor: admin, tenant: admin.member.organization_id})
+
+      assert %{
+               "Subject1" => %{"date_from" => "2026-02-01T00:00:00Z"},
+               "Subject2" => %{"date_from" => "2026-02-01T00:00:00Z"}
+             } =
+               Map.new(
+                 all_enqueued(worker: FetchWorker),
+                 &{&1.args["subject_type"], &1.args}
+               )
     end)
   end
 
