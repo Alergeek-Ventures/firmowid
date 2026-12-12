@@ -152,6 +152,17 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert attrs.ksef_invoice_kind == :kor
     assert attrs.corrected_invoice_ksef_number == original.ksef_number
     assert items(attrs) == items(correction)
+
+    # Each line listed before the correction, which the import matches to the state it corrects.
+    assert [%{net: net, vat_rate: "23", name: name, quantity: quantity, unit_price: price}] =
+             attrs.corrected_lines
+
+    [before_line] = original.sales_invoice_items
+
+    assert Decimal.equal?(net, before_line.net_value)
+    assert name == before_line.name
+    assert Decimal.equal?(quantity, before_line.quantity)
+    assert Decimal.equal?(price, before_line.unit_price)
   end
 
   test "reads a collective correction's invoices and gives it a line per rate group", %{

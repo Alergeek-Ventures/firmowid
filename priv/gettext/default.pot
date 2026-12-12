@@ -21991,7 +21991,7 @@ msgstr ""
 msgid "the invoice number already exists for this organization"
 msgstr ""
 
-#: lib/firmowid/invoicing/changes/verify_imported_document.ex
+#: lib/firmowid/invoicing/changes/compose_corrected_items.ex
 #, elixir-autogen, elixir-format
 msgid "the items before correction differ from the invoice being corrected in Firmowid"
 msgstr ""

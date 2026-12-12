@@ -529,12 +529,6 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
            {"B", "100.00", false}
          ]
        )},
-      {"KSEF-PARTIAL-#{suffix}",
-       sales_invoice_xml("PART/#{suffix}",
-         kind: "KOR",
-         corrects: original,
-         lines: [{"A", "100.00", true}, {"A", "10.00", false}]
-       )},
       # Rounding VAT per line (0.01 each) gives 0.08, while Firmowid's unrounded VAT gives 0.07.
       {"KSEF-ROUNDING-#{suffix}",
        sales_invoice_xml("ROUND/#{suffix}",
@@ -624,6 +618,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
          buyer:
            "<DaneIdentyfikacyjne><NIP>5260250274</NIP><Nazwa>Kupiec Nowy Sp. z o.o.</Nazwa></DaneIdentyfikacyjne>" <>
              "<Adres><KodKraju>PL</KodKraju><AdresL1>ul. Kupiecka 2, 00-002 Kraków</AdresL1></Adres>"
+       )},
+      # Another software lists only the line it changes, here A as KOR2 left it.
+      {"KSEF-PARTIAL-#{suffix}",
+       sales_invoice_xml("PART/#{suffix}",
+         kind: "KOR",
+         corrects: original,
+         lines: [{"A", "40.00", true}, {"A", "10.00", false}]
        )}
     ]
     |> Enum.with_index()
@@ -646,7 +647,6 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                   "KSEF-SETTLEMENT-OFF-#{suffix}",
                   "KSEF-WORKDAYS-#{suffix}",
                   "KSEF-TIE-#{suffix}",
-                  "KSEF-PARTIAL-#{suffix}",
                   "KSEF-ROUNDING-#{suffix}",
                   "KSEF-NOKSEF-#{suffix}",
                   "KSEF-ROZLKORFEE-#{suffix}"
@@ -679,6 +679,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "KOR1/#{suffix}",
                "KOR2/#{suffix}",
                "KOR3/#{suffix}",
+               "PART/#{suffix}",
                "SPLIT/#{suffix}",
                "ROZL/#{suffix}",
                "BRUTTO/#{suffix}",
@@ -726,13 +727,142 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     # TypKorekty 1 is kept for the tax forecast; a correction without it states nothing.
     assert invoices["KOR1/#{suffix}"].correction_effect == :original_date
     assert is_nil(invoices["KOR2/#{suffix}"].correction_effect)
-    assert vat.latest_correction.invoice_number == "KOR3/#{suffix}"
+    assert vat.latest_correction.invoice_number == "PART/#{suffix}"
 
     buyer_correction = invoices["KOR3/#{suffix}"]
     assert buyer_correction.corrected_invoice_id == vat.id
     assert buyer_correction.buyer_full_name == "Kupiec Nowy Sp. z o.o."
     assert lines(buyer_correction) == lines(invoices["KOR2/#{suffix}"])
     assert buyer_correction.item_names == "A B"
+
+    # The document lists only the line it changes; the correction keeps the other one as it was.
+    partial = invoices["PART/#{suffix}"]
+    assert partial.corrected_invoice_id == vat.id
+    assert lines(partial) == [{"A", "10.00"}, {"B", "100.00"}]
+    assert Decimal.equal?(partial.gross_value, Decimal.new("135.30"))
+  end
+
+  test "imports a correction that lists only the line it changes", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    original = "KSEF-VAT-#{suffix}"
+
+    [
+      {original,
+       sales_invoice_xml("FV/#{suffix}",
+         lines: [{"A", "100.00", false}, {"B", "50.00", false}, {"C", "30.00", false}]
+       )},
+      # Another software lists only the second line before and after the correction it makes.
+      {"KSEF-KOR-#{suffix}",
+       sales_invoice_xml("KOR/#{suffix}",
+         kind: "KOR",
+         corrects: original,
+         lines: [{"B", "50.00", true}, {"B", "60.00", false}]
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, second} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{second}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    scope = sales_invoice_scope(organization_id)
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load([:gross_value, :corrected_invoice_id, sales_invoice_items: [:net_value]])
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
+      |> Map.new(&{&1.invoice_number, &1})
+
+    correction = invoices["KOR/#{suffix}"]
+    assert correction.corrected_invoice_id == invoices["FV/#{suffix}"].id
+
+    # The line the document changes keeps its place, and the two it leaves alone stay as they were.
+    assert lines(correction) == [{"A", "100.00"}, {"B", "60.00"}, {"C", "30.00"}]
+    assert Decimal.equal?(correction.gross_value, Decimal.new("233.70"))
+  end
+
+  test "drops a line a correction lists before it but not after it", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    original = "KSEF-VAT-#{suffix}"
+
+    [
+      {original, sales_invoice_xml("FV/#{suffix}", lines: [{"A", "100.00", false}, {"B", "50.00", false}])},
+      # A line listed before the correction without one after it no longer belongs to the invoice.
+      {"KSEF-KOR-#{suffix}",
+       sales_invoice_xml("KOR/#{suffix}",
+         kind: "KOR",
+         corrects: original,
+         lines: [{"A", "100.00", true}, {"B", "50.00", true}, {"A", "100.00", false}]
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, second} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{second}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    [correction] =
+      SalesInvoice
+      |> Ash.Query.filter(invoice_number == ^"KOR/#{suffix}")
+      |> Ash.Query.load([:gross_value, sales_invoice_items: [:net_value]])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+
+    assert lines(correction) == [{"A", "100.00"}]
+    assert Decimal.equal?(correction.gross_value, Decimal.new("123.00"))
+  end
+
+  test "skips a correction listing a line the invoice being corrected does not have", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    original = "KSEF-VAT-#{suffix}"
+    correction = "KSEF-KOR-#{suffix}"
+
+    [
+      {original, sales_invoice_xml("FV/#{suffix}", lines: [{"A", "100.00", false}])},
+      # Not a grosz of the invoice's line, so the document corrects another state than Firmowid's.
+      {correction,
+       sales_invoice_xml("KOR/#{suffix}",
+         kind: "KOR",
+         corrects: original,
+         lines: [{"A", "100.01", true}, {"A", "10.00", false}]
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, second} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{second}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> skipped_ksef_numbers()
+    |> then(&assert &1 == [correction])
+
+    assert [%{ksef_number: ^correction, reason: reason}] =
+             Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id))
+
+    assert reason =~ "corrected_lines"
   end
 
   test "imports a collective correction as one KOR split across the invoices it corrects", %{
@@ -1096,6 +1226,14 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
          kind: "KOR",
          corrects: mixed,
          lines: before_correction ++ two_lines ++ [{"C", "10.00", false}]
+       )},
+      # A correction that lists one of its lines keeps the other at the rate of the line it copies,
+      # before it here the line the correction above left.
+      {"KSEF-KORPART-#{suffix}",
+       eur.("KORPART",
+         kind: "KOR",
+         corrects: mixed,
+         lines: [{"A", "50.00", true}, {"A", "20.00", false}]
        )}
     ]
     |> Enum.with_index()
@@ -1133,6 +1271,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert rates.("LINES") == {:document, nil, ["4.25"]}
     assert rates.("MIXED") == {:document, nil, ["4.25", "4.30"]}
     assert rates.("KOR") == {:document, nil, ["4.25", "4.30"]}
+    assert rates.("KORPART") == {:document, nil, ["4.25", "4.30"]}
   end
 
   defp lines(invoice) do
