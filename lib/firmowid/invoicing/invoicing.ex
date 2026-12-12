@@ -457,6 +457,10 @@ defmodule Firmowid.Invoicing do
         action: :set_invoice_consumers,
         args: [:invoice_consumers]
 
+      define :set_stripe_invoice_kind,
+        action: :set_invoice_kind,
+        args: [:invoice_kind]
+
       define :disconnect_stripe, action: :disconnect
       define :remove_uninstalled_stripe, action: :remove_uninstalled
 

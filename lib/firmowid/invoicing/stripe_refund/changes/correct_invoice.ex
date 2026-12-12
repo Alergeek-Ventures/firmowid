@@ -14,10 +14,12 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
     does not guess: the refund is `:manual`.
 
   A refund of a payment skipped for a buyer without a tax ID needs nothing (`:skipped`); one of a
-  payment that got no invoice from Firmowid is `:manual`. The correction is issued in the
-  refund's transaction by the invoicing domain's own `:correct` in the FK series, takes the
-  refund's id and is queued for KSeF. A correction that would not add up to what the buyer kept
-  is not issued: the error rolls it back.
+  payment that got no invoice from Firmowid is `:manual`. So is one of a payment invoiced as an
+  advance invoice: that would need a KOR_ZAL, which Firmowid does not issue, and the refund is
+  `:manual` before Stripe is asked anything. The correction is issued in the refund's transaction
+  by the invoicing domain's own `:correct` in the FK series, takes the refund's id and is queued
+  for KSeF. A correction that would not add up to what the buyer kept is not issued: the error
+  rolls it back.
   """
 
   use Ash.Resource.Change
@@ -71,6 +73,9 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
     scope = scope(refund, :stripe_invoicing)
 
     with {:ok, %{stripe_payment: payment}} <- Ash.load(refund, :stripe_payment, scope: scope),
+         # The invoice's kind decides before any Stripe request whether the refund is corrected.
+         {:ok, payment} <-
+           Ash.load(payment, :sales_invoice, scope: scope(refund, :sales_invoice_processor)),
          {:ok, plan} <- plan(refund, payment, scope) do
       changeset
       |> Ash.Changeset.put_context(:correction, plan)
@@ -85,6 +90,9 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
   defp plan(_refund, %{status: :skipped}, _scope), do: {:ok, :skipped}
 
   defp plan(_refund, %{status: status}, _scope) when status in [:untaxed, :failed], do: {:ok, {:manual, :no_invoice}}
+
+  defp plan(_refund, %{status: :invoiced, sales_invoice: %{ksef_invoice_kind: :advance}}, _scope),
+    do: {:ok, {:manual, :advance_invoice}}
 
   defp plan(refund, %{status: :invoiced} = payment, scope) do
     with {:ok, connection} <-

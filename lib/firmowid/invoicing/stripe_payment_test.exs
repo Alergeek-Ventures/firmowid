@@ -53,6 +53,19 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
       assert Decimal.eq?(item.unit_price, "100")
     end
 
+    test "of a Stripe invoice is issued as an advance invoice when the company chose it" do
+      admin = company!(invoice_consumers: true, invoice_kind: :advance)
+      payment_intent_id = admin.tenant |> stripe_customer!() |> paid_stripe_invoice!()
+
+      record!(admin, payment_intent_id, "123.00")
+
+      assert [%{status: :invoiced}] = Invoicing.list_stripe_payments!(scope: admin).results
+
+      assert [%{ksef_invoice_kind: :advance} = invoice] = SalesInvoice.read!(scope: admin)
+      # An advance invoice is paid on its sale date, the day of the payment.
+      assert invoice.paid_on == nil
+    end
+
     test "of a Stripe invoice is not invoiced when the invoice would show another amount" do
       admin = company!(invoice_consumers: true)
       payment_intent_id = admin.tenant |> stripe_customer!() |> paid_stripe_invoice!()
@@ -306,6 +319,21 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
       assert Decimal.eq?(materials_quantity, 1)
     end
 
+    test "of an advance invoice is left to the company" do
+      admin = company!(invoice_consumers: true, invoice_kind: :advance)
+      payment_intent_id = admin.tenant |> stripe_customer!() |> paid_stripe_invoice!()
+      record!(admin, payment_intent_id, "123.00")
+      in_ksef!(admin)
+
+      {:ok, refund} =
+        StripeTerms.request(:post, "/v1/refunds", %{payment_intent: payment_intent_id})
+
+      record_refund!(admin, refund)
+
+      assert [%{status: :manual, manual_reason: :advance_invoice}] =
+               Invoicing.list_stripe_refunds!(scope: admin).results
+    end
+
     test "of a part of a payment without a credit note is left to the company" do
       admin = company!(invoice_consumers: true)
       payment_intent_id = admin.tenant |> stripe_customer!() |> paid_stripe_invoice!()
@@ -382,8 +410,9 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
     end
   end
 
-  # A VAT payer connected to KSeF and to the Stripe sandbox, as its admin sees it.
-  defp company!(invoice_consumers: invoice_consumers) do
+  # A VAT payer connected to KSeF and to the Stripe sandbox, as its admin sees it, with its
+  # connection settings given as options.
+  defp company!(opts) do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     InvoicingFixtures.connect_ksef!(organization_id)
@@ -394,12 +423,15 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
 
     Ash.Seed.seed!(
       StripeConnection,
-      %{
-        organization_id: organization_id,
-        api_key: Application.fetch_env!(:stripity_stripe, :api_key),
-        invoice_consumers: invoice_consumers,
-        events_since: DateTime.utc_now()
-      },
+      Map.merge(
+        %{
+          organization_id: organization_id,
+          api_key: Application.fetch_env!(:stripity_stripe, :api_key),
+          invoice_consumers: true,
+          events_since: DateTime.utc_now()
+        },
+        Map.new(opts)
+      ),
       tenant: organization_id
     )
 

@@ -5,11 +5,8 @@ defmodule FirmowidWeb.Billing.Controllers.StripeWebhookTest do
   import Firmowid.AccountsFixtures
   import Firmowid.BillingFixtures
 
-  alias Firmowid.Billing
-  alias Firmowid.Billing.Payment
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Core
-  alias Firmowid.Core.Organization
 
   test "an event without a valid signature is rejected", %{conn: conn} do
     body = event("customer.subscription.deleted", "sub_1")
@@ -19,8 +16,8 @@ defmodule FirmowidWeb.Billing.Controllers.StripeWebhookTest do
     assert response(conn, 400)
   end
 
-  # The events are built and signed here, as Stripe would send them, about subscriptions and
-  # invoices that exist in the Stripe sandbox: the app reads them from there.
+  # The events are built and signed here, as Stripe would send them, about subscriptions that
+  # exist in the Stripe sandbox: the app reads them from there.
   describe "an event about the Stripe sandbox" do
     @describetag :external
 
@@ -136,29 +133,6 @@ defmodule FirmowidWeb.Billing.Controllers.StripeWebhookTest do
         |> stripe_subscription!(:firma, %{trial_period_days: 30})
 
       assert conn |> post_event("customer.subscription.created", subscription_id) |> response(200)
-    end
-
-    test "a paid invoice is remembered once for the seller, however often it arrives", %{
-      conn: conn
-    } do
-      seller_id = Billing.seller_organization_id()
-
-      Ash.Seed.seed!(Organization, %{
-        id: seller_id,
-        name: "Firmowid Sp. z o.o.",
-        display_name: "Firmowid",
-        nip: unique_nip(),
-        owner_id: user_fixture().id
-      })
-
-      %{"latest_invoice" => invoice_id} =
-        Ecto.UUID.generate() |> stripe_customer!() |> stripe_subscription!(:przedsiebiorca)
-
-      assert conn |> post_event("invoice.paid", invoice_id) |> response(200)
-      assert build_conn() |> post_event("invoice.paid", invoice_id) |> response(200)
-
-      assert [%{stripe_invoice_id: ^invoice_id, invoiced_at: nil}] =
-               Payment.list!(%{}, scope: Billing.scope(seller_id), authorize?: false)
     end
   end
 

@@ -10,11 +10,9 @@ defmodule Firmowid.Billing.StripeEvents do
   one bought in Checkout; an organization this environment does not know (another environment
   sharing the Stripe account) is ignored.
 
-  `invoice.paid` with an amount is read again and recorded by `Payment :record`, once per Stripe
-  invoice, which issues its advance invoice. Every paid invoice of the Stripe account with an
-  amount is remembered, whatever happens to the plan: the plan follows the subscription events,
-  not the payment. An invoice for nothing (a trial's first invoice) is skipped. Stripe sends the
-  emails about failed payments, ending trials and receipts.
+  Firmowid's own payments are invoiced by the seller organization's own Stripe integration
+  (`Firmowid.Invoicing.StripeConnection`), not here: the plan follows the subscription events.
+  Stripe sends the emails about failed payments, ending trials and receipts.
   """
 
   alias Firmowid.Billing
@@ -25,7 +23,7 @@ defmodule Firmowid.Billing.StripeEvents do
 
   @doc "The event types a webhook endpoint of Firmowid listens to."
   @spec types() :: [String.t()]
-  def types, do: @subscription_events ++ ["invoice.paid"]
+  def types, do: @subscription_events
 
   @doc "Applies a verified Stripe event."
   @spec handle(map()) :: :ok | {:error, term()}
@@ -33,9 +31,6 @@ defmodule Firmowid.Billing.StripeEvents do
     case {type, object} do
       {type, %{"id" => stripe_id}} when type in @subscription_events ->
         ok(sync(stripe_id))
-
-      {"invoice.paid", %{"id" => invoice_id}} ->
-        ok(record_paid_invoice(invoice_id))
 
       _other ->
         :ok
@@ -75,26 +70,6 @@ defmodule Firmowid.Billing.StripeEvents do
       {:error, error} -> {:error, error}
     end
   end
-
-  # Records a paid invoice as a payment, once per invoice. The paid invoice is read again, like
-  # the subscription: an event is shaped by the API version of the webhook endpoint (set in the
-  # Stripe Dashboard), a request by the one the Stripe library pins, so only a request gives the
-  # paid invoice a shape this code can rely on.
-  defp record_paid_invoice(invoice_id) do
-    with {:ok, invoice} <- StripeTerms.request(:get, "/v1/invoices/#{invoice_id}") do
-      record(invoice)
-    end
-  end
-
-  defp record(%{"amount_paid" => amount} = invoice) when amount > 0 do
-    Billing.record_payment(
-      %{stripe_invoice_id: invoice["id"]},
-      scope: Billing.scope(Billing.seller_organization_id())
-    )
-  end
-
-  # An invoice for nothing (a trial's first invoice).
-  defp record(_invoice), do: {:ok, nil}
 
   defp ok({:ok, _result}), do: :ok
   defp ok({:error, error}), do: {:error, error}

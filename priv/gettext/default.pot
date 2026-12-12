@@ -1676,6 +1676,7 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Advance invoice"
 msgstr ""
@@ -7769,6 +7770,11 @@ msgstr ""
 msgid "For flights, use take-off from Poland and landing back in Poland. Otherwise, use the border crossing times."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "For payments before you provide the service, such as a subscription paid in advance. Refunds of advance invoices are corrected by hand"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "For personal data contained in Customer Data, including data of counterparties and employees, the controller is the Customer, and the Service Provider processes it on the Customer's behalf."
@@ -9120,6 +9126,7 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice type"
 msgstr ""
@@ -9375,6 +9382,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Issued %{date} · sync in progress"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Issued as paid on the day of the payment"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -18859,6 +18871,7 @@ msgid "VAT group member – recipient"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "VAT invoice"
 msgstr ""
@@ -20744,6 +20757,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: Firmowid did not issue it"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "correct the invoice by hand: Firmowid does not correct advance invoices"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex

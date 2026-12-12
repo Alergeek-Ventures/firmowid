@@ -21,7 +21,91 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "stripe_invoice_id",
+      "source": "api_key",
+      "type": "binary"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "refresh_token",
+      "type": "binary"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "api_key_expires_at",
+      "type": "utc_datetime"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "stripe_account_id",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "true",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "invoice_consumers",
+      "type": "boolean"
+    },
+    {
+      "allow_nil?": false,
+      "default": "\"vat\"",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "invoice_kind",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "events_since",
+      "type": "utc_datetime"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "fetch_error",
       "type": "text"
     },
     {
@@ -33,8 +117,8 @@
       "references": null,
       "scale": null,
       "size": null,
-      "source": "invoiced_at",
-      "type": "utc_datetime_usec"
+      "source": "fetch_failed_at",
+      "type": "utc_datetime"
     },
     {
       "allow_nil?": false,
@@ -81,8 +165,8 @@
           "global": null,
           "strategy": null
         },
-        "name": "billing_payments_organization_id_fkey",
-        "on_delete": null,
+        "name": "stripe_connections_organization_id_fkey",
+        "on_delete": "delete",
         "on_update": null,
         "primary_key?": true,
         "schema": "public",
@@ -100,19 +184,19 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "4C1464677F6D1C1267AC0A0A62FEF3C9E0808C69C6F8CB6BC6491E485AD8301E",
+  "hash": "1FE2EF058A59F4EE350AB831989D223D5D12946E1A47C727370B191002272905",
   "identities": [
     {
-      "all_tenants?": true,
+      "all_tenants?": false,
       "base_filter": null,
-      "index_name": "billing_payments_unique_stripe_invoice_id_index",
+      "index_name": "stripe_connections_unique_organization_index",
       "keys": [
         {
           "type": "atom",
-          "value": "stripe_invoice_id"
+          "value": "organization_id"
         }
       ],
-      "name": "unique_stripe_invoice_id",
+      "name": "unique_organization",
       "nils_distinct?": true,
       "where": null
     }
@@ -124,6 +208,6 @@
   },
   "repo": "Elixir.Firmowid.Repo",
   "schema": null,
-  "table": "billing_payments",
+  "table": "stripe_connections",
   "temporal": null
 }

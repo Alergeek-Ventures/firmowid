@@ -27,8 +27,11 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   first; without it, the products it sold decide, and products that disagree are an error, so the
   company sets it on the payment. The invoice is issued as paid on the day of the payment, by the
   method the charge names: a card, BLIK as a mobile payment, any other method by its name
-  (`:payment_description`, which `Changes.IssueInvoice` passes on). KSeF delivers it to a Polish
-  company; any other buyer gets it by email.
+  (`:payment_description`, which `Changes.IssueInvoice` passes on). The company's `:invoice_kind`
+  makes it either a VAT invoice paid on that day, as above, or an advance invoice (KSeF ZAL)
+  documenting a payment received before the sale: it keeps the payment's day as its sale date and
+  states no payment date of its own. KSeF delivers it to a Polish company; any other buyer gets it
+  by email.
   """
 
   alias Firmowid.Billing.StripeTerms
@@ -53,6 +56,7 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
   """
   @spec build(String.t(), String.t(), %{
           invoice_consumers: boolean(),
+          invoice_kind: :vat | :advance,
           is_vat_payer: boolean(),
           requested?: boolean()
         }) ::
@@ -79,9 +83,28 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
 
         true ->
           with {:ok, items} <- items(lines, payment["currency"]),
-               do: {:ok, input(payment, items, buyer)}
+               do:
+                 {:ok,
+                  input(
+                    payment,
+                    kind_items(items, settings.invoice_kind),
+                    buyer,
+                    settings.invoice_kind
+                  )}
       end
     end
+  end
+
+  # An advance invoice states its lines in FA(3)'s Zamowienie, which has no discount (P_10), so a
+  # discounted line keeps only its price after the discount.
+  defp kind_items(items, :vat), do: items
+  defp kind_items(items, :advance), do: Enum.map(items, &without_discount/1)
+
+  defp without_discount(%{discount: nil} = item), do: item
+
+  defp without_discount(item) do
+    net = item.unit_price |> Decimal.mult(item.quantity) |> Decimal.sub(item.discount)
+    %{item | unit_price: Decimal.div(net, item.quantity), discount: nil}
   end
 
   # An invoice an admin asked for is issued. Otherwise the payment's `firmowid_invoice` metadata
@@ -377,19 +400,23 @@ defmodule Firmowid.Invoicing.StripePayment.InvoiceInput do
 
   defp payment_method(%{"type" => type}), do: %{payment_description: Map.get(@method_names, type, type)}
 
-  defp input(payment, items, buyer) do
+  defp input(payment, items, buyer, invoice_kind) do
     case buyer.tax_ids do
-      [] -> Map.merge(common(payment, items, buyer), individual(buyer.name))
-      [tax_id | _rest] -> Map.merge(common(payment, items, buyer), company(buyer, tax_id))
+      [] ->
+        Map.merge(common(payment, items, buyer, invoice_kind), individual(buyer.name))
+
+      [tax_id | _rest] ->
+        Map.merge(common(payment, items, buyer, invoice_kind), company(buyer, tax_id))
     end
   end
 
   # The payment of a Stripe invoice can be made long after its payment intent was created; the
   # charge is the moment the buyer paid.
-  defp common(payment, items, buyer) do
+  defp common(payment, items, buyer, invoice_kind) do
     paid_on = StripeTerms.warsaw_date(payment["latest_charge"]["created"])
 
     Map.merge(payment_method(payment["latest_charge"]["payment_method_details"]), %{
+      ksef_invoice_kind: invoice_kind,
       currency: String.upcase(payment["currency"]),
       sale_date: paid_on,
       paid_on: paid_on,
