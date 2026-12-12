@@ -6,8 +6,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   state after it and converts a foreign-currency invoice's VAT at its lines' exchange rates.
   Once the import is saved, its gross total (for a correction, the change from the
   state before it) must round to the document's `P_15`, each rate group's net and VAT must
-  match its `P_13_x` and `P_14_x`, its VAT in PLN must match `P_14_xW` at the lines' rates,
-  and a correction that lists lines must list exactly the lines of that earlier state before it.
+  match its `P_13_x` and `P_14_x`, and its VAT in PLN must match `P_14_xW` at the lines' rates.
   A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
   VAT per line or per group, and both are lawful.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
@@ -26,8 +25,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   @rounding_tolerance Decimal.new("0.01")
 
   @doc """
-  Compares the saved invoice with the `ksef_gross_total`, `ksef_vat` and
-  `corrected_lines` arguments.
+  Compares the saved invoice with the `ksef_gross_total` and `ksef_vat` arguments.
   """
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   @impl true
@@ -50,38 +48,15 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
             opts
           )
 
-      corrected_lines = Ash.Changeset.get_argument(changeset, :corrected_lines)
       gross_total = Ash.Changeset.get_argument(changeset, :ksef_gross_total)
       vat = Ash.Changeset.get_argument(changeset, :ksef_vat)
 
-      with :ok <- check_lines(reference, corrected_lines),
-           :ok <- check_total(invoice, reference, gross_total),
+      with :ok <- check_total(invoice, reference, gross_total),
            :ok <- check_vat_groups(invoice, reference, vat),
            :ok <- check_vat_pln(invoice, reference, vat) do
         {:ok, invoice}
       end
     end)
-  end
-
-  defp check_lines(nil, _lines), do: :ok
-  # A correction that changes no line lists none; it keeps the lines of the state it corrects.
-  defp check_lines(_reference, nil), do: :ok
-
-  # The lines a correction lists before it must be the state it corrects in Firmowid.
-  defp check_lines(reference, lines) do
-    if line_values(reference.sales_invoice_items, & &1.net_value) == line_values(lines, & &1.net),
-      do: :ok,
-      else:
-        error(
-          :corrected_lines,
-          gettext_noop("the items before correction differ from the invoice being corrected in Firmowid")
-        )
-  end
-
-  defp line_values(lines, net) do
-    lines
-    |> Enum.map(&{&1 |> net.() |> Decimal.round(2) |> Decimal.to_string(:normal), &1.vat_rate})
-    |> Enum.sort()
   end
 
   defp check_total(invoice, reference, gross_total) do

@@ -100,9 +100,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   `:sales_invoice_items`, `:ksef_gross_total` and, for a correction,
   `:corrected_invoice_ksef_number` (exactly one corrected invoice), or
   `:corrected_invoice_ksef_numbers` and `:corrected_invoice_count`, and `:corrected_lines`
-  (the net value and VAT rate of each line it lists before the correction). A correction that
-  lists no lines has both `:sales_invoice_items` and `:corrected_lines` nil, unless it is a
-  collective one, which gets one line per VAT rate group.
+  (the net value, VAT rate, name, quantity, unit price, unit and GTU of each line it lists before the
+  correction). A correction that lists no lines has both `:sales_invoice_items` and
+  `:corrected_lines` nil, unless it is a collective one, which gets one line per VAT rate group.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
   def parse(xml) when is_binary(xml) do
@@ -794,8 +794,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp single_corrected_invoice_number(%{count: 1, ksef_numbers: [number]}), do: number
   defp single_corrected_invoice_number(_references), do: nil
 
-  # A correction lists the lines before (StanPrzed) and after it; the invoice keeps the latter.
-  # One that changes no line lists none, and the import keeps the lines of the state it corrects.
+  # A correction lists the lines before (StanPrzed) and after it; the invoice keeps the latter,
+  # and `ComposeCorrectedItems` makes them the whole state after it. A correction may list only
+  # the lines it changes. One that changes no line lists none, and the import keeps the lines of
+  # the state it corrects.
   # A collective correction may list only the names of what it discounts, without StanPrzed, and
   # states its differences per VAT rate group instead; without any line it gets one per group.
   defp items(doc, kind, collective?) do
@@ -904,13 +906,22 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp corrected_lines(:kor, rows) do
     for %{before?: true} = row <- rows do
       quantity = if row.quantity, do: Decimal.new(row.quantity), else: Decimal.new(1)
+      price = unit_price(row, quantity)
 
       net =
         if row.net_value,
           do: Decimal.new(row.net_value),
-          else: line_net_value(unit_price(row, quantity), row.discount, quantity)
+          else: line_net_value(price, row.discount, quantity)
 
-      %{net: net, vat_rate: row.vat_rate}
+      %{
+        net: net,
+        vat_rate: row.vat_rate,
+        name: row.name,
+        quantity: quantity,
+        unit_price: price,
+        unit: row.unit || @default_unit,
+        gtu: row.gtu
+      }
     end
   end
 

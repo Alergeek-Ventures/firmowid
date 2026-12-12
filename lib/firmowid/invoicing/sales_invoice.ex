@@ -682,7 +682,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       change Changes.LinkCorrectedKsefInvoice
       change Changes.RecordCollectiveCorrectionShares
-      change Changes.KeepCorrectedItems
+      change Changes.ComposeCorrectedItems
 
       # Locked from the start, so its item names are set before it is saved.
       change fn changeset, _context ->
