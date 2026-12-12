@@ -73,7 +73,7 @@ Pytanie „ile zostało w firmie z każdych 100 zł przychodu w III kwartale?”
 
 ### Wynik po podatkach
 
-„Ile zostanie w firmie w grudniu po podatkach i ZUS?” wymaga dwóch narzędzi. Wynik nie zawiera podatków, które dopiero trzeba zapłacić, dlatego model dobiera do niego `forecast_taxes`, czyli [prognozę podatków i ZUS](/poradnik/prognoza-podatkow-jdg-spolka), dostępną dla ról księgowość i admin.
+„Ile zostanie w firmie w grudniu po podatkach i ZUS?” wymaga dwóch narzędzi. Wynik nie zawiera podatków, które dopiero trzeba zapłacić, dlatego model dobiera do niego `forecast_taxes`, czyli [prognozę podatków i ZUS](/poradnik/prognoza-podatkow-jdg-spolka), dostępną dla roli admin.
 
 ### Porządkowanie kategorii
 

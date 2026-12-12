@@ -14,7 +14,6 @@ defmodule Firmowid.Taxes.Partner do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Checks.ActorRole
-  alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.Validations.MemberInOrganization
   alias Firmowid.Resource
@@ -82,8 +81,9 @@ defmodule Firmowid.Taxes.Partner do
       authorize_if always()
     end
 
+    # Only an admin, as for the tax year (`Firmowid.Taxes.TaxYear`).
     policy action_type(:read) do
-      authorize_if {AtLeastRole, role: :accountant}
+      authorize_if {ActorRole, role: :admin}
     end
 
     policy action_type([:create, :update, :destroy]) do
