@@ -16,7 +16,9 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
   use Oban.Worker, queue: :invoicing
 
   alias Firmowid.Core.Organization
+  alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Workers.HistoryReconciliationWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -62,6 +64,11 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
     Logger.info("Matching invoices for organization #{organization_id}")
 
     scope = InvoiceMatching.matcher_scope(organization_id)
+
+    # An import committed as the reconciliation finished leaves its invoices to this hourly pass.
+    if HistoryReconciliation.awaiting?(scope),
+      do: {:ok, _job} = HistoryReconciliationWorker.enqueue(organization_id)
+
     InvoiceMatching.match_cost_invoices(scope)
     InvoiceMatching.match_sales_invoices(scope)
   end

@@ -505,6 +505,7 @@ defmodule Firmowid.Invoicing do
       define :get_cost_invoice_by_blob_id, action: :read, get_by: [:blob_id]
       define :add_cost_invoice_from_file, action: :add_from_file, args: [:file]
       define :toggle_cost_invoice_skip, action: :toggle_skip
+      define :settle_cost_invoice_history, action: :settle_history, args: [:skip]
       define :destroy_cost_invoice, action: :destroy
 
       define :link_cost_invoice_counterparty,
@@ -555,6 +556,7 @@ defmodule Firmowid.Invoicing do
 
       define :destroy_sales_invoice, action: :destroy
       define :toggle_sales_invoice_skip, action: :toggle_skip
+      define :settle_sales_invoice_history, action: :settle_history, args: [:skip]
 
       define :start_sales_invoice_ksef_submission, action: :start_ksef_submission
       define :record_sales_invoice_ksef_submission, action: :record_ksef_submission

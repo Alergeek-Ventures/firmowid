@@ -472,7 +472,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
              Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id))
   end
 
-  test "skips invoices issued more than two months before their import", %{
+  # Oban runs inline in tests, so the reconciliation queued by the import settles at once: without
+  # bank transactions, it skips the invoices issued more than two months before.
+  test "settles invoices issued more than two months before their import", %{
     organization_id: organization_id,
     scope: scope
   } do

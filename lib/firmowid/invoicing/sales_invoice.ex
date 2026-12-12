@@ -391,6 +391,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                       effective_amount_due[:amount] > 0 and
                       effective_payment_method == :transfer and
                       skip_invoicing == false and
+                      awaiting_history_reconciliation == false and
                       not exists(transactions, true) and
                       not exists(expected_transactions, true) and
                       not exists(corrections, exists(transactions, true))
@@ -707,7 +708,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change {Changes.BindInvoiceCounterparty,
               tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
 
-      change Changes.SkipHistory
+      # A correction is reconciled with the invoice it corrects.
+      change Changes.ReconcileHistory, where: [attribute_does_not_equal(:ksef_invoice_kind, :kor)]
       # An advance invoice from other software documents a payment received like one issued here.
       change Changes.ExpectPayment
       # Last, to compare the saved invoice and its items with the KSeF document.
@@ -842,6 +844,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       description "Update the internal note without changing the invoice or its KSeF submission."
       accept [:internal_note]
       pipe_through [:internal_note]
+    end
+
+    update :settle_history do
+      description "Mark an invoice from a KSeF history import as reconciled, skipped when no payment was found."
+      accept []
+      argument :skip, :boolean, allow_nil?: false
+      change set_attribute(:awaiting_history_reconciliation, false)
+      change set_attribute(:skip_invoicing, true), where: [argument_equals(:skip, true)]
     end
 
     update :toggle_skip do
@@ -1317,7 +1327,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         authorize_if action([
                        :connect_transactions,
                        :disconnect_transactions,
-                       :disconnect_all_transactions
+                       :disconnect_all_transactions,
+                       :settle_history
                      ])
 
         authorize_if action_type(:read)
@@ -1534,6 +1545,15 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     attribute :receipt_invoice, :boolean, default: false, public?: true
 
     attribute :skip_invoicing, :boolean, default: false, public?: true
+
+    attribute :awaiting_history_reconciliation, :boolean do
+      default false
+      allow_nil? false
+
+      description "Imported from KSeF more than two months after its issue and not yet linked to its " <>
+                    "payment or skipped by Firmowid.Invoicing.HistoryReconciliation; until then it is not overdue."
+    end
+
     attribute :should_send_emails, :boolean, default: false, public?: true
 
     attribute :item_names, :string, public?: true

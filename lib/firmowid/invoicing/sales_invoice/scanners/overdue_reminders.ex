@@ -88,6 +88,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
         not is_nil(due_date) and
         due_date < ^today and
         skip_invoicing == false and
+        awaiting_history_reconciliation == false and
         gross_value != 0 and
         not exists(transactions, true) and
         not exists(expected_transactions, true)

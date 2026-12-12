@@ -1,0 +1,38 @@
+defmodule Firmowid.Invoicing.Workers.HistoryReconciliationWorker do
+  @moduledoc """
+  Links or skips an organization's invoices from a KSeF history import
+  (`Firmowid.Invoicing.HistoryReconciliation`), in batches between which other matching runs.
+
+  An import queues it a while after its first historical invoice, so it settles the whole package;
+  one job per organization waits at a time.
+  """
+
+  use Oban.Worker,
+    queue: :invoicing,
+    unique: [
+      period: :infinity,
+      keys: [:organization_id],
+      states: [:available, :scheduled, :retryable]
+    ]
+
+  alias Firmowid.Invoicing.HistoryReconciliation
+
+  @batch 20
+  @delay_seconds 600
+
+  @doc "Queues the reconciliation of the organization's historical invoices in ten minutes."
+  @spec enqueue(Ash.UUID.t()) :: {:ok, Oban.Job.t()} | {:error, term()}
+  def enqueue(organization_id) do
+    %{organization_id: organization_id}
+    |> new(schedule_in: @delay_seconds)
+    |> Firmowid.Oban.insert(skip_organization_id: true)
+  end
+
+  @impl Oban.Worker
+  def perform(%Oban.Job{args: %{"organization_id" => organization_id}}) do
+    case HistoryReconciliation.reconcile(organization_id, @batch) do
+      :done -> :ok
+      :more -> {:snooze, 1}
+    end
+  end
+end
