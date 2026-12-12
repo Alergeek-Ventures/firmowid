@@ -12,7 +12,7 @@ defmodule Mix.Tasks.Stripe.Listen do
   the task refuses to start when the two differ. Both come from Infisical dev `/app`.
 
   The test account is shared: every listener gets every event. Subscriptions of organizations
-  this database does not know are ignored, but every paid invoice is recorded as a payment.
+  this database does not know are ignored.
   """
 
   use Mix.Task

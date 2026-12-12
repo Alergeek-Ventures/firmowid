@@ -21,9 +21,7 @@ defmodule Firmowid.SystemActor do
 
   - `:sales_invoice_processor` — processes outgoing sales invoices (KSeF submission
     workers, invoice generation). Can read/write sales invoices and related items,
-    and issue invoices: bound to the seller organization it issues the advance
-    invoices of card payments (see `Firmowid.Billing.Payment`), reading that
-    organization and whether it is connected to KSeF.
+    and issue invoices, reading the organization and whether it is connected to KSeF.
 
   - `:ksef_session` — manages KSeF (National e-Invoice System) sessions of `org_id`.
     Can lock/unlock invoices for KSeF submission, update KSeF fields, and read
@@ -149,8 +147,7 @@ defmodule Firmowid.SystemActor do
 
   - `:billing` — keeps an organization's plan in step with Stripe. Bound to
     `org_id`, it links the organization's Stripe customer and makes its plan
-    follow its Stripe subscription. It also records the payments whose invoices
-    the seller organization issues.
+    follow its Stripe subscription.
 
   - `:stripe_invoicing` — invoices the payments of `org_id`'s connected Stripe account
     (see `Firmowid.Invoicing.StripeConnection`). Reads that connection with its key and

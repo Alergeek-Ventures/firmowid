@@ -91,7 +91,7 @@ defmodule Firmowid.Analytics do
   ]
 
   # Where an issued invoice came from: the way its issuer used the app, or the process that issued it.
-  @invoice_sources [:wizard, :draft, :assistant, :api, :stripe, :billing, :mcp]
+  @invoice_sources [:wizard, :draft, :assistant, :api, :stripe, :mcp]
   # Where a counterparty came from: a form the user filled in, or a suggestion they accepted.
   @counterparty_sources [:form, :invoice_creator, :suggestion]
   # Where a time entry came from: the time tracking form, the inbox timer, the assistant, an MCP

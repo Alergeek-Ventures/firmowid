@@ -9,10 +9,10 @@ defmodule Firmowid.Invoicing.StripeRefund do
   `Firmowid.Invoicing.StripeConnection` records it; the `:correct_invoice` trigger waits until
   the payment's invoice is settled and accepted by KSeF, then corrects it (`CorrectInvoice`).
   A correction takes the refund's id. A refund the integration cannot correct by itself, such
-  as a partial refund without a Stripe credit note, is marked `:manual` with the reason, and one
-  of a payment that got no invoice (a buyer without a tax ID, or its metadata said so) is
-  `:skipped` until an admin issues that payment's invoice on request (`:reopen`), as is one left
-  to the company because its payment's invoice failed. A refund
+  as a partial refund without a Stripe credit note or a refund of an advance invoice, is marked
+  `:manual` with the reason, and one of a payment that got no invoice (a buyer without a tax ID,
+  or its metadata said so) is `:skipped` until an admin issues that payment's invoice on request
+  (`:reopen`), as is one left to the company because its payment's invoice failed. A refund
   whose correction still fails after the last attempt is marked failed with the reason.
   """
 
@@ -188,10 +188,11 @@ defmodule Firmowid.Invoicing.StripeRefund do
 
     attribute :manual_reason, :atom do
       public? true
-      constraints one_of: [:no_invoice, :no_credit_note, :credit_note_lines]
+      constraints one_of: [:no_invoice, :no_credit_note, :credit_note_lines, :advance_invoice]
 
       description "Why a `:manual` refund is left to the company: the payment got no invoice from Firmowid, " <>
-                    "a partial refund has no Stripe credit note, or its note credits lines the invoice does not have."
+                    "a partial refund has no Stripe credit note, its note credits lines the invoice does not have, " <>
+                    "or the invoice is an advance invoice, which Firmowid does not correct."
     end
 
     attribute :error, :string do

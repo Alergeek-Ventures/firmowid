@@ -8,7 +8,6 @@ defmodule Firmowid.Core.OrganizationCleanup do
   """
 
   alias Firmowid.Analysis.TagDefinition
-  alias Firmowid.Billing.Payment
   alias Firmowid.Billing.Snapshot
   alias Firmowid.Core.Member
   alias Firmowid.Invoicing.KsefInvoiceDigest
@@ -26,7 +25,6 @@ defmodule Firmowid.Core.OrganizationCleanup do
   @spec remove_dependents(Scope.t()) :: :ok | {:error, term()}
   def remove_dependents(scope) do
     with :ok <- destroy_records(Snapshot.list(%{}, scope: scope), &Snapshot.destroy/2, scope),
-         :ok <- destroy_records(Payment.list(%{}, scope: scope), &Payment.destroy/2, scope),
          :ok <-
            destroy_records(
              KsefInvoiceDigestItem.read(%{}, scope: scope),

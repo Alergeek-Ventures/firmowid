@@ -4,9 +4,9 @@ defmodule Firmowid.Billing.Subscription.Customer do
   organization's details. Stripe Checkout shows the address and the tax id as suggestions the
   buyer can correct.
 
-  The organization that sells Firmowid gets no customer: it would pay itself and issue the
-  advance invoice to itself. Without a customer nothing at Stripe can name it, neither a
-  checkout nor a subscription created in the Stripe Dashboard.
+  The organization that sells Firmowid gets no customer: it would pay itself. Without a
+  customer nothing at Stripe can name it, neither a checkout nor a subscription created in the
+  Stripe Dashboard.
   """
 
   use Gettext, backend: Firmowid.Gettext

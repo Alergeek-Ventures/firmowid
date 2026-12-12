@@ -939,6 +939,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   defp stripe_refund_problem(%{manual_reason: :credit_note_lines}),
     do: gettext("correct the invoice by hand: the credit note has lines the invoice does not have")
 
+  defp stripe_refund_problem(%{manual_reason: :advance_invoice}),
+    do: gettext("correct the invoice by hand: Firmowid does not correct advance invoices")
+
   # The row's `:amount` belongs to overdue invoices, with their days late, so the title names it.
   defp stripe_amount(record),
     do: record.currency |> Money.new(record.amount) |> Money.to_string!(minimum_grouping_digits: 1)

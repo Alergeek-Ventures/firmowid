@@ -1276,9 +1276,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         authorize_if signal_in(Signals, :sales_invoice_confirmed_in_ksef)
       end
 
-      # The KSeF import and submission, the e-mails, the overdue reminder scan, the seller's
-      # advance invoices for card payments and the invoices and corrections of a connected
-      # Stripe account.
+      # The KSeF import and submission, the e-mails, the overdue reminder scan and the invoices
+      # and corrections of a connected Stripe account.
       policy {SystemActorRole, roles: [:sales_invoice_processor]} do
         authorize_if action_type(:read)
 

@@ -6,11 +6,11 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
 
   The payment is read from Stripe with the company's key before the transaction, so a slow
   answer holds no database connection. The invoice is issued in the payment's transaction by the
-  invoicing domain's own `:issue`, as `Firmowid.Billing.Payment` issues Firmowid's own: it takes
-  the payment's id, is numbered and queued for KSeF, so either both the invoice and the status
-  are saved or neither is. A payment of a company that disconnected Stripe in the meantime
-  fails, and so does one Stripe or the invoice rejects, or whose invoice does not add up to what
-  Stripe took.
+  invoicing domain's own `:issue`: it takes the payment's id, is numbered and queued for KSeF,
+  so either both the invoice and the status are saved or neither is. The connection's `:invoice_kind` makes it a VAT invoice paid on the
+  day of the payment or an advance invoice (KSeF ZAL) documenting that payment. A payment of a
+  company that disconnected Stripe in the meantime fails, and so does one Stripe or the invoice
+  rejects, or whose invoice does not add up to what Stripe took.
   """
 
   use Ash.Resource.Change
@@ -51,6 +51,7 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
          {:ok, input} <-
            InvoiceInput.build(payment.payment_intent_id, api_key, %{
              invoice_consumers: connection.invoice_consumers,
+             invoice_kind: connection.invoice_kind,
              is_vat_payer: organization.is_vat_payer,
              requested?: not is_nil(payment.invoice_requested_at)
            }) do
