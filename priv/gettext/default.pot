@@ -4846,6 +4846,11 @@ msgstr ""
 msgid "Correction sent to KSeF"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Correction settlement period"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Correction submission error"
@@ -8612,6 +8617,11 @@ msgstr ""
 msgid "In a week"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "In another period"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "In case of conflict between the Data Processing Terms and the Terms of Service on data protection matters, the Data Processing Terms prevail."
@@ -8626,6 +8636,16 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "hours record badge"
 msgid "In progress"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "In the corrected invoice's period"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "In the correction's period"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/organizations.ex
@@ -8644,6 +8664,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "workplace"
 msgid "In the office"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "In which month the correction changes VAT. A reduction is usually settled in the correction's period, and an increase caused by a mistake in the corrected invoice's period."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -8967,6 +8992,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Invoice editing"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Invoice for a receipt (FP)"
 msgstr ""
 
 #: lib/firmowid_ui/components/invoice_source_badge.ex
@@ -11492,6 +11522,7 @@ msgid "Not shared"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Not stated"
 msgstr ""
@@ -13476,6 +13507,11 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #, elixir-autogen, elixir-format
 msgid "Related documents:"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Related parties (TP)"
 msgstr ""
 
 #: lib/firmowid_web/auth/views/login.ex
@@ -18323,6 +18359,16 @@ msgstr ""
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Turn on"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Turn on when the buyer is related to you, e.g. it is your company, a partner or a family member (Article 32(2) of the VAT Act). The marker is carried over from the corrected invoice – change it only if it was set wrong there."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Turn on when the sale was already rung up on a fiscal cash register and this invoice documents the receipt. The marker is carried over from the corrected invoice – change it only if it was set wrong there."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex

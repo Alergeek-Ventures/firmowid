@@ -351,6 +351,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
           :buyer_description,
           :is_reverse_charge,
           :is_cash_account,
+          :related_parties,
+          :receipt_invoice,
           :vat_exemption_type,
           :vat_exemption_basis,
           :sales_invoice_items
@@ -359,59 +361,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       )
 
     # Pre-populate form params from the latest snapshot
-    params =
-      maybe_put_exemption_params(
-        %{
-          "original_invoice_id" => original_invoice.id,
-          "issue_date" => Date.to_iso8601(LocalDate.today()),
-          "invoice_number" => SalesInvoice.get_next_number!(LocalDate.today(), "FK", nil, nil, scope: scope),
-          "ksef_invoice_kind" => "kor",
-          "sale_date" => if(latest.sale_date, do: Date.to_iso8601(latest.sale_date)),
-          "due_date" => if(latest.due_date, do: Date.to_iso8601(latest.due_date)),
-          "payment_method" => to_string(latest.payment_method),
-          "payment_description" => latest.payment_description,
-          "split_payment" => to_string(latest.split_payment || false),
-          "currency" => latest.currency,
-          "seller_account_number" => latest.seller_account_number,
-          "seller_nip" => latest.seller_nip,
-          "seller_display_name" => latest.seller_display_name,
-          "seller_address" => latest.seller_address,
-          "correction_reason" => "",
-          "buyer_type" => to_string(latest.buyer_type),
-          "buyer_id" => latest.buyer_id,
-          "buyer_full_name" => latest.buyer_full_name,
-          "buyer_given_name" => latest.buyer_given_name,
-          "buyer_surname" => latest.buyer_surname,
-          "buyer_pesel" => latest.buyer_pesel,
-          "buyer_display_name" => latest.buyer_display_name,
-          "buyer_address" => latest.buyer_address,
-          "buyer_country" => latest.buyer_country,
-          "buyer_email" => latest.buyer_email,
-          "buyer_phone" => latest.buyer_phone,
-          "buyer_description" => latest.buyer_description,
-          "should_send_emails" => to_string(latest.should_send_emails || false),
-          "is_reverse_charge" => to_string(latest.is_reverse_charge || false),
-          "is_cash_account" => to_string(latest.is_cash_account || false),
-          "sales_invoice_items" =>
-            latest.sales_invoice_items
-            |> Enum.sort_by(& &1.index)
-            |> Enum.with_index()
-            |> Map.new(fn {item, idx} ->
-              {to_string(idx),
-               %{
-                 "index" => to_string(item.index),
-                 "name" => item.name,
-                 "quantity" => to_string(item.quantity),
-                 "unit" => item.unit,
-                 "unit_price" => to_string(item.unit_price),
-                 "discount" => if(item.discount, do: to_string(item.discount)),
-                 "vat_rate" => item.vat_rate,
-                 "gtu" => item.gtu
-               }}
-            end)
-        },
-        latest
-      )
+    params = correction_params(original_invoice, latest, scope)
 
     AshPhoenix.Form.for_create(SalesInvoice, :correct,
       scope: scope,
@@ -424,6 +374,69 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
         ]
       ]
     )
+  end
+
+  # What a correction form starts with: the latest state of the invoice it corrects, except for
+  # the reason and the settlement period, which the person issuing the correction states.
+  defp correction_params(original_invoice, latest, scope) do
+    maybe_put_exemption_params(
+      %{
+        "original_invoice_id" => original_invoice.id,
+        "issue_date" => Date.to_iso8601(LocalDate.today()),
+        "invoice_number" => SalesInvoice.get_next_number!(LocalDate.today(), "FK", nil, nil, scope: scope),
+        "ksef_invoice_kind" => "kor",
+        "sale_date" => if(latest.sale_date, do: Date.to_iso8601(latest.sale_date)),
+        "due_date" => if(latest.due_date, do: Date.to_iso8601(latest.due_date)),
+        "payment_method" => to_string(latest.payment_method),
+        "payment_description" => latest.payment_description,
+        "split_payment" => to_string(latest.split_payment || false),
+        "currency" => latest.currency,
+        "seller_account_number" => latest.seller_account_number,
+        "seller_nip" => latest.seller_nip,
+        "seller_display_name" => latest.seller_display_name,
+        "seller_address" => latest.seller_address,
+        "correction_reason" => "",
+        "buyer_type" => to_string(latest.buyer_type),
+        "buyer_id" => latest.buyer_id,
+        "buyer_full_name" => latest.buyer_full_name,
+        "buyer_given_name" => latest.buyer_given_name,
+        "buyer_surname" => latest.buyer_surname,
+        "buyer_pesel" => latest.buyer_pesel,
+        "buyer_display_name" => latest.buyer_display_name,
+        "buyer_address" => latest.buyer_address,
+        "buyer_country" => latest.buyer_country,
+        "buyer_email" => latest.buyer_email,
+        "buyer_phone" => latest.buyer_phone,
+        "buyer_description" => latest.buyer_description,
+        "should_send_emails" => to_string(latest.should_send_emails || false),
+        "is_reverse_charge" => to_string(latest.is_reverse_charge || false),
+        "is_cash_account" => to_string(latest.is_cash_account || false),
+        "related_parties" => to_string(latest.related_parties || false),
+        "receipt_invoice" => to_string(latest.receipt_invoice || false),
+        "sales_invoice_items" => correction_item_params(latest.sales_invoice_items)
+      },
+      latest
+    )
+  end
+
+  # A correction restates the corrected invoice's lines; the form keeps them in their order.
+  defp correction_item_params(items) do
+    items
+    |> Enum.sort_by(& &1.index)
+    |> Enum.with_index()
+    |> Map.new(fn {item, idx} ->
+      {to_string(idx),
+       %{
+         "index" => to_string(item.index),
+         "name" => item.name,
+         "quantity" => to_string(item.quantity),
+         "unit" => item.unit,
+         "unit_price" => to_string(item.unit_price),
+         "discount" => if(item.discount, do: to_string(item.discount)),
+         "vat_rate" => item.vat_rate,
+         "gtu" => item.gtu
+       }}
+    end)
   end
 
   # Seed exemption only when the latest snapshot already has values.

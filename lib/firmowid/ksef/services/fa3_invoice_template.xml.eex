@@ -192,6 +192,9 @@
 			<%= if @invoice.correction_reason && @invoice.correction_reason != "" do %>
 			<PrzyczynaKorekty><%= @invoice.correction_reason %></PrzyczynaKorekty>
 			<% end %>
+			<%= if code = T.correction_effect_code(@invoice.correction_effect) do %>
+			<TypKorekty><%= code %></TypKorekty>
+			<% end %>
 			<DaneFaKorygowanej>
 				<DataWystFaKorygowanej><%= @invoice.corrected_invoice.issue_date %></DataWystFaKorygowanej>
 				<NrFaKorygowanej><%= @invoice.corrected_invoice.invoice_number %></NrFaKorygowanej>

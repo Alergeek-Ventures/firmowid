@@ -34,6 +34,14 @@ defmodule Firmowid.Invoicing.Types.InvoiceInput do
             "Cash accounting of VAT (metoda kasowa). Leave null to use the organization's usual choice; set it only when the user asks."
         ],
         is_reverse_charge: [type: :boolean],
+        related_parties: [
+          type: :boolean,
+          description: "Whether the buyer is related to the seller (KSeF marker TP)."
+        ],
+        receipt_invoice: [
+          type: :boolean,
+          description: "Whether the invoice documents a sale already rung up on a fiscal cash register (KSeF marker FP)."
+        ],
         skip_invoicing: [type: :boolean],
         counterparty_id: [type: :uuid_v7],
         seller_account_number: [type: :string],
@@ -61,6 +69,14 @@ defmodule Firmowid.Invoicing.Types.InvoiceInput do
         invoice_note: [type: :string],
         internal_note: [type: :string, constraints: [max_length: 10_000]],
         correction_reason: [type: :string, constraints: [max_length: 256]],
+        correction_effect: [
+          type: :atom,
+          constraints: [one_of: [:original_date, :issue_date, :other_dates]],
+          description:
+            "The period a correction changes VAT in (FA(3) TypKorekty): on the corrected invoice's date " <>
+              "(original_date, 1), on its own issue date (issue_date, 2) or on other dates (other_dates, 3). " <>
+              "Leave null when the correction does not state it."
+        ],
         sales_invoice_items: [type: {:array, Firmowid.Invoicing.Types.InvoiceItemInput}],
         settlement_entries: [
           type: {:array, Firmowid.Invoicing.Types.SettlementEntryInput},
