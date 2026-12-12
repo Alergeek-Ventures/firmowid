@@ -7303,6 +7303,11 @@ msgstr ""
 msgid "Fetch invoices from KSeF"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Fetched from KSeF. These are complex documents, so it takes a moment."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Fetching continues in the background"
@@ -9377,11 +9382,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "entries table column"
 msgid "Issued"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Issued %{date} · sync in progress"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -17536,11 +17536,6 @@ msgstr ""
 msgid "These features send data to OpenAI. OpenAI Ireland Ltd processes the data under a data processing agreement with standard contractual clauses. The data is not used to train models. OpenAI keeps the data we send and the responses in its abuse logs for up to 30 days. When the model searches the web, the query goes to the services OpenAI uses, on their terms."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "These invoices are already in KSeF. Nothing to do."
-msgstr ""
-
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "These payments may settle this invoice. Choose the right one and Firmowid will mark it as paid."
@@ -21012,6 +21007,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "date range start"
 msgid "from"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "from %{date} · processing, appears soon"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
