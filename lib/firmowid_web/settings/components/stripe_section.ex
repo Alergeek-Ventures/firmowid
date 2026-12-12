@@ -5,9 +5,11 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   A company connected to KSeF connects its Stripe account with a restricted key that only
   reads. Every successful Stripe payment after the connection becomes an invoice issued as paid
   and sent to KSeF; one payment gives one invoice, a refund corrects it, and payments from
-  before the connection get none. The company chooses whether buyers without a tax ID get an invoice too; the choice
-  applies to the next payments only. The latest payments and refunds are listed with their
-  invoices and corrections, and the page names what the company still issues by hand.
+  before the connection get none. The company chooses whether buyers without a tax ID get an
+  invoice too, and whether its invoices are VAT invoices paid on the day of the payment or advance
+  invoices of payments made before the sale; the choices apply to the next payments only. The
+  latest payments and refunds are listed with their invoices and corrections, and the page names
+  what the company still issues by hand.
   """
   use FirmowidWeb, :live_component
 
@@ -30,6 +32,8 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   @timezone "Europe/Warsaw"
   # How many payments and refunds the activity shows at first, and how many more each time.
   @page 10
+  # The invoice kinds the form offers, by the value of its radio.
+  @invoice_kinds %{"vat" => :vat, "advance" => :advance}
 
   @impl true
   def mount(socket) do
@@ -61,6 +65,17 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       Invoicing.set_stripe_invoice_consumers(
         socket.assigns.connection,
         value == "invoice",
+        scope: socket.assigns.scope
+      )
+
+    {:noreply, assign_connection(socket)}
+  end
+
+  def handle_event("invoice_kind", %{"invoice_kind" => value}, socket) when value in ["vat", "advance"] do
+    {:ok, _connection} =
+      Invoicing.set_stripe_invoice_kind(
+        socket.assigns.connection,
+        Map.fetch!(@invoice_kinds, value),
         scope: socket.assigns.scope
       )
 
@@ -428,35 +443,71 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         </p>
       </div>
 
-      <form
-        id="stripe-consumers"
-        phx-change="consumers"
-        phx-target={@myself}
-        class="flex flex-col gap-3"
-      >
-        <fieldset class="flex flex-col gap-3">
-          <legend class="mbe-3 text-sm font-medium text-grey-900">
-            {gettext("Buyers without a tax ID")}
-          </legend>
-          <.consumers_option
-            value="invoice"
-            checked={@connection.invoice_consumers}
-            label={gettext("Issue an invoice")}
-            description={
-              gettext("A private person gets an invoice without a tax ID, sent to their email")
-            }
-          />
-          <.consumers_option
-            value="skip"
-            checked={not @connection.invoice_consumers}
-            label={gettext("Do not issue an invoice")}
-            description={gettext("Only buyers who gave a tax ID in Stripe get an invoice")}
-          />
-        </fieldset>
-        <p class="text-xs/snug text-grey-600">
+      <div class="flex flex-col gap-5">
+        <form
+          id="stripe-consumers"
+          phx-change="consumers"
+          phx-target={@myself}
+          class="flex flex-col gap-3"
+        >
+          <fieldset class="flex flex-col gap-3">
+            <legend class="mbe-3 text-sm font-medium text-grey-900">
+              {gettext("Buyers without a tax ID")}
+            </legend>
+            <.radio_option
+              name="consumers"
+              value="invoice"
+              checked={@connection.invoice_consumers}
+              label={gettext("Issue an invoice")}
+              description={
+                gettext("A private person gets an invoice without a tax ID, sent to their email")
+              }
+            />
+            <.radio_option
+              name="consumers"
+              value="skip"
+              checked={not @connection.invoice_consumers}
+              label={gettext("Do not issue an invoice")}
+              description={gettext("Only buyers who gave a tax ID in Stripe get an invoice")}
+            />
+          </fieldset>
+        </form>
+
+        <form
+          id="stripe-invoice-kind"
+          phx-change="invoice_kind"
+          phx-target={@myself}
+          class="flex flex-col gap-3"
+        >
+          <fieldset class="flex flex-col gap-3">
+            <legend class="mbe-3 text-sm font-medium text-grey-900">
+              {gettext("Invoice type")}
+            </legend>
+            <.radio_option
+              name="invoice_kind"
+              value="vat"
+              checked={@connection.invoice_kind == :vat}
+              label={gettext("VAT invoice")}
+              description={gettext("Issued as paid on the day of the payment")}
+            />
+            <.radio_option
+              name="invoice_kind"
+              value="advance"
+              checked={@connection.invoice_kind == :advance}
+              label={gettext("Advance invoice")}
+              description={
+                gettext(
+                  "For payments before you provide the service, such as a subscription paid in advance. Refunds of advance invoices are corrected by hand"
+                )
+              }
+            />
+          </fieldset>
+        </form>
+
+        <p class="-mbs-1 text-xs/snug text-grey-600">
           {gettext("The change applies to the next payments. Issued invoices stay as they are.")}
         </p>
-      </form>
+      </div>
 
       <div class="flex flex-col border-t border-grey-200">
         <.aside_disclosure id="stripe-how-it-works" title={gettext("How it works")}>
@@ -1064,6 +1115,9 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   defp manual_reason(:credit_note_lines),
     do: gettext("correct the invoice by hand: the credit note has lines the invoice does not have")
 
+  defp manual_reason(:advance_invoice),
+    do: gettext("correct the invoice by hand: Firmowid does not correct advance invoices")
+
   attr :key, :string, required: true
   attr :error, :string, default: nil
   attr :permissions, :list, required: true
@@ -1351,18 +1405,19 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     """
   end
 
+  attr :name, :string, required: true
   attr :value, :string, required: true
   attr :checked, :boolean, required: true
   attr :label, :string, required: true
   attr :description, :string, required: true
 
   # A radio with its consequence underneath, like the role choice in the team settings.
-  defp consumers_option(assigns) do
+  defp radio_option(assigns) do
     ~H"""
     <label class="flex cursor-pointer items-start gap-3">
       <input
         type="radio"
-        name="consumers"
+        name={@name}
         value={@value}
         checked={@checked}
         class="mbs-0.5 size-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-grey-300 bg-white checked:border-6 checked:border-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-900"

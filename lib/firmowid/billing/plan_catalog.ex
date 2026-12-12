@@ -157,10 +157,6 @@ defmodule Firmowid.Billing.PlanCatalog do
   def net_price_pln(plan, :monthly), do: plan!(plan).monthly_price_pln
   def net_price_pln(plan, :yearly), do: plan!(plan).yearly_price_pln
 
-  @doc "Returns the VAT rate in percent that applies to every plan."
-  @spec vat_percent() :: pos_integer()
-  def vat_percent, do: @vat_percent
-
   @doc "Returns the net of a gross amount, not rounded."
   @spec without_vat(money_amount()) :: money_amount()
   def without_vat(gross), do: Decimal.div(gross, vat_factor())

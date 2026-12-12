@@ -1,12 +1,11 @@
 defmodule Firmowid.Billing do
   @moduledoc """
-  Ash domain for billing catalogs, monthly organization snapshots, the subscriptions
-  organizations buy through Stripe and the payments Stripe took for them.
+  Ash domain for billing catalogs, monthly organization snapshots and the subscriptions
+  organizations buy through Stripe.
   """
 
   use Ash.Domain
 
-  alias Firmowid.Billing.Payment
   alias Firmowid.Billing.Snapshot
   alias Firmowid.Billing.Subscription
   alias Firmowid.Scope
@@ -28,10 +27,6 @@ defmodule Firmowid.Billing do
       define :subscription_trial_available?, action: :trial_available?
       define :open_subscription_dashboard, action: :open_dashboard
     end
-
-    resource Payment do
-      define :record_payment, action: :record
-    end
   end
 
   authorization do
@@ -40,8 +35,8 @@ defmodule Firmowid.Billing do
   end
 
   @doc """
-  Returns the scope of the `:billing` system actor, which applies Stripe's events to the
-  subscriptions and payments of `organization_id`.
+  Returns the scope of the `:billing` system actor, which applies Stripe's subscription
+  events to `organization_id`.
   """
   @spec scope(Ash.UUID.t()) :: Scope.t()
   def scope(organization_id) do
@@ -49,8 +44,8 @@ defmodule Firmowid.Billing do
   end
 
   @doc """
-  Returns the id of the organization that sells Firmowid: it issues the advance invoices of
-  the payments and cannot buy a plan itself.
+  Returns the id of the organization that sells Firmowid: it cannot buy a plan itself and
+  has no Stripe customer.
   """
   @spec seller_organization_id() :: Ash.UUID.t()
   def seller_organization_id do

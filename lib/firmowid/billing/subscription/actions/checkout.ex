@@ -91,12 +91,14 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
       subscription_data: Map.put(trial, :metadata, Customer.metadata(organization)),
       mode: :subscription,
       # Plans are priced and invoiced in PLN. Stripe's Adaptive Pricing would let a buyer abroad
-      # pay in their own currency, and the advance invoice would follow it.
+      # pay in their own currency, and the invoice would follow it.
       adaptive_pricing: %{enabled: false},
       customer: customer_id,
       locale: :pl,
       payment_method_types: [:card],
       line_items: [%{price: price["id"], quantity: 1}],
+      # Stripe Tax computes the VAT of the subscription and its renewals from the buyer's address.
+      automatic_tax: %{enabled: true},
       # Lets a buyer enter a promotion code created in the Stripe Dashboard.
       allow_promotion_codes: true,
       billing_address_collection: :required,

@@ -172,6 +172,11 @@ defmodule Firmowid.Invoicing.StripeConnection do
       accept [:invoice_consumers]
     end
 
+    update :set_invoice_kind do
+      description "Choose whether payments get a VAT invoice paid on their day or an advance invoice; applies to the next payments."
+      accept [:invoice_kind]
+    end
+
     update :fetch_payments do
       description "Record the payments and refunds Stripe reported since the last check."
       require_atomic? false
@@ -265,6 +270,16 @@ defmodule Firmowid.Invoicing.StripeConnection do
       default true
       public? true
       description "Whether a buyer without a tax ID gets an invoice as a private person."
+    end
+
+    attribute :invoice_kind, :atom do
+      allow_nil? false
+      default :vat
+      public? true
+      constraints one_of: [:vat, :advance]
+
+      description "Whether a payment's invoice is a VAT invoice paid on the day of the payment, or an " <>
+                    "advance invoice (KSeF ZAL) documenting that payment before the sale."
     end
 
     attribute :events_since, :utc_datetime do

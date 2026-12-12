@@ -77,6 +77,9 @@ defmodule Firmowid.Invoicing.StripeEmails do
   defp refund_reason(%{manual_reason: :credit_note_lines}),
     do: "Nota kredytowa ma pozycje, których nie ma na fakturze. Skoryguj fakturę ręcznie."
 
+  defp refund_reason(%{manual_reason: :advance_invoice}),
+    do: "Firmowid nie koryguje faktur zaliczkowych. Skoryguj fakturę ręcznie."
+
   defp buyer(%{sales_invoice: %{buyer_display_name: name}}) when is_binary(name), do: name
   defp buyer(payment), do: payment.payment_intent_id
 
