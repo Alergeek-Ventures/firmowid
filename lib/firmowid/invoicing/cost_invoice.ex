@@ -653,15 +653,16 @@ defmodule Firmowid.Invoicing.CostInvoice do
       run Firmowid.Invoicing.Actions.AddCostInvoiceFromFile
     end
 
+    # One pass per organization, not per invoice: a KSeF import creating hundreds of invoices
+    # queues a single job, which reads the pending transactions once for all of them.
     action :match_transactions do
-      description "Matches a newly created cost invoice to pending bank transactions."
+      description "Matches pending cost invoices after one is created."
       argument :signal, Signals.CostInvoiceCreated, allow_nil?: false
 
       run fn %{arguments: %{signal: signal}}, _context ->
-        InvoiceMatching.match_cost_invoice(
-          signal.cost_invoice_id,
-          InvoiceMatching.matcher_scope(signal.organization_id)
-        )
+        signal.organization_id
+        |> InvoiceMatching.matcher_scope()
+        |> InvoiceMatching.match_cost_invoices()
       end
     end
 
@@ -898,7 +899,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
 
   signals_in do
     from Signals do
-      on :cost_invoice_created, :match_transactions, delivery: {AshOban.Signals, queue: :invoicing}
+      on :cost_invoice_created, :match_transactions,
+        delivery:
+          {AshOban.Signals,
+           queue: :invoicing, unique: [keys: [:organization_id], states: [:available, :scheduled, :retryable]]}
     end
 
     from Finances.Signals do
