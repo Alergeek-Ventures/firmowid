@@ -10,6 +10,7 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.KsefTestHelpers
+  alias Firmowid.Ksef.Workers.FetchWorker
   alias Firmowid.Ksef.Workers.SessionWorker
   alias Firmowid.Repo
   alias Firmowid.Scope
@@ -128,6 +129,36 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
     assert {:ok, access_token} = Cachex.get(:ksef, {:access_token, admin.member.organization_id})
     assert access_token == expected_access_token
     assert %Credential{status: :working} = Ksef.get_credential!(scope: scope)
+  end
+
+  test "connecting fetches the whole KSeF history from the day it became mandatory", %{
+    admin: admin,
+    scope: scope,
+    credentials: credentials
+  } do
+    assert {:ok, _credential} =
+             Oban.Testing.with_testing_mode(:manual, fn ->
+               Credential.authenticate_with_uploaded_certificate(
+                 credentials.certificate,
+                 credentials.private_key,
+                 credentials.password,
+                 scope: scope
+               )
+             end)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert :ok =
+               perform_job(SessionWorker, %{"organization_id" => admin.member.organization_id})
+
+      assert %{
+               "Subject1" => %{"date_from" => "2026-02-01T00:00:00Z"},
+               "Subject2" => %{"date_from" => "2026-02-01T00:00:00Z"}
+             } =
+               Map.new(
+                 all_enqueued(worker: FetchWorker),
+                 &{&1.args["subject_type"], &1.args}
+               )
+    end)
   end
 
   test "refuses a private key that does not open with the password or belongs to another certificate",

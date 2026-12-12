@@ -145,8 +145,9 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
     end
   end
 
+  # Connecting imports the organization's whole KSeF history, in the windows the fetch worker walks.
   defp fetch_first_invoices(scope) do
-    case Ksef.fetch_invoices(DateTime.shift(DateTime.utc_now(), day: -30), scope) do
+    case Ksef.fetch_invoices(Ksef.history_start(), scope) do
       :ok -> :ok
       {:error, reason} -> FailureReporter.report(reason, :ksef_fetch, scope.tenant)
     end
