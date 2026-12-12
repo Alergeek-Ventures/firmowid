@@ -117,13 +117,13 @@ KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i
 
 ## Podatki (3)
 
-| Narzędzie              | Typ    | Co robi                                                                                                                                                                                  | Rola       |
-| ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `list_tax_years`       | odczyt | pokazuje zapisane ustawienia podatkowe na każdy rok: formę prawną, okres rozliczania VAT, stawkę i zaliczki CIT, stawkę składki wypadkowej oraz wspólników z formą opodatkowania i ZUS   | księgowość |
-| `suggest_tax_settings` | odczyt | proponuje ustawienia roku na podstawie przelewów na mikrorachunek podatkowy, a w jednoosobowej działalności także do ZUS; podaje, z którego roku i ilu przelewów pochodzi propozycja     | księgowość |
-| `forecast_taxes`       | odczyt | szacuje płatności VAT, CIT, PIT i ZUS w danym roku z zapisanych ustawień, faktur i przelewów, z terminem i wyliczeniem każdej kwoty; to prognoza do planowania pieniędzy, nie deklaracja | księgowość |
+| Narzędzie              | Typ    | Co robi                                                                                                                                                                                  | Rola  |
+| ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `list_tax_years`       | odczyt | pokazuje zapisane ustawienia podatkowe na każdy rok: formę prawną, okres rozliczania VAT, stawkę i zaliczki CIT, stawkę składki wypadkowej oraz wspólników z formą opodatkowania i ZUS   | admin |
+| `suggest_tax_settings` | odczyt | proponuje ustawienia roku na podstawie przelewów na mikrorachunek podatkowy, a w jednoosobowej działalności także do ZUS; podaje, z którego roku i ilu przelewów pochodzi propozycja     | admin |
+| `forecast_taxes`       | odczyt | szacuje płatności VAT, CIT, PIT i ZUS w danym roku z zapisanych ustawień, faktur i przelewów, z terminem i wyliczeniem każdej kwoty; to prognoza do planowania pieniędzy, nie deklaracja | admin |
 
-Ustawienia podatkowe zapisuje administrator w ustawieniach firmy. Przez MCP można je czytać, a propozycje z `suggest_tax_settings` niczego nie zmieniają, dopóki administrator nie zapisze roku.
+Ustawienia podatkowe zapisuje administrator w ustawieniach firmy. Przez MCP może je czytać tylko administrator, a propozycje z `suggest_tax_settings` niczego nie zmieniają, dopóki administrator nie zapisze roku.
 
 ## Widżety potwierdzenia
 
@@ -136,12 +136,12 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 ## Co może która rola
 
-| Rola         | Zakres                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu oraz lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`)                           |
-| fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                  |
-| księgowość   | dodatkowo podglądy i szkice faktur, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie, ustawienia i prognoza podatków |
-| admin        | dodatkowo cztery narzędzia wynagrodzeń                                                                                                                        |
+| Rola         | Zakres                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu oraz lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) |
+| fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań        |
+| księgowość   | dodatkowo podglądy i szkice faktur, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie       |
+| admin        | dodatkowo trzy narzędzia podatków i cztery narzędzia wynagrodzeń                                                                    |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 
