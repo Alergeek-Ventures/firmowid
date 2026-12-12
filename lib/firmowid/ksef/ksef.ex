@@ -241,15 +241,20 @@ defmodule Firmowid.Ksef do
   @spec fetch_invoices(DateTime.t(), Scope.t()) :: :ok | {:error, term()}
   def fetch_invoices(date_from, scope), do: enqueue_fetches(fn _resource -> date_from end, scope)
 
-  @skipped_refetch_days 90
+  # KSeF has been mandatory for VAT payers since 2026-02-01, so no invoice an organization
+  # received or issued predates it: importing the whole KSeF history starts there.
+  @history_start ~U[2026-02-01 00:00:00Z]
+
+  @doc "Returns the moment KSeF became mandatory, where every organization's history starts."
+  @spec history_start() :: DateTime.t()
+  def history_start, do: @history_start
 
   @doc """
   Enqueues fetches of cost and sales invoices stored in KSeF since the latest imported
-  one of each kind, or from the last 60 days when none was imported yet. Sales invoices
-  are fetched from the oldest one a previous import skipped when that is earlier, so an
-  invoice whose cause was fixed is imported by the next fetch. That goes back at most
-  #{@skipped_refetch_days} days: KSeF refuses an export spanning more than 100 days, which
-  would also stop newer invoices.
+  one of each kind, or from #{@history_start} when none was imported yet. Sales invoices are
+  fetched from the oldest one a previous import skipped when that is earlier, so an invoice
+  whose cause was fixed is imported by the next fetch; a fetch walks forward from there in
+  windows, since KSeF refuses an export spanning more than 100 days.
   """
   @spec fetch_new_invoices(Scope.t()) :: :ok | {:error, term()}
   def fetch_new_invoices(scope) do
@@ -259,7 +264,7 @@ defmodule Firmowid.Ksef do
         |> Invoicing.last_ksef_permanent_storage_date(scope.tenant)
         |> earliest(oldest_skipped(resource, scope.tenant))
         |> case do
-          nil -> DateTime.shift(DateTime.utc_now(), day: -60)
+          nil -> @history_start
           date -> DateTime.from_naive!(date, "Etc/UTC")
         end
       end,
@@ -268,12 +273,7 @@ defmodule Firmowid.Ksef do
   end
 
   defp oldest_skipped(SalesInvoice, organization_id) do
-    limit = NaiveDateTime.shift(NaiveDateTime.utc_now(), day: -@skipped_refetch_days)
-
-    case Invoicing.oldest_skipped_ksef_sales_invoice_date(organization_id) do
-      nil -> nil
-      date -> Enum.max([date, limit], NaiveDateTime)
-    end
+    Invoicing.oldest_skipped_ksef_sales_invoice_date(organization_id)
   end
 
   defp oldest_skipped(CostInvoice, _organization_id), do: nil

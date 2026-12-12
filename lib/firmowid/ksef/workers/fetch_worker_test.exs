@@ -165,11 +165,18 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         "/invoices/exports/export-ref-sealed" ->
           Req.Test.json(conn, %{
             "status" => %{"code" => 200},
-            "package" => %{"parts" => [part], "isTruncated" => false}
+            "package" => %{
+              "parts" => [part],
+              "isTruncated" => false,
+              "permanentStorageHwmDate" => "2026-05-30T00:00:00Z"
+            }
           })
 
         "/downloads/sealed" ->
           Plug.Conn.send_resp(conn, 200, encrypted_package)
+
+        _ ->
+          Plug.Conn.send_resp(conn, 404, "unexpected request: #{conn.request_path}")
       end
     end)
 
