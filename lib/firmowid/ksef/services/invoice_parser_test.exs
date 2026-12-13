@@ -337,6 +337,122 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
       assert attrs.sale_date == ~D[2025-03-10]
     end
 
+    test "takes the sale date its lines state when it states none" do
+      xml = """
+      <?xml version="1.0" encoding="utf-8"?>
+      <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+        <Podmiot1>
+          <DaneIdentyfikacyjne>
+            <NIP>1234567890</NIP>
+            <Nazwa>Test Seller</Nazwa>
+          </DaneIdentyfikacyjne>
+          <Adres>
+            <KodKraju>PL</KodKraju>
+            <AdresL1>Test Address</AdresL1>
+          </Adres>
+        </Podmiot1>
+        <Fa>
+          <KodWaluty>PLN</KodWaluty>
+          <P_1>2026-04-02</P_1>
+          <P_2>FV/7/2026</P_2>
+          <P_15>246.00</P_15>
+          <RodzajFaktury>VAT</RodzajFaktury>
+          <FaWiersz>
+            <NrWierszaFa>1</NrWierszaFa>
+            <P_6A>2026-03-31</P_6A>
+            <P_7>Usługa</P_7>
+            <P_8B>1</P_8B>
+            <P_9A>123.00</P_9A>
+          </FaWiersz>
+          <FaWiersz>
+            <NrWierszaFa>2</NrWierszaFa>
+            <P_6A>2026-03-31</P_6A>
+            <P_7>Usługa dodatkowa</P_7>
+            <P_8B>1</P_8B>
+            <P_9A>123.00</P_9A>
+          </FaWiersz>
+        </Fa>
+      </Faktura>
+      """
+
+      assert {:ok, attrs} = InvoiceParser.parse(xml)
+
+      assert attrs.issue_date == ~D[2026-04-02]
+      assert attrs.sale_date == ~D[2026-03-31]
+    end
+
+    test "takes a periodic invoice's sale date from the end of its period" do
+      xml = """
+      <?xml version="1.0" encoding="utf-8"?>
+      <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+        <Podmiot1>
+          <DaneIdentyfikacyjne>
+            <NIP>1234567890</NIP>
+            <Nazwa>Test Seller</Nazwa>
+          </DaneIdentyfikacyjne>
+          <Adres>
+            <KodKraju>PL</KodKraju>
+            <AdresL1>Test Address</AdresL1>
+          </Adres>
+        </Podmiot1>
+        <Fa>
+          <KodWaluty>PLN</KodWaluty>
+          <P_1>2026-04-02</P_1>
+          <P_2>FV/8/2026</P_2>
+          <OkresFa>
+            <P_6_Od>2026-03-01</P_6_Od>
+            <P_6_Do>2026-03-31</P_6_Do>
+          </OkresFa>
+          <P_15>123.00</P_15>
+          <RodzajFaktury>VAT</RodzajFaktury>
+        </Fa>
+      </Faktura>
+      """
+
+      assert {:ok, attrs} = InvoiceParser.parse(xml)
+
+      assert attrs.issue_date == ~D[2026-04-02]
+      assert attrs.sale_date == ~D[2026-03-31]
+    end
+
+    test "takes an advance invoice's sale date from its payments" do
+      xml = """
+      <?xml version="1.0" encoding="utf-8"?>
+      <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+        <Podmiot1>
+          <DaneIdentyfikacyjne>
+            <NIP>1234567890</NIP>
+            <Nazwa>Test Seller</Nazwa>
+          </DaneIdentyfikacyjne>
+          <Adres>
+            <KodKraju>PL</KodKraju>
+            <AdresL1>Test Address</AdresL1>
+          </Adres>
+        </Podmiot1>
+        <Fa>
+          <KodWaluty>PLN</KodWaluty>
+          <P_1>2026-04-02</P_1>
+          <P_2>FV/9/2026</P_2>
+          <P_15>123.00</P_15>
+          <RodzajFaktury>ZAL</RodzajFaktury>
+          <ZaliczkaCzesciowa>
+            <P_6Z>2026-03-31</P_6Z>
+            <P_15Z>100.00</P_15Z>
+          </ZaliczkaCzesciowa>
+          <ZaliczkaCzesciowa>
+            <P_6Z>2026-03-31</P_6Z>
+            <P_15Z>23.00</P_15Z>
+          </ZaliczkaCzesciowa>
+        </Fa>
+      </Faktura>
+      """
+
+      assert {:ok, attrs} = InvoiceParser.parse(xml)
+
+      assert attrs.issue_date == ~D[2026-04-02]
+      assert attrs.sale_date == ~D[2026-03-31]
+    end
+
     test "extracts original invoice KSeF number for correction invoices" do
       xml = """
       <?xml version="1.0" encoding="utf-8"?>

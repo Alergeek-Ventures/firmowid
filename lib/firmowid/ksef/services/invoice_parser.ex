@@ -34,6 +34,11 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
         currency: tns_xpath(~x"/Faktura/Fa/KodWaluty/text()"s),
         issue_date: tns_xpath(~x"/Faktura/Fa/P_1/text()"s),
         sale_date: tns_xpath(~x"/Faktura/Fa/P_6/text()"os),
+        sale_period_end: tns_xpath(~x"/Faktura/Fa/OkresFa/P_6_Do/text()"os),
+        advance_payments: [
+          tns_xpath(~x"/Faktura/Fa/ZaliczkaCzesciowa"l),
+          payment_date: tns_xpath(~x"./P_6Z/text()"os)
+        ],
         invoice_identifier: tns_xpath(~x"/Faktura/Fa/P_2/text()"s),
         total_amount: tns_xpath(~x"/Faktura/Fa/P_15/text()"s),
         vat: [
@@ -65,6 +70,11 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
           quantity: tns_xpath(~x"./P_8B/text()"of),
           price: tns_xpath(~x"./P_9A/text()"of)
         ],
+        sale_date_lines: [
+          tns_xpath(~x"/Faktura/Fa/FaWiersz"l),
+          before_correction: tns_xpath(~x"./StanPrzed/text()"s),
+          sale_date: tns_xpath(~x"./P_6A/text()"os)
+        ],
         order_items: [
           tns_xpath(~x"/Faktura/Fa/Zamowienie/ZamowienieWiersz"l),
           name: tns_xpath(~x"./P_7Z/text()"os),
@@ -83,10 +93,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
 
     attrs =
       attrs
-      |> Map.update!(:sale_date, fn
-        nil -> attrs.issue_date
-        date -> date
-      end)
+      |> put_sale_date()
       |> put_due_date()
       |> put_vat_amount()
       |> put_amount()
@@ -103,6 +110,40 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
 
   defp parse_date(nil), do: nil
   defp parse_date(date), do: Date.from_iso8601!(date)
+
+  # Without P_6, a periodic invoice is sold at the end of its period (OkresFa/P_6_Do), an advance
+  # when its payments were received (ZaliczkaCzesciowa/P_6Z), and any other invoice on the date
+  # every line but a correction's before-state (StanPrzed) states (P_6A). Otherwise the issue date
+  # stands, and no received document is rejected for its dates.
+  defp put_sale_date(%{sale_date: nil} = attrs) do
+    attrs
+    |> drop_sale_date_sources()
+    |> Map.put(:sale_date, sale_date_from_document(attrs))
+  end
+
+  defp put_sale_date(attrs), do: drop_sale_date_sources(attrs)
+
+  defp drop_sale_date_sources(attrs), do: Map.drop(attrs, [:sale_date_lines, :sale_period_end, :advance_payments])
+
+  defp sale_date_from_document(attrs) do
+    line_dates =
+      for %{before_correction: before, sale_date: date} <- attrs.sale_date_lines,
+          before != "1",
+          do: date
+
+    parse_date(attrs.sale_period_end) ||
+      common_date(Enum.map(attrs.advance_payments, & &1.payment_date)) ||
+      common_date(line_dates) ||
+      attrs.issue_date
+  end
+
+  # A date only when the document states the same one everywhere it states any.
+  defp common_date(dates) do
+    case Enum.uniq(dates) do
+      [date] when is_binary(date) -> parse_date(date)
+      _none_or_several -> nil
+    end
+  end
 
   # A collective correction (several DaneFaKorygowanej) corrects none of its invoices alone, so it
   # stands as a document of its own, as does a correction of an invoice outside KSeF.
