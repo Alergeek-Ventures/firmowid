@@ -176,8 +176,9 @@ defmodule Firmowid.Ksef.SubmissionInfo do
     }
   end
 
-  defp submission_info(%{ksef_session_reference_number: ref}, job) when not is_nil(ref) do
-    # Has session reference - check job status for submitting vs failed
+  defp submission_info(%{id: _id} = invoice, job) do
+    ref = Map.get(invoice, :ksef_session_reference_number)
+
     case job_status(job) do
       :failed ->
         %__MODULE__{
@@ -195,7 +196,7 @@ defmodule Firmowid.Ksef.SubmissionInfo do
           submitted_at: get_job_timestamp(job, :inserted_at)
         }
 
-      :completed ->
+      :completed when not is_nil(ref) ->
         # Job completed but no ksef_number - unusual state, treat as failed
         %__MODULE__{
           status: :failed,
@@ -205,34 +206,18 @@ defmodule Firmowid.Ksef.SubmissionInfo do
           error: gettext("Submission finished without confirmation from KSeF")
         }
 
-      nil ->
+      :completed ->
+        %__MODULE__{status: :not_submitted}
+
+      nil when not is_nil(ref) ->
         # No job found but has session reference - treat as failed
         %__MODULE__{
           status: :failed,
           session_reference: ref,
           error: gettext("No submission information")
         }
-    end
-  end
 
-  defp submission_info(%{id: _id}, job) do
-    # No session reference - check if there's a pending job
-    case job_status(job) do
-      :pending ->
-        %__MODULE__{
-          status: :submitting,
-          submitted_at: get_job_timestamp(job, :inserted_at)
-        }
-
-      :failed ->
-        %__MODULE__{
-          status: :failed,
-          submitted_at: get_job_timestamp(job, :inserted_at),
-          failed_at: get_job_failed_at(job),
-          error: format_job_error(job)
-        }
-
-      _ ->
+      nil ->
         %__MODULE__{status: :not_submitted}
     end
   end
