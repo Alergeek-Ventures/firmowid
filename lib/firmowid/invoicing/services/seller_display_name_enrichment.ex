@@ -10,13 +10,11 @@ defmodule Firmowid.Invoicing.Services.SellerDisplayNameEnrichment do
   on the web, so that e.g. a franchisee shows as the franchise brand.
   """
 
-  alias Firmowid.ErrorKind
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Services.OpenAIStructuredResponse
 
   require Ash.Expr
   require Ash.Query
-  require Logger
 
   @candidate_limit 20
   @max_history_scan 100
@@ -43,13 +41,13 @@ defmodule Firmowid.Invoicing.Services.SellerDisplayNameEnrichment do
         }
 
   @doc """
-  Generates a display name and seller activity, or returns nil without a seller
-  or on failure.
+  Generates a display name and seller activity. `{:ok, nil}` without a seller or
+  when the model returns a blank name; `{:error, exception}` when the request fails.
 
   Web search runs only when no other invoice of the tenant from the same seller
   has a display name yet.
   """
-  @spec generate_display_name(map(), keyword()) :: result() | nil
+  @spec generate_display_name(map(), keyword()) :: {:ok, result() | nil} | {:error, Exception.t()}
   def generate_display_name(document, opts \\ []) do
     seller = normalize_text(document[:seller] || document["seller"])
     seller_nip = normalize_tax_id(document[:seller_nip] || document["seller_nip"])
@@ -59,18 +57,28 @@ defmodule Firmowid.Invoicing.Services.SellerDisplayNameEnrichment do
     current_cost_invoice_id = Keyword.get(opts, :current_cost_invoice_id)
 
     if is_nil(seller) do
-      nil
+      {:ok, nil}
     else
       historical_candidates =
         historical_candidates(seller, seller_nip, current_cost_invoice_id, ash_opts)
 
       web_search? = not known_seller?(historical_candidates, seller, seller_nip)
 
-      seller
-      |> user_prompt(seller_address, seller_nip, items_list, historical_candidates)
-      |> generate_via_llm(web_search?)
-      |> normalize_result()
+      prompt = user_prompt(seller, seller_address, seller_nip, items_list, historical_candidates)
+
+      request_display_name(prompt, web_search?)
     end
+  end
+
+  # A malformed answer raises, in the client or while reading it; the caller decides how to fail.
+  defp request_display_name(prompt, web_search?) do
+    with {:ok, answer} <-
+           OpenAIStructuredResponse.request(developer_prompt(), prompt, @response_format,
+             web_search: if(web_search?, do: "medium")
+           ),
+         do: {:ok, normalize_result(answer)}
+  rescue
+    error -> {:error, error}
   end
 
   @spec historical_candidates(String.t(), String.t() | nil, Ash.UUID.t() | nil, keyword()) ::
@@ -141,20 +149,6 @@ defmodule Firmowid.Invoicing.Services.SellerDisplayNameEnrichment do
       end)
 
     Enum.reverse(candidates)
-  end
-
-  @spec generate_via_llm(String.t(), boolean()) :: map() | nil
-  defp generate_via_llm(user_prompt, web_search?) do
-    OpenAIStructuredResponse.request!(developer_prompt(), user_prompt, @response_format,
-      web_search: if(web_search?, do: "medium")
-    )
-  rescue
-    error ->
-      Logger.warning("Failed to generate seller display name via OpenAI",
-        error_kind: ErrorKind.classify(error)
-      )
-
-      nil
   end
 
   defp developer_prompt do
@@ -240,15 +234,13 @@ defmodule Firmowid.Invoicing.Services.SellerDisplayNameEnrichment do
     end)
   end
 
-  @spec normalize_result(map() | nil) :: result() | nil
+  @spec normalize_result(map()) :: result() | nil
   defp normalize_result(%{"display_name" => display_name, "seller_activity" => seller_activity}) do
     case display_name |> String.trim() |> String.trim("\"'") do
       "" -> nil
       normalized -> %{display_name: normalized, seller_activity: normalize_text(seller_activity)}
     end
   end
-
-  defp normalize_result(nil), do: nil
 
   @spec normalize_text(String.t() | nil) :: String.t() | nil
   defp normalize_text(nil), do: nil

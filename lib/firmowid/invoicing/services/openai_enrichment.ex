@@ -2,17 +2,15 @@ defmodule Firmowid.Invoicing.Services.OpenAIEnrichment do
   @moduledoc """
   Generates short descriptions for cost invoices using OpenAI,
   based on seller name, its display name and activity, and line items.
-
-  Returns an empty description when the request fails, so callers keep the
-  current one; empty descriptions are retried by the `refresh_missing_description`
-  trigger.
   """
 
-  alias Firmowid.ErrorKind
+  defmodule EmptyAnswerError do
+    @moduledoc "OpenAI answered a cost invoice description request without text."
+    defexception message: "OpenAI returned an empty cost invoice description"
+  end
 
-  require Logger
-
-  @spec generate_description(map()) :: String.t()
+  @doc "Returns the generated description, or the error of the request or of an empty answer."
+  @spec generate_description(map()) :: {:ok, String.t()} | {:error, Exception.t()}
   def generate_description(document) do
     model = ReqLLM.model!(%{provider: :openai, id: "gpt-6-luna"})
 
@@ -35,15 +33,20 @@ defmodule Firmowid.Invoicing.Services.OpenAIEnrichment do
         openai_options()
       )
 
-    response = Req.request!(request, request_options())
-    ReqLLM.Response.text(response.body) || ""
+    case Req.request(request, request_options()) do
+      {:ok, response} -> description(ReqLLM.Response.text(response.body))
+      {:error, _error} = error -> error
+    end
   rescue
-    error ->
-      Logger.warning("Failed to generate cost invoice description via OpenAI",
-        error_kind: ErrorKind.classify(error)
-      )
+    # Preparing the request raises too, e.g. without an API key; the caller decides how to fail.
+    error -> {:error, error}
+  end
 
-      ""
+  defp description(text) do
+    case String.trim(text || "") do
+      "" -> {:error, %EmptyAnswerError{}}
+      description -> {:ok, description}
+    end
   end
 
   defp request_options do

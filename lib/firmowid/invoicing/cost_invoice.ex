@@ -136,7 +136,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
         action :refresh_seller_display_name
         read_action :read_global
         where expr(is_nil(seller_display_name))
-        scheduler_cron false
+        # Retries names OpenAI could not generate once it answers again.
+        scheduler_cron "30 * * * *"
         # The generator reads earlier invoices of the record's tenant for naming hints.
         default_actor %Firmowid.SystemActor{org_id: nil, role: :cost_invoice_processor}
         max_attempts 2
@@ -423,14 +424,21 @@ defmodule Firmowid.Invoicing.CostInvoice do
                  :invoice_identifier
                ])
 
-      change ComputeCostInvoiceSellerDisplayName
+      # Adding an invoice does not wait for OpenAI to recover: what it could not generate
+      # is left to the background refresh, whose jobs fail visibly while OpenAI does.
+      change {ComputeCostInvoiceSellerDisplayName, background_retry?: true}
 
-      change ComputeCostInvoiceDescription
+      change {ComputeCostInvoiceDescription, background_retry?: true}
 
       change {BindInvoiceCounterparty, tax_id: :seller_nip, country: :seller_country_code, nip_country?: true}
 
+      # The seller display name refresh also writes the description.
+      change run_oban_trigger(:refresh_missing_seller_display_name) do
+        where absent(:seller_display_name)
+      end
+
       change run_oban_trigger(:refresh_missing_description) do
-        where attribute_equals(:description, "")
+        where [attribute_equals(:description, ""), present(:seller_display_name)]
       end
 
       change fn changeset, _context ->
@@ -584,7 +592,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
       change ComputeCostInvoiceSellerDisplayName
 
       # The description uses the seller activity found together with the display name.
-      change ComputeCostInvoiceDescription
+      change ComputeCostInvoiceDescription, only_when_valid?: true
     end
 
     update :connect_transactions do
@@ -1002,9 +1010,13 @@ defmodule Firmowid.Invoicing.CostInvoice do
               :string,
               expr(latest_correction_seller_address || seller_address)
 
+    # The legal name stands in until a display name is generated.
     calculate :effective_seller_display_name,
               :string,
-              expr(latest_correction_seller_display_name || seller_display_name)
+              expr(
+                latest_correction_seller_display_name || seller_display_name ||
+                  latest_correction_seller || seller
+              )
 
     calculate :effective_seller_nip, :string, expr(latest_correction_seller_nip || seller_nip)
 

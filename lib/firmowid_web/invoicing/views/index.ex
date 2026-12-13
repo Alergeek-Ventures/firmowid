@@ -621,7 +621,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
     LiveToast.send_toast(
       :success,
-      "#{cost_invoice.issue_date} / #{cost_invoice.seller_display_name}",
+      "#{cost_invoice.issue_date} / #{cost_invoice.seller_display_name || cost_invoice.seller}",
       title: gettext("Invoice uploaded"),
       action: fn assigns ->
         assigns = assign(assigns, :cost_invoice_path, cost_invoice_path)
@@ -646,7 +646,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
     LiveToast.send_toast(
       :success,
-      "#{cost_invoice.issue_date} / #{cost_invoice.seller_display_name}",
+      "#{cost_invoice.issue_date} / #{cost_invoice.seller_display_name || cost_invoice.seller}",
       title: gettext("Invoice matched with a transaction"),
       action: fn assigns ->
         ~H"""
