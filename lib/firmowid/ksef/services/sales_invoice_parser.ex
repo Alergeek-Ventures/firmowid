@@ -8,7 +8,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   sold on different dates instead of one sale date, a gross-priced line with a discount, a line
   whose stated net, VAT and gross do not add up, and VAT rates outside `VatRate`. A line keeps the
   amounts its document states (`P_11`, `P_11Vat`, `P_11A`), with a price derived from them for its
-  display when it states none, and a descriptive payment term counts from the issue date. Split
+  display when it states none; an invoice's line stating only its net or gross value keeps the VAT
+  its issuer rounded for it when those roundings are the `P_14_x` the document states, and a
+  descriptive payment term counts from the issue date. Split
   payment (`P_18A`) and another payment method described by `OpisPlatnosci` are kept on the
   invoice, and so are third parties
   (`Podmiot3`) in every role, with a factor's account (`RachunekBankowyFaktora`), unless they
@@ -130,6 +132,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          corrected_invoices = corrected_invoices(doc),
          {:ok, items, corrected_lines, difference_lines} <-
            items(doc, kind, corrected_invoices.count > 1),
+         items = stated_group_vat(items, kind, doc),
          :ok <- one_rate_per_group(items),
          :ok <- one_rate_per_group(difference_lines),
          :ok <- single_due_date(doc),
@@ -758,6 +761,130 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
     %{groups: groups, net_groups: net_groups}
   end
+
+  # FA(3) states a rate group's VAT (P_14_x) as its issuer rounded it, often by rounding each line's
+  # VAT to the grosz and summing. A line that states only its net or gross value gives the VAT of
+  # its rate unrounded, so the group can come out a grosz away from P_14_x although the issuer
+  # stated it as the rounded lines' sum. Keeping the rounded VAT of those lines makes the group,
+  # and its PLN conversion (P_14_xW), the amounts the document holds, as long as the invoice's
+  # gross total stays the one the document states.
+  defp stated_group_vat(nil, _kind, _doc), do: nil
+
+  # A correction's P_14_x is the change between the states it corrects, not the VAT of the lines
+  # after it, so its lines keep the VAT they give.
+  defp stated_group_vat(items, :kor, _doc), do: items
+
+  defp stated_group_vat(items, _kind, doc) do
+    %{groups: groups} = vat_groups(doc)
+    amounts = Enum.zip(items, SalesInvoiceItem.amounts(items))
+
+    candidates =
+      amounts
+      |> Enum.group_by(fn {item, _amounts} -> Enum.find(groups, &(item.vat_rate in &1.rates)) end)
+      |> Enum.reduce(%{}, fn
+        {nil, _lines}, candidates ->
+          candidates
+
+        {group, lines}, candidates ->
+          case rounded_group_vat(lines, group.vat) do
+            nil -> candidates
+            vat -> Map.merge(candidates, vat)
+          end
+      end)
+
+    if gross_matches?(amounts, candidates, doc) do
+      Enum.map(items, &stated_item(&1, Map.get(candidates, &1.index)))
+    else
+      items
+    end
+  end
+
+  defp stated_item(item, nil), do: item
+
+  # A line the parser priced from its gross (it states neither P_9A nor P_11) keeps a price of the
+  # net that gross less the VAT now gives it.
+  defp stated_item(item, vat) do
+    item = %{item | stated_vat_value: vat}
+
+    if priced_from_gross?(item) do
+      price =
+        item.stated_gross_value
+        |> Decimal.sub(vat)
+        |> Decimal.div(item.quantity)
+        |> Decimal.round(8)
+
+      %{item | unit_price: price}
+    else
+      item
+    end
+  end
+
+  defp priced_from_gross?(%{stated_net_value: nil, stated_gross_value: gross} = item) when not is_nil(gross) do
+    Decimal.equal?(
+      item.unit_price,
+      unit_price(
+        %{
+          unit_price: nil,
+          net_value: nil,
+          vat_value: nil,
+          discount: nil,
+          vat_rate: item.vat_rate,
+          gross_value: Decimal.to_string(gross)
+        },
+        item.quantity
+      )
+    )
+  end
+
+  defp priced_from_gross?(_item), do: false
+
+  # The VAT of the group's lines that state none, rounded one by one and keyed by line index, when
+  # it and the stated VAT of the others are the P_14_x the document states while their unrounded
+  # sum rounds to another amount.
+  defp rounded_group_vat(lines, stated) do
+    {unstated, stated_lines} =
+      Enum.split_with(lines, fn {item, _amounts} -> is_nil(Map.get(item, :stated_vat_value)) end)
+
+    candidates =
+      Map.new(unstated, fn {item, amounts} ->
+        {item.index, Decimal.round(amounts.vat_value, 2)}
+      end)
+
+    unrounded = vat_sum(lines)
+
+    if candidates != %{} and
+         Decimal.equal?(Decimal.add(sum(Map.values(candidates)), vat_sum(stated_lines)), stated) and
+         not Decimal.equal?(Decimal.round(unrounded, 2), stated) do
+      candidates
+    end
+  end
+
+  # The gross total Firmowid would show must stay the P_15 the document states.
+  defp gross_matches?(amounts, candidates, doc) do
+    gross =
+      amounts
+      |> Enum.map(fn {_item, amounts} -> amounts.gross_value end)
+      |> sum()
+      |> Decimal.add(gross_delta(amounts, candidates))
+      |> Decimal.round(2)
+
+    Decimal.equal?(gross, Decimal.new(text(doc, "/Faktura/Fa/P_15")))
+  end
+
+  # A line that states its gross keeps it; one that states only its net gains the VAT kept.
+  defp gross_delta(amounts, candidates) do
+    Enum.reduce(amounts, Decimal.new(0), fn {item, amounts}, delta ->
+      vat = Map.get(candidates, item.index)
+
+      if vat && is_nil(Map.get(item, :stated_gross_value)),
+        do: Decimal.add(delta, Decimal.sub(vat, amounts.vat_value)),
+        else: delta
+    end)
+  end
+
+  defp vat_sum(lines), do: lines |> Enum.map(fn {_item, amounts} -> amounts.vat_value end) |> sum()
+
+  defp sum(decimals), do: Enum.reduce(decimals, Decimal.new(0), &Decimal.add/2)
 
   # The exchange rates the document states for its lines: each line's KursWaluty or, for an
   # invoice that states none, the rates its P_14_xW divided by P_14_x give. A line the document

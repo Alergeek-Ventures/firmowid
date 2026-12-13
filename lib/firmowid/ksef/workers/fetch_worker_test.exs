@@ -8,6 +8,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef.Services.Encryption
   alias Firmowid.Ksef.Services.SalesInvoiceImport.SkippedInvoicesError
@@ -1764,6 +1765,142 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert rates.("KORPART") == {:document, nil, ["4.25", "4.30"]}
   end
 
+  # The issuer rounds each line's VAT to the grosz: 1.01 x 0.23 and 1.02 x 0.23 are 0.23 each, so
+  # P_14_1 is 0.46, while their unrounded sum, 0.4669, rounds to 0.47. The group keeps the VAT the
+  # document states, and its 0.46 at the 4.3128 the lines state is the 1.98 of P_14_1W.
+  test "keeps the VAT an issuer rounded per line of a net-priced document", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-LINEVAT-#{suffix}"
+
+    [
+      %{
+        ksef_number: ksef_number,
+        xml:
+          sales_invoice_xml("LINEVAT/#{suffix}",
+            currency: "EUR",
+            lines: [{"A", "1.01", "1.01", false}, {"B", "1.02", "1.02", false}],
+            totals: {"2.03", "0.46"},
+            gross_total: "2.49",
+            currency_rates: ["4.3128", "4.3128"],
+            vat_pln: "1.98"
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    ]
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoice =
+      SalesInvoice
+      |> Ash.Query.load([:gross_value, sales_invoice_items: [:net_value, :vat_value]])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+      |> Enum.find(&(&1.ksef_number == ksef_number))
+
+    assert lines(invoice) == [{"A", "1.01"}, {"B", "1.02"}]
+    assert invoice.gross_value == Decimal.new("2.49")
+
+    assert invoice.sales_invoice_items
+           |> Enum.map(& &1.vat_value)
+           |> Enum.reduce(&Decimal.add/2) == Decimal.new("0.46")
+
+    assert CurrencyRates.vat_in_pln(invoice.sales_invoice_items) == Decimal.new("1.98")
+  end
+
+  # The same lines with P_15 stating their gross at the unrounded VAT, 2.50, take no rounded line
+  # VAT: the gross would then be 2.49 and lose the P_15 the document states, so the invoice stays as
+  # it was, skipped for its PLN VAT.
+  test "leaves a net-priced document whose P_15 keeps the unrounded VAT alone", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-NETGROSS-#{suffix}"
+
+    assert {:error, %SkippedInvoicesError{skipped: skipped}} =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: ksef_number,
+                   xml:
+                     sales_invoice_xml("NETGROSS/#{suffix}",
+                       currency: "EUR",
+                       lines: [{"A", "1.01", "1.01", false}, {"B", "1.02", "1.02", false}],
+                       totals: {"2.03", "0.46"},
+                       gross_total: "2.50",
+                       currency_rates: ["4.3128", "4.3128"],
+                       vat_pln: "1.98"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert [%{ksef_number: ^ksef_number, reason: "ksef_vat: " <> _}] = skipped
+  end
+
+  # A gross-priced document rounds each line's VAT from its gross: 1.25 x 23/123 is 0.2337, 0.23 a
+  # line, so P_14_1 is 0.46 while the lines' unrounded sum rounds to 0.47; the nets they leave,
+  # 1.02 each, sum to P_13_1. Keeping the rounded VAT makes the group and its 1.98 PLN, P_14_1W,
+  # exact, and the price of each 0.1 line the 10.20 of its net.
+  test "keeps the VAT an issuer rounded per line of a gross-priced document", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-GROSSVAT-#{suffix}"
+
+    [
+      %{
+        ksef_number: ksef_number,
+        xml:
+          sales_invoice_xml("GROSSVAT/#{suffix}",
+            currency: "EUR",
+            rows: gross_rows_xml([{"A", "1.25"}, {"B", "1.25"}], "4.3128", "0.1"),
+            totals: {"2.04", "0.46"},
+            gross_total: "2.50",
+            vat_pln: "1.98"
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    ]
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoice =
+      SalesInvoice
+      |> Ash.Query.load([:gross_value, sales_invoice_items: [:net_value, :vat_value]])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+      |> Enum.find(&(&1.ksef_number == ksef_number))
+
+    assert lines(invoice) == [{"A", "1.02"}, {"B", "1.02"}]
+
+    assert invoice.sales_invoice_items
+           |> Enum.sort_by(& &1.index)
+           |> Enum.map(&Decimal.round(&1.unit_price, 2)) == [
+             Decimal.new("10.20"),
+             Decimal.new("10.20")
+           ]
+
+    assert invoice.gross_value == Decimal.new("2.50")
+
+    assert invoice.sales_invoice_items
+           |> Enum.map(& &1.vat_value)
+           |> Enum.reduce(&Decimal.add/2) == Decimal.new("0.46")
+
+    assert CurrencyRates.vat_in_pln(invoice.sales_invoice_items) == Decimal.new("1.98")
+  end
+
   defp lines(invoice) do
     invoice.sales_invoice_items
     |> Enum.sort_by(& &1.index)
@@ -2050,6 +2187,25 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         <P_12>23</P_12>
         #{if currency_rate, do: "<KursWaluty>#{currency_rate}</KursWaluty>"}
         #{if before?, do: "<StanPrzed>1</StanPrzed>"}
+      </FaWiersz>
+      """
+    end)
+  end
+
+  # A line a document prices in gross (P_11A) alone, with no VAT of its own.
+  defp gross_rows_xml(lines, currency_rate, quantity \\ "1") do
+    lines
+    |> Enum.with_index(1)
+    |> Enum.map_join(fn {{name, gross}, index} ->
+      """
+      <FaWiersz>
+        <NrWierszaFa>#{index}</NrWierszaFa>
+        <P_7>#{name}</P_7>
+        <P_8A>szt.</P_8A>
+        <P_8B>#{quantity}</P_8B>
+        <P_11A>#{gross}</P_11A>
+        <P_12>23</P_12>
+        <KursWaluty>#{currency_rate}</KursWaluty>
       </FaWiersz>
       """
     end)
