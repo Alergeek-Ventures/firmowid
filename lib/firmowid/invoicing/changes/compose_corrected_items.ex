@@ -27,7 +27,17 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   # The attributes of a line of the state before that the correction copies. The exchange rate is
   # copied only when the document states one for its own lines; otherwise `SetCurrencyRates` gives
   # the whole correction the rates of the invoice it corrects, which are the copied lines' too.
-  @item_fields [:index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu]
+  @item_fields [
+    :index,
+    :name,
+    :quantity,
+    :unit,
+    :unit_price,
+    :discount,
+    :vat_rate,
+    :gtu,
+    :annex_15
+  ]
 
   @doc "Sets a linked correction's `sales_invoice_items` argument from the state before it."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()

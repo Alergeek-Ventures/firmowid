@@ -131,7 +131,17 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
   defp items_snapshot(invoice) do
     Enum.map(
       invoice.sales_invoice_items,
-      &Map.take(&1, [:index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu])
+      &Map.take(&1, [
+        :index,
+        :name,
+        :quantity,
+        :unit,
+        :unit_price,
+        :discount,
+        :vat_rate,
+        :gtu,
+        :annex_15
+      ])
     )
   end
 
@@ -211,6 +221,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
           :discount,
           :vat_rate,
           :gtu,
+          :annex_15,
           :currency_rate
         ])
 

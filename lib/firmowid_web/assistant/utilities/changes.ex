@@ -659,7 +659,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       Decimal.eq?(before.quantity, later.quantity) and
       Decimal.eq?(before.unit_price, later.unit_price) and
       Decimal.eq?(before.discount || Decimal.new(0), later.discount || Decimal.new(0)) and
-      before.vat_rate == later.vat_rate and before.gtu == later.gtu
+      before.vat_rate == later.vat_rate and same_markers?(before, later)
+  end
+
+  defp same_markers?(before, later) do
+    before.gtu == later.gtu and before.annex_15 == later.annex_15
   end
 
   defp vat_rates(invoice), do: Enum.map_join(invoice.sales_invoice_items, "; ", &VatRate.label(&1.vat_rate))

@@ -69,6 +69,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
         :discount,
         :vat_rate,
         :gtu,
+        :annex_15,
         :currency_rate
       ]
 
@@ -90,6 +91,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
         :discount,
         :vat_rate,
         :gtu,
+        :annex_15,
         :currency_rate
       ]
 
@@ -129,6 +131,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
     attribute :gtu, :string,
       public?: true,
       constraints: [match: ~r/^GTU_(0[1-9]|1[0-3])$/]
+
+    # Goods or services of annex 15 to the VAT act (KSeF's P_12_Zal_15 marker).
+    attribute :annex_15, :boolean, allow_nil?: false, default: false, public?: true
 
     # PLN for one unit of a foreign-currency invoice's currency, at which the line's VAT converts
     # (FA(3) KursWaluty); `Changes.SetCurrencyRates` sets it. Nil on a PLN invoice.

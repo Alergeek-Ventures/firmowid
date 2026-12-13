@@ -11,7 +11,8 @@ defmodule Firmowid.Invoicing.Types.InvoiceItemInput do
         unit_price: [type: :decimal, allow_nil?: false],
         discount: [type: :decimal],
         vat_rate: [type: :string],
-        gtu: [type: :string]
+        gtu: [type: :string],
+        annex_15: [type: :boolean]
       ]
     ]
 end
