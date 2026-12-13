@@ -6,7 +6,7 @@ defmodule Firmowid.Core.RegisteredCompany.Actions.LookUp do
   the name and address of a business outside VAT; the cached public registers
   give the predominant activity (PKD), from which the
   industry is suggested. The activity is only a suggestion, so a register failure
-  leaves it out instead of failing the lookup.
+  leaves it out instead of failing the lookup, and is reported (`Degradation`).
   """
   use Ash.Resource.Actions.Implementation
 
@@ -15,11 +15,10 @@ defmodule Firmowid.Core.RegisteredCompany.Actions.LookUp do
   alias Firmowid.Core.Services.CompanyRegister
   alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.VatApiClient
+  alias Firmowid.Degradation
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Gusex.Types.Podmiot
-
-  require Logger
 
   @impl true
   def run(input, _opts, _context) do
@@ -79,10 +78,7 @@ defmodule Firmowid.Core.RegisteredCompany.Actions.LookUp do
         %{}
 
       {:error, reason} ->
-        Logger.warning("Company register lookup failed",
-          error_kind: Firmowid.ErrorKind.classify(reason)
-        )
-
+        Degradation.report(reason, :company_activity_lookup)
         %{}
     end
   end
