@@ -7,6 +7,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.Services.SalesInvoiceParser
 
+  setup_all do
+    %{model: compile_ksef_schema!()}
+  end
+
   setup do
     %{org_id: Firmowid.AccountsFixtures.user_fixture().member.organization_id}
   end
@@ -229,10 +233,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert is_nil(attrs.corrected_lines)
   end
 
-  test "reads back GTU, related parties and receipt invoice markers", %{org_id: org_id} do
-    invoice = build_domestic_invoice(org_id: org_id)
-    [item] = invoice.sales_invoice_items
-    Ash.Seed.update!(item, %{gtu: "GTU_12"})
+  test "reads back GTU, annex 15, related parties and receipt invoice markers",
+       %{model: model, org_id: org_id} do
+    invoice = build_domestic_invoice(org_id: org_id, items: 2)
+    [marked, plain] = invoice.sales_invoice_items
+    Ash.Seed.update!(marked, %{gtu: "GTU_12", annex_15: true})
+    Ash.Seed.update!(plain, %{annex_15: false})
 
     invoice =
       invoice
@@ -242,10 +248,19 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
         tenant: org_id
       )
 
-    assert {:ok, attrs} = invoice |> render() |> SalesInvoiceParser.parse()
+    xml = render(invoice)
+
+    assert xml =~ ~r{<P_12_Zal_15>1</P_12_Zal_15>\s*<GTU>GTU_12</GTU>}
+    assert :ok = validate_xml(xml, model)
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
 
     assert %{related_parties: true, receipt_invoice: true} = attrs
-    assert [%{gtu: "GTU_12"}] = attrs.sales_invoice_items
+
+    assert [
+             %{gtu: "GTU_12", annex_15: true},
+             %{gtu: nil, annex_15: false}
+           ] = attrs.sales_invoice_items
   end
 
   test "rejects invoice kinds a sales invoice cannot represent", %{org_id: org_id} do

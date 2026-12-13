@@ -38,7 +38,7 @@ defmodule Firmowid.Invoicing.Actions.CancelInvoice do
       zeroed_items =
         Enum.map(latest.sales_invoice_items, fn item ->
           item
-          |> Map.take([:index, :name, :unit, :unit_price, :discount, :vat_rate, :gtu])
+          |> Map.take([:index, :name, :unit, :unit_price, :discount, :vat_rate, :gtu, :annex_15])
           |> Map.put(:quantity, Decimal.new(0))
           |> Map.put(:discount, nil)
         end)

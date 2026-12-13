@@ -590,7 +590,12 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
       not Decimal.eq?(current.unit_price, reference.unit_price) or
       not Decimal.eq?(current.discount || Decimal.new(0), reference.discount || Decimal.new(0)) or
       current.vat_rate != reference.vat_rate or
-      current.gtu != reference.gtu
+      other_markers?(current, reference)
+  end
+
+  # The KSeF markers the form has no field for, which a correction only restates.
+  defp other_markers?(current, reference) do
+    current.gtu != reference.gtu or current.annex_15 != reference.annex_15
   end
 
   # Annotates the chain of a KOR invoice from its already-loaded corrected invoice, and gives

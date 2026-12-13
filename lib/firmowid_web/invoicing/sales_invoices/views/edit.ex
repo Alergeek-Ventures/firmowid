@@ -434,7 +434,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
          "unit_price" => to_string(item.unit_price),
          "discount" => if(item.discount, do: to_string(item.discount)),
          "vat_rate" => item.vat_rate,
-         "gtu" => item.gtu
+         "gtu" => item.gtu,
+         "annex_15" => to_string(item.annex_15)
        }}
     end)
   end

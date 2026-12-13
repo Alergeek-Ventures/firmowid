@@ -18,7 +18,18 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
-  @item_fields [:id, :index, :name, :quantity, :unit, :unit_price, :discount, :vat_rate, :gtu]
+  @item_fields [
+    :id,
+    :index,
+    :name,
+    :quantity,
+    :unit,
+    :unit_price,
+    :discount,
+    :vat_rate,
+    :gtu,
+    :annex_15
+  ]
 
   @doc "Puts `currency_rate` on every line of the `sales_invoice_items` argument and sets the invoice's source."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()

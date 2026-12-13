@@ -76,7 +76,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     {"Fa/NrFaKorygowany", "corrected invoice number (NrFaKorygowany)"},
     {"Fa/FaWiersz/P_12_XII", "OSS rate (P_12_XII)"},
     {"Fa/FaWiersz/Procedura", "line procedure (Procedura)"},
-    {"Fa/FaWiersz/P_12_Zal_15", "annex 15 goods (P_12_Zal_15)"},
     {"Fa/FaWiersz/KwotaAkcyzy", "excise duty (KwotaAkcyzy)"},
     {"Fa/ZwrotAkcyzy", "excise refund (ZwrotAkcyzy)"},
     {"Fa/WarunkiTransakcji/PodmiotPosredniczacy", "intermediary in a chain transaction (PodmiotPosredniczacy)"}
@@ -825,6 +824,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         vat_value: text(row, "./P_11Vat"),
         vat_rate: text(row, "./P_12"),
         gtu: text(row, "./GTU"),
+        annex_15: text(row, "./P_12_Zal_15") == "1",
         currency_rate: text(row, "./KursWaluty"),
         before?: text(row, "./StanPrzed") == "1"
       }
@@ -875,6 +875,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         discount: nil,
         vat_rate: rate,
         gtu: nil,
+        annex_15: false,
         currency_rate: nil
       }
     end)
@@ -920,7 +921,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         quantity: quantity,
         unit_price: price,
         unit: row.unit || @default_unit,
-        gtu: row.gtu
+        gtu: row.gtu,
+        annex_15: row.annex_15
       }
     end
   end
@@ -939,6 +941,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          discount: decimal(row.discount),
          vat_rate: row.vat_rate,
          gtu: row.gtu,
+         annex_15: row.annex_15,
          currency_rate: decimal(row.currency_rate)
        }}
     end

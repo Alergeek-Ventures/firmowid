@@ -743,6 +743,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                     name={item[:gtu].name}
                     value={item[:gtu].value}
                   />
+                  <input
+                    :if={item[:annex_15].value in [true, "true"]}
+                    type="hidden"
+                    name={item[:annex_15].name}
+                    value="true"
+                  />
                   <Lucideicons.grip_vertical class="mr-1 text-grey-700" drag-handle />
                   <.item_name
                     field={item[:name]}

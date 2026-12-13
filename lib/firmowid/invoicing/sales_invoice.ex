@@ -615,7 +615,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       change {Changes.PrepareCorrection, []}
-      change Changes.InheritItemGtu
+      change Changes.InheritItemMarkers
       change Changes.PrepareInvoiceItems
 
       # An imported invoice's own rates stay unless the correction changes its reverse charge.

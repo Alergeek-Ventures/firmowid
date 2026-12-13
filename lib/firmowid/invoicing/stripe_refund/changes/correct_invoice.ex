@@ -296,7 +296,7 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
 
   defp fields(item) do
     item
-    |> Map.take([:index, :name, :quantity, :unit, :unit_price, :vat_rate, :gtu])
+    |> Map.take([:index, :name, :quantity, :unit, :unit_price, :vat_rate, :gtu, :annex_15])
     |> Map.put(:discount, nil)
   end
 

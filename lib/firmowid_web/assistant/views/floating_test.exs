@@ -578,7 +578,9 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
               unit: "szt",
               unit_price: 100,
               vat_rate: "23",
-              gtu: "GTU_12"
+              gtu: "GTU_12",
+              # A strict tool schema makes the model send every field, null when left out.
+              annex_15: nil
             }
           ]
         }

@@ -4,6 +4,7 @@ defmodule Firmowid.Invoicing.Changes.ApplyInvoiceInput do
   use Gettext, backend: Firmowid.Gettext
 
   alias Ash.Resource.Info
+  alias Firmowid.Invoicing.SalesInvoiceItem
 
   @doc "Casts accepted fields and forwards supplied line items, settlement entries and third parties to relationship management."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
@@ -28,8 +29,15 @@ defmodule Firmowid.Invoicing.Changes.ApplyInvoiceInput do
 
         changeset =
           case Map.fetch(input, :sales_invoice_items) do
-            {:ok, items} -> Ash.Changeset.set_argument(changeset, :sales_invoice_items, items)
-            :error -> changeset
+            {:ok, items} ->
+              Ash.Changeset.set_argument(
+                changeset,
+                :sales_invoice_items,
+                without_null_defaults(items)
+              )
+
+            :error ->
+              changeset
           end
 
         changeset = forward_settlement_entries(changeset, Map.get(input, :settlement_entries))
@@ -79,6 +87,21 @@ defmodule Firmowid.Invoicing.Changes.ApplyInvoiceInput do
       end
     end)
   end
+
+  # A line's field likewise: a line takes its default, and a correction's line inherits it.
+  defp without_null_defaults(items) when is_list(items) do
+    Enum.map(items, fn item ->
+      Map.reject(item, fn {field, value} ->
+        is_nil(value) and
+          match?(%{default: default} when not is_nil(default), item_attribute(field))
+      end)
+    end)
+  end
+
+  defp without_null_defaults(items), do: items
+
+  defp item_attribute(field) when is_atom(field), do: Info.attribute(SalesInvoiceItem, field)
+  defp item_attribute(_field), do: nil
 
   defp defaulted?(resource, field), do: not is_nil(Info.attribute(resource, field).default)
 end
