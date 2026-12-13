@@ -4,8 +4,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   It reads the elements `InvoiceRenderer` writes. A document the sales invoice cannot
   represent is rejected with `{:error, {:unsupported, reason}}`: invoice kinds other than
-  VAT and KOR, a correction with charges or deductions, a partial payment, a sale period or per-line
-  sale dates instead of one sale date, a gross-priced line with a discount, VAT rates
+  VAT and KOR, a correction with charges or deductions, a partial payment, a sale period or lines
+  sold on different dates instead of one sale date, a gross-priced line with a discount, VAT rates
   outside `VatRate`, and corrections listing only differences instead of the state
   before and after. A line priced in gross gets the net unit price that reproduces it, and a
   descriptive payment term counts from the issue date. Split payment (`P_18A`) and another
@@ -109,7 +109,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
     with {:ok, kind} <- invoice_kind(text(doc, "/Faktura/Fa/RodzajFaktury")),
          {:ok, settlement_entries} <- settlement_entries(doc, kind),
-         :ok <- single_sale_date(doc),
+         {:ok, sale_date} <- sale_date(doc),
          :ok <- no_partial_payment(doc),
          :ok <- supported_annotations(doc),
          :ok <- buyer_country_consistent(doc),
@@ -137,7 +137,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          invoice_number: text(doc, "/Faktura/Fa/P_2"),
          currency: text(doc, "/Faktura/Fa/KodWaluty"),
          issue_date: issue_date,
-         sale_date: date(text(doc, "/Faktura/Fa/P_6")) || issue_date,
+         sale_date: sale_date,
          due_date: due_date(doc, issue_date),
          payment_method: payment_method,
          payment_description: text(doc, "/Faktura/Fa/Platnosc/OpisPlatnosci"),
@@ -401,17 +401,30 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  # A sales invoice has one sale date; a period (OkresFa) or per-line dates (P_6A) would be lost.
-  defp single_sale_date(doc) do
+  # A sales invoice has one sale date, so a period (OkresFa) would be lost. Lines may each state theirs
+  # (P_6A), a line without one being sold on the common date (P_6) or else the issue date; the
+  # invoice takes it when they and P_6 all agree. A correction's lines before it (StanPrzed) state
+  # the corrected invoice's dates.
+  defp sale_date(doc) do
+    common_date = date(text(doc, "/Faktura/Fa/P_6"))
+    invoice_date = common_date || date(text(doc, "/Faktura/Fa/P_1"))
+
+    dates =
+      doc
+      |> xpath(tns(~x"/Faktura/Fa/FaWiersz"l))
+      |> Enum.reject(&(text(&1, "./StanPrzed") == "1"))
+      |> Enum.map(&(date(text(&1, "./P_6A")) || invoice_date))
+      |> then(&Enum.uniq(List.wrap(common_date) ++ &1))
+
     cond do
       xpath(doc, tns(~x"/Faktura/Fa/OkresFa"o)) ->
         {:error, {:unsupported, "sale period (OkresFa)"}}
 
-      xpath(doc, tns(~x"/Faktura/Fa/FaWiersz/P_6A"o)) ->
-        {:error, {:unsupported, "per-line sale dates (P_6A)"}}
+      match?([_, _ | _], dates) ->
+        {:error, {:unsupported, "different per-line sale dates (P_6A)"}}
 
       true ->
-        :ok
+        {:ok, List.first(dates, invoice_date)}
     end
   end
 

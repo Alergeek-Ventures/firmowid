@@ -130,6 +130,48 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
              SalesInvoiceParser.parse(tiny)
   end
 
+  test "takes the sale date its lines state when they all agree", %{model: model, org_id: org_id} do
+    xml =
+      [org_id: org_id, items: 2]
+      |> build_domestic_invoice()
+      |> render()
+      |> String.replace(~r/<P_6>[^<]+<\/P_6>/, "")
+      |> String.replace("<P_7>", "<P_6A>2026-01-10</P_6A><P_7>")
+
+    assert :ok = validate_xml(xml, model)
+    assert {:ok, %{sale_date: ~D[2026-01-10]}} = SalesInvoiceParser.parse(xml)
+
+    # A line without a date of its own is sold on the issue date, which differs.
+    one_dated = String.replace(xml, "<P_6A>2026-01-10</P_6A>", "", global: false)
+
+    assert {:error, {:unsupported, "different per-line sale dates (P_6A)"}} =
+             SalesInvoiceParser.parse(one_dated)
+
+    # A common date (P_6) other than the lines' contradicts them.
+    contradicting = String.replace(xml, ~r/(<\/P_2>)/, "\\1<P_6>2026-01-05</P_6>")
+
+    assert {:error, {:unsupported, "different per-line sale dates (P_6A)"}} =
+             SalesInvoiceParser.parse(contradicting)
+  end
+
+  test "takes a correction's sale date from its lines after it", %{org_id: org_id} do
+    xml =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> simulate_ksef_submission(with_ksef_number: true)
+      |> build_correction_invoice()
+      |> render()
+      |> String.replace(~r/<P_6>[^<]+<\/P_6>/, "")
+      |> String.replace("<P_7>", "<P_6A>2026-01-10</P_6A><P_7>")
+      |> String.replace(
+        ~r/<P_6A>2026-01-10<\/P_6A>(?=(?:(?!<\/FaWiersz>).)*<StanPrzed>1)/s,
+        "<P_6A>2026-01-05</P_6A>"
+      )
+
+    assert xml =~ "<P_6A>2026-01-05</P_6A>"
+    assert {:ok, %{sale_date: ~D[2026-01-10]}} = SalesInvoiceParser.parse(xml)
+  end
+
   test "reads a Polish buyer without a tax ID as an individual", %{org_id: org_id} do
     invoice = build_no_id_invoice(org_id: org_id)
 
