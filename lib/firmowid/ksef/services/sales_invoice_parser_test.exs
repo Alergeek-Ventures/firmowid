@@ -101,6 +101,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
 
     assert {:error, {:unsupported, "line net value differs from quantity, unit price and discount"}} =
              SalesInvoiceParser.parse(mismatched_xml)
+
+    # A gross that only the stated net gives does not make up for a price that contradicts it.
+    mismatched_with_gross =
+      String.replace(mismatched_xml, "<P_11>0.34</P_11>", "<P_11>0.34</P_11><P_11A>0.42</P_11A>")
+
+    assert {:error, {:unsupported, "line net value differs from quantity, unit price and discount"}} =
+             SalesInvoiceParser.parse(mismatched_with_gross)
   end
 
   test "derives a unit price to 8 decimal places from a net that the quantity does not divide", %{
@@ -170,6 +177,53 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
 
     assert xml =~ "<P_6A>2026-01-05</P_6A>"
     assert {:ok, %{sale_date: ~D[2026-01-10]}} = SalesInvoiceParser.parse(xml)
+  end
+
+  test "takes a line's VAT and gross from its net rounded to the grosz, as its issuer does", %{
+    org_id: org_id
+  } do
+    invoice = build_domestic_invoice(org_id: org_id)
+    [item] = invoice.sales_invoice_items
+    Ash.Seed.update!(item, %{quantity: Decimal.new("1.5"), unit_price: Decimal.new("1.23")})
+    xml = invoice |> renderable() |> render()
+
+    # 1.5 × 1.23 = 1.845, which Firmowid's VAT at 23% rounds to a gross of 2.27; the issuer's, from
+    # the net of 1.85, is 2.28.
+    assert xml =~ "<P_11>1.85</P_11>"
+    assert {:ok, %{sales_invoice_items: [%{unit_price: price}]}} = SalesInvoiceParser.parse(xml)
+    assert Decimal.equal?(price, Decimal.new("1.23"))
+
+    issuer_gross =
+      String.replace(xml, "<P_11>1.85</P_11>", "<P_11>1.85</P_11><P_11A>2.28</P_11A>")
+
+    assert {:ok, %{sales_invoice_items: [%{unit_price: price}]}} =
+             SalesInvoiceParser.parse(issuer_gross)
+
+    assert Decimal.equal?(price, Decimal.new("1.23333334"))
+  end
+
+  test "reads a line of no quantity and no value, such as a correction removes", %{org_id: org_id} do
+    xml =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> render()
+      |> String.replace(~r/<P_9A>[^<]+<\/P_9A>\s*/, "")
+      |> String.replace(~r/<P_8B>[^<]+<\/P_8B>/, "<P_8B>0</P_8B>")
+
+    worthless = String.replace(xml, ~r/<P_11>[^<]+<\/P_11>/, "<P_11>0.00</P_11>")
+
+    assert {:ok, %{sales_invoice_items: [%{unit_price: price}]}} =
+             SalesInvoiceParser.parse(worthless)
+
+    assert Decimal.equal?(price, 0)
+
+    assert {:error, {:unsupported, "line with zero quantity"}} = SalesInvoiceParser.parse(xml)
+
+    discounted =
+      String.replace(xml, ~r/<P_11>[^<]+<\/P_11>/, "<P_10>10.00</P_10><P_11>-10.00</P_11>")
+
+    assert {:error, {:unsupported, "line with zero quantity"}} =
+             SalesInvoiceParser.parse(discounted)
   end
 
   test "reads a Polish buyer without a tax ID as an individual", %{org_id: org_id} do

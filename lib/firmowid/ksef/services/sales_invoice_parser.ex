@@ -1043,21 +1043,35 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     Decimal.sub(Decimal.mult(price, quantity), decimal(discount) || Decimal.new(0))
   end
 
-  defp unit_price(%{unit_price: unit_price}, _quantity) when not is_nil(unit_price), do: Decimal.new(unit_price)
+  # Issuers compute a line's VAT and gross from its net rounded to the grosz (P_11), Firmowid from its
+  # quantity times its unit price. When only the rounded net gives the stated VAT or gross, the line
+  # gets the unit price that reproduces that net, as a line without P_9A does.
+  defp unit_price(%{unit_price: unit_price} = row, quantity) when not is_nil(unit_price) do
+    price = Decimal.new(unit_price)
+
+    if issuer_rounded_net?(row, line_net_value(price, row.discount, quantity)),
+      do: unit_price(%{row | unit_price: nil}, quantity),
+      else: price
+  end
 
   # Without P_9A, a line gets the net unit price Firmowid stores, to 8 decimal places, from its
   # net (P_11 plus P_10) or, priced in gross, from P_11A. The checks of the line's net and gross
   # and of the document's totals then decide whether it reproduces the document.
   defp unit_price(%{net_value: nil, gross_value: gross, discount: nil, vat_rate: rate}, quantity)
        when not is_nil(gross) do
-    if Decimal.eq?(quantity, 0) or not VatRate.valid?(rate) do
-      nil
-    else
-      gross
-      |> Decimal.new()
-      |> Decimal.div(Decimal.add(1, Decimal.div(VatRate.to_numeric(rate), 100)))
-      |> Decimal.div(quantity)
-      |> Decimal.round(8)
+    cond do
+      not VatRate.valid?(rate) ->
+        nil
+
+      Decimal.eq?(quantity, 0) ->
+        worthless_line_price([gross])
+
+      true ->
+        gross
+        |> Decimal.new()
+        |> Decimal.div(Decimal.add(1, Decimal.div(VatRate.to_numeric(rate), 100)))
+        |> Decimal.div(quantity)
+        |> Decimal.round(8)
     end
   end
 
@@ -1070,8 +1084,21 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     # Rounded up, so the line's value before the discount never falls below P_11 plus P_10,
     # and a discount of the whole line stays within it.
     if Decimal.eq?(quantity, 0),
-      do: nil,
+      do: worthless_line_price([row.net_value, row.discount]),
       else: net_before_discount |> Decimal.div(quantity) |> Decimal.round(8, :ceiling)
+  end
+
+  defp issuer_rounded_net?(%{net_value: nil}, _net), do: false
+
+  defp issuer_rounded_net?(row, net) do
+    VatRate.valid?(row.vat_rate) and line_net_value_matches?(row.net_value, net) and
+      not line_amounts_match?(row, net) and line_amounts_match?(row, Decimal.new(row.net_value))
+  end
+
+  # A line of no quantity, such as one a correction removes, keeps no price unless its value and
+  # discount are nothing.
+  defp worthless_line_price(amounts) do
+    if Enum.all?(amounts, &(is_nil(&1) or Decimal.eq?(Decimal.new(&1), 0))), do: Decimal.new(0)
   end
 
   defp decimal(nil), do: nil
