@@ -403,6 +403,37 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
       assert xml =~ "<P_14_1W>0.04</P_14_1W>"
       assert :ok = validate_xml(xml, model)
     end
+
+    test "states an imported invoice's own PLN VAT as its cancellation's before side", %{
+      model: model
+    } do
+      admin = Firmowid.AccountsFixtures.admin_fixture()
+      Firmowid.InvoicingFixtures.connect_ksef!(admin.member.organization_id)
+      scope = %Firmowid.Scope{actor: admin, tenant: admin.member.organization_id}
+
+      # Its lines convert to 92.00 at 4.00; the document states 92.02, which its cancellation repeats.
+      original =
+        [org_id: admin.member.organization_id]
+        |> build_domestic_invoice()
+        |> in_currency("EUR")
+        |> simulate_ksef_submission(with_ksef_number: true)
+        |> Ash.Seed.update!(%{stated_vat_pln: %{:P_14_1 => Decimal.new("92.02")}})
+
+      cancellation =
+        :manual
+        |> Oban.Testing.with_testing_mode(fn ->
+          SalesInvoice.cancel!(original.id, scope: scope)
+        end)
+        |> Ash.load!(
+          [:sales_invoice_items, corrected_invoice: :sales_invoice_items],
+          Keyword.put(@bridge_opts, :tenant, original.organization_id)
+        )
+
+      xml = cancellation |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+      assert xml =~ "<P_14_1W>-92.02</P_14_1W>"
+      assert :ok = validate_xml(xml, model)
+    end
   end
 
   describe "render_fa3/1 - correction invoices" do

@@ -56,6 +56,19 @@ defmodule Firmowid.Invoicing.CurrencyRates do
   end
 
   @doc """
+  Whether `state_before/2` keeps the lines of the state a correction corrects at their own rates:
+  both states convert at one and the same rate, or at none.
+  """
+  @spec same_rate?([map()], [map()]) :: boolean()
+  def same_rate?(before_items, correction_items) do
+    case {common_rate(before_items), common_rate(correction_items)} do
+      {nil, nil} -> true
+      {%Decimal{} = before_rate, %Decimal{} = rate} -> Decimal.eq?(before_rate, rate)
+      _one_converts -> false
+    end
+  end
+
+  @doc """
   The VAT of `items` in PLN, as FA(3) states it (P_14_xW) for the lines of a rate group: the VAT
   of the lines sharing a FA(3) VAT field and an exchange rate, rounded to the grosz, converted and
   rounded again, summed. Lines without VAT convert to nothing at any rate.

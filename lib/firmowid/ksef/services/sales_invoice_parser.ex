@@ -49,6 +49,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   @exemption_types Map.new(VatExemption.valid_types(), &{VatExemption.label(&1), &1})
   # The VAT rates each P_14_x (and its P_14_xW) sums; the 3% rate has no PLN amount.
   @vat_groups %{1 => ["23", "22"], 2 => ["8", "7"], 3 => ["5"], 4 => ["4"], 5 => ["3"]}
+  # The FA(3) field holding a rate group's VAT in PLN (P_14_xW); the 3% group states none.
+  @vat_pln_fields %{1 => :P_14_1, 2 => :P_14_2, 3 => :P_14_3, 4 => :P_14_4}
   # The VAT rates each P_13_x net total sums.
   @net_groups %{
     "1" => ["23", "22"],
@@ -108,7 +110,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   @doc """
   Parses FA(3) XML into attributes for `SalesInvoice.import_from_ksef`, including
-  `:sales_invoice_items`, `:ksef_gross_total` and, for a correction,
+  `:sales_invoice_items`, `:ksef_gross_total`, `:stated_vat_pln` and, for a correction,
   `:corrected_invoice_ksef_number` (exactly one corrected invoice), or
   `:corrected_invoice_ksef_numbers` and `:corrected_invoice_count`, and `:corrected_lines`
   (the net value, VAT rate, name, quantity, unit price, unit and GTU of each line it lists before the
@@ -178,6 +180,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          corrected_difference_lines: difference_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
+         stated_vat_pln: stated_vat_pln(doc),
          sales_invoice_items: stated_rates(items, kind, doc),
          settlement_entries: settlement_entries,
          third_parties: third_parties
@@ -750,7 +753,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         vat_pln = text(doc, "/Faktura/Fa/P_14_#{group}W")
         # An omitted group carries no VAT.
         vat = text(doc, "/Faktura/Fa/P_14_#{group}") || "0"
-        %{rates: rates, vat: Decimal.new(vat), vat_pln: vat_pln && Decimal.new(vat_pln)}
+
+        %{
+          field: Map.get(@vat_pln_fields, group),
+          rates: rates,
+          vat: Decimal.new(vat),
+          vat_pln: vat_pln && Decimal.new(vat_pln)
+        }
       end
 
     net_groups =
@@ -760,6 +769,22 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       end
 
     %{groups: groups, net_groups: net_groups}
+  end
+
+  # The VAT in PLN a document states, by its FA(3) rate group: the P_14_xW of every group with
+  # VAT, which a correction states as its change. A group with VAT that leaves out its P_14_xW
+  # leaves the document stating no complete amount.
+  defp stated_vat_pln(doc) do
+    groups = vat_groups(doc).groups
+
+    stated =
+      for %{field: field, vat_pln: vat_pln} <- groups,
+          not is_nil(vat_pln),
+          into: %{},
+          do: {field, vat_pln}
+
+    if Enum.all?(groups, &(&1.vat_pln || Decimal.eq?(&1.vat, 0))) and map_size(stated) > 0,
+      do: stated
   end
 
   # FA(3) states a rate group's VAT (P_14_x) as its issuer rounded it, often by rounding each line's
