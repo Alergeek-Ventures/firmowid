@@ -140,7 +140,7 @@ defmodule Firmowid.Invoicing.WizardState do
               pesel_field: :buyer_pesel}
 
       change {Changes.DeriveWizardBuyerDefaults, []}
-      change {Changes.CastBasedOnInvoiceType, []}
+      change set_attribute(:is_cash_account, nil), where: [changing(:invoice_type, to: :foreign)]
       change set_attribute(:step, :items)
 
       validate {Validations.ValidateTaxId,
