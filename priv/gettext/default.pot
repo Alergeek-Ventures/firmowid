@@ -13255,6 +13255,7 @@ msgstr ""
 msgid "Quantity"
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/compose_corrected_items.ex
 #: lib/firmowid/invoicing/validations/validate_positive_item_quantities.ex
 #, elixir-autogen, elixir-format
 msgid "Quantity must be greater than zero."

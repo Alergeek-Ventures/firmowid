@@ -5,9 +5,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   It reads the elements `InvoiceRenderer` writes. A document the sales invoice cannot
   represent is rejected with `{:error, {:unsupported, reason}}`: invoice kinds other than
   VAT and KOR, a correction with charges or deductions, a partial payment, a sale period or lines
-  sold on different dates instead of one sale date, a gross-priced line with a discount, VAT rates
-  outside `VatRate`, and corrections listing only differences instead of the state
-  before and after. A line priced in gross gets the net unit price that reproduces it, and a
+  sold on different dates instead of one sale date, a gross-priced line with a discount, and VAT
+  rates outside `VatRate`. A line priced in gross gets the net unit price that reproduces it, and a
   descriptive payment term counts from the issue date. Split payment (`P_18A`) and another
   payment method described by `OpisPlatnosci` are kept on the invoice, and so are third parties
   (`Podmiot3`) in every role, with a factor's account (`RachunekBankowyFaktora`), unless they
@@ -90,7 +89,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # FA(3) makes the unit optional, while every Firmowid line has one.
   @default_unit "szt."
 
-  # How far a group's VAT may differ from its net at its rate, as `VerifyImportedDocument` allows.
+  # How far a group's amounts may differ from the document's, as `VerifyImportedDocument` allows.
   @rounding_tolerance Decimal.new("0.01")
 
   @doc """
@@ -99,8 +98,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   `:corrected_invoice_ksef_number` (exactly one corrected invoice), or
   `:corrected_invoice_ksef_numbers` and `:corrected_invoice_count`, and `:corrected_lines`
   (the net value, VAT rate, name, quantity, unit price, unit and GTU of each line it lists before the
-  correction). A correction that lists no lines has both `:sales_invoice_items` and
-  `:corrected_lines` nil, unless it is a collective one, which gets one line per VAT rate group.
+  correction). A correction that lists its lines without the state before them states either the
+  complete state after it, which becomes `:sales_invoice_items` without `:corrected_lines`, or only
+  the differences it makes, which become `:corrected_difference_lines`. One that lists no lines has
+  `:sales_invoice_items` nil, and a collective one gets one line per VAT rate group.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
   def parse(xml) when is_binary(xml) do
@@ -115,8 +116,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          :ok <- addresses_fit(doc),
          :ok <- single_footer(doc),
          corrected_invoices = corrected_invoices(doc),
-         {:ok, items, corrected_lines} <- items(doc, kind, corrected_invoices.count > 1),
+         {:ok, items, corrected_lines, difference_lines} <-
+           items(doc, kind, corrected_invoices.count > 1),
          :ok <- one_rate_per_group(items),
+         :ok <- one_rate_per_group(difference_lines),
          :ok <- single_due_date(doc),
          :ok <- supported_payment(doc),
          :ok <- no_unsupported_elements(doc),
@@ -157,6 +160,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          corrected_invoice_ksef_numbers: corrected_invoices.ksef_numbers,
          corrected_invoice_count: corrected_invoices.count,
          corrected_lines: corrected_lines,
+         corrected_difference_lines: difference_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
          sales_invoice_items: stated_rates(items, kind, doc),
@@ -812,8 +816,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # A correction lists the lines before (StanPrzed) and after it; the invoice keeps the latter,
   # and `ComposeCorrectedItems` makes them the whole state after it. A correction may list only
-  # the lines it changes. One that changes no line lists none, and the import keeps the lines of
-  # the state it corrects.
+  # the lines it changes. One that lists them without the state before them states either the
+  # complete state after it or only its differences, and one that changes no line lists none.
   # A collective correction may list only the names of what it discounts, without StanPrzed, and
   # states its differences per VAT rate group instead; without any line it gets one per group.
   defp items(doc, kind, collective?) do
@@ -848,16 +852,48 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end)
   end
 
-  # A correction without the state before it states only the differences. A collective one gives
-  # them per VAT rate group, while one of a single invoice leaves its lines unknown.
-  defp correction_differences(doc, _rows, true), do: {:ok, group_items(doc), nil}
-  defp correction_differences(_doc, [], false), do: {:ok, nil, nil}
+  # A correction may list its lines without the state before them, stating either the complete
+  # state after it or only its differences. Summing, per VAT rate group, to the net values the
+  # document states (P_13_x) to the grosz makes them the differences, since for a correction
+  # those are the change it makes; otherwise they are the complete state after it. When the
+  # invoice it corrects has no net value in a group, both readings fit, and the differences win:
+  # they leave the lines the document does not list as they are. A collective correction gives
+  # them per rate group.
+  defp correction_differences(doc, _rows, true), do: {:ok, group_items(doc), nil, nil}
+  defp correction_differences(_doc, [], false), do: {:ok, nil, nil, nil}
 
-  defp correction_differences(_doc, _rows, false), do: {:error, {:unsupported, "correction listing only differences"}}
+  defp correction_differences(doc, rows, false) do
+    with {:ok, lines} <- listed_lines(rows) do
+      if difference_lines?(doc, lines),
+        # A difference that states no quantity changes none.
+        do: {:ok, nil, nil, Enum.map(lines, &%{&1 | quantity: &1.quantity || Decimal.new(0)})},
+        else: items_from_rows(rows, nil)
+    end
+  end
+
+  # The rows of the state after a correction sum to that state's net value, while those of its
+  # differences sum to the change it makes, which P_13_x states.
+  defp difference_lines?(doc, lines) do
+    %{net_groups: net_groups} = vat_groups(doc)
+
+    Enum.all?(net_groups, fn %{rates: rates, net: net} ->
+      lines
+      |> Enum.filter(&(&1.vat_rate in rates))
+      |> Enum.reduce(Decimal.new(0), &Decimal.add(&1.net, &2))
+      |> Decimal.round(2)
+      |> Decimal.equal?(net)
+    end)
+  end
 
   defp parsed_items(rows, kind) do
+    with {:ok, corrected_lines} <- corrected_lines(kind, rows) do
+      items_from_rows(Enum.reject(rows, & &1.before?), corrected_lines)
+    end
+  end
+
+  # The state after a correction that lists it whole is its lines; it lists none before it.
+  defp items_from_rows(rows, corrected_lines) do
     rows
-    |> Enum.reject(& &1.before?)
     |> Enum.with_index()
     |> Enum.reduce_while({:ok, []}, fn {row, index}, {:ok, items} ->
       case item(row, index) do
@@ -866,7 +902,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       end
     end)
     |> then(fn
-      {:ok, items} -> {:ok, Enum.reverse(items), corrected_lines(kind, rows)}
+      {:ok, items} -> {:ok, Enum.reverse(items), corrected_lines, nil}
       error -> error
     end)
   end
@@ -919,28 +955,62 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       else: :ok
   end
 
-  defp corrected_lines(:vat, _rows), do: nil
+  defp corrected_lines(:vat, _rows), do: {:ok, nil}
 
+  # A state before the correction lists each line at the quantity it states or one, since a line
+  # that states none is one unit.
   defp corrected_lines(:kor, rows) do
-    for %{before?: true} = row <- rows do
-      quantity = if row.quantity, do: Decimal.new(row.quantity), else: Decimal.new(1)
-      price = unit_price(row, quantity)
+    with {:ok, lines} <- listed_lines(Enum.filter(rows, & &1.before?)) do
+      {:ok, Enum.map(lines, &%{&1 | quantity: &1.quantity || Decimal.new(1)})}
+    end
+  end
 
-      net =
-        if row.net_value,
-          do: Decimal.new(row.net_value),
-          else: line_net_value(price, row.discount, quantity)
+  # What a correction's lines state, before it or as its differences, without the amounts it sums.
+  # A line states its net value (P_11), or else the one its unit price (P_9A) or gross value
+  # (P_11A) gives at the quantity it states or one, less its discount (P_10).
+  defp listed_lines(rows) do
+    rows
+    |> Enum.reduce_while({:ok, []}, fn row, {:ok, lines} ->
+      case listed_line(row) do
+        {:ok, line} -> {:cont, {:ok, [line | lines]}}
+        error -> {:halt, error}
+      end
+    end)
+    |> then(fn
+      {:ok, lines} -> {:ok, Enum.reverse(lines)}
+      error -> error
+    end)
+  end
 
-      %{
-        net: net,
-        vat_rate: row.vat_rate,
-        name: row.name,
-        quantity: quantity,
-        unit_price: price,
-        unit: row.unit || @default_unit,
-        gtu: row.gtu,
-        annex_15: row.annex_15
-      }
+  defp listed_line(row) do
+    quantity = row.quantity && Decimal.new(row.quantity)
+    stated = quantity || Decimal.new(1)
+    price = unit_price(row, stated)
+
+    net =
+      cond do
+        row.net_value -> Decimal.new(row.net_value)
+        is_nil(price) -> nil
+        true -> line_net_value(price, row.discount, stated)
+      end
+
+    case net do
+      nil ->
+        {:error, {:unsupported, "line without a price"}}
+
+      net ->
+        {:ok,
+         %{
+           net: net,
+           discount: decimal(row.discount),
+           vat_rate: row.vat_rate,
+           name: row.name,
+           quantity: quantity,
+           unit_price: price,
+           unit: row.unit || @default_unit,
+           gtu: row.gtu,
+           annex_15: row.annex_15
+         }}
     end
   end
 

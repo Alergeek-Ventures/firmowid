@@ -678,6 +678,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :corrected_invoice_ksef_numbers, {:array, :string}, default: []
       argument :corrected_invoice_count, :integer, default: 1
       argument :corrected_lines, {:array, :map}
+
+      argument :corrected_difference_lines, {:array, :map},
+        description: "The lines a correction that lists only its differences changes."
+
       argument :ksef_gross_total, :decimal, allow_nil?: false
       argument :ksef_vat, :map, allow_nil?: false
       argument :settlement_entries, {:array, :map}, default: []

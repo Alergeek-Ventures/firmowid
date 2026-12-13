@@ -4,7 +4,9 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
 
   A correction in Firmowid keeps its whole state after the correction, while FA(3) lets it list
   only the lines it changes, before (`StanPrzed`) and after them, as well as all of them.
-  `SalesInvoiceParser` reports the lines after the correction and each line it lists before it.
+  `SalesInvoiceParser` reports the lines after the correction and each line it lists before it;
+  a correction that lists its lines without the state before them states either the complete
+  state after it, which then becomes the state as it is, or only its differences.
   The state before the correction is the one `reference_invoice` gives it once saved: the latest
   correction KSeF stored before it in the chain of the invoice `LinkCorrectedKsefInvoice` linked,
   or that invoice. A later correction may be imported first when this one was skipped before.
@@ -16,6 +18,13 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   replaced in place by the line listed after it in the same position, the lines listed after the
   last line listed before it appended, and the matched lines left without a line after them
   dropped. A correction that lists no line changes none, so it keeps the state before it.
+
+  A difference belongs to the line of the state before with the same name, VAT rate and quantity,
+  or, when several share them, the one whose quantity is its opposite, or else the only line of
+  that name and rate. It adds its quantity, net value and discount to that line's, and a line left
+  with no quantity and no value stays as a zero line, as the correction that cancels an invoice
+  records it. A difference that belongs to no line adds one, and a line the document does not
+  list stays as it is.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -81,20 +90,29 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   defp items_after(before, changeset) do
     case Ash.Changeset.get_argument(changeset, :sales_invoice_items) do
       nil ->
-        {:ok, Enum.map(before, &Map.take(&1, @item_fields))}
+        case Ash.Changeset.get_argument(changeset, :corrected_difference_lines) do
+          nil -> {:ok, Enum.map(before, &Map.take(&1, @item_fields))}
+          lines -> apply_differences(before, lines)
+        end
 
       after_items ->
-        lines = Ash.Changeset.get_argument(changeset, :corrected_lines)
-
-        with {:ok, positions} <- match_lines(before, lines) do
-          {:ok, place(before, after_items, positions, copy_fields(after_items))}
+        case Ash.Changeset.get_argument(changeset, :corrected_lines) do
+          # The document lists the complete state after the correction, with none before it.
+          nil -> {:ok, Enum.map(after_items, &Map.take(&1, copy_fields(after_items)))}
+          lines -> compose_lines(before, after_items, lines)
         end
     end
   end
 
+  defp compose_lines(before, after_items, lines) do
+    with {:ok, positions} <- match_lines(before, lines) do
+      {:ok, place(before, after_items, positions, copy_fields(after_items))}
+    end
+  end
+
   defp copy_fields(after_items) do
-    # A correction that only drops lines states no rate, so the copied lines take the corrected
-    # invoice's rates like those of any correction that states none.
+    # The document's own rates stay only when every line it lists states one; otherwise its lines
+    # take the corrected invoice's rates, as those of a correction that states none do.
     if after_items != [] and Enum.all?(after_items, & &1[:currency_rate]),
       do: @item_fields ++ [:currency_rate],
       else: @item_fields
@@ -117,6 +135,163 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
       end
     end)
     |> Kernel.++(Enum.drop(after_items, length(positions)))
+    |> Enum.with_index()
+    |> Enum.map(fn {item, index} -> Map.put(item, :index, index) end)
+  end
+
+  # Each difference changes the line it names, and a difference that names none adds a line.
+  defp apply_differences(before, lines) do
+    result =
+      Enum.reduce_while(lines, {Enum.with_index(before), %{}, []}, fn line, {unused, changed, added} ->
+        case match_difference(unused, line) do
+          nil ->
+            append_difference(unused, changed, added, line)
+
+          {candidate, position} ->
+            case change_line(candidate, line) do
+              {:ok, change} ->
+                updated = Map.put(changed, position, change)
+
+                {:cont, {List.keydelete(unused, position, 1), updated, added}}
+
+              {:error, error} ->
+                {:halt, {:error, error}}
+            end
+        end
+      end)
+
+    case result do
+      {:error, error} -> {:error, error}
+      {_unused, changed, added} -> {:ok, state_after(before, changed, added)}
+    end
+  end
+
+  # A difference that belongs to no line adds one, unless it adds neither a quantity nor a value;
+  # one that states no quantity would leave a value belonging to no line.
+  defp append_difference(unused, changed, added, line) do
+    cond do
+      not Decimal.eq?(line.quantity, 0) -> {:cont, {unused, changed, [new_line(line) | added]}}
+      Decimal.eq?(line.net, 0) -> {:cont, {unused, changed, added}}
+      true -> {:halt, {:error, zero_quantity_error()}}
+    end
+  end
+
+  # The line of the state before a difference names: the one of the same name and VAT rate with
+  # the same quantity, or, when several share them, the one whose quantity it cancels, or else the
+  # only one of that name and rate.
+  defp match_difference(unused, line) do
+    candidates =
+      Enum.filter(unused, fn {candidate, _position} ->
+        candidate.name == line.name and candidate.vat_rate == line.vat_rate
+      end)
+
+    case candidates do
+      [only] ->
+        only
+
+      [] ->
+        nil
+
+      several ->
+        Enum.find(several, &same_quantity?(&1, line)) || Enum.find(several, &cancels?(&1, line))
+    end
+  end
+
+  defp same_quantity?({candidate, _position}, line), do: Decimal.equal?(candidate.quantity, line.quantity)
+
+  defp cancels?({candidate, _position}, line), do: Decimal.equal?(candidate.quantity, Decimal.negate(line.quantity))
+
+  # A difference adds its quantity and net value to the line. A line left with no quantity and no
+  # value is the zero line Firmowid records a removed line as; one left with a value could not
+  # be stored.
+  defp change_line(candidate, line) do
+    quantity = Decimal.add(candidate.quantity, line.quantity)
+    net = Decimal.add(candidate.net_value, line.net)
+
+    cond do
+      not Decimal.eq?(quantity, 0) ->
+        {:ok, changed_line(candidate, quantity, net, add_discount(candidate.discount, line.discount))}
+
+      Decimal.eq?(Decimal.round(net, 2), 0) ->
+        {:ok, zero_line(candidate)}
+
+      true ->
+        {:error, zero_quantity_error()}
+    end
+  end
+
+  defp zero_quantity_error do
+    InvalidArgument.exception(
+      field: :corrected_difference_lines,
+      message: gettext_noop("Quantity must be greater than zero.")
+    )
+  end
+
+  # A line keeps the discount it had and takes the one the difference states.
+  defp add_discount(discount, nil), do: discount
+  defp add_discount(nil, discount), do: discount
+  defp add_discount(discount, difference_discount), do: Decimal.add(discount, difference_discount)
+
+  # A line keeps its place, its identity and its details, and takes the quantity, the discount and
+  # the net value the difference gives it at a unit price that reproduces them.
+  defp changed_line(candidate, quantity, net, discount) do
+    %{
+      index: candidate.index,
+      name: candidate.name,
+      unit: candidate.unit,
+      quantity: quantity,
+      unit_price: unit_price(net, discount, quantity),
+      discount: discount,
+      vat_rate: candidate.vat_rate,
+      gtu: candidate.gtu,
+      annex_15: candidate.annex_15
+    }
+  end
+
+  # A removed line keeps its place and identity with no quantity, price or discount.
+  defp zero_line(candidate) do
+    %{
+      index: candidate.index,
+      name: candidate.name,
+      unit: candidate.unit,
+      quantity: Decimal.new(0),
+      unit_price: Decimal.new("0.00"),
+      discount: nil,
+      vat_rate: candidate.vat_rate,
+      gtu: candidate.gtu,
+      annex_15: candidate.annex_15
+    }
+  end
+
+  # The unit price the line's net value before the discount gives, at the 8 decimals a price has.
+  defp unit_price(net, discount, quantity) do
+    net
+    |> Decimal.add(discount || Decimal.new(0))
+    |> Decimal.div(quantity)
+    |> Decimal.round(8)
+  end
+
+  defp new_line(line) do
+    %{
+      name: line.name,
+      unit: line.unit,
+      quantity: line.quantity,
+      unit_price: line.unit_price,
+      discount: line.discount,
+      vat_rate: line.vat_rate,
+      gtu: line.gtu,
+      annex_15: line.annex_15
+    }
+  end
+
+  # The state before with each changed line in its place, and the lines the differences add after it.
+  defp state_after(before, changed, added) do
+    before
+    |> Enum.with_index()
+    |> Enum.map(fn {line, position} ->
+      Map.get(changed, position) || Map.take(line, @item_fields)
+    end)
+    |> Kernel.++(Enum.reverse(added))
     |> Enum.with_index()
     |> Enum.map(fn {item, index} -> Map.put(item, :index, index) end)
   end
