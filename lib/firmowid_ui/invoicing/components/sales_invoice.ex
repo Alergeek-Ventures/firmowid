@@ -737,7 +737,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           </div>
           <%!-- An advance invoice states the order value beside the amount received (art. 106f). --%>
           <div
-            :if={@sales_invoice.ksef_invoice_kind == :advance}
+            :if={shows_order_value?(@sales_invoice)}
             class="flex items-center justify-between"
           >
             <span>Wartość zamówienia z VAT:</span>
@@ -774,7 +774,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           </span>
         </div>
         <div
-          :if={@sales_invoice.ksef_invoice_kind == :advance}
+          :if={shows_order_value?(@sales_invoice)}
           class="flex items-center justify-between"
         >
           <span>Wartość zamówienia z VAT / Order value incl. VAT:</span>
@@ -802,6 +802,14 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     </div>
     """
   end
+
+  # An advance issued here pays the whole order, so its amount is the order's value. Only an
+  # imported document states the amounts of its lines (`DropStatedAmounts`), and its advance states
+  # the payment it documents, which is the order's value only when it paid the whole of it.
+  defp shows_order_value?(%{ksef_invoice_kind: :advance, sales_invoice_items: items}) when is_list(items),
+    do: not Enum.any?(items, &(&1.stated_net_value || &1.stated_vat_value || &1.stated_gross_value))
+
+  defp shows_order_value?(_sales_invoice), do: false
 
   attr :sales_invoice, :map, required: true
   attr :foreign?, :boolean, required: true

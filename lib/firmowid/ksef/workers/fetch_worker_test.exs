@@ -391,7 +391,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         split_payment: true,
         payment_description: String.duplicate("x", 256)
       },
-      %{ksef_number: "KSEF-ADVANCE-#{suffix}", number: "ZAL/#{suffix}", kind: "ZAL"}
+      %{ksef_number: "KSEF-UPR-#{suffix}", number: "UPR/#{suffix}", kind: "UPR"}
     ]
 
     package
@@ -413,7 +413,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     end)
     |> import_sales_package!(organization_id)
     |> skipped_ksef_numbers()
-    |> then(&assert &1 == ["KSEF-ADVANCE-#{suffix}"])
+    |> then(&assert &1 == ["KSEF-UPR-#{suffix}"])
 
     invoices =
       SalesInvoice
@@ -453,7 +453,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Decimal.equal?(unit_price, Decimal.new("100.00"))
 
     # The skipped invoice stays listed for the organization until an import records it.
-    assert [%{ksef_number: ksef_number, invoice_number: "ZAL/" <> _, issue_date: ~D[2026-03-06]}] =
+    assert [%{ksef_number: ksef_number, invoice_number: "UPR/" <> _, issue_date: ~D[2026-03-06]}] =
              Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id))
 
     assert :ok =
@@ -461,7 +461,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                [
                  %{
                    ksef_number: ksef_number,
-                   xml: sales_invoice_xml("ZAL/#{suffix}", []),
+                   xml: sales_invoice_xml("UPR/#{suffix}", []),
                    permanent_storage_date: storage_date
                  }
                ],
@@ -470,6 +470,87 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     assert [] =
              Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id))
+  end
+
+  # An advance invoice documents a payment the buyer already made: its value is what was paid (P_15)
+  # and, like one issued here, its payment is expected as a transaction the bank sync will match.
+  test "imports an advance invoice for a payment received, expecting its payment", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-ZAL-#{suffix}"
+
+    xml =
+      sales_invoice_xml("ZAL-IMPORT/#{suffix}",
+        kind: "ZAL",
+        rows: "",
+        order_xml: """
+        <Zamowienie>
+          <WartoscZamowienia>123.00</WartoscZamowienia>
+          <ZamowienieWiersz>
+            <NrWierszaZam>1</NrWierszaZam>
+            <P_7Z>Usługa</P_7Z>
+            <P_8AZ>szt.</P_8AZ>
+            <P_8BZ>1</P_8BZ>
+            <P_9AZ>100.00</P_9AZ>
+            <P_11NettoZ>100.00</P_11NettoZ>
+            <P_11VatZ>23.00</P_11VatZ>
+            <P_12Z>23</P_12Z>
+          </ZamowienieWiersz>
+        </Zamowienie>
+        """
+      )
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: ksef_number,
+                   xml: xml,
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    [invoice] =
+      SalesInvoice
+      |> Ash.Query.filter(ksef_number == ^ksef_number)
+      |> Ash.Query.load(:sales_invoice_items)
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+
+    invoice =
+      Ash.load!(
+        invoice,
+        [
+          :is_paid_on_issue,
+          :gross_value,
+          :amount_due,
+          :expected_transactions,
+          sales_invoice_items: [:net_value, :vat_value]
+        ],
+        scope: sales_invoice_scope(organization_id)
+      )
+
+    assert invoice.ksef_invoice_kind == :advance
+    assert invoice.is_paid_on_issue
+    assert is_nil(invoice.due_date)
+    assert Decimal.equal?(invoice.gross_value, Decimal.new("123.00"))
+    assert Decimal.equal?(Money.to_decimal(invoice.amount_due), Decimal.new("123.00"))
+
+    assert [%{name: "Usługa", vat_rate: "23", net_value: net, vat_value: vat}] =
+             invoice.sales_invoice_items
+
+    assert Decimal.equal?(net, Decimal.new("100.00"))
+    assert Decimal.equal?(vat, Decimal.new("23.00"))
+
+    assert [%{date: ~D[2026-03-06], amount: amount}] = invoice.expected_transactions
+    assert Decimal.equal?(Money.to_decimal(amount), Decimal.new("123.00"))
   end
 
   # Oban runs inline in tests, so the reconciliation queued by the import settles at once: without
@@ -563,7 +644,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                [
                  %{
                    ksef_number: "KSEF-PENDING-#{suffix}",
-                   xml: sales_invoice_xml(pending.invoice_number, kind: "ZAL"),
+                   xml: sales_invoice_xml(pending.invoice_number, kind: "UPR"),
                    permanent_storage_date: "2026-03-08T09:00:00Z"
                  }
                ],
@@ -2040,6 +2121,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
           #{if opts[:partially_paid], do: "<ZnacznikZaplatyCzesciowej>1</ZnacznikZaplatyCzesciowej><ZaplataCzesciowa><KwotaZaplatyCzesciowej>50.00</KwotaZaplatyCzesciowej><DataZaplatyCzesciowej>2026-03-06</DataZaplatyCzesciowej></ZaplataCzesciowa>"}
           #{Keyword.get_lazy(opts, :payment, fn -> payment_method_xml(opts[:payment_description]) <> "<RachunekBankowy><NrRB>12345678901234567890123456</NrRB>#{swift_xml(opts[:swift])}#{optional_xml("NazwaBanku", opts[:bank_name])}#{optional_xml("OpisRachunku", opts[:account_description])}</RachunekBankowy>" end)}
         </Platnosc>
+        #{opts[:order_xml]}
       </Fa>
     </Faktura>
     """

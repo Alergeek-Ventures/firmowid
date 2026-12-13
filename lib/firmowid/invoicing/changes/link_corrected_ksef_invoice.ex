@@ -37,6 +37,8 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
 
     case {Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind), count} do
       {:vat, _count} -> changeset
+      # An advance invoice corrects nothing.
+      {:advance, _count} -> changeset
       {:kor, count} when count > 1 -> link_collective(changeset, Ash.Context.to_opts(context))
       {:kor, _count} -> link_single(changeset, ksef_number, Ash.Context.to_opts(context))
     end

@@ -4,7 +4,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   It reads the elements `InvoiceRenderer` writes. A document the sales invoice cannot
   represent is rejected with `{:error, {:unsupported, reason}}`: invoice kinds other than
-  VAT and KOR, a correction with charges or deductions, a partial payment, a sale period or lines
+  VAT, KOR and ZAL, a correction with charges or deductions, a partial payment, a sale period or lines
   sold on different dates instead of one sale date, a gross-priced line with a discount, a line
   whose stated net, VAT and gross do not add up, and VAT rates outside `VatRate`. A line keeps the
   amounts its document states (`P_11`, `P_11Vat`, `P_11A`), with a price derived from them for its
@@ -15,6 +15,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   state more than one contact, an EORI number or a buyer ID, or the buyer's `JST` and `GV`
   markers disagree with their roles.
 
+  An advance invoice (ZAL) takes its lines from the payment it documents (`FaWiersz`) or else from
+  the order it pays for (`Zamowienie`), whichever amounts to the advance the document states, and
+  one that documents only part of an order is invoiced by rate group.
+
   It also reports the document's gross total (`P_15`, for a correction the change it
   makes), its VAT per rate group with any PLN conversion and, for a correction, the
   lines it lists before the correction, so the import can reject a document whose
@@ -24,6 +28,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   import SweetXml
 
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Ksef.Services.InvoiceRenderer
@@ -78,6 +83,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     {"Fa/FaWiersz/P_12_XII", "OSS rate (P_12_XII)"},
     {"Fa/FaWiersz/Procedura", "line procedure (Procedura)"},
     {"Fa/FaWiersz/KwotaAkcyzy", "excise duty (KwotaAkcyzy)"},
+    {"Fa/Zamowienie/ZamowienieWiersz/P_12Z_XII", "OSS rate (P_12Z_XII)"},
+    {"Fa/Zamowienie/ZamowienieWiersz/ProceduraZ", "line procedure (ProceduraZ)"},
+    {"Fa/Zamowienie/ZamowienieWiersz/KwotaAkcyzyZ", "excise duty (KwotaAkcyzyZ)"},
     {"Fa/ZwrotAkcyzy", "excise refund (ZwrotAkcyzy)"},
     {"Fa/WarunkiTransakcji/PodmiotPosredniczacy", "intermediary in a chain transaction (PodmiotPosredniczacy)"}
   ]
@@ -93,6 +101,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # How far a group's amounts may differ from the document's, as `VerifyImportedDocument` allows.
   @rounding_tolerance Decimal.new("0.01")
+  # A line the document states too little for; the invoice states the advance by rate group instead.
+  @incomplete_lines ["line without a price", "line with zero quantity"]
 
   @doc """
   Parses FA(3) XML into attributes for `SalesInvoice.import_from_ksef`, including
@@ -111,7 +121,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
     with {:ok, kind} <- invoice_kind(text(doc, "/Faktura/Fa/RodzajFaktury")),
          {:ok, settlement_entries} <- settlement_entries(doc, kind),
-         {:ok, sale_date} <- sale_date(doc),
+         {:ok, sale_date} <- sale_date(doc, kind),
          :ok <- no_partial_payment(doc),
          :ok <- supported_annotations(doc),
          :ok <- buyer_country_consistent(doc),
@@ -137,7 +147,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
        |> Map.merge(exemption(doc))
        |> Map.merge(%{
          ksef_invoice_kind: kind,
-         invoice_type: invoice_type(doc),
+         invoice_type: invoice_type(kind, items, doc),
          invoice_number: text(doc, "/Faktura/Fa/P_2"),
          currency: text(doc, "/Faktura/Fa/KodWaluty"),
          issue_date: issue_date,
@@ -180,6 +190,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # change it makes, so what its charges or deductions would apply to is unclear, and it is not
   # imported. A correction's Rozliczenie that only states the amount due or to refund, which must
   # then match its P_15, adds nothing.
+  defp settlement_entries(doc, :advance) do
+    if xpath(doc, tns(~x"/Faktura/Fa/Rozliczenie"o)),
+      do: {:error, {:unsupported, "advance invoice with a settlement (Rozliczenie)"}},
+      else: {:ok, []}
+  end
+
   defp settlement_entries(doc, kind) do
     case xpath(doc, tns(~x"/Faktura/Fa/Rozliczenie"o)) do
       nil ->
@@ -414,7 +430,37 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # (P_6A), a line without one being sold on the common date (P_6) or else the issue date; the
   # invoice takes it when they and P_6 all agree. A correction's lines before it (StanPrzed) state
   # the corrected invoice's dates.
-  defp sale_date(doc) do
+  defp sale_date(doc, kind) do
+    with {:ok, date} <- common_sale_date(doc),
+         {:ok, payment_date} <- advance_payment_date(doc, kind) do
+      {:ok, payment_date || date}
+    end
+  end
+
+  # An advance invoice states when it received the payment (ZaliczkaCzesciowa, P_6Z). Payments
+  # received on several days are a document the sales invoice cannot represent.
+  defp advance_payment_date(doc, :advance) do
+    dates =
+      doc
+      |> xpath(tns(~x"/Faktura/Fa/ZaliczkaCzesciowa/P_6Z/text()"ls))
+      |> Enum.map(&date/1)
+      |> Enum.uniq()
+
+    case dates do
+      [] ->
+        {:ok, nil}
+
+      [date] ->
+        {:ok, date}
+
+      _several ->
+        {:error, {:unsupported, "payments received on several days (ZaliczkaCzesciowa)"}}
+    end
+  end
+
+  defp advance_payment_date(_doc, _kind), do: {:ok, nil}
+
+  defp common_sale_date(doc) do
     common_date = date(text(doc, "/Faktura/Fa/P_6"))
     invoice_date = common_date || date(text(doc, "/Faktura/Fa/P_1"))
 
@@ -623,6 +669,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   defp invoice_kind("VAT"), do: {:ok, :vat}
   defp invoice_kind("KOR"), do: {:ok, :kor}
+  defp invoice_kind("ZAL"), do: {:ok, :advance}
   defp invoice_kind(kind), do: {:error, {:unsupported, "invoice kind #{kind}"}}
 
   defp seller(doc) do
@@ -679,16 +726,18 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # The foreign template shows VAT as not applicable, so it only fits a document without any,
   # including a correction's lines before it.
-  defp invoice_type(doc) do
-    taxed? =
-      doc
-      |> xpath(tns(~x"/Faktura/Fa/FaWiersz/P_12/text()"ls))
-      |> Enum.any?(&Decimal.gt?(VatRate.to_numeric(String.trim(&1)), 0))
+  defp invoice_type(kind, items, doc) do
+    rates = if kind == :advance, do: Enum.map(items, & &1.vat_rate), else: item_vat_rates(doc)
+
+    taxed? = Enum.any?(rates, &Decimal.gt?(VatRate.to_numeric(String.trim(&1)), 0))
 
     if taxed? or text(doc, "/Faktura/Podmiot2/Adres/KodKraju") in [nil, "PL"],
       do: :poland,
       else: :foreign
   end
+
+  # The VAT rates a document's own lines state (P_12).
+  defp item_vat_rates(doc), do: xpath(doc, tns(~x"/Faktura/Fa/FaWiersz/P_12/text()"ls))
 
   # The document's VAT per rate group (P_14_x), with its PLN amount (P_14_xW) for a foreign
   # currency.
@@ -816,6 +865,20 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp single_corrected_invoice_number(%{count: 1, ksef_numbers: [number]}), do: number
   defp single_corrected_invoice_number(_references), do: nil
 
+  # An advance invoice states the lines the payment documents (FaWiersz) or, when it has none,
+  # the order it pays for (Zamowienie). Either becomes the invoice's lines when it names every line
+  # and, per VAT rate group, amounts to the advance the document states (P_13_x and P_14_x), its
+  # gross equal to the payment (P_15) to the grosz. An invoice for part of an order, or one whose
+  # rows state too little, is invoiced by rate group instead; one whose rows state something wrong
+  # is rejected.
+  defp items(doc, :advance, _collective?) do
+    case choose_advance_rows(doc) do
+      {:ok, items} -> {:ok, items, nil, nil}
+      :fallback -> {:ok, advance_group_items(doc), nil, nil}
+      error -> error
+    end
+  end
+
   # A correction lists the lines before (StanPrzed) and after it; the invoice keeps the latter,
   # and `ComposeCorrectedItems` makes them the whole state after it. A correction may list only
   # the lines it changes. One that lists them without the state before them states either the
@@ -830,6 +893,130 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     else
       parsed_items(rows, kind)
     end
+  end
+
+  defp choose_advance_rows(doc) do
+    doc
+    |> advance_row_sets()
+    |> Enum.reduce_while(:fallback, fn rows, _fallback ->
+      case advance_row_items(rows, doc) do
+        {:ok, items} -> {:halt, {:ok, items}}
+        :fallback -> {:cont, :fallback}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp advance_row_items(rows, doc) do
+    if Enum.any?(rows, &is_nil(&1.name)) do
+      :fallback
+    else
+      currency_rate = advance_currency_rate(doc)
+
+      case items_from_rows(rows, nil) do
+        {:ok, items, nil, nil} ->
+          items =
+            Enum.map(items, &%{&1 | currency_rate: &1.currency_rate || currency_rate})
+
+          if advance_amounts_match?(items, doc), do: {:ok, items}, else: :fallback
+
+        # A row that states no rate leaves the invoice to state the advance by rate group; one that
+        # states a rate it cannot use is rejected.
+        {:error, {:unsupported, "VAT rate " <> _}} = error ->
+          if Enum.any?(rows, &is_nil(&1.vat_rate)), do: :fallback, else: error
+
+        {:error, {:unsupported, reason}} when reason in @incomplete_lines ->
+          :fallback
+
+        error ->
+          error
+      end
+    end
+  end
+
+  defp advance_row_sets(doc), do: Enum.reject([item_rows(doc), zamowienie_rows(doc)], &(&1 == []))
+
+  # An advance invoice's order (art. 106f ust. 1 pkt 4) in the shapes an invoice's lines take. The
+  # document states one exchange rate for the payment (KursWalutyZ), which its lines convert at.
+  defp zamowienie_rows(doc) do
+    currency_rate = advance_currency_rate(doc)
+
+    doc
+    |> xpath(tns(~x"/Faktura/Fa/Zamowienie/ZamowienieWiersz"l))
+    |> Enum.map(fn row ->
+      %{
+        name: text(row, "./P_7Z"),
+        unit: text(row, "./P_8AZ"),
+        quantity: text(row, "./P_8BZ"),
+        unit_price: text(row, "./P_9AZ"),
+        discount: nil,
+        net_value: text(row, "./P_11NettoZ"),
+        gross_value: nil,
+        vat_value: text(row, "./P_11VatZ"),
+        vat_rate: text(row, "./P_12Z"),
+        gtu: text(row, "./GTUZ"),
+        annex_15: text(row, "./P_12Z_Zal_15") == "1",
+        currency_rate: currency_rate,
+        before?: false
+      }
+    end)
+  end
+
+  # Whether the lines amount, per VAT rate group, to the values the document states, and their gross
+  # to the payment it received.
+  defp advance_amounts_match?(items, doc) do
+    %{net_groups: net_groups, groups: groups} = vat_groups(doc)
+
+    amounts = Enum.zip(items, SalesInvoiceItem.amounts(items))
+
+    gross =
+      amounts
+      |> Enum.reduce(Decimal.new(0), fn {_item, amounts}, sum ->
+        Decimal.add(sum, amounts.gross_value)
+      end)
+      |> Decimal.round(2)
+
+    by_rate = Enum.group_by(amounts, fn {item, _amounts} -> item.vat_rate end, &elem(&1, 1))
+
+    Decimal.equal?(gross, Decimal.new(text(doc, "/Faktura/Fa/P_15"))) and
+      Enum.all?(net_groups, &group_matches?(by_rate, &1.rates, &1.net, :net_value)) and
+      Enum.all?(groups, &group_matches?(by_rate, &1.rates, &1.vat, :vat_value))
+  end
+
+  defp group_matches?(amounts, rates, stated, field) do
+    sum =
+      rates
+      |> Enum.flat_map(&Map.get(amounts, &1, []))
+      |> Enum.reduce(Decimal.new(0), &Decimal.add(&2, Map.fetch!(&1, field)))
+      |> Decimal.round(2)
+
+    Decimal.compare(Decimal.abs(Decimal.sub(sum, stated)), @rounding_tolerance) != :gt
+  end
+
+  # The advance by VAT rate group, for a payment that covers part of an order.
+  defp advance_group_items(doc) do
+    group_items(doc, "Zaliczka",
+      stated?: true,
+      rates: advance_rates(doc),
+      currency_rate: advance_currency_rate(doc)
+    )
+  end
+
+  # The one rate the document states for the payment (KursWalutyZ), which its lines convert at.
+  defp advance_currency_rate(doc), do: decimal(text(doc, "/Faktura/Fa/KursWalutyZ"))
+
+  # The rates the document states for the payment's lines, or else the ones its order states, so a
+  # group states the one its lines are taxed at.
+  defp advance_rates(doc) do
+    rates = for row <- item_rows(doc), rate = row.vat_rate, do: rate
+
+    if rates == [], do: order_rates(doc), else: rates
+  end
+
+  defp order_rates(doc) do
+    doc
+    |> xpath(tns(~x"/Faktura/Fa/Zamowienie/ZamowienieWiersz/P_12Z/text()"ls))
+    |> Enum.map(&String.trim/1)
   end
 
   defp item_rows(doc) do
@@ -910,8 +1097,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # A collective correction without lines states its differences per VAT rate group; one line per
-  # non-zero group gives the row the same net, VAT and gross totals as the document.
-  defp group_items(doc) do
+  # non-zero group gives the row the same net, VAT and gross totals as the document. An advance
+  # invoice whose own lines and order do not state the advance takes its lines the same way.
+  defp group_items(doc, label \\ "Korekta", opts \\ []) do
     %{net_groups: net_groups, groups: groups} = vat_groups(doc)
     vat_by_rates = Map.new(groups, &{&1.rates, &1.vat})
 
@@ -919,24 +1107,46 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     |> Enum.reject(&Decimal.eq?(&1.net, 0))
     |> Enum.with_index()
     |> Enum.map(fn {group, index} ->
-      rate = group_rate(group, Map.get(vat_by_rates, group.rates, Decimal.new(0)))
+      vat = Map.get(vat_by_rates, group.rates, Decimal.new(0))
+      rate = group_rate(group, vat, Keyword.get(opts, :rates, []))
 
-      %{
-        index: index,
-        name: "Korekta (stawka #{rate})",
-        unit: @default_unit,
-        quantity: Decimal.new(1),
-        unit_price: group.net,
-        discount: nil,
-        vat_rate: rate,
-        gtu: nil,
-        annex_15: false,
-        currency_rate: nil
-      }
+      stated_group_amounts(
+        %{
+          index: index,
+          name: "#{label} (stawka #{rate})",
+          unit: @default_unit,
+          quantity: Decimal.new(1),
+          unit_price: group.net,
+          discount: nil,
+          vat_rate: rate,
+          gtu: nil,
+          annex_15: false,
+          currency_rate: Keyword.get(opts, :currency_rate)
+        },
+        group,
+        vat,
+        opts
+      )
     end)
   end
 
-  # 23% and 22% share P_13_1/P_14_1, as 8% and 7% share P_13_2/P_14_2; the group's VAT tells which one.
+  # An advance invoiced by rate group states the group's amounts, which are the advance itself,
+  # instead of leaving its price to give them.
+  defp stated_group_amounts(item, group, vat, opts) do
+    if Keyword.get(opts, :stated?, false),
+      do: Map.merge(item, %{stated_net_value: group.net, stated_vat_value: vat}),
+      else: item
+  end
+
+  # A rate the order states within the group wins; otherwise 23% and 22% share P_13_1/P_14_1, as
+  # 8% and 7% share P_13_2/P_14_2, and the group's VAT tells which one.
+  defp group_rate(group, vat, rates) do
+    case Enum.filter(group.rates, &(&1 in rates)) do
+      [rate] -> rate
+      _none_or_several -> group_rate(group, vat)
+    end
+  end
+
   defp group_rate(%{rates: [rate | _] = rates, net: net}, vat) do
     Enum.find(rates, rate, fn rate ->
       expected = Decimal.mult(net, Decimal.div(VatRate.to_numeric(rate), 100))
