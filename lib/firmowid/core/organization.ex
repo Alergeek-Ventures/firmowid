@@ -31,7 +31,6 @@ defmodule Firmowid.Core.Organization do
   alias Firmowid.Core
   alias Firmowid.Core.Changes.CancelStripeSubscription
   alias Firmowid.Core.Changes.CleanupOldAvatarBlob
-  alias Firmowid.Core.Changes.ClearVatExemptionFields
   alias Firmowid.Core.Changes.DefaultDisplayName
   alias Firmowid.Core.Changes.EnqueueNipCheck
   alias Firmowid.Core.Changes.FollowStripeSubscription
@@ -515,7 +514,12 @@ defmodule Firmowid.Core.Organization do
   pipelines do
     # Normalizes and validates the company details in every action that edits them.
     pipeline :company_details do
-      change ClearVatExemptionFields
+      change set_attribute(:vat_exemption_type, nil),
+        where: [attribute_equals(:is_vat_payer, true)]
+
+      change set_attribute(:vat_exemption_basis, nil),
+        where: [attribute_does_not_equal(:vat_exemption_type, :other)]
+
       change DefaultDisplayName
       validate match(:nip, ~r/^[0-9]{10}$/)
       validate {ValidateNip, field: :nip}
