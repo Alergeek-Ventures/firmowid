@@ -26,6 +26,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   alias Firmowid.Core
   alias Firmowid.Core.Nip
   alias Firmowid.Core.Organization
+  alias Firmowid.Degradation
   alias FirmowidWeb.Analysis.Utilities.Industry
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
   alias FirmowidWeb.Infrastructure.Hooks.RequireOrganization
@@ -798,7 +799,10 @@ defmodule FirmowidWeb.Organization.Views.Index do
   end
 
   # The lookup only saves typing: when the white list is unreachable, the owner enters the details.
-  def handle_async(:look_up, _failed, socket) do
+  # A crashed lookup is reported by the crash itself; a register's refusal only here.
+  def handle_async(:look_up, failed, socket) do
+    with {:ok, {:error, reason}} <- failed, do: Degradation.report(reason, :company_lookup)
+
     {:noreply, assign(socket, lookup: :failed, manual?: true, company: blank_company(socket.assigns.nip))}
   end
 

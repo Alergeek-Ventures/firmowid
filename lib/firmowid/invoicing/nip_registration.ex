@@ -17,6 +17,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
   alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.KrsApiClient
   alias Firmowid.Core.Services.VatApiClient
+  alias Firmowid.Degradation
 
   @type status :: :active | :exempt | :no_vat | :closed | :unconfirmed
 
@@ -36,7 +37,13 @@ defmodule Firmowid.Invoicing.NipRegistration do
          {:ok, registers} <- look_further(nip, %NipRegisters{white_list: white_list}, krs) do
       {status(registers), registers}
     else
-      {:error, _reason} -> :unavailable
+      {:error, :not_configured} ->
+        :unavailable
+
+      # The callers keep the previous answer or show none; a broken register must still be seen.
+      {:error, reason} ->
+        Degradation.report(reason, :nip_registration)
+        :unavailable
     end
   end
 
