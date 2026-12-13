@@ -1021,8 +1021,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       not line_net_value_matches?(row.net_value, net) ->
         {:error, {:unsupported, "line net value differs from quantity, unit price and discount"}}
 
-      not line_amounts_match?(row, net) ->
-        {:error, {:unsupported, "line gross or VAT differs from Firmowid's calculation"}}
+      not stated_amount_matches?(row.vat_value, line_vat(row, net)) ->
+        {:error, {:unsupported, "line VAT (P_11Vat) differs from Firmowid's calculation"}}
+
+      not stated_amount_matches?(row.gross_value, Decimal.add(net, line_vat(row, net))) ->
+        {:error, {:unsupported, "line gross (P_11A) differs from Firmowid's calculation"}}
 
       true ->
         nil
@@ -1033,28 +1036,39 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   defp line_net_value_matches?(stated, net), do: Decimal.equal?(Decimal.new(stated), Decimal.round(net, 2))
 
-  # A line's stated gross (P_11A) and VAT (P_11Vat) must be what Firmowid shows for it.
+  # A line's stated net (P_11), VAT (P_11Vat) and gross (P_11A) must be what Firmowid shows for it.
   defp line_amounts_match?(row, net) do
-    vat = Decimal.mult(net, Decimal.div(VatRate.to_numeric(row.vat_rate), 100))
+    vat = line_vat(row, net)
 
-    Enum.all?([{row.vat_value, vat}, {row.gross_value, Decimal.add(net, vat)}], fn
-      {nil, _amount} -> true
-      {stated, amount} -> Decimal.equal?(Decimal.new(stated), Decimal.round(amount, 2))
-    end)
+    line_net_value_matches?(row.net_value, net) and stated_amount_matches?(row.vat_value, vat) and
+      stated_amount_matches?(row.gross_value, Decimal.add(net, vat))
   end
+
+  defp line_vat(row, net), do: Decimal.mult(net, Decimal.div(VatRate.to_numeric(row.vat_rate), 100))
+
+  defp stated_amount_matches?(nil, _amount), do: true
+
+  defp stated_amount_matches?(stated, amount), do: Decimal.equal?(Decimal.new(stated), Decimal.round(amount, 2))
 
   defp line_net_value(price, discount, quantity) do
     Decimal.sub(Decimal.mult(price, quantity), decimal(discount) || Decimal.new(0))
   end
 
-  # Issuers compute a line's VAT and gross from its net rounded to the grosz (P_11), Firmowid from its
-  # quantity times its unit price. When only the rounded net gives the stated VAT or gross, the line
-  # gets the unit price that reproduces that net, as a line without P_9A does.
+  # Issuers compute a line's VAT and gross from its net rounded to the grosz (P_11), or, pricing in
+  # gross, its VAT from its gross (P_11A), while Firmowid computes both from quantity times unit
+  # price. When P_9A gives the stated net but not the stated VAT or gross, the line gets the unit
+  # price derived from its net, or else from its gross, that gives them all, as a line without P_9A
+  # does.
   defp unit_price(%{unit_price: unit_price} = row, quantity) when not is_nil(unit_price) do
     price = Decimal.new(unit_price)
 
-    if issuer_rounded_net?(row, line_net_value(price, row.discount, quantity)),
-      do: unit_price(%{row | unit_price: nil}, quantity),
+    if rounded_by_issuer?(row, line_net_value(price, row.discount, quantity)),
+      do:
+        Enum.find(
+          derived_prices(row, quantity),
+          price,
+          &line_amounts_match?(row, line_net_value(&1, row.discount, quantity))
+        ),
       else: price
   end
 
@@ -1092,11 +1106,17 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       else: net_before_discount |> Decimal.div(quantity) |> Decimal.round(8, :ceiling)
   end
 
-  defp issuer_rounded_net?(%{net_value: nil}, _net), do: false
+  defp rounded_by_issuer?(%{net_value: nil}, _net), do: false
 
-  defp issuer_rounded_net?(row, net) do
+  defp rounded_by_issuer?(row, net) do
     VatRate.valid?(row.vat_rate) and line_net_value_matches?(row.net_value, net) and
-      not line_amounts_match?(row, net) and line_amounts_match?(row, Decimal.new(row.net_value))
+      not line_amounts_match?(row, net)
+  end
+
+  defp derived_prices(row, quantity) do
+    [%{row | unit_price: nil}, %{row | unit_price: nil, net_value: nil}]
+    |> Enum.map(&unit_price(&1, quantity))
+    |> Enum.reject(&is_nil/1)
   end
 
   # A line of no quantity, such as one a correction removes, keeps no price unless its value and
