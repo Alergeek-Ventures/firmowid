@@ -74,7 +74,7 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers do
       "id" => "resp-test",
       "object" => "response",
       "created" => 1_745_000_000,
-      "model" => "gpt-5-nano",
+      "model" => "gpt-6-luna",
       "status" => "completed",
       "output" => [
         %{

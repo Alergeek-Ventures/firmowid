@@ -14,7 +14,7 @@ defmodule Firmowid.Invoicing.Services.OpenAIEnrichment do
 
   @spec generate_description(map()) :: String.t()
   def generate_description(document) do
-    model = ReqLLM.model!(%{provider: :openai, id: "gpt-5-nano"})
+    model = ReqLLM.model!(%{provider: :openai, id: "gpt-6-luna"})
 
     messages = [
       ReqLLM.Context.system(
