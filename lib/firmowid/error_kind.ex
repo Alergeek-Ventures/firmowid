@@ -47,6 +47,19 @@ defmodule Firmowid.ErrorKind do
   defp classify(%Ash.Error.Changes.InvalidAttribute{private_vars: vars}, _depth),
     do: "Elixir.Ash.Error.Changes.InvalidAttribute" <> constraint_suffix(vars[:constraint_type])
 
+  # Ash keeps only the text of an exception it caught or of an error term an action returned: the
+  # exception's module with a database error's SQLSTATE, or the term's leading atom, names it.
+  defp classify(%Ash.Error.Unknown.UnknownError{error: text}, _depth) when is_binary(text) do
+    detail =
+      case Regex.run(~r/\A\*\* \(([A-Z][\w.]*)\)(?: ERROR ([0-9A-Z]{5}) )?/, text) do
+        [_text, module] -> ":Elixir." <> module
+        [_text, module, code] -> ":Elixir." <> module <> ":sqlstate=" <> code
+        nil -> unknown_term(text)
+      end
+
+    "Elixir.Ash.Error.Unknown.UnknownError" <> detail
+  end
+
   defp classify(%{__struct__: module}, _depth) when is_atom(module), do: Atom.to_string(module)
 
   # An HTTP API's refusal as Swoosh adapters return it: the status and the decoded body.
@@ -83,6 +96,13 @@ defmodule Firmowid.ErrorKind do
   defp transport_kind(:protocol_not_negotiated), do: "tls"
   defp transport_kind({tag, _}) when tag in [:tls_alert, :bad_alpn_protocol, :bad_cert], do: "tls"
   defp transport_kind(_reason), do: "other"
+
+  defp unknown_term(text) do
+    case Regex.run(~r/\Aunknown error: [[{]?:?([a-z_]\w*)/, text) do
+      [_text, atom] -> ":" <> atom
+      nil -> ""
+    end
+  end
 
   defp constraint_suffix(type) when type in [:unique, :foreign_key, :check, :exclusion, :not_null],
     do: ":constraint=" <> Atom.to_string(type)
