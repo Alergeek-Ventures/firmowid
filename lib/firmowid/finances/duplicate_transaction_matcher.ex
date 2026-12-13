@@ -237,73 +237,31 @@ defmodule Firmowid.Finances.DuplicateTransactionMatcher do
   defp remittance_matches?(left, right, opts) do
     left_raw_remittance = to_string(get_field(left, :remittance_information_unstructured))
     right_raw_remittance = to_string(get_field(right, :remittance_information_unstructured))
+    left_remittance = normalize_remittance(left_raw_remittance)
+    right_remittance = normalize_remittance(right_raw_remittance)
 
-    left_remittance = normalize_remittance(get_field(left, :remittance_information_unstructured))
-
-    right_remittance =
-      normalize_remittance(get_field(right, :remittance_information_unstructured))
+    exact_match? =
+      left_remittance == right_remittance and
+        (not plain_nest_bank_card_remittance?(
+           left_remittance,
+           left_raw_remittance,
+           right_raw_remittance,
+           opts
+         ) or
+           plain_nest_bank_card_replay_timing_matches?(left, right, opts))
 
     cond do
-      exact_remittance_match?(
-        left,
-        right,
-        left_remittance,
-        right_remittance,
-        left_raw_remittance,
-        right_raw_remittance,
-        opts
-      ) ->
+      exact_match? ->
         true
 
       left_remittance == "" or right_remittance == "" ->
         false
 
-      nest_bank_remittance_match?(left, right, opts) ->
-        true
-
       true ->
-        false
+        nest_bank_institution?(opts) and
+          (prefixed_remittance_suffix(left_raw_remittance) == right_remittance or
+             prefixed_remittance_suffix(right_raw_remittance) == left_remittance)
     end
-  end
-
-  defp exact_remittance_match?(
-         left,
-         right,
-         left_remittance,
-         right_remittance,
-         left_raw_remittance,
-         right_raw_remittance,
-         opts
-       ) do
-    left_remittance == right_remittance and
-      plain_nest_bank_card_remittance_match_allowed?(
-        left,
-        right,
-        left_remittance,
-        left_raw_remittance,
-        right_raw_remittance,
-        opts
-      )
-  end
-
-  defp plain_nest_bank_card_remittance_match_allowed?(
-         left,
-         right,
-         remittance,
-         left_raw_remittance,
-         right_raw_remittance,
-         opts
-       ) do
-    not plain_nest_bank_card_remittance?(
-      remittance,
-      left_raw_remittance,
-      right_raw_remittance,
-      opts
-    ) or plain_nest_bank_card_replay_match?(left, right, opts)
-  end
-
-  defp nest_bank_remittance_match?(left, right, opts) do
-    nest_bank_institution?(opts) and prefixed_remittance_match?(left, right)
   end
 
   defp nest_bank_institution?(opts) do
@@ -314,22 +272,6 @@ defmodule Firmowid.Finances.DuplicateTransactionMatcher do
     nest_bank_institution?(opts) and String.starts_with?(remittance, "nr karty") and
       not nest_bank_fx_card_remittance?(left_raw_remittance) and
       not nest_bank_fx_card_remittance?(right_raw_remittance)
-  end
-
-  defp plain_nest_bank_card_replay_match?(left, right, opts) do
-    left_remittance = normalize_remittance(get_field(left, :remittance_information_unstructured))
-
-    right_remittance =
-      normalize_remittance(get_field(right, :remittance_information_unstructured))
-
-    left_remittance == right_remittance and
-      plain_nest_bank_card_remittance?(
-        left_remittance,
-        to_string(get_field(left, :remittance_information_unstructured)),
-        to_string(get_field(right, :remittance_information_unstructured)),
-        opts
-      ) and inserted_at_gap_large_enough?(left, right) and
-      plain_nest_bank_card_replay_dates_within_tolerance?(left, right, opts)
   end
 
   defp inserted_at_gap_large_enough?(left, right) do
@@ -344,6 +286,11 @@ defmodule Firmowid.Finances.DuplicateTransactionMatcher do
         abs(NaiveDateTime.diff(left_inserted_at, right_inserted_at, :day)) >=
           @plain_card_replay_inserted_at_gap_days
     end
+  end
+
+  defp plain_nest_bank_card_replay_timing_matches?(left, right, opts) do
+    inserted_at_gap_large_enough?(left, right) and
+      plain_nest_bank_card_replay_dates_within_tolerance?(left, right, opts)
   end
 
   defp plain_nest_bank_card_replay_dates_within_tolerance?(left, right, opts) do
@@ -390,22 +337,8 @@ defmodule Firmowid.Finances.DuplicateTransactionMatcher do
     abs(Date.diff(left_date, right_date)) <= date_tolerance_days
   end
 
-  defp prefixed_remittance_match?(left, right) do
-    left_remittance = normalize_remittance(get_field(left, :remittance_information_unstructured))
-
-    right_remittance =
-      normalize_remittance(get_field(right, :remittance_information_unstructured))
-
-    prefixed_remittance_suffix(left) == right_remittance or
-      prefixed_remittance_suffix(right) == left_remittance
-  end
-
-  defp prefixed_remittance_suffix(transaction) do
-    transaction
-    |> get_field(:remittance_information_unstructured)
-    |> to_string()
-    |> String.split(",", parts: 2)
-    |> case do
+  defp prefixed_remittance_suffix(raw_remittance) do
+    case String.split(raw_remittance, ",", parts: 2) do
       [_prefix, suffix] -> normalize_remittance(suffix)
       _other -> ""
     end
