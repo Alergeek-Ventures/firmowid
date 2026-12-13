@@ -688,6 +688,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       argument :ksef_gross_total, :decimal, allow_nil?: false
       argument :ksef_vat, :map, allow_nil?: false
+      argument :stated_vat_pln, :map
       argument :settlement_entries, {:array, :map}, default: []
       argument :third_parties, {:array, :map}, default: []
 
@@ -705,6 +706,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
         Ash.Changeset.force_change_attribute(changeset, :item_names, names)
       end
+
+      # Only an import keeps the VAT the document states in PLN for itself.
+      change set_attribute(:stated_vat_pln, arg(:stated_vat_pln))
 
       # The document's own VAT rates are kept, so no reverse-charge normalization here.
       change Changes.PrepareInvoiceItems
@@ -1510,6 +1514,19 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     attribute :nbp_table, :string, public?: true
     attribute :nbp_table_date, :date, public?: true
+
+    # The VAT in PLN an imported document states for each FA(3) rate group (P_14_1W..P_14_4W),
+    # which converting its lines and rates need not give. Only an import keeps it, and a
+    # correction states its change. Forecasts use it instead of that conversion.
+    attribute :stated_vat_pln, :map,
+      constraints: [
+        fields: [
+          {:P_14_1, [type: :decimal]},
+          {:P_14_2, [type: :decimal]},
+          {:P_14_3, [type: :decimal]},
+          {:P_14_4, [type: :decimal]}
+        ]
+      ]
 
     attribute :seller_nip, :string, public?: true
     attribute :seller_vat_prefix, :string, public?: true

@@ -276,8 +276,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   @summary_order ["23", "8", "5", "4", "3", "0 KR", "0 WDT", "0 EX", "zw", "np I", "np II", "oo"]
 
   # P_14_xW: a foreign-currency invoice's VAT in PLN at its lines' rates, for the groups FA(3)
-  # converts (23/22%, 8/7%, 5%, 4%).
-  @pln_converted_rates ["23", "22", "8", "7", "5", "4"]
+  # converts, by the first rate of each group and the field it states the VAT in.
+  @pln_groups %{"23" => :P_14_1, "8" => :P_14_2, "5" => :P_14_3, "4" => :P_14_4}
 
   # One summary per FA(3) field. Each state's group net and VAT are rounded to the grosz
   # first, so a correction (KOR, before/after method) states the change between the amounts
@@ -306,13 +306,40 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
 
   defp add_vat_pln(summary, invoice, reference_invoice) do
     {after_items, before_items} = summary_states(invoice, reference_invoice)
+    stated_pln = stated_pln_before(reference_invoice, after_items)
 
     Enum.map(summary, fn group ->
-      if group.rate in @pln_converted_rates,
-        do: Map.put(group, :vat_pln, pln_change(after_items, before_items, group.rates)),
-        else: group
+      case Map.fetch(@pln_groups, group.rate) do
+        {:ok, field} ->
+          Map.put(
+            group,
+            :vat_pln,
+            pln_change(
+              after_items,
+              before_items,
+              group.rates,
+              stated_pln && Map.get(stated_pln, field)
+            )
+          )
+
+        :error ->
+          group
+      end
     end)
   end
+
+  # The PLN VAT an imported invoice states for itself, which its correction repeats as the before
+  # side of its groups when it converts at that invoice's rates. A corrected correction states its
+  # own change instead of the state's amount, so it has none to repeat.
+  defp stated_pln_before(
+         %{ksef_invoice_kind: kind, stated_vat_pln: stated, sales_invoice_items: before_items},
+         after_items
+       )
+       when kind != :kor and is_map(stated) do
+    if CurrencyRates.same_rate?(before_items, after_items), do: stated
+  end
+
+  defp stated_pln_before(_reference_invoice, _after_items), do: nil
 
   defp summary_states(%{ksef_invoice_kind: :kor, sales_invoice_items: after_items}, %{sales_invoice_items: before_items}),
     do: {after_items, before_items}
@@ -324,11 +351,13 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   defp group_change(after_items, before_items, rates, field),
     do: Decimal.sub(group_sum(after_items, rates, field), group_sum(before_items, rates, field))
 
-  defp pln_change(after_items, nil, rates), do: group_pln(after_items, rates)
+  defp pln_change(after_items, nil, rates, _stated), do: group_pln(after_items, rates)
 
-  defp pln_change(after_items, before_items, rates),
-    do:
-      Decimal.sub(group_pln(after_items, rates), group_pln(CurrencyRates.state_before(before_items, after_items), rates))
+  defp pln_change(after_items, before_items, rates, stated) do
+    before = stated || group_pln(CurrencyRates.state_before(before_items, after_items), rates)
+
+    Decimal.sub(group_pln(after_items, rates), before)
+  end
 
   defp group_pln(items, rates), do: items |> Enum.filter(&(&1.vat_rate in rates)) |> CurrencyRates.vat_in_pln()
 

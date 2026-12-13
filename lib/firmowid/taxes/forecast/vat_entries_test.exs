@@ -1,0 +1,68 @@
+defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
+  @moduledoc """
+  Tests the PLN VAT the forecast counts with when a document states its own.
+  """
+
+  use ExUnit.Case, async: true
+
+  alias Firmowid.Taxes.Forecast.VatEntries
+
+  # 100.00 EUR at 23% is 23.00 EUR of VAT, 92.00 PLN at 4.00, while the document states 92.01 PLN.
+  defp imported_invoice do
+    %{
+      id: "invoice",
+      ksef_invoice_kind: :vat,
+      currency: "EUR",
+      sale_date: ~D[2026-02-10],
+      issue_date: ~D[2026-02-10],
+      is_cash_account: false,
+      gross_value: Decimal.new("123.00"),
+      vat_value: Decimal.new("23.00"),
+      stated_vat_pln: %{:P_14_1 => Decimal.new("92.01")},
+      sales_invoice_items: [item(Decimal.new("23.00"))],
+      corrections: []
+    }
+  end
+
+  defp item(vat) do
+    %{
+      vat_value: vat,
+      net_value: Decimal.new("100.00"),
+      vat_rate: "23",
+      currency_rate: Decimal.new("4.0")
+    }
+  end
+
+  # A correction Firmowid issues for the imported invoice: zero quantities, no stated VAT in PLN.
+  defp cancellation(invoice) do
+    %{
+      id: "correction",
+      ksef_invoice_kind: :kor,
+      invoice_number: "KOR/1",
+      currency: "EUR",
+      correction_effect: :issue_date,
+      issue_date: ~D[2026-02-11],
+      stated_vat_pln: nil,
+      vat_value: Decimal.new(0),
+      sales_invoice_items: [item(Decimal.new(0))],
+      corrected_invoice: invoice
+    }
+  end
+
+  test "counts the PLN VAT an imported invoice states for itself" do
+    assert [entry] = VatEntries.build([imported_invoice()], [], false)
+
+    assert entry.amount == Decimal.new("92.01")
+    assert entry.date == ~D[2026-02-10]
+  end
+
+  test "a correction to zero of an imported invoice leaves no VAT" do
+    invoice = imported_invoice()
+    entries = VatEntries.build([invoice, cancellation(invoice)], [], false)
+
+    assert [_, cancellation] = entries
+    assert cancellation.amount == Decimal.new("-92.01")
+
+    assert Decimal.equal?(Enum.reduce(entries, Decimal.new(0), &Decimal.add(&1.amount, &2)), 0)
+  end
+end

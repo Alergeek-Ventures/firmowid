@@ -6,8 +6,8 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   state after it and converts a foreign-currency invoice's VAT at its lines' exchange rates.
   Once the import is saved, its gross total (for a correction, the change between the rounded
   gross totals after and before it) must equal the document's `P_15`, each rate group's net and
-  VAT must match its `P_13_x` and `P_14_x`, and its VAT in PLN must match `P_14_xW` at the
-  lines' rates.
+  VAT must match its `P_13_x` and `P_14_x`, and its VAT in PLN must be `P_14_xW` converted from
+  its lines in one of the lawful ways (`conversions/0`).
   A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
   VAT per line or per group, and both are lawful.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
@@ -19,6 +19,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
 
   alias Ash.Error.Changes.InvalidArgument
   alias Firmowid.Invoicing.CurrencyRates
+  alias Firmowid.Ksef.VatRate
 
   require Logger
 
@@ -124,13 +125,27 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
     pln =
       groups
       |> Enum.reject(&is_nil(&1.vat_pln))
-      |> group_differences(:vat_pln, &group_pln(invoice, reference, &1))
+      |> Enum.map(fn group ->
+        differences =
+          Enum.map(conversions(), fn {name, conversion} ->
+            {name, Decimal.sub(group_pln(invoice, reference, group.rates, conversion), group.vat_pln)}
+          end)
+
+        {group.rates, differences}
+      end)
+      |> Enum.reject(fn {_rates, differences} -> accepted?(differences) end)
+      |> Enum.map(fn {rates, differences} ->
+        {rates,
+         Enum.map(differences, fn {name, difference} ->
+           {name, Decimal.to_string(difference, :normal)}
+         end)}
+      end)
 
     if pln == [] do
       :ok
     else
       Logger.warning(
-        "Imported KSeF invoice converts VAT at other rates than its lines: " <>
+        "Imported KSeF invoice converts VAT to PLN other than its lines (Firmowid minus KSeF): " <>
           "currency=#{invoice.currency} source=#{invoice.currency_rate_source} pln=#{inspect(pln)} " <>
           "line_rates=#{inspect(Enum.map(invoice.sales_invoice_items, &Decimal.to_string(&1.currency_rate, :normal)))}"
       )
@@ -142,22 +157,82 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
     end
   end
 
+  defp accepted?(differences) do
+    Enum.any?(differences, fn {_name, difference} ->
+      Decimal.compare(Decimal.abs(difference), @rounding_tolerance) != :gt
+    end)
+  end
+
+  # The lawful ways an issuer converts a rate group's VAT to PLN, each giving the group's P_14_xW
+  # as one of them: the group's VAT at its lines' exchange rates (Firmowid's), each line's VAT at
+  # its rate, and the VAT of the PLN net, line by line or of the group at one rate.
+  defp conversions do
+    [
+      group_vat: &group_vat_pln/2,
+      line_vat: &line_vat_pln/2,
+      line_net: &line_net_pln/2,
+      group_net: &group_net_pln/2
+    ]
+  end
+
+  defp group_vat_pln(items, rates), do: items |> at_rates(rates) |> CurrencyRates.vat_in_pln()
+
+  defp line_vat_pln(items, rates) do
+    items
+    |> at_rates(rates)
+    |> Enum.map(&Decimal.round(Decimal.mult(&1.vat_value, &1.currency_rate), 2))
+    |> sum()
+  end
+
+  defp line_net_pln(items, rates) do
+    items
+    |> at_rates(rates)
+    |> Enum.map(fn item ->
+      item.net_value
+      |> Decimal.mult(item.currency_rate)
+      |> Decimal.round(2)
+      |> vat_of_net(item.vat_rate)
+    end)
+    |> sum()
+  end
+
+  defp group_net_pln(items, rates) do
+    items
+    |> at_rates(rates)
+    |> Enum.group_by(&{&1.vat_rate, Decimal.normalize(&1.currency_rate)})
+    |> Enum.map(fn {_bucket, items} ->
+      items
+      |> Enum.map(&Decimal.mult(&1.net_value, &1.currency_rate))
+      |> sum()
+      |> Decimal.round(2)
+      |> vat_of_net(hd(items).vat_rate)
+    end)
+    |> sum()
+  end
+
+  defp vat_of_net(net_pln, vat_rate) do
+    net_pln
+    |> Decimal.mult(Decimal.div(VatRate.to_numeric(vat_rate), 100))
+    |> Decimal.round(2)
+  end
+
+  defp at_rates(items, rates), do: Enum.filter(items, &(&1.vat_rate in rates))
+  defp sum(decimals), do: Enum.reduce(decimals, Decimal.new(0), &Decimal.add/2)
+
   defp group_change(invoice, nil, rates, field), do: group_sum(invoice, rates, field)
 
   defp group_change(invoice, reference, rates, field),
     do: Decimal.sub(group_sum(invoice, rates, field), group_sum(reference, rates, field))
 
   # A correction's P_14_xW is the difference between the converted states after and before it.
-  defp group_pln(invoice, nil, rates), do: items_pln(invoice.sales_invoice_items, rates)
+  defp group_pln(invoice, nil, rates, conversion), do: conversion.(invoice.sales_invoice_items, rates)
 
-  defp group_pln(invoice, reference, rates) do
+  defp group_pln(invoice, reference, rates, conversion) do
     before_items =
       CurrencyRates.state_before(reference.sales_invoice_items, invoice.sales_invoice_items)
 
-    Decimal.sub(items_pln(invoice.sales_invoice_items, rates), items_pln(before_items, rates))
+    Decimal.sub(conversion.(invoice.sales_invoice_items, rates), conversion.(before_items, rates))
   end
-
-  defp items_pln(items, rates), do: items |> Enum.filter(&(&1.vat_rate in rates)) |> CurrencyRates.vat_in_pln()
 
   defp group_sum(invoice, rates, field) do
     invoice.sales_invoice_items

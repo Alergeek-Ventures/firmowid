@@ -1901,6 +1901,126 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert CurrencyRates.vat_in_pln(invoice.sales_invoice_items) == Decimal.new("1.98")
   end
 
+  # The issuer converts each line's VAT to PLN at its rate and rounds it: 465.81 x 4.3128 is
+  # 2008.95, and the four siblings add 11829.98, so P_14_1W is 13838.93, while the group's 3208.80
+  # at 4.3128 gives 13838.91. The invoice keeps the PLN VAT its document states.
+  test "imports a foreign-currency invoice converting VAT per line", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-LINEVATPLN-#{suffix}"
+
+    [
+      %{
+        ksef_number: ksef_number,
+        xml:
+          sales_invoice_xml("LINEVATPLN/#{suffix}",
+            currency: "EUR",
+            rows:
+              vat_rows_xml(
+                Enum.map(["2025.26", "2463.87", "4610.73", "2776.68", "2074.76"], fn net ->
+                  {"Usługa", net, net}
+                end),
+                "4.3128"
+              ),
+            totals: {"13951.30", "3208.80"},
+            gross_total: "17160.10",
+            vat_pln: "13838.93"
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    ]
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoice = imported_invoice(ksef_number, organization_id)
+
+    assert invoice.stated_vat_pln == %{:P_14_1 => Decimal.new("13838.93")}
+  end
+
+  # The issuer converts each line's net to PLN first and takes 23% of it, rounded: 2040.59 x 4.3128
+  # is 8800.66, 2024.15 of VAT, and the siblings add 7574.24, so P_14_1W is 9598.39, while the
+  # group's 2225.57 at 4.3128 gives 9598.44. The invoice keeps the PLN VAT its document states.
+  test "imports a foreign-currency invoice converting VAT of each line's PLN net", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-NETVATPLN-#{suffix}"
+
+    [
+      %{
+        ksef_number: ksef_number,
+        xml:
+          sales_invoice_xml("NETVATPLN/#{suffix}",
+            currency: "EUR",
+            lines:
+              Enum.map(["2040.59", "2597.51", "458.76", "1151.5", "3428.00"], fn net ->
+                {"Usługa", net, net, false}
+              end),
+            totals: {"9676.36", "2225.57"},
+            gross_total: "11901.93",
+            currency_rates: List.duplicate("4.3128", 5),
+            vat_pln: "9598.39"
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    ]
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoice = imported_invoice(ksef_number, organization_id)
+
+    assert invoice.stated_vat_pln == %{:P_14_1 => Decimal.new("9598.39")}
+  end
+
+  # A P_14_1W that none of the lawful conversions gives is still skipped.
+  test "skips a foreign-currency invoice whose PLN VAT matches no conversion", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-NOVATPLN-#{suffix}"
+
+    assert {:error, %SkippedInvoicesError{skipped: skipped}} =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: ksef_number,
+                   xml:
+                     sales_invoice_xml("NOVATPLN/#{suffix}",
+                       currency: "EUR",
+                       lines:
+                         Enum.map(
+                           ["2025.26", "2463.87", "4610.73", "2776.68", "2074.76"],
+                           fn net ->
+                             {"Usługa", net, net, false}
+                           end
+                         ),
+                       totals: {"13951.30", "3208.80"},
+                       gross_total: "17160.10",
+                       currency_rates: List.duplicate("4.3128", 5),
+                       vat_pln: "13000.00"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert [%{ksef_number: ^ksef_number, reason: "ksef_vat: " <> _}] = skipped
+  end
+
+  defp imported_invoice(ksef_number, organization_id) do
+    SalesInvoice
+    |> Ash.Query.load([:stated_vat_pln, sales_invoice_items: [:net_value, :vat_value]])
+    |> then(
+      &SalesInvoice.list!(%{documents: true},
+        scope: sales_invoice_scope(organization_id),
+        query: &1
+      )
+    )
+    |> Enum.find(&(&1.ksef_number == ksef_number))
+  end
+
   defp lines(invoice) do
     invoice.sales_invoice_items
     |> Enum.sort_by(& &1.index)
@@ -2192,8 +2312,33 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     end)
   end
 
+  # A line a document states complete (P_11, P_11Vat and P_11A), its VAT rounded to the grosz.
+  defp vat_rows_xml(lines, currency_rate) do
+    lines
+    |> Enum.with_index(1)
+    |> Enum.map_join(fn {{name, price, net}, index} ->
+      net = Decimal.new(net)
+      vat = net |> Decimal.mult(Decimal.new("0.23")) |> Decimal.round(2)
+
+      """
+      <FaWiersz>
+        <NrWierszaFa>#{index}</NrWierszaFa>
+        <P_7>#{name}</P_7>
+        <P_8A>szt.</P_8A>
+        <P_8B>1</P_8B>
+        <P_9A>#{price}</P_9A>
+        <P_11>#{net}</P_11>
+        <P_11Vat>#{vat}</P_11Vat>
+        <P_11A>#{Decimal.add(net, vat)}</P_11A>
+        <P_12>23</P_12>
+        <KursWaluty>#{currency_rate}</KursWaluty>
+      </FaWiersz>
+      """
+    end)
+  end
+
   # A line a document prices in gross (P_11A) alone, with no VAT of its own.
-  defp gross_rows_xml(lines, currency_rate, quantity \\ "1") do
+  defp gross_rows_xml(lines, currency_rate, quantity) do
     lines
     |> Enum.with_index(1)
     |> Enum.map_join(fn {{name, gross}, index} ->

@@ -8,10 +8,10 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   on its issue date, or on the corrected invoice's sale date when its document
   says so. Cost invoices count on the latest of their sale date,
   issue date and the day KSeF stored them. Cash accounting moves an invoice to
-  the days of its linked bank transfers; an invoice in another currency
-  converts at its lines' exchange rates, as its document states its VAT in
-  PLN. A refund from the tax office is an incoming skipped transfer. See `Firmowid.Taxes.TaxYear.Actions.Forecast` for
-  the rules and simplifications.
+  the days of its linked bank transfers; an invoice in another currency uses the
+  VAT its document states in PLN, or converts at its lines' exchange rates when
+  it states none. A refund from the tax office is an incoming skipped transfer.
+  See `Firmowid.Taxes.TaxYear.Actions.Forecast` for the rules and simplifications.
   """
 
   alias Firmowid.Invoicing.CurrencyRates
@@ -74,9 +74,17 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
 
   defp output_entries(%{ksef_invoice_kind: :kor} = correction) do
     change =
-      if correction.currency == "PLN",
-        do: Corrections.change(correction, :vat_value),
-        else: Decimal.sub(vat_in_pln(correction), vat_in_pln(state_before(correction)))
+      cond do
+        correction.currency == "PLN" ->
+          Corrections.change(correction, :vat_value)
+
+        # A document that states its VAT in PLN states the change itself.
+        correction.stated_vat_pln ->
+          vat_in_pln(correction)
+
+        true ->
+          Decimal.sub(vat_in_pln(correction), vat_in_pln(state_before(correction)))
+      end
 
     [%{side: :output, amount: change, date: Corrections.date(correction)}]
   end
@@ -125,13 +133,27 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   # An invoice without lines has no VAT to sum.
   defp vat_value(invoice), do: invoice.vat_value || Decimal.new(0)
 
+  # A document stating its VAT in PLN shows that amount, converted no further.
+  defp vat_in_pln(%{stated_vat_pln: stated}) when is_map(stated),
+    do: stated |> Map.values() |> Enum.reduce(Decimal.new(0), &Decimal.add/2)
+
   defp vat_in_pln(invoice), do: CurrencyRates.vat_in_pln(invoice.sales_invoice_items)
 
+  # The state a correction corrects. When the correction converts at that state's rates, the state
+  # keeps the PLN VAT its document states for itself. A corrected correction states its own change,
+  # not the state's amount, so only the invoice it ultimately corrects has one to keep.
   defp state_before(correction) do
-    before_items = Corrections.state_before(correction).sales_invoice_items
+    before = Corrections.state_before(correction)
+    before_items = before.sales_invoice_items
+
+    stated =
+      if before.ksef_invoice_kind != :kor and
+           CurrencyRates.same_rate?(before_items, correction.sales_invoice_items),
+         do: before.stated_vat_pln
 
     %{
-      sales_invoice_items: CurrencyRates.state_before(before_items, correction.sales_invoice_items)
+      sales_invoice_items: CurrencyRates.state_before(before_items, correction.sales_invoice_items),
+      stated_vat_pln: stated
     }
   end
 end
