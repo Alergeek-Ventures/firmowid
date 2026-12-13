@@ -171,6 +171,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
           user,
           Map.merge(base_invoice_attrs(), %{
             seller_account_swift: "WBKPPLPP",
+            seller_account_own_bank: 2,
             seller_account_bank_name: "Bank Przykładowy",
             seller_account_description: "Rachunek VAT",
             sales_invoice_items: [base_item_attrs(%{})]
@@ -215,6 +216,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       invoice = Ash.load!(invoice, [:effective_amount], scope: scope)
 
       assert correction.seller_account_swift == "WBKPPLPP"
+      assert correction.seller_account_own_bank == 2
       assert correction.seller_account_bank_name == "Bank Przykładowy"
       assert correction.seller_account_description == "Rachunek VAT"
       assert Decimal.equal?(Money.to_decimal(invoice.effective_amount), Decimal.new("61.50"))
@@ -523,7 +525,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       end)
     end
 
-    test "drops the SWIFT code, bank name and description when a correction pays to another account" do
+    test "drops the SWIFT code, bank name, own-bank marker and description when a correction pays to another account" do
       user = admin_fixture()
       InvoicingFixtures.connect_ksef!(user.member.organization_id)
 
@@ -532,6 +534,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
           user,
           Map.merge(base_invoice_attrs(), %{
             seller_account_swift: "WBKPPLPP",
+            seller_account_own_bank: 2,
             seller_account_bank_name: "Bank Przykładowy",
             seller_account_description: "Rachunek VAT",
             sales_invoice_items: [base_item_attrs(%{})]
@@ -556,6 +559,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
       assert correction.seller_account_number == "PL27114020040000300201355387"
       assert correction.seller_account_swift == nil
+      assert correction.seller_account_own_bank == nil
       assert correction.seller_account_bank_name == nil
       assert correction.seller_account_description == nil
     end
