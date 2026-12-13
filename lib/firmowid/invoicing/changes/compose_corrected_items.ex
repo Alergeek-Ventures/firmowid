@@ -21,10 +21,11 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
 
   A difference belongs to the line of the state before with the same name, VAT rate and quantity,
   or, when several share them, the one whose quantity is its opposite, or else the only line of
-  that name and rate. It adds its quantity, net value and discount to that line's, and a line left
-  with no quantity and no value stays as a zero line, as the correction that cancels an invoice
-  records it. A difference that belongs to no line adds one, and a line the document does not
-  list stays as it is.
+  that name and rate. It adds its quantity, net value and discount to that line's, and the amounts
+  it changes it by to the ones that line states, so both documents' exact amounts survive. A line
+  left with no quantity and no value stays as a zero line, as the correction that cancels an
+  invoice records it. A difference that belongs to no line adds one with the amounts it states,
+  and a line the document does not list stays as it is.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -32,10 +33,15 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   alias Ash.Error.Changes.InvalidArgument
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
+  alias Firmowid.Ksef.VatRate
+
+  # The amounts a line of the state before shows, which a difference adds to its stated amounts.
+  @totals [:net_value, :vat_value, :gross_value]
 
   # The attributes of a line of the state before that the correction copies. The exchange rate is
   # copied only when the document states one for its own lines; otherwise `SetCurrencyRates` gives
   # the whole correction the rates of the invoice it corrects, which are the copied lines' too.
+  # The amounts the state before states are copied so the correction shows them exactly.
   @item_fields [
     :index,
     :name,
@@ -45,7 +51,10 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
     :discount,
     :vat_rate,
     :gtu,
-    :annex_15
+    :annex_15,
+    :stated_net_value,
+    :stated_vat_value,
+    :stated_gross_value
   ]
 
   @doc "Sets a linked correction's `sales_invoice_items` argument from the state before it."
@@ -61,8 +70,8 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
 
   defp compose_items(changeset, corrected_invoice_id, opts) do
     load = [
-      sales_invoice_items: [:net_value],
-      corrections: [sales_invoice_items: [:net_value]]
+      sales_invoice_items: @totals,
+      corrections: [sales_invoice_items: @totals]
     ]
 
     with {:ok, corrected} <-
@@ -210,7 +219,14 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
 
     cond do
       not Decimal.eq?(quantity, 0) ->
-        {:ok, changed_line(candidate, quantity, net, add_discount(candidate.discount, line.discount))}
+        {:ok,
+         changed_line(
+           candidate,
+           quantity,
+           net,
+           add_discount(candidate.discount, line.discount),
+           line
+         )}
 
       Decimal.eq?(Decimal.round(net, 2), 0) ->
         {:ok, zero_line(candidate)}
@@ -233,8 +249,12 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   defp add_discount(discount, difference_discount), do: Decimal.add(discount, difference_discount)
 
   # A line keeps its place, its identity and its details, and takes the quantity, the discount and
-  # the net value the difference gives it at a unit price that reproduces them.
-  defp changed_line(candidate, quantity, net, discount) do
+  # the net value the difference gives it at a unit price that reproduces them. Its stated amounts
+  # are the ones it stated plus the amounts the difference changes it by, so it shows what the
+  # document does.
+  defp changed_line(candidate, quantity, net, discount, line) do
+    {changed_net, changed_vat, changed_gross} = difference_amounts(line)
+
     %{
       index: candidate.index,
       name: candidate.name,
@@ -244,9 +264,45 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
       discount: discount,
       vat_rate: candidate.vat_rate,
       gtu: candidate.gtu,
-      annex_15: candidate.annex_15
+      annex_15: candidate.annex_15,
+      stated_net_value: stated_sum(candidate.net_value, changed_net),
+      stated_vat_value: stated_sum(candidate.vat_value, changed_vat),
+      stated_gross_value: stated_sum(candidate.gross_value, changed_gross)
     }
   end
+
+  # The amounts a difference changes the line by, with the ones it leaves out computed as a line's
+  # are: the gross less the net when it states both, the VAT of its net at its rate, or the VAT
+  # share of its gross; its gross is its net plus the VAT.
+  defp difference_amounts(line) do
+    net = line.stated_net_value || line.net
+
+    vat =
+      line.stated_vat_value ||
+        case {line.stated_net_value, line.stated_gross_value} do
+          {stated_net, gross} when not is_nil(stated_net) and not is_nil(gross) ->
+            Decimal.sub(gross, stated_net)
+
+          {nil, gross} when not is_nil(gross) ->
+            gross_vat(gross, line.vat_rate)
+
+          _net_based ->
+            Decimal.mult(net, rate_fraction(line.vat_rate))
+        end
+
+    {net, vat, line.stated_gross_value || Decimal.add(net, vat)}
+  end
+
+  defp rate_fraction(vat_rate), do: Decimal.div(VatRate.to_numeric(vat_rate), 100)
+
+  defp gross_vat(gross, vat_rate) do
+    rate = VatRate.to_numeric(vat_rate)
+    Decimal.div(Decimal.mult(gross, rate), Decimal.add(100, rate))
+  end
+
+  # The line states an amount only when it stated one before; the difference then changes it.
+  defp stated_sum(nil, _difference), do: nil
+  defp stated_sum(before, difference), do: Decimal.add(before, difference)
 
   # A removed line keeps its place and identity with no quantity, price or discount.
   defp zero_line(candidate) do
@@ -280,7 +336,10 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
       discount: line.discount,
       vat_rate: line.vat_rate,
       gtu: line.gtu,
-      annex_15: line.annex_15
+      annex_15: line.annex_15,
+      stated_net_value: line.stated_net_value,
+      stated_vat_value: line.stated_vat_value,
+      stated_gross_value: line.stated_gross_value
     }
   end
 

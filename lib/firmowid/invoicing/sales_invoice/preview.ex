@@ -91,8 +91,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
   @spec from_changeset(Ash.Changeset.t(), keyword()) :: {:ok, struct()} | {:error, term()}
   def from_changeset(changeset, opts) do
     with {:ok, invoice} <- apply_attributes(changeset),
-         {:ok, items} <- items(changeset, invoice, opts),
-         {:ok, reference} <- reference(changeset, invoice, opts) do
+         {:ok, reference} <- reference(changeset, invoice, opts),
+         {:ok, items} <- items(changeset, invoice, opts) do
       totals =
         Map.new(@totals, fn field ->
           {field, Enum.reduce(items, Decimal.new(0), &Decimal.add(Map.fetch!(&1, field), &2))}
@@ -223,7 +223,10 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
           :vat_rate,
           :gtu,
           :annex_15,
-          :currency_rate
+          :currency_rate,
+          :stated_net_value,
+          :stated_vat_value,
+          :stated_gross_value
         ])
 
       changeset =
@@ -246,7 +249,16 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
   end
 
   defp item_totals(item, opts) do
-    refs = Map.take(item, [:quantity, :unit_price, :discount, :vat_rate])
+    refs =
+      Map.take(item, [
+        :quantity,
+        :unit_price,
+        :discount,
+        :vat_rate,
+        :stated_net_value,
+        :stated_vat_value,
+        :stated_gross_value
+      ])
 
     Enum.reduce_while(@totals, {:ok, item}, fn field, {:ok, item} ->
       case Ash.calculate(SalesInvoiceItem, field, Keyword.put(opts, :refs, refs)) do
@@ -258,6 +270,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
 
   defp reference(changeset, %{ksef_invoice_kind: :kor} = invoice, opts) do
     reference = Map.get(changeset.context, :invoice_reference, invoice.reference_invoice)
+
     Ash.load(reference, [:amount | @totals] ++ [sales_invoice_items: @totals], opts)
   end
 

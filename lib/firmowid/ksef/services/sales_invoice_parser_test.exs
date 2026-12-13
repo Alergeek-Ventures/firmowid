@@ -136,17 +136,24 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     # The original sub-grosz price is absent, so P_11 is the only available price basis.
     assert Decimal.equal?(second.unit_price, Decimal.new("0.33"))
 
+    # A line's stated net is the one it shows, even when its price does not give it.
     mismatched_xml = String.replace(xml, "<P_11>0.33</P_11>", "<P_11>0.34</P_11>")
 
-    assert {:error, {:unsupported, "line net value differs from quantity, unit price and discount"}} =
-             SalesInvoiceParser.parse(mismatched_xml)
+    assert {:ok, mismatched} = SalesInvoiceParser.parse(mismatched_xml)
+    assert [_, %{unit_price: price, stated_net_value: net}] = mismatched.sales_invoice_items
+    assert Decimal.equal?(price, Decimal.new("0.3333"))
+    assert Decimal.equal?(net, Decimal.new("0.34"))
 
-    # A gross that only the stated net gives does not make up for a price that contradicts it.
-    mismatched_with_gross =
-      String.replace(mismatched_xml, "<P_11>0.34</P_11>", "<P_11>0.34</P_11><P_11A>0.42</P_11A>")
+    # Only amounts that do not add up cannot be stored.
+    contradicting =
+      String.replace(
+        mismatched_xml,
+        "<P_11>0.34</P_11>",
+        "<P_11>0.34</P_11><P_11A>0.41</P_11A><P_11Vat>0.08</P_11Vat>"
+      )
 
-    assert {:error, {:unsupported, "line net value differs from quantity, unit price and discount"}} =
-             SalesInvoiceParser.parse(mismatched_with_gross)
+    assert {:error, {:unsupported, "line amounts do not add up"}} =
+             SalesInvoiceParser.parse(contradicting)
   end
 
   test "derives a unit price to 8 decimal places from a net that the quantity does not divide", %{
@@ -165,15 +172,18 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
 
     assert {:ok, %{sales_invoice_items: [item]}} = SalesInvoiceParser.parse(thirds)
     assert Decimal.equal?(item.unit_price, Decimal.new("33.33333334"))
+    assert Decimal.equal?(item.stated_net_value, Decimal.new("100.00"))
 
-    # No price of 8 decimal places reproduces this net, so the line cannot be stored.
+    # No price of 8 decimal places gives this net either, and the line keeps the one it states;
+    # the document's totals decide whether the invoice reproduces it.
     tiny =
       xml
       |> String.replace(~r/<P_8B>[^<]+<\/P_8B>/, "<P_8B>1000000000</P_8B>")
       |> String.replace(~r/<P_11>[^<]+<\/P_11>/, "<P_11>1.00</P_11>")
 
-    assert {:error, {:unsupported, "line net value differs from quantity, unit price and discount"}} =
-             SalesInvoiceParser.parse(tiny)
+    assert {:ok, %{sales_invoice_items: [item]}} = SalesInvoiceParser.parse(tiny)
+    assert Decimal.equal?(item.unit_price, Decimal.new("0.00000001"))
+    assert Decimal.equal?(item.stated_net_value, Decimal.new("1.00"))
   end
 
   test "takes the sale date its lines state when they all agree", %{model: model, org_id: org_id} do
@@ -218,36 +228,46 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert {:ok, %{sale_date: ~D[2026-01-10]}} = SalesInvoiceParser.parse(xml)
   end
 
-  test "takes a line's VAT and gross from its net rounded to the grosz, as its issuer does", %{
-    org_id: org_id
-  } do
+  test "keeps the amounts a line states, which its price does not give", %{org_id: org_id} do
     invoice = build_domestic_invoice(org_id: org_id)
     [item] = invoice.sales_invoice_items
     Ash.Seed.update!(item, %{quantity: Decimal.new("1.5"), unit_price: Decimal.new("1.23")})
-    xml = invoice |> renderable() |> render()
 
-    # 1.5 × 1.23 = 1.845, which Firmowid's VAT at 23% rounds to a gross of 2.27; the issuer's, from
-    # the net of 1.85, is 2.28.
+    # 1.5 × 1.23 is 1.845, which an outside issuer states as a net of 1.85 and the VAT of that
+    # net, 0.43, so its gross is 2.28; Firmowid's own renderer writes 0.42 and 2.27.
+    xml =
+      invoice
+      |> renderable()
+      |> render()
+      |> String.replace("<P_14_1>0.42</P_14_1>", "<P_14_1>0.43</P_14_1>")
+      |> String.replace("<P_15>2.27</P_15>", "<P_15>2.28</P_15>")
+
     assert xml =~ "<P_11>1.85</P_11>"
-    assert {:ok, %{sales_invoice_items: [%{unit_price: price}]}} = SalesInvoiceParser.parse(xml)
-    assert Decimal.equal?(price, Decimal.new("1.23"))
+    assert {:ok, %{sales_invoice_items: [parsed]}} = SalesInvoiceParser.parse(xml)
+    assert Decimal.equal?(parsed.unit_price, Decimal.new("1.23"))
+    assert Decimal.equal?(parsed.stated_net_value, Decimal.new("1.85"))
 
-    issuer_gross =
-      String.replace(xml, "<P_11>1.85</P_11>", "<P_11>1.85</P_11><P_11A>2.28</P_11A>")
+    # A document that states the line's VAT and gross too shows those.
+    issuer_amounts =
+      String.replace(
+        xml,
+        "<P_11>1.85</P_11>",
+        "<P_11>1.85</P_11><P_11A>2.28</P_11A><P_11Vat>0.43</P_11Vat>"
+      )
 
-    assert {:ok, %{sales_invoice_items: [%{unit_price: price}]}} =
-             SalesInvoiceParser.parse(issuer_gross)
-
-    assert Decimal.equal?(price, Decimal.new("1.23333334"))
+    assert {:ok, %{sales_invoice_items: [parsed]}} = SalesInvoiceParser.parse(issuer_amounts)
+    assert Decimal.equal?(parsed.stated_vat_value, Decimal.new("0.43"))
+    assert Decimal.equal?(parsed.stated_gross_value, Decimal.new("2.28"))
   end
 
-  test "takes a gross-priced line's VAT from its gross, as its issuer does", %{org_id: org_id} do
+  test "keeps a gross-priced line's stated VAT and gross", %{org_id: org_id} do
     invoice = build_domestic_invoice(org_id: org_id)
     [item] = invoice.sales_invoice_items
     Ash.Seed.update!(item, %{quantity: Decimal.new("1"), unit_price: Decimal.new("0.85")})
     xml = invoice |> renderable() |> render()
 
-    # The VAT of a gross of 1.04 at 23% is 0.19, leaving a net of 0.85, whose VAT Firmowid makes 0.20.
+    # The VAT of a gross of 1.04 at 23% is 0.19, leaving a net of 0.85, whose VAT Firmowid makes
+    # 0.20.
     gross_priced =
       xml
       |> String.replace(
@@ -260,16 +280,28 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert gross_priced =~ "<P_14_1>0.19</P_14_1>"
     assert gross_priced =~ "<P_15>1.04</P_15>"
 
-    assert {:ok, %{sales_invoice_items: [%{unit_price: price}]}} =
-             SalesInvoiceParser.parse(gross_priced)
+    assert {:ok, %{sales_invoice_items: [parsed]}} = SalesInvoiceParser.parse(gross_priced)
+    assert Decimal.equal?(parsed.unit_price, Decimal.new("0.85"))
+    assert Decimal.equal?(parsed.stated_vat_value, Decimal.new("0.19"))
+    assert Decimal.equal?(parsed.stated_gross_value, Decimal.new("1.04"))
 
-    assert Decimal.equal?(price, Decimal.new("0.84552846"))
-
-    contradicting =
+    contradictory_vat =
       String.replace(gross_priced, "<P_11Vat>0.19</P_11Vat>", "<P_11Vat>0.25</P_11Vat>")
 
-    assert {:error, {:unsupported, "line VAT (P_11Vat) differs from Firmowid's calculation"}} =
-             SalesInvoiceParser.parse(contradicting)
+    assert {:error, {:unsupported, "line amounts do not add up"}} =
+             SalesInvoiceParser.parse(contradictory_vat)
+
+    # Without a price or a net of its own, the line's price is the net its gross and VAT state.
+    amounts_only =
+      Regex.replace(~r/<FaWiersz>(?:(?!<\/FaWiersz>).)*<\/FaWiersz>/s, gross_priced, fn row ->
+        row
+        |> then(&Regex.replace(~r/<P_9A>[^<]+<\/P_9A>/, &1, ""))
+        |> then(&Regex.replace(~r/<P_11>[^<]+<\/P_11>/, &1, ""))
+      end)
+
+    assert {:ok, %{sales_invoice_items: [parsed]}} = SalesInvoiceParser.parse(amounts_only)
+    assert is_nil(parsed.stated_net_value)
+    assert Decimal.equal?(parsed.unit_price, Decimal.new("0.85"))
   end
 
   test "reads a line of no quantity and no value, such as a correction removes", %{org_id: org_id} do
@@ -333,6 +365,32 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert name == before_line.name
     assert Decimal.equal?(quantity, before_line.quantity)
     assert Decimal.equal?(price, before_line.unit_price)
+  end
+
+  test "rejects a correction whose line before it states amounts that do not add up", %{
+    org_id: org_id
+  } do
+    original =
+      simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+    xml = original |> build_correction_invoice() |> render()
+
+    # The line listed before the correction states a VAT of its own, which contradicts its net
+    # and gross, so the state it corrects cannot be read either.
+    bad =
+      Regex.replace(
+        ~r/<FaWiersz>(?:(?!<\/FaWiersz>).)*<StanPrzed>1<\/StanPrzed>(?:(?!<\/FaWiersz>).)*<\/FaWiersz>/s,
+        xml,
+        fn row ->
+          Regex.replace(
+            ~r/<P_11>([^<]+)<\/P_11>/,
+            row,
+            "<P_11>\\1</P_11><P_11A>123.00</P_11A><P_11Vat>1.00</P_11Vat>"
+          )
+        end
+      )
+
+    assert {:error, {:unsupported, "line amounts do not add up"}} = SalesInvoiceParser.parse(bad)
   end
 
   test "reads a collective correction's invoices and gives it a line per rate group", %{

@@ -795,8 +795,10 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     assert Decimal.equal?(subgrosz_price, Decimal.new("0.3333"))
     assert is_nil(subgrosz_discount)
-    assert Decimal.equal?(subgrosz_net, Decimal.new("0.3333"))
-    assert Decimal.equal?(invoices["SUB/#{suffix}"].gross_value, Decimal.new("0.409959"))
+    # The document states the net its issuer rounded to the grosz, and the VAT and gross of the
+    # invoice are the ones of that net, not of the price.
+    assert Decimal.equal?(subgrosz_net, Decimal.new("0.33"))
+    assert Decimal.equal?(invoices["SUB/#{suffix}"].gross_value, Decimal.new("0.4059"))
 
     refund = invoices["ROZLKORDUE/#{suffix}"]
     assert refund.corrected_invoice_id == invoices["ZWROT/#{suffix}"].id
@@ -821,6 +823,150 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert partial.corrected_invoice_id == vat.id
     assert lines(partial) == [{"A", "10.00"}, {"B", "100.00"}]
     assert Decimal.equal?(partial.gross_value, Decimal.new("135.30"))
+  end
+
+  test "imports a line at the amounts its document states, which Firmowid would compute otherwise",
+       %{organization_id: organization_id} do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-STATED-#{suffix}"
+
+    # 1.5 × 1.23 is 1.845, so Firmowid computes a VAT of 0.42435 and a gross of 2.27, while the
+    # document states the net rounded to the grosz and their VAT and gross: 0.43 and 2.28.
+    xml =
+      sales_invoice_xml("STATED/#{suffix}",
+        rows:
+          "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>Usługa</P_7><P_8A>szt.</P_8A><P_8B>1.5</P_8B>" <>
+            "<P_9A>1.23</P_9A><P_11>1.85</P_11><P_11A>2.28</P_11A><P_11Vat>0.43</P_11Vat>" <>
+            "<P_12>23</P_12></FaWiersz>",
+        totals: {"1.85", "0.43"},
+        gross_total: "2.28"
+      )
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: ksef_number,
+                   xml: xml,
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    [invoice] =
+      SalesInvoice
+      |> Ash.Query.filter(ksef_number == ^ksef_number)
+      |> Ash.Query.load([
+        :gross_value,
+        sales_invoice_items: [:net_value, :vat_value, :gross_value]
+      ])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+
+    assert Decimal.equal?(invoice.gross_value, Decimal.new("2.28"))
+    assert [item] = invoice.sales_invoice_items
+    assert Decimal.equal?(item.net_value, Decimal.new("1.85"))
+    assert Decimal.equal?(item.vat_value, Decimal.new("0.43"))
+    assert Decimal.equal?(item.gross_value, Decimal.new("2.28"))
+  end
+
+  test "imports a line that states its net and VAT without its gross", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    ksef_number = "KSEF-NET-VAT-#{suffix}"
+
+    xml =
+      sales_invoice_xml("NETVAT/#{suffix}",
+        rows:
+          "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>Usługa</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+            "<P_9A>0.50</P_9A><P_11>0.50</P_11><P_11Vat>0.12</P_11Vat><P_12>23</P_12></FaWiersz>",
+        totals: {"0.50", "0.12"},
+        gross_total: "0.62"
+      )
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: ksef_number,
+                   xml: xml,
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    [invoice] =
+      SalesInvoice
+      |> Ash.Query.filter(ksef_number == ^ksef_number)
+      |> Ash.Query.load(sales_invoice_items: [:stated_net_value, :stated_vat_value, :stated_gross_value])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+
+    assert [item] = invoice.sales_invoice_items
+    assert Decimal.equal?(item.stated_net_value, Decimal.new("0.50"))
+    assert Decimal.equal?(item.stated_vat_value, Decimal.new("0.12"))
+    assert is_nil(item.stated_gross_value)
+  end
+
+  test "imports a correction that rounds each state's gross before comparing it", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    original = "KSEF-NET-#{suffix}"
+
+    # The invoice states only its net, 0.50, whose VAT of 0.115 rounds to the 0.12 of P_14_1 and
+    # whose gross of 0.615 rounds to the 0.62 of P_15. The correction repeats the line with the
+    # amounts of that net rounded, so the change it makes is no grosz at all.
+    [
+      {original, sales_invoice_xml("FV-NET/#{suffix}", lines: [{"A", "0.50", false}])},
+      {"KSEF-KOR-NET-#{suffix}",
+       sales_invoice_xml("KOR-NET/#{suffix}",
+         kind: "KOR",
+         corrects: original,
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+             "<P_9A>0.50</P_9A><P_11>0.50</P_11><P_11A>0.62</P_11A><P_11Vat>0.12</P_11Vat>" <>
+             "<P_12>23</P_12></FaWiersz>",
+         totals: {"0.00", "0.00"},
+         gross_total: "0.00"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, second} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{second}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    [correction] =
+      SalesInvoice
+      |> Ash.Query.filter(invoice_number == ^"KOR-NET/#{suffix}")
+      |> Ash.Query.load([:gross_value, sales_invoice_items: [:gross_value]])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+
+    assert Decimal.equal?(correction.gross_value, Decimal.new("0.62"))
+    assert [item] = correction.sales_invoice_items
+    assert Decimal.equal?(item.gross_value, Decimal.new("0.62"))
   end
 
   test "imports a correction that lists only the line it changes", %{
@@ -874,6 +1020,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
   } do
     suffix = System.unique_integer([:positive])
     reduced = "KSEF-VAT-REDUCED-#{suffix}"
+    net_reduced = "KSEF-VAT-NET-#{suffix}"
+    stated = "KSEF-VAT-STATED-#{suffix}"
     cancelled = "KSEF-VAT-CANCELLED-#{suffix}"
     restated = "KSEF-VAT-RESTATED-#{suffix}"
     cancelled_only = "KSEF-VAT-ONE-#{suffix}"
@@ -884,10 +1032,35 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         "<P_8B>#{quantity}</P_8B><P_9A>#{net}</P_9A><P_11>#{net}</P_11><P_12>23</P_12></FaWiersz>"
     end
 
+    # A's document states a VAT and a gross a grosz below the ones of its own net at 23%.
+    reduced_rows =
+      "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+        "<P_9A>100.00</P_9A><P_11>100.00</P_11><P_11A>122.99</P_11A><P_11Vat>22.99</P_11Vat>" <>
+        "<P_12>23</P_12></FaWiersz>" <>
+        "<FaWiersz><NrWierszaFa>2</NrWierszaFa><P_7>B</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+        "<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12></FaWiersz>"
+
     [
       {reduced,
        sales_invoice_xml("FV-RED/#{suffix}",
-         lines: [{"A", "100.00", false}, {"B", "100.00", false}]
+         rows: reduced_rows,
+         totals: {"200.00", "45.99"},
+         gross_total: "245.99"
+       )},
+      {net_reduced,
+       sales_invoice_xml("FV-NET/#{suffix}",
+         rows: reduced_rows,
+         totals: {"200.00", "45.99"},
+         gross_total: "245.99"
+       )},
+      {stated,
+       sales_invoice_xml("FV-STATED/#{suffix}",
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+             "<P_9A>100.00</P_9A><P_11>100.00</P_11><P_11A>123.00</P_11A><P_11Vat>23.00</P_11Vat>" <>
+             "<P_12>23</P_12></FaWiersz>",
+         totals: {"100.00", "23.00"},
+         gross_total: "123.00"
        )},
       {cancelled,
        sales_invoice_xml("FV-CAN/#{suffix}",
@@ -903,9 +1076,36 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
        sales_invoice_xml("KOR-RED/#{suffix}",
          kind: "KOR",
          corrects: reduced,
-         rows: row.(1, "A", "0", "-20.00"),
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>0</P_8B>" <>
+             "<P_9A>20.00</P_9A><P_11>-20.00</P_11><P_11A>-24.60</P_11A><P_11Vat>-4.60</P_11Vat>" <>
+             "<P_12>23</P_12></FaWiersz>",
          totals: {"-20.00", "-4.60"},
          gross_total: "-24.60"
+       )},
+      # A difference that states only its net value, its P_14_1 and P_15 stating the VAT and gross
+      # it changes the line by.
+      {"KSEF-KOR-NET-#{suffix}",
+       sales_invoice_xml("KOR-NET/#{suffix}",
+         kind: "KOR",
+         corrects: net_reduced,
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>0</P_8B>" <>
+             "<P_9A>20.00</P_9A><P_11>-20.00</P_11><P_12>23</P_12></FaWiersz>",
+         totals: {"-20.00", "-4.60"},
+         gross_total: "-24.60"
+       )},
+      # A difference that states its net and gross without a VAT changes the line by the
+      # difference between them.
+      {"KSEF-KOR-PLUS-#{suffix}",
+       sales_invoice_xml("KOR-PLUS/#{suffix}",
+         kind: "KOR",
+         corrects: stated,
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>0</P_8B>" <>
+             "<P_9A>0.85</P_9A><P_11>0.85</P_11><P_11A>1.04</P_11A><P_12>23</P_12></FaWiersz>",
+         totals: {"0.85", "0.19"},
+         gross_total: "1.04"
        )},
       {"KSEF-KOR-CAN-#{suffix}",
        sales_invoice_xml("KOR-CAN/#{suffix}",
@@ -938,7 +1138,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       %{
         ksef_number: ksef_number,
         xml: xml,
-        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+        permanent_storage_date: "2026-03-08T09:00:#{String.pad_leading(Integer.to_string(index), 2, "0")}Z"
       }
     end)
     |> import_sales_package!(organization_id)
@@ -946,7 +1146,11 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     invoices =
       SalesInvoice
-      |> Ash.Query.load([:gross_value, :corrected_invoice_id, sales_invoice_items: [:net_value]])
+      |> Ash.Query.load([
+        :gross_value,
+        :corrected_invoice_id,
+        sales_invoice_items: [:net_value, :vat_value, :gross_value]
+      ])
       |> then(
         &SalesInvoice.list!(%{documents: true},
           scope: sales_invoice_scope(organization_id),
@@ -957,8 +1161,27 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     reduced_correction = invoices["KOR-RED/#{suffix}"]
     assert reduced_correction.corrected_invoice_id == invoices["FV-RED/#{suffix}"].id
-    assert lines(reduced_correction) == [{"A", "80.00000000"}, {"B", "100.00"}]
-    assert Decimal.equal?(reduced_correction.gross_value, Decimal.new("221.40"))
+    assert lines(reduced_correction) == [{"A", "80.00"}, {"B", "100.00"}]
+
+    # The difference adds its stated amounts to the ones the line showed, so the correction keeps
+    # the exact amounts of both documents instead of computing its own.
+    [reduced_a, _b] = Enum.sort_by(reduced_correction.sales_invoice_items, & &1.index)
+    assert Decimal.equal?(reduced_a.vat_value, Decimal.new("18.39"))
+    assert Decimal.equal?(reduced_a.gross_value, Decimal.new("98.39"))
+    assert Decimal.equal?(reduced_correction.gross_value, Decimal.new("221.39"))
+
+    # A difference that states only its net value takes the VAT of that net, so the line keeps the
+    # exact amounts of both documents too.
+    net_correction = invoices["KOR-NET/#{suffix}"]
+    [net_a, _b] = Enum.sort_by(net_correction.sales_invoice_items, & &1.index)
+    assert Decimal.equal?(net_a.vat_value, Decimal.new("18.39"))
+    assert Decimal.equal?(net_a.gross_value, Decimal.new("98.39"))
+
+    # A difference that states only its net and gross changes the line by their difference.
+    plus_correction = invoices["KOR-PLUS/#{suffix}"]
+    [plus_a] = plus_correction.sales_invoice_items
+    assert Decimal.equal?(plus_a.vat_value, Decimal.new("23.19"))
+    assert Decimal.equal?(plus_a.gross_value, Decimal.add(plus_a.net_value, plus_a.vat_value))
 
     # A line the differences cancel keeps its place as a zero line, as Firmowid records one.
     cancelled_correction = invoices["KOR-CAN/#{suffix}"]
