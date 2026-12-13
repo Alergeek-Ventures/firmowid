@@ -720,7 +720,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       # A correction is reconciled with the invoice it corrects.
       change Changes.ReconcileHistory, where: [attribute_does_not_equal(:ksef_invoice_kind, :kor)]
-      # An advance invoice from other software documents a payment received like one issued here.
+      # An advance invoice from other software documents a payment received like one issued here:
+      # it has no payment term, and its payment is expected as a transaction.
+      change Changes.PayOnIssue, where: [attribute_equals(:ksef_invoice_kind, :advance)]
       change Changes.ExpectPayment
       # Last, to compare the saved invoice and its items with the KSeF document.
       change Changes.VerifyImportedDocument

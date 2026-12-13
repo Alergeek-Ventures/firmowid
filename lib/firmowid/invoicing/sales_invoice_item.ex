@@ -126,6 +126,25 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
   @spec units() :: [String.t()]
   def units, do: ["szt.", "godz."]
 
+  @doc """
+  The net, VAT and gross each line shows, from the amounts its document states or, failing those,
+  from its price.
+
+  They are the resource's own calculations, so a reader that groups lines by them, such as the
+  KSeF import, agrees with the totals the invoice stores. Takes the attributes of unsaved lines.
+  """
+  @spec amounts([map()]) :: [
+          %{net_value: Decimal.t(), vat_value: Decimal.t(), gross_value: Decimal.t()}
+        ]
+  def amounts(lines) do
+    lines
+    |> Enum.map(&struct(__MODULE__, &1))
+    |> Ash.load!([:net_value, :vat_value, :gross_value],
+      actor: %Firmowid.SystemActor{org_id: nil, role: :sales_invoice_processor}
+    )
+    |> Enum.map(&Map.take(&1, [:net_value, :vat_value, :gross_value]))
+  end
+
   multitenancy do
     strategy :attribute
     attribute :organization_id

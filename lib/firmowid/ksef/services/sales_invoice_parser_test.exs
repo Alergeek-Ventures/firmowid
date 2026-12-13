@@ -4,6 +4,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
 
   import Firmowid.Ksef.KsefTestHelpers
 
+  alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.Services.SalesInvoiceParser
 
@@ -559,20 +560,194 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
            ] = attrs.sales_invoice_items
   end
 
-  test "rejects invoice kinds a sales invoice cannot represent", %{org_id: org_id} do
+  test "reads back an advance invoice for the whole order it was paid", %{org_id: org_id} do
+    xml =
+      [org_id: org_id, items: 2]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
+      |> render()
+
+    # A payment of the whole order: the invoice states the order in Zamowienie, not its own lines.
+    assert xml =~ ~r/<RodzajFaktury>\s*ZAL\s*<\/RodzajFaktury>/
+    assert xml =~ "<Zamowienie>"
+    refute xml =~ "<FaWiersz>"
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+
+    assert attrs.ksef_invoice_kind == :advance
+    assert attrs.invoice_type == :poland
+    assert attrs.sale_date == ~D[2026-01-15]
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("246.00"))
+
+    assert [
+             %{
+               name: "Usluga programistyczna 1",
+               quantity: quantity,
+               unit_price: price,
+               vat_rate: "23",
+               stated_net_value: stated_net,
+               stated_vat_value: stated_vat
+             },
+             %{name: "Usluga programistyczna 2"}
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(price, Decimal.new("100.00"))
+    assert Decimal.equal?(stated_net, Decimal.new("100.00"))
+    assert Decimal.equal?(stated_vat, Decimal.new("23.00"))
+  end
+
+  test "reads an advance invoice for part of an order by rate group", %{org_id: org_id} do
     xml =
       [org_id: org_id]
       |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
       |> render()
-      |> String.replace(
-        ~r/<RodzajFaktury>\s*VAT\s*<\/RodzajFaktury>/,
-        "<RodzajFaktury>ZAL</RodzajFaktury>"
+      |> replace_amounts(%{"P_13_1" => "40.02", "P_14_1" => "9.21", "P_15" => "49.23"})
+
+    # The order is larger than the payment, so the invoice's lines state the advance by rate group,
+    # with the amounts of the groups themselves: their VAT need not be the rate's share of the net.
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+
+    assert [
+             %{
+               name: "Zaliczka (stawka 23)",
+               quantity: quantity,
+               unit_price: price,
+               vat_rate: "23",
+               stated_net_value: stated_net,
+               stated_vat_value: stated_vat
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(price, Decimal.new("40.02"))
+    assert Decimal.equal?(stated_net, Decimal.new("40.02"))
+    assert Decimal.equal?(stated_vat, Decimal.new("9.21"))
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("49.23"))
+
+    assert [%{net_value: net, vat_value: vat, gross_value: gross}] =
+             SalesInvoiceItem.amounts(attrs.sales_invoice_items)
+
+    assert Decimal.equal?(net, Decimal.new("40.02"))
+    assert Decimal.equal?(vat, Decimal.new("9.21"))
+    assert Decimal.equal?(gross, Decimal.new("49.23"))
+  end
+
+  test "reads an advance invoice in a foreign currency at the payment's rate", %{org_id: org_id} do
+    xml =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
+      |> render()
+      |> replace_amounts(%{
+        "KodWaluty" => "EUR",
+        "P_13_1" => "40.02",
+        "P_14_1" => "9.21",
+        "P_15" => "49.23"
+      })
+      |> String.replace("</P_15>", "</P_15><KursWalutyZ>4.1234</KursWalutyZ>")
+
+    # The payment's rate (KursWalutyZ) is the one the lines of the advance convert at.
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+    assert attrs.currency == "EUR"
+
+    assert [%{name: "Zaliczka (stawka 23)", currency_rate: currency_rate}] =
+             attrs.sales_invoice_items
+
+    assert Decimal.equal?(currency_rate, Decimal.new("4.1234"))
+  end
+
+  test "rejects an advance invoice whose order states an unusable VAT rate", %{org_id: org_id} do
+    xml =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
+      |> render()
+      |> replace_amounts(%{"P_12Z" => "25"})
+
+    assert {:error, {:unsupported, "VAT rate " <> _reason}} = SalesInvoiceParser.parse(xml)
+  end
+
+  test "reads an advance invoice whose order states only prices", %{org_id: org_id} do
+    xml =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
+      |> render()
+      |> remove_elements(["P_11NettoZ", "P_11VatZ"])
+
+    # Without the order's own net and VAT, the amounts its prices give decide, so the lines it lists
+    # stay the invoice's lines instead of giving way to one per rate group.
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+
+    assert [
+             %{
+               name: "Usluga programistyczna",
+               quantity: quantity,
+               unit_price: price,
+               vat_rate: "23"
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(price, Decimal.new("100.00"))
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("123.00"))
+
+    assert [%{net_value: net, vat_value: vat}] =
+             SalesInvoiceItem.amounts(attrs.sales_invoice_items)
+
+    assert Decimal.equal?(net, Decimal.new("100.00"))
+    assert Decimal.equal?(vat, Decimal.new("23.00"))
+  end
+
+  test "takes an advance invoice's payment date, and rejects payments on several days", %{
+    org_id: org_id
+  } do
+    xml =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
+      |> render()
+
+    paid = String.replace(xml, "<Zamowienie>", partial_payment("2026-01-10") <> "<Zamowienie>")
+
+    assert {:ok, %{sale_date: ~D[2026-01-10]}} = SalesInvoiceParser.parse(paid)
+
+    several_days =
+      String.replace(
+        xml,
+        "<Zamowienie>",
+        partial_payment("2026-01-10") <> partial_payment("2026-01-12") <> "<Zamowienie>"
       )
 
-    assert {:error, {:unsupported, "invoice kind ZAL"}} = SalesInvoiceParser.parse(xml)
+    assert {:error, {:unsupported, "payments received on several days (ZaliczkaCzesciowa)"}} =
+             SalesInvoiceParser.parse(several_days)
   end
 
   defp render(invoice), do: invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+  # Leaves out the elements the invoice was rendered with, as another issuer might.
+  defp remove_elements(xml, elements) do
+    Enum.reduce(elements, xml, fn element, xml ->
+      Regex.replace(~r{<#{element}>[^<]*</#{element}>}, xml, "")
+    end)
+  end
+
+  defp partial_payment(date) do
+    "<ZaliczkaCzesciowa><P_6Z>#{date}</P_6Z><P_15Z>123.00</P_15Z></ZaliczkaCzesciowa>"
+  end
+
+  # States other amounts than the invoice was rendered with, as another issuer would.
+  defp replace_amounts(xml, amounts) do
+    Enum.reduce(amounts, xml, fn {element, amount}, xml ->
+      Regex.replace(
+        ~r{<#{element}>[^<]*</#{element}>},
+        xml,
+        "<#{element}>#{amount}</#{element}>"
+      )
+    end)
+  end
 
   defp document_fields do
     [
