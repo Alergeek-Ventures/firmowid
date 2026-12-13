@@ -247,7 +247,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # Firmowid keeps one buyer country for both the tax ID and the address, and derives the tax ID
   # kind from it, so a Polish NIP, an EU VAT number or another country's ID with an address in
-  # another country would change the buyer's identity on a correction.
+  # another country would change the buyer's identity on a correction. Greece is one country under
+  # its EU code (EL) and its ISO code (GR).
   defp buyer_country_consistent(doc) do
     {id_kind, id_country} = buyer_id_country(doc)
     address_country = text(doc, "/Faktura/Podmiot2/Adres/KodKraju")
@@ -257,7 +258,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       id_kind == :nr_id and CountryCodes.eu_country?(id_country) ->
         {:error, {:unsupported, "EU buyer identified by NrID"}}
 
-      is_nil(id_country) or is_nil(address_country) or id_country == address_country ->
+      is_nil(id_country) or is_nil(address_country) or
+          CountryCodes.normalize(id_country) == CountryCodes.normalize(address_country) ->
         :ok
 
       true ->
@@ -547,7 +549,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       kind == :nr_id and CountryCodes.eu_country?(country) ->
         {:error, {:unsupported, "EU third party identified by NrID"}}
 
-      not is_nil(id_country) and not is_nil(address_country) and id_country != address_country ->
+      not is_nil(id_country) and not is_nil(address_country) and
+          CountryCodes.normalize(id_country) != CountryCodes.normalize(address_country) ->
         {:error, {:unsupported, "third party tax ID country differs from address country"}}
 
       true ->
@@ -660,7 +663,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       buyer_address: address(doc, "/Faktura/Podmiot2/Adres"),
       buyer_is_different_mail_address: not is_nil(mail_address),
       buyer_mail_address: mail_address,
-      buyer_mail_country: text(doc, "/Faktura/Podmiot2/AdresKoresp/KodKraju"),
+      buyer_mail_country: CountryCodes.normalize(text(doc, "/Faktura/Podmiot2/AdresKoresp/KodKraju")),
       # Up to three contacts may be listed; the invoice keeps the first.
       buyer_email: first_text(doc, "/Faktura/Podmiot2/DaneKontaktowe/Email"),
       buyer_phone: first_text(doc, "/Faktura/Podmiot2/DaneKontaktowe/Telefon")

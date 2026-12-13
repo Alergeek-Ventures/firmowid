@@ -42,6 +42,29 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     end
   end
 
+  test "reads back a Greek buyer, whose EU code (EL) differs from its ISO code (GR)",
+       %{model: model, org_id: org_id} do
+    invoice =
+      [org_id: org_id]
+      |> build_eu_vat_invoice()
+      |> Ash.Seed.update!(%{
+        buyer_country: "EL",
+        buyer_id: "123456789",
+        buyer_is_different_mail_address: true,
+        buyer_mail_address: "Odos Testou 1, 10431 Athina",
+        buyer_mail_country: "EL"
+      })
+      |> renderable()
+
+    xml = render(invoice)
+
+    assert xml =~ ~r{<KodUE>EL</KodUE>.*<KodKraju>GR</KodKraju>}s
+    assert :ok = validate_xml(xml, model)
+
+    assert {:ok, %{buyer_country: "EL", buyer_id: "123456789", buyer_mail_country: "EL"}} =
+             SalesInvoiceParser.parse(xml)
+  end
+
   test "reads the split payment marker", %{org_id: org_id} do
     xml =
       [buyer_name: "Acme Sp. z o.o.", org_id: org_id]

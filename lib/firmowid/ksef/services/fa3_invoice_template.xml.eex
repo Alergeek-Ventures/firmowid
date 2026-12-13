@@ -27,14 +27,14 @@
 		</DaneIdentyfikacyjne>
 		<%= if @invoice.buyer_address && @invoice.buyer_country do %>
 			<Adres>
-				<KodKraju><%= @invoice.buyer_country %></KodKraju>
+				<KodKraju><%= T.address_country(@invoice.buyer_country) %></KodKraju>
 				<AdresL1><%= @invoice.buyer_address %></AdresL1>
 			</Adres>
 		<% end %>
 
 		<%= if @invoice.buyer_is_different_mail_address && @invoice.buyer_mail_address not in [nil, ""] && @invoice.buyer_mail_country not in [nil, ""] do %>
 			<AdresKoresp>
-				<KodKraju><%= @invoice.buyer_mail_country %></KodKraju>
+				<KodKraju><%= T.address_country(@invoice.buyer_mail_country) %></KodKraju>
 				<AdresL1><%= @invoice.buyer_mail_address %></AdresL1>
 			</AdresKoresp>
 		<% end %>
@@ -51,13 +51,13 @@
 			</DaneIdentyfikacyjne>
 			<%= if party.address != "" && party.country do %>
 				<Adres>
-					<KodKraju><%= party.country %></KodKraju>
+					<KodKraju><%= T.address_country(party.country) %></KodKraju>
 					<AdresL1><%= party.address %></AdresL1>
 				</Adres>
 			<% end %>
 			<%= if party.mail_address != "" && party.mail_country do %>
 				<AdresKoresp>
-					<KodKraju><%= party.mail_country %></KodKraju>
+					<KodKraju><%= T.address_country(party.mail_country) %></KodKraju>
 					<AdresL1><%= party.mail_address %></AdresL1>
 				</AdresKoresp>
 			<% end %>
@@ -215,7 +215,7 @@
 					</DaneIdentyfikacyjne>
 					<%= if @reference_invoice.buyer_address && @reference_invoice.buyer_country do %>
 						<Adres>
-							<KodKraju><%= @reference_invoice.buyer_country %></KodKraju>
+							<KodKraju><%= T.address_country(@reference_invoice.buyer_country) %></KodKraju>
 							<AdresL1><%= @reference_invoice.buyer_address %></AdresL1>
 						</Adres>
 					<% end %>
