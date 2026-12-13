@@ -52,6 +52,22 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert {:ok, %{split_payment: true}} = SalesInvoiceParser.parse(xml)
   end
 
+  test "reads back the bank's own account marker", %{model: model, org_id: org_id} do
+    invoice =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{seller_account_own_bank: 2})
+      |> renderable()
+
+    xml = render(invoice)
+
+    assert xml =~
+             ~r{<NrRB>12345678901234567890123456</NrRB>\s*<RachunekWlasnyBanku>2</RachunekWlasnyBanku>}
+
+    assert :ok = validate_xml(xml, model)
+    assert {:ok, %{seller_account_own_bank: 2}} = SalesInvoiceParser.parse(xml)
+  end
+
   test "reads another payment method from its description", %{org_id: org_id} do
     xml =
       [buyer_name: "Acme Sp. z o.o.", org_id: org_id]
