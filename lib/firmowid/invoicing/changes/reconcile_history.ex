@@ -6,6 +6,7 @@ defmodule Firmowid.Invoicing.Changes.ReconcileHistory do
   """
   use Ash.Resource.Change
 
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Workers.HistoryReconciliationWorker
   alias Firmowid.LocalDate
 
@@ -18,7 +19,7 @@ defmodule Firmowid.Invoicing.Changes.ReconcileHistory do
     issue_date = Ash.Changeset.get_attribute(changeset, :issue_date)
     history_end = Date.shift(LocalDate.today(), month: -@history_months)
 
-    if issue_date && Date.before?(issue_date, history_end) do
+    if (reconcile?(changeset) and issue_date) && Date.before?(issue_date, history_end) do
       changeset
       |> Ash.Changeset.force_change_attribute(:awaiting_history_reconciliation, true)
       |> Ash.Changeset.after_action(fn _changeset, invoice ->
@@ -29,4 +30,20 @@ defmodule Firmowid.Invoicing.Changes.ReconcileHistory do
       changeset
     end
   end
+
+  # Sales invoices: only the documents history reconciliation reads, VAT invoices and standalone
+  # corrections. A correction's shares are written once it is saved, so the invoices a collective
+  # one divides its amounts among stand in for them here. A cost invoice always awaits it.
+  defp reconcile?(%{resource: SalesInvoice} = changeset) do
+    kind = Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind)
+
+    kind == :vat or
+      SalesInvoice.standalone_correction?(%{
+        ksef_invoice_kind: kind,
+        corrected_invoice_id: Ash.Changeset.get_attribute(changeset, :corrected_invoice_id),
+        given_correction_shares: List.wrap(changeset.context[:collective_correction_invoices])
+      })
+  end
+
+  defp reconcile?(_changeset), do: true
 end

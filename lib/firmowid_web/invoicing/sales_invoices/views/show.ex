@@ -26,6 +26,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     :amount_due,
     :effective_amount,
     :effective_amount_due,
+    :given_correction_shares,
     :settlement_entries,
     :is_deletable,
     :effective_buyer_display_name_label,
@@ -59,9 +60,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     return_to = Navigation.return_to_path(params["powrot_do"])
     cancel_action = Navigation.sales_invoice_show_action(params)
 
-    if sales_invoice.ksef_invoice_kind == :kor do
-      # A collective correction has no single original to show: its amounts are on the invoices
-      # it corrects, and opening the creator would start a new draft.
+    if sales_invoice.ksef_invoice_kind == :kor and
+         not SalesInvoice.standalone_correction?(sales_invoice) do
+      # A linked correction opens the invoice it corrects; a collective one has no single
+      # original, so it has nothing to show and opening the creator would start a new draft.
       redirect_path =
         case sales_invoice.corrected_invoice_id do
           nil ->

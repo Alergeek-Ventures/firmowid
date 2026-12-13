@@ -11,9 +11,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Matching
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
+  require Ash.Query
   require Logger
 
   # Whoever uploads an invoice on a transaction's page says which payment it
@@ -87,7 +89,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
       :gt ->
         Invoicing.list_sales_invoices!(
-          %{reconciliation: :pending, kind: :vat, submission: :confirmed},
+          %{reconciliation: :pending, submission: :confirmed},
+          query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
           load: [
             :effective_amount_due,
             :effective_buyer_display_name_label,
@@ -119,7 +122,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     sales_invoices =
       Invoicing.list_sales_invoices!(
-        %{kind: :vat, reconciliation: :pending, submission: :confirmed},
+        %{reconciliation: :pending, submission: :confirmed},
+        query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
         load: [:effective_buyer_display_name_label, :effective_amount_due],
         scope: scope
       )
@@ -195,8 +199,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   """
   @spec match_sales_invoices(Scope.t()) :: :ok
   def match_sales_invoices(scope) do
-    %{kind: :vat, reconciliation: :pending, submission: :confirmed, date_field: :due_date}
+    %{reconciliation: :pending, submission: :confirmed, date_field: :due_date}
     |> Invoicing.list_sales_invoices!(
+      query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
       load: [:effective_buyer_display_name_label, :effective_amount_due],
       scope: scope
     )

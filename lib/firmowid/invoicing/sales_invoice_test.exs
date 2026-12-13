@@ -1698,6 +1698,74 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
     end
   end
 
+  describe "a correction's corrected invoice reference" do
+    test "is kept only on a correction of an invoice issued outside KSeF" do
+      user = admin_fixture()
+      items = [base_item_attrs(%{})]
+      attrs = Map.put(base_invoice_attrs(), :sales_invoice_items, items)
+      invoice = create_sales_invoice!(user, attrs)
+
+      correction =
+        create_sales_invoice!(
+          user,
+          attrs
+          |> Map.merge(%{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+          |> Map.put(:invoice_number, "KZ/#{System.unique_integer([:positive])}")
+        )
+
+      # Only a KSeF import accepts them, so the usual update reports them as unknown inputs.
+      changeset =
+        Ash.Changeset.for_update(
+          invoice,
+          :revise,
+          %{corrected_invoice_number: "FV/1", corrected_invoice_date: ~D[2026-01-10]},
+          Ash.Scope.to_opts(scope_for(user))
+        )
+
+      assert Enum.any?(
+               changeset.errors,
+               &match?(%Ash.Error.Invalid.NoSuchInput{input: :corrected_invoice_number}, &1)
+             )
+
+      # Every invoice that links the invoice it corrects keeps its number and date through that
+      # link, and a VAT or advance invoice has nothing to correct.
+      for other <- [invoice, correction] do
+        error =
+          assert_raise Invalid, fn ->
+            Ash.Seed.update!(other, %{
+              corrected_invoice_number: "FV/1",
+              corrected_invoice_date: ~D[2026-01-10]
+            })
+          end
+
+        assert Enum.any?(
+                 error.errors,
+                 &match?(%InvalidAttribute{field: :corrected_invoice_number}, &1)
+               )
+      end
+    end
+
+    test "a correction with no kind does not count as one of an invoice issued outside KSeF" do
+      user = admin_fixture()
+      attrs = Map.put(base_invoice_attrs(), :sales_invoice_items, [base_item_attrs(%{})])
+      invoice = create_sales_invoice!(user, attrs)
+
+      error =
+        assert_raise Invalid, fn ->
+          Ash.Seed.update!(invoice, %{
+            ksef_invoice_kind: nil,
+            corrected_invoice_number: "FV/1",
+            corrected_invoice_date: ~D[2026-01-10]
+          })
+        end
+
+      assert Enum.any?(
+               error.errors,
+               &match?(%InvalidAttribute{field: :corrected_invoice_number}, &1)
+             )
+    end
+  end
+
   describe "cash accounting" do
     defp domestic_input(overrides) do
       issue_input()

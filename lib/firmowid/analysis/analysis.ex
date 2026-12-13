@@ -393,22 +393,28 @@ defmodule Firmowid.Analysis do
     (entries.sales_invoices ++ entries.cost_invoices ++ entries.transactions)
     |> Enum.reject(&internal?(&1.entity_tags))
     |> Enum.flat_map(fn entity ->
-      for {amount, tags} <- normalized_entity(entity), not Decimal.eq?(amount, 0) do
+      for {amount, tags, side} <- normalized_entity(entity), not Decimal.eq?(amount, 0) do
         entry = {entity_type(entity), entity.id}
         stored = Map.get(classified, entry)
+        side = side || if(Decimal.negative?(amount), do: :expenses, else: :income)
 
         %{
           entity: entry,
-          side: if(Decimal.negative?(amount), do: :expenses, else: :income),
+          side: side,
           month: entry_month(entity),
           name: counterparty_name(entity),
           nip: counterparty_nip(entity),
           transfer_names: transfer_names(entity),
           accounts: counterparty_accounts(entity),
-          amount: amount |> Decimal.abs() |> Decimal.round(2),
+          # A standalone correction keeps its negative amount, so the review lowers income by it.
+          amount:
+            if(side == :income and Decimal.negative?(amount),
+              do: Decimal.round(amount, 2),
+              else: amount |> Decimal.abs() |> Decimal.round(2)
+            ),
           lines: entry_lines(entity),
           salary_person: salary_person(entity),
-          certain: certain_category(entity, tags, amount),
+          certain: certain_category(entity, tags, Decimal.abs(amount)),
           classified: stored && stored.category,
           probability: stored && stored.probability,
           probabilities: stored && stored.probabilities
@@ -638,6 +644,7 @@ defmodule Firmowid.Analysis do
         load: [:effective_amount, :effective_sale_date],
         scope: analysis_scope
       )
+      |> Enum.reject(&refunded_standalone_correction?/1)
 
     {refunds, costs} =
       args
@@ -655,10 +662,16 @@ defmodule Firmowid.Analysis do
       {month,
        invoices
        |> Enum.flat_map(&normalized_entity(Map.put(&1, :entity_tags, [])))
-       |> Enum.reduce(Decimal.new(0), fn {amount, _tags}, sum ->
+       |> Enum.reduce(Decimal.new(0), fn {amount, _tags, _side}, sum ->
          amount |> Decimal.abs() |> Decimal.round(2) |> Decimal.add(sum)
        end)}
     end)
+  end
+
+  # A negative standalone correction is not a receivable: the organization owes the buyer, so it
+  # neither awaits payment nor keeps its month open.
+  defp refunded_standalone_correction?(%SalesInvoice{} = invoice) do
+    SalesInvoice.standalone_correction?(invoice) and Money.negative?(invoice.effective_amount)
   end
 
   defp original_currency_totals(entries, filters) do
@@ -667,7 +680,8 @@ defmodule Firmowid.Analysis do
       case get_amount_and_currency(entity) do
         {:ok, amount} ->
           [
-            {Atom.to_string(Money.to_currency_code(amount)), {Money.to_decimal(amount), entity.entity_tags}}
+            {Atom.to_string(Money.to_currency_code(amount)),
+             {Money.to_decimal(amount), entity.entity_tags, category_side(entity)}}
           ]
 
         :skip ->
@@ -739,8 +753,12 @@ defmodule Firmowid.Analysis do
     }
   end
 
-  defp get_amount_and_currency(%SalesInvoice{effective_amount: %Money{} = amount}) do
-    {:ok, Money.abs(amount)}
+  # A standalone correction keeps its sign, so a negative one reduces revenue; every other sales
+  # document counts as a positive amount, as it always has.
+  defp get_amount_and_currency(%SalesInvoice{effective_amount: %Money{} = amount} = invoice) do
+    if SalesInvoice.standalone_correction?(invoice),
+      do: {:ok, amount},
+      else: {:ok, Money.abs(amount)}
   end
 
   defp get_amount_and_currency(%SalesInvoice{}), do: :skip
@@ -770,9 +788,17 @@ defmodule Firmowid.Analysis do
             Enum.min([rate_date(entity), Date.utc_today()], Date)
           )
 
-        [{normalized_amount, entity.entity_tags}]
+        [{normalized_amount, entity.entity_tags, category_side(entity)}]
     end
   end
+
+  # A standalone correction belongs to income whatever its sign; a negative one then lowers it
+  # instead of raising expenses. Every other entity's side follows the sign of its amount.
+  defp category_side(%SalesInvoice{} = invoice) do
+    if SalesInvoice.standalone_correction?(invoice), do: :income
+  end
+
+  defp category_side(_entity), do: nil
 
   defp analysis_relevant_invoice?(%{skip_invoicing: true}, _own_accounts), do: true
 

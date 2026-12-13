@@ -34,6 +34,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.RecommendationThresholds
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef
   alias Firmowid.Payroll
   alias Firmowid.Taxes
@@ -49,6 +50,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias FirmowidWeb.Settings.Utilities.RegisterCheck
   alias FirmowidWeb.Settings.Utilities.TaxSettings
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
+
+  require Ash.Query
 
   @type tier :: :urgent | :people | :personal | :books | :info
   @type decision :: %{
@@ -578,7 +581,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
     sales =
       Invoicing.list_sales_invoices!(
-        %{overdue_on: today, kind: :vat, submission: :confirmed},
+        %{overdue_on: today, submission: :confirmed},
+        query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
         scope: scope,
         load: [:effective_due_date, :effective_amount_due, :effective_buyer_display_name_label]
       )

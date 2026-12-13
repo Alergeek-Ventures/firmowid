@@ -28,21 +28,7 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
     share_token = input.arguments.token
     opts = Ash.Context.to_opts(context)
 
-    root_invoice_row =
-      SalesInvoice
-      |> join(:inner, [i], o in Organization, on: o.id == i.organization_id)
-      |> join(:left, [i, o], b in Blob, on: b.id == o.avatar_blob_id and b.organization_id == i.organization_id)
-      |> where([i], i.share_token == ^share_token and i.ksef_invoice_kind != :kor)
-      |> select([i, o, b], {
-        i.id,
-        i.organization_id,
-        o.is_vat_payer,
-        b.blob_path,
-        %{billing_plan: o.billing_plan, hide_firmowid_branding: o.hide_firmowid_branding}
-      })
-      |> Firmowid.Repo.one(skip_organization_id: true)
-
-    case root_invoice_row do
+    case root_invoice_row(share_token) do
       nil ->
         {:ok, nil}
 
@@ -73,5 +59,32 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
              }}
         end
     end
+  end
+
+  # A token may name any invoice but a correction: a linked or collective correction has no
+  # document of its own. One that corrected an invoice issued outside KSeF does.
+  defp root_invoice_row(share_token) do
+    SalesInvoice
+    |> join(:inner, [i], o in Organization, on: o.id == i.organization_id)
+    |> join(:left, [i, o], b in Blob, on: b.id == o.avatar_blob_id and b.organization_id == i.organization_id)
+    |> where([i], i.share_token == ^share_token)
+    |> where(
+      [i],
+      fragment(
+        "? IS NOT NULL AND (? != 'kor' OR (? IS NULL AND NOT EXISTS (SELECT 1 FROM sales_invoice_correction_shares s WHERE s.correction_id = ?)))",
+        i.ksef_invoice_kind,
+        i.ksef_invoice_kind,
+        i.corrected_invoice_id,
+        i.id
+      )
+    )
+    |> select([i, o, b], {
+      i.id,
+      i.organization_id,
+      o.is_vat_payer,
+      b.blob_path,
+      %{billing_plan: o.billing_plan, hide_firmowid_branding: o.hide_firmowid_branding}
+    })
+    |> Firmowid.Repo.one(skip_organization_id: true)
   end
 end

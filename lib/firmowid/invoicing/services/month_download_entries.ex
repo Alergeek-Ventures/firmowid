@@ -64,10 +64,10 @@ defmodule Firmowid.Invoicing.Services.MonthDownloadEntries do
     sales_invoices =
       if include_opts.include_sales do
         %{date_from: date_range_from, date_to: date_range_to, date_field: :any, documents: true}
-        |> SalesInvoice.list!(Keyword.put(ash_opts, :load, [:buyer_display_name_label]))
-        # A collective correction has no single original document to render; its amounts are
-        # already in the invoices it corrects.
-        |> Enum.reject(&(&1.ksef_invoice_kind == :kor and is_nil(&1.corrected_invoice_id)))
+        |> SalesInvoice.list!(Keyword.put(ash_opts, :load, [:buyer_display_name_label, :given_correction_shares]))
+        # A collective correction has no single invoice to render against; its amounts are
+        # already in the invoices it corrects. A standalone one is a document of its own.
+        |> Enum.reject(&(&1.ksef_invoice_kind == :kor and &1.given_correction_shares != []))
         |> Enum.map(fn invoice ->
           file_name =
             clean_filename("#{invoice.invoice_number}_#{invoice.buyer_display_name_label}")

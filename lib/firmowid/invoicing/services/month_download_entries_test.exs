@@ -7,6 +7,7 @@ defmodule Firmowid.Invoicing.Services.MonthDownloadEntriesTest do
   alias Firmowid.Blobs.Blob
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceCorrectionShare
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.Services.MonthDownloadEntries
   alias Firmowid.Scope
@@ -152,6 +153,55 @@ defmodule Firmowid.Invoicing.Services.MonthDownloadEntriesTest do
     assert_raise Ash.Error.Forbidden, fn ->
       MonthDownloadEntries.build(~D[2026-03-01], with_costs, scope)
     end
+  end
+
+  test "build/3 keeps a standalone correction and leaves out a collective one" do
+    admin = admin_fixture()
+    org_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: org_id}
+
+    original =
+      seed_sales_invoice!(org_id, ~D[2026-03-02], ~D[2026-03-02], "FV/1/2026", "Buyer One")
+
+    standalone =
+      org_id
+      |> seed_sales_invoice!(~D[2026-03-03], ~D[2026-03-03], "KZ/1/2026", "Buyer Two")
+      |> Ash.Seed.update!(%{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_number: "FV/POZA-KSEF/1",
+        corrected_invoice_date: ~D[2026-02-01]
+      })
+
+    collective =
+      org_id
+      |> seed_sales_invoice!(~D[2026-03-04], ~D[2026-03-04], "KZ/2/2026", "Buyer Three")
+      |> Ash.Seed.update!(%{ksef_invoice_kind: :kor})
+
+    Ash.Seed.seed!(SalesInvoiceCorrectionShare, %{
+      correction_id: collective.id,
+      sales_invoice_id: original.id,
+      net: Decimal.new("-10"),
+      vat: Decimal.new("-2.30"),
+      gross: Decimal.new("-12.30"),
+      organization_id: org_id
+    })
+
+    paths =
+      ~D[2026-03-01]
+      |> MonthDownloadEntries.build(
+        %{
+          include_digital: false,
+          include_ksef: false,
+          include_photos: false,
+          include_sales: true
+        },
+        scope
+      )
+      |> Enum.map(& &1.path)
+
+    assert standalone.ksef_invoice_kind == :kor
+    assert Enum.any?(paths, &String.starts_with?(&1, "sprzedazowe/kz_1_2026_"))
+    refute Enum.any?(paths, &String.starts_with?(&1, "sprzedazowe/kz_2_2026_"))
   end
 
   defp seed_blob!(organization_id, filename, checksum) do

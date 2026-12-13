@@ -710,6 +710,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
          totals: {"0.06", "0.02"},
          gross_total: "0.08"
        )},
+      # A correction of an invoice issued outside KSeF has no invoice in Firmowid to point at, so
+      # it is imported on its own with the differences its document states per rate group.
       {"KSEF-NOKSEF-#{suffix}",
        sales_invoice_xml("NOKSEF/#{suffix}",
          kind: "KOR",
@@ -811,7 +813,6 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                   "KSEF-WORKDAYS-#{suffix}",
                   "KSEF-TIE-#{suffix}",
                   "KSEF-ROUNDING-#{suffix}",
-                  "KSEF-NOKSEF-#{suffix}",
                   "KSEF-ROZLKORFEE-#{suffix}"
                 ])
     )
@@ -848,7 +849,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                "BRUTTO/#{suffix}",
                "ROZLKOR/#{suffix}",
                "ZWROT/#{suffix}",
-               "ROZLKORDUE/#{suffix}"
+               "ROZLKORDUE/#{suffix}",
+               "NOKSEF/#{suffix}"
              ])
 
     gross_priced = invoices["BRUTTO/#{suffix}"]
@@ -905,6 +907,17 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert partial.corrected_invoice_id == vat.id
     assert lines(partial) == [{"A", "10.00"}, {"B", "100.00"}]
     assert Decimal.equal?(partial.gross_value, Decimal.new("135.30"))
+
+    # None of the invoices it corrects can be in KSeF, so it stays unlinked and keeps the
+    # differences its document states: 10.00 less net, 2.30 less VAT and 12.30 less gross.
+    outside = invoices["NOKSEF/#{suffix}"]
+    assert is_nil(outside.corrected_invoice_id)
+
+    assert [%{name: "Korekta (stawka 23)", net_value: net, gross_value: gross}] =
+             outside.sales_invoice_items
+
+    assert Decimal.equal?(net, Decimal.new("-90.00"))
+    assert Decimal.equal?(gross, Decimal.new("-110.70"))
   end
 
   test "imports a line at the amounts its document states, which Firmowid would compute otherwise",
@@ -1437,6 +1450,166 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       %{documents: true} |> SalesInvoice.list!(scope: scope) |> Enum.map(& &1.invoice_number)
 
     assert "KOR-COL/#{suffix}" in documents
+  end
+
+  test "imports a correction of an invoice issued outside KSeF on its own", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    number = "KOR-OUTSIDE/#{suffix}"
+
+    [
+      {"KSEF-KOR-OUTSIDE-#{suffix}",
+       sales_invoice_xml(number,
+         kind: "KOR",
+         corrects: nil,
+         rows: "",
+         totals: {"-60.00", "-13.80"},
+         gross_total: "-73.80"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    scope = sales_invoice_scope(organization_id)
+
+    [correction] =
+      SalesInvoice
+      |> Ash.Query.filter(invoice_number == ^number)
+      |> Ash.Query.load([
+        :net_value,
+        :vat_value,
+        :gross_value,
+        :corrected_invoice_number,
+        :corrected_invoice_date,
+        sales_invoice_items: [:net_value, :vat_value]
+      ])
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
+
+    assert is_nil(correction.corrected_invoice_id)
+    assert correction.ksef_invoice_kind == :kor
+    # With no invoice to link it to, the correction keeps the corrected invoice's number and date.
+    assert correction.corrected_invoice_number == "X"
+    assert correction.corrected_invoice_date == ~D[2026-03-06]
+
+    # The document's differences per VAT rate group are its lines, as for a collective correction.
+    assert [item] = correction.sales_invoice_items
+    assert item.name == "Korekta (stawka 23)"
+    assert Decimal.equal?(item.net_value, Decimal.new("-60.00"))
+    assert Decimal.equal?(item.vat_value, Decimal.new("-13.80"))
+    assert Decimal.equal?(correction.gross_value, Decimal.new("-73.80"))
+
+    # It has no invoice to be folded into, so it is a document of its own.
+    numbers = %{} |> SalesInvoice.list!(scope: scope) |> Enum.map(& &1.invoice_number)
+    assert number in numbers
+
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  test "imports a correction of an invoice issued outside KSeF in a foreign currency", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    number = "KOR-OUTSIDE-EUR/#{suffix}"
+
+    [
+      {"KSEF-KOR-OUTSIDE-EUR-#{suffix}",
+       sales_invoice_xml(number,
+         kind: "KOR",
+         corrects: nil,
+         rows: "",
+         currency: "EUR",
+         totals: {"-20.00", "-4.60"},
+         gross_total: "-24.60",
+         # The change of -4.60 EUR at the rate of 4.30 the document states in PLN.
+         vat_pln: "-19.78"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    scope = sales_invoice_scope(organization_id)
+
+    [correction] =
+      SalesInvoice
+      |> Ash.Query.filter(invoice_number == ^number)
+      |> Ash.Query.load([
+        :net_value,
+        :vat_value,
+        :gross_value,
+        :stated_vat_pln,
+        :currency_rate_source,
+        sales_invoice_items: [:net_value, :vat_value, :currency_rate]
+      ])
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
+
+    assert correction.currency == "EUR"
+    assert correction.currency_rate_source == :document
+    assert correction.stated_vat_pln == %{P_14_1: Decimal.new("-19.78")}
+
+    assert [item] = correction.sales_invoice_items
+    assert Decimal.equal?(item.net_value, Decimal.new("-20.00"))
+    assert Decimal.equal?(item.vat_value, Decimal.new("-4.60"))
+    assert Decimal.equal?(item.currency_rate, Decimal.new("4.3"))
+    assert Decimal.equal?(correction.gross_value, Decimal.new("-24.60"))
+  end
+
+  test "leaves a correction of an invoice in KSeF that Firmowid does not have", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    number = "KOR-MISSING/#{suffix}"
+    ksef_number = "KSEF-KOR-MISSING-#{suffix}"
+
+    [
+      {ksef_number,
+       sales_invoice_xml(number,
+         kind: "KOR",
+         corrects: "KSEF-MISSING-#{suffix}",
+         lines: [{"A", "100.00", true}, {"A", "80.00", false}]
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> skipped_ksef_numbers()
+    |> then(&assert &1 == [ksef_number])
+
+    scope = sales_invoice_scope(organization_id)
+
+    assert [%{reason: reason}] =
+             Invoicing.list_skipped_ksef_sales_invoices!(scope: scope)
+
+    assert reason ==
+             "corrected_invoice_ksef_number: " <>
+               Gettext.gettext(
+                 Firmowid.Gettext,
+                 "the invoice being corrected is not saved in Firmowid"
+               )
+
+    assert SalesInvoice.list!(%{documents: true}, scope: scope) == []
   end
 
   test "leaves a collective correction of invoices Firmowid cannot point at for a later import",

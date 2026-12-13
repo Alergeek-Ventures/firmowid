@@ -61,6 +61,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
   use Gettext, backend: Firmowid.Gettext
 
+  import Ash.Expr, only: [expr: 1]
+
   alias AshMoney.Types.Money
   alias AshOban.Checks.AshObanInteraction
   alias Firmowid.Checks.ActorRole
@@ -135,6 +137,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :ksef_number,
                           :ksef_invoice_checksum,
                           :ksef_permanent_storage_date,
+                          :corrected_invoice_number,
+                          :corrected_invoice_date,
                           :locked_at
                         ]
 
@@ -163,6 +167,19 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        OR currency_rate_source IS NOT NULL
                        """,
                        message: "must be set on an issued invoice in a foreign currency"
+
+      # Only a correction of an invoice issued outside KSeF states its own corrected invoice:
+      # every other correction links the invoice it corrects instead.
+      check_constraint :corrected_invoice_number,
+                       "sales_invoices_corrected_invoice_reference_only_outside_ksef",
+                       check: """
+                       (corrected_invoice_number IS NULL AND corrected_invoice_date IS NULL)
+                       OR (
+                         ksef_invoice_kind IS NOT DISTINCT FROM 'kor' AND corrected_invoice_id IS NULL
+                         AND corrected_invoice_number IS NOT NULL AND corrected_invoice_date IS NOT NULL
+                       )
+                       """,
+                       message: "may name a corrected invoice only on a correction of one issued outside KSeF"
     end
   end
 
@@ -725,8 +742,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change {Changes.BindInvoiceCounterparty,
               tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
 
-      # A correction is reconciled with the invoice it corrects.
-      change Changes.ReconcileHistory, where: [attribute_does_not_equal(:ksef_invoice_kind, :kor)]
+      # Only a VAT invoice and a standalone correction await history reconciliation; a correction
+      # settled with the invoice it corrects is not read on its own.
+      change Changes.ReconcileHistory
       # An advance invoice from other software documents a payment received like one issued here:
       # it has no payment term, and its payment is expected as a transaction.
       change Changes.PayOnIssue, where: [attribute_equals(:ksef_invoice_kind, :advance)]
@@ -1626,6 +1644,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     attribute :correction_reason, :string, public?: true
 
+    # The invoice a correction corrects, kept only when it was issued outside KSeF: Firmowid holds
+    # no such invoice to link the correction to, so the correction states its number and date itself.
+    # Only a KSeF import sets them; no other action accepts them.
+    attribute :corrected_invoice_number, :string, public?: false
+    attribute :corrected_invoice_date, :date, public?: false
+
     # A correction's effect in the VAT register (FA(3) TypKorekty), set only when an imported
     # document states it: on the corrected invoice's date (1), on the correction's issue date (2)
     # or on other dates (3). Without it a correction counts on its issue date.
@@ -2102,5 +2126,60 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       message: gettext_noop("the invoice number already exists for this organization")
 
     identity :external_id_per_org, [:external_id, :organization_id], nils_distinct?: true
+  end
+
+  # A correction of one or more invoices issued outside KSeF, which Firmowid holds no invoice to
+  # link it to: it stands on its own. Every other correction links the invoice it corrects; a
+  # collective one shares its amounts between them.
+  @standalone_correction expr(
+                           ksef_invoice_kind == :kor and is_nil(corrected_invoice_id) and
+                             not exists(given_correction_shares, true)
+                         )
+
+  @doc """
+  Whether the invoice, or the changeset attributes of one, is a correction of an invoice issued
+  outside KSeF, standing on its own.
+
+  A collective correction shares its amounts with the invoices it corrects, so it is not one;
+  callers that may meet it load its shares. Changeset attributes have none yet, and their
+  context tells a collective correction apart.
+  """
+  @spec standalone_correction?(map()) :: boolean()
+  def standalone_correction?(%{ksef_invoice_kind: :kor, corrected_invoice_id: nil} = invoice) do
+    not shares?(invoice)
+  end
+
+  def standalone_correction?(_invoice), do: false
+
+  defp shares?(%{given_correction_shares: %Ash.NotLoaded{}}), do: false
+  defp shares?(%{given_correction_shares: shares}), do: shares != []
+  defp shares?(_invoice), do: false
+
+  @doc """
+  The filter selecting a correction of an invoice issued outside KSeF, standing on its own.
+
+  Splice it into an expr() to select or exclude such corrections in a query.
+  """
+  @spec standalone_correction_filter() :: Ash.Expr.t()
+  def standalone_correction_filter, do: @standalone_correction
+
+  @doc """
+  The filter selecting the documents that count as revenue: VAT invoices and standalone
+  corrections. A correction that links or shares the invoice it corrects is not counted on its
+  own.
+  """
+  @spec revenue_filter() :: Ash.Expr.t()
+  def revenue_filter, do: expr(ksef_invoice_kind == :vat or ^standalone_correction_filter())
+
+  @doc """
+  The filter selecting the documents payment matching may settle: VAT invoices and standalone
+  corrections still due. A correction the organization owes the buyer back is no receivable.
+  """
+  @spec payable_filter() :: Ash.Expr.t()
+  def payable_filter do
+    expr(
+      ksef_invoice_kind == :vat or
+        (^standalone_correction_filter() and effective_amount_due[:amount] > 0)
+    )
   end
 end

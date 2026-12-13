@@ -64,6 +64,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :is_cancelled,
           :effective_amount,
           :effective_amount_due,
+          :given_correction_shares,
           sales_invoice_items: [:net_value, :vat_value, :gross_value],
           collective_correction_shares: [correction: [:invoice_number, :issue_date]],
           corrections: [
@@ -366,7 +367,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           </.menu>
         </:actions>
         <:summary>
-          <InvoicePage.summary_item label={amount_label(@invoice, @paid?)} first>
+          <InvoicePage.summary_item label={amount_label(@invoice, @payment_state)} first>
             <InvoicePage.summary_amount
               accent="teal"
               amount={
@@ -763,7 +764,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         </:left>
         <:right>
           <.payment_panel
-            :if={@matching_visible?}
+            :if={@matching_visible? and @payment_state != :refund}
             invoice={@invoice}
             state={@payment_state}
             potential_transactions={@potential_transactions}
@@ -1062,9 +1063,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp status(:awaiting_ksef), do: {"neutral", gettext("Awaiting KSeF")}
   defp status(:overdue), do: {"danger", gettext("Overdue")}
   defp status(:open), do: {"neutral", gettext("Awaiting incoming payment")}
+  defp status(:refund), do: {"neutral", gettext("Correction")}
 
-  defp amount_label(_invoice, true), do: pgettext("invoice amount", "Paid")
-  defp amount_label(_invoice, false), do: gettext("To receive")
+  defp amount_label(_invoice, state) when state in [:paid_on_issue, :matched], do: pgettext("invoice amount", "Paid")
+
+  defp amount_label(_invoice, :refund), do: gettext("Total to refund")
+  defp amount_label(_invoice, _state), do: gettext("To receive")
 
   defp edit_label(%{ksef_number: nil}), do: gettext("Edit invoice")
   defp edit_label(_invoice), do: gettext("Issue correction invoice")
@@ -1173,13 +1177,24 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   defp assign_payment_state(socket) do
     %{invoice: invoice, submission_info: submission_info, cancelled?: cancelled?} = socket.assigns
-    state = payment_state(invoice, submission_info, cancelled?, socket.assigns.matching_visible?)
+
+    state =
+      if refund?(invoice),
+        do: :refund,
+        else: payment_state(invoice, submission_info, cancelled?, socket.assigns.matching_visible?)
 
     assign(socket,
       payment_state: state,
       status: status(state),
-      paid?: state in [:paid_on_issue, :matched],
       open?: state in [:open, :overdue, :awaiting_ksef, :ksef_failed, :submitting]
     )
   end
+
+  # A standalone correction with a negative amount due is not a receivable: the organization owes
+  # the buyer, so nothing awaits payment and no transaction is matched to it.
+  defp refund?(%SalesInvoice{effective_amount_due: %Money{} = amount} = invoice) do
+    SalesInvoice.standalone_correction?(invoice) and Money.negative?(amount)
+  end
+
+  defp refund?(_invoice), do: false
 end

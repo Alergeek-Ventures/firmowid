@@ -1,0 +1,110 @@
+defmodule Firmowid.Analysis.AnalysisTest do
+  @moduledoc "Regression coverage for a standalone correction's sign in the analysis."
+  use Firmowid.DataCase, async: true
+
+  import Firmowid.AccountsFixtures
+
+  alias Firmowid.Analysis
+  alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Scope
+
+  test "a negative standalone correction reduces the result but is not a receivable" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+
+    seed_sales_invoice!(organization_id, "FV/1/2026", Decimal.new("100"))
+    seed_sales_invoice!(organization_id, "KZ/1/2026", Decimal.new("-40"), :kor)
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    assert Decimal.equal?(march.unpaid.income, Decimal.new("123.00"))
+  end
+
+  test "a negative standalone correction keeps its sign in the result" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+
+    seed_sales_invoice!(organization_id, "FV/1/2026", Decimal.new("100"), :vat, skip_invoicing: true)
+
+    seed_sales_invoice!(organization_id, "KZ/1/2026", Decimal.new("-40"), :kor, skip_invoicing: true)
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    assert Decimal.equal?(march.totals.net_profit, Decimal.new("73.80"))
+  end
+
+  test "a negative standalone correction lowers income, not expenses" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+
+    seed_sales_invoice!(organization_id, "FV/1/2026", Decimal.new("100"), :vat, skip_invoicing: true)
+
+    seed_sales_invoice!(organization_id, "KZ/1/2026", Decimal.new("-40"), :kor, skip_invoicing: true)
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    assert Decimal.equal?(march.totals.total_income, Decimal.new("73.80"))
+    assert Decimal.equal?(march.totals.total_expenses, Decimal.new("0"))
+  end
+
+  test "a negative VAT invoice counts as a positive amount, as before" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+
+    seed_sales_invoice!(organization_id, "FV/2/2026", Decimal.new("-40"), :vat, skip_invoicing: true)
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    assert Decimal.equal?(march.totals.total_income, Decimal.new("49.20"))
+  end
+
+  defp seed_sales_invoice!(organization_id, invoice_number, unit_price, kind \\ :vat, opts \\ []) do
+    attrs = %{
+      invoice_number: invoice_number,
+      sale_date: ~D[2026-03-02],
+      issue_date: ~D[2026-03-02],
+      due_date: ~D[2026-03-16],
+      payment_method: :transfer,
+      currency: "PLN",
+      buyer_type: :company,
+      buyer_display_name: "Acme Sp. z o.o.",
+      buyer_full_name: "Acme Sp. z o.o.",
+      seller_display_name: "Synthetic Seller",
+      organization_id: organization_id,
+      ksef_invoice_kind: kind
+    }
+
+    attrs =
+      if kind == :kor,
+        do:
+          Map.merge(attrs, %{
+            corrected_invoice_number: "FV/POZA-KSEF/1",
+            corrected_invoice_date: ~D[2026-02-01]
+          }),
+        else: attrs
+
+    invoice = Ash.Seed.seed!(SalesInvoice, Map.merge(attrs, Map.new(opts)))
+
+    Ash.Seed.seed!(SalesInvoiceItem, %{
+      sales_invoice_id: invoice.id,
+      name: "Usługa",
+      index: 0,
+      quantity: Decimal.new("1"),
+      unit: "szt.",
+      unit_price: unit_price,
+      vat_rate: "23",
+      organization_id: organization_id
+    })
+
+    invoice
+  end
+end

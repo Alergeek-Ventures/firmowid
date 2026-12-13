@@ -79,10 +79,9 @@
               <.link
                 kind="unstyled"
                 navigate={
-                  case invoice.ksef_invoice_kind do
-                    :kor -> ~p"/faktura/#{@token <> "." <> invoice.id}/pdf"
-                    _regular_kind -> ~p"/faktura/#{@token}/pdf"
-                  end
+                  if invoice.corrected_invoice_id,
+                    do: ~p"/faktura/#{@token <> "." <> invoice.id}/pdf",
+                    else: ~p"/faktura/#{@token}/pdf"
                 }
                 class="flex w-full items-center justify-center gap-2 rounded-lg bg-black px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-rust-700"
               >
