@@ -373,6 +373,78 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert Decimal.equal?(vat, Decimal.new("-23.00"))
   end
 
+  test "tells a correction's complete state after it from its differences", %{org_id: org_id} do
+    original =
+      simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+    # Its one line goes from 100.00 to 80.00, so the document's P_13_1, P_14_1 and P_15 state a
+    # change of -20.00, -4.60 and -24.60.
+    xml =
+      original
+      |> build_correction_invoice(
+        items: [
+          %{
+            name: "Usluga programistyczna",
+            quantity: Decimal.new(1),
+            unit: "szt.",
+            unit_price: Decimal.new("80.00"),
+            vat_rate: "23"
+          }
+        ]
+      )
+      |> render()
+
+    # Stating the whole line it leaves after the correction makes it the complete state after it.
+    restated =
+      Regex.replace(
+        ~r/<FaWiersz>(?:(?!<\/FaWiersz>).)*<StanPrzed>1<\/StanPrzed>\s*<\/FaWiersz>/s,
+        xml,
+        ""
+      )
+
+    assert restated =~ "<FaWiersz>"
+    refute restated =~ "<StanPrzed>"
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(restated)
+    assert is_nil(attrs.corrected_lines)
+    assert is_nil(attrs.corrected_difference_lines)
+
+    assert [%{name: "Usluga programistyczna", quantity: quantity, unit_price: price}] =
+             attrs.sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(price, Decimal.new("80.00"))
+
+    # Stating 20.00 less instead, the same way, makes the line the difference it states.
+    differences =
+      Regex.replace(
+        ~r/<FaWiersz>.*<\/FaWiersz>/s,
+        xml,
+        """
+        <FaWiersz>
+          <NrWierszaFa>1</NrWierszaFa>
+          <P_7>Usluga programistyczna</P_7>
+          <P_8A>szt.</P_8A>
+          <P_8B>0</P_8B>
+          <P_9A>-20.00</P_9A>
+          <P_11>-20.00</P_11>
+          <P_12>23</P_12>
+        </FaWiersz>
+        """
+      )
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(differences)
+    assert is_nil(attrs.sales_invoice_items)
+    assert is_nil(attrs.corrected_lines)
+
+    assert [%{net: net, vat_rate: "23", quantity: quantity, unit_price: price}] =
+             attrs.corrected_difference_lines
+
+    assert Decimal.equal?(net, Decimal.new("-20.00"))
+    assert Decimal.equal?(quantity, 0)
+    assert Decimal.equal?(price, Decimal.new("-20.00"))
+  end
+
   test "reads a correction of the buyer's name, which lists no lines", %{org_id: org_id} do
     original =
       simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)

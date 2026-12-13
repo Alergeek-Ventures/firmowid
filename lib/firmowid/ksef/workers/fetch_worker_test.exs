@@ -869,6 +869,111 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Decimal.equal?(correction.gross_value, Decimal.new("233.70"))
   end
 
+  test "imports a correction that lists only its differences, and one that restates its lines", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    reduced = "KSEF-VAT-REDUCED-#{suffix}"
+    cancelled = "KSEF-VAT-CANCELLED-#{suffix}"
+    restated = "KSEF-VAT-RESTATED-#{suffix}"
+    cancelled_only = "KSEF-VAT-ONE-#{suffix}"
+
+    # A difference states how much a line changes: its quantity (P_8B) and its net value (P_11).
+    row = fn index, name, quantity, net ->
+      "<FaWiersz><NrWierszaFa>#{index}</NrWierszaFa><P_7>#{name}</P_7><P_8A>szt.</P_8A>" <>
+        "<P_8B>#{quantity}</P_8B><P_9A>#{net}</P_9A><P_11>#{net}</P_11><P_12>23</P_12></FaWiersz>"
+    end
+
+    [
+      {reduced,
+       sales_invoice_xml("FV-RED/#{suffix}",
+         lines: [{"A", "100.00", false}, {"B", "100.00", false}]
+       )},
+      {cancelled,
+       sales_invoice_xml("FV-CAN/#{suffix}",
+         lines: [{"A", "100.00", false}, {"B", "50.00", false}]
+       )},
+      {restated,
+       sales_invoice_xml("FV-RES/#{suffix}",
+         lines: [{"A", "100.00", false}, {"B", "100.00", false}]
+       )},
+      {cancelled_only, sales_invoice_xml("FV-ONE/#{suffix}", lines: [{"C", "100.00", false}])},
+      # A's price falls by 20.00, and B's line goes away with its whole quantity and value.
+      {"KSEF-KOR-RED-#{suffix}",
+       sales_invoice_xml("KOR-RED/#{suffix}",
+         kind: "KOR",
+         corrects: reduced,
+         rows: row.(1, "A", "0", "-20.00"),
+         totals: {"-20.00", "-4.60"},
+         gross_total: "-24.60"
+       )},
+      {"KSEF-KOR-CAN-#{suffix}",
+       sales_invoice_xml("KOR-CAN/#{suffix}",
+         kind: "KOR",
+         corrects: cancelled,
+         rows: row.(1, "B", "-1", "-50.00"),
+         totals: {"-50.00", "-11.50"},
+         gross_total: "-61.50"
+       )},
+      # Every line of the state after it, while P_13_1 and P_15 state the change it makes.
+      {"KSEF-KOR-RES-#{suffix}",
+       sales_invoice_xml("KOR-RES/#{suffix}",
+         kind: "KOR",
+         corrects: restated,
+         rows: row.(1, "A", "1", "100.00") <> row.(2, "B", "1", "60.00"),
+         totals: {"-40.00", "-9.20"},
+         gross_total: "-49.20"
+       )},
+      {"KSEF-KOR-ONE-#{suffix}",
+       sales_invoice_xml("KOR-ONE/#{suffix}",
+         kind: "KOR",
+         corrects: cancelled_only,
+         rows: row.(1, "C", "-1", "-100.00"),
+         totals: {"-100.00", "-23.00"},
+         gross_total: "-123.00"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoices =
+      SalesInvoice
+      |> Ash.Query.load([:gross_value, :corrected_invoice_id, sales_invoice_items: [:net_value]])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+      |> Map.new(&{&1.invoice_number, &1})
+
+    reduced_correction = invoices["KOR-RED/#{suffix}"]
+    assert reduced_correction.corrected_invoice_id == invoices["FV-RED/#{suffix}"].id
+    assert lines(reduced_correction) == [{"A", "80.00000000"}, {"B", "100.00"}]
+    assert Decimal.equal?(reduced_correction.gross_value, Decimal.new("221.40"))
+
+    # A line the differences cancel keeps its place as a zero line, as Firmowid records one.
+    cancelled_correction = invoices["KOR-CAN/#{suffix}"]
+    assert lines(cancelled_correction) == [{"A", "100.00"}, {"B", "0.00"}]
+    assert Decimal.equal?(cancelled_correction.gross_value, Decimal.new("123.00"))
+
+    only_correction = invoices["KOR-ONE/#{suffix}"]
+    assert lines(only_correction) == [{"C", "0.00"}]
+    assert Decimal.equal?(only_correction.gross_value, Decimal.new("0.00"))
+
+    restated_correction = invoices["KOR-RES/#{suffix}"]
+    assert lines(restated_correction) == [{"A", "100.00"}, {"B", "60.00"}]
+    assert Decimal.equal?(restated_correction.gross_value, Decimal.new("196.80"))
+  end
+
   test "drops a line a correction lists before it but not after it", %{
     organization_id: organization_id
   } do
