@@ -50,7 +50,10 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
           amount: tns_xpath(~x"./Kwota/text()"s)
         ],
         invoice_type: tns_xpath(~x"/Faktura/Fa/RodzajFaktury/text()"s),
-        original_invoice_ksef_number: tns_xpath(~x"/Faktura/Fa/DaneFaKorygowanej/NrKSeFFaKorygowanej/text()"os),
+        corrected_invoices: [
+          tns_xpath(~x"/Faktura/Fa/DaneFaKorygowanej"l),
+          ksef_number: tns_xpath(~x"./NrKSeFFaKorygowanej/text()"os)
+        ],
         due_date: tns_xpath(~x"/Faktura/Fa/Platnosc/TerminPlatnosci/Termin/text()"os),
         payment_method: tns_xpath(~x"/Faktura/Fa/Platnosc/FormaPlatnosci/text()"os),
         # Platnosc may list several accounts: read the first one, its number with its SWIFT code.
@@ -70,6 +73,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
         ]
       )
       |> trim_fields()
+      |> put_original_invoice_ksef_number()
       |> Map.update!(:issue_date, &parse_date/1)
       |> Map.update!(:sale_date, &parse_date/1)
       |> Map.update!(:due_date, &parse_date/1)
@@ -99,6 +103,20 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
 
   defp parse_date(nil), do: nil
   defp parse_date(date), do: Date.from_iso8601!(date)
+
+  # A collective correction (several DaneFaKorygowanej) corrects none of its invoices alone, so it
+  # stands as a document of its own, as does a correction of an invoice outside KSeF.
+  defp put_original_invoice_ksef_number(%{corrected_invoices: corrected} = attrs) do
+    number =
+      case corrected do
+        [%{ksef_number: number}] -> number
+        _none_or_several -> nil
+      end
+
+    attrs
+    |> Map.delete(:corrected_invoices)
+    |> Map.put(:original_invoice_ksef_number, number)
+  end
 
   defp parse_decimal(nil), do: nil
   defp parse_decimal(amount), do: Decimal.new(amount)
