@@ -13,7 +13,7 @@ defmodule Firmowid.Degradation do
   alias Firmowid.ErrorKind
   alias Firmowid.Sentry
 
-  defmodule DegradedFeature do
+  defmodule DegradedFeatureError do
     @moduledoc "The Sentry event of a feature that degraded because an external service failed."
     defexception [:feature]
 
@@ -27,7 +27,7 @@ defmodule Firmowid.Degradation do
     {:current_stacktrace, [_process_info, _report | caller]} =
       Process.info(self(), :current_stacktrace)
 
-    Sentry.capture_exception(%DegradedFeature{feature: feature},
+    Sentry.capture_exception(%DegradedFeatureError{feature: feature},
       stacktrace: caller,
       event_source: :degradation,
       # `action` is a tag Sentry's privacy filter keeps (`Firmowid.Sentry`).
