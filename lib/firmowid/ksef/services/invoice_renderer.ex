@@ -381,7 +381,15 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   end
 
   defp country_xml(nil), do: ""
-  defp country_xml(country), do: "<KodKraju>#{country}</KodKraju>"
+  defp country_xml(country), do: "<KodKraju>#{address_country(country)}</KodKraju>"
+
+  @doc """
+  Renders a country as FA(3) `TKodKraju` lists it: Greece is `GR` there, while Firmowid keeps the
+  EU code `EL`, which an EU VAT number's `KodUE` takes.
+  """
+  @spec address_country(String.t()) :: String.t()
+  def address_country("EL"), do: "GR"
+  def address_country(country), do: country
 
   @doc """
   Calculates the gross value delta for correction invoices (KOR).
