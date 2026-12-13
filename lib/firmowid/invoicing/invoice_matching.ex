@@ -109,6 +109,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @spec recommendations(Scope.t(), float()) :: [{struct(), Transaction.t(), float()}]
   def recommendations(scope, min_score) do
     transactions = list_pending_transactions(scope)
+    transaction_index = Matching.Windowing.index(transactions)
 
     cost_invoices =
       Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
@@ -125,8 +126,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     (cost_invoices ++ sales_invoices)
     |> Enum.flat_map(fn invoice ->
-      case score_and_sort_transactions(invoice, transactions) do
-        [{transaction, score} | _] when score >= min_score -> [{invoice, transaction, score}]
+      case best_transaction(invoice, transaction_index) do
+        {transaction, score} when score >= min_score -> [{invoice, transaction, score}]
         _none_or_unsure -> []
       end
     end)
@@ -206,33 +207,38 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     )
   end
 
-  # Threads the still-available transactions through consecutive invoices, so
-  # a whole organization pass reads pending transactions only once.
+  # One pending index serves a whole organization pass, so its transactions are
+  # read once and a taken one is not offered to the invoices that follow.
   defp match_invoices([], _transactions, _connect, _scope), do: :ok
 
-  defp match_invoices([invoice | rest], transactions, connect, scope) do
-    match_invoices(rest, match_invoice(invoice, transactions, connect, scope), connect, scope)
+  defp match_invoices(invoices, transactions, connect, scope) do
+    _index =
+      Enum.reduce(invoices, Matching.Windowing.index(transactions), fn invoice, index ->
+        match_invoice(invoice, index, connect, scope)
+      end)
+
+    :ok
   end
 
-  # Connects the invoice to its best candidate when the score is confident enough.
-  # Returns the transactions that are still available for the next invoice.
-  defp match_invoice(invoice, transactions, connect, scope) do
-    case score_and_sort_transactions(invoice, transactions) do
-      [{transaction, prediction_score} | _] ->
+  # Connects the invoice to its best candidate when the score is confident enough
+  # and claims that transaction; otherwise the index stays as it was.
+  defp match_invoice(invoice, index, connect, scope) do
+    case best_transaction(invoice, index) do
+      {transaction, prediction_score} ->
         if Matching.RegressionPredictor.confident_match?(prediction_score) do
           connect.(invoice, [transaction.id], prediction_score, scope)
 
           Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
 
-          Enum.reject(transactions, &(&1.id == transaction.id))
+          Matching.Windowing.claim(index, transaction.id)
         else
           Logger.debug("No confident match for invoice #{invoice.id} (best score #{prediction_score})")
 
-          transactions
+          index
         end
 
-      [] ->
-        transactions
+      nil ->
+        index
     end
   end
 
@@ -249,7 +255,21 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @spec score_and_sort_transactions(struct(), [struct()]) :: [{struct(), float()}]
   def score_and_sort_transactions(invoice, transactions) do
     invoice
-    |> Matching.Windowing.pre_filter_invoice_transactions(transactions)
+    |> scored_transactions(transactions)
+    |> Enum.sort_by(fn {_, prediction_score} -> prediction_score end, :desc)
+  end
+
+  # The first of equally scored candidates wins, exactly like the stable sort
+  # above, so the mass passes need no sort of their own.
+  defp best_transaction(invoice, source) do
+    invoice
+    |> scored_transactions(source)
+    |> Enum.max_by(fn {_transaction, prediction_score} -> prediction_score end, fn -> nil end)
+  end
+
+  defp scored_transactions(invoice, source) do
+    invoice
+    |> Matching.Windowing.pre_filter_invoice_transactions(source)
     |> Enum.map(fn transaction ->
       prediction_score =
         invoice
@@ -258,6 +278,5 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
       {transaction, prediction_score}
     end)
-    |> Enum.sort_by(fn {_, prediction_score} -> prediction_score end, :desc)
   end
 end

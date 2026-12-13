@@ -3,7 +3,10 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   Pre-filters transactions to a broad candidate set for invoice matching.
 
   The filter is intentionally permissive and is meant only as the first
-  narrowing step before detailed matching.
+  narrowing step before detailed matching. `index/1` groups pending
+  transactions by booking month so a pass over many invoices does not scan them
+  all for every invoice, and `claim/2` keeps a transaction already taken by an
+  earlier invoice out of the later ones.
   """
 
   alias Firmowid.Currencies.Converter, as: Currencies
@@ -13,26 +16,120 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   alias Firmowid.Invoicing.Matching.RateDate
   alias Firmowid.Invoicing.SalesInvoice
 
+  defstruct by_month: %{}, claimed_ids: MapSet.new()
+
+  @typep month :: {integer(), 1..12}
+
+  @type t :: %__MODULE__{
+          by_month: %{month() => [{Transaction.t(), non_neg_integer()}]},
+          claimed_ids: MapSet.t(Ash.UUID.t())
+        }
+
+  @doc """
+  Groups transactions by booking month, remembering each one's input position.
+
+  Every transaction must have a booking date and an amount.
+  """
+  @spec index([Transaction.t()]) :: t()
+  def index(transactions) do
+    by_month =
+      transactions
+      |> Enum.with_index()
+      |> Enum.group_by(fn {transaction, _position} ->
+        {transaction.booking_date.year, transaction.booking_date.month}
+      end)
+
+    %__MODULE__{by_month: by_month}
+  end
+
+  @doc "Marks a transaction as taken, so the invoices that follow do not consider it."
+  @spec claim(t(), Ash.UUID.t()) :: t()
+  def claim(%__MODULE__{claimed_ids: claimed_ids} = index, transaction_id) do
+    %{index | claimed_ids: MapSet.put(claimed_ids, transaction_id)}
+  end
+
   @doc """
   Keeps the transactions on the invoice's side (outgoing for a cost invoice,
   incoming for a sales invoice) booked from 30 days before the issue date to
   60 days after the due date, whose amount in PLN is within 10% of the invoice's.
+
+  Takes a transaction list or an index built with `index/1`, whose claimed
+  transactions are skipped. Returns the candidates in their input order.
   """
-  @spec pre_filter_invoice_transactions(CostInvoice.t() | SalesInvoice.t(), [Transaction.t()]) ::
-          [Transaction.t()]
+  @spec pre_filter_invoice_transactions(
+          CostInvoice.t() | SalesInvoice.t(),
+          [Transaction.t()] | t()
+        ) :: [Transaction.t()]
   def pre_filter_invoice_transactions(%{issue_date: issue_date, due_date: due_date}, _transactions)
       when is_nil(issue_date) or is_nil(due_date), do: []
 
   def pre_filter_invoice_transactions(%module{} = invoice, transactions) when module in [CostInvoice, SalesInvoice] do
-    # Computed once per invoice: the inbox filters every pending transaction for every pending invoice.
     past_cutoff = Date.shift(invoice.issue_date, day: -30)
     future_cutoff = Date.shift(invoice.due_date, day: 60)
 
+    case date_window(transactions, past_cutoff, future_cutoff) do
+      # An empty window needs neither the invoice amount nor an exchange rate.
+      [] -> []
+      window -> filter_window(invoice, module, window)
+    end
+  end
+
+  # An index is read only in the months the window touches; the input positions
+  # decide the scoring order and the ties.
+  defp date_window(%__MODULE__{} = index, past_cutoff, future_cutoff) do
+    first_month = {past_cutoff.year, past_cutoff.month}
+    last_month = {future_cutoff.year, future_cutoff.month}
+
+    pairs =
+      for {month, entries} <- index.by_month,
+          month >= first_month,
+          month <= last_month,
+          {transaction, position} <- entries,
+          not MapSet.member?(index.claimed_ids, transaction.id),
+          within_time_window?(past_cutoff, future_cutoff, transaction.booking_date),
+          do: {position, transaction}
+
+    pairs
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.map(&elem(&1, 1))
+  end
+
+  defp date_window(transactions, past_cutoff, future_cutoff) do
     Enum.filter(transactions, fn transaction ->
-      within_time_window?(past_cutoff, future_cutoff, transaction.booking_date) and
-        within_amount_window?(invoice, transaction) and
-        on_invoice_side?(module, transaction)
+      within_time_window?(past_cutoff, future_cutoff, transaction.booking_date)
     end)
+  end
+
+  defp filter_window(invoice, module, window) do
+    invoice_amount = ParametrizedResult.invoice_amount(invoice)
+
+    # A PLN invoice needs no exchange rate, so its bounds are computed once per
+    # call; another currency still converts the invoice for every pair.
+    matches_amount? =
+      if Money.to_currency_code(invoice_amount) == :PLN do
+        bounds = amount_bounds(pln_amount(invoice_amount, invoice.issue_date))
+        fn transaction -> within_amount_window?(bounds, transaction) end
+      else
+        # The invoice goes first, so the rate reads and their order do not change.
+        fn transaction ->
+          bounds = amount_bounds(pln_amount(invoice_amount, invoice.issue_date))
+          within_amount_window?(bounds, transaction)
+        end
+      end
+
+    Enum.filter(window, fn transaction ->
+      matches_amount?.(transaction) and on_invoice_side?(module, transaction)
+    end)
+  end
+
+  defp within_amount_window?({lower, upper}, transaction) do
+    transaction_amount = pln_amount(transaction.amount, transaction.booking_date)
+
+    Decimal.gte?(transaction_amount, lower) and Decimal.lte?(transaction_amount, upper)
+  end
+
+  defp amount_bounds(invoice_amount_pln) do
+    {Decimal.mult(invoice_amount_pln, Decimal.new("0.9")), Decimal.mult(invoice_amount_pln, Decimal.new("1.1"))}
   end
 
   defp within_time_window?(past_cutoff, future_cutoff, transaction_date) do
@@ -44,15 +141,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
 
   defp on_invoice_side?(SalesInvoice, transaction), do: Decimal.gt?(Money.to_decimal(transaction.amount), 0)
 
-  defp within_amount_window?(invoice, transaction) do
-    invoice_amount =
-      invoice |> ParametrizedResult.invoice_amount() |> pln_amount(invoice.issue_date)
-
-    transaction_amount = pln_amount(transaction.amount, transaction.booking_date)
-
-    Decimal.gte?(transaction_amount, Decimal.mult(invoice_amount, Decimal.new("0.9"))) and
-      Decimal.lte?(transaction_amount, Decimal.mult(invoice_amount, Decimal.new("1.1")))
-  end
+  defp pln_amount(%Money{currency: :PLN} = money, _date), do: money |> Money.to_decimal() |> Decimal.abs()
 
   defp pln_amount(money, date) do
     money
