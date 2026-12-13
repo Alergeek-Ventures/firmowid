@@ -369,6 +369,27 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
 
       # Without TerminPlatnosci the corrected invoice's term stands, so none is made up.
       assert is_nil(attrs.due_date)
+
+      collective =
+        String.replace(
+          xml,
+          "</DaneFaKorygowanej>",
+          "</DaneFaKorygowanej><DaneFaKorygowanej><NrKSeFFaKorygowanej>KSEF-ORIGINAL-456</NrKSeFFaKorygowanej></DaneFaKorygowanej>"
+        )
+
+      assert {:ok, attrs} = InvoiceParser.parse(collective)
+      assert is_nil(attrs.original_invoice_ksef_number)
+      assert attrs.due_date == ~D[2025-04-01]
+
+      # One of the corrected invoices outside KSeF makes it collective all the same.
+      with_outside =
+        String.replace(
+          xml,
+          "</DaneFaKorygowanej>",
+          "</DaneFaKorygowanej><DaneFaKorygowanej><NrKSeFN>1</NrKSeFN></DaneFaKorygowanej>"
+        )
+
+      assert {:ok, %{original_invoice_ksef_number: nil}} = InvoiceParser.parse(with_outside)
     end
 
     test "reads an advance invoice's items from its order" do
