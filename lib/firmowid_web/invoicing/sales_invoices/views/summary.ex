@@ -26,6 +26,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
     :gross_value,
     :amount,
     :is_paid_on_issue,
+    :given_correction_shares,
     :payment_date,
     :third_parties,
     sales_invoice_items: [:net_value, :vat_value, :gross_value],
@@ -187,6 +188,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
               <span id="edit-invoice-button-description" class="sr-only">
                 {SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
               </span>
+            <% SalesInvoice.standalone_correction?(@invoice) -> %>
             <% true -> %>
               <.link
                 navigate={Navigation.sales_invoice_edit_path(@invoice, @return_to)}
@@ -400,6 +402,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
 
     {:noreply, socket}
   end
+
+  # A correction of an invoice issued outside KSeF has no invoice in Firmowid to chain itself to.
+  defp get_previous_invoices(%{ksef_invoice_kind: :kor, corrected_invoice_id: nil} = invoice, _scope),
+    do: {[], %{invoice | reference_invoice: nil}}
 
   defp get_previous_invoices(%{ksef_invoice_kind: :kor} = invoice, scope) do
     # Re-fetch corrected invoice to ensure all attributes are loaded,

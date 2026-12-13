@@ -505,6 +505,114 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert Decimal.equal?(vat, Decimal.new("-23.00"))
   end
 
+  test "reads a correction of an invoice issued outside KSeF by rate group", %{org_id: org_id} do
+    original =
+      simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+    # Its one line goes from 100.00 to 80.00, so the document states a change of -20.00 net,
+    # -4.60 VAT and -24.60 gross.
+    xml =
+      original
+      |> build_correction_invoice(
+        items: [
+          %{
+            name: "Usluga programistyczna",
+            quantity: Decimal.new(1),
+            unit: "szt.",
+            unit_price: Decimal.new("80.00"),
+            vat_rate: "23"
+          }
+        ]
+      )
+      |> render()
+
+    # The correction lists the state before it, which no invoice in Firmowid can supply; the
+    # document states the change it makes per VAT rate group instead.
+    assert xml =~ "<StanPrzed>"
+
+    outside_ksef =
+      Regex.replace(~r/<DaneFaKorygowanej>.*?<\/DaneFaKorygowanej>/s, xml, fn _match ->
+        "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-01-15</DataWystFaKorygowanej>" <>
+          "<NrFaKorygowanej>FV/POZA-KSEF/1</NrFaKorygowanej><NrKSeFN>1</NrKSeFN>" <>
+          "</DaneFaKorygowanej>"
+      end)
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(outside_ksef)
+
+    assert attrs.corrected_invoice_count == 1
+    assert attrs.corrected_invoice_ksef_numbers == []
+    assert is_nil(attrs.corrected_invoice_ksef_number)
+    # Nothing in Firmowid links the correction to its corrected invoice, so it keeps its number
+    # and date itself.
+    assert attrs.corrected_invoice_number == "FV/POZA-KSEF/1"
+    assert attrs.corrected_invoice_date == ~D[2026-01-15]
+    assert is_nil(attrs.corrected_lines)
+    assert is_nil(attrs.corrected_difference_lines)
+
+    assert [
+             %{
+               name: "Korekta (stawka 23)",
+               vat_rate: "23",
+               quantity: quantity,
+               unit_price: price,
+               stated_net_value: net,
+               stated_vat_value: vat
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(price, Decimal.new("-20.00"))
+    assert Decimal.equal?(net, Decimal.new("-20.00"))
+    assert Decimal.equal?(vat, Decimal.new("-4.60"))
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("-24.60"))
+  end
+
+  test "converts a correction of an invoice issued outside KSeF at the rate its own PLN VAT states",
+       %{
+         org_id: org_id
+       } do
+    original =
+      simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+    xml =
+      original
+      |> build_correction_invoice(
+        items: [
+          %{
+            name: "Usluga programistyczna",
+            quantity: Decimal.new(1),
+            unit: "szt.",
+            unit_price: Decimal.new("80.00"),
+            vat_rate: "23"
+          }
+        ]
+      )
+      |> render()
+      |> then(
+        &Regex.replace(~r/<DaneFaKorygowanej>.*?<\/DaneFaKorygowanej>/s, &1, fn _match ->
+          "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-01-15</DataWystFaKorygowanej>" <>
+            "<NrFaKorygowanej>FV/POZA-KSEF/1</NrFaKorygowanej><NrKSeFN>1</NrKSeFN>" <>
+            "</DaneFaKorygowanej>"
+        end)
+      )
+      |> replace_amounts(%{"KodWaluty" => "EUR"})
+      # Its VAT in PLN (P_14_1W) is the change of -4.60 EUR at 4.30. No corrected invoice holds
+      # the rate, so the document's own PLN VAT is the only one to convert at.
+      |> String.replace("</P_14_1>", "</P_14_1><P_14_1W>-19.78</P_14_1W>", global: false)
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+
+    assert attrs.currency == "EUR"
+    assert attrs.stated_vat_pln == %{P_14_1: Decimal.new("-19.78")}
+
+    assert [%{currency_rate: currency_rate, stated_net_value: net, stated_vat_value: vat}] =
+             attrs.sales_invoice_items
+
+    assert Decimal.equal?(currency_rate, Decimal.new("4.3"))
+    assert Decimal.equal?(net, Decimal.new("-20.00"))
+    assert Decimal.equal?(vat, Decimal.new("-4.60"))
+  end
+
   test "tells a correction's complete state after it from its differences", %{org_id: org_id} do
     original =
       simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)

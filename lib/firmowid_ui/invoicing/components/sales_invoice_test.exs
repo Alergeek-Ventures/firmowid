@@ -40,6 +40,25 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     assert html =~ "Wartość brutto"
   end
 
+  test "a correction with no invoice to correct prints the differences it states" do
+    scope = scope()
+    correction = standalone_correction!(scope)
+
+    html =
+      render_component(&SalesInvoice.sales_invoice/1, %{
+        sales_invoice: correction,
+        show_vat: true,
+        firmowid_branding: false
+      })
+
+    assert html =~ "Faktura korygująca"
+    assert html =~ "Do faktury nr"
+    assert html =~ "FV/POZA-KSEF/1"
+    assert html =~ "15.01.2026"
+    refute html =~ "Przed korektą"
+    assert html =~ "Korekta (stawka 23)"
+  end
+
   defp render_correction(correction, reference) do
     render_component(&SalesInvoice.sales_invoice/1, %{
       sales_invoice: correction,
@@ -108,6 +127,43 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
           unit: "szt",
           unit_price: Decimal.new("100"),
           vat_rate: vat_rate
+        }
+      ]
+    }
+    |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
+    |> load!(scope)
+  end
+
+  # A correction of invoices issued outside KSeF arrives with no invoice in Firmowid to point at,
+  # and the differences it states per rate group as its lines.
+  defp standalone_correction!(scope) do
+    %{
+      invoice_number: "KZ/OUTSIDE/#{System.unique_integer([:positive])}",
+      issue_date: ~D[2026-01-11],
+      sale_date: ~D[2026-01-11],
+      due_date: ~D[2026-01-11],
+      payment_method: :transfer,
+      seller_account_number: "PL61109010140000071219812874",
+      invoice_type: :poland,
+      currency: "PLN",
+      seller_nip: "6161525811",
+      seller_display_name: "Bytecraft",
+      seller_address: "Address",
+      buyer_type: :company,
+      buyer_id: "1111111111",
+      buyer_full_name: "Acme Sp. z o.o.",
+      buyer_address: "Buyer address",
+      buyer_country: "PL",
+      ksef_invoice_kind: :kor,
+      corrected_invoice_number: "FV/POZA-KSEF/1",
+      corrected_invoice_date: ~D[2026-01-15],
+      sales_invoice_items: [
+        %{
+          name: "Korekta (stawka 23)",
+          quantity: Decimal.new("1"),
+          unit: "szt.",
+          unit_price: Decimal.new("-20.00"),
+          vat_rate: "23"
         }
       ]
     }

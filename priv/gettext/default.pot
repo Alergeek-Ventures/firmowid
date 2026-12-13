@@ -4786,6 +4786,7 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/change_request.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Correction"
 msgstr ""
@@ -18184,6 +18185,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Total to refund"
 msgstr ""

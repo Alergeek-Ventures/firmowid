@@ -33,8 +33,9 @@ defmodule Firmowid.Analysis.CategoryReview do
   @doc """
   Builds the review of `entries` with the owner's `rules` for `industry`.
 
-  Amounts are positive. Each side lists template categories (plus any other
-  confirmed ones) with their amounts, and the amount still waiting for review.
+  Amounts are positive, except a negative standalone correction, which lowers income on the
+  income side. Each side lists template categories (plus any other confirmed ones) with their
+  amounts, and the amount still waiting for review.
   Groups are sorted by amount, largest first; `months` holds their amount per
   month and `names` the names of its counterparty in any category, one per key. The salaries
   group has no `key`, `name` or `names`, but `people`, the ids of the users

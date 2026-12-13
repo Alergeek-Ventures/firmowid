@@ -79,6 +79,43 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.SharedTest do
     assert html =~ ~s(href="/faktura/#{token}.#{correction.id}/pdf")
   end
 
+  test "serves a shared correction of an invoice issued outside KSeF on its own", %{
+    conn: conn,
+    user: user
+  } do
+    token = "standalone-#{System.unique_integer([:positive])}"
+
+    invoice_fixture(user.member.organization_id, token, %{
+      invoice_number: "KZ/SYNTHETIC/1",
+      ksef_invoice_kind: :kor,
+      corrected_invoice_number: "FV/POZA-KSEF/1",
+      corrected_invoice_date: ~D[2025-12-20]
+    })
+
+    html = conn |> get(~p"/faktura/#{token}") |> html_response(200)
+
+    assert html =~ "KZ/SYNTHETIC/1"
+    assert html =~ "FV/POZA-KSEF/1"
+    assert html =~ ~s(href="/faktura/#{token}/pdf")
+  end
+
+  test "serves a shared correction of several invoices issued outside KSeF on its own", %{
+    conn: conn,
+    user: user
+  } do
+    token = "standalone-collective-#{System.unique_integer([:positive])}"
+
+    invoice_fixture(user.member.organization_id, token, %{
+      invoice_number: "KZ/SYNTHETIC/2",
+      ksef_invoice_kind: :kor
+    })
+
+    html = conn |> get(~p"/faktura/#{token}") |> html_response(200)
+
+    assert html =~ "KZ/SYNTHETIC/2"
+    assert html =~ ~s(href="/faktura/#{token}/pdf")
+  end
+
   test "public access does not grant a general organization read", %{user: user} do
     anonymous_scope = %Scope{
       actor: %SystemActor{org_id: user.member.organization_id, role: :anonymous},

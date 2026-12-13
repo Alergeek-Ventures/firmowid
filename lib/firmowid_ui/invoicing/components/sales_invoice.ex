@@ -14,6 +14,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.CurrencyRates
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.VatRate
@@ -115,20 +116,29 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   defp invoice_header_details(assigns) do
     ~H"""
     <%= if @sales_invoice.ksef_invoice_kind == :kor do %>
-      <div class="mt-1 text-[10px]">
+      <% corrected_invoice = corrected_invoice(@sales_invoice)
+
+      corrected_number =
+        (corrected_invoice && corrected_invoice.invoice_number) ||
+          Map.get(@sales_invoice, :corrected_invoice_number)
+
+      corrected_date =
+        (corrected_invoice && corrected_invoice.issue_date) ||
+          Map.get(@sales_invoice, :corrected_invoice_date) %>
+      <div :if={corrected_number} class="mt-1 text-[10px]">
         <span>
           {case @sales_invoice.invoice_type do
             :poland -> "Do faktury nr "
             :foreign -> "Do faktury nr / For invoice no. "
           end}
         </span>
-        <span class="font-bold">{@sales_invoice.corrected_invoice.invoice_number}</span>
+        <span class="font-bold">{corrected_number}</span>
         <span>
           {case @sales_invoice.invoice_type do
             :poland -> "z dnia"
             :foreign -> "z dnia / dated"
           end}
-          {@sales_invoice.corrected_invoice.issue_date |> Calendar.strftime("%d.%m.%Y")}
+          {corrected_date && Calendar.strftime(corrected_date, "%d.%m.%Y")}
         </span>
       </div>
 
@@ -147,7 +157,13 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
     <div class={[
       "text-[10px]",
-      if(@sales_invoice.ksef_invoice_kind == :kor, do: "mt-4", else: "mt-2")
+      if(
+        @sales_invoice.ksef_invoice_kind == :kor and
+          (corrected_invoice(@sales_invoice) ||
+             Map.get(@sales_invoice, :corrected_invoice_number)),
+        do: "mt-4",
+        else: "mt-2"
+      )
     ]}>
       <span>
         {case @sales_invoice.invoice_type do
@@ -341,6 +357,12 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
        when is_binary(country) and country not in ["", buyer_country], do: country
 
   defp address_country(_buyer), do: nil
+
+  # The shared page renders an invoice without its KSeF chain, so the relationship may be
+  # unloaded; a correction of an invoice issued outside KSeF has no such invoice at all.
+  defp corrected_invoice(%{corrected_invoice: %SalesInvoice{} = invoice}), do: invoice
+
+  defp corrected_invoice(_sales_invoice), do: nil
 
   # The rule that puts Podmiot2K in the KSeF XML decides whether the paper shows the buyer
   # the correction replaces.
@@ -1302,13 +1324,16 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   @doc """
   Renders an invoice or correction as an A4 document, optionally followed by its internal note.
 
-  Corrections require a loaded `reference_invoice`; all invoices require their
-  items and monetary calculations. A foreign-currency invoice shows the exchange rates of its
-  lines; only a draft saved while NBP was unreachable has none.
+  A correction prints the differences it states against the loaded `reference_invoice`; one
+  imported without an invoice to correct, because none was ever issued in KSeF, prints them
+  alone. All invoices require their items and monetary calculations. A foreign-currency invoice
+  shows the exchange rates of its lines; only a draft saved while NBP was unreachable has none.
   """
   @spec sales_invoice(map()) :: Phoenix.LiveView.Rendered.t()
   def sales_invoice(assigns) do
-    if assigns.sales_invoice.ksef_invoice_kind == :kor and is_nil(assigns.reference_invoice) do
+    if assigns.sales_invoice.ksef_invoice_kind == :kor and
+         not SalesInvoice.standalone_correction?(assigns.sales_invoice) and
+         is_nil(assigns.reference_invoice) do
       raise ArgumentError,
             "reference_invoice is required when rendering a correction invoice (ksef_invoice_kind: :kor)"
     end
@@ -1336,24 +1361,31 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         foreign?={@sales_invoice.invoice_type == :foreign}
       />
       <hr class="my-6 border-grey-200" />
-      <%= if @sales_invoice.ksef_invoice_kind == :kor do %>
-        <% items_changed? =
-          correction_items_table_changed?(@sales_invoice, @reference_invoice, @show_vat) %>
-        <%= if items_changed? do %>
-          <.correction_items_table
+      <%!-- No invoice in Firmowid holds the state before this correction, so it prints only the
+      differences it states. --%>
+      <%= if Firmowid.Invoicing.SalesInvoice.standalone_correction?(@sales_invoice) do %>
+        <.items_table sales_invoice={@sales_invoice} show_vat={@show_vat} />
+        <.summary sales_invoice={@sales_invoice} show_vat={@show_vat} />
+      <% else %>
+        <%= if @sales_invoice.ksef_invoice_kind == :kor do %>
+          <% items_changed? =
+            correction_items_table_changed?(@sales_invoice, @reference_invoice, @show_vat) %>
+          <%= if items_changed? do %>
+            <.correction_items_table
+              sales_invoice={@sales_invoice}
+              show_vat={@show_vat}
+              reference_invoice={@reference_invoice}
+            />
+          <% end %>
+          <.correction_summary
             sales_invoice={@sales_invoice}
             show_vat={@show_vat}
             reference_invoice={@reference_invoice}
           />
+        <% else %>
+          <.items_table sales_invoice={@sales_invoice} show_vat={@show_vat} />
+          <.summary sales_invoice={@sales_invoice} show_vat={@show_vat} />
         <% end %>
-        <.correction_summary
-          sales_invoice={@sales_invoice}
-          show_vat={@show_vat}
-          reference_invoice={@reference_invoice}
-        />
-      <% else %>
-        <.items_table sales_invoice={@sales_invoice} show_vat={@show_vat} />
-        <.summary sales_invoice={@sales_invoice} show_vat={@show_vat} />
       <% end %>
 
       <hr class="my-6 border-grey-200" />

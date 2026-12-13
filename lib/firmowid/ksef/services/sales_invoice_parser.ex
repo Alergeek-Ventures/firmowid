@@ -21,6 +21,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   the order it pays for (`Zamowienie`), whichever amounts to the advance the document states, and
   one that documents only part of an order is invoiced by rate group.
 
+  A correction of invoices issued outside KSeF names no invoice Firmowid can find, so it keeps the
+  differences its document states per rate group, whether it lists the state before it, only its
+  differences or no lines, and converts at the rates its own PLN VAT states.
+
   It also reports the document's gross total (`P_15`, for a correction the change it
   makes), its VAT per rate group with any PLN conversion and, for a correction, the
   lines it lists before the correction, so the import can reject a document whose
@@ -117,7 +121,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   correction). A correction that lists its lines without the state before them states either the
   complete state after it, which becomes `:sales_invoice_items` without `:corrected_lines`, or only
   the differences it makes, which become `:corrected_difference_lines`. One that lists no lines has
-  `:sales_invoice_items` nil, and a collective one gets one line per VAT rate group.
+  `:sales_invoice_items` nil, a collective one gets one line per VAT rate group, and so does one
+  that corrects only invoices issued outside KSeF, which Firmowid cannot link. Such a correction of
+  one invoice also keeps its number and date as `:corrected_invoice_number` and
+  `:corrected_invoice_date`.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
   def parse(xml) when is_binary(xml) do
@@ -132,8 +139,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          :ok <- addresses_fit(doc),
          :ok <- single_footer(doc),
          corrected_invoices = corrected_invoices(doc),
+         standalone? = standalone_correction?(kind, corrected_invoices),
          {:ok, items, corrected_lines, difference_lines} <-
-           items(doc, kind, corrected_invoices.count > 1),
+           items(doc, kind, standalone?, corrected_invoices.count > 1),
          items = stated_group_vat(items, kind, doc),
          :ok <- one_rate_per_group(items),
          :ok <- one_rate_per_group(difference_lines),
@@ -152,7 +160,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
        |> Map.merge(exemption(doc))
        |> Map.merge(%{
          ksef_invoice_kind: kind,
-         invoice_type: invoice_type(kind, items, doc),
+         invoice_type: invoice_type(kind, items, doc, standalone?),
          invoice_number: text(doc, "/Faktura/Fa/P_2"),
          currency: text(doc, "/Faktura/Fa/KodWaluty"),
          issue_date: issue_date,
@@ -176,12 +184,14 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          corrected_invoice_ksef_number: single_corrected_invoice_number(corrected_invoices),
          corrected_invoice_ksef_numbers: corrected_invoices.ksef_numbers,
          corrected_invoice_count: corrected_invoices.count,
+         corrected_invoice_number: corrected_invoice_number(corrected_invoices, standalone?),
+         corrected_invoice_date: corrected_invoice_date(corrected_invoices, standalone?),
          corrected_lines: corrected_lines,
          corrected_difference_lines: difference_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
          stated_vat_pln: stated_vat_pln(doc),
-         sales_invoice_items: stated_rates(items, kind, doc),
+         sales_invoice_items: stated_rates(items, kind, doc, standalone?),
          settlement_entries: settlement_entries,
          third_parties: third_parties
        })}
@@ -727,8 +737,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # The foreign template shows VAT as not applicable, so it only fits a document without any,
   # including a correction's lines before it.
-  defp invoice_type(kind, items, doc) do
-    rates = if kind == :advance, do: Enum.map(items, & &1.vat_rate), else: item_vat_rates(doc)
+  defp invoice_type(kind, items, doc, standalone?) do
+    rates =
+      if kind == :advance or standalone?,
+        do: Enum.map(items, & &1.vat_rate),
+        else: item_vat_rates(doc)
 
     taxed? = Enum.any?(rates, &Decimal.gt?(VatRate.to_numeric(String.trim(&1)), 0))
 
@@ -909,12 +922,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # The exchange rates the document states for its lines: each line's KursWaluty or, for an
   # invoice that states none, the rates its P_14_xW divided by P_14_x give. A line the document
   # gives no rate takes the one rate it states for the others. A correction that states none
-  # converts at the corrected invoice's rates, so its P_14_xW are not divided.
-  defp stated_rates(nil, _kind, _doc), do: nil
+  # converts at the corrected invoice's rates, so its P_14_xW are not divided; a correction of an
+  # invoice issued outside KSeF has no such rates and divides them like any other document.
+  defp stated_rates(nil, _kind, _doc, _standalone?), do: nil
 
-  defp stated_rates(items, kind, doc) do
+  defp stated_rates(items, kind, doc, standalone?) do
     items =
-      if Enum.any?(items, & &1.currency_rate) or kind == :kor,
+      if Enum.any?(items, & &1.currency_rate) or (kind == :kor and not standalone?),
         do: items,
         else: converted_rates(items, converted_groups(doc))
 
@@ -939,7 +953,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         %{rates: rates, vat: vat, vat_pln: vat_pln, rate: divided_rate(vat, vat_pln)}
       end
 
-    Enum.sort_by(for_result, & &1.vat, {:desc, Decimal})
+    Enum.sort_by(for_result, &Decimal.abs(&1.vat), {:desc, Decimal})
   end
 
   defp converted_rates(items, []), do: items
@@ -1000,17 +1014,43 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # Every DaneFaKorygowanej names the invoice it corrects: by its KSeF number, or as one issued
   # outside KSeF, which has no number to link it by.
   defp corrected_invoices(doc) do
-    numbers =
+    references =
       doc
       |> xpath(tns(~x"/Faktura/Fa/DaneFaKorygowanej"l))
-      |> Enum.map(&text(&1, "./NrKSeFFaKorygowanej"))
+      |> Enum.map(fn node ->
+        %{
+          ksef_number: text(node, "./NrKSeFFaKorygowanej"),
+          number: text(node, "./NrFaKorygowanej"),
+          date: date(text(node, "./DataWystFaKorygowanej"))
+        }
+      end)
 
-    %{count: length(numbers), ksef_numbers: Enum.reject(numbers, &is_nil/1)}
+    %{
+      count: length(references),
+      ksef_numbers: references |> Enum.map(& &1.ksef_number) |> Enum.reject(&is_nil/1),
+      outside_ksef?: references != [] and Enum.all?(references, &is_nil(&1.ksef_number)),
+      outside: Enum.reject(references, & &1.ksef_number)
+    }
   end
+
+  # A correction is imported on its own only when every invoice it corrects was issued outside KSeF.
+  # None of them can be in Firmowid, so no later import would ever link it; a correction naming an
+  # invoice in KSeF keeps waiting for it, which a later import brings (it starts from the oldest
+  # skipped invoice).
+  defp standalone_correction?(:kor, %{outside_ksef?: outside_ksef?}), do: outside_ksef?
+  defp standalone_correction?(_kind, _corrected_invoices), do: false
 
   # A correction of exactly one invoice names it, as it always did; a collective one names none.
   defp single_corrected_invoice_number(%{count: 1, ksef_numbers: [number]}), do: number
   defp single_corrected_invoice_number(_references), do: nil
+
+  # A correction of exactly one invoice issued outside KSeF keeps its number and date, which the
+  # document states but Firmowid has no invoice to link it to. One of several cannot name them all.
+  defp corrected_invoice_number(%{count: 1, outside: [%{number: number}]}, true), do: number
+  defp corrected_invoice_number(_references, _standalone?), do: nil
+
+  defp corrected_invoice_date(%{count: 1, outside: [%{date: date}]}, true), do: date
+  defp corrected_invoice_date(_references, _standalone?), do: nil
 
   # An advance invoice states the lines the payment documents (FaWiersz) or, when it has none,
   # the order it pays for (Zamowienie). Either becomes the invoice's lines when it names every line
@@ -1018,7 +1058,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # gross equal to the payment (P_15) to the grosz. An invoice for part of an order, or one whose
   # rows state too little, is invoiced by rate group instead; one whose rows state something wrong
   # is rejected.
-  defp items(doc, :advance, _collective?) do
+  defp items(doc, :advance, _standalone?, _collective?) do
     case choose_advance_rows(doc) do
       {:ok, items} -> {:ok, items, nil, nil}
       :fallback -> {:ok, advance_group_items(doc), nil, nil}
@@ -1032,13 +1072,20 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # complete state after it or only its differences, and one that changes no line lists none.
   # A collective correction may list only the names of what it discounts, without StanPrzed, and
   # states its differences per VAT rate group instead; without any line it gets one per group.
-  defp items(doc, kind, collective?) do
+  # A correction of invoices issued outside KSeF has no state before it that Firmowid holds, so
+  # whatever lines it lists, its differences are the ones its document states per rate group.
+  defp items(doc, kind, standalone?, collective?) do
     rows = item_rows(doc)
 
-    if kind == :kor and not Enum.any?(rows, & &1.before?) do
-      correction_differences(doc, rows, collective?)
-    else
-      parsed_items(rows, kind)
+    cond do
+      standalone? ->
+        {:ok, group_items(doc, "Korekta", stated?: true, outside_ksef?: true), nil, nil}
+
+      kind == :kor and not Enum.any?(rows, & &1.before?) ->
+        correction_differences(doc, rows, collective?)
+
+      true ->
+        parsed_items(rows, kind)
     end
   end
 
@@ -1243,15 +1290,25 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end)
   end
 
-  # A collective correction without lines states its differences per VAT rate group; one line per
-  # non-zero group gives the row the same net, VAT and gross totals as the document. An advance
-  # invoice whose own lines and order do not state the advance takes its lines the same way.
+  # A collective correction without lines states its differences per VAT rate group, and a
+  # correction of invoices issued outside KSeF always does; one line per non-zero group gives the
+  # row the same net, VAT and gross totals as the document. An advance invoice whose own lines and
+  # order do not state the advance takes its lines the same way.
+  # A group that states neither net value nor VAT states nothing. Only a correction of invoices
+  # issued outside KSeF keeps a group that states VAT alone, since its document states no state
+  # before the correction to read it against.
   defp group_items(doc, label \\ "Korekta", opts \\ []) do
     %{net_groups: net_groups, groups: groups} = vat_groups(doc)
     vat_by_rates = Map.new(groups, &{&1.rates, &1.vat})
+    rows = item_rows(doc)
+    outside_ksef? = Keyword.get(opts, :outside_ksef?, false)
 
     net_groups
-    |> Enum.reject(&Decimal.eq?(&1.net, 0))
+    |> Enum.reject(fn group ->
+      Decimal.eq?(group.net, 0) and
+        (not outside_ksef? or
+           Decimal.eq?(Map.get(vat_by_rates, group.rates, Decimal.new(0)), 0))
+    end)
     |> Enum.with_index()
     |> Enum.map(fn {group, index} ->
       vat = Map.get(vat_by_rates, group.rates, Decimal.new(0))
@@ -1268,13 +1325,32 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
           vat_rate: rate,
           gtu: nil,
           annex_15: false,
-          currency_rate: Keyword.get(opts, :currency_rate)
+          currency_rate:
+            Keyword.get(opts, :currency_rate) ||
+              if(outside_ksef?, do: group_currency_rate(rows, group))
         },
         group,
         vat,
         opts
       )
     end)
+  end
+
+  # The lines of a group that all state one exchange rate convert at it; P_14_xW gives the rate
+  # only when they state none or several.
+  defp group_currency_rate(rows, group) do
+    rows
+    |> Enum.reject(& &1.before?)
+    |> Enum.filter(&(&1.vat_rate in group.rates))
+    |> Enum.map(&decimal(&1.currency_rate))
+    |> Enum.uniq_by(fn
+      nil -> nil
+      rate -> Decimal.normalize(rate)
+    end)
+    |> case do
+      [rate] -> rate
+      _none_or_several -> nil
+    end
   end
 
   # An advance invoiced by rate group states the group's amounts, which are the advance itself,

@@ -32,19 +32,28 @@ defmodule Firmowid.Analysis.CategoryTotals do
   translation. Internal entities are excluded.
 
   Filters select shares with OR semantics (`{:project, id}`, `{:company}` or `{:taxes}`),
-  after allocation. Category amounts are positive; expense totals stay negative.
+  after allocation. Category amounts are positive, except a negative amount an
+  entity puts on its own side; expense totals stay negative.
   Zero shares are omitted. Rows are deterministically ordered by category key.
   """
-  @spec aggregate([{Decimal.t(), [map()]}], [tuple()]) :: totals()
+  @spec aggregate(
+          [{Decimal.t(), [map()]} | {Decimal.t(), [map()], :income | :expenses}],
+          [tuple()]
+        ) :: totals()
   def aggregate(entities, filters \\ []) do
     categories =
-      Enum.reduce(entities, %{income: %{}, expenses: %{}}, fn {amount, tags}, acc ->
-        direction = if Decimal.negative?(amount), do: :expenses, else: :income
+      Enum.reduce(entities, %{income: %{}, expenses: %{}}, fn entry, acc ->
+        {amount, tags, side} = normalize(entry)
+        direction = side || if(Decimal.negative?(amount), do: :expenses, else: :income)
+        # A negative amount forced onto its side lowers it instead of raising the other one.
+        lowers? = direction == :income and Decimal.negative?(amount)
 
         amount
         |> split(tags)
         |> Enum.filter(&(selected?(&1.key, filters) and Decimal.positive?(&1.amount)))
         |> Enum.reduce(acc, fn row, acc ->
+          row = if lowers?, do: %{row | amount: Decimal.negate(row.amount)}, else: row
+
           update_in(acc, [direction], fn rows ->
             Map.update(rows, row.key, row, &%{&1 | amount: Decimal.add(&1.amount, row.amount)})
           end)
@@ -75,6 +84,9 @@ defmodule Firmowid.Analysis.CategoryTotals do
       combined_categories(totals, :expense_categories)
     )
   end
+
+  defp normalize({amount, tags, side}), do: {amount, tags, side}
+  defp normalize({amount, tags}), do: {amount, tags, nil}
 
   defp build_totals(income, expenses) do
     total_income = sum(income)

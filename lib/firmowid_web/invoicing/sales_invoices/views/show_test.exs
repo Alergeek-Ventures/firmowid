@@ -34,6 +34,91 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     refute has_element?(view, "#inv-id")
   end
 
+  test "opens a correction of an invoice issued outside KSeF on its own", %{conn: conn} do
+    admin = admin_fixture()
+    invoice = sales_invoice_fixture!(admin)
+
+    correction =
+      seed_correction!(admin, invoice, %{
+        invoice_number: "KZ/POZA-KSEF/#{System.unique_integer([:positive])}",
+        corrected_invoice_id: nil,
+        corrected_invoice_number: "FV/POZA-KSEF/1",
+        corrected_invoice_date: ~D[2026-01-05],
+        sales_invoice_items: [
+          %{
+            name: "Korekta",
+            quantity: Decimal.new("1"),
+            unit: "szt",
+            unit_price: Decimal.new("-20")
+          }
+        ]
+      })
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{correction.id}")
+
+    assert has_element?(view, "#invoice-show")
+    assert render(view) =~ correction.invoice_number
+  end
+
+  test "opens a correction of several invoices issued outside KSeF on its own", %{conn: conn} do
+    admin = admin_fixture()
+    invoice = sales_invoice_fixture!(admin)
+
+    correction =
+      seed_correction!(admin, invoice, %{
+        invoice_number: "KZ/POZA-KSEF/#{System.unique_integer([:positive])}",
+        corrected_invoice_id: nil,
+        sales_invoice_items: [
+          %{
+            name: "Korekta",
+            quantity: Decimal.new("1"),
+            unit: "szt",
+            unit_price: Decimal.new("-20")
+          }
+        ]
+      })
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{correction.id}")
+
+    assert has_element?(view, "#invoice-show")
+  end
+
+  test "shows a negative standalone correction as a refund, not an overdue receivable", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    invoice = sales_invoice_fixture!(admin)
+
+    correction =
+      seed_correction!(admin, invoice, %{
+        invoice_number: "KZ/POZA-KSEF/#{System.unique_integer([:positive])}",
+        corrected_invoice_id: nil,
+        corrected_invoice_number: "FV/POZA-KSEF/1",
+        corrected_invoice_date: ~D[2026-01-05],
+        sales_invoice_items: [
+          %{
+            name: "Korekta",
+            quantity: Decimal.new("1"),
+            unit: "szt",
+            unit_price: Decimal.new("-20")
+          }
+        ]
+      })
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, view, html} = live(conn, ~p"/sprzedazowe/#{correction.id}")
+    assert has_element?(view, "#invoice-status-badge", "Korekta")
+    assert html =~ "Razem do zwrotu"
+    refute html =~ "Po terminie"
+    refute has_element?(view, "#invoice-payment")
+    refute has_element?(view, "#bank-transfer-modal")
+  end
+
   test "invoicing role sees an invoice without a share link it cannot create", %{conn: conn} do
     admin = admin_fixture()
     invoicing_user = user_in_org_fixture(admin.member.organization_id, %{role: :invoicing})

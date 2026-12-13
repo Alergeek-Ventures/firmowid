@@ -4,9 +4,13 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
   of the corrected document.
 
   Corrections in Firmowid all point at the original VAT invoice, so a correction of a
-  correction links to that correction's original. A correction is rejected when its
-  original is missing from the organization's invoices, or when another correction of it
-  was stored in KSeF in the same second, which leaves their order undetermined.
+  correction links to that correction's original. A correction naming an invoice in KSeF is
+  rejected when that invoice is missing from the organization's invoices, or when another
+  correction of it was stored in KSeF in the same second, which leaves their order undetermined.
+
+  A correction whose every corrected invoice was issued outside KSeF names no invoice Firmowid
+  can hold, so it is imported on its own, without a link, with the differences its document
+  states per VAT rate group.
 
   A collective correction (`art. 106j ust. 3`) may name several invoices and states only
   differences per VAT rate group. When every invoice it names is in Firmowid, each named once
@@ -34,11 +38,17 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
   def change(changeset, _opts, context) do
     ksef_number = Ash.Changeset.get_argument(changeset, :corrected_invoice_ksef_number)
     count = Ash.Changeset.get_argument(changeset, :corrected_invoice_count) || 1
+    numbers = Ash.Changeset.get_argument(changeset, :corrected_invoice_ksef_numbers)
+    # FA(3) names a corrected invoice by its KSeF number, or marks it as issued outside KSeF.
+    outside_ksef? = count > 0 and numbers == []
 
     case {Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind), count} do
       {:vat, _count} -> changeset
       # An advance invoice corrects nothing.
       {:advance, _count} -> changeset
+      # None of the corrected invoices is in KSeF, so none can be in Firmowid; the correction is
+      # imported on its own, as a collective one is, with the differences its document states.
+      {:kor, _count} when outside_ksef? -> changeset
       {:kor, count} when count > 1 -> link_collective(changeset, Ash.Context.to_opts(context))
       {:kor, _count} -> link_single(changeset, ksef_number, Ash.Context.to_opts(context))
     end
