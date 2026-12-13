@@ -17,7 +17,7 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
 
   defmodule FailingSellerDisplayNameGenerator do
     @moduledoc false
-    def generate_display_name(_document, _opts), do: nil
+    def generate_display_name(_document, _opts), do: {:error, RuntimeError.exception("OpenAI is down")}
   end
 
   setup do
@@ -444,18 +444,10 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
                })
     end
 
-    test "falls back to the seller when the display name cannot be generated" do
+    # Tests generate no display names (`BlankSellerDisplayNameEnrichment`).
+    test "falls back to the seller when the model returns no display name" do
       user = admin_fixture()
       scope = %Scope{actor: user, tenant: user.member.organization_id}
-      previous_generator = Application.get_env(:firmowid, :seller_display_name_enrichment_module)
-
-      Application.put_env(
-        :firmowid,
-        :seller_display_name_enrichment_module,
-        __MODULE__.FailingSellerDisplayNameGenerator
-      )
-
-      on_exit(fn -> restore_env(:seller_display_name_enrichment_module, previous_generator) end)
 
       assert {:ok, invoice} =
                CostInvoice.create(
@@ -477,6 +469,42 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
 
       assert {:ok, %{seller_display_name: "Supplier"}} =
                CostInvoice.refresh_seller_display_name(named_invoice, scope: scope)
+    end
+
+    test "a failed display name generation leaves the invoice to a refresh that fails" do
+      user = admin_fixture()
+      scope = %Scope{actor: user, tenant: user.member.organization_id}
+      previous_generator = Application.get_env(:firmowid, :seller_display_name_enrichment_module)
+
+      Application.put_env(
+        :firmowid,
+        :seller_display_name_enrichment_module,
+        __MODULE__.FailingSellerDisplayNameGenerator
+      )
+
+      on_exit(fn -> restore_env(:seller_display_name_enrichment_module, previous_generator) end)
+
+      invoice =
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          assert {:ok, invoice} =
+                   CostInvoice.create(
+                     %{
+                       seller: "Supplier Sp. z o.o.",
+                       sale_date: ~D[2026-02-01],
+                       issue_date: ~D[2026-02-01],
+                       items_list: [],
+                       amount: Money.new!("PLN", "-123.45"),
+                       invoice_identifier: "FV/2026/02/OPENAI-DOWN"
+                     },
+                     scope: scope
+                   )
+
+          assert invoice.seller_display_name == nil
+          assert_enqueued(worker: CostInvoice.Worker.RefreshMissingSellerDisplayName)
+          invoice
+        end)
+
+      assert {:error, _error} = CostInvoice.refresh_seller_display_name(invoice, scope: scope)
     end
 
     test "rejects a positive non-correction amount" do

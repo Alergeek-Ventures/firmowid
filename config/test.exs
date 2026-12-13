@@ -93,6 +93,10 @@ config :firmowid, :s3,
   access_key_id: System.get_env("AWS_ACCESS_KEY_ID", "test"),
   secret_access_key: System.get_env("AWS_SECRET_ACCESS_KEY", "test")
 
+config :firmowid,
+       :seller_display_name_enrichment_module,
+       Firmowid.Test.Support.BlankSellerDisplayNameEnrichment
+
 config :firmowid, :start_gocardless_token_manager, false
 
 # The webhook tests sign their events with this secret. The billing tests that reach Stripe are

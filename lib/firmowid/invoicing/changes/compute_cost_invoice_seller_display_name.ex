@@ -4,8 +4,10 @@ defmodule Firmowid.Invoicing.Changes.ComputeCostInvoiceSellerDisplayName do
 
   The value is system-derived and recomputable.
 
-  Failed or blank generations keep the current value, or fall back to the seller
-  when there is none.
+  A blank generation keeps the current value, or falls back to the seller when
+  there is none. A failed generation fails the action, so a refresh job fails and
+  reaches Sentry. With `background_retry?: true` (creating an invoice) it leaves
+  the value as it is instead, for the `refresh_missing_seller_display_name` trigger.
 
   The generated seller activity is put in the changeset context as
   `:seller_activity` for `ComputeCostInvoiceDescription`.
@@ -15,32 +17,36 @@ defmodule Firmowid.Invoicing.Changes.ComputeCostInvoiceSellerDisplayName do
   alias Firmowid.Invoicing.Services.SellerDisplayNameEnrichment
 
   @impl true
-  def change(changeset, _opts, context) do
+  def change(changeset, opts, context) do
     seller = value(changeset, :seller)
 
     if is_binary(seller) and seller != "" do
-      assign_seller_display_name(changeset, context)
+      assign_seller_display_name(changeset, opts, context)
     else
       changeset
     end
   end
 
-  defp assign_seller_display_name(changeset, context) do
+  defp assign_seller_display_name(changeset, opts, context) do
     case seller_display_name_generator().generate_display_name(document(changeset),
            current_cost_invoice_id: changeset.data.id,
            ash_opts: Ash.Context.to_opts(context)
          ) do
-      %{display_name: display_name, seller_activity: seller_activity} ->
+      {:ok, %{display_name: display_name, seller_activity: seller_activity}} ->
         changeset
         |> Ash.Changeset.force_change_attribute(:seller_display_name, display_name)
         |> Ash.Changeset.put_context(:seller_activity, seller_activity)
 
-      nil ->
+      {:ok, nil} ->
         maybe_fallback_to_seller(changeset)
+
+      {:error, error} ->
+        if Keyword.get(opts, :background_retry?, false),
+          do: changeset,
+          else: Ash.Changeset.add_error(changeset, error)
     end
   end
 
-  # The generator returns nil for both failed and blank generations.
   defp maybe_fallback_to_seller(changeset) do
     case value(changeset, :seller_display_name) do
       current when is_binary(current) and current != "" ->
