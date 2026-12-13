@@ -241,6 +241,37 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert Decimal.equal?(price, Decimal.new("1.23333334"))
   end
 
+  test "takes a gross-priced line's VAT from its gross, as its issuer does", %{org_id: org_id} do
+    invoice = build_domestic_invoice(org_id: org_id)
+    [item] = invoice.sales_invoice_items
+    Ash.Seed.update!(item, %{quantity: Decimal.new("1"), unit_price: Decimal.new("0.85")})
+    xml = invoice |> renderable() |> render()
+
+    # The VAT of a gross of 1.04 at 23% is 0.19, leaving a net of 0.85, whose VAT Firmowid makes 0.20.
+    gross_priced =
+      xml
+      |> String.replace(
+        "<P_11>0.85</P_11>",
+        "<P_11>0.85</P_11><P_11A>1.04</P_11A><P_11Vat>0.19</P_11Vat>"
+      )
+      |> String.replace("<P_14_1>0.20</P_14_1>", "<P_14_1>0.19</P_14_1>")
+      |> String.replace("<P_15>1.05</P_15>", "<P_15>1.04</P_15>")
+
+    assert gross_priced =~ "<P_14_1>0.19</P_14_1>"
+    assert gross_priced =~ "<P_15>1.04</P_15>"
+
+    assert {:ok, %{sales_invoice_items: [%{unit_price: price}]}} =
+             SalesInvoiceParser.parse(gross_priced)
+
+    assert Decimal.equal?(price, Decimal.new("0.84552846"))
+
+    contradicting =
+      String.replace(gross_priced, "<P_11Vat>0.19</P_11Vat>", "<P_11Vat>0.25</P_11Vat>")
+
+    assert {:error, {:unsupported, "line VAT (P_11Vat) differs from Firmowid's calculation"}} =
+             SalesInvoiceParser.parse(contradicting)
+  end
+
   test "reads a line of no quantity and no value, such as a correction removes", %{org_id: org_id} do
     xml =
       [org_id: org_id]
