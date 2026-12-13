@@ -4,9 +4,10 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
 
   Firmowid recalculates totals from line net values, keeps a correction's complete
   state after it and converts a foreign-currency invoice's VAT at its lines' exchange rates.
-  Once the import is saved, its gross total (for a correction, the change from the
-  state before it) must round to the document's `P_15`, each rate group's net and VAT must
-  match its `P_13_x` and `P_14_x`, and its VAT in PLN must match `P_14_xW` at the lines' rates.
+  Once the import is saved, its gross total (for a correction, the change between the rounded
+  gross totals after and before it) must equal the document's `P_15`, each rate group's net and
+  VAT must match its `P_13_x` and `P_14_x`, and its VAT in PLN must match `P_14_xW` at the
+  lines' rates.
   A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
   VAT per line or per group, and both are lawful.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
@@ -59,17 +60,28 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
     end)
   end
 
+  # A correction states the change it makes, and KSeF rounds the gross of each state before
+  # subtracting them, so each side is rounded first.
   defp check_total(invoice, reference, gross_total) do
-    if Decimal.equal?(
-         Decimal.round(difference(invoice, reference, :gross_value), 2),
-         gross_total
-       ),
-       do: :ok,
-       else:
-         error(
-           :ksef_gross_total,
-           gettext_noop("the recalculated gross amount differs from the invoice in KSeF")
-         )
+    change =
+      case reference do
+        nil ->
+          Decimal.round(invoice.gross_value, 2)
+
+        reference ->
+          Decimal.sub(
+            Decimal.round(invoice.gross_value, 2),
+            Decimal.round(reference.gross_value, 2)
+          )
+      end
+
+    if Decimal.equal?(change, gross_total),
+      do: :ok,
+      else:
+        error(
+          :ksef_gross_total,
+          gettext_noop("the recalculated gross amount differs from the invoice in KSeF")
+        )
   end
 
   # Each P_14_x is its rate group's VAT rounded to the grosz; for a correction, the change
@@ -153,10 +165,6 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
     |> Enum.reduce(Decimal.new(0), &Decimal.add(Map.fetch!(&1, field), &2))
     |> Decimal.round(2)
   end
-
-  defp difference(invoice, nil, field), do: Map.fetch!(invoice, field)
-
-  defp difference(invoice, reference, field), do: Decimal.sub(Map.fetch!(invoice, field), Map.fetch!(reference, field))
 
   defp error(field, message, vars \\ []),
     do: {:error, InvalidArgument.exception(field: field, message: message, vars: vars)}

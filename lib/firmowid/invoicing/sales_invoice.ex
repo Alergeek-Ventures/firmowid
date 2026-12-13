@@ -625,6 +625,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         where Validations.CorrectedRatesNormalized
       end
 
+      # After the rates are prepared, so a line matches the corrected one only at the rate it is
+      # issued with.
+      change Changes.InheritStatedAmounts
+
       change Changes.SetCurrencyRates
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       change Changes.SetItemNames
@@ -1730,6 +1734,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     pipeline :apply_invoice_body do
+      change Changes.DropStatedAmounts
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       change Changes.PrepareSettlementEntries
       validate Validations.ValidateSettlementEntries

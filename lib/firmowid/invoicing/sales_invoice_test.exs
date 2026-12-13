@@ -162,6 +162,243 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert Money.to_currency_code(invoice.amount) == :EUR
     end
 
+    test "a draft saves none of the amounts its items state" do
+      user = invoicing_admin_fixture()
+
+      draft =
+        create_draft!(
+          user,
+          Map.put(draft_attrs(), :sales_invoice_items, [
+            base_item_attrs(%{
+              stated_net_value: Decimal.new("1.85"),
+              stated_vat_value: Decimal.new("0.43"),
+              stated_gross_value: Decimal.new("2.28")
+            })
+          ])
+        )
+
+      assert [item] = draft.sales_invoice_items
+      assert is_nil(item.stated_net_value)
+      assert is_nil(item.stated_vat_value)
+      assert is_nil(item.stated_gross_value)
+    end
+
+    test "a correction of an imported invoice keeps the amounts its document states" do
+      user = admin_fixture()
+      scope = scope_for(user)
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+
+      # 1.5 × 1.23 is 1.845, which Firmowid would compute a VAT of 0.42435 and a gross of 2.27
+      # for, while the document states 1.85, 0.43 and 2.28.
+      imported =
+        create_sales_invoice!(
+          user,
+          Map.merge(base_invoice_attrs(), %{
+            ksef_number: "5261040828-20260110-ABCDEF123456-AB",
+            sales_invoice_items: [
+              base_item_attrs(%{
+                quantity: Decimal.new("1.5"),
+                unit_price: Decimal.new("1.23"),
+                stated_net_value: Decimal.new("1.85"),
+                stated_vat_value: Decimal.new("0.43"),
+                stated_gross_value: Decimal.new("2.28")
+              })
+            ]
+          })
+        )
+
+      # The correction changes only the buyer's address, repeating the line as it was.
+      correction =
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          Invoicing.correct_sales_invoice!(
+            %{
+              original_invoice_id: imported.id,
+              invoice_number: "FK/#{System.unique_integer([:positive])}",
+              buyer_address: "Neue Straße 2, 10115 Berlin",
+              sales_invoice_items: [
+                base_item_attrs(%{quantity: Decimal.new("1.5"), unit_price: Decimal.new("1.23")})
+              ]
+            },
+            scope: scope
+          )
+        end)
+
+      correction =
+        Ash.load!(
+          correction,
+          [:gross_value, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
+          scope: scope
+        )
+
+      imported = Ash.load!(imported, [:gross_value], scope: scope)
+
+      assert [item] = correction.sales_invoice_items
+      assert Decimal.equal?(item.net_value, Decimal.new("1.85"))
+      assert Decimal.equal?(item.vat_value, Decimal.new("0.43"))
+      assert Decimal.equal?(item.gross_value, Decimal.new("2.28"))
+
+      # Repeating the amounts leaves the correction showing no change of its own.
+      assert Decimal.equal?(correction.gross_value, Decimal.new("2.28"))
+
+      assert Decimal.equal?(
+               Decimal.sub(correction.gross_value, imported.gross_value),
+               Decimal.new(0)
+             )
+
+      # A correction that makes the invoice a reverse-charge one issues every line at 0% VAT, and
+      # its preview shows the same.
+      reverse_charge_imported =
+        create_sales_invoice!(
+          user,
+          Map.merge(base_invoice_attrs(), %{
+            ksef_number: "5261040828-20260110-ABCDEF123457-AB",
+            sales_invoice_items: [
+              base_item_attrs(%{
+                quantity: Decimal.new("1.5"),
+                unit_price: Decimal.new("1.23"),
+                stated_net_value: Decimal.new("1.85"),
+                stated_vat_value: Decimal.new("0.43"),
+                stated_gross_value: Decimal.new("2.28")
+              })
+            ]
+          })
+        )
+
+      reverse_charge_input = %{
+        invoice_number: "FK/#{System.unique_integer([:positive])}",
+        buyer_address: "Neue Straße 2, 10115 Berlin",
+        is_reverse_charge: true,
+        sales_invoice_items: [
+          base_item_attrs(%{quantity: Decimal.new("1.5"), unit_price: Decimal.new("1.23")})
+        ]
+      }
+
+      assert {:ok, preview} =
+               Invoicing.preview_sales_invoice_correction(
+                 %{
+                   invoice: reverse_charge_input,
+                   original_invoice_id: reverse_charge_imported.id
+                 },
+                 scope: scope
+               )
+
+      assert Decimal.equal?(preview.vat_value, Decimal.new(0))
+
+      reverse_charge =
+        :manual
+        |> Oban.Testing.with_testing_mode(fn ->
+          Invoicing.correct_sales_invoice!(
+            Map.put(reverse_charge_input, :original_invoice_id, reverse_charge_imported.id),
+            scope: scope
+          )
+        end)
+        |> Ash.load!([:vat_value], scope: scope)
+
+      assert Decimal.equal?(reverse_charge.vat_value, Decimal.new(0))
+    end
+
+    test "a correction takes the stated amounts of a distinct corrected line" do
+      user = admin_fixture()
+      scope = scope_for(user)
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+
+      source_line = fn index ->
+        base_item_attrs(%{
+          index: index,
+          quantity: Decimal.new("1.5"),
+          unit_price: Decimal.new("1.23"),
+          stated_net_value: Decimal.new("1.85"),
+          stated_vat_value: Decimal.new("0.43"),
+          stated_gross_value: Decimal.new("2.28")
+        })
+      end
+
+      form_line = fn index ->
+        base_item_attrs(%{
+          index: index,
+          quantity: Decimal.new("1.5"),
+          unit_price: Decimal.new("1.23")
+        })
+      end
+
+      repeat = fn imported, items ->
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          Invoicing.correct_sales_invoice!(
+            %{
+              original_invoice_id: imported.id,
+              invoice_number: "FK/#{System.unique_integer([:positive])}",
+              buyer_address: "Neue Straße 2, 10115 Berlin",
+              sales_invoice_items: items
+            },
+            scope: scope
+          )
+        end)
+      end
+
+      # Each corrected line answers for one line of the document, so both keep their amounts.
+      repeated =
+        create_sales_invoice!(
+          user,
+          Map.merge(base_invoice_attrs(), %{
+            ksef_number: "5261040828-20260110-ABCDEF123456-AB",
+            sales_invoice_items: [source_line.(0), source_line.(1)]
+          })
+        )
+
+      correction =
+        repeated
+        |> then(fn invoice -> repeat.(invoice, [form_line.(0), form_line.(1)]) end)
+        |> Ash.load!([:gross_value, sales_invoice_items: [:stated_gross_value]], scope: scope)
+
+      assert Enum.all?(
+               correction.sales_invoice_items,
+               &Decimal.equal?(&1.stated_gross_value, Decimal.new("2.28"))
+             )
+
+      assert Decimal.equal?(correction.gross_value, Decimal.new("4.56"))
+
+      # A line the document does not have states no amount, even when it repeats one it does.
+      single =
+        create_sales_invoice!(
+          user,
+          Map.merge(base_invoice_attrs(), %{
+            ksef_number: "5261040828-20260110-ABCDEF123457-AB",
+            sales_invoice_items: [source_line.(0)]
+          })
+        )
+
+      correction =
+        single
+        |> then(fn invoice -> repeat.(invoice, [form_line.(0), form_line.(1)]) end)
+        |> Ash.load!([sales_invoice_items: [:stated_gross_value]], scope: scope)
+
+      assert [%{stated_gross_value: stated}, %{stated_gross_value: nil}] =
+               Enum.sort_by(correction.sales_invoice_items, & &1.index)
+
+      assert Decimal.equal?(stated, Decimal.new("2.28"))
+
+      # The form repeats the document's lines in their order, so the line at the second position
+      # takes the document's second line before the repeated line without a counterpart does.
+      mixed =
+        create_sales_invoice!(
+          user,
+          Map.merge(base_invoice_attrs(), %{
+            ksef_number: "5261040828-20260110-ABCDEF123458-AB",
+            sales_invoice_items: [base_item_attrs(%{index: 0}), source_line.(1)]
+          })
+        )
+
+      correction =
+        mixed
+        |> then(fn invoice -> repeat.(invoice, [form_line.(0), form_line.(1)]) end)
+        |> Ash.load!([sales_invoice_items: [:stated_gross_value]], scope: scope)
+
+      assert [%{stated_gross_value: nil}, %{stated_gross_value: stated}] =
+               Enum.sort_by(correction.sales_invoice_items, & &1.index)
+
+      assert Decimal.equal?(stated, Decimal.new("2.28"))
+    end
+
     test "takes the effective amount from the latest correction once KSeF numbers it" do
       user = admin_fixture()
       scope = scope_for(user)

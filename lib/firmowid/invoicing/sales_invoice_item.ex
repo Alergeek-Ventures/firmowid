@@ -15,9 +15,16 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
   ## Calculations
 
     * `:vat_rate_numeric` — converts KSeF string VAT rate to decimal (e.g. "23" → 0.23)
-    * `:net_value` — quantity × unit_price − discount
-    * `:vat_value` — net_value × vat_rate_numeric
-    * `:gross_value` — net_value + vat_value
+    * `:net_value` — the stated net, else the stated gross less its VAT, else quantity × unit_price − discount
+    * `:vat_value` — the stated VAT, else the gross less the net, else the VAT of the line's price
+    * `:gross_value` — the stated gross, else net_value + vat_value
+
+  A line imported from KSeF carries the amounts its document states (`:stated_net_value`,
+  `:stated_vat_value`, `:stated_gross_value`, FA(3) P_11, P_11Vat and P_11A), and the three
+  amount calculations show those instead of the ones they compute, so the invoice shows what a
+  person downloading it from KSeF sees. A stated amount always wins: a line that states only its
+  net keeps the VAT of that net at its rate (art. 106e ust. 1 pkt 14), and one that states only
+  its gross takes r/(100+r) of it (art. 106e ust. 7–8).
 
   All are expression-based, SQL-pushable, and work on plain structs via `Ash.load!/3`.
   """
@@ -70,7 +77,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
         :vat_rate,
         :gtu,
         :annex_15,
-        :currency_rate
+        :currency_rate,
+        :stated_net_value,
+        :stated_vat_value,
+        :stated_gross_value
       ]
 
       validate {ValidateLineDiscount, []}
@@ -97,6 +107,12 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
 
       validate {ValidateLineDiscount, []}
       validate {ValidateVatRate, []}
+
+      # An edited line computes its amounts again: the ones the imported document stated no
+      # longer hold.
+      change set_attribute(:stated_net_value, nil)
+      change set_attribute(:stated_vat_value, nil)
+      change set_attribute(:stated_gross_value, nil)
     end
   end
 
@@ -126,6 +142,12 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
     # Net discount for the whole line (FA(3) P_10), not included in the unit price.
     attribute :discount, :decimal, public?: true
     attribute :vat_rate, :string, public?: true
+
+    # The amounts the document states for the line (FA(3) P_11, P_11Vat and P_11A). An imported
+    # invoice sets them; the calculations below show them instead of the ones they compute.
+    attribute :stated_net_value, :decimal, public?: true
+    attribute :stated_vat_value, :decimal, public?: true
+    attribute :stated_gross_value, :decimal, public?: true
 
     # Goods and services group (GTU_01…GTU_13) of the line in KSeF.
     attribute :gtu, :string,
@@ -177,9 +199,47 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
 
     calculate :net_value,
               :decimal,
-              expr(quantity * unit_price - if(is_nil(discount), do: 0, else: discount))
+              expr(
+                cond do
+                  not is_nil(stated_net_value) ->
+                    stated_net_value
 
-    calculate :vat_value, :decimal, expr(net_value * vat_rate_numeric)
-    calculate :gross_value, :decimal, expr(net_value + vat_value)
+                  not is_nil(stated_gross_value) ->
+                    stated_gross_value -
+                      if(is_nil(stated_vat_value),
+                        do: stated_gross_value * vat_rate_numeric / (1 + vat_rate_numeric),
+                        else: stated_vat_value
+                      )
+
+                  true ->
+                    quantity * unit_price - if(is_nil(discount), do: 0, else: discount)
+                end
+              )
+
+    calculate :vat_value,
+              :decimal,
+              expr(
+                cond do
+                  not is_nil(stated_vat_value) ->
+                    stated_vat_value
+
+                  not is_nil(stated_net_value) and not is_nil(stated_gross_value) ->
+                    stated_gross_value - stated_net_value
+
+                  not is_nil(stated_net_value) ->
+                    stated_net_value * vat_rate_numeric
+
+                  not is_nil(stated_gross_value) ->
+                    stated_gross_value * vat_rate_numeric / (1 + vat_rate_numeric)
+
+                  true ->
+                    (quantity * unit_price - if(is_nil(discount), do: 0, else: discount)) *
+                      vat_rate_numeric
+                end
+              )
+
+    calculate :gross_value,
+              :decimal,
+              expr(if is_nil(stated_gross_value), do: net_value + vat_value, else: stated_gross_value)
   end
 end
