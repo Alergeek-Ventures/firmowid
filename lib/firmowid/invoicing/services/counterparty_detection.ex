@@ -115,22 +115,44 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     end
   end
 
-  # Identifiers and names are normalized once per counterparty, not once per group
-  # comparison: with many sellers and counterparties the latter repeats the same regex
-  # work thousands of times. The list keeps the query order, so the first match is
-  # still the first as before.
+  # Identifiers and names are normalized once per counterparty, and the index
+  # keeps the query position so the earliest match still wins.
   defp index_counterparties(counterparties) do
-    Enum.map(counterparties, fn counterparty ->
-      %{
-        counterparty: counterparty,
-        identifier: identifier(counterparty),
-        names:
-          [counterparty.full_name, counterparty.display_label]
-          |> Enum.map(&normalize_name/1)
-          |> Enum.reject(&is_nil/1)
-          |> Enum.uniq()
-      }
+    counterparties
+    |> Enum.with_index()
+    |> Enum.group_by(fn {counterparty, _position} ->
+      {counterparty.type, counterparty.country}
     end)
+    |> Map.new(fn {bucket_key, entries} -> {bucket_key, index_bucket(entries)} end)
+  end
+
+  # The first counterparty of the query order owns a key.
+  defp index_bucket(entries) do
+    Enum.reduce(entries, %{}, fn {counterparty, _position} = entry, bucket ->
+      Enum.reduce(entry_keys(counterparty), bucket, fn key, bucket ->
+        Map.put_new(bucket, key, entry)
+      end)
+    end)
+  end
+
+  # A counterparty without an identifier gets a second name key, so a buyer that
+  # has one can still match it by name; a buyer without one uses the plain name.
+  defp entry_keys(counterparty) do
+    identifier = identifier(counterparty)
+    names = normalized_names(counterparty)
+
+    if identifier do
+      [{:identifier, identifier} | Enum.map(names, &{:name, &1})]
+    else
+      Enum.flat_map(names, &[{:name, &1}, {:name_without_id, &1}])
+    end
+  end
+
+  defp normalized_names(counterparty) do
+    [counterparty.full_name, counterparty.display_label]
+    |> Enum.map(&normalize_name/1)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
   end
 
   # Newest first, so each group's first entry is its latest invoice.
@@ -577,52 +599,45 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
   # A seller of unknown country may match a counterparty of any.
   defp match(buyer, index) do
-    candidates =
-      Enum.filter(index, fn %{counterparty: counterparty} ->
-        counterparty.type == buyer.type and
-          (is_nil(buyer.country) or counterparty.country == buyer.country)
-      end)
+    buyer_name = normalize_name(buyer.label)
 
-    identifiers = buyer_identifiers(buyer, candidates)
-    name = normalize_name(buyer.label)
+    matches =
+      for {{type, country}, bucket} <- index,
+          type == buyer.type and (is_nil(buyer.country) or country == buyer.country),
+          match = bucket_match(bucket, buyer, country, buyer_name),
+          do: match
 
-    cond do
-      entry = Enum.find(candidates, &same_identifier?(&1, identifiers)) ->
-        %{counterparty: entry.counterparty, reason: :identifier}
-
-      entry = Enum.find(candidates, &same_name?(&1, identifiers, name)) ->
-        %{counterparty: entry.counterparty, reason: :name}
-
-      true ->
-        nil
+    # An identifier beats any name match; the query position breaks ties.
+    case Enum.min_by(matches, &match_rank/1, fn -> nil end) do
+      nil -> nil
+      {reason, {counterparty, _position}} -> %{counterparty: counterparty, reason: reason}
     end
   end
 
-  # An identifier is compared in the counterparty's country: a seller of unknown
+  defp match_rank({reason, {_counterparty, position}}), do: {reason != :identifier, position}
+
+  # The identifier is compared in the bucket's country: a seller of unknown
   # country may carry, or omit, its country prefix on the invoice.
-  defp buyer_identifiers(buyer, candidates) do
-    candidates
-    |> Enum.map(& &1.counterparty.country)
-    |> Enum.uniq()
-    |> Map.new(&{&1, identifier(%{buyer | country: &1})})
+  defp bucket_match(bucket, buyer, country, buyer_name) do
+    buyer_identifier = identifier(%{buyer | country: country})
+
+    cond do
+      entry = buyer_identifier && Map.get(bucket, {:identifier, buyer_identifier}) ->
+        {:identifier, entry}
+
+      buyer_identifier ->
+        match_by_name(bucket, :name_without_id, buyer_name)
+
+      true ->
+        match_by_name(bucket, :name, buyer_name)
+    end
   end
 
-  defp same_identifier?(entry, identifiers) do
-    counterparty_identifier = Map.fetch!(identifiers, entry.counterparty.country)
-
-    not is_nil(counterparty_identifier) and counterparty_identifier == entry.identifier
-  end
-
-  # A shared name links only when the identifiers do not contradict it.
-  defp same_name?(entry, identifiers, name) do
-    conflicting? =
-      case {Map.fetch!(identifiers, entry.counterparty.country), entry.identifier} do
-        {nil, _identifier} -> false
-        {_identifier, nil} -> false
-        {own, other} -> own != other
-      end
-
-    not is_nil(name) and not conflicting? and name in entry.names
+  defp match_by_name(bucket, key, name) do
+    case Map.get(bucket, {key, name}) do
+      nil -> nil
+      entry -> {:name, entry}
+    end
   end
 
   defp identifier(%{pesel: pesel, tax_id: tax_id, country: country}) do
