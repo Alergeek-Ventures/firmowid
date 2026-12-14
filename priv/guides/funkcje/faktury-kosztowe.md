@@ -107,6 +107,10 @@ Nic, w każdym planie jest bez limitu. Limit dotyczy tylko odczytu z pliku. Szcz
 
 Z maila albo z panelu dostawcy. Do Firmowida dodajesz je z pliku, tak jak opisuje sekcja [Faktury spoza KSeF](#faktury-spoza-ksef).
 
+### Jak zdigitalizować faktury papierowe?
+
+Zrób zdjęcie telefonem albo zeskanuj fakturę do PDF i przeciągnij plik na listę faktur, najwyżej 50 naraz. Firmowid odczyta z niej sprzedawcę, numer, daty i kwotę. Faktury z KSeF są już cyfrowe i trafiają na tę samą listę bez skanowania.
+
 ### Jak nie zaksięgować dwa razy tej samej faktury z KSeF i z PDF-u?
 
 Firmowid rozpoznaje plik wgrany drugi raz oraz fakturę, która wcześniej przyszła z KSeF, i nie tworzy drugiego dokumentu.
