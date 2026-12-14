@@ -165,6 +165,12 @@ defmodule Firmowid.SystemActor do
     `org_id`, it lists that organization's members with their names, reads its KSeF
     connection status and its bank accounts, and records that the email went out.
 
+  - `:chatgpt_plugin_mailer` — emails the members who see the company's invoices the
+    email about the Firmowid plugin in ChatGPT (see
+    `Firmowid.Core.Workers.ChatgptPluginEmailWorker`). Bound to `org_id`, it lists that
+    organization's members with their names, reads its KSeF connection status and which
+    of its members connected ChatGPT, and records that the email went out.
+
   - `:support_request` — describes the organization in the private note of a support
     request a member sent (see `Firmowid.Core.SupportRequest.Actions.Send`). Bound to
     `org_id`, it reads that organization's bank accounts.
@@ -217,6 +223,7 @@ defmodule Firmowid.SystemActor do
           | :stripe_invoicing
           | :welcome_mailer
           | :analysis_mailer
+          | :chatgpt_plugin_mailer
           | :support_request
           | :onboarding_tracker
           | :wizard_state_expunger

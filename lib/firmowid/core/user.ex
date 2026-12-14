@@ -539,7 +539,8 @@ defmodule Firmowid.Core.User do
                       :plan_limits,
                       :stripe_invoicing,
                       :welcome_mailer,
-                      :analysis_mailer
+                      :analysis_mailer,
+                      :chatgpt_plugin_mailer
                     ]}
     end
 

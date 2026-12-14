@@ -57,8 +57,9 @@ defmodule Firmowid.Core.Member do
     :employment_contract_notifier
   ]
 
-  # The same, plus the team presence and the welcome and Analysis emails, which show names.
-  @mailers [:welcome_mailer, :analysis_mailer]
+  # The same, plus the team presence and the welcome, Analysis and ChatGPT plugin emails,
+  # which show names.
+  @mailers [:welcome_mailer, :analysis_mailer, :chatgpt_plugin_mailer]
   @name_readers [:presence_reader, :tax_forecaster | @mailers ++ @personal_field_readers]
 
   # The name, avatar and profile details carry the readers they had on the account:

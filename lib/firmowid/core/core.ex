@@ -159,6 +159,7 @@ defmodule Firmowid.Core do
       define :complete_organization_onboarding, action: :complete_onboarding
       define :send_organization_welcome_email, action: :send_welcome_email
       define :record_organization_analysis_email, action: :record_analysis_email
+      define :record_organization_chatgpt_plugin_email, action: :record_chatgpt_plugin_email
       define :update_basic_info, action: :update_basic_info
       define :update_organization_billing_plan, action: :update_billing_plan
       define :link_organization_stripe_customer, action: :link_stripe_customer

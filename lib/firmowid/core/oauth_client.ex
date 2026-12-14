@@ -70,6 +70,11 @@ defmodule Firmowid.Core.OauthClient do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
     end
+
+    # The email about the ChatGPT plugin finds which registered clients are ChatGPT.
+    bypass [{Firmowid.Checks.SystemActorRole, roles: [:chatgpt_plugin_mailer]}, action(:read)] do
+      authorize_if always()
+    end
   end
 
   attributes do

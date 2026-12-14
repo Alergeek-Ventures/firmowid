@@ -426,7 +426,13 @@ defmodule Firmowid.Ksef.Credential do
       authorize_if {AtLeastRole, role: :invoicing}
       authorize_if {ActorRole, role: :sales_invoicing}
 
-      authorize_if {SystemActorRole, roles: [:sales_invoice_processor, :welcome_mailer, :analysis_mailer]}
+      authorize_if {SystemActorRole,
+                    roles: [
+                      :sales_invoice_processor,
+                      :welcome_mailer,
+                      :analysis_mailer,
+                      :chatgpt_plugin_mailer
+                    ]}
     end
   end
 

@@ -14,7 +14,8 @@ defmodule Firmowid.Core.Organization do
       Firmowid.Core.Organization.Persistence,
       Firmowid.Core.Organization.NipCheck,
       Firmowid.Core.Organization.WelcomeEmailDelivery,
-      Firmowid.Core.Organization.AnalysisEmailDelivery
+      Firmowid.Core.Organization.AnalysisEmailDelivery,
+      Firmowid.Core.Organization.ChatgptPluginEmailDelivery
     ]
 
   use Gettext, backend: Firmowid.Gettext
@@ -303,6 +304,13 @@ defmodule Firmowid.Core.Organization do
     bypass [
       {SystemActorRole, roles: [:analysis_mailer]},
       action([:read, :record_analysis_email])
+    ] do
+      authorize_if expr(id == ^actor(:org_id))
+    end
+
+    bypass [
+      {SystemActorRole, roles: [:chatgpt_plugin_mailer]},
+      action([:read, :record_chatgpt_plugin_email])
     ] do
       authorize_if expr(id == ^actor(:org_id))
     end

@@ -161,6 +161,7 @@ config :firmowid, Oban,
        {"0 4 * * *", Firmowid.Invoicing.Workers.CounterpartyWebsiteWorker, args: %{}},
        {"30 3 * * *", Firmowid.Invoicing.Workers.ItemSuggestionsWorker, args: %{}},
        {"0 9 * * *", Firmowid.Billing.Workers.PlanLimitsWorker, args: %{}},
+       {"0 10 * * 1-5", Firmowid.Core.Workers.ChatgptPluginEmailWorker, args: %{}},
        {"0 3 * * *", Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker, args: %{}}
      ]}
   ]
