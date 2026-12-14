@@ -233,6 +233,9 @@ defmodule FirmowidWeb.Organization.Views.Index do
               inputmode="numeric"
               autocomplete="off"
               loading={@lookup == :loading}
+              invalid={not is_nil(@nip_error)}
+              error={if @banner_dismissed, do: @nip_error}
+              describedby={(not is_nil(@nip_error) and not @banner_dismissed) && "banner-nip"}
             />
 
             <%!-- What the lookup found, or why it found nothing, as a notice above the details. --%>
@@ -502,6 +505,9 @@ defmodule FirmowidWeb.Organization.Views.Index do
             value={@join_form[:code].value}
             label={gettext("Invitation code")}
             autocomplete="off"
+            invalid={not is_nil(@code_error)}
+            error={if @banner_dismissed, do: @code_error}
+            describedby={(not is_nil(@code_error) and not @banner_dismissed) && "banner-code"}
           />
 
           <.banner
@@ -810,6 +816,12 @@ defmodule FirmowidWeb.Organization.Views.Index do
   attr :type, :string, default: "text"
   attr :placeholder, :string, default: nil
   attr :error, :string, default: nil
+
+  attr :invalid, :boolean,
+    default: false,
+    doc: "marks the field as wrong while its message sits elsewhere"
+
+  attr :describedby, :string, default: nil, doc: "the id of the notice that explains the error"
   attr :hint, :string, default: nil, doc: "a short remark under the field"
   attr :autocomplete, :string, default: "off"
   attr :inputmode, :string, default: nil
@@ -828,11 +840,12 @@ defmodule FirmowidWeb.Organization.Views.Index do
           placeholder={@placeholder}
           autocomplete={@autocomplete}
           inputmode={@inputmode}
-          aria-invalid={to_string(not is_nil(@error))}
+          aria-invalid={to_string(@invalid or not is_nil(@error))}
+          aria-describedby={@describedby}
           phx-debounce="300"
           class={[
             "h-[34px] w-full rounded border bg-white px-3 py-1.5 text-base/[22px] text-grey-900 placeholder:text-grey-500 focus:border-grey-700 focus:ring-0 focus:outline-none",
-            if(@error, do: "border-brick-700", else: "border-grey-200")
+            if(@invalid or @error, do: "border-brick-700", else: "border-grey-200")
           ]}
         />
         <span :if={@loading} class="absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
@@ -1386,15 +1399,18 @@ defmodule FirmowidWeb.Organization.Views.Index do
       }
     ]
 
-    cond do
-      # The register knows the activity, so the card shows everything it found.
-      company.pkd -> rows
-      # The company being edited keeps the rows it has, as on the first steps.
-      organization -> Enum.reject(rows, &(&1.label == "PKD"))
-      # Entered by hand: there is no activity or VAT status to show beside the NIP and the address.
-      true -> Enum.take(rows, 2)
-    end
+    card_rows(rows, register, organization)
   end
+
+  # The register answered, so the card shows every row it filled in, also VAT without a PKD.
+  defp card_rows(rows, register, _organization) when not is_nil(register),
+    do: Enum.reject(rows, &(&1.label == "PKD" and is_nil(&1.value)))
+
+  # The company being edited keeps the rows it has, as on the first steps.
+  defp card_rows(rows, nil, organization) when not is_nil(organization), do: Enum.reject(rows, &(&1.label == "PKD"))
+
+  # Entered by hand: there is no activity or VAT status to show beside the NIP and the address.
+  defp card_rows(rows, nil, nil), do: Enum.take(rows, 2)
 
   # A row keeps the highlighter of the register until its value is changed by hand.
   defp register_matches?(nil, _value, _field), do: false
@@ -1449,7 +1465,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
             ]
           )
 
-        {:noreply, assign(socket, :join_form, join_form)}
+        {:noreply, assign(socket, join_form: join_form, banner_dismissed: false)}
 
       invite ->
         consume_invite(invite, invite_code, name, socket)
@@ -1471,7 +1487,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
         join_form =
           to_form(%{"name" => name, "code" => invite_code}, errors: [code: {message, []}])
 
-        {:noreply, assign(socket, :join_form, join_form)}
+        {:noreply, assign(socket, join_form: join_form, banner_dismissed: false)}
 
       {:error, %Invalid{errors: [%Ash.Error.Changes.Required{field: :name}]}} ->
         join_form =
@@ -1479,7 +1495,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
             errors: [name: {gettext("Enter your full name."), []}]
           )
 
-        {:noreply, assign(socket, :join_form, join_form)}
+        {:noreply, assign(socket, join_form: join_form, banner_dismissed: false)}
 
       {:error, %Forbidden{}} ->
         join_form =
@@ -1489,7 +1505,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
             ]
           )
 
-        {:noreply, assign(socket, :join_form, join_form)}
+        {:noreply, assign(socket, join_form: join_form, banner_dismissed: false)}
 
       {:error, error} ->
         raise error
