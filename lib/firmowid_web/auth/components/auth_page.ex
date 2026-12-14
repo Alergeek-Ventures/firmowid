@@ -50,7 +50,13 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     much room under its content, so the whole form scrolls above the banner; the black panel still
     reaches the bottom. With the banner accepted the variable is 0 and the layout is the design's. --%>
     <div class="flex min-h-[calc(100vh+var(--cookie-banner-h,0px))] w-full flex-col overflow-x-clip bg-white lg:flex-row">
-      <section class="flex w-full flex-col p-6 pb-[calc(var(--cookie-banner-h,0px)+1.5rem)] sm:px-12 sm:py-10 sm:pb-[calc(var(--cookie-banner-h,0px)+2.5rem)] lg:w-1/2">
+      <section class={
+        [
+          "flex w-full flex-col p-6 pb-[calc(var(--cookie-banner-h,0px)+1.5rem)] sm:px-12 sm:py-10 sm:pb-[calc(var(--cookie-banner-h,0px)+2.5rem)] lg:w-1/2",
+          # Without the panel below lg the form column has to reach the bottom itself.
+          @panel == :plain && "max-lg:flex-1"
+        ]
+      }>
         <div class="flex h-[30px] items-center font-logo text-[24px] leading-none font-extrabold text-black">
           Firmowid
         </div>
@@ -70,10 +76,13 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
 
       <%!-- The plain panel carries only the drawing, which phones and tablets do not show, so
       it would leave an empty black band under the form there. --%>
-      <aside class={[
-        "relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 xl:px-20",
-        @panel == :plain && "max-lg:hidden"
-      ]}>
+      <aside class={
+        [
+          # Below lg it is the last block of the column, so it fills what is left of the window.
+          "relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white max-lg:flex-1 sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 xl:px-20",
+          @panel == :plain && "max-lg:hidden"
+        ]
+      }>
         <%!-- The design breaks the heading after "really"; the width holds that break
         while narrower screens wrap on their own. --%>
         <p :if={@panel == :benefits} class="text-2xl/tight font-semibold lg:max-w-[440px]">
@@ -81,25 +90,25 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
         </p>
         <ul :if={@panel == :benefits} class="flex flex-col gap-3">
           <li class="flex items-start gap-3">
-            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
             <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
               {gettext("KSeF invoices download themselves")}
             </span>
           </li>
           <li class="flex items-start gap-3">
-            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
             <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
               {gettext("A bank transfer attaches itself to the invoice")}
             </span>
           </li>
           <li class="flex items-start gap-3">
-            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
             <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
               {gettext("It learns from your decisions - you confirm a counterparty's category once")}
             </span>
           </li>
           <li class="flex items-start gap-3">
-            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
             <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
               {gettext("Works in ChatGPT and Claude")}
             </span>
@@ -225,7 +234,6 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
           type="button"
           data-password-toggle
           aria-label={gettext("Show password")}
-          aria-pressed="false"
           class="absolute inset-y-0 right-3 flex cursor-pointer items-center text-grey-700 transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
         >
           <%!-- The design's 16px eye (16px frame, 1.33px stroke) and the same eye crossed out. --%>
