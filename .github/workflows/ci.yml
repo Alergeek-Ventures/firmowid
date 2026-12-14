@@ -889,3 +889,7 @@ jobs:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.deploy.result == 'success' }}
     needs: deploy
     uses: ./.github/workflows/indexnow.yml
+    # The Search Console job signs in to Google with the workflow's OIDC token.
+    permissions:
+      contents: read
+      id-token: write

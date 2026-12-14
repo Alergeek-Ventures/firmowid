@@ -5,6 +5,8 @@ name: IndexNow
 # A daily run just after midnight in Poland submits only the URLs whose sitemap
 # lastmod is today, so a guide that goes live on its published date without a
 # deployment is announced that day.
+# Whenever URLs were announced, the sitemap is also resubmitted to Google Search
+# Console, which does not use IndexNow.
 # A failed submission only leaves a warning, it never fails the deployment.
 
 on:
@@ -22,6 +24,8 @@ jobs:
     name: Submit sitemap URLs
     runs-on: selenge-small
     continue-on-error: true
+    outputs:
+      announced: ${{ steps.submit.outputs.announced }}
     env:
       SITE: https://firmowid.pl
       KEY_FILE: priv/static/indexnow.txt
@@ -95,6 +99,7 @@ jobs:
           echo "ready=false" >> "$GITHUB_OUTPUT"
 
       - name: Submit URLs
+        id: submit
         if: steps.deployment.outputs.ready == 'true'
         env:
           TODAY: ${{ steps.changes.outputs.today }}
@@ -122,6 +127,7 @@ jobs:
             exit 0
           fi
 
+          echo "announced=true" >> "$GITHUB_OUTPUT"
           count=$(echo "$urls" | grep -c .)
           url_list=$(echo "$urls" | sed 's/.*/"&"/' | paste -sd, -)
           body=$(printf '{"host":"%s","key":"%s","keyLocation":"%s/indexnow.txt","urlList":[%s]}' \
@@ -138,6 +144,58 @@ jobs:
               ;;
             *)
               echo "::warning::IndexNow returned HTTP $status for $count URLs"
+              cat response.txt
+              ;;
+          esac
+
+  # Google has no API to request indexing of ordinary pages, but it accepts a
+  # sitemap submission, which tells it to read the sitemap and its lastmod dates
+  # again. The job signs in through workload identity federation as a service
+  # account that is an owner of the sc-domain:firmowid.pl property, so no key is
+  # stored. Until the repository variables GCP_WORKLOAD_IDENTITY_PROVIDER and
+  # GSC_SERVICE_ACCOUNT are set, it skips.
+  search-console:
+    name: Resubmit sitemap to Google Search Console
+    needs: submit
+    if: needs.submit.outputs.announced == 'true' && vars.GSC_SERVICE_ACCOUNT != ''
+    runs-on: selenge-small
+    continue-on-error: true
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    env:
+      PROPERTY: sc-domain:firmowid.pl
+      SITEMAP: https://firmowid.pl/sitemap.xml
+
+    steps:
+      - name: Authenticate to Google
+        id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GSC_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/webmasters
+          create_credentials_file: false
+
+      - name: Submit sitemap
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          property=$(jq -rn --arg v "$PROPERTY" '$v | @uri')
+          sitemap=$(jq -rn --arg v "$SITEMAP" '$v | @uri')
+
+          status=$(curl -sS --max-time 30 -o response.txt -w '%{http_code}' -X PUT \
+            -H "Authorization: Bearer $TOKEN" -H 'Content-Length: 0' \
+            "https://www.googleapis.com/webmasters/v3/sites/$property/sitemaps/$sitemap") || status=000
+
+          case "$status" in
+            200|204)
+              echo "Search Console accepted $SITEMAP for $PROPERTY (HTTP $status)"
+              ;;
+            *)
+              echo "::warning::Search Console returned HTTP $status for $SITEMAP"
               cat response.txt
               ;;
           esac
