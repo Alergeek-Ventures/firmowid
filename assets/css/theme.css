@@ -47,32 +47,44 @@
     }
   }
 
-  /* Onboarding: an ink stamp pressed onto the company card. It drops from above
-     the paper, out of focus and casting a shadow, and lands with a short squash.
-     The resting angle comes from --stamp-rotate. */
+  /* Onboarding: an ink stamp pressed onto the company card. The faint preview of
+     the stamp inks up and thumps: a short swell past its size, then a small
+     squash on landing. The resting angle comes from --stamp-rotate. */
   @keyframes stamp-press {
     0% {
-      opacity: 0;
-      scale: 1.55;
-      translate: 0 -14px;
-      rotate: calc(var(--stamp-rotate, 0deg) - 10deg);
-      filter: blur(2px) drop-shadow(0 18px 12px rgb(0 0 0 / 0.22));
+      opacity: 0.38;
+      scale: 1.08;
     }
     55% {
       opacity: 1;
-      scale: 0.93;
-      translate: 0 0;
-      rotate: var(--stamp-rotate, 0deg);
-      filter: blur(0) drop-shadow(0 0 0 rgb(0 0 0 / 0));
-    }
-    78% {
-      scale: 1.025;
+      scale: 0.97;
     }
     100% {
       opacity: 1;
       scale: 1;
-      rotate: var(--stamp-rotate, 0deg);
-      filter: none;
+    }
+  }
+
+  /* Onboarding: the same stamp under reduced motion, where movement snaps but the
+     change of state still fades. */
+  @keyframes stamp-ink {
+    0% {
+      opacity: 0.38;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* Onboarding: a notice appears above the fields, so it drops in from their side. */
+  @keyframes banner-in {
+    0% {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+    100% {
+      opacity: 1;
+      translate: 0 0;
     }
   }
 
@@ -146,7 +158,9 @@
   /* Content that replaces other content in place, like the sidebar layers */
   --animate-dissolve: appear 300ms ease-out;
   --animate-arrive: arrive 3s ease-out;
-  --animate-stamp-press: stamp-press 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-stamp-press: stamp-press 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-banner-in: banner-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-stamp-ink: stamp-ink 200ms ease-out both;
   --animate-marker: marker 650ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-step-in: step-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-drawer-in: drawer-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;

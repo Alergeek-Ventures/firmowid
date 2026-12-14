@@ -33,6 +33,11 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     default: [],
     doc: "`%{label:, value:, fresh: boolean}` maps; nil values render as blanks"
 
+  attr :size, :atom,
+    default: :full,
+    values: [:empty, :full, :compact],
+    doc: "the height of the sheet: the blank card, the filled one, or the short one of joining a team"
+
   attr :class, :any, default: nil
   slot :stamps
 
@@ -43,32 +48,13 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     <article
       id={@id}
       class={[
-        "relative w-full rounded-sm bg-white px-8 pt-10 pb-8 shadow-[0_1px_1px_rgba(0,0,0,.05),0_18px_40px_-18px_rgba(0,0,0,.25),0_60px_120px_-60px_rgba(0,0,0,.25)] sm:px-14 sm:pt-14 lg:-rotate-1",
-        is_nil(@name) && "bg-grey-50",
+        "relative flex w-full flex-col rounded bg-white p-9 shadow-[0_12px_14px_rgba(0,0,0,0.08)] lg:origin-top-left lg:rotate-1",
+        @size == :empty && "min-h-[490px] justify-between gap-12",
+        @size == :full && "min-h-[560px] justify-between gap-12",
+        @size == :compact && "gap-10 max-sm:min-h-0 sm:min-h-[400px]",
         @class
       ]}
     >
-      <svg
-        class={[
-          "pointer-events-none absolute inset-3 size-[calc(100%-1.5rem)] fill-none",
-          if(@name, do: "stroke-grey-900", else: "stroke-grey-400")
-        ]}
-        viewBox="0 0 748 568"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          stroke-width="1.1"
-          vector-effect="non-scaling-stroke"
-          d="M3 4C180 2 560 5 745 3c2 180-1 380 1 562-200 2-560-1-742 1C1 380 4 180 3 4Z"
-        />
-        <path
-          stroke-width="1.1"
-          vector-effect="non-scaling-stroke"
-          opacity=".35"
-          d="M7 8c200-2 540 1 734-1-1 180 2 370-1 554-190-1-540 2-732-1 2-180-2-360-1-552Z"
-        />
-      </svg>
       <svg width="0" height="0" class="absolute" aria-hidden="true">
         <defs>
           <filter id={"#{@id}-ink"} x="-5%" y="-5%" width="110%" height="110%">
@@ -94,50 +80,99 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         </defs>
       </svg>
 
-      <div class="relative">
-        <%= if @name do %>
-          <%!-- A long word breaks rather than leave the card. --%>
-          <h2 class="text-3xl/tight font-semibold tracking-tight wrap-anywhere text-grey-900 sm:text-[2.875rem]/[1.05]">
+      <%= if @name do %>
+        <%!-- A long word breaks rather than leave the card. --%>
+        <h2 class="flex flex-wrap items-baseline gap-3">
+          <span class="text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px] wrap-anywhere text-grey-900">
             {@base_name}
-            <span
-              :if={@legal_form}
-              class="mt-2 block text-lg font-medium text-grey-500 sm:text-[1.375rem]"
-            >
-              {@legal_form}
-            </span>
-          </h2>
-        <% else %>
-          <p class="text-3xl font-semibold tracking-tight text-grey-300 sm:text-[2.875rem]/[1.05]">
-            {gettext("Your company")}
-          </p>
+          </span>
+          <span :if={@legal_form} class="text-[1.375rem] font-medium tracking-[-0.5px] text-grey-500">
+            {@legal_form}
+          </span>
+        </h2>
+      <% else %>
+        <p class="text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px] text-grey-300">
+          {gettext("Your company")}
+        </p>
+      <% end %>
+
+      <dl
+        id={"#{@id}-rows"}
+        phx-hook=".FilledRows"
+        class={[
+          "mx-5 grid gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center",
+          is_nil(@name) && "sm:auto-rows-[23px]"
+        ]}
+      >
+        <%= for {row, index} <- Enum.with_index(@rows) do %>
+          <%!-- On a phone the label sits above the value; on a wide screen the row is one grid line. --%>
+          <div class="flex flex-col gap-0.5 sm:contents">
+            <dt class={[
+              "text-grey-500",
+              if(is_nil(@name), do: "text-sm/[21px]", else: "text-sm/[18px]")
+            ]}>
+              {row.label}
+            </dt>
+            <%!-- The value and the blank bar share one cell: a value can then fade in
+                 over the bar it replaces without the rows jumping. --%>
+            <dd class={[
+              "grid text-[1.125rem]/[1.5625rem] font-medium text-grey-900",
+              if(not is_nil(@name), do: "min-h-[25px] items-center")
+            ]}>
+              <div :if={row.value} class="col-start-1 row-start-1 min-w-0">
+                <%!-- Inline and cloned per line, so a value that wraps is marked on every line. --%>
+                <span
+                  class={[
+                    row[:fresh] &&
+                      "bg-[linear-gradient(transparent_60%,var(--color-moss-200)_60%)] box-decoration-clone bg-no-repeat motion-safe:animate-marker"
+                  ]}
+                  style={row[:fresh] && "animation-delay: #{150 + index * 90}ms"}
+                >
+                  {row.value}
+                </span>
+              </div>
+              <span class={[
+                "col-start-1 row-start-1 block h-3 w-48 max-w-full self-center rounded-full bg-grey-100 transition-opacity duration-200",
+                row.value && "opacity-0"
+              ]}></span>
+            </dd>
+          </div>
         <% end %>
+      </dl>
 
-        <dl class="mt-8 grid grid-cols-[6rem_minmax(0,1fr)] gap-y-3 text-base sm:mt-10 sm:grid-cols-[9rem_minmax(0,1fr)]">
-          <%= for {row, index} <- Enum.with_index(@rows) do %>
-            <dt class="pt-0.5 text-sm text-grey-500">{row.label}</dt>
-            <dd :if={row.value} class="text-grey-900">
-              <%!-- Inline and cloned per line, so a value that wraps is marked on every line. --%>
-              <span
-                class={[
-                  row[:fresh] &&
-                    "bg-[linear-gradient(transparent_60%,var(--color-moss-200)_60%)] box-decoration-clone bg-no-repeat motion-safe:animate-marker"
-                ]}
-                style={row[:fresh] && "animation-delay: #{150 + index * 90}ms"}
-              >
-                {row.value}
-              </span>
-            </dd>
-            <dd :if={is_nil(row.value)} class="mt-1.5 h-3 w-48 max-w-full rounded-full bg-grey-100">
-            </dd>
-          <% end %>
-        </dl>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".FilledRows">
+        // A row that fills in while the person types: the value rises into place once,
+        // when it replaces the blank bar. Later keystrokes only change the text.
+        export default {
+          mounted() {
+            this.values = new Map();
+            this.rows().forEach((dd) => this.values.set(dd, dd.textContent.trim()));
+          },
+          updated() {
+            const before = this.values;
+            this.values = new Map();
+            for (const dd of this.rows()) {
+              const text = dd.textContent.trim();
+              this.values.set(dd, text);
+              if (before.get(dd) === "" && text !== "") this.rise(dd);
+            }
+          },
+          rows() {
+            return Array.from(this.el.querySelectorAll("dd"));
+          },
+          rise(dd) {
+            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const from = reduce ? { opacity: 0 } : { opacity: 0, transform: "translateY(4px)" };
+            dd.animate([from, { opacity: 1, transform: "translateY(0)" }], {
+              duration: 200,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            });
+          }
+        };
+      </script>
 
-        <div
-          :if={@stamps != []}
-          class="mt-8 ml-auto grid max-w-md grid-cols-3 items-center gap-1.5 sm:mt-10"
-        >
-          {render_slot(@stamps, @id)}
-        </div>
+      <div :if={@stamps != []} class="grid w-full max-w-[451px] grid-cols-3 gap-2 self-center">
+        {render_slot(@stamps, @id)}
       </div>
     </article>
     """
@@ -153,6 +188,11 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   attr :icon, :atom, required: true, values: [:clock, :receipt, :plug, :landmark, :users]
   attr :rotate, :integer, default: 0
   attr :pressed, :boolean, default: false, doc: "animates the stamp being pressed onto the card"
+
+  attr :preview, :boolean,
+    default: false,
+    doc: "the faint stamp still to be pressed: no ink, so it reads as not there yet"
+
   attr :class, :any, default: nil
 
   # sobelow_skip ["XSS.Raw"]
@@ -165,37 +205,114 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
       |> assign(:ring_text, ring_text(assigns.text))
 
     ~H"""
-    <svg
-      viewBox="0 0 150 150"
-      class={[
-        "h-auto w-full",
-        if(@pressed, do: "motion-safe:animate-stamp-press motion-reduce:animate-fade-in"),
-        @class
-      ]}
-      style={"--stamp-rotate: #{@rotate}deg; rotate: var(--stamp-rotate)"}
-      role="img"
-      aria-label={@text}
-    >
-      <g filter={"url(##{@card}-ink)"} fill="none" stroke="var(--color-moss-800)">
-        <circle cx="75" cy="75" r="66" stroke-width="3.6" />
-        <circle cx="75" cy="75" r="40" stroke-width="1.6" />
-        <text fill="var(--color-moss-800)" stroke="none" class="text-xs font-bold tracking-[.14em]">
-          <textPath href={"##{@card}-ring"}>
-            {@ring_text}
-          </textPath>
-        </text>
-        <g
-          transform="translate(57 57) scale(1.5)"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          {Phoenix.HTML.raw(@icon_paths)}
+    <div class="relative aspect-square w-full">
+      <%!-- The printed field stays under the stamp and shows around it. --%>
+      <.field_ring state={:active} />
+      <svg
+        viewBox="0 0 150 150"
+        class={[
+          "absolute inset-0 size-full",
+          @preview && "opacity-[.38]",
+          if(@pressed, do: "motion-safe:animate-stamp-press motion-reduce:animate-stamp-ink"),
+          @class
+        ]}
+        style={"--stamp-rotate: #{@rotate}deg; rotate: var(--stamp-rotate); translate: 2px 1px"}
+        role="img"
+        aria-label={@text}
+      >
+        <g filter={ink_filter(@card, @preview)} fill="none" stroke="var(--color-moss-800)">
+          <circle cx="75" cy="75" r="66" stroke-width="3.6" />
+          <circle cx="75" cy="75" r="40" stroke-width="1.6" />
+          <text fill="var(--color-moss-800)" stroke="none" class="text-xs font-bold tracking-[.14em]">
+            <textPath href={"##{@card}-ring"}>
+              {@ring_text}
+            </textPath>
+          </text>
+          <g
+            transform="translate(57 57) scale(1.5)"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            {Phoenix.HTML.raw(@icon_paths)}
+          </g>
         </g>
-      </g>
-    </svg>
+      </svg>
+    </div>
     """
   end
+
+  @doc """
+  The stamp of a finished step: a double ring with the step's name and a small
+  \"DONE\" inside, pressed onto the card like the billing stamp.
+  """
+  @spec done_stamp(map()) :: Rendered.t()
+  attr :card, :string,
+    required: true,
+    doc: "the card id, whose ink filter the stamp uses"
+
+  attr :label, :string, required: true
+  attr :rotate, :integer, default: 0
+  attr :pressed, :boolean, default: false, doc: "animates the stamp being pressed onto the card"
+
+  attr :preview, :boolean,
+    default: false,
+    doc: "the faint stamp still to be pressed: no ink, so it reads as not there yet"
+
+  attr :class, :any, default: nil
+
+  def done_stamp(assigns) do
+    assigns = assign(assigns, :done, String.upcase(gettext("Done")))
+
+    ~H"""
+    <div class="relative aspect-square w-full">
+      <%!-- The printed field stays under the stamp and shows around it. --%>
+      <.field_ring state={:active} />
+      <svg
+        viewBox="0 0 145.328 145.328"
+        class={[
+          "absolute inset-0 size-full",
+          @preview && "opacity-[.38]",
+          if(@pressed, do: "motion-safe:animate-stamp-press motion-reduce:animate-stamp-ink"),
+          @class
+        ]}
+        style={"--stamp-rotate: #{@rotate}deg; rotate: var(--stamp-rotate); translate: 2px 1px"}
+        role="img"
+        aria-label={"#{@label}: #{if @preview, do: gettext("waiting for a stamp"), else: @done}"}
+      >
+        <g filter={ink_filter(@card, @preview)} fill="none" stroke="var(--color-moss-800)">
+          <circle cx="72.664" cy="72.664" r="64.8166" stroke-width="3.4879" />
+          <circle cx="72.664" cy="72.664" r="38.754" stroke-width="1.5502" />
+          <text
+            x="72.664"
+            y="69.5"
+            text-anchor="middle"
+            stroke="none"
+            fill="var(--color-moss-800)"
+            class="text-[22px] font-bold"
+          >
+            {@label}
+          </text>
+          <text
+            :if={not @preview}
+            x="72.664"
+            y="88.7"
+            text-anchor="middle"
+            stroke="none"
+            fill="var(--color-moss-800)"
+            class="text-[9px] font-bold tracking-[1.5px]"
+          >
+            {@done}
+          </text>
+        </g>
+      </svg>
+    </div>
+    """
+  end
+
+  # A preview wears no ink: the filter would texture a stamp that is not pressed yet.
+  defp ink_filter(_card, true), do: nil
+  defp ink_filter(card, _preview), do: "url(##{card}-ink)"
 
   # The ring holds about 34 letters. A short text repeats to fill it like a real
   # stamp's; dots separate the repeats, so none dangles at the end of the ring.
@@ -207,8 +324,9 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   end
 
   @doc """
-  A place for a stamp that is not there yet. `state` `:active` marks the step at
-  hand, `:pending` draws the stamp being inked while work runs in the background.
+  A place for a stamp that is not there yet: the printed field of an official
+  form, a thin double circle waiting for its stamp. Active firms the line up on
+  the step at hand, pending spins a moss arc while work runs in the background.
   """
   @spec stamp_slot(map()) :: Rendered.t()
   attr :label, :string, required: true
@@ -218,61 +336,79 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
 
   def stamp_slot(assigns) do
     ~H"""
-    <svg
-      viewBox="0 0 150 150"
-      class={["h-auto w-full", @class]}
+    <div
+      class={["relative aspect-square w-full", @class]}
       role="img"
       aria-label={"#{@label}: #{@hint}"}
     >
-      <circle
-        cx="75"
-        cy="75"
-        r="64"
-        stroke-dasharray="5 6"
-        class={[
-          @state == :waiting && "fill-none stroke-grey-400",
-          @state == :active && "fill-grey-50 stroke-black",
-          @state == :pending && "fill-grey-50 stroke-grey-200"
-        ]}
-        stroke-width="1.5"
-      />
-      <circle
+      <.field_ring state={@state} />
+      <svg
         :if={@state == :pending}
-        cx="75"
-        cy="75"
-        r="64"
+        viewBox="0 0 145.328 145.328"
+        class="absolute inset-0 size-full"
+        aria-hidden="true"
+      >
+        <circle
+          cx="72.664"
+          cy="72.664"
+          r="69.5"
+          fill="none"
+          stroke="var(--color-moss-700)"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-dasharray="150 287"
+          class="origin-center [animation-duration:2.8s] motion-safe:animate-spin"
+        />
+      </svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center gap-px text-center">
+        <span class={[
+          "text-xs/[16.8px] font-medium",
+          @state == :pending && "text-moss-700",
+          @state != :pending && "text-grey-500"
+        ]}>
+          {@label}
+        </span>
+        <span class={[
+          "max-w-[80%] text-xs/[18px] text-balance",
+          @state == :pending && "font-medium text-moss-700",
+          @state != :pending && "text-grey-400"
+        ]}>
+          {@hint}
+        </span>
+      </div>
+    </div>
+    """
+  end
+
+  # The field a stamp lands on: two thin printed circles, paler than any border on
+  # the card and firmer on the step at hand, so a stamp lands inside a printed form.
+  attr :state, :atom, default: :waiting
+
+  defp field_ring(assigns) do
+    ~H"""
+    <svg viewBox="0 0 145.328 145.328" class="absolute inset-0 size-full" aria-hidden="true">
+      <circle
+        cx="72.664"
+        cy="72.664"
+        r="69.5"
         fill="none"
-        stroke="var(--color-moss-700)"
-        stroke-width="3.6"
-        stroke-linecap="round"
-        stroke-dasharray="150 252"
-        class="origin-center [animation-duration:2.8s] motion-safe:animate-spin"
+        stroke-width="1"
+        class={field_stroke_styles(@state)}
       />
-      <text
-        x="75"
-        y="72"
-        text-anchor="middle"
-        class={[
-          "text-[22px] font-semibold",
-          if(@state == :waiting, do: "fill-grey-500", else: "fill-grey-900")
-        ]}
-      >
-        {@label}
-      </text>
-      <text
-        x="75"
-        y="94"
-        text-anchor="middle"
-        class={[
-          "text-xs",
-          if(@state == :pending, do: "fill-moss-700 font-medium", else: "fill-grey-600")
-        ]}
-      >
-        {@hint}
-      </text>
+      <circle
+        cx="72.664"
+        cy="72.664"
+        r="44.5"
+        fill="none"
+        stroke-width="1"
+        class={field_stroke_styles(@state)}
+      />
     </svg>
     """
   end
+
+  defp field_stroke_styles(:waiting), do: "stroke-[#E9E9E9]"
+  defp field_stroke_styles(_state), do: "stroke-[#CFCFCF]"
 
   @doc "Text of the billing stamp: the industry, and hourly billing when the company bills by the hour."
   @spec billing_stamp_text(atom(), boolean()) :: String.t()
@@ -294,6 +430,23 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   def format_nip(nip), do: nip
 
   @doc """
+  Groups the digits of a NIP while it is being typed: `6161` is `616 1`, and
+  the full number reads as `616 152 58 11`. Empty input gives `nil`.
+  """
+  @spec format_nip_typed(String.t() | nil) :: String.t() | nil
+  def format_nip_typed(nil), do: nil
+  def format_nip_typed(""), do: nil
+
+  def format_nip_typed(digits) do
+    {parts, _rest} =
+      Enum.map_reduce([3, 3, 2, 2], String.slice(digits, 0, 10), fn size, rest ->
+        {String.slice(rest, 0, size), String.slice(rest, size..-1//1)}
+      end)
+
+    parts |> Enum.reject(&(&1 == "")) |> Enum.join(" ")
+  end
+
+  @doc """
   Suggests the short name the app shows: the registered name without its legal
   form, with shouted words softened (`ALLEGRO` → `Allegro`, `JAN` → `Jan`) except
   two-letter ones, which are usually acronyms (`CD`).
@@ -310,11 +463,19 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
       else: word
   end
 
-  defp split_name(nil), do: %{base_name: nil, legal_form: nil}
+  @doc """
+  Splits a registered name into the plain name and its legal form, if it ends in
+  one. The sheet repeats the card's heading, so it splits names the same way.
+  """
+  @spec split_name(String.t() | nil) :: %{
+          base_name: String.t() | nil,
+          legal_form: String.t() | nil
+        }
+  def split_name(nil), do: %{base_name: nil, legal_form: nil}
 
   # Registered names may hold non-breaking or repeated spaces, which the legal
   # forms would not match, so the name is split with its spaces made plain.
-  defp split_name(name) do
+  def split_name(name) do
     name = name |> String.replace(~r/\s+/u, " ") |> String.trim()
 
     case Regex.run(@legal_forms, name) do

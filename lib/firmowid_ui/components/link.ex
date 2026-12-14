@@ -93,9 +93,7 @@ defmodule FirmowidUI.Components.Link do
       href={@href}
       class={[@link_classes, @class]}
       {@rest}
-    >
-      {render_slot(@inner_block)}
-    </Phoenix.Component.link>
+    >{render_slot(@inner_block)}</Phoenix.Component.link>
     """
   end
 

@@ -25,6 +25,7 @@ import { SessionJump } from "./session_jump";
 import { ImageLoadReveal } from "./image_load_reveal";
 import { AssistantChat } from "./assistant";
 import { SupportForm } from "./support-form";
+import { PasswordVisibility } from "./password_visibility";
 import { InvoiceMotion, MotionCard } from "./invoice_motion";
 
 export const Hooks = {

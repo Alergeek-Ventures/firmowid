@@ -31,8 +31,8 @@ defmodule FirmowidWeb.Landing.Components.CookieConsent do
       phx-hook="CookieConsent"
       class="fixed inset-x-0 bottom-0 z-100 hidden"
     >
-      <div class="mx-auto max-w-4xl p-4">
-        <div class="rounded-xl border border-white/10 bg-black/95 px-6 py-5 shadow-2xl backdrop-blur-sm [--focus-ring:var(--color-white)]">
+      <div class="mx-auto max-w-4xl p-2.5 sm:p-4">
+        <div class="rounded-xl border border-white/10 bg-black/95 px-4 py-3.5 shadow-2xl backdrop-blur-sm [--focus-ring:var(--color-white)] sm:px-6 sm:py-5">
           <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex-1 text-sm text-white/80">
               <p>
@@ -43,8 +43,7 @@ defmodule FirmowidWeb.Landing.Components.CookieConsent do
                   kind="unstyled"
                   redirect={~p"/polityka-prywatnosci"}
                   class="font-semibold text-white underline hover:text-rust-300"
-                >
-                   {pgettext("cookie-policy-link", "Privacy Policy")}</.link>.
+                >{pgettext("cookie-policy-link", "Privacy Policy")}</.link>.
               </p>
             </div>
             <div class="flex shrink-0 gap-3">

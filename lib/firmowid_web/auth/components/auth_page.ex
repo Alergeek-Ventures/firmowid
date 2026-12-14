@@ -1,19 +1,21 @@
 defmodule FirmowidWeb.Auth.Components.AuthPage do
   @moduledoc """
-  The shared frame of the sign-in and sign-up pages: a centred column over the
-  figurine, the Google button and the sentence on accepting the terms, so both
-  pages look like one product.
+  The shared frame of the sign-in and sign-up pages: the logo and the form on the
+  left, the benefits on a black panel on the right, so both pages look like one
+  product.
   """
   use FirmowidWeb, :html
 
+  import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Auth.Components.ClientLogo, only: [connection_logos: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias FirmowidWeb.Auth.Utilities.Navigation
+  alias Phoenix.HTML.Form
   alias Phoenix.LiveView.Rendered
 
-  @doc "Renders the page with its title above the content."
+  @doc "Renders the split page with its title above the form."
   @spec auth_page(map()) :: Rendered.t()
   attr :title, :string, required: true
 
@@ -29,19 +31,76 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
 
   def auth_page(assigns) do
     ~H"""
-    <%!-- At least the window's height, so a taller page scrolls instead of being cut off. --%>
-    <div class="relative flex min-h-screen w-full items-center justify-center overflow-clip px-4">
-      <img
-        src="/images/figurine.png"
-        alt=""
-        class="pointer-events-none absolute -top-20 left-1/2 h-[135vh] opacity-10"
-      />
-      <div class="z-10 w-full max-w-xs">
-        <.connection_logos :if={@connecting_client} app={@connecting_client.app} class="mb-6" />
-        <h1 class="text-center text-2xl font-bold">{@title}</h1>
-        <p :if={@lead} class="mt-3 text-center text-sm text-grey-600">{@lead}</p>
-        {render_slot(@inner_block)}
-      </div>
+    <%!-- The wordmark is set in Lexend, which the app layout does not preload; hint it
+    here so the browser fetches it together with the page instead of late. --%>
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={~p"/fonts/lexend-latin.woff2"}
+      crossorigin
+    />
+    <%!-- Wide enough for the two 720px halves of the design; below that the panel moves under the form. --%>
+    <div class="flex min-h-screen w-full flex-col overflow-x-clip bg-white pb-(--cookie-banner-h,0px) lg:flex-row lg:pb-0">
+      <section class="flex w-full flex-col p-6 sm:px-12 sm:py-10 lg:w-1/2">
+        <div class="flex h-[30px] items-center font-logo text-[24px] leading-none font-extrabold text-black">
+          Firmowid
+        </div>
+        <div class="flex flex-1 items-center justify-center py-10 lg:py-0">
+          <div class="w-full max-w-[400px]">
+            <.connection_logos :if={@connecting_client} app={@connecting_client.app} class="mb-6" />
+            <div class="flex flex-col gap-2">
+              <h1 class="text-2xl/tight font-semibold text-black">{@title}</h1>
+              <p :if={@lead} class="max-w-[283px] text-sm/normal text-grey-600">{@lead}</p>
+            </div>
+            <div class="mt-6 flex flex-col gap-6">
+              {render_slot(@inner_block)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 xl:px-20">
+        <%!-- The design breaks the heading after "really"; the width holds that break
+        while narrower screens wrap on their own. --%>
+        <p class="text-2xl/tight font-semibold lg:max-w-[440px]">
+          {gettext("See which projects really pay for themselves")}
+        </p>
+        <ul class="flex flex-col gap-3">
+          <li class="flex items-start gap-3">
+            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+              {gettext("KSeF invoices download themselves")}
+            </span>
+          </li>
+          <li class="flex items-start gap-3">
+            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+              {gettext("A bank transfer attaches itself to the invoice")}
+            </span>
+          </li>
+          <li class="flex items-start gap-3">
+            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+              {gettext("It learns from your decisions - you confirm a counterparty's category once")}
+            </span>
+          </li>
+          <li class="flex items-start gap-3">
+            <Lucideicons.circle_check_big class="size-5 shrink-0" />
+            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+              {gettext("Works in ChatGPT and Claude")}
+            </span>
+          </li>
+        </ul>
+        <%!-- Figma crops the drawing to its frame: a touch taller than the frame, shifted up. --%>
+        <div class="pointer-events-none absolute right-[58px] bottom-[67px] hidden h-[248.24px] w-[183px] overflow-hidden lg:block">
+          <img
+            src={~p"/images/figurine.png"}
+            alt=""
+            class="absolute top-[-4.44%] left-0 h-[104.27%] w-full"
+          />
+        </div>
+      </aside>
     </div>
     """
   end
@@ -60,7 +119,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     doc: "the sign-in page's \"Remember me\" box (see `FirmowidWeb.Auth.Utilities.GoogleRememberMe`)"
 
   attr :class, :any,
-    default: "mt-8",
+    default: nil,
     doc: "the space above it, which depends on what stands there"
 
   def google_button(assigns) do
@@ -69,9 +128,9 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       redirect={Navigation.google_auth_path(@page, @remember_me)}
       kind="button"
       variant="outline"
-      class={["w-full gap-3 bg-white text-sm font-medium shadow-sm", @class]}
+      class={["w-full gap-1.5 bg-white text-base/none font-medium", @class]}
     >
-      <svg class="size-4" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg class="size-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path
           d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
           fill="#4285F4"
@@ -94,13 +153,104 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     """
   end
 
+  @doc "Renders the rule with the words that separate Google from the e-mail form."
+  @spec auth_divider(map()) :: Rendered.t()
+  def auth_divider(assigns) do
+    ~H"""
+    <div class="flex items-center gap-3">
+      <span class="h-px flex-1 bg-grey-200"></span>
+      <span class="text-sm/normal text-grey-500">{gettext("or by email")}</span>
+      <span class="h-px flex-1 bg-grey-200"></span>
+    </div>
+    """
+  end
+
+  @doc "Renders a labelled field with the design's input styling and its validation errors."
+  @spec auth_field(map()) :: Rendered.t()
+  attr :id, :string, required: true
+  attr :name, :any, required: true
+  attr :value, :any, default: nil
+  attr :type, :string, default: "text", values: ~w(email password text)
+  attr :label, :string, required: true
+  attr :placeholder, :string, default: nil
+  attr :errors, :list, default: []
+  attr :required, :boolean, default: false
+  attr :autocomplete, :string, default: nil
+
+  def auth_field(assigns) do
+    ~H"""
+    <div>
+      <label for={@id} class="mb-1.5 block text-sm/[1.35] font-normal text-grey-700">{@label}</label>
+      <div
+        id={"password-field-#{@id}"}
+        class="relative"
+        phx-hook={@type == "password" && "PasswordVisibility"}
+        data-label-show={gettext("Show password")}
+        data-label-hide={gettext("Hide password")}
+      >
+        <input
+          type={@type}
+          name={@name}
+          id={@id}
+          value={Form.normalize_value(@type, @value)}
+          placeholder={@placeholder}
+          required={@required}
+          autocomplete={@autocomplete}
+          aria-invalid={to_string(@errors != [])}
+          class="h-[34px] w-full rounded-sm border border-grey-200 bg-white px-3 py-1.5 text-base/[1.35] text-grey-900 placeholder:text-grey-500 focus:border-grey-700 focus:ring-0 aria-invalid:border-brick-700"
+        />
+        <.button
+          :if={@type == "password"}
+          variant="unstyled"
+          type="button"
+          data-password-toggle
+          aria-label={gettext("Show password")}
+          aria-pressed="false"
+          class="absolute inset-y-0 right-3 flex cursor-pointer items-center text-grey-700 transition-colors hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
+        >
+          <%!-- The design's 16px eye (16px frame, 1.33px stroke) and the same eye crossed out. --%>
+          <svg
+            class="size-4"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.33333"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            data-eye-open
+          >
+            <path d="M1.375 8.23159C1.31944 8.08191 1.31944 7.91727 1.375 7.76759C1.91614 6.45549 2.83468 5.33362 4.01418 4.54419C5.19369 3.75476 6.58103 3.33333 8.00034 3.33333C9.41964 3.33333 10.807 3.75476 11.9865 4.54419C13.166 5.33362 14.0845 6.45549 14.6257 7.76759C14.6812 7.91727 14.6812 8.08191 14.6257 8.23159C14.0845 9.54369 13.166 10.6656 11.9865 11.455C10.807 12.2444 9.41964 12.6658 8.00034 12.6658C6.58103 12.6658 5.19369 12.2444 4.01418 11.455C2.83468 10.6656 1.91614 9.54369 1.375 8.23159Z" />
+            <path d="M10.0003 7.99935C10.0003 9.10392 9.1049 9.99935 8.00033 9.99935C6.89576 9.99935 6.00033 9.10392 6.00033 7.99935C6.00033 6.89478 6.89576 5.99935 8.00033 5.99935C9.1049 5.99935 10.0003 6.89478 10.0003 7.99935Z" />
+          </svg>
+          <svg
+            class="hidden size-4"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.33333"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            data-eye-off
+          >
+            <path d="M1.375 8.23159C1.31944 8.08191 1.31944 7.91727 1.375 7.76759C1.91614 6.45549 2.83468 5.33362 4.01418 4.54419C5.19369 3.75476 6.58103 3.33333 8.00034 3.33333C9.41964 3.33333 10.807 3.75476 11.9865 4.54419C13.166 5.33362 14.0845 6.45549 14.6257 7.76759C14.6812 7.91727 14.6812 8.08191 14.6257 8.23159C14.0845 9.54369 13.166 10.6656 11.9865 11.455C10.807 12.2444 9.41964 12.6658 8.00034 12.6658C6.58103 12.6658 5.19369 12.2444 4.01418 11.455C2.83468 10.6656 1.91614 9.54369 1.375 8.23159Z" />
+            <path d="M2.66667 13.3333 13.33333 2.66667" />
+          </svg>
+        </.button>
+      </div>
+      <p :for={message <- @errors} class="mt-1.5 text-sm/normal text-brick-600">{message}</p>
+    </div>
+    """
+  end
+
   @doc """
   Renders the sentence that creating an account accepts the Terms of Service and the
   Privacy Policy. Its links open in a new tab, so what the person typed stays.
   """
   @spec terms_acceptance(map()) :: Rendered.t()
   attr :class, :any,
-    default: "mt-6",
+    default: nil,
     doc: "the margins around it, which depend on what it stands between"
 
   slot :inner_block, doc: "a sentence before the acceptance, in the same paragraph"
@@ -108,14 +258,14 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   def terms_acceptance(assigns) do
     # The link labels are separate messages, inflected to fit the sentence.
     parts =
-      "By creating an account, you accept the %{terms} and confirm that you have read the %{privacy_policy}."
+      "By creating an account, you accept the %{terms} and the %{privacy_policy} of Firmowid."
       |> gettext(terms: "__TERMS__", privacy_policy: "__PRIVACY_POLICY__")
       |> String.split(~r/__TERMS__|__PRIVACY_POLICY__/, include_captures: true)
 
     assigns = assign(assigns, :parts, parts)
 
     ~H"""
-    <p class={["text-center text-sm text-grey-600", @class]}>
+    <p class={["text-sm/normal text-grey-600", @class]}>
       {render_slot(@inner_block)}
       <.terms_part :for={part <- @parts} part={part} />
     </p>
@@ -124,15 +274,13 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
 
   attr :part, :string, required: true
 
-  # `inline-flex` drops the white space the link component puts around its label, which
-  # would otherwise show before the full stop, and keeps each label together.
   defp terms_part(%{part: "__TERMS__"} = assigns) do
     ~H"""
     <.link
       kind="unstyled"
       redirect={~p"/regulamin"}
       target="_blank"
-      class="inline-flex font-semibold text-rust-700 hover:underline"
+      class="text-black underline"
     >{pgettext("terms-acceptance-link", "Terms of Service")}</.link>
     """
   end
@@ -143,7 +291,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       kind="unstyled"
       redirect={~p"/polityka-prywatnosci"}
       target="_blank"
-      class="inline-flex font-semibold text-rust-700 hover:underline"
+      class="text-black underline"
     >{pgettext("terms-acceptance-link", "Privacy Policy")}</.link>
     """
   end

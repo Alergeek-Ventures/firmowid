@@ -92,7 +92,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       {:ok, organization_lv, _html} = live(conn, ~p"/organizacja?krok=firma")
 
       organization_lv |> form("#company-form", %{"nip" => "5261040828"}) |> render_change()
-      assert render_async(organization_lv) =~ "Biała lista VAT nie zna tego NIP-u."
+      assert render_async(organization_lv) =~ "Nie znaleźliśmy tego NIP-u w rejestrze."
 
       company = %{
         "nip" => "5261040828",
@@ -196,7 +196,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
         |> render_change()
 
       organization = Core.get_organization!(admin.member.organization_id, authorize?: false)
-      assert code_html =~ "zaprasza Cię do swojego zespołu."
+      assert code_html =~ "Zaproszenie do"
       assert code_html =~ organization.name
 
       blank_name_html =
