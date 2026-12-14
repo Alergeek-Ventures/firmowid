@@ -15,6 +15,9 @@ defmodule FirmowidWeb.Landing.Views.Guides do
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Landing.Utilities.Guides
 
+  # The heading every guide ends with; the box about Firmowid goes above it.
+  @sources_heading "<h2>Źródła</h2>"
+
   @impl true
   def mount(params, _session, socket) do
     {:ok, socket |> assign(public_marketing?: true) |> assign_page(socket.assigns.live_action, params), layout: false}
@@ -48,8 +51,12 @@ defmodule FirmowidWeb.Landing.Views.Guides do
 
     case Guides.fetch(slug, section) do
       {:ok, guide} ->
+        {body, sources} = split_sources(guide.html)
+
         assign(socket,
           article: guide,
+          article_body: body,
+          article_sources: sources,
           read_next: if(section == :guide, do: Guides.read_next(guide), else: []),
           read_next_heading: Guides.index_page().read_next,
           product: guide.category && guide.category.product,
@@ -61,6 +68,13 @@ defmodule FirmowidWeb.Landing.Views.Guides do
 
       :error ->
         raise Ecto.NoResultsError, queryable: "guides"
+    end
+  end
+
+  defp split_sources(html) do
+    case String.split(html, @sources_heading, parts: 2) do
+      [body, sources] -> {body, @sources_heading <> sources}
+      [body] -> {body, ""}
     end
   end
 
@@ -102,6 +116,13 @@ defmodule FirmowidWeb.Landing.Views.Guides do
   # sobelow_skip ["XSS.Raw"]
   # Guide HTML is compiled from Markdown committed in priv/guides with raw HTML disabled.
   def render(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :article_class,
+        "[&_table]:block [&_table]:overflow-x-auto [&_tr.firmowid]:bg-[#1c1f23] [&_tr.firmowid_*]:text-white [&_tr.firmowid>td:first-child]:ps-3 [&_tr.firmowid>td:last-child]:pe-3"
+      )
+
     ~H"""
     <.legal_page>
       <nav class="not-prose text-sm">
@@ -119,8 +140,8 @@ defmodule FirmowidWeb.Landing.Views.Guides do
           {TimeFormatter.format_date(@article.updated, :long)}
         </time>
       </p>
-      <div class="[&_table]:block [&_table]:overflow-x-auto [&_tr.firmowid]:bg-[#1c1f23] [&_tr.firmowid_*]:text-white [&_tr.firmowid>td:first-child]:ps-3 [&_tr.firmowid>td:last-child]:pe-3">
-        {Phoenix.HTML.raw(@article.html)}
+      <div class={@article_class}>
+        {Phoenix.HTML.raw(@article_body)}
       </div>
       <aside
         :if={@product}
@@ -146,6 +167,9 @@ defmodule FirmowidWeb.Landing.Views.Guides do
           </a>
         </div>
       </aside>
+      <div :if={@article_sources != ""} class={@article_class}>
+        {Phoenix.HTML.raw(@article_sources)}
+      </div>
       <section :if={@read_next != []} id="read-next" class="mt-12 border-t border-grey-300 pt-6">
         <h2>{@read_next_heading}</h2>
         <article :for={guide <- @read_next}>
