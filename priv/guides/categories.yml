@@ -7,15 +7,15 @@
     heading: KSeF w Firmowidzie
     text: Firmowid wysyła faktury do KSeF i pobiera z niego faktury kosztowe, bez limitu także w planie Darmowym. Przelew z banku sam trafia do właściwej faktury.
     link_path: /ksef
-    link_label: Zobacz, jak działa KSeF w Firmowidzie
+    link_label: Zobacz program do KSeF w Firmowidzie
 - slug: wybor-programu
   name: Wybór programu do faktur
   description: Czy kupować program, darmowe plany i na co patrzeć przed rejestracją.
   product:
     heading: Sprawdź Firmowida na własnych fakturach
     text: Firmowid łączy faktury z KSeF, przelewy z banku i czas pracy zespołu, a potem pokazuje, ile zostaje z każdego projektu. Plan Darmowy kosztuje 0 zł i nie ma limitu czasu.
-    link_path: /cennik
-    link_label: Zobacz cennik
+    link_path: /ksef
+    link_label: Zobacz program do KSeF za 0 zł
 - slug: bank-i-platnosci
   name: Bank i płatności
   description: Jak przelewy z banku trafiają do programu i łączą się z fakturami.
