@@ -2,7 +2,7 @@
 title: "Co to jest KSeF i czym e-faktura różni się od PDF-a"
 description: "KSeF w skrócie: czym e-faktura różni się od PDF-a, kogo i od kiedy obejmuje KSeF, co zmienia się 1 stycznia 2027 r. i czym wystawić pierwszą fakturę."
 published: 2026-10-29
-updated: 2026-11-24
+updated: 2026-12-14
 category: ksef-w-praktyce
 ---
 
@@ -40,6 +40,20 @@ Plik PDF pełni przy e-fakturze funkcję wizualizacji, czyli czytelnej wersji da
 
 Odbiorca nie musi faktury akceptować. MF: „W KSeF nie jest wymagana akceptacja faktur przez odbiorcę. Faktura jest uznana za otrzymaną w momencie, gdy system nada jej numer”.
 
+## Czy do faktury w KSeF można dodać załącznik?
+
+Można, ale tylko jako dane w pliku XML faktury, a nie osobny PDF czy zdjęcie. Załącznik dopuszcza art. 106gba ustawy o VAT przy usługach i dostawach z dużą liczbą pozycji, na przykład z wieloma jednostkami miary, ilościami i cenami. Cenników, umów, protokołów odbioru i treści reklamowych dołączać nie wolno.
+
+| Zasada       | Szczegóły                                                                          |
+| ------------ | ---------------------------------------------------------------------------------- |
+| Zgłoszenie   | formularz ZGL_ZAL w e-Urzędzie Skarbowym, realizacja do 3 dni roboczych            |
+| Struktura    | tylko FA(3)                                                                        |
+| Rozmiar      | faktura z załącznikiem do 3 MB, zwykła do 1 MB                                     |
+| Wysyłka      | w sesji wsadowej, z programu połączonego z API KSeF                                |
+| Narzędzia MF | Aplikacja Podatnika, aplikacja mobilna i e-mikrofirma taką fakturę tylko odbierają |
+
+Błąd w załączniku poprawia się fakturą korygującą, tak jak błąd w samej fakturze.
+
 ## Co zmienia się 1 stycznia 2027 r.
 
 Z początkiem 2027 r. [wygasa wyjątek dla sprzedaży do 10 000 zł brutto miesięcznie](/poradnik/ksef-od-1-stycznia-2027-male-firmy), a do płatności między czynnymi podatnikami VAT stosuje się art. 108g ustawy o VAT, który wymaga podania w tytule przelewu [numeru KSeF opłacanej faktury](/poradnik/numer-ksef-w-przelewie-2027).
@@ -56,5 +70,6 @@ MF wymienia dwie drogi: „programów finansowo-księgowych, o ile są zintegrow
 - [MF: Etapy wdrożenia KSeF 2.0](https://ksef.podatki.gov.pl/etapy-wdrozenia-ksef/), dostęp 11.11.2026.
 - [MF: Aplikacja Podatnika KSeF 2.0](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-20/), dostęp 11.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 11.11.2026 i 24.11.2026.
+- [MF: Moduł zgłoszeń faktur z załącznikiem w e-US](https://ksef.podatki.gov.pl/wyjasnienia/ministerstwo-finansow-udostepnilo-w-e-us-modul-zgloszen-faktur-z-zalacznikiem-dla-ksef-20/) i [Podręcznik KSeF 2.0, cz. III, rozdział 1](https://ksef.podatki.gov.pl/media/pr2dfos2/podrecznik-ksef-20-cz-iii-dodatkowe-funkcjonalnosci-ksef-06112026.pdf), dostęp 14.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._
