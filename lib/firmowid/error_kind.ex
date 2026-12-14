@@ -76,6 +76,14 @@ defmodule Firmowid.ErrorKind do
   defp classify({kind, status}, _depth) when is_atom(kind) and status in 100..599,
     do: Atom.to_string(kind) <> ":#{status}"
 
+  # A code an API names its refusal with, such as VIES's `{:vies_user_error, "MS_UNAVAILABLE"}`.
+  # Only upper-case words pass, so no number, identifier or message reaches the tag.
+  defp classify({kind, code}, _depth) when is_atom(kind) and is_binary(code) do
+    if Regex.match?(~r/\A[A-Z]+(_[A-Z]+)*\z/, code) and byte_size(code) <= 64,
+      do: Atom.to_string(kind) <> ":" <> code,
+      else: Atom.to_string(kind) <> ":binary"
+  end
+
   defp classify({kind, nested}, depth) when is_atom(kind), do: Atom.to_string(kind) <> ":" <> classify(nested, depth + 1)
 
   defp classify(nil, _depth), do: "null"

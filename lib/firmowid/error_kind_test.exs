@@ -7,6 +7,12 @@ defmodule Firmowid.ErrorKindTest do
     assert Firmowid.ErrorKind.classify(%RuntimeError{}) == "Elixir.RuntimeError"
     assert Firmowid.ErrorKind.classify({:error, :timeout}) == "error:timeout"
     assert Firmowid.ErrorKind.classify("private") == "binary"
+
+    assert Firmowid.ErrorKind.classify({:vies_user_error, "MS_UNAVAILABLE"}) ==
+             "vies_user_error:MS_UNAVAILABLE"
+
+    assert Firmowid.ErrorKind.classify({:vies_user_error, "PL1234567890"}) ==
+             "vies_user_error:binary"
   end
 
   test "names the exception or error term behind an unknown Ash error" do

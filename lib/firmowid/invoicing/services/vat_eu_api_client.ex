@@ -13,9 +13,8 @@ defmodule Firmowid.Invoicing.Services.VatEuApiClient do
   """
   @spec check_vat_number(String.t(), String.t()) ::
           {:ok, VatEuResponse.t()}
-          | {:error, :invalid_request}
-          | {:error, String.t()}
-          | {:error, term()}
+          | {:error, :invalid_request | :invalid_response | {:vies_http_error, pos_integer()}}
+          | {:error, Exception.t()}
   def check_vat_number(country_code, vat_number) when is_binary(country_code) and is_binary(vat_number) do
     payload = %{
       "countryCode" => String.trim(country_code),
@@ -36,7 +35,7 @@ defmodule Firmowid.Invoicing.Services.VatEuApiClient do
         {:error, :invalid_request}
 
       {:ok, %Req.Response{status: status}} ->
-        {:error, "HTTP error: #{status}"}
+        {:error, {:vies_http_error, status}}
 
       {:error, reason} ->
         {:error, reason}
@@ -56,7 +55,7 @@ defmodule Firmowid.Invoicing.Services.VatEuApiClient do
     if changeset.valid? do
       {:ok, Ecto.Changeset.apply_changes(changeset)}
     else
-      {:error, "Invalid response data"}
+      {:error, :invalid_response}
     end
   end
 end
