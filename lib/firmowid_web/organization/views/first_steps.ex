@@ -790,7 +790,9 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
                     {gettext("Drag the .xml file")}
                   </span>
                   <span class="flex items-center gap-1">
-                    <span class="text-sm/[1.125rem] text-grey-600">{gettext("or")}</span>
+                    <span class="text-sm/[1.125rem] text-grey-600">
+                      {pgettext("upload-dropzone", "or")}
+                    </span>
                     <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
                       {gettext("choose from disk")}
                     </span>
@@ -958,7 +960,9 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       class="flex cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded border border-dashed border-grey-300 bg-grey-50 p-3 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black hover:border-grey-500 active:opacity-80"
     >
       <Lucideicons.upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
-      <span class="text-sm/[1.125rem] text-grey-600">{gettext("Drag a file or")}</span>
+      <span class="text-sm/[1.125rem] text-grey-600">
+        {pgettext("upload-dropzone", "Drag a file or")}
+      </span>
       <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
         {gettext("choose from disk")}
       </span>
