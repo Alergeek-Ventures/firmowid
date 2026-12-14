@@ -22,6 +22,8 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Invoicing.SalesInvoice
 
   require Ash.Query
@@ -30,8 +32,8 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
   @not_single gettext_noop("the invoice being corrected is a collective correction of several invoices")
 
   @doc """
-  Sets `corrected_invoice_id` of a KOR from its `corrected_invoice_ksef_number` argument, or
-  handles a KOR that names several invoices.
+  Sets `corrected_invoice_id` of a correction from its `corrected_invoice_ksef_number` argument,
+  or handles a correction that names several invoices.
   """
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   @impl true
@@ -42,19 +44,38 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
     # FA(3) names a corrected invoice by its KSeF number, or marks it as issued outside KSeF.
     outside_ksef? = count > 0 and numbers == []
 
-    case {Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind), count} do
-      {:vat, _count} -> changeset
+    case Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind) do
       # An advance invoice corrects nothing.
-      {:advance, _count} -> changeset
+      :advance ->
+        changeset
+
       # Neither does a settlement invoice, which states the advances it settles.
-      {:settlement, _count} -> changeset
-      # None of the corrected invoices is in KSeF, so none can be in Firmowid; the correction is
-      # imported on its own, as a collective one is, with the differences its document states.
-      {:kor, _count} when outside_ksef? -> changeset
-      {:kor, count} when count > 1 -> link_collective(changeset, Ash.Context.to_opts(context))
-      {:kor, _count} -> link_single(changeset, ksef_number, Ash.Context.to_opts(context))
+      :settlement ->
+        changeset
+
+      :vat ->
+        changeset
+
+      kind when is_correction_kind(kind) ->
+        link_correction(
+          changeset,
+          count,
+          ksef_number,
+          outside_ksef?,
+          Ash.Context.to_opts(context)
+        )
     end
   end
+
+  # None of the corrected invoices is in KSeF, so none can be in Firmowid; the correction is
+  # imported on its own, as a collective one is, with the differences its document states.
+  defp link_correction(changeset, _count, _ksef_number, true, _opts), do: changeset
+
+  defp link_correction(changeset, count, _ksef_number, _outside_ksef?, opts) when count > 1,
+    do: link_collective(changeset, opts)
+
+  defp link_correction(changeset, _count, ksef_number, _outside_ksef?, opts),
+    do: link_single(changeset, ksef_number, opts)
 
   defp link_single(changeset, nil, _opts), do: add_missing(changeset)
   defp link_single(changeset, ksef_number, opts), do: link(changeset, ksef_number, opts)
@@ -112,7 +133,8 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
   # correction has no single original to divide the differences by.
   defp root_ids(referenced) do
     Enum.reduce_while(referenced, {:ok, []}, fn
-      %SalesInvoice{ksef_invoice_kind: :kor, corrected_invoice_id: nil}, _ids ->
+      %SalesInvoice{ksef_invoice_kind: kind, corrected_invoice_id: nil}, _ids
+      when is_correction_kind(kind) ->
         {:halt, {:missing, @not_single}}
 
       invoice, {:ok, ids} ->
@@ -158,10 +180,12 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
       |> Ash.Query.select([:id, :ksef_invoice_kind, :corrected_invoice_id])
 
     case SalesInvoice.list(%{documents: true}, Keyword.put(opts, :query, query)) do
-      {:ok, [%SalesInvoice{ksef_invoice_kind: :kor, corrected_invoice_id: nil}]} ->
+      {:ok, [%SalesInvoice{ksef_invoice_kind: kind, corrected_invoice_id: nil}]}
+      when is_correction_kind(kind) ->
         add_missing(changeset, @not_single)
 
-      {:ok, [%SalesInvoice{ksef_invoice_kind: :kor, corrected_invoice_id: id}]} ->
+      {:ok, [%SalesInvoice{ksef_invoice_kind: kind, corrected_invoice_id: id}]}
+      when is_correction_kind(kind) ->
         link_to(changeset, id, opts)
 
       {:ok, [%SalesInvoice{id: id}]} ->

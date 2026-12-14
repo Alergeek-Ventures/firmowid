@@ -57,6 +57,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :internal_note,
           :is_draft,
           :is_paid_on_issue,
+          :is_paid_advance_correction,
           :payment_date,
           :reconciliation_status,
           :is_correctable,
@@ -371,14 +372,14 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             <InvoicePage.summary_amount
               accent="teal"
               amount={
-                if(@invoice.is_paid_on_issue,
+                if(@paid_on_issue?,
                   do: @invoice.effective_amount,
                   else: @invoice.effective_amount_due
                 )
               }
             />
           </InvoicePage.summary_item>
-          <%= if @invoice.is_paid_on_issue do %>
+          <%= if @paid_on_issue? do %>
             <InvoicePage.summary_item label={gettext("Payment date")}>
               <InvoicePage.summary_value id="payment-date" value={@invoice.payment_date} />
             </InvoicePage.summary_item>
@@ -728,7 +729,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   label={gettext("Payment method")}
                   value={InvoicePage.payment_method_label(@invoice.payment_method)}
                   note={
-                    if(not @invoice.is_paid_on_issue,
+                    if(not @paid_on_issue?,
                       do:
                         InvoicePage.payment_term_note(
                           @invoice.issue_date,
@@ -1020,11 +1021,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp payment_state(invoice, submission_info, cancelled?, matching_visible?),
     do: settled_state(invoice, cancelled?, matching_visible?) || open_state(invoice, submission_info)
 
+  defp paid_on_issue?(invoice), do: invoice.is_paid_on_issue or invoice.is_paid_advance_correction
+
   defp settled_state(invoice, cancelled?, matching_visible?) do
     cond do
       invoice.is_draft -> :draft
       cancelled? -> :cancelled
-      invoice.is_paid_on_issue -> :paid_on_issue
+      paid_on_issue?(invoice) -> :paid_on_issue
       not matching_visible? -> nil
       invoice.skip_invoicing -> :skipped
       invoice.transactions != [] -> :matched
@@ -1185,6 +1188,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
     assign(socket,
       payment_state: state,
+      paid_on_issue?: paid_on_issue?(invoice),
       status: status(state),
       open?: state in [:open, :overdue, :awaiting_ksef, :ksef_failed, :submitting]
     )

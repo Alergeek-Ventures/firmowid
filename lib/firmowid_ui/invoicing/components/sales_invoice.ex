@@ -33,6 +33,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             :kor -> ["Faktura korygująca"]
             :advance -> ["Faktura zaliczkowa"]
             :settlement -> ["Faktura rozliczeniowa"]
+            :kor_advance -> ["Korekta faktury zaliczkowej"]
+            :kor_settlement -> ["Korekta faktury rozliczeniowej"]
           end
 
         :foreign ->
@@ -48,6 +50,12 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
             :settlement ->
               ["Faktura rozliczeniowa / Settlement Invoice"]
+
+            :kor_advance ->
+              ["Korekta faktury zaliczkowej / Advance Invoice Correction"]
+
+            :kor_settlement ->
+              ["Korekta faktury rozliczeniowej / Settlement Invoice Correction"]
           end
       end}
       <span class="font-bold">
@@ -119,7 +127,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   defp invoice_header_details(assigns) do
     ~H"""
-    <%= if @sales_invoice.ksef_invoice_kind == :kor do %>
+    <%= if SalesInvoice.correction?(@sales_invoice) do %>
       <% corrected_invoice = corrected_invoice(@sales_invoice)
 
       corrected_number =
@@ -162,7 +170,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     <div class={[
       "text-[10px]",
       if(
-        @sales_invoice.ksef_invoice_kind == :kor and
+        SalesInvoice.correction?(@sales_invoice) and
           (corrected_invoice(@sales_invoice) ||
              Map.get(@sales_invoice, :corrected_invoice_number)),
         do: "mt-4",
@@ -1335,11 +1343,11 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   """
   @spec sales_invoice(map()) :: Phoenix.LiveView.Rendered.t()
   def sales_invoice(assigns) do
-    if assigns.sales_invoice.ksef_invoice_kind == :kor and
+    if SalesInvoice.correction?(assigns.sales_invoice) and
          not SalesInvoice.standalone_correction?(assigns.sales_invoice) and
          is_nil(assigns.reference_invoice) do
       raise ArgumentError,
-            "reference_invoice is required when rendering a correction invoice (ksef_invoice_kind: :kor)"
+            "reference_invoice is required when rendering a correction invoice"
     end
 
     assigns = Map.put(assigns, :show_vat, shows_vat?(assigns))
@@ -1371,7 +1379,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         <.items_table sales_invoice={@sales_invoice} show_vat={@show_vat} />
         <.summary sales_invoice={@sales_invoice} show_vat={@show_vat} />
       <% else %>
-        <%= if @sales_invoice.ksef_invoice_kind == :kor do %>
+        <%= if SalesInvoice.correction?(@sales_invoice) do %>
           <% items_changed? =
             correction_items_table_changed?(@sales_invoice, @reference_invoice, @show_vat) %>
           <%= if items_changed? do %>

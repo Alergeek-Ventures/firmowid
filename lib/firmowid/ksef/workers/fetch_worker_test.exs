@@ -630,6 +630,91 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
            )
   end
 
+  # An advance invoice may be corrected before a settlement invoice settles it, as a settlement of a
+  # lower order does, and then settles the advance the correction leaves.
+  test "settles a corrected advance at the amount the correction leaves", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_number = "ZAL-LOWERED/#{suffix}"
+    advance_ksef_number = "KSEF-ZAL-LOWERED-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ZAL-LOWERED-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-LOWERED-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml(advance_number),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    # The advance of 80.00 for the order of 123.00 is corrected to the 60.00 paid.
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ZAL-LOWERED/#{suffix}",
+                       kind: "KOR_ZAL",
+                       corrects: advance_ksef_number,
+                       lines: [{"Zaliczka", "65.04", true}, {"Zaliczka", "48.78", false}],
+                       amount_before: "80.00"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    # The settlement states the 63.00 left to pay after the corrected advance.
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: settlement_ksef_number,
+                   xml:
+                     sales_invoice_xml("ROZ-LOWERED/#{suffix}",
+                       kind: "ROZ",
+                       totals: {Decimal.new("51.22"), Decimal.new("11.78")},
+                       gross_total: Decimal.new("63.00"),
+                       advances_xml:
+                         "<FakturaZaliczkowa><NrKSeFFaZaliczkowej>#{advance_ksef_number}</NrKSeFFaZaliczkowej></FakturaZaliczkowa>"
+                     ),
+                   permanent_storage_date: "2026-03-09T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    scope = sales_invoice_scope(organization_id)
+
+    settlement =
+      settlement_ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:amount_due, settlement_entries: [:advance_invoice]], scope: scope)
+
+    assert settlement.ksef_invoice_kind == :settlement
+    assert Decimal.equal?(Money.to_decimal(settlement.amount_due), Decimal.new("63.00"))
+
+    assert [
+             %{
+               kind: :deduction,
+               amount: deduction,
+               reason: "Zaliczka nr " <> ^advance_number,
+               advance_invoice: %{ksef_number: ^advance_ksef_number}
+             }
+           ] = settlement.settlement_entries
+
+    assert Decimal.equal?(deduction, Decimal.new("60.00"))
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
   test "imports a settlement invoice once the advance it settles is saved", %{
     organization_id: organization_id
   } do
@@ -719,6 +804,504 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     assert Decimal.equal?(net, Decimal.new("34.96"))
     assert Decimal.equal?(vat, Decimal.new("8.04"))
+  end
+
+  # A correction of an advance invoice (KOR_ZAL) that states only its order changes the advance's
+  # groups, so an advance imported from its order rows takes the change as a "Zaliczka" line.
+  test "imports a correction of an advance invoice that states only its order", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-KOR-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ZAL-#{suffix}"
+
+    xml =
+      sales_invoice_xml("ZAL-KOR/#{suffix}",
+        kind: "ZAL",
+        rows: "",
+        order_xml: """
+        <Zamowienie>
+          <WartoscZamowienia>123.00</WartoscZamowienia>
+          <ZamowienieWiersz>
+            <NrWierszaZam>1</NrWierszaZam>
+            <P_7Z>Usługa</P_7Z>
+            <P_8AZ>szt.</P_8AZ>
+            <P_8BZ>1</P_8BZ>
+            <P_9AZ>100.00</P_9AZ>
+            <P_11NettoZ>100.00</P_11NettoZ>
+            <P_11VatZ>23.00</P_11VatZ>
+            <P_12Z>23</P_12Z>
+          </ZamowienieWiersz>
+        </Zamowienie>
+        """
+      )
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: xml,
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    advance = imported_invoice(advance_ksef_number, organization_id)
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ZAL/#{suffix}",
+                       kind: "KOR_ZAL",
+                       corrects: advance_ksef_number,
+                       rows: "",
+                       order_xml: """
+                       <Zamowienie>
+                         <WartoscZamowienia>98.40</WartoscZamowienia>
+                         <ZamowienieWiersz>
+                           <NrWierszaZam>1</NrWierszaZam>
+                           <P_7Z>Usługa</P_7Z>
+                           <P_8AZ>szt.</P_8AZ>
+                           <P_8BZ>1</P_8BZ>
+                           <P_9AZ>100.00</P_9AZ>
+                           <P_11NettoZ>100.00</P_11NettoZ>
+                           <P_11VatZ>23.00</P_11VatZ>
+                           <P_12Z>23</P_12Z>
+                           <StanPrzedZ>1</StanPrzedZ>
+                         </ZamowienieWiersz>
+                         <ZamowienieWiersz>
+                           <NrWierszaZam>2</NrWierszaZam>
+                           <P_7Z>Usługa</P_7Z>
+                           <P_8AZ>szt.</P_8AZ>
+                           <P_8BZ>1</P_8BZ>
+                           <P_9AZ>80.00</P_9AZ>
+                           <P_11NettoZ>80.00</P_11NettoZ>
+                           <P_11VatZ>18.40</P_11VatZ>
+                           <P_12Z>23</P_12Z>
+                         </ZamowienieWiersz>
+                       </Zamowienie>
+                       """,
+                       totals: {Decimal.new("-20.00"), Decimal.new("-4.60")},
+                       gross_total: Decimal.new("-24.60"),
+                       amount_before: "123.00"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    scope = sales_invoice_scope(organization_id)
+
+    correction =
+      correction_ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:gross_value], scope: scope)
+
+    advance = Ash.load!(advance, [:effective_amount], scope: scope)
+
+    assert correction.ksef_invoice_kind == :kor_advance
+    assert correction.corrected_invoice_id == advance.id
+    assert Decimal.equal?(correction.gross_value, Decimal.new("98.40"))
+    assert lines(correction) == [{"Usługa", "100.00"}, {"Zaliczka (stawka 23)", "-20.00"}]
+    # The advance invoice stands at the advance the correction leaves.
+    assert Decimal.equal?(Money.to_decimal(advance.effective_amount), Decimal.new("98.40"))
+
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  # An advance for part of an order is invoiced by rate group, so its "Zaliczka" line is what a
+  # correction that repeats the order unchanged changes.
+  test "imports a correction of a group advance invoice that repeats its order unchanged", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-GROUP-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ZAL-GROUP-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: group_advance_xml("ZAL-GROUP/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ZAL-GROUP/#{suffix}",
+                       kind: "KOR_ZAL",
+                       corrects: advance_ksef_number,
+                       rows: "",
+                       order_xml: order_xml([{"100.00", true}, {"100.00", false}]),
+                       totals: {Decimal.new("-10.00"), Decimal.new("-2.30")},
+                       gross_total: Decimal.new("-12.30"),
+                       amount_before: "36.90"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert_grouped_correction_imported(
+      correction_ksef_number,
+      advance_ksef_number,
+      organization_id
+    )
+  end
+
+  # A correction that states neither its lines nor its order changes only the advance's groups.
+  test "imports a correction of a group advance invoice that states no lines", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-GROUP-EMPTY-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ZAL-GROUP-EMPTY-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: group_advance_xml("ZAL-GROUP-EMPTY/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ZAL-GROUP-EMPTY/#{suffix}",
+                       kind: "KOR_ZAL",
+                       corrects: advance_ksef_number,
+                       rows: "",
+                       totals: {Decimal.new("-10.00"), Decimal.new("-2.30")},
+                       gross_total: Decimal.new("-12.30"),
+                       amount_before: "36.90"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert_grouped_correction_imported(
+      correction_ksef_number,
+      advance_ksef_number,
+      organization_id
+    )
+  end
+
+  defp assert_grouped_correction_imported(correction_ksef_number, advance_ksef_number, organization_id) do
+    scope = sales_invoice_scope(organization_id)
+
+    correction =
+      correction_ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:gross_value], scope: scope)
+
+    advance =
+      advance_ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:effective_amount], scope: scope)
+
+    assert correction.ksef_invoice_kind == :kor_advance
+    assert correction.corrected_invoice_id == advance.id
+    assert Decimal.equal?(correction.gross_value, Decimal.new("24.60"))
+    assert lines(correction) == [{"Zaliczka (stawka 23)", "20.00"}]
+    assert Decimal.equal?(Money.to_decimal(advance.effective_amount), Decimal.new("24.60"))
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  # A correction of a settlement invoice (KOR_ROZ) states the order it corrects, and the settlement
+  # keeps the advances it settled.
+  test "imports a correction of a settlement invoice", %{organization_id: organization_id} do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-ROZ-KOR-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-KOR-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ROZ-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml("ZAL-ROZ-KOR/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: settlement_ksef_number,
+                   xml: settlement_xml("ROZ-KOR/#{suffix}", advance_ksef_number),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    settlement = imported_invoice(settlement_ksef_number, organization_id)
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ROZ/#{suffix}",
+                       kind: "KOR_ROZ",
+                       corrects: settlement_ksef_number,
+                       lines: [{"Usługa", "100.00", true}, {"Usługa", "90.00", false}],
+                       totals: {Decimal.new("-10.00"), Decimal.new("-2.30")},
+                       gross_total: Decimal.new("-12.30"),
+                       amount_before: "43.00"
+                     ),
+                   permanent_storage_date: "2026-03-09T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    scope = sales_invoice_scope(organization_id)
+
+    correction =
+      correction_ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:gross_value], scope: scope)
+
+    settlement =
+      Ash.load!(settlement, [:amount_due, :effective_amount_due], scope: scope)
+
+    assert correction.ksef_invoice_kind == :kor_settlement
+    assert correction.corrected_invoice_id == settlement.id
+    assert Decimal.equal?(correction.gross_value, Decimal.new("110.70"))
+    assert Decimal.equal?(Money.to_decimal(settlement.amount_due), Decimal.new("43.00"))
+    # What is left after the advance, at the order the correction states.
+    assert Decimal.equal?(Money.to_decimal(settlement.effective_amount_due), Decimal.new("30.70"))
+
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  # A correction that changes nothing states no lines, so it leaves the settlement as it is.
+  test "imports a zero-value correction of a settlement invoice", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-ROZ-ZERO-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-ZERO-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ROZ-ZERO-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml("ZAL-ROZ-ZERO/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: settlement_ksef_number,
+                   xml: settlement_xml("ROZ-ZERO/#{suffix}", advance_ksef_number),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ROZ-ZERO/#{suffix}",
+                       kind: "KOR_ROZ",
+                       corrects: settlement_ksef_number,
+                       rows: "",
+                       totals: {Decimal.new("0"), Decimal.new("0")},
+                       gross_total: Decimal.new("0"),
+                       amount_before: "43.00"
+                     ),
+                   permanent_storage_date: "2026-03-09T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    scope = sales_invoice_scope(organization_id)
+
+    correction = imported_invoice(correction_ksef_number, organization_id)
+
+    settlement =
+      settlement_ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:amount_due, :effective_amount_due], scope: scope)
+
+    assert correction.ksef_invoice_kind == :kor_settlement
+    assert correction.corrected_invoice_id == settlement.id
+    assert Decimal.equal?(Money.to_decimal(settlement.amount_due), Decimal.new("43.00"))
+    assert Decimal.equal?(Money.to_decimal(settlement.effective_amount_due), Decimal.new("43.00"))
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  # The amount a correction states before it (P_15ZK) must be the one the document it corrects
+  # states, or the correction corrects another document than Firmowid holds.
+  test "leaves a correction whose amount before it differs for a later import", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-ROZ-BEFORE-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-BEFORE-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ROZ-BEFORE-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml("ZAL-ROZ-BEFORE/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: settlement_ksef_number,
+                   xml: settlement_xml("ROZ-BEFORE/#{suffix}", advance_ksef_number),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert {:error, error} =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ROZ-BEFORE/#{suffix}",
+                       kind: "KOR_ROZ",
+                       corrects: settlement_ksef_number,
+                       rows: "",
+                       totals: {Decimal.new("0"), Decimal.new("0")},
+                       gross_total: Decimal.new("0"),
+                       amount_before: "123.00"
+                     ),
+                   permanent_storage_date: "2026-03-09T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert skipped_ksef_numbers({:error, error}) == [correction_ksef_number]
+
+    assert [%{reason: "ksef_amount_before: " <> _}] =
+             Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id))
+  end
+
+  # KSeF rejects a repeated number only when the document kind repeats too, so an issuer may number
+  # a correction as the advance invoice it names, whose number Firmowid already holds.
+  test "imports a correction numbered like the advance invoice it names", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_number = "ZAL-SAME-NUMBER/#{suffix}"
+    advance_ksef_number = "KSEF-ZAL-SAME-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ROZ-SAME-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml(advance_number),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    advance = imported_invoice(advance_ksef_number, organization_id)
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml(advance_number,
+                       kind: "KOR_ROZ",
+                       corrects: advance_ksef_number,
+                       rows: "",
+                       totals: {Decimal.new("0"), Decimal.new("0")},
+                       gross_total: Decimal.new("0"),
+                       amount_before: "80.00"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    scope = sales_invoice_scope(organization_id)
+    correction = imported_invoice(correction_ksef_number, organization_id)
+
+    assert correction.ksef_invoice_kind == :kor_settlement
+    assert correction.invoice_number == advance_number
+    assert correction.corrected_invoice_id == advance.id
+
+    # The correction changes nothing, so the advance keeps the amount it states.
+    advance = Ash.load!(advance, [:effective_amount], scope: scope)
+    assert Decimal.equal?(Money.to_decimal(advance.effective_amount), Decimal.new("80.00"))
+
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  # Within one kind KSeF still rejects a repeated number, so a second document of that kind and
+  # number stays for a later import.
+  test "leaves a second document of the same kind and number for a later import", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    number = "ZAL-SAME-KIND/#{suffix}"
+    second_ksef_number = "KSEF-ZAL-SAME-KIND-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: "KSEF-ZAL-SAME-KIND-FIRST-#{suffix}",
+                   xml: settlement_advance_xml(number),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert {:error, error} =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: second_ksef_number,
+                   xml: settlement_advance_xml(number),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert skipped_ksef_numbers({:error, error}) == [second_ksef_number]
+
+    assert [%{reason: "invoice number already used in Firmowid"}] =
+             Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id))
   end
 
   # Oban runs inline in tests, so the reconciliation queued by the import settles at once: without
@@ -1730,6 +2313,45 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Decimal.equal?(item.net_value, 0)
     assert Decimal.equal?(item.vat_value, 0)
     assert Decimal.equal?(correction.gross_value, 0)
+  end
+
+  # An advance invoice is paid on issue, so a correction of one awaits no payment: its past payment
+  # term does not make it overdue.
+  test "does not list a correction of an advance invoice issued outside KSeF as overdue", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    number = "KOR-ZAL-OUTSIDE/#{suffix}"
+    ksef_number = "KSEF-KOR-ZAL-OUTSIDE-#{suffix}"
+    term = Date.utc_today() |> Date.add(-30) |> Date.to_iso8601()
+
+    [
+      %{
+        ksef_number: ksef_number,
+        xml:
+          sales_invoice_xml(number,
+            kind: "KOR_ZAL",
+            corrects: nil,
+            rows: "",
+            totals: {"100.00", "23.00"},
+            gross_total: "123.00",
+            term: "<Termin>#{term}</Termin>"
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    ]
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    scope = sales_invoice_scope(organization_id)
+    correction = imported_invoice(ksef_number, organization_id)
+
+    assert correction.ksef_invoice_kind == :kor_advance
+    assert is_nil(correction.corrected_invoice_id)
+    assert Date.before?(correction.due_date, Date.utc_today())
+
+    overdue = Invoicing.list_sales_invoices!(%{overdue_on: Date.utc_today()}, scope: scope)
+    refute number in Enum.map(overdue, & &1.invoice_number)
   end
 
   test "imports a correction of an invoice issued outside KSeF in a foreign currency", %{
@@ -2756,6 +3378,44 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     {Decimal.sub(group_net(after_), group_net(before)), Decimal.sub(group_vat(after_), group_vat(before))}
   end
 
+  # An advance of 36.90 for part of the 123.00 order, stating only its order, so it is invoiced by
+  # rate group.
+  defp group_advance_xml(invoice_number) do
+    sales_invoice_xml(invoice_number,
+      kind: "ZAL",
+      rows: "",
+      totals: {Decimal.new("30.00"), Decimal.new("6.90")},
+      gross_total: Decimal.new("36.90"),
+      order_xml: order_xml([{"100.00", false}])
+    )
+  end
+
+  # An order of 123.00 whose rows, {net value, before?} at 23% VAT, state 100.00 each.
+  defp order_xml(rows) do
+    rows =
+      rows
+      |> Enum.with_index(1)
+      |> Enum.map_join(fn {{net, before?}, index} ->
+        vat = net |> Decimal.new() |> Decimal.mult(Decimal.new("0.23")) |> Decimal.round(2)
+
+        """
+        <ZamowienieWiersz>
+          <NrWierszaZam>#{index}</NrWierszaZam>
+          <P_7Z>Usługa</P_7Z>
+          <P_8AZ>szt.</P_8AZ>
+          <P_8BZ>1</P_8BZ>
+          <P_9AZ>#{net}</P_9AZ>
+          <P_11NettoZ>#{net}</P_11NettoZ>
+          <P_11VatZ>#{vat}</P_11VatZ>
+          <P_12Z>23</P_12Z>
+          #{if before?, do: "<StanPrzedZ>1</StanPrzedZ>"}
+        </ZamowienieWiersz>
+        """
+      end)
+
+    "<Zamowienie><WartoscZamowienia>123.00</WartoscZamowienia>#{rows}</Zamowienie>"
+  end
+
   # An advance of 80.00 for 123.00 of goods, which a settlement invoice deducts from its lines.
   defp settlement_advance_xml(invoice_number) do
     sales_invoice_xml(invoice_number, kind: "ZAL", lines: [{"Zaliczka", "65.04", false}])
@@ -2818,7 +3478,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         #{if opts[:split_payment], do: "<Adnotacje><P_18A>1</P_18A></Adnotacje>"}
         <RodzajFaktury>#{kind}</RodzajFaktury>
         #{opts[:correction_effect_xml]}
-        #{if kind == "KOR", do: corrected_xml(Keyword.get(opts, :corrects))}
+        #{if kind in ~w(KOR KOR_ZAL KOR_ROZ), do: corrected_xml(Keyword.get(opts, :corrects))}
+        #{optional_xml("P_15ZK", opts[:amount_before])}
         #{opts[:advances_xml]}
         #{rows}
         #{if due = opts[:settlement], do: "<Rozliczenie><Obciazenia><Kwota>20.00</Kwota><Powod>Opłata</Powod></Obciazenia><SumaObciazen>20.00</SumaObciazen><DoZaplaty>#{due}</DoZaplaty></Rozliczenie>"}

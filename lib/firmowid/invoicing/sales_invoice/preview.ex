@@ -1,6 +1,8 @@
 defmodule Firmowid.Invoicing.SalesInvoice.Preview do
   @moduledoc "Assembles an unsaved document from its validated invoice changeset using resource calculations."
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
   alias Firmowid.Invoicing.SalesInvoiceThirdParty
@@ -270,7 +272,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     end)
   end
 
-  defp reference(changeset, %{ksef_invoice_kind: :kor} = invoice, opts) do
+  defp reference(changeset, %{ksef_invoice_kind: kind} = invoice, opts) when is_correction_kind(kind) do
     reference = Map.get(changeset.context, :invoice_reference, invoice.reference_invoice)
 
     Ash.load(reference, [:amount | @totals] ++ [sales_invoice_items: @totals], opts)
@@ -278,7 +280,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
 
   defp reference(_changeset, _invoice, _opts), do: {:ok, nil}
 
-  defp corrected_invoice(changeset, %{ksef_invoice_kind: :kor} = invoice),
+  defp corrected_invoice(changeset, %{ksef_invoice_kind: kind} = invoice) when is_correction_kind(kind),
     do: Map.get(changeset.context, :corrected_invoice, invoice.corrected_invoice)
 
   defp corrected_invoice(_changeset, _invoice), do: nil

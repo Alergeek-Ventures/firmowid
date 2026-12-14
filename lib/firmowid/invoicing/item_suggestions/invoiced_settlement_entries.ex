@@ -45,7 +45,7 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedSettlementEntries do
   defp invoices(scope) do
     SalesInvoice
     |> Ash.Query.select([:id, :currency, :issue_date])
-    |> Ash.Query.filter(ksef_invoice_kind != :kor)
+    |> Ash.Query.filter(ksef_invoice_kind not in ^SalesInvoice.correction_kinds())
     |> Ash.Query.sort(issue_date: :desc)
     |> Ash.Query.load(:effective_counterparty_id)
     |> Ash.Query.load(settlement_entries: Ash.Query.select(SalesInvoiceSettlementEntry, [:kind, :reason, :amount]))

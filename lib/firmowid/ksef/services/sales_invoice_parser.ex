@@ -19,7 +19,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   An advance invoice (ZAL) takes its lines from the payment it documents (`FaWiersz`) or else from
   the order it pays for (`Zamowienie`), whichever amounts to the advance the document states, and
-  one that documents only part of an order is invoiced by rate group.
+  one that documents only part of an order is invoiced by rate group. A correction of an advance
+  invoice (KOR_ZAL) that lists its own lines marks the state before it with `StanPrzed` as any
+  correction does; one that states only its order, or neither, corrects the advance by rate group,
+  since the order's rows are not the advance's lines.
 
   A correction of invoices issued outside KSeF names no invoice Firmowid can find, so it keeps the
   differences its document states per rate group, whether it lists the state before it, only its
@@ -36,6 +39,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   stated amounts or lines do not match it.
   """
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
   import SweetXml
 
   alias Firmowid.Invoicing.CountryCodes
@@ -133,7 +137,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   that corrects only invoices issued outside KSeF, which Firmowid cannot link, and a zero one that
   states no amount still gets one zero line per rate group it names. Such a correction of one
   invoice also keeps its number and date as `:corrected_invoice_number` and
-  `:corrected_invoice_date`.
+  `:corrected_invoice_date`. It also reports the amount the document states before the correction
+  (`P_15ZK`) as `:ksef_amount_before`, the advance paid or what was left to pay.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
   def parse(xml) when is_binary(xml) do
@@ -199,6 +204,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          corrected_lines: corrected_lines,
          corrected_difference_lines: difference_lines,
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
+         ksef_amount_before: decimal(text(doc, "/Faktura/Fa/P_15ZK")),
          ksef_vat: vat_groups(doc),
          stated_vat_pln: stated_vat_pln(doc),
          advance_invoice_ksef_numbers: advance_invoice_ksef_numbers(kind, advances),
@@ -252,7 +258,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  defp correction_without_entries(:kor, [_ | _]),
+  defp correction_without_entries(kind, [_ | _]) when is_correction_kind(kind),
     do: {:error, {:unsupported, "correction with charges or deductions (Rozliczenie)"}}
 
   defp correction_without_entries(_kind, _entries), do: :ok
@@ -697,6 +703,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   defp invoice_kind("VAT"), do: {:ok, :vat}
   defp invoice_kind("KOR"), do: {:ok, :kor}
+  defp invoice_kind("KOR_ZAL"), do: {:ok, :kor_advance}
+  defp invoice_kind("KOR_ROZ"), do: {:ok, :kor_settlement}
   defp invoice_kind("ZAL"), do: {:ok, :advance}
   defp invoice_kind("ROZ"), do: {:ok, :settlement}
   defp invoice_kind(kind), do: {:error, {:unsupported, "invoice kind #{kind}"}}
@@ -759,9 +767,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # including a correction's lines before it.
   defp invoice_type(kind, items, doc, standalone?) do
     rates =
-      if kind == :advance or standalone?,
-        do: Enum.map(items, & &1.vat_rate),
-        else: item_vat_rates(doc)
+      cond do
+        kind == :advance or standalone? -> Enum.map(items, & &1.vat_rate)
+        is_correction_kind(kind) -> correction_rates(doc)
+        true -> item_vat_rates(doc)
+      end
 
     taxed? = Enum.any?(rates, &Decimal.gt?(VatRate.to_numeric(String.trim(&1)), 0))
 
@@ -772,6 +782,15 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # The VAT rates a document's own lines state (P_12).
   defp item_vat_rates(doc), do: xpath(doc, tns(~x"/Faktura/Fa/FaWiersz/P_12/text()"ls))
+
+  # A correction may state its lines in its order (Zamowienie) instead, as a correction of an
+  # advance invoice does.
+  defp correction_rates(doc) do
+    case item_vat_rates(doc) do
+      [] -> order_rates(doc)
+      rates -> rates
+    end
+  end
 
   # The document's VAT per rate group (P_14_x), with its PLN amount (P_14_xW) for a foreign
   # currency.
@@ -826,7 +845,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # A correction's P_14_x is the change between the states it corrects, not the VAT of the lines
   # after it, so its lines keep the VAT they give. A settlement invoice's lines are the whole order
   # while its P_14_x states only what is left to pay, so they keep theirs too.
-  defp stated_group_vat(items, kind, _doc) when kind in [:kor, :settlement], do: items
+  defp stated_group_vat(items, kind, _doc) when is_correction_kind(kind) or kind == :settlement, do: items
 
   defp stated_group_vat(items, _kind, doc) do
     %{groups: groups} = vat_groups(doc)
@@ -949,7 +968,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   defp stated_rates(items, kind, doc, standalone?) do
     items =
-      if Enum.any?(items, & &1.currency_rate) or (kind == :kor and not standalone?),
+      if Enum.any?(items, & &1.currency_rate) or (is_correction_kind(kind) and not standalone?),
         do: items,
         else: converted_rates(items, converted_groups(doc))
 
@@ -1058,7 +1077,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # None of them can be in Firmowid, so no later import would ever link it; a correction naming an
   # invoice in KSeF keeps waiting for it, which a later import brings (it starts from the oldest
   # skipped invoice).
-  defp standalone_correction?(:kor, %{outside_ksef?: outside_ksef?}), do: outside_ksef?
+  defp standalone_correction?(kind, %{outside_ksef?: outside_ksef?}) when is_correction_kind(kind), do: outside_ksef?
+
   defp standalone_correction?(_kind, _corrected_invoices), do: false
 
   # A correction of exactly one invoice names it, as it always did; a collective one names none.
@@ -1157,12 +1177,38 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       standalone? ->
         {:ok, group_items(doc, "Korekta", stated?: true, outside_ksef?: true), nil, nil}
 
-      kind == :kor and not Enum.any?(rows, & &1.before?) ->
-        correction_differences(doc, rows, collective?)
+      kind == :kor_advance and rows == [] and not collective? ->
+        {:ok, nil, nil, advance_difference_lines(doc)}
+
+      is_correction_kind(kind) and not Enum.any?(rows, & &1.before?) ->
+        correction_differences(doc, kind, rows, collective?)
 
       true ->
         parsed_items(rows, kind)
     end
+  end
+
+  # A correction of an advance invoice that lists no line of its own changes only the advance,
+  # whether it repeats the order or states neither. Its change is the document's groups, against
+  # the advance invoice's "Zaliczka" groups.
+  defp advance_difference_lines(doc) do
+    case group_items(doc, correction_label(:kor_advance),
+           stated?: true,
+           rates: advance_rates(doc)
+         ) do
+      [] -> nil
+      items -> Enum.map(items, &difference_line/1)
+    end
+  end
+
+  # A difference adds one unit as a line, so it also states a group the advance invoice has no line
+  # of, at the amounts the group states.
+  defp difference_line(item) do
+    Map.merge(item, %{
+      net: item.stated_net_value,
+      quantity: Decimal.new(1),
+      stated_gross_value: Decimal.add(item.stated_net_value, item.stated_vat_value)
+    })
   end
 
   # A settlement invoice that names no advance may still state only what is left to pay in P_13_x,
@@ -1377,10 +1423,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # invoice it corrects has no net value in a group, both readings fit, and the differences win:
   # they leave the lines the document does not list as they are. A collective correction gives
   # them per rate group.
-  defp correction_differences(doc, _rows, true), do: {:ok, group_items(doc), nil, nil}
-  defp correction_differences(_doc, [], false), do: {:ok, nil, nil, nil}
+  # A correction of an advance invoice states its differences against the advance invoice's own
+  # groups, which it named "Zaliczka".
+  defp correction_differences(doc, kind, _rows, true), do: {:ok, group_items(doc, correction_label(kind)), nil, nil}
 
-  defp correction_differences(doc, rows, false) do
+  defp correction_differences(_doc, _kind, [], false), do: {:ok, nil, nil, nil}
+
+  defp correction_differences(doc, _kind, rows, false) do
     with {:ok, lines} <- listed_lines(rows) do
       if difference_lines?(doc, lines),
         # A difference that states no quantity changes none.
@@ -1388,6 +1437,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         else: items_from_rows(rows, nil)
     end
   end
+
+  defp correction_label(:kor_advance), do: "Zaliczka"
+  defp correction_label(_kind), do: "Korekta"
 
   # The rows of the state after a correction sum to that state's net value, while those of its
   # differences sum to the change it makes, which P_13_x states.
@@ -1432,7 +1484,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # A group that states neither net value nor VAT states nothing. Only a correction of invoices
   # issued outside KSeF keeps a group that states VAT alone, since its document states no state
   # before the correction to read it against.
-  defp group_items(doc, label \\ "Korekta", opts \\ []) do
+  defp group_items(doc, label, opts \\ []) do
     %{net_groups: net_groups, groups: groups} = vat_groups(doc)
     vat_by_rates = Map.new(groups, &{&1.rates, &1.vat})
     rows = item_rows(doc)
@@ -1575,7 +1627,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # A state before the correction lists each line at the quantity it states or one, since a line
   # that states none is one unit.
-  defp corrected_lines(:kor, rows) do
+  defp corrected_lines(kind, rows) when is_correction_kind(kind) do
     with {:ok, lines} <- listed_lines(Enum.filter(rows, & &1.before?)) do
       {:ok, Enum.map(lines, &%{&1 | quantity: &1.quantity || Decimal.new(1)})}
     end

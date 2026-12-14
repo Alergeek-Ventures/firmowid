@@ -42,6 +42,8 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   today's.
   """
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Analysis
   alias Firmowid.Analysis.OwnAccounts
   alias Firmowid.Core.Organization
@@ -49,6 +51,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   alias Firmowid.Taxes.Forecast.Corrections
   alias Firmowid.Taxes.Forecast.Income
   alias Firmowid.Taxes.Forecast.PublicOffices
+  alias Firmowid.Taxes.Forecast.SettledAdvances
 
   @revenue_categories Analysis.IndustryTemplate.all_categories(:income) -- [:other_income]
 
@@ -90,7 +93,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
 
   # A collective correction has no single corrected invoice. Its lines are the differences it
   # divides among the invoices it corrects, and those count their full amounts.
-  defp revenue(%{ksef_invoice_kind: :kor, corrected_invoice: nil} = correction) do
+  defp revenue(%{ksef_invoice_kind: kind, corrected_invoice: nil} = correction) when is_correction_kind(kind) do
     entry(
       :revenue,
       to_pln(correction.net_value, correction.currency, correction.issue_date),
@@ -98,7 +101,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
     )
   end
 
-  defp revenue(%{ksef_invoice_kind: :kor} = correction) do
+  defp revenue(%{ksef_invoice_kind: kind} = correction) when is_correction_kind(kind) do
     change = Corrections.change(correction, :net_value)
 
     entry(
@@ -108,23 +111,17 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
     )
   end
 
+  # A settlement invoice's lines are the whole order, but the advances it settles were revenue
+  # of their own, so only the remainder counts here.
   defp revenue(invoice) do
     net =
       invoice
-      |> linked_advances()
+      |> SettledAdvances.linked()
       |> Enum.reduce(invoice.net_value || Decimal.new(0), fn advance, net ->
         Decimal.sub(net, advance.net_value || Decimal.new(0))
       end)
 
     entry(:revenue, to_pln(net, invoice.currency, invoice.sale_date), invoice.sale_date)
-  end
-
-  # A settlement invoice's lines are the whole order, but the advances it settles were revenue
-  # of their own, so only the remainder counts here.
-  defp linked_advances(invoice) do
-    for entry <- Map.get(invoice, :settlement_entries, []),
-        entry.advance_invoice,
-        do: entry.advance_invoice
   end
 
   # A cost invoice's amount is negative, a refund's positive; its VAT is already in PLN.

@@ -2,7 +2,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
   @moduledoc """
   The chain of a sales invoice and its corrections, in the order KSeF holds them.
 
-  Corrections are stored as sibling rows that all point to the original VAT invoice
+  Corrections are stored as sibling rows that all point to the original document
   through `corrected_invoice_id`, as FA(3) points every correction at the original.
   They follow each other in the order KSeF stored them (`locked_at`), and a correction
   that is not locked yet, on its way to KSeF, comes last. The `corrections` relationship
@@ -13,15 +13,18 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
   issued corrections (see `SalesInvoice`).
   """
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Invoicing.SalesInvoice
 
   @spec root_invoice(SalesInvoice.t(), keyword()) :: SalesInvoice.t()
-  def root_invoice(%SalesInvoice{ksef_invoice_kind: :kor, corrected_invoice: %SalesInvoice{} = root}, _opts) do
+  def root_invoice(%SalesInvoice{ksef_invoice_kind: kind, corrected_invoice: %SalesInvoice{} = root}, _opts)
+      when is_correction_kind(kind) do
     root
   end
 
-  def root_invoice(%SalesInvoice{ksef_invoice_kind: :kor, corrected_invoice_id: corrected_invoice_id}, opts)
-      when is_binary(corrected_invoice_id) do
+  def root_invoice(%SalesInvoice{ksef_invoice_kind: kind, corrected_invoice_id: corrected_invoice_id}, opts)
+      when is_correction_kind(kind) and is_binary(corrected_invoice_id) do
     SalesInvoice.by_id!(corrected_invoice_id, opts)
   end
 

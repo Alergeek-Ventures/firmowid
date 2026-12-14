@@ -11,7 +11,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:read` — basic primary read for framework and relationship reads
     * `:list` — application listing with optional filters: `date_from`, `date_to`,
       `date_field` (`:issue_date` | `:sale_date` | `:due_date` | `:any`),
-      `kind` (`:vat` | `:kor` | `:advance` | `:settlement`), `reconciliation` (`:pending` | `:matched` | `:skipped`),
+      `kind` (`:vat` | `:kor` | `:advance` | `:settlement` | `:kor_advance` | `:kor_settlement`),
+      `reconciliation` (`:pending` | `:matched` | `:skipped`),
       `submission` (`:draft` | `:confirmed`), `ids`, `amount_from`/`amount_to` (absolute value,
       inclusive), `documents` (every document on its own, see below), `inserted_from` (inclusive),
       `inserted_to` (exclusive). It lists each invoice once, with its dates and amount compared
@@ -142,6 +143,26 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :locked_at
                         ]
 
+  # A correction corrects one document: an invoice (KOR), an advance invoice (KOR_ZAL) or a
+  # settlement invoice (KOR_ROZ).
+  @correction_kinds [:kor, :kor_advance, :kor_settlement]
+
+  @doc """
+  The kinds of a correction invoice, whichever document they correct.
+
+  Use it pinned in an Ash expression, as in `ksef_invoice_kind in ^SalesInvoice.correction_kinds()`.
+  """
+  @spec correction_kinds() :: [atom()]
+  def correction_kinds, do: @correction_kinds
+
+  @doc "Whether the kind, or the `ksef_invoice_kind` of the invoice, is that of a correction."
+  @spec correction?(map() | atom()) :: boolean()
+  def correction?(kind) when is_atom(kind), do: kind in @correction_kinds
+  def correction?(%{ksef_invoice_kind: kind}), do: correction?(kind)
+
+  @doc "Matches a correction kind in guards, function heads and `case` clauses."
+  defguard is_correction_kind(kind) when kind in @correction_kinds
+
   postgres do
     table "sales_invoices"
     repo Firmowid.Repo
@@ -175,7 +196,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        check: """
                        (corrected_invoice_number IS NULL AND corrected_invoice_date IS NULL)
                        OR (
-                         ksef_invoice_kind IS NOT DISTINCT FROM 'kor' AND corrected_invoice_id IS NULL
+                         COALESCE(ksef_invoice_kind IN ('kor', 'kor_advance', 'kor_settlement'), false)
+                         AND corrected_invoice_id IS NULL
                          AND corrected_invoice_number IS NOT NULL AND corrected_invoice_date IS NOT NULL
                        )
                        """,
@@ -301,11 +323,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       argument :kind, :atom do
-        constraints one_of: [:vat, :kor, :advance, :settlement]
+        constraints one_of: [:vat, :kor, :advance, :settlement, :kor_advance, :kor_settlement]
 
         description "Document kind: vat for a regular invoice, kor for a correction, " <>
                       "advance for an advance invoice (KSeF ZAL), settlement for a settlement " <>
-                      "invoice (KSeF ROZ), which leaves out the advances it settles."
+                      "invoice (KSeF ROZ), which leaves out the advances it settles, and " <>
+                      "kor_advance or kor_settlement for a correction of an advance or a " <>
+                      "settlement invoice."
       end
 
       argument :overdue_on, :date,
@@ -396,7 +420,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       prepare build(
                 filter:
                   expr(
-                    ksef_invoice_kind != :kor or
+                    ksef_invoice_kind not in ^@correction_kinds or
                       (is_nil(corrected_invoice_id) and not exists(given_correction_shares, true))
                   )
               ) do
@@ -406,7 +430,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       prepare build(
                 filter:
                   expr(
-                    effective_due_date < ^arg(:overdue_on) and
+                    not is_paid_advance_correction and
+                      effective_due_date < ^arg(:overdue_on) and
                       effective_amount_due[:amount] > 0 and
                       effective_payment_method == :transfer and
                       skip_invoicing == false and
@@ -568,6 +593,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         message gettext_noop("Choose an invoice number before issuing the invoice.")
       end
 
+      validate Validations.CheckInvoiceNumberFree
+
       validate Validations.CompleteInvoice
       validate Validations.ValidatePositiveItemQuantities
 
@@ -679,6 +706,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         message gettext_noop("Field is required")
       end
 
+      validate Validations.CheckInvoiceNumberFree do
+        where argument_equals(:preview?, false)
+      end
+
       validate string_length(:correction_reason, max: 256),
         message: gettext_noop("The correction reason can be at most 256 characters")
 
@@ -709,6 +740,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :ksef_gross_total, :decimal, allow_nil?: false
       argument :ksef_vat, :map, allow_nil?: false
       argument :stated_vat_pln, :map
+
+      argument :ksef_amount_before, :decimal,
+        description: "The amount a correction of an advance or a settlement invoice states before it (P_15ZK)."
 
       argument :advance_invoice_ksef_numbers, {:array, :string},
         default: [],
@@ -831,6 +865,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate present(:invoice_number) do
         message gettext_noop("Choose an invoice number before issuing the invoice.")
       end
+
+      validate Validations.CheckInvoiceNumberFree
 
       validate {Validations.CheckIfLocked, []}, always_atomic?: true
       validate Validations.CompleteInvoice
@@ -1646,7 +1682,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     # KSeF FA(3) fields
     attribute :ksef_invoice_kind, :atom,
-      constraints: [one_of: [:vat, :kor, :advance, :settlement]],
+      constraints: [one_of: [:vat, :kor, :advance, :settlement, :kor_advance, :kor_settlement]],
       default: :vat,
       public?: true
 
@@ -2010,8 +2046,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
               expr(is_nil(ksef_number) and is_nil(locked_at) and is_nil(ksef_offline_xml))
 
     # Facts about the document kind. Callers load or filter by these instead of comparing kinds.
-    calculate :is_correction, :boolean, expr(ksef_invoice_kind == :kor) do
-      description "Corrects an issued invoice. Every other kind is issued as a new document."
+    calculate :is_correction, :boolean, expr(ksef_invoice_kind in ^@correction_kinds) do
+      description "Corrects an issued document. Every other kind is issued as a new document."
     end
 
     calculate :is_paid_on_issue,
@@ -2022,11 +2058,22 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     "its payment is expected as a transaction once it is issued."
     end
 
+    # A correction of an advance invoice issued outside KSeF stands for the advance itself.
+    calculate :is_paid_advance_correction,
+              :boolean,
+              expr(
+                ksef_invoice_kind == :kor_advance and is_nil(corrected_invoice_id) and
+                  not exists(given_correction_shares, true) and effective_amount_due[:amount] >= 0
+              ) do
+      description "A standalone correction of an advance invoice that owes the buyer nothing: paid on " <>
+                    "issue like the advance it corrects, so it is never due, overdue or matched to a payment."
+    end
+
     calculate :payment_date,
               :date,
-              expr(if(ksef_invoice_kind == :advance, do: sale_date, else: paid_on)) do
-      description "The day an invoice paid on issue was paid: an advance invoice's sale date, " <>
-                    "or a VAT invoice's `paid_on`."
+              expr(if(ksef_invoice_kind in [:advance, :kor_advance], do: sale_date, else: paid_on)) do
+      description "The day an invoice paid on issue was paid: an advance invoice's or its " <>
+                    "correction's sale date, or a VAT invoice's `paid_on`."
     end
 
     # A collective correction of the invoice is not in its chain, so a correction issued here
@@ -2071,6 +2118,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
               :atom,
               expr(
                 cond do
+                  is_paid_advance_correction ->
+                    :matched
+
                   exists(transactions, true) or exists(expected_transactions, true) ->
                     :matched
 
@@ -2081,7 +2131,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     :pending
                 end
               ) do
-      description "Invoice reconciliation state derived from linked bank or expected transactions and the skip flag."
+      description "Invoice reconciliation state derived from linked bank or expected transactions, " <>
+                    "the skip flag and `is_paid_advance_correction`."
+
       constraints one_of: [:pending, :matched, :skipped]
     end
 
@@ -2129,7 +2181,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   end
 
   identities do
-    identity :invoice_number_per_org, [:invoice_number, :organization_id],
+    # KSeF rejects a repeated number only when the seller, the number and the document kind all
+    # repeat (error 440), so an advance and the correction numbered like it may both exist.
+    identity :invoice_number_per_org, [:invoice_number, :ksef_invoice_kind, :organization_id],
       nils_distinct?: true,
       message: gettext_noop("the invoice number already exists for this organization")
 
@@ -2140,7 +2194,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   # link it to: it stands on its own. Every other correction links the invoice it corrects; a
   # collective one shares its amounts between them.
   @standalone_correction expr(
-                           ksef_invoice_kind == :kor and is_nil(corrected_invoice_id) and
+                           ksef_invoice_kind in ^@correction_kinds and
+                             is_nil(corrected_invoice_id) and
                              not exists(given_correction_shares, true)
                          )
 
@@ -2153,7 +2208,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   context tells a collective correction apart.
   """
   @spec standalone_correction?(map()) :: boolean()
-  def standalone_correction?(%{ksef_invoice_kind: :kor, corrected_invoice_id: nil} = invoice) do
+  def standalone_correction?(%{ksef_invoice_kind: kind, corrected_invoice_id: nil} = invoice)
+      when is_correction_kind(kind) do
     not shares?(invoice)
   end
 
@@ -2171,24 +2227,33 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   @spec standalone_correction_filter() :: Ash.Expr.t()
   def standalone_correction_filter, do: @standalone_correction
 
+  # An advance invoice is paid on issue, so a correction of one is never counted on its own.
+  @standalone_counted_kinds [:kor, :kor_settlement]
+
   @doc """
   The filter selecting the documents that count as revenue: VAT and settlement invoices and
   standalone corrections. A correction that links or shares the invoice it corrects is not
-  counted on its own.
+  counted on its own, and neither is a correction of an advance invoice.
   """
   @spec revenue_filter() :: Ash.Expr.t()
-  def revenue_filter, do: expr(ksef_invoice_kind in [:vat, :settlement] or ^standalone_correction_filter())
+  def revenue_filter do
+    expr(
+      ksef_invoice_kind in [:vat, :settlement] or
+        (ksef_invoice_kind in ^@standalone_counted_kinds and ^standalone_correction_filter())
+    )
+  end
 
   @doc """
   The filter selecting the documents payment matching may settle: VAT and settlement invoices
   and standalone corrections still due. A correction the organization owes the buyer back is no
-  receivable.
+  receivable, and a correction of an advance invoice, paid on issue, is none either.
   """
   @spec payable_filter() :: Ash.Expr.t()
   def payable_filter do
     expr(
       ksef_invoice_kind in [:vat, :settlement] or
-        (^standalone_correction_filter() and effective_amount_due[:amount] > 0)
+        (ksef_invoice_kind in ^@standalone_counted_kinds and ^standalone_correction_filter() and
+           effective_amount_due[:amount] > 0)
     )
   end
 end

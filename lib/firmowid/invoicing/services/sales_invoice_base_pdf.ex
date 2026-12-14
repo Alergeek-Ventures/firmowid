@@ -3,6 +3,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
   Generates the base PDF for sales invoices without any post-processing.
   """
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.PdfUtils
   alias FirmowidUI.Invoicing.Components.SalesInvoice, as: InvoiceDocument
@@ -80,7 +82,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
     )
   end
 
-  defp maybe_load_reference_invoice(%{ksef_invoice_kind: kind} = invoice, _ash_opts) when kind != :kor, do: invoice
+  defp maybe_load_reference_invoice(%{ksef_invoice_kind: kind} = invoice, _ash_opts) when not is_correction_kind(kind),
+    do: invoice
 
   defp maybe_load_reference_invoice(
          %{reference_invoice: %SalesInvoice{}, corrected_invoice: %SalesInvoice{}} = invoice,

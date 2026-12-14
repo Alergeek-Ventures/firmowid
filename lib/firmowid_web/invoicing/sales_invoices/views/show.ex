@@ -60,7 +60,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     return_to = Navigation.return_to_path(params["powrot_do"])
     cancel_action = Navigation.sales_invoice_show_action(params)
 
-    if sales_invoice.ksef_invoice_kind == :kor and
+    if SalesInvoice.correction?(sales_invoice) and
          not SalesInvoice.standalone_correction?(sales_invoice) do
       # A linked correction opens the invoice it corrects; a collective one has no single
       # original, so it has nothing to show and opening the creator would start a new draft.

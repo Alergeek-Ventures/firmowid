@@ -15,6 +15,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   The XML template is compiled from `fa3_invoice_template.xml.eex` at compile time
   using `EEx.function_from_file/5`.
   """
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
@@ -335,7 +337,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
          %{ksef_invoice_kind: kind, stated_vat_pln: stated, sales_invoice_items: before_items},
          after_items
        )
-       when kind != :kor and is_map(stated) do
+       when not is_correction_kind(kind) and is_map(stated) do
     if CurrencyRates.same_rate?(before_items, after_items), do: stated
   end
 

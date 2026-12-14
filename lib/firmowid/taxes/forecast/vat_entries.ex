@@ -14,9 +14,13 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   See `Firmowid.Taxes.TaxYear.Actions.Forecast` for the rules and simplifications.
   """
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Invoicing.CurrencyRates
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Taxes.Forecast.Corrections
   alias Firmowid.Taxes.Forecast.PublicOffices
+  alias Firmowid.Taxes.Forecast.SettledAdvances
   alias Firmowid.Taxes.Forecast.Vat
 
   @doc """
@@ -65,14 +69,14 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
 
   # A collective correction has no single corrected invoice to compare with. Its own lines are
   # the VAT differences it divides among the invoices it corrects.
-  defp output_entries(%{ksef_invoice_kind: :kor, corrected_invoice: nil} = correction) do
+  defp output_entries(%{ksef_invoice_kind: kind, corrected_invoice: nil} = correction) when is_correction_kind(kind) do
     change =
       if correction.currency == "PLN", do: vat_value(correction), else: vat_in_pln(correction)
 
     [%{side: :output, amount: change, date: Corrections.date(correction)}]
   end
 
-  defp output_entries(%{ksef_invoice_kind: :kor} = correction) do
+  defp output_entries(%{ksef_invoice_kind: kind} = correction) when is_correction_kind(kind) do
     change =
       cond do
         correction.currency == "PLN" ->
@@ -111,7 +115,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   defp output_vat(%{stated_vat_pln: stated} = invoice) when is_map(stated), do: vat_in_pln(invoice)
 
   defp output_vat(invoice) do
-    if linked_advances(invoice) == [],
+    if SettledAdvances.linked(invoice) == [],
       do: vat_in_pln(invoice),
       else: remainder_vat_pln(invoice)
   end
@@ -141,15 +145,9 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   end
 
   defp subtract_advances(amount, invoice, advance_amount) do
-    Enum.reduce(linked_advances(invoice), amount, fn advance, sum ->
+    Enum.reduce(SettledAdvances.linked(invoice), amount, fn advance, sum ->
       Decimal.sub(sum, advance_amount.(advance))
     end)
-  end
-
-  defp linked_advances(invoice) do
-    for entry <- Map.get(invoice, :settlement_entries, []),
-        entry.advance_invoice,
-        do: entry.advance_invoice
   end
 
   # A linked correction is settled with its invoice and has no transfers of its own, and a
@@ -202,7 +200,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
     before_items = before.sales_invoice_items
 
     stated =
-      if before.ksef_invoice_kind != :kor and
+      if not SalesInvoice.correction?(before) and
            CurrencyRates.same_rate?(before_items, correction.sales_invoice_items),
          do: before.stated_vat_pln
 

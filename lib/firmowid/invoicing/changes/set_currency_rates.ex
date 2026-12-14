@@ -59,7 +59,7 @@ defmodule Firmowid.Invoicing.Changes.SetCurrencyRates do
         document_rates(changeset, items)
 
       # A collective correction corrects several invoices, so it has no one state to take rates from.
-      Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind) == :kor and
+      SalesInvoice.correction?(Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind)) and
           not is_nil(Ash.Changeset.get_attribute(changeset, :corrected_invoice_id)) ->
         corrected_rates(changeset, items, opts)
 

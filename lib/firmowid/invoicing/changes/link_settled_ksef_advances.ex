@@ -49,7 +49,7 @@ defmodule Firmowid.Invoicing.Changes.LinkSettledKsefAdvances do
     query =
       SalesInvoice
       |> Ash.Query.filter(ksef_number in ^numbers)
-      |> Ash.Query.load([:gross_value])
+      |> Ash.Query.load([:effective_amount])
 
     case list(query, opts) do
       {:ok, found} -> in_document_order(numbers, found)
@@ -73,7 +73,8 @@ defmodule Firmowid.Invoicing.Changes.LinkSettledKsefAdvances do
     end
   end
 
-  # The settlement's own entries are none: its document states no charges or deductions.
+  # The settlement's own entries are none: its document states no charges or deductions. A corrected
+  # advance is deducted at its current amount, what its latest correction leaves of it.
   defp entries(advances) do
     advances
     |> Enum.with_index()
@@ -81,7 +82,7 @@ defmodule Firmowid.Invoicing.Changes.LinkSettledKsefAdvances do
       %{
         index: index,
         kind: :deduction,
-        amount: Decimal.round(advance.gross_value, 2),
+        amount: Decimal.round(advance.effective_amount.amount, 2),
         reason: "Zaliczka nr #{advance.invoice_number}",
         advance_invoice_id: advance.id
       }
