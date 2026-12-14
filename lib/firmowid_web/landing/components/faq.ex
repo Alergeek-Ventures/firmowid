@@ -134,7 +134,7 @@ defmodule FirmowidWeb.Landing.Components.Faq do
         question: gettext_noop("Is my data safe?"),
         answer: [
           gettext_noop(
-            "Your data is stored on OVH servers in the European Union. You connect your bank as read-only: Firmowid does not order transfers and does not see your bank password, because you log in on the bank's website."
+            "Your data is stored on OVH servers in Warsaw, Poland. You connect your bank as read-only: Firmowid does not order transfers and does not see your bank password, because you log in on the bank's website."
           )
         ]
       },
@@ -150,15 +150,8 @@ defmodule FirmowidWeb.Landing.Components.Faq do
         question: gettext_noop("Which banks do you support?"),
         answer: [
           gettext_noop(
-            "Firmowid connects to your bank via Open Banking (partner: GoCardless). We support 29 banks and payment institutions:"
+            "Firmowid connects to your bank via Open Banking (partner: GoCardless). The list of banks comes from GoCardless and covers banks and fintechs available in Poland, for example mBank, ING, Bank Millennium, Nest Bank and Revolut. You will see the full list in the app when you connect an account."
           ),
-          gettext_noop(
-            "Polish banks: PKO Bank Polski (iPKO and iPKO Biznes), Inteligo, Bank Pekao, mBank (retail and Corporate), ING, Erste Bank Polska (retail and Corporate), Alior Bank, Bank Millennium, BNP Paribas (retail and Corporate), Nest Bank (Private and Corporate)."
-          ),
-          gettext_noop(
-            "Fintech and payments: Revolut, Wise, Stripe, PayPal, Paysera, N26, Airwallex, Finom, Vivid Money, Monese, Lunar, Swan, Soldo, Ebury, Skrill, Neteller."
-          ),
-          gettext_noop("Foreign banks: HSBCnet, Aion Bank, Ikano Bank."),
           gettext_noop(
             "Don't see your bank? Add an account manually by entering its IBAN. You can issue invoices with this account, just without automatically importing transfers."
           )
