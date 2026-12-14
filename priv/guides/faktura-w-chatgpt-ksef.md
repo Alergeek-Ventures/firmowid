@@ -2,7 +2,7 @@
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-10
+updated: 2026-12-14
 category: ai-api-i-open-source
 ---
 
@@ -33,6 +33,32 @@ Firmowid i inFakt mają pluginy w katalogu ChatGPT. Fakturnia ma własny konekto
 ## Czym różni się plugin od konektora MCP?
 
 Konektor dodajesz ręcznie: wklejasz adres serwera, a ChatGPT musi być w trybie dewelopera. Plugin znajdziesz w katalogu i klikasz „Zainstaluj wtyczkę”. Każdy plugin najpierw przegląda OpenAI. Nasz jest tam od 27 listopada 2026 r. Jedno i drugie korzysta z MCP (Model Context Protocol).
+
+## Które programy do faktur mają serwer MCP?
+
+Serwer MCP to adres, pod którym program do faktur udostępnia swoje dane asystentowi AI. Jeden serwer obsługuje Claude, ChatGPT, Cursor i inne programy zgodne z MCP. Stan na 14 grudnia 2026 r., według stron producentów:
+
+| Program         | Własny serwer MCP | Adres serwera                              | Co AI może zapisać                                                                  | Opłata za MCP           |
+| --------------- | ----------------- | ------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------- |
+| Firmowid        | tak               | `https://firmowid.pl/mcp`                  | fakturę i korektę po kliknięciu w oknie podglądu, czas pracy, dopasowanie przelewów | 0 zł, każdy plan        |
+| inFakt          | tak               | `https://mcp.infakt.pl/mcp`                | dane po potwierdzeniu, sposobu potwierdzania strona nie opisuje                     | bez opłaty dla klientów |
+| Fakturnia       | tak               | podany w Integracjach w Fakturni           | fakturę po „tak” w rozmowie, wysyłkę do KSeF po drugim „tak”                        | brak danych             |
+| Mobilna Faktura | tak               | `https://mobilna-faktura.pl/panel/api/mcp` | wersje robocze, które zatwierdzasz w panelu                                         | 0 zł w każdym pakiecie  |
+| Fakturownia     | tak               | osobny dla każdego konta                   | nic, tylko odczyt                                                                   | w cenie planu           |
+| wFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                | zależy od pośrednika    |
+| iFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                | zależy od pośrednika    |
+
+Każdy z pięciu własnych serwerów podłączysz w Claude jako konektor. W ChatGPT plugin z katalogu mają Firmowid i inFakt, a pozostałe programy dodaje się ręcznie jako konektor.
+
+## Czy Fakturownia ma serwer MCP?
+
+Tak, ale działa tylko w trybie odczytu. Fakturownia pisze, że asystent AI „może tylko odczytywać dane”. Claude albo ChatGPT odpowie więc, ile zapłacił klient i które faktury czekają na wpłatę. Faktury nie wystawi i niczego nie zmieni. Każde konto ma własny adres serwera, a dostęp jest w cenie planu.
+
+## Czy wFirma i iFirma mają serwer MCP?
+
+Na swoich stronach żadna z nich nie podaje własnego serwera MCP. wFirma opisuje w pomocy funkcje AI wbudowane w program: odczyt faktur zakupu przez OCR i rozpoznawanie kolumn przy imporcie wyciągu z banku. iFirma o MCP nie pisze.
+
+Do obu programów są serwery innych firm. Fakto.app łączy z AI wFirmę i Fakturownię, a odczyt i wystawianie faktur kosztuje tam 9,90 zł za 30 dni. Do iFirmy jest serwer UsefulAPI i otwarty projekt na GitHubie, który uruchamia się na własnym komputerze. Taki pośrednik łączy się z kontem kluczem API, więc dane firmy przechodzą przez kogoś innego niż producent programu.
 
 ## Jak wystawić fakturę do KSeF w ChatGPT?
 
@@ -125,7 +151,10 @@ Ekrany instalacji i gotowe polecenia pokazuje strona [plugin Firmowida w ChatGPT
 - [inFakt: serwer MCP](https://www.infakt.pl/blog/?p=80793) i [regulamin serwera MCP](https://www.infakt.pl/regulamin/serwer-mcp/), dostęp 1.12.2026.
 - [Fakturownia: MCP](https://fakturownia.pl/mcp) i [asystent AI](https://fakturownia.pl/asystent-ai-mcp), dostęp 1.12.2026.
 - [Fakturnia: asystent AI do faktur](https://fakturnia.pl/asystent-ai-do-faktur), dostęp 1.12.2026.
-- [Mobilna Faktura: MCP](https://mobilna-faktura.pl/mcp), dostęp 18.11.2026.
+- [Mobilna Faktura: MCP](https://mobilna-faktura.pl/mcp), dostęp 14.12.2026.
+- [inFakt: serwer MCP i plugin](https://www.infakt.ai/mcp), [Fakturownia MCP](https://fakturownia.pl/mcp), dostęp 14.12.2026.
+- [wFirma: AI w systemie](https://pomoc.wfirma.pl/-ai-w-systemie-wfirma-pl-poznaj-moc-sztucznej-inteligencji), [Fakto.app: MCP dla wFirmy i Fakturowni](https://fakto.app/mcp), dostęp 14.12.2026.
+- [iFirma MCP od UsefulAPI](https://mcpservers.org/servers/usefulapi-io-ifirma), [ifirma-mcp-server na GitHubie](https://github.com/adriandmitroca/ifirma-mcp-server), dostęp 14.12.2026.
 - [KSeFGPT](https://ksefgpt.pl/), dostęp 1.12.2026.
 - [Firmowid: narzędzia MCP](/pomoc/narzedzia-mcp) i [cennik](/cennik), dostęp 1.12.2026.
 
