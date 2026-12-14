@@ -92,6 +92,13 @@ defmodule Firmowid.ErrorKind do
   defp classify(value, _depth) when is_binary(value), do: "binary"
   defp classify(value, _depth) when is_list(value), do: "list"
   defp classify(value, _depth) when is_map(value), do: "map"
+  # A client's refusal with its details, such as `{:unexpected_status, 503, body}` or
+  # `{:no_rates_found, currency, date}`: only the tag and an HTTP status are kept.
+  defp classify({kind, status, _details}, _depth) when is_atom(kind) and status in 100..599,
+    do: Atom.to_string(kind) <> ":#{status}"
+
+  defp classify({kind, _detail, _details}, _depth) when is_atom(kind), do: Atom.to_string(kind)
+
   defp classify(value, _depth) when is_tuple(value), do: "tuple"
   defp classify(value, _depth) when is_integer(value), do: "integer"
   defp classify(value, _depth) when is_float(value), do: "float"

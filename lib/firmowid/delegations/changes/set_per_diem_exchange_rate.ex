@@ -11,6 +11,7 @@ defmodule Firmowid.Delegations.Changes.SetPerDiemExchangeRate do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Currencies.NbpApiClient
+  alias Firmowid.Degradation
   alias Firmowid.Delegations.PerDiemRates
 
   @impl true
@@ -34,7 +35,10 @@ defmodule Firmowid.Delegations.Changes.SetPerDiemExchangeRate do
           Date.from_iso8601!(effective_date)
         )
 
-      {:error, _reason} ->
+      # The approval stops with the message, and NBP failing must still be seen.
+      {:error, reason} ->
+        Degradation.report(reason, :per_diem_nbp_rate)
+
         Ash.Changeset.add_error(changeset,
           field: :per_diem_nbp_rate,
           message: gettext_noop("Could not fetch the NBP exchange rate.")
