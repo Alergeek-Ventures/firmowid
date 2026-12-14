@@ -39,17 +39,6 @@ defmodule FirmowidWeb.Organization.Components.BankCard do
     {~r/paribas/, :bnp}
   ]
 
-  @logos %{
-    pko: "/images/banks/bank-pko.svg",
-    mbank: "/images/banks/bank-mbank.svg",
-    ing: "/images/banks/bank-ing.svg",
-    santander: "/images/banks/bank-santander.svg",
-    pekao: "/images/banks/bank-pekao.png",
-    millennium: "/images/banks/bank-millennium.svg",
-    alior: "/images/banks/bank-alior.svg",
-    bnp: "/images/banks/bank-bnp-paribas.svg"
-  }
-
   @doc """
   Renders the card for the bank `name`; a bank without a card in the design
   falls back to its logo from GoCardless, fetched by `institution_id`.
@@ -86,8 +75,17 @@ defmodule FirmowidWeb.Organization.Components.BankCard do
   defp logo_class(:neutral), do: "h-4 w-auto max-w-full object-contain"
   defp logo_class(bank), do: elem(@cards[bank], 1)
 
+  # The logo files are the marks drawn in Figma, one per bank.
+  defp src(:pko, _institution_id), do: ~p"/images/banks/bank-pko.svg"
+  defp src(:mbank, _institution_id), do: ~p"/images/banks/bank-mbank.svg"
+  defp src(:ing, _institution_id), do: ~p"/images/banks/bank-ing.svg"
+  defp src(:santander, _institution_id), do: ~p"/images/banks/bank-santander.svg"
+  defp src(:pekao, _institution_id), do: ~p"/images/banks/bank-pekao.png"
+  defp src(:millennium, _institution_id), do: ~p"/images/banks/bank-millennium.svg"
+  defp src(:alior, _institution_id), do: ~p"/images/banks/bank-alior.svg"
+  defp src(:bnp, _institution_id), do: ~p"/images/banks/bank-bnp-paribas.svg"
+
   defp src(:neutral, institution_id), do: ~p"/banki/#{institution_id}/logotyp"
-  defp src(bank, _institution_id), do: @logos[bank]
 
   defp bank(name) do
     name = String.downcase(name)
