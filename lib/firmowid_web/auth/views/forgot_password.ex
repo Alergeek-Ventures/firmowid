@@ -4,43 +4,70 @@ defmodule FirmowidWeb.Auth.Views.ForgotPassword do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
-  import FirmowidWeb.DesignSystem.Components.CoreComponents
+  import FirmowidWeb.Auth.Components.AuthPage
   import Phoenix.Component, except: [link: 1]
 
   def render(assigns) do
     ~H"""
-    <div class="mx-auto max-w-sm">
-      <.header class="text-center">
-        {gettext("Can't remember your password?")}
-        <:subtitle>
-          {gettext("We will send a password reset link to your inbox")}
-        </:subtitle>
-      </.header>
-
+    <.auth_page
+      title={gettext("Can't remember your password?")}
+      lead={gettext("We will send a password reset link to your inbox")}
+    >
       <%!-- Form posts to ash_authentication password reset request endpoint --%>
-      <.simple_form
+      <.form
         for={@form}
         id="reset_password_form"
         action={~p"/auth/user/password/reset_request"}
         method="post"
         phx-update="ignore"
       >
-        <.input field={@form[:email]} type="email" placeholder={gettext("Email")} required />
-        <:actions>
-          <.button variant="special" phx-disable-with={gettext("Sending...")} class="w-full">
+        <.auth_field
+          id={@form[:email].id}
+          name={@form[:email].name}
+          value={@form[:email].value}
+          type="email"
+          label={gettext("Email")}
+          placeholder="jan@twojafirma.pl"
+          autocomplete="email"
+          required
+        />
+
+        <div class="mt-6">
+          <.button
+            variant="special"
+            phx-disable-with={gettext("Sending...")}
+            class="w-full"
+          >
             {gettext("Send password reset instructions")}
           </.button>
-        </:actions>
-      </.simple_form>
-      <p class="mt-4 text-center text-sm">
-        <.link kind="unstyled" redirect={~p"/zarejestruj"}>{gettext("Sign up")}</.link>
-        | <.link kind="unstyled" redirect={~p"/zaloguj"}>{gettext("Log in")}</.link>
+        </div>
+      </.form>
+
+      <hr class="border-grey-200" />
+
+      <p class="text-sm/normal text-grey-600">
+        <.link
+          kind="unstyled"
+          navigate={~p"/zarejestruj"}
+          class="font-medium text-black underline"
+        >{gettext("Sign up")}</.link>
+        <span class="text-grey-300">|</span>
+        <.link
+          kind="unstyled"
+          navigate={~p"/zaloguj"}
+          class="font-medium text-black underline"
+        >{gettext("Log in")}</.link>
       </p>
-    </div>
+    </.auth_page>
     """
   end
 
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, form: to_form(%{}, as: "user"), page_title: gettext("Forgot your password?"))}
+    {:ok,
+     assign(socket,
+       form: to_form(%{}, as: "user"),
+       no_padding: true,
+       page_title: gettext("Forgot your password?")
+     )}
   end
 end
