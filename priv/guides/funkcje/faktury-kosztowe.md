@@ -2,7 +2,7 @@
 title: "Program do faktur kosztowych z KSeF, ze skanu i z PDF"
 description: "Firmowid pobiera faktury kosztowe z KSeF automatycznie, a te spoza KSeF odczytuje z PDF i ze zdjęcia. Cena, porównanie z innymi programami i ograniczenia."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-14
 landing:
   kicker: "Funkcje · Faktury kosztowe"
   note: "przychodzą z KSeF automatycznie"
@@ -25,7 +25,7 @@ Firmę łączysz z KSeF raz. Od tej chwili każda faktura zakupu, na której jes
 
 | Krok           | Gdzie          | Co                                                                                      | Ekran                                                                                                                         |
 | -------------- | -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Połącz KSeF    | Ustawienia     | faktury z ostatnich 30 dni pobierają się od razu, kolejne co 2 godziny                  | ![Ustawienia z aktywnym połączeniem z KSeF](/images/guides/pomoc/ksef-6-polaczono.webp)                                       |
+| Połącz KSeF    | Ustawienia     | faktury od 1 lutego 2026 r. pobierają się od razu, kolejne co 2 godziny                 | ![Ustawienia z aktywnym połączeniem z KSeF](/images/guides/pomoc/ksef-6-polaczono.webp)                                       |
 | Opisz i zapłać | strona faktury | komentarz dla biura księgowego, dane do przelewu i przelew z banku przypięty do faktury | ![Faktura kosztowa z komentarzem, danymi do przelewu i proponowanym przelewem](/images/guides/funkcje/kosztowa-sugestie.webp) |
 | Wyślij paczkę  | Faktury        | jeden plik ZIP z dokumentami za miesiąc                                                 | ![Okno „Pobierz faktury” z wyborem dokumentów do paczki](/images/guides/pomoc/paczka-okno.webp)                               |
 
@@ -82,7 +82,7 @@ Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturowni
 |                                  |                                               |
 | -------------------------------- | --------------------------------------------- |
 | Faktury z KSeF                   | pobierane automatycznie, co 2 godziny         |
-| Zakres przy pierwszym połączeniu | ostatnie 30 dni                               |
+| Zakres przy pierwszym połączeniu | od 1 lutego 2026 r.                           |
 | Pliki                            | PDF, JPG, PNG, do 50 naraz                    |
 | Odczyt danych z pliku            | automatyczny                                  |
 | Poprawianie odczytanych danych   | nie, usuwasz fakturę i wgrywasz plik ponownie |
@@ -97,7 +97,7 @@ Zobacz też: [Faktury i KSeF za 0 zł](/ksef) · [Skrzynka](/funkcje/skrzynka) �
 
 ### Czy Firmowid sam pobiera faktury kosztowe z KSeF?
 
-Tak, co 2 godziny. Po połączeniu od razu pobiera faktury z ostatnich 30 dni.
+Tak, co 2 godziny. Po połączeniu od razu pobiera wszystkie faktury zapisane w KSeF od 1 lutego 2026 r.
 
 ### Ile kosztuje pobieranie faktur kosztowych z KSeF?
 
