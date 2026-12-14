@@ -400,7 +400,7 @@ defmodule Firmowid.Ksef.Credential do
     policy action(:connection_status) do
       authorize_if {AtLeastRole, role: :invoicing}
       authorize_if {ActorRole, role: :sales_invoicing}
-      authorize_if {SystemActorRole, roles: [:sales_invoice_processor, :welcome_mailer]}
+      authorize_if {SystemActorRole, roles: [:sales_invoice_processor, :guidance_mailer]}
     end
   end
 

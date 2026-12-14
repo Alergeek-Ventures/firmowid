@@ -19,6 +19,26 @@ defmodule Firmowid.Mailer.Letter do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  @doc """
+  Makes the module an email built from these blocks: a function component with Firmowid's
+  verified routes, the email helpers it draws with and `Swoosh.Email`. It still imports
+  `FirmowidUI.Components.Link` itself when it draws links.
+  """
+  defmacro __using__(_opts) do
+    quote do
+      use Phoenix.Component
+
+      use Phoenix.VerifiedRoutes,
+        endpoint: FirmowidWeb.Core.Endpoint,
+        router: FirmowidWeb.Core.Router
+
+      import Firmowid.Mailer.Components, only: [font: 0, static_url: 1, to_html: 1]
+      import Firmowid.Mailer.Letter
+      import Phoenix.Component, except: [link: 1]
+      import Swoosh.Email
+    end
+  end
+
   @canvas "#F5F5F5"
   @white "#FFFFFF"
   @band "#E6D7CE"
@@ -40,6 +60,8 @@ defmodule Firmowid.Mailer.Letter do
     .band { background: #D2936D !important; }
     .btn-outline { background: transparent !important; }
     .btn-outline-label { color: #FFFFFF !important; }
+    .btn-dark { background: #F5F5F5 !important; }
+    .btn-dark-label { color: #1A1A1A !important; }
     .ink { color: #F5F5F5 !important; }
     .text { color: #CCCCCC !important; }
     .line { border-color: #303030 !important; }
@@ -220,11 +242,25 @@ defmodule Firmowid.Mailer.Letter do
   end
 
   attr :href, :string, required: true
-  attr :variant, :atom, default: :primary, values: [:primary, :outline]
+  attr :variant, :atom, default: :primary, values: [:primary, :outline, :dark]
   slot :inner_block, required: true
 
-  @doc "Library \"Main buttons\" in Big (36px): rust primary or outline."
+  @doc """
+  Library "Main buttons" in Big (36px): rust primary or outline, or dark, the ink-black
+  button of an email built around a single action; dark mode turns it light.
+  """
   def button(assigns) do
+    {fill, label, cell_class, label_class, border} = button_look(assigns.variant)
+
+    assigns =
+      assign(assigns,
+        fill: fill,
+        label: label,
+        cell_class: cell_class,
+        label_class: label_class,
+        border: border
+      )
+
     ~H"""
     <table
       role="presentation"
@@ -235,17 +271,17 @@ defmodule Firmowid.Mailer.Letter do
     >
       <tr>
         <td
-          class={[@variant == :outline && "btn-outline"]}
+          class={@cell_class}
           align="center"
-          bgcolor={if @variant == :primary, do: accent(), else: white()}
-          style={"background:#{if @variant == :primary, do: accent(), else: white()}; border-radius:4px;#{if @variant == :outline, do: " border:1px solid #{line()};", else: ""}"}
+          bgcolor={@fill}
+          style={"background:#{@fill}; border-radius:4px;#{@border}"}
         >
           <.link
             kind="unstyled"
             external={@href}
             target="_blank"
-            class={[@variant == :outline && "btn-outline-label"]}
-            style={"display:block; padding:#{if @variant == :primary, do: "8px 10px", else: "7px 10px"}; font-family:#{font()}; font-size:16px; line-height:20px; font-weight:500; color:#{if @variant == :primary, do: white(), else: ink()}; text-decoration:none; border-radius:4px;"}
+            class={@label_class}
+            style={"display:block; padding:#{if @border == "", do: "8px 10px", else: "7px 10px"}; font-family:#{font()}; font-size:16px; line-height:20px; font-weight:500; color:#{@label}; text-decoration:none; border-radius:4px;"}
           >
             {render_slot(@inner_block)}
           </.link>
@@ -254,6 +290,13 @@ defmodule Firmowid.Mailer.Letter do
     </table>
     """
   end
+
+  # Fill, label colour, dark-mode classes of the cell and the label, and border of a variant.
+  defp button_look(:primary), do: {accent(), white(), nil, nil, ""}
+
+  defp button_look(:outline), do: {white(), ink(), "btn-outline", "btn-outline-label", " border:1px solid #{line()};"}
+
+  defp button_look(:dark), do: {ink(), white(), "btn-dark", "btn-dark-label", ""}
 
   attr :href, :string, required: true
   slot :inner_block, required: true

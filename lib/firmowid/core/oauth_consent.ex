@@ -106,6 +106,12 @@ defmodule Firmowid.Core.OauthConsent do
       authorize_if actor_attribute_equals(:system_role, :superuser)
     end
 
+    # The guidance email about the ChatGPT plugin skips the members of its organization who
+    # connected it.
+    bypass [{Firmowid.Checks.SystemActorRole, roles: [:guidance_mailer]}, action(:read)] do
+      authorize_if expr(organization_id == ^actor(:org_id))
+    end
+
     # A person reads and disconnects their own connected AI apps. Only the consent's
     # own user disconnects the app, so the revocation runs for the person who granted
     # it. Removing the row alone would leave the app's tokens alive, so `:destroy` is

@@ -58,7 +58,7 @@ defmodule Firmowid.Core.Member do
   ]
 
   # The same, plus the team presence and the welcome email, which show names.
-  @name_readers [:presence_reader, :tax_forecaster, :welcome_mailer | @personal_field_readers]
+  @name_readers [:presence_reader, :tax_forecaster, :guidance_mailer | @personal_field_readers]
 
   # The name, avatar and profile details carry the readers they had on the account:
   # the person, an organization admin, a superuser and the system actors that read
@@ -273,7 +273,7 @@ defmodule Firmowid.Core.Member do
                       :hours_record_change_notifier,
                       :document_blob_processor,
                       :employment_contract_notifier,
-                      :welcome_mailer
+                      :guidance_mailer
                     ]}
     end
 

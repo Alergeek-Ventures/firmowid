@@ -155,10 +155,11 @@ defmodule Firmowid.SystemActor do
     as `:sales_invoice_processor`. Without `org_id` it only finds the connections of a Stripe
     account that uninstalled the Firmowid app, in any organization (`Firmowid.Invoicing.StripeApp`).
 
-  - `:welcome_mailer` — emails the admins of a just created organization the welcome
-    email (see `Firmowid.Core.Changes.SendWelcomeEmail`). Bound to `org_id`, it lists
-    that organization's admins with their member names and reads its KSeF connection
-    status and its bank accounts.
+  - `:guidance_mailer` — sends the organization's members the guidance emails, from the
+    welcome email on (see `Firmowid.Guidance`). Bound to `org_id`, it reads that
+    organization, lists its members with their names, reads its KSeF connection status, its
+    bank accounts and which of its members connected ChatGPT, and reads and records the
+    guidance emails it got.
 
   - `:support_request` — describes the organization in the private note of a support
     request a member sent (see `Firmowid.Core.SupportRequest.Actions.Send`). Bound to
@@ -210,7 +211,7 @@ defmodule Firmowid.SystemActor do
           | :tax_forecaster
           | :billing
           | :stripe_invoicing
-          | :welcome_mailer
+          | :guidance_mailer
           | :support_request
           | :onboarding_tracker
           | :wizard_state_expunger

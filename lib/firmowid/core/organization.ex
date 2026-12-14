@@ -12,8 +12,7 @@ defmodule Firmowid.Core.Organization do
     simple_notifiers: [Firmowid.Core.Notifiers.OnboardingStarted],
     fragments: [
       Firmowid.Core.Organization.Persistence,
-      Firmowid.Core.Organization.NipCheck,
-      Firmowid.Core.Organization.WelcomeEmailDelivery
+      Firmowid.Core.Organization.NipCheck
     ]
 
   use Gettext, backend: Firmowid.Gettext
@@ -37,6 +36,7 @@ defmodule Firmowid.Core.Organization do
   alias Firmowid.Core.Changes.GenerateAvatarVariants
   alias Firmowid.Core.User
   alias Firmowid.Core.Validations.ValidateNip
+  alias Firmowid.Guidance
   alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Resource
   alias Firmowid.Taxes.Changes.RecalculateForecasts
@@ -116,8 +116,13 @@ defmodule Firmowid.Core.Organization do
 
       # The admins of a new company get the welcome email an hour later, worded for
       # what they connected by then.
-      change run_oban_trigger(:send_welcome_email, schedule_in: 60 * 60),
-        where: [argument_equals(:start_onboarding, true)]
+      change after_action(fn _changeset, organization, _context ->
+               with {:ok, _job} <-
+                      Guidance.send_later(organization.id, Guidance.Emails.Welcome, 60 * 60) do
+                 {:ok, organization}
+               end
+             end),
+             where: [argument_equals(:start_onboarding, true)]
     end
 
     # ── General update ──────────────────────────────────────────────
@@ -283,13 +288,13 @@ defmodule Firmowid.Core.Organization do
     end
 
     # The digest asks its organization whether to say it is the last one after the welcome
-    # period, and the onboarding tracker whether its setup is still pending (see Firmowid.Analytics).
-    bypass [{SystemActorRole, roles: [:ksef_digest, :onboarding_tracker]}, action(:read)] do
+    # period, the onboarding tracker whether its setup is still pending (see Firmowid.Analytics),
+    # and the guidance mailer what its emails say (see Firmowid.Guidance).
+    bypass [
+      {SystemActorRole, roles: [:ksef_digest, :onboarding_tracker, :guidance_mailer]},
+      action(:read)
+    ] do
       authorize_if expr(id == ^actor(:org_id))
-    end
-
-    bypass AshOban.Checks.AshObanInteraction do
-      authorize_if action([:read, :send_welcome_email])
     end
 
     bypass [

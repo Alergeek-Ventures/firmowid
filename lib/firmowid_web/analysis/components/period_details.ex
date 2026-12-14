@@ -175,6 +175,24 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     """
   end
 
+  @doc """
+  Where every 100 zł of the `months`' income went, as the strip of `details/1` shows it:
+  its `segments` (the largest costs, the rest and what stayed, each with its `label`,
+  `per_100`, `share` and `tone`), what `kept` out of every 100 zł, or nil after a loss, and
+  what was `spent`. Nil without income or costs. Used where the strip is drawn outside the
+  page, as in `Firmowid.Analysis.IntroductionEmail`, so both show the same numbers.
+  """
+  @spec story_of([map()], [map()]) :: map() | nil
+  def story_of(months, groups) do
+    income = sum(months, & &1.totals.total_income)
+    result = sum(months, & &1.totals.net_profit)
+    zero = Decimal.new(0)
+    expenses = column(groups, :expenses, zero, zero, income, Enum.map(months, & &1.month))
+    {costs, kept} = per_100_of(expenses.categories, income, result)
+
+    story(costs, kept, income)
+  end
+
   attr :story, :map, required: true
 
   # Where every 100 zł of income went, in one sentence. The amount takes the colour of what

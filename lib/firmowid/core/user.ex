@@ -616,7 +616,7 @@ defmodule Firmowid.Core.User do
                       :employment_contract_notifier,
                       :plan_limits,
                       :stripe_invoicing,
-                      :welcome_mailer
+                      :guidance_mailer
                     ]}
     end
 
