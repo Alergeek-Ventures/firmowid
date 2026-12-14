@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
   Handles asset embedding and HTML rendering.
   """
 
+  alias Firmowid.Degradation
   alias Firmowid.ErrorKind
 
   require Logger
@@ -14,7 +15,7 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
   Fetches the image from the URL, detects MIME type, and returns
   a base64-encoded data URI suitable for embedding in HTML.
 
-  Returns nil if the URL is nil or if fetching fails.
+  Returns nil if the URL is nil or if fetching fails, which is reported (`Degradation`).
 
   ## Examples
 
@@ -34,11 +35,11 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
         "data:#{mime_type};base64,#{encoded}"
 
       {:ok, %{status: status}} ->
-        Logger.warning("Failed to fetch asset for PDF", status: status)
+        Degradation.report({:http_status, status}, :pdf_image)
         nil
 
       {:error, reason} ->
-        Logger.error("Error fetching asset for PDF", error_kind: ErrorKind.classify(reason))
+        Degradation.report(reason, :pdf_image)
         nil
     end
   end

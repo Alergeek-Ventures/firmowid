@@ -6,6 +6,7 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutLeaveRequest do
   use Ash.Resource.Actions.Implementation
 
   alias Firmowid.Core
+  alias Firmowid.Degradation
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker
@@ -81,8 +82,13 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutLeaveRequest do
           content_type: mime_from_blob(blob)
         )
 
-      _ ->
-        Logger.warning("Failed to download leave attachment blob_id=#{blob.id}")
+      # The admins still get the request, without its attachment.
+      {:ok, %{status: status}} ->
+        Degradation.report({:http_status, status}, :leave_request_attachment)
+        nil
+
+      {:error, reason} ->
+        Degradation.report(reason, :leave_request_attachment)
         nil
     end
   end

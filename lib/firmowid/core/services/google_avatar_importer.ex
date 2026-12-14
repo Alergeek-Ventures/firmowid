@@ -4,16 +4,15 @@ defmodule Firmowid.Core.Services.GoogleAvatarImporter do
   avatar of each of the user's organization members that has none.
 
   The importer is best-effort: if the avatar cannot be fetched or persisted,
-  the user can still authenticate successfully.
+  the user can still authenticate successfully, and the failure is reported
+  (`Degradation`).
   """
   alias Firmowid.Blobs
   alias Firmowid.Core
   alias Firmowid.Core.Member
   alias Firmowid.Core.User
-  alias Firmowid.ErrorKind
+  alias Firmowid.Degradation
   alias Firmowid.Scope
-
-  require Logger
 
   @default_content_type "image/jpeg"
   @default_filename "google-avatar.jpg"
@@ -52,7 +51,7 @@ defmodule Firmowid.Core.Services.GoogleAvatarImporter do
       end
     else
       {:error, reason} ->
-        log_skip(user, reason)
+        Degradation.report(reason, :google_avatar_import)
         members
     end
   end
@@ -67,19 +66,12 @@ defmodule Firmowid.Core.Services.GoogleAvatarImporter do
       member
     else
       {:error, reason} ->
-        log_skip(user, reason)
+        Degradation.report(reason, :google_avatar_import)
         member
     end
   end
 
   defp put_avatar(_user, member, _path, _content_type), do: member
-
-  defp log_skip(%User{} = user, reason) do
-    Logger.warning("Skipping Google avatar import",
-      user_id: user.id,
-      error_kind: ErrorKind.classify(reason)
-    )
-  end
 
   defp fetch_avatar(url) do
     case Req.get(url, @request_opts) do
