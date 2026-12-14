@@ -274,7 +274,7 @@ Five palettes (`grey`, `rust`, `teal`, `moss`, `brick`) share one step naming,
 - **Ink** (`black`): the sidebar and the phone top bar, the neutral "special" button and the back-link disc.
 - **Charcoal** (`grey-900`): the strongest body text and labels on light surfaces.
 - **Graphite** (`grey-700`): the workhorse text colour (by far the most used), neutral tertiary buttons, active filter chips and icon buttons.
-- **Pebble** (`grey-500`): secondary and meta text, placeholders and quiet labels.
+- **Pebble** (`grey-500`): secondary and meta text, placeholders and quiet labels. The blank stamp fields' names and step captions on the onboarding company card are 12px, so they use `grey-600` (4.95:1 on white); the field's ring stays as pale as print.
 - **Stone Line** (`grey-200`): the default 1px border on cards, inputs and outline buttons, the neutral secondary fill, and outline-button hover.
 - **Field Paper** (`grey-50`): input and select backgrounds, so fields read as slightly recessed paper on white cards.
 - **Canvas** (`grey-100`): the application background behind all content.
@@ -356,6 +356,7 @@ Shadows belong to those cards and to overlays that float above the page.
 
 ### Shadow Vocabulary
 - **Card** (`shadow-card`, a token in `assets/css/theme.css`): only on the cards described above.
+- **Paper** (`shadow-paper`, a token in `assets/css/theme.css`: `0 12px 7px` black at 8%): the company card of onboarding only (`FirmowidWeb.Organization.Components.CompanyCard`), which reads as a sheet of paper laid on the canvas. Every other card keeps `shadow-card`.
 - **Overlay** (`shadow-small`, Figma's "Small shadow": `0 1px 6px` black at 2%, plus a 1px grey-200 border, or a graphite/10 ring on modals and toasts): modals, popovers, dropdown menus and toasts, with a 4px radius. The ring does the separating; the shadow only softens the edge. It replaces the older `shadow-lg`, which some overlays outside the shared primitives still use.
 - **Error tooltip** (`box-shadow: 0 2px 8px rgba(0,0,0,0.15)`): field-level error bubbles.
 
