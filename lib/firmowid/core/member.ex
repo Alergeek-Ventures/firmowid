@@ -58,7 +58,7 @@ defmodule Firmowid.Core.Member do
   ]
 
   # The same, plus the team presence and the welcome and Analysis emails, which show names.
-  @mailers [:welcome_mailer, :analysis_mailer]
+  @mailers [:welcome_mailer, :analysis_mailer, :assistant_mailer]
   @name_readers [:presence_reader, :tax_forecaster | @mailers ++ @personal_field_readers]
 
   # The name, avatar and profile details carry the readers they had on the account:

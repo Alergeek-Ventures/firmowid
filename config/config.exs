@@ -161,6 +161,8 @@ config :firmowid, Oban,
        {"0 4 * * *", Firmowid.Invoicing.Workers.CounterpartyWebsiteWorker, args: %{}},
        {"30 3 * * *", Firmowid.Invoicing.Workers.ItemSuggestionsWorker, args: %{}},
        {"0 9 * * *", Firmowid.Billing.Workers.PlanLimitsWorker, args: %{}},
+       # After the plan limits, so a company that just went above its plan gets no second offer.
+       {"0 10 * * *", Firmowid.Billing.Workers.AssistantEmailWorker, args: %{}},
        {"0 3 * * *", Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker, args: %{}}
      ]}
   ]
