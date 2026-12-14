@@ -1,3 +1,5 @@
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Alergeek-Ventures/firmowid/badge)](https://scorecard.dev/viewer/?uri=github.com/Alergeek-Ventures/firmowid)
+
 <p align="center">
   <img src="priv/static/images/favicon.png" alt="Logo Firmowid" width="132">
 </p>

@@ -18,6 +18,8 @@ jobs:
     permissions:
       # Upload to code scanning; only people with write access see the alerts.
       security-events: write
+      # Publish the result on scorecard.dev (OIDC token for the Scorecard API).
+      id-token: write
 
     steps:
       - name: Checkout code
@@ -30,8 +32,7 @@ jobs:
         with:
           results_file: results.sarif
           results_format: sarif
-          # Not on scorecard.dev or the badge API until the score is worth showing.
-          publish_results: false
+          publish_results: true
 
       - name: Upload to code scanning
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
