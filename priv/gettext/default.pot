@@ -2524,6 +2524,11 @@ msgstr ""
 msgid "At the Customer's request, the Service Provider hands over all Customer Data: documents and files, invoices with data from KSeF, counterparties, transactions and matches, projects, time records and team data. It hands them over in a commonly used machine-readable format (CSV or JSON) together with the document files. The handover does not include passwords, API keys, KSeF and bank login credentials or internal technical data of the Service."
 msgstr ""
 
+#: lib/firmowid_web/organization/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "At the bottom of the screen you can see your company card, which will show the data you enter. Every step is another stamp. This is how you will prepare the company to issue invoices."
+msgstr ""
+
 #: lib/firmowid_web/organization/components/onboarding_header.ex
 #, elixir-autogen, elixir-format
 msgid "At the end you return to %{client}"
