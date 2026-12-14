@@ -41,7 +41,8 @@ defmodule Firmowid.Sentry do
     :oban_job_id,
     :oban_attempt,
     :oban_max_attempts,
-    :service
+    :service,
+    :institution_id
   ]
   @extra_keys [
     :resource,
@@ -63,7 +64,16 @@ defmodule Firmowid.Sentry do
     :step,
     :failed_count,
     :service,
-    :transaction_record_ids
+    :transaction_record_ids,
+    :details,
+    :lookup_error_kind,
+    :passphrase_entered,
+    :certificate_file_bytes,
+    :key_file_bytes,
+    :key_format,
+    :key_encryption,
+    :key_kdf_iterations,
+    :key_kdf_prf
   ]
   @list_extra_keys [:error_kinds, :transaction_record_ids]
   @log_keys [
@@ -123,6 +133,13 @@ defmodule Firmowid.Sentry do
     :csp_document,
     :csp_source,
     :csp_line,
+    :passphrase_entered,
+    :certificate_file_bytes,
+    :key_file_bytes,
+    :key_format,
+    :key_encryption,
+    :key_kdf_iterations,
+    :key_kdf_prf,
     :mfa
   ]
   @context_fields %{

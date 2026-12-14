@@ -178,8 +178,19 @@ defmodule Firmowid.Finances.Requisition do
 
       require_atomic? false
 
+      argument :error, :string do
+        allow_nil? false
+
+        description "The error code GoCardless sent the owner back with, e.g. UserCancelledSession."
+      end
+
+      argument :details, :string do
+        description "The description GoCardless sent with the error code."
+      end
+
       change filter(expr(status == :pending))
       change transition_state(:rejected)
+      change Firmowid.Finances.Changes.ReportFailedConnection
     end
 
     update :check_status do

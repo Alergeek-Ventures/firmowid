@@ -79,6 +79,58 @@ defmodule Firmowid.Ksef.Services.XadesSigner do
     end
   end
 
+  @doc """
+  Describes a private key PEM for diagnostics without decrypting it: the PEM entries it holds,
+  the key's encryption and, for PKCS#8 encryption, the key derivation's work factor and PRF.
+  """
+  @spec describe_private_key(binary()) :: %{atom() => String.t() | integer()}
+  def describe_private_key(pem) do
+    entries = :public_key.pem_decode(pem)
+    key = Enum.find(entries, &(elem(&1, 0) in [:RSAPrivateKey, :ECPrivateKey, :PrivateKeyInfo]))
+
+    Map.merge(
+      %{key_format: Enum.map_join(entries, ",", &Atom.to_string(elem(&1, 0)))},
+      describe_encryption(key)
+    )
+  rescue
+    # OTP refuses to decode a PEM with an encryption it does not know, e.g. Camellia.
+    _error in [ArgumentError, MatchError, FunctionClauseError, CaseClauseError] ->
+      labels =
+        ~r/^-----BEGIN ([A-Z0-9 ]{1,40})-----/m
+        |> Regex.scan(pem, capture: :all_but_first)
+        |> Enum.join(",")
+
+      %{key_format: "unparseable:" <> labels}
+  end
+
+  defp describe_encryption(nil), do: %{}
+  defp describe_encryption({_type, _data, :not_encrypted}), do: %{key_encryption: "none"}
+
+  defp describe_encryption(
+         {_type, _data,
+          {cipher,
+           {:"PBES2-params",
+            {:"PBES2-params_keyDerivationFunc", _kdf, {:"PBKDF2-params", _salt, iterations, _length, prf}}, _scheme}}}
+       ) do
+    %{
+      key_encryption: to_string(cipher),
+      key_kdf_iterations: iterations,
+      key_kdf_prf: prf_name(prf)
+    }
+  end
+
+  defp describe_encryption({_type, _data, {cipher, _parameters}}), do: %{key_encryption: to_string(cipher)}
+
+  defp prf_name({_record, {1, 2, 840, 113_549, 2, 7}, _parameters}), do: "hmacWithSHA1"
+  defp prf_name({_record, {1, 2, 840, 113_549, 2, 9}, _parameters}), do: "hmacWithSHA256"
+  defp prf_name({_record, {1, 2, 840, 113_549, 2, 10}, _parameters}), do: "hmacWithSHA384"
+  defp prf_name({_record, {1, 2, 840, 113_549, 2, 11}, _parameters}), do: "hmacWithSHA512"
+
+  defp prf_name({_record, oid, _parameters}) when is_tuple(oid), do: oid |> Tuple.to_list() |> Enum.join(".")
+
+  # PKCS#5 makes hmacWithSHA1 the default PRF, which DER encoding leaves out.
+  defp prf_name(_default), do: "hmacWithSHA1"
+
   defp load_credentials(certificate_pem, private_key_pem, private_key_password) do
     with {:ok, certificate} <- X509.Certificate.from_pem(certificate_pem),
          :ok <- validate_certificate(certificate),

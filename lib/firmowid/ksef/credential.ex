@@ -22,8 +22,6 @@ defmodule Firmowid.Ksef.Credential do
     extensions: [AshStateMachine, AshOban],
     notifiers: [Ash.Notifier.PubSub]
 
-  use Gettext, backend: Firmowid.Gettext
-
   alias AshOban.Checks.AshObanInteraction
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
@@ -32,9 +30,9 @@ defmodule Firmowid.Ksef.Credential do
   alias Firmowid.Ksef.Actions.ConnectionStatus
   alias Firmowid.Ksef.Changes.RevokeSupersededCertificate
   alias Firmowid.Ksef.Changes.SetCredentialExpiration
-  alias Firmowid.Ksef.Services.XadesSigner
   alias Firmowid.Ksef.Validations.ValidateKsefToken
   alias Firmowid.Ksef.Validations.ValidateSignedAuthTokenRequest
+  alias Firmowid.Ksef.Validations.ValidateUploadedCertificate
   alias Firmowid.Ksef.Workers.CertificateEnrollmentWorker
   alias Firmowid.Ksef.Workers.SessionWorker
 
@@ -303,30 +301,7 @@ defmodule Firmowid.Ksef.Credential do
       argument :private_key, :string, allow_nil?: false
       argument :private_key_password, :string, allow_nil?: true
 
-      # Both files arrive as the raw bytes the user uploaded. Bytes that are not
-      # text (a DER file, or a PEM file with binary data after it) are refused here
-      # rather than failing when stored as JSON below. A key that does not open with
-      # the password or belongs to another certificate is refused here too, before
-      # the session worker tries to sign in with it.
-      validate fn changeset, _context ->
-        certificate = Ash.Changeset.get_argument(changeset, :certificate)
-        private_key = Ash.Changeset.get_argument(changeset, :private_key)
-        password = Ash.Changeset.get_argument(changeset, :private_key_password)
-        message = gettext_noop("Could not sign in to KSeF. Check the files and the key password.")
-
-        cond do
-          not String.valid?(certificate) or
-              not match?({:ok, _certificate}, X509.Certificate.from_pem(certificate)) ->
-            {:error, field: :certificate, message: message}
-
-          not String.valid?(private_key) or
-              XadesSigner.validate_credentials(certificate, private_key, password) != :ok ->
-            {:error, field: :private_key, message: message}
-
-          true ->
-            :ok
-        end
-      end
+      validate ValidateUploadedCertificate
 
       change set_attribute(:auth_type, :certificate)
       change set_attribute(:organization_id, tenant())
