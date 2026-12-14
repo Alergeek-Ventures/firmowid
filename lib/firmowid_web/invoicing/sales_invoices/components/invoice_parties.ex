@@ -1063,6 +1063,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
                   editing={@editing}
                   person?={@draft.buyer_type == :individual}
                   counterparty_id={@draft.counterparty_id}
+                  tax_id_country={@draft.buyer_country}
                   can_record?={@can_manage_counterparties}
                   role_options={[]}
                   picker={@picker}
@@ -1550,6 +1551,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   attr :editing, :map, default: nil
   attr :person?, :boolean, required: true
   attr :counterparty_id, :string, default: nil
+
+  attr :tax_id_country, :string,
+    default: nil,
+    doc: "the buyer's tax ID country, shown in its identifier field"
+
   attr :can_record?, :boolean, default: false
   attr :role_options, :list, required: true, doc: "the roles to choose from; none for the buyer"
   attr :picker, :map, default: nil
@@ -1670,17 +1676,32 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             autocomplete="off"
           />
         </div>
-        <.input
-          :if={not (@buyer? and @person?)}
-          id={"#{@dom_id}-identifier"}
-          name="party[identifier]"
-          value={@editing.form["identifier"]}
-          label={
-            if @buyer?, do: gettext("NIP or tax ID"), else: identifier_label(@editing.form["country"])
-          }
-          errors={List.wrap(@editing.errors[:identifier])}
-          autocomplete="off"
-        />
+        <%!-- The buyer's tax ID country stands in the field: its address country may differ. --%>
+        <div :if={not (@buyer? and @person?)} class="relative">
+          <.input
+            id={"#{@dom_id}-identifier"}
+            name="party[identifier]"
+            value={@editing.form["identifier"]}
+            label={
+              if @buyer?,
+                do: gettext("NIP or tax ID"),
+                else: identifier_label(@editing.form["country"])
+            }
+            errors={List.wrap(@editing.errors[:identifier])}
+            input_class={[@tax_id_country && "pr-36"]}
+            autocomplete="off"
+          />
+          <%!-- A label of the field: a click puts the cursor in it, a hover shows a cut name whole. --%>
+          <label
+            :if={@tax_id_country}
+            id={"#{@dom_id}-tax-id-country"}
+            for={"#{@dom_id}-identifier"}
+            title={CountryCodes.country_name(@tax_id_country)}
+            class="absolute top-[2.4rem] right-3 max-w-32 cursor-text truncate text-sm/snug text-grey-600"
+          >
+            {CountryCodes.flag(@tax_id_country)} {CountryCodes.country_name(@tax_id_country)}
+          </label>
+        </div>
         <.input
           id={"#{@dom_id}-address"}
           type="textarea"
@@ -1693,28 +1714,29 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           autocomplete="off"
           spellcheck="false"
         />
-        <%!-- Off by default: the buyer's address is in the country of its tax ID. --%>
-        <.switch
+        <%!-- Off by default: the buyer's address is in the country of its tax ID. Answered yes, the
+        country of the address is chosen right by the question. --%>
+        <div
           :if={@address_country}
-          field={@address_country[:different_address_country]}
-          label={gettext("Address in a different country")}
-          color="teal"
-          class="self-start text-sm/snug sm:col-span-2"
-        />
-        <div :if={
-          @address_country &&
-            Phoenix.HTML.Form.normalize_value(
-              "checkbox",
-              @address_country[:different_address_country].value
-            )
-        }>
-          <.label for={@address_country[:address_country].id} class="mb-2">
-            {pgettext("sales invoice creator", "Country")}
-          </.label>
+          class="grid min-h-8.5 items-center gap-4 sm:col-span-2 sm:grid-cols-2"
+        >
+          <.switch
+            field={@address_country[:different_address_country]}
+            label={gettext("Address in a different country?")}
+            color="teal"
+            class="self-center text-sm/snug"
+          />
           <.searchable_select
+            :if={
+              Phoenix.HTML.Form.normalize_value(
+                "checkbox",
+                @address_country[:different_address_country].value
+              )
+            }
             field={@address_country[:address_country]}
             options={CountryCodes.country_options()}
             prompt={gettext("Choose a country")}
+            aria-label={gettext("Address country")}
             required
           />
         </div>

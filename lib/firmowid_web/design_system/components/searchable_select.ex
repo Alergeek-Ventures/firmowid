@@ -170,7 +170,8 @@ defmodule FirmowidWeb.DesignSystem.Components.SearchableSelect do
             const query = normalize((this.query || "").trim());
 
             this.options().forEach((option) => {
-              const label = normalize(option.dataset.label);
+              // A leading flag is no part of the name the user types.
+              const label = normalize(option.dataset.label).replace(/^[^\p{L}\p{N}]+/u, "");
               const words = label.split(/[\s-]+/);
               option.hidden =
                 query !== "" &&
