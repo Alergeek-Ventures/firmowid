@@ -527,7 +527,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   attr :suffix, :string, required: true
 
-  defp sheet_action(%{step: :ksef, ksef_auth_status: status} = assigns) when status in [:working | @connecting] do
+  defp sheet_action(%{step: :ksef, ksef_auth_status: status} = assigns)
+       when status in [:working, :refreshing | @connecting] do
     ~H"""
     <.primary_action
       id={"mobile-ksef-next" <> @suffix}
@@ -737,71 +738,73 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           <span class={ksef_step_number_styles()} aria-hidden="true">3</span>
           <div class="flex min-w-0 flex-1 flex-col gap-2">
             <p class="text-sm/6 font-medium text-grey-900">{gettext("Upload the signed file")}</p>
-            <%= cond do %>
-              <% @upload.entries != [] -> %>
-                <div :for={entry <- @upload.entries} class="flex flex-col gap-1">
+            <%!-- The input never leaves the page, so its focus ring marks the whole upload area. --%>
+            <div class="flex flex-col gap-1 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black">
+              <%= cond do %>
+                <% @upload.entries != [] -> %>
+                  <div :for={entry <- @upload.entries} class="flex flex-col gap-1">
+                    <div class={ksef_file_row_styles()}>
+                      <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
+                      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <p
+                          class="truncate text-sm/5 font-medium text-grey-900"
+                          title={entry.client_name}
+                        >
+                          {entry.client_name}
+                        </p>
+                        <p class="text-xs/4 text-grey-600">{file_size(entry.client_size)}</p>
+                      </div>
+                      <.button
+                        variant="unstyled"
+                        type="button"
+                        phx-click="cancel_ksef_upload"
+                        phx-value-ref={entry.ref}
+                        aria-label={gettext("Remove the file")}
+                        class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                      >
+                        <Lucideicons.x class="size-4" aria-hidden="true" />
+                      </.button>
+                    </div>
+                    <p
+                      :for={error <- upload_errors(@upload, entry)}
+                      class="text-sm text-brick-700"
+                      role="alert"
+                    >
+                      {request_upload_error(error)}
+                    </p>
+                  </div>
+                <% @file -> %>
                   <div class={ksef_file_row_styles()}>
                     <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
                     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <p
-                        class="truncate text-sm/5 font-medium text-grey-900"
-                        title={entry.client_name}
-                      >
-                        {entry.client_name}
+                      <p class="truncate text-sm/5 font-medium text-grey-900" title={@file.name}>
+                        {@file.name}
                       </p>
-                      <p class="text-xs/4 text-grey-600">{file_size(entry.client_size)}</p>
+                      <p class="text-xs/4 text-grey-600">{file_size(@file.size)}</p>
                     </div>
-                    <.button
-                      variant="unstyled"
-                      type="button"
-                      phx-click="cancel_ksef_upload"
-                      phx-value-ref={entry.ref}
-                      aria-label={gettext("Remove the file")}
-                      class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                    >
-                      <Lucideicons.x class="size-4" aria-hidden="true" />
-                    </.button>
                   </div>
-                  <p
-                    :for={error <- upload_errors(@upload, entry)}
-                    class="text-sm text-brick-700"
-                    role="alert"
+                <% true -> %>
+                  <label
+                    for={@upload.ref}
+                    phx-drop-target={@upload.ref}
+                    class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-grey-300 bg-grey-50 px-4 py-5 text-center transition-colors hover:border-grey-500 active:opacity-80"
                   >
-                    {request_upload_error(error)}
-                  </p>
-                </div>
-              <% @file -> %>
-                <div class={ksef_file_row_styles()}>
-                  <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
-                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <p class="truncate text-sm/5 font-medium text-grey-900" title={@file.name}>
-                      {@file.name}
-                    </p>
-                    <p class="text-xs/4 text-grey-600">{file_size(@file.size)}</p>
-                  </div>
-                </div>
-              <% true -> %>
-                <label
-                  for={@upload.ref}
-                  phx-drop-target={@upload.ref}
-                  class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-grey-300 bg-grey-50 px-4 py-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black hover:border-grey-500 active:opacity-80"
-                >
-                  <Lucideicons.upload class="size-5 text-grey-900" aria-hidden="true" />
-                  <span class="text-sm/5 font-medium text-grey-900">
-                    {gettext("Drag the .xml file")}
-                  </span>
-                  <span class="flex items-center gap-1">
-                    <span class="text-sm/[1.125rem] text-grey-600">
-                      {pgettext("upload-dropzone", "or")}
+                    <Lucideicons.upload class="size-5 text-grey-900" aria-hidden="true" />
+                    <span class="text-sm/5 font-medium text-grey-900">
+                      {gettext("Drag the .xml file")}
                     </span>
-                    <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
-                      {gettext("choose from disk")}
+                    <span class="flex items-center gap-1">
+                      <span class="text-sm/[1.125rem] text-grey-600">
+                        {pgettext("upload-dropzone", "or")}
+                      </span>
+                      <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
+                        {gettext("choose from disk")}
+                      </span>
                     </span>
-                  </span>
-                </label>
-            <% end %>
-            <%!-- The input stays in the page after a file is chosen, so submit still sends it. --%>
-            <.live_file_input upload={@upload} class="sr-only" />
+                  </label>
+              <% end %>
+              <.live_file_input upload={@upload} class="sr-only" />
+            </div>
             <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
               {request_upload_error(error)}
             </p>
@@ -904,31 +907,33 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             <p class="text-sm/6 font-medium text-grey-900">
               {gettext("Upload the certificate and private key")}
             </p>
-            <%!-- A single upload holds both files, so one input serves both drop zones. --%>
-            <div class="flex flex-col gap-1.5">
-              <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
-              <%= if @cert_entries == [] do %>
-                <.ksef_credential_dropzone upload={@upload} />
-              <% else %>
-                <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} upload={@upload} />
-              <% end %>
+            <%!-- A single upload holds both files, so one input serves both drop zones.
+            It never leaves the page, and its focus ring marks the whole upload area. --%>
+            <div class="flex flex-col gap-3 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black">
+              <div class="flex flex-col gap-1.5">
+                <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
+                <%= if @cert_entries == [] do %>
+                  <.ksef_credential_dropzone upload={@upload} />
+                <% else %>
+                  <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} upload={@upload} />
+                <% end %>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
+                <%= if @key_entries == [] do %>
+                  <.ksef_credential_dropzone upload={@upload} />
+                <% else %>
+                  <.ksef_credential_file :for={entry <- @key_entries} entry={entry} upload={@upload} />
+                <% end %>
+              </div>
+              <%!-- A file the upload refused keeps its row, so it can be removed. --%>
+              <.ksef_credential_file
+                :for={entry <- @rejected_entries}
+                entry={entry}
+                upload={@upload}
+              />
+              <.live_file_input upload={@upload} class="sr-only" />
             </div>
-            <div class="flex flex-col gap-1.5">
-              <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
-              <%= if @key_entries == [] do %>
-                <.ksef_credential_dropzone upload={@upload} />
-              <% else %>
-                <.ksef_credential_file :for={entry <- @key_entries} entry={entry} upload={@upload} />
-              <% end %>
-            </div>
-            <%!-- A file the upload refused keeps its row, so it can be removed. --%>
-            <.ksef_credential_file
-              :for={entry <- @rejected_entries}
-              entry={entry}
-              upload={@upload}
-            />
-            <%!-- The input stays in the page after the files are chosen, so submit still sends them. --%>
-            <.live_file_input upload={@upload} class="sr-only" />
             <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
               {present_upload_error(error)}
             </p>
@@ -958,7 +963,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     <label
       for={@upload.ref}
       phx-drop-target={@upload.ref}
-      class="flex cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded border border-dashed border-grey-300 bg-grey-50 p-3 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black hover:border-grey-500 active:opacity-80"
+      class="flex cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded border border-dashed border-grey-300 bg-grey-50 p-3 text-center transition-colors hover:border-grey-500 active:opacity-80"
     >
       <Lucideicons.upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
       <span class="text-sm/[1.125rem] text-grey-600">
@@ -1540,6 +1545,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
     {:noreply,
      socket
+     |> forget_refused_upload()
      |> assign(:ksef_fetching?, Ksef.fetching_invoices?(socket.assigns.ash_scope))
      |> schedule_fetch_check()}
   end
@@ -1672,6 +1678,13 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   defp remembered_file(%{client_name: name, client_size: size}), do: %{name: name, size: size}
 
+  # KSeF can refuse the signature after it was uploaded. The remembered file goes with
+  # the refusal, so the drop zone comes back and a freshly signed file can take its place.
+  defp forget_refused_upload(%{assigns: %{ksef_auth_status: :failed}} = socket),
+    do: assign(socket, :ksef_uploaded_file, nil)
+
+  defp forget_refused_upload(socket), do: socket
+
   defp heard_from(%{"heard_from" => value}) do
     case Enum.find(heard_from_options(), fn {_label, source} ->
            Atom.to_string(source) == value
@@ -1686,7 +1699,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   # ── Card content ─────────────────────────────────────────────────────
 
   # A connected KSeF earns the stamp; the step shows the invoices that keep arriving.
-  defp ksef_stamp(%{ksef_auth_status: :working}), do: :done
+  defp ksef_stamp(%{ksef_auth_status: status}) when status in [:working, :refreshing], do: :done
   defp ksef_stamp(%{ksef_auth_status: status}) when status in @connecting, do: :connecting
 
   defp ksef_stamp(%{step: :ksef}), do: :active
