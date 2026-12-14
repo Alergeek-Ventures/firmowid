@@ -2,7 +2,7 @@
 title: "Zmiana programu do faktur przed 2027: KSeF, numeracja, dane"
 description: "Program do faktur można zmienić w każdej chwili, bo faktury z numerem KSeF zostają w systemie 10 lat. Przenosisz kontrahentów, numerację i połączenie."
 published: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-14
 category: wybor-programu
 ---
 
@@ -58,15 +58,15 @@ Podręcznik wymienia je wprost: „w KSeF nie jest możliwe wystawienie faktury 
 
 ## Zmiana programu na Firmowida
 
-[Firmowid](/ksef), nasz program, pobiera z KSeF faktury z ostatnich 30 dni. Starszych nie pobiera.
+[Firmowid](/ksef), nasz program, pobiera z KSeF faktury zapisane tam od 1 lutego 2026 r. Starszych nie pobiera.
 
-| Co                          | W Firmowidzie                       |
-| --------------------------- | ----------------------------------- |
-| Faktury z KSeF              | ostatnie 30 dni, potem co 2 godziny |
-| Faktury ze starego programu | do wglądu                           |
-| Import kontrahentów z pliku | nie                                 |
-| Kontrahent po NIP           | tak, „Pobierz dane”                 |
-| Numeracja                   | dowolna seria                       |
+| Co                          | W Firmowidzie                           |
+| --------------------------- | --------------------------------------- |
+| Faktury z KSeF              | od 1 lutego 2026 r., potem co 2 godziny |
+| Faktury ze starego programu | do wglądu                               |
+| Import kontrahentów z pliku | nie                                     |
+| Kontrahent po NIP           | tak, „Pobierz dane”                     |
+| Numeracja                   | dowolna seria                           |
 
 Numer wpisuje się ręcznie. Ostrzeżenia są dwa: „Numer tworzy lukę w numeracji” i „Numer faktury już istnieje”.
 

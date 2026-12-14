@@ -1,12 +1,12 @@
 ---
 title: "Pobieranie faktur z KSeF w Firmowidzie: co, kiedy i z jakiego okresu"
-description: "Firmowid sam pobiera z KSeF faktury kosztowe i sprzedażowe: 30 dni wstecz po połączeniu, potem co 2 godziny. Co trafia na listę, a co jest pomijane."
+description: "Firmowid sam pobiera z KSeF faktury kosztowe i sprzedażowe: od 1 lutego 2026 r. po połączeniu, potem co 2 godziny. Co trafia na listę, a co jest pomijane."
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-14
 category: faktury-i-ksef
 ---
 
-Po połączeniu z KSeF Firmowid pobiera faktury sam. Zaraz po pierwszym połączeniu ściąga dokumenty z ostatnich 30 dni, a potem sprawdza KSeF co 2 godziny. Dotyczy to faktur kosztowych oraz faktur sprzedażowych, które wystawiłeś w innym programie.
+Po połączeniu z KSeF Firmowid pobiera faktury sam. Zaraz po pierwszym połączeniu ściąga dokumenty zapisane w KSeF od 1 lutego 2026 r., a potem sprawdza KSeF co 2 godziny. Dotyczy to faktur kosztowych oraz faktur sprzedażowych, które wystawiłeś w innym programie.
 
 ## Co trzeba mieć
 
@@ -29,7 +29,7 @@ Pobrana faktura sprzedażowa jest od razu zablokowana do edycji, tak samo jak fa
 
 | Zdarzenie                         | Zakres pobierania                                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Pierwsze połączenie z KSeF        | ostatnie 30 dni                                                                                    |
+| Pierwsze połączenie z KSeF        | od 1 lutego 2026 r.                                                                                |
 | Automat co 2 godziny              | wszystko, co KSeF zapisał od ostatnio pobranej faktury; gdy nie ma jeszcze żadnej, ostatnie 60 dni |
 | Przycisk „Pobierz faktury z KSeF” | to samo co automat                                                                                 |
 
