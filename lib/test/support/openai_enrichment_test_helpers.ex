@@ -3,15 +3,6 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers do
   Shared helpers for stubbing OpenAI HTTP requests.
   """
 
-  @spec stub_openai_enrichment_request() :: :ok
-  def stub_openai_enrichment_request do
-    Req.Test.stub(:openai_enrichment, fn conn ->
-      Req.Test.json(conn, openai_responses_body("Zakup testowy"))
-    end)
-
-    :ok
-  end
-
   @spec start_openai_ex_http_stub() :: {:ok, String.t()}
   def start_openai_ex_http_stub do
     start_http_stub(__MODULE__.OpenAIExHttpStub, "/v1")
@@ -54,6 +45,31 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers do
          "items_list" => [%{"name" => "Service", "quantity" => 1, "price" => 100.0}]
        }}
     )
+  end
+
+  @doc """
+  Points the AI features at a local stub that answers every request with
+  `answer.(request)`, `request` being the decoded OpenRouter request body and the
+  answer the JSON object the model returns, such as `%{"domain" => "example.com"}`.
+  Returns the stub's URL.
+  """
+  @spec stub_llm((map() -> map())) :: {:ok, String.t()}
+  def stub_llm(answer) do
+    previous_openrouter = Application.get_env(:req_llm, :openrouter)
+    previous_answer = Application.get_env(:firmowid, :llm_answer)
+    {:ok, base_url} = start_openai_ex_http_stub()
+    Application.put_env(:req_llm, :openrouter, base_url: base_url)
+    Application.put_env(:firmowid, :llm_answer, answer)
+
+    ExUnit.Callbacks.on_exit(fn ->
+      Application.put_env(:req_llm, :openrouter, previous_openrouter)
+
+      if previous_answer,
+        do: Application.put_env(:firmowid, :llm_answer, previous_answer),
+        else: Application.delete_env(:firmowid, :llm_answer)
+    end)
+
+    {:ok, base_url}
   end
 
   defp start_http_stub(plug, path_suffix) do
@@ -113,8 +129,18 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers.OpenAIExHttpStub do
   def init(opts), do: opts
 
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
+  # The AI features call the model through OpenRouter.
+  def call(%Plug.Conn{method: "POST", request_path: "/v1/chat/completions"} = conn, _opts) do
+    {:ok, body, conn} = read_body(conn)
+    request = Jason.decode!(body)
+    answer = Application.fetch_env!(:firmowid, :llm_answer).(request)
+
+    conn
+    |> put_resp_content_type("application/json")
+    |> send_resp(200, Jason.encode!(chat_completion(request, answer)))
+  end
+
   # Only a document read sends a file or an image.
-  # Besides it, only the seller display name request sets `instructions`; descriptions get the default body.
   def call(%Plug.Conn{method: "POST", request_path: "/v1/responses"} = conn, _opts) do
     {:ok, body, conn} = read_body(conn)
 
@@ -123,12 +149,6 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers.OpenAIExHttpStub do
         %{"input" => [%{"content" => [%{"type" => type} | _]} | _]} = request
         when type in ["input_file", "input_image"] ->
           document_result(request)
-
-        %{"instructions" => _} ->
-          {200,
-           %{"display_name" => "Upload Supplier Sp. z o.o.", "seller_activity" => ""}
-           |> Jason.encode!()
-           |> OpenAIEnrichmentTestHelpers.openai_responses_json()}
 
         _ ->
           {200, OpenAIEnrichmentTestHelpers.openai_responses_json()}
@@ -141,6 +161,28 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers.OpenAIExHttpStub do
 
   def call(conn, _opts) do
     send_resp(conn, 404, "not found")
+  end
+
+  defp chat_completion(request, answer) do
+    %{
+      "id" => "chatcmpl-test",
+      "object" => "chat.completion",
+      "created" => 1_745_000_000,
+      "model" => Map.get(request, "model", "openai/gpt-6-luna"),
+      "choices" => [
+        %{
+          "index" => 0,
+          "message" => %{"role" => "assistant", "content" => Jason.encode!(answer)},
+          "finish_reason" => "stop"
+        }
+      ],
+      "usage" => %{
+        "prompt_tokens" => 10,
+        "completion_tokens" => 2,
+        "total_tokens" => 12,
+        "cost" => 0.0
+      }
+    }
   end
 
   defp document_result(request) do

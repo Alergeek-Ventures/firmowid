@@ -7,11 +7,13 @@ defmodule Firmowid.Invoicing.Workers.ItemSuggestionsWorker do
   `organization_id` generates the suggestions of an organization that has none
   yet or whose suggestions are a month old, so a new organization gets them the
   next night and the others once a month. A failed generation is retried by
-  Oban, then by the next daily run.
+  Oban, then by the next daily run. A company that has not accepted the legal texts
+  (`Firmowid.LLM.allowed?/1`) gets them the night after it does.
   """
   use Oban.Worker, queue: :item_suggestions, max_attempts: 3
 
   alias Firmowid.Invoicing
+  alias Firmowid.LLM
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -22,7 +24,7 @@ defmodule Firmowid.Invoicing.Workers.ItemSuggestionsWorker do
       tenant: organization_id
     }
 
-    if fresh?(Invoicing.get_item_suggestions!(scope: scope)) do
+    if fresh?(Invoicing.get_item_suggestions!(scope: scope)) or not LLM.allowed?(organization_id) do
       :ok
     else
       Invoicing.generate_item_suggestions!(%{}, scope: scope)

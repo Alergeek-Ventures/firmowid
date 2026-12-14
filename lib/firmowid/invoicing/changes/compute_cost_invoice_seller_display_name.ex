@@ -7,7 +7,8 @@ defmodule Firmowid.Invoicing.Changes.ComputeCostInvoiceSellerDisplayName do
   A blank generation keeps the current value, or falls back to the seller when
   there is none. A failed generation fails the action, so a refresh job fails and
   reaches Sentry. With `background_retry?: true` (creating an invoice) it leaves
-  the value as it is instead, for the `refresh_missing_seller_display_name` trigger.
+  the value as it is instead, for the `refresh_missing_seller_display_name` trigger,
+  which also catches up once the company accepts the legal texts (`Firmowid.LLM.allowed?/1`).
 
   The generated seller activity is put in the changeset context as
   `:seller_activity` for `ComputeCostInvoiceDescription`.
@@ -15,12 +16,13 @@ defmodule Firmowid.Invoicing.Changes.ComputeCostInvoiceSellerDisplayName do
   use Ash.Resource.Change
 
   alias Firmowid.Invoicing.Services.SellerDisplayNameEnrichment
+  alias Firmowid.LLM
 
   @impl true
   def change(changeset, opts, context) do
     seller = value(changeset, :seller)
 
-    if is_binary(seller) and seller != "" do
+    if is_binary(seller) and seller != "" and LLM.allowed?(changeset.tenant) do
       assign_seller_display_name(changeset, opts, context)
     else
       changeset

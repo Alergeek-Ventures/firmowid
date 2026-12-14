@@ -6,7 +6,6 @@ defmodule Firmowid.Ksef.Workers.FetchWindowTest do
   use Firmowid.DataCase, async: false
 
   import Firmowid.AccountsFixtures
-  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.Encryption
@@ -25,7 +24,6 @@ defmodule Firmowid.Ksef.Workers.FetchWindowTest do
     Cachex.put(:ksef, {:access_token, organization_id}, "test-access-token", expire: to_timeout(minute: 5))
 
     original_ksef_config = Application.fetch_env!(:firmowid, :ksef)
-    original_openai_enrichment = Application.get_env(:firmowid, :openai_enrichment)
 
     Application.put_env(
       :firmowid,
@@ -36,25 +34,13 @@ defmodule Firmowid.Ksef.Workers.FetchWindowTest do
       )
     )
 
-    Application.put_env(
-      :firmowid,
-      :openai_enrichment,
-      request_options: [plug: {Req.Test, :openai_enrichment}]
-    )
-
-    stub_openai_enrichment_request()
-
     on_exit(fn ->
       Application.put_env(:firmowid, :ksef, original_ksef_config)
-      restore_env(:openai_enrichment, original_openai_enrichment)
       Cachex.del(:ksef, {:access_token, organization_id})
     end)
 
     %{organization_id: organization_id}
   end
-
-  defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)
-  defp restore_env(key, value), do: Application.put_env(:firmowid, key, value)
 
   test "requests 90 days from a historic start and leaves a recent export open", %{
     organization_id: organization_id
