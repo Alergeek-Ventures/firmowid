@@ -22,12 +22,10 @@ defmodule FirmowidWeb.Infrastructure.Flags do
 
   alias Firmowid.Core
   alias Firmowid.Core.User
-  alias Firmowid.ErrorKind
+  alias Firmowid.Degradation
   alias PostHog.FeatureFlags
   alias PostHog.FeatureFlags.Evaluations
   alias PostHog.FeatureFlags.Result
-
-  require Logger
 
   @flag_keys %{
     delegations: "delegations"
@@ -77,18 +75,16 @@ defmodule FirmowidWeb.Infrastructure.Flags do
       {:ok, snapshot} ->
         flags = resolve_flags(snapshot, impersonated?)
 
-        # PostHog also answers when it could compute only some of the flags.
-        if not snapshot.errors_while_computing do
-          Cachex.put(@cache, key, flags, expire: @cache_expire)
-        end
+        # PostHog also answers when it could compute only some of the flags; the rest are off.
+        if snapshot.errors_while_computing,
+          do: Degradation.report(:errors_while_computing_flags, :feature_flags),
+          else: Cachex.put(@cache, key, flags, expire: @cache_expire)
 
         flags
 
+      # Every flag is off then, which hides features from everyone.
       {:error, error} ->
-        Logger.warning("PostHog feature flag evaluation failed",
-          error_kind: ErrorKind.classify(error)
-        )
-
+        Degradation.report(error, :feature_flags)
         empty_flags()
     end
   end
