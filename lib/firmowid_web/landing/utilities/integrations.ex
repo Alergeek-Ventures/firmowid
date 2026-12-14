@@ -66,7 +66,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
         title: gettext("AI features"),
         intro:
           gettext(
-            "These features send data to OpenAI. OpenAI Ireland Ltd processes the data under a data processing agreement with standard contractual clauses. The data is not used to train models. OpenAI keeps the data we send and the responses in its abuse logs for up to 30 days. When the model searches the web, the query goes to the services OpenAI uses, on their terms."
+            "These features send data to OpenAI or Anthropic, directly or through OpenRouter. OpenAI Ireland Ltd and Anthropic Ireland, Limited process the data under data processing agreements with standard contractual clauses; OpenRouter, Inc. passes it on without storing its content. The data is not used to train models. OpenAI and Anthropic keep the data we send and the responses in their abuse logs for up to 30 days. When the model searches the web, the query goes to the services the model's provider uses, on their terms."
           ),
         note:
           gettext(
@@ -247,7 +247,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
           ),
         data:
           gettext(
-            "OpenAI receives your messages and the conversation history, your name (or your e-mail address if you gave no name) and role, what you opened the assistant from (an invoice, a transfer, an employee, a project or an Analysis view), and the results of the tools the assistant uses, such as invoices, transfers, counterparties, working time and Analysis data."
+            "Through OpenRouter, the model's provider, Anthropic or OpenAI, receives your messages and the conversation history, your name (or your e-mail address if you gave no name) and role, what you opened the assistant from (an invoice, a transfer, an employee, a project or an Analysis view), and the results of the tools the assistant uses, such as invoices, transfers, counterparties, working time and Analysis data."
           ),
         activation: gettext("When you write to the assistant, in the plans that include it.")
       }
