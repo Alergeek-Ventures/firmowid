@@ -24,7 +24,7 @@ Faktury kosztowe odbiera się przez KSeF tak jak w 2026 r. Szczegóły każdej z
 
 Dla małej firmy KSeF zaczął się 1 lutego 2026 r. Od tego dnia każdy przedsiębiorca odbiera w nim faktury od dostawców. Wystawiać musieli w nim wtedy tylko najwięksi, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a pozostali od 1 kwietnia 2026 r. Wyjątkiem była sprzedaż do 10 000 zł brutto miesięcznie. Ten wyjątek wygasa 31 grudnia 2026 r. i nikt go nie przedłużył.
 
-Przesunięte mają być tylko kary. Senat przyjął ustawę odraczającą je do 1 stycznia 2028 r. 26 listopada 2026 r., a dzień później trafiła ona do prezydenta, który ma 21 dni na podpis. Do czasu ogłoszenia jej w Dzienniku Ustaw wiąże stary termin kar. Obowiązku wystawiania faktur w KSeF ta ustawa nie rusza.
+Przesunięte mają być tylko kary. Ustawę odraczającą je do 1 stycznia 2028 r. Senat przyjął 26 listopada 2026 r. Dzień później trafiła do prezydenta, który ma 21 dni na podpis. Do czasu ogłoszenia jej w Dzienniku Ustaw wiąże stary termin kar. Obowiązku wystawiania faktur w KSeF ta ustawa nie rusza.
 
 ## Kogo obejmie KSeF od 1 stycznia 2027 r.?
 
@@ -93,7 +93,7 @@ Może, jeżeli właściciel nada mu w KSeF uprawnienie do wystawiania faktur, kt
 
 ### Ile wynosi kara za fakturę wystawioną poza KSeF?
 
-Art. 106ni ustawy o VAT przewiduje karę do 100% kwoty podatku z faktury, a przy fakturze bez podatku do 18,7% należności. Sejm uchwalił 6 listopada 2026 r. ustawę, która odracza nakładanie tych kar do końca 2027 r., a trzy dni później trafiła ona do prezydenta i Senatu. Senat poparł ją 26 listopada, a 14 grudnia, gdy aktualizujemy ten tekst, nie ma jej jeszcze w Dzienniku Ustaw.
+Art. 106ni ustawy o VAT przewiduje karę do 100% kwoty podatku z faktury, a przy fakturze bez podatku do 18,7% należności. Sejm uchwalił 6 listopada 2026 r. ustawę, która odracza nakładanie tych kar do końca 2027 r., a trzy dni później trafiła ona do prezydenta i Senatu. Senat poparł ją 26 listopada, a 14 grudnia 2026 r. nie było jej jeszcze w Dzienniku Ustaw.
 
 ## Źródła
 
