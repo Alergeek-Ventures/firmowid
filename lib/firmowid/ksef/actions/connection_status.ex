@@ -17,10 +17,10 @@ defmodule Firmowid.Ksef.Actions.ConnectionStatus do
     end
   end
 
-  # System actors bound to the organization that issue its invoices or email its owner,
+  # System actors bound to the organization that issue its invoices or email its members,
   # which never connect it.
   def run(_input, _opts, %{actor: %SystemActor{org_id: tenant, role: role}, tenant: tenant})
-      when is_binary(tenant) and role in [:sales_invoice_processor, :welcome_mailer] do
+      when is_binary(tenant) and role in [:sales_invoice_processor, :welcome_mailer, :analysis_mailer] do
     with {:ok, credential} <- credential_metadata(tenant) do
       {:ok, project(credential, false)}
     end

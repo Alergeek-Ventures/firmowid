@@ -215,8 +215,7 @@ defmodule Firmowid.Finances.BankAccount do
       authorize_if always()
     end
 
-    # invoice_matcher, cost_invoice_processor, billing_snapshotter,
-    # analysis_classifier, tax_forecaster, welcome_mailer and support_request: read-only access
+    # These system actors only read accounts.
     bypass {SystemActorRole,
             roles: [
               :invoice_matcher,
@@ -225,6 +224,7 @@ defmodule Firmowid.Finances.BankAccount do
               :analysis_classifier,
               :tax_forecaster,
               :welcome_mailer,
+              :analysis_mailer,
               :support_request
             ]} do
       authorize_if action(:read)

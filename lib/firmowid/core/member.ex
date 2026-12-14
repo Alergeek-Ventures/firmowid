@@ -57,8 +57,9 @@ defmodule Firmowid.Core.Member do
     :employment_contract_notifier
   ]
 
-  # The same, plus the team presence and the welcome email, which show names.
-  @name_readers [:presence_reader, :tax_forecaster, :welcome_mailer | @personal_field_readers]
+  # The same, plus the team presence and the welcome and Analysis emails, which show names.
+  @mailers [:welcome_mailer, :analysis_mailer]
+  @name_readers [:presence_reader, :tax_forecaster | @mailers ++ @personal_field_readers]
 
   # The name, avatar and profile details carry the readers they had on the account:
   # the person, an organization admin, a superuser and the system actors that read
@@ -272,8 +273,8 @@ defmodule Firmowid.Core.Member do
                       :delegation_notifier,
                       :hours_record_change_notifier,
                       :document_blob_processor,
-                      :employment_contract_notifier,
-                      :welcome_mailer
+                      :employment_contract_notifier
+                      | @mailers
                     ]}
     end
 

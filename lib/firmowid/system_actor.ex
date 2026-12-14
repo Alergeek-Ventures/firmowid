@@ -160,6 +160,11 @@ defmodule Firmowid.SystemActor do
     that organization's admins with their member names and reads its KSeF connection
     status and its bank accounts.
 
+  - `:analysis_mailer` — emails the members who see the Analysis the email that
+    introduces it (see `Firmowid.Analysis.Workers.AnnouncementEmailWorker`). Bound to
+    `org_id`, it lists that organization's members with their names, reads its KSeF
+    connection status and its bank accounts, and records that the email went out.
+
   - `:support_request` — describes the organization in the private note of a support
     request a member sent (see `Firmowid.Core.SupportRequest.Actions.Send`). Bound to
     `org_id`, it reads that organization's bank accounts.
@@ -211,6 +216,7 @@ defmodule Firmowid.SystemActor do
           | :billing
           | :stripe_invoicing
           | :welcome_mailer
+          | :analysis_mailer
           | :support_request
           | :onboarding_tracker
           | :wizard_state_expunger

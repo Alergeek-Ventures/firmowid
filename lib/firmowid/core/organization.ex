@@ -13,7 +13,8 @@ defmodule Firmowid.Core.Organization do
     fragments: [
       Firmowid.Core.Organization.Persistence,
       Firmowid.Core.Organization.NipCheck,
-      Firmowid.Core.Organization.WelcomeEmailDelivery
+      Firmowid.Core.Organization.WelcomeEmailDelivery,
+      Firmowid.Core.Organization.AnalysisEmailDelivery
     ]
 
   use Gettext, backend: Firmowid.Gettext
@@ -295,6 +296,13 @@ defmodule Firmowid.Core.Organization do
     bypass [
       {SystemActorRole, roles: [:plan_limits]},
       action([:read, :update_plan_limit_decision])
+    ] do
+      authorize_if expr(id == ^actor(:org_id))
+    end
+
+    bypass [
+      {SystemActorRole, roles: [:analysis_mailer]},
+      action([:read, :record_analysis_email])
     ] do
       authorize_if expr(id == ^actor(:org_id))
     end
