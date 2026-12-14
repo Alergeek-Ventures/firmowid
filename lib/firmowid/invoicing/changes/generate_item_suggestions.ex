@@ -29,33 +29,31 @@ defmodule Firmowid.Invoicing.Changes.GenerateItemSuggestions do
 
   @suggestion_fields ~w(name quantity unit unit_price currency vat_rate)
 
-  @response_format %{
-    type: "json_schema",
-    name: "item_suggestions",
-    strict: true,
-    schema: %{
-      type: "object",
-      properties: %{
-        items: %{
-          type: "array",
-          items: %{
-            type: "object",
-            properties: %{
-              name: %{type: "string"},
-              quantity: %{type: ["number", "null"]},
-              unit: %{type: ["string", "null"], enum: SalesInvoiceItem.units() ++ [nil]},
-              unit_price: %{type: ["number", "null"]},
-              currency: %{type: ["string", "null"]},
-              vat_rate: %{type: ["string", "null"], enum: VatRate.valid_rates() ++ [nil]}
-            },
-            required: @suggestion_fields,
-            additionalProperties: false
-          }
+  @schema %{
+    "type" => "object",
+    "properties" => %{
+      "items" => %{
+        "type" => "array",
+        "items" => %{
+          "type" => "object",
+          "properties" => %{
+            "name" => %{"type" => "string"},
+            "quantity" => %{"type" => ["number", "null"]},
+            "unit" => %{"type" => ["string", "null"], "enum" => SalesInvoiceItem.units() ++ [nil]},
+            "unit_price" => %{"type" => ["number", "null"]},
+            "currency" => %{"type" => ["string", "null"]},
+            "vat_rate" => %{
+              "type" => ["string", "null"],
+              "enum" => VatRate.valid_rates() ++ [nil]
+            }
+          },
+          "required" => @suggestion_fields,
+          "additionalProperties" => false
         }
-      },
-      required: ["items"],
-      additionalProperties: false
-    }
+      }
+    },
+    "required" => ["items"],
+    "additionalProperties" => false
   }
 
   @doc "Generates the suggestions before the transaction that stores them."
@@ -69,7 +67,7 @@ defmodule Firmowid.Invoicing.Changes.GenerateItemSuggestions do
   defp generate(changeset, scope) do
     case activity(scope) do
       {:ok, activity} ->
-        suggestions = suggest(activity, InvoicedItems.list(scope))
+        suggestions = suggest(activity, InvoicedItems.list(scope), scope.tenant)
         Ash.Changeset.force_change_attribute(changeset, :suggestions, suggestions)
 
       {:error, error} ->
@@ -89,15 +87,21 @@ defmodule Firmowid.Invoicing.Changes.GenerateItemSuggestions do
     end
   end
 
-  defp suggest(nil, []), do: []
+  defp suggest(nil, [], _organization_id), do: []
 
-  defp suggest(activity, history) do
+  defp suggest(activity, history, organization_id) do
     invoiced_prices = MapSet.new(history, &{Decimal.normalize(&1.unit_price), &1.currency})
     invoiced_vat_rates = MapSet.new(history, & &1.vat_rate)
 
-    instructions()
-    # 50 items with all their fields take about 2000 tokens.
-    |> OpenAIStructuredResponse.request!(prompt(activity, history), @response_format, max_output_tokens: 4000)
+    :item_suggestions
+    |> OpenAIStructuredResponse.request!(
+      instructions(),
+      prompt(activity, history),
+      @schema,
+      # 50 items with all their fields take about 2000 tokens.
+      max_output_tokens: 4000,
+      attribution: %{organization_id: organization_id}
+    )
     |> Map.fetch!("items")
     |> Enum.map(&suggestion(&1, invoiced_prices, invoiced_vat_rates))
     |> Enum.reject(&(&1.name == ""))

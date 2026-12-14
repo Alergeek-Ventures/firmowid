@@ -120,7 +120,12 @@ config :phoenix_live_view,
 # application's supervisor in test, so a test that needs capture starts its own.
 config :posthog, test_mode: true
 
+# The AI features would otherwise reach OpenRouter with the real key from the
+# environment. A closed local port fails at once, so tests never call it; tests
+# needing an answer start a stub.
+config :req_llm, :openrouter, base_url: "http://127.0.0.1:9/v1"
 config :req_llm, openai_api_key: "test-openai-api-key"
+config :req_llm, openrouter_api_key: "test-openrouter-api-key"
 
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false

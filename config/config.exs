@@ -115,7 +115,13 @@ config :firmowid, Firmowid.LLM,
     assistant: [
       model: "anthropic/claude-opus-5.5",
       fallbacks: ["anthropic/claude-sonnet-5.5", "openai/gpt-6.3-astra"]
-    ]
+    ],
+    cost_description: [model: "openai/gpt-6-luna"],
+    counterparty_cleanup: [model: "openai/gpt-6-luna"],
+    counterparty_website: [model: "openai/gpt-6-luna"],
+    history_reconciliation: [model: "openai/gpt-6-luna"],
+    item_suggestions: [model: "openai/gpt-6-luna"],
+    seller_name: [model: "openai/gpt-6-luna"]
   ]
 
 # local mailer uses /mailbox route
