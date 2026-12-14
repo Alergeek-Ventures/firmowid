@@ -13,6 +13,17 @@ defmodule FirmowidWeb.Auth.Views.ForgotPassword do
       title={gettext("Can't remember your password?")}
       lead={gettext("We will send a password reset link to your inbox")}
     >
+      <%!-- The reset screen sends an expired link here; the message belongs above the form that
+      replaces it. --%>
+      <div
+        :if={@reset_error}
+        role="alert"
+        class="flex items-start gap-3 rounded border border-grey-700/10 bg-brick-200 p-4 text-sm text-brick-700"
+      >
+        <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <p class="leading-[1.35]">{@reset_error}</p>
+      </div>
+
       <%!-- Form posts to ash_authentication password reset request endpoint --%>
       <.form
         for={@form}
@@ -62,10 +73,17 @@ defmodule FirmowidWeb.Auth.Views.ForgotPassword do
     """
   end
 
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
+    # The reset screen sends an expired link here rather than to the landing page, which has
+    # nowhere to show it. The flag lives in the address so the message survives a reconnect.
+    reset_error =
+      if params["link"] == "nieprawidlowy",
+        do: gettext("The password reset link is invalid or has expired.")
+
     {:ok,
      assign(socket,
        form: to_form(%{}, as: "user"),
+       reset_error: reset_error,
        no_padding: true,
        page_title: gettext("Forgot your password?")
      )}
