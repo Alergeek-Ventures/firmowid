@@ -48,7 +48,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     <article
       id={@id}
       class={[
-        "relative flex w-full flex-col rounded bg-white p-9 shadow-[0_12px_7px_rgba(0,0,0,0.08)] lg:origin-top-left lg:rotate-1",
+        "relative flex w-full flex-col rounded bg-white p-9 shadow-paper lg:origin-top-left lg:rotate-1",
         @size == :empty && "min-h-[490px] justify-between gap-12",
         @size == :full && "min-h-[560px] justify-between gap-12",
         @size == :compact && "gap-10 max-sm:min-h-0 sm:min-h-[400px]",
@@ -364,14 +364,14 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         <span class={[
           "text-xs/[16.8px] font-medium",
           @state == :pending && "text-moss-700",
-          @state != :pending && "text-grey-500"
+          @state != :pending && "text-grey-600"
         ]}>
           {@label}
         </span>
         <span class={[
           "max-w-[80%] text-xs/[18px] text-balance",
           @state == :pending && "font-medium text-moss-700",
-          @state != :pending && "text-grey-400"
+          @state != :pending && "text-grey-600"
         ]}>
           {@hint}
         </span>
