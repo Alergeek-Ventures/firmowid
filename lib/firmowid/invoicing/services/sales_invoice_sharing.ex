@@ -6,6 +6,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceSharing do
   correction chain resolves to the same public URL.
   """
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Scope
@@ -16,7 +18,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceSharing do
   """
   @spec get_share_url_for_sales_invoice(SalesInvoice.t(), Scope.t()) ::
           {:ok, String.t()}
-  def get_share_url_for_sales_invoice(%SalesInvoice{ksef_invoice_kind: :kor} = sales_invoice, %Scope{} = scope) do
+  def get_share_url_for_sales_invoice(%SalesInvoice{ksef_invoice_kind: kind} = sales_invoice, %Scope{} = scope)
+      when is_correction_kind(kind) do
     root_invoice = SalesInvoiceChain.root_invoice(sales_invoice, scope: scope)
 
     case root_invoice.share_token do

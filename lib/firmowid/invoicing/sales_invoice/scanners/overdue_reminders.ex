@@ -67,6 +67,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
   defp overdue_candidates(scope, today, cursor) do
     SalesInvoice
     |> overdue_candidate_query(today, cursor)
+    |> Ash.Query.filter(not is_paid_advance_correction)
     |> Ash.Query.sort(inserted_at: :asc, id: :asc)
     |> Ash.Query.limit(@batch_size)
     |> then(&SalesInvoice.list!(%{documents: true}, query: &1, scope: scope))

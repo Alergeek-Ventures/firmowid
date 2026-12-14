@@ -56,6 +56,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     :sales_invoice_items,
     :effective_buyer_display_name_label,
     :is_paid_on_issue,
+    :is_paid_advance_correction,
     corrections: :sales_invoice_items,
     latest_correction: :sales_invoice_items
   ]

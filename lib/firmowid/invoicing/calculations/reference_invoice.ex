@@ -1,10 +1,12 @@
 defmodule Firmowid.Invoicing.Calculations.ReferenceInvoice do
   @moduledoc """
-  Returns the "before" snapshot for a correction (KOR) invoice: the state it corrects,
-  as `SalesInvoiceChain.state_before/2` finds it in the chain of the invoice it corrects.
+  Returns the "before" snapshot for a correction invoice: the state it corrects,
+  as `SalesInvoiceChain.state_before/2` finds it in the chain of the document it corrects.
   For a VAT invoice, returns `nil` (VAT invoices have no reference).
   """
   use Ash.Resource.Calculation
+
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
 
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
@@ -25,8 +27,8 @@ defmodule Firmowid.Invoicing.Calculations.ReferenceInvoice do
     Enum.map(records, &reference_for/1)
   end
 
-  defp reference_for(%{ksef_invoice_kind: :kor, corrected_invoice: %{corrections: corrections} = corrected} = invoice)
-       when is_list(corrections), do: SalesInvoiceChain.state_before(corrected, invoice)
+  defp reference_for(%{ksef_invoice_kind: kind, corrected_invoice: %{corrections: corrections} = corrected} = invoice)
+       when is_list(corrections) and is_correction_kind(kind), do: SalesInvoiceChain.state_before(corrected, invoice)
 
   defp reference_for(_invoice), do: nil
 end

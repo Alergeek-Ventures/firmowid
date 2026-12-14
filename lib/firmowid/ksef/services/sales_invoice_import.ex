@@ -118,7 +118,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
         record_storage_date(own, stored_at, scope)
 
       nil ->
-        with :ok <- check_number_free(invoice_number(xml, attrs), known),
+        with :ok <- check_number_free(invoice_number(xml, attrs), document_kind(attrs), known),
              {:ok, attrs} <- attrs,
              {:ok, _invoice} <- create(attrs, ksef_number, xml, stored_at, scope) do
           :created
@@ -137,6 +137,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
   # Firmowid's own invoice is recognized by its number also when the parser rejects its kind.
   defp invoice_number(_xml, {:ok, attrs}), do: attrs.invoice_number
   defp invoice_number(xml, {:error, _reason}), do: SalesInvoiceParser.summary(xml).invoice_number
+
+  # A document the parser rejected has no kind to tell what its number is taken by.
+  defp document_kind({:ok, attrs}), do: attrs.ksef_invoice_kind
+  defp document_kind({:error, _reason}), do: nil
 
   defp record_skipped(ksef_number, xml, reason, stored_at, scope) do
     xml
@@ -157,19 +161,27 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
     |> SkippedKsefSalesInvoice.destroy!(scope: scope, bulk_options: [notify?: true])
   end
 
-  # An invoice Firmowid submitted is numbered and locked before KSeF assigns its KSeF number.
-  defp check_number_free(invoice_number, known) do
-    case Enum.find(known, &(&1.invoice_number == invoice_number)) do
-      nil ->
-        :ok
+  # KSeF rejects a repeated number only when the document kind repeats too (error 440), so only an
+  # invoice of the same kind takes it. Without a parsed kind, any invoice with the number does, and
+  # an invoice Firmowid submitted, numbered and locked before KSeF assigns its KSeF number, wins
+  # over another one of that number: it is the document itself.
+  defp check_number_free(invoice_number, kind, known) do
+    taking =
+      Enum.filter(known, fn invoice ->
+        invoice.invoice_number == invoice_number and
+          (is_nil(kind) or invoice.ksef_invoice_kind == kind)
+      end)
 
-      %SalesInvoice{ksef_number: nil, locked_at: locked_at} when not is_nil(locked_at) ->
-        :own_pending
-
-      %SalesInvoice{} ->
-        {:error, :invoice_number_taken}
+    cond do
+      Enum.any?(taking, &own_pending?/1) -> :own_pending
+      taking == [] -> :ok
+      true -> {:error, :invoice_number_taken}
     end
   end
+
+  defp own_pending?(%SalesInvoice{ksef_number: nil, locked_at: locked_at}), do: not is_nil(locked_at)
+
+  defp own_pending?(_invoice), do: false
 
   defp record_storage_date(%SalesInvoice{ksef_permanent_storage_date: nil} = invoice, stored_at, scope) do
     Invoicing.record_sales_invoice_ksef_submission!(

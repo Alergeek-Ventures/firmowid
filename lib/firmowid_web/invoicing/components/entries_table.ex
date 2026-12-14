@@ -1036,6 +1036,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  defp render_cell(%{invoicing_entry: %SalesInvoice{is_paid_advance_correction: true}, column: "due_date"} = assigns) do
+    ~H"""
+    {gettext("Paid")}
+    """
+  end
+
   defp render_cell(%{invoicing_entry: %SalesInvoice{} = invoice, column: "due_date"} = assigns) do
     assigns = assign(assigns, :value, invoice.effective_due_date)
 

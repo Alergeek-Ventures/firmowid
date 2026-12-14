@@ -62,7 +62,7 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
   end
 
   # A token may name any invoice but a correction: a linked or collective correction has no
-  # document of its own. One that corrected an invoice issued outside KSeF does.
+  # document of its own. One that corrected a document issued outside KSeF does.
   defp root_invoice_row(share_token) do
     SalesInvoice
     |> join(:inner, [i], o in Organization, on: o.id == i.organization_id)
@@ -71,7 +71,7 @@ defmodule Firmowid.Invoicing.Actions.FetchSharedInvoice do
     |> where(
       [i],
       fragment(
-        "? IS NOT NULL AND (? != 'kor' OR (? IS NULL AND NOT EXISTS (SELECT 1 FROM sales_invoice_correction_shares s WHERE s.correction_id = ?)))",
+        "? IS NOT NULL AND (? NOT IN ('kor', 'kor_advance', 'kor_settlement') OR (? IS NULL AND NOT EXISTS (SELECT 1 FROM sales_invoice_correction_shares s WHERE s.correction_id = ?)))",
         i.ksef_invoice_kind,
         i.ksef_invoice_kind,
         i.corrected_invoice_id,

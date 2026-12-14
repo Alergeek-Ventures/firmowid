@@ -7,6 +7,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
   on its own cadence and stopped after its own last delivery failed.
   """
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
+
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
@@ -133,7 +135,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
     |> Enum.max(DateTime, fn -> nil end)
   end
 
-  defp ksef_confirmation_delivery_type(%SalesInvoice{ksef_invoice_kind: :kor}), do: :invoice_correction
+  defp ksef_confirmation_delivery_type(%SalesInvoice{ksef_invoice_kind: kind}) when is_correction_kind(kind),
+    do: :invoice_correction
 
   defp ksef_confirmation_delivery_type(%SalesInvoice{}), do: :basic
 

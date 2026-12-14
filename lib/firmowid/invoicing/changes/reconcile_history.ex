@@ -33,16 +33,18 @@ defmodule Firmowid.Invoicing.Changes.ReconcileHistory do
 
   # Sales invoices: only the documents history reconciliation reads, VAT and settlement invoices
   # and standalone corrections. A correction's shares are written once it is saved, so the invoices a collective
-  # one divides its amounts among stand in for them here. A cost invoice always awaits it.
+  # one divides its amounts among stand in for them here. A correction of an advance invoice, paid
+  # on issue, is never reconciled, and a cost invoice always awaits it.
   defp reconcile?(%{resource: SalesInvoice} = changeset) do
     kind = Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind)
 
     kind in [:vat, :settlement] or
-      SalesInvoice.standalone_correction?(%{
-        ksef_invoice_kind: kind,
-        corrected_invoice_id: Ash.Changeset.get_attribute(changeset, :corrected_invoice_id),
-        given_correction_shares: List.wrap(changeset.context[:collective_correction_invoices])
-      })
+      (kind in [:kor, :kor_settlement] and
+         SalesInvoice.standalone_correction?(%{
+           ksef_invoice_kind: kind,
+           corrected_invoice_id: Ash.Changeset.get_attribute(changeset, :corrected_invoice_id),
+           given_correction_shares: List.wrap(changeset.context[:collective_correction_invoices])
+         }))
   end
 
   defp reconcile?(_changeset), do: true

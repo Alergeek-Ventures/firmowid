@@ -8,7 +8,11 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   net and VAT must match its `P_13_x` and `P_14_x`, and its VAT in PLN must be `P_14_xW`
   converted from its lines in one of the lawful ways (`conversions/0`). What the document leaves
   out is subtracted first: a correction's change between the rounded states after and before it,
-  and a settlement invoice's advances, which its lines include and its totals do not.
+  and a settlement invoice's advances at their current state, which its lines include and its
+  totals do not.
+  A correction of an advance invoice or of a settlement invoice also states the amount due before
+  it (P_15ZK), which must be the advance paid or, after the settlement's charges and deductions,
+  what was left to pay.
   A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
   VAT per line or per group, and both are lawful.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
@@ -43,12 +47,18 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
           [
             :gross_value,
             :reference_invoice,
+            corrected_invoice: [:ksef_invoice_kind, :settlement_charges, :settlement_deductions],
             sales_invoice_items: [:net_value, :vat_value],
             settlement_entries: [
               advance_invoice: [
                 :gross_value,
                 :stated_vat_pln,
-                sales_invoice_items: [:net_value, :vat_value]
+                sales_invoice_items: [:net_value, :vat_value],
+                latest_correction: [
+                  :gross_value,
+                  :stated_vat_pln,
+                  sales_invoice_items: [:net_value, :vat_value]
+                ]
               ]
             ]
           ],
@@ -72,17 +82,68 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
 
       with :ok <- check_total(invoice, subtracted, gross_total),
            :ok <- check_vat_groups(invoice, subtracted, vat),
-           :ok <- check_vat_pln(invoice, reference, advances, vat) do
+           :ok <- check_vat_pln(invoice, reference, advances, vat),
+           :ok <- check_amount_before(invoice, reference, amount_before(changeset)) do
         {:ok, invoice}
       end
     end)
   end
 
-  # A settlement invoice's lines are the whole order, while its totals leave out the advances it
-  # settles and each deduction names one.
-  defp settled_advances(%{settlement_entries: entries}) do
-    for %{advance_invoice: %SalesInvoice{} = advance} <- entries, do: advance
+  defp amount_before(changeset), do: Ash.Changeset.get_argument(changeset, :ksef_amount_before)
+
+  # P_15ZK is the amount due before the correction: the advance an advance invoice documents, or
+  # what a settlement invoice left to pay once its own charges and deductions apply. A correction
+  # of another document than the amount belongs to, or one standing on its own, states no state
+  # before it that Firmowid holds.
+  defp check_amount_before(_invoice, _reference, nil), do: :ok
+
+  defp check_amount_before(invoice, reference, amount) do
+    case amount_before(invoice, reference) do
+      nil ->
+        :ok
+
+      expected ->
+        if Decimal.equal?(Decimal.round(amount, 2), expected),
+          do: :ok,
+          else:
+            error(
+              :ksef_amount_before,
+              gettext_noop("the amount before the correction differs from the invoice being corrected in Firmowid")
+            )
+    end
   end
+
+  defp amount_before(%{ksef_invoice_kind: :kor_advance, corrected_invoice: %{ksef_invoice_kind: :advance}}, reference),
+    do: Decimal.round(reference.gross_value, 2)
+
+  defp amount_before(
+         %{
+           ksef_invoice_kind: :kor_settlement,
+           corrected_invoice: %{
+             ksef_invoice_kind: :settlement,
+             settlement_charges: charges,
+             settlement_deductions: deductions
+           }
+         },
+         reference
+       ) do
+    reference.gross_value
+    |> Decimal.round(2)
+    |> Decimal.add(charges)
+    |> Decimal.sub(deductions)
+  end
+
+  defp amount_before(_invoice, _reference), do: nil
+
+  # A settlement invoice's lines are the whole order, while its totals leave out the advances it
+  # settles and each deduction names one. A corrected advance is settled at its current state, which
+  # its latest correction states.
+  defp settled_advances(%{settlement_entries: entries}) do
+    for %{advance_invoice: %SalesInvoice{} = advance} <- entries, do: current(advance)
+  end
+
+  defp current(%SalesInvoice{latest_correction: %SalesInvoice{} = correction}), do: correction
+  defp current(%SalesInvoice{} = advance), do: advance
 
   # A correction states the change it makes, and KSeF rounds the gross of each state before
   # subtracting them, so each side is rounded first.
@@ -226,9 +287,14 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   end
 
   # An advance states its VAT in PLN itself when it converts one, and its lines convert like the
-  # invoice's otherwise.
+  # invoice's otherwise. A correction states only its change, so a corrected advance converts its
+  # current lines.
   defp advance_pln(advance, group, conversion) do
-    stated = advance.stated_vat_pln && Map.get(advance.stated_vat_pln, group.field)
+    stated =
+      if SalesInvoice.correction?(advance),
+        do: nil,
+        else: advance.stated_vat_pln && Map.get(advance.stated_vat_pln, group.field)
+
     stated || conversion.(advance.sales_invoice_items, group.rates)
   end
 

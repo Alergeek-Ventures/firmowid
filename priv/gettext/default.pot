@@ -7476,6 +7476,16 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
+msgid "Firmowid cannot edit or correct a correction of a settlement invoice."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid cannot edit or correct a correction of an advance invoice."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
+#, elixir-autogen, elixir-format
 msgid "Firmowid cannot edit or correct a settlement invoice."
 msgstr ""
 
@@ -21925,6 +21935,11 @@ msgstr ""
 msgid "the agreement for the provision of services by electronic means concluded between the Service Provider and the Customer on the basis of the Terms of Service."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/verify_imported_document.ex
+#, elixir-autogen, elixir-format
+msgid "the amount before the correction differs from the invoice being corrected in Firmowid"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "the annex to the Terms of Service describing the entrustment of personal data processing, available at firmowid.pl/zasady-powierzenia."
@@ -22011,6 +22026,7 @@ msgid "the invoice is locked and cannot be modified"
 msgstr ""
 
 #: lib/firmowid/invoicing/sales_invoice.ex
+#: lib/firmowid/invoicing/validations/check_invoice_number_free.ex
 #, elixir-autogen, elixir-format
 msgid "the invoice number already exists for this organization"
 msgstr ""

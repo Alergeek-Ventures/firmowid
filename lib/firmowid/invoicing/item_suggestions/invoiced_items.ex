@@ -47,7 +47,7 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
 
     SalesInvoice
     |> Ash.Query.select([:id, :currency, :issue_date, :vat_exemption_type])
-    |> Ash.Query.filter(ksef_invoice_kind != :kor)
+    |> Ash.Query.filter(ksef_invoice_kind not in ^SalesInvoice.correction_kinds())
     |> filter_counterparty(counterparty_id)
     |> Ash.Query.sort(issue_date: :desc)
     |> Ash.Query.load(

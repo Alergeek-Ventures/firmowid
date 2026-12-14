@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
   """
   use FirmowidWeb, :live_view
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
@@ -404,10 +405,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
   end
 
   # A correction of an invoice issued outside KSeF has no invoice in Firmowid to chain itself to.
-  defp get_previous_invoices(%{ksef_invoice_kind: :kor, corrected_invoice_id: nil} = invoice, _scope),
-    do: {[], %{invoice | reference_invoice: nil}}
+  defp get_previous_invoices(%{ksef_invoice_kind: kind, corrected_invoice_id: nil} = invoice, _scope)
+       when is_correction_kind(kind), do: {[], %{invoice | reference_invoice: nil}}
 
-  defp get_previous_invoices(%{ksef_invoice_kind: :kor} = invoice, scope) do
+  defp get_previous_invoices(%{ksef_invoice_kind: kind} = invoice, scope) when is_correction_kind(kind) do
     # Re-fetch corrected invoice to ensure all attributes are loaded,
     # then annotate corrections directly (avoids Ash.load! re-fetch issue).
     # Use the FK attribute — :corrected_invoice may be NotLoaded on sparse reloads.

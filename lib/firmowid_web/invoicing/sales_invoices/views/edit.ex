@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   """
   use FirmowidWeb, :live_view
 
+  import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
   import FirmowidUI.Components.Button
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.SearchableSelect
@@ -252,7 +253,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     (corrected.latest_correction || corrected).third_parties
   end
 
-  defp load_reference_invoice(%{ksef_invoice_kind: :kor, reference_invoice: ref}, scope) do
+  defp load_reference_invoice(%{ksef_invoice_kind: kind, reference_invoice: ref}, scope) when is_correction_kind(kind) do
     case ref do
       %SalesInvoice{id: id} ->
         SalesInvoice.by_id!(id,
@@ -1089,6 +1090,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
   defp not_editable_message(%SalesInvoice{ksef_invoice_kind: :settlement}) do
     gettext("Firmowid cannot edit or correct a settlement invoice.")
+  end
+
+  defp not_editable_message(%SalesInvoice{ksef_invoice_kind: :kor_advance}) do
+    gettext("Firmowid cannot edit or correct a correction of an advance invoice.")
+  end
+
+  defp not_editable_message(%SalesInvoice{ksef_invoice_kind: :kor_settlement}) do
+    gettext("Firmowid cannot edit or correct a correction of a settlement invoice.")
   end
 
   defp not_editable_message(%SalesInvoice{ksef_number: nil, ksef_offline_xml: xml}) when is_binary(xml),
