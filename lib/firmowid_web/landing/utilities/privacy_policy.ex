@@ -149,7 +149,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
         blocks: [
           {:ol,
            [
-             {:list, gettext("AI features in Firmowid work through OpenAI. OpenAI receives:"),
+             {:list,
+              gettext(
+                "AI features in Firmowid work through the models of OpenAI and Anthropic. We send requests to them directly or through OpenRouter, which passes each request on to the model's provider. They receive:"
+              ),
               [
                 gettext(
                   "the entire uploaded file when reading documents: cost invoices and receipts, employment contracts, employees' declarations and payroll documents (with PESEL number, salary and account number), business trip documents,"
@@ -166,7 +169,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                 gettext("the conversation with the assistant in the application and the data that the assistant reads.")
               ]},
              gettext(
-               "OpenAI receives only the data needed for the given action. It does not train its models on it. It keeps the data for at most 30 days in logs it maintains to detect abuse, unless longer retention is required by law, and in an encrypted cache for up to 24 hours. When the model searches for something on the internet (only about companies, never about private individuals), the query goes to the search engines that OpenAI uses, under their terms; we do not know how long they keep it."
+               "The providers receive only the data needed for the given action and do not train their models on it. OpenAI and Anthropic keep the data for at most 30 days in logs they maintain to detect abuse, unless longer retention is required by law or a request breaks their usage policies, and in a cache for up to 24 hours. OpenRouter does not store the content of requests and answers, only data about the request itself: model, number of tokens, cost and time. When the model searches for something on the internet (only about companies, never about private individuals), the query goes to the search engines that the model's provider uses, under their terms; we do not know how long they keep it."
              ),
              gettext(
                "Matching transfers to invoices is done by our own program on our server. Nothing leaves it in the process."
@@ -199,6 +202,8 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                gettext("Poland (Warsaw)")
              ],
              ["OpenAI Ireland Ltd", gettext("AI features (§5)"), gettext("USA")],
+             ["Anthropic Ireland, Limited", gettext("AI features (§5)"), gettext("USA")],
+             ["OpenRouter, Inc.", gettext("passing requests to AI models (§5)"), gettext("USA")],
              ["Stripe Payments Europe, Limited", gettext("plan payments"), gettext("EU and USA")],
              [
                "Resend (Plus Five Five, Inc.)",
@@ -292,7 +297,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
            [
              gettext("The application's servers, database and files are in Poland (Warsaw)."),
              gettext(
-               "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
+               "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI, Anthropic and OpenRouter on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
              ),
              gettext(
                "Cloudflare routes traffic through servers in many countries. Where data goes outside the EEA to a country other than the USA, the transfer is based on standard contractual clauses."
@@ -329,8 +334,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              [gettext("Session recordings (PostHog)"), gettext("30 days")],
              [gettext("Analytics cookies"), gettext("until consent is withdrawn")],
              [
-               gettext("Data sent to OpenAI"),
-               gettext("at most 30 days at OpenAI, in logs for detecting abuse")
+               gettext("Data sent to AI providers"),
+               gettext(
+                 "at most 30 days at OpenAI and Anthropic, in logs for detecting abuse; OpenRouter does not store their content"
+               )
              ],
              [
                gettext("Record of our team's access to a customer account"),

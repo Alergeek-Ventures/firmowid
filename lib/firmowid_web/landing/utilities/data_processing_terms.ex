@@ -284,6 +284,20 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
         scc
       ],
       [
+        "Anthropic Ireland, Limited, 6th Floor, South Bank House, Barrow Street, Dublin 4",
+        gettext("AI features of the Service"),
+        gettext("as in the Privacy Policy, §5"),
+        usa,
+        scc
+      ],
+      [
+        "OpenRouter, Inc., 169 Madison Ave #2404, New York",
+        gettext("passing requests to AI models"),
+        gettext("as in the Privacy Policy, §5"),
+        usa,
+        scc
+      ],
+      [
         "Resend (Plus Five Five, Inc.), 2261 Market Street #5039, San Francisco",
         gettext("sending e-mails"),
         gettext("recipient's address, content, attachments"),

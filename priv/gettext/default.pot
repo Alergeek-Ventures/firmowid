@@ -1094,7 +1094,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "AI features in Firmowid work through OpenAI. OpenAI receives:"
+msgid "AI features in Firmowid work through the models of OpenAI and Anthropic. We send requests to them directly or through OpenRouter, which passes each request on to the model's provider. They receive:"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -5790,14 +5790,14 @@ msgstr ""
 msgid "Data of the person reporting and the content of the report. Basis: legal obligation (point c)."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Data sent to AI providers"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Data sent to KSeF is processed by the Head of the National Revenue Administration (Szef Krajowej Administracji Skarbowej) as a separate controller."
-msgstr ""
-
-#: lib/firmowid_web/landing/utilities/privacy_policy.ex
-#, elixir-autogen, elixir-format
-msgid "Data sent to OpenAI"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/integrations.ex
@@ -12227,19 +12227,9 @@ msgstr ""
 msgid "Open the view"
 msgstr ""
 
-#: lib/firmowid_web/landing/utilities/privacy_policy.ex
-#, elixir-autogen, elixir-format
-msgid "OpenAI receives only the data needed for the given action. It does not train its models on it. It keeps the data for at most 30 days in logs it maintains to detect abuse, unless longer retention is required by law, and in an encrypted cache for up to 24 hours. When the model searches for something on the internet (only about companies, never about private individuals), the query goes to the search engines that OpenAI uses, under their terms; we do not know how long they keep it."
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "OpenAI receives whether the counterparty is a company or a private person, the name from the invoice, the first name and surname, the tax identifier, the country, the address from the invoice, and the name and address from the VAT white list or GUS. The model may search the web for a company, never for a private person."
-msgstr ""
-
-#: lib/firmowid_web/landing/utilities/integrations.ex
-#, elixir-autogen, elixir-format
-msgid "OpenAI receives your messages and the conversation history, your name (or your e-mail address if you gave no name) and role, what you opened the assistant from (an invoice, a transfer, an employee, a project or an Analysis view), and the results of the tools the assistant uses, such as invoices, transfers, counterparties, working time and Analysis data."
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
@@ -15344,7 +15334,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
+msgid "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI, Anthropic and OpenRouter on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/records.ex
@@ -17486,6 +17476,11 @@ msgstr ""
 msgid "The provider of an AI App is not a subcontractor of the Service Provider. Data that the User shares with an AI App is processed by its provider on its own terms. The provider may store it, transfer it outside the European Economic Area or use it to train models, depending on its policies and account settings. The Customer checks these terms itself and is responsible for the legal basis for such sharing."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "The providers receive only the data needed for the given action and do not train their models on it. OpenAI and Anthropic keep the data for at most 30 days in logs they maintain to detect abuse, unless longer retention is required by law or a request breaks their usage policies, and in a cache for up to 24 hours. OpenRouter does not store the content of requests and answers, only data about the request itself: model, number of tokens, cost and time. When the model searches for something on the internet (only about companies, never about private individuals), the query goes to the search engines that the model's provider uses, under their terms; we do not know how long they keep it."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The public API works on the basis of API keys. A personal key works with the role of the person who created it and stops working when that person leaves the Organization, changes their password or deletes their Account. A company key works with the role assigned by an administrator."
@@ -17810,7 +17805,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "These features send data to OpenAI. OpenAI Ireland Ltd processes the data under a data processing agreement with standard contractual clauses. The data is not used to train models. OpenAI keeps the data we send and the responses in its abuse logs for up to 30 days. When the model searches the web, the query goes to the services OpenAI uses, on their terms."
+msgid "These features send data to OpenAI or Anthropic, directly or through OpenRouter. OpenAI Ireland Ltd and Anthropic Ireland, Limited process the data under data processing agreements with standard contractual clauses; OpenRouter, Inc. passes it on without storing its content. The data is not used to train models. OpenAI and Anthropic keep the data we send and the responses in their abuse logs for up to 30 days. When the model searches the web, the query goes to the services the model's provider uses, on their terms."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -18153,6 +18148,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/views/dashboard.ex
 #, elixir-autogen, elixir-format
 msgid "This year"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/integrations.ex
+#, elixir-autogen, elixir-format
+msgid "Through OpenRouter, the model's provider, Anthropic or OpenAI, receives your messages and the conversation history, your name (or your e-mail address if you gave no name) and role, what you opened the assistant from (an invoice, a transfer, an employee, a project or an Analysis view), and the results of the tools the assistant uses, such as invoices, transfers, counterparties, working time and Analysis data."
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
@@ -20932,7 +20932,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "at most 30 days at OpenAI, in logs for detecting abuse"
+msgid "at most 30 days at OpenAI and Anthropic, in logs for detecting abuse; OpenRouter does not store their content"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -21899,6 +21899,16 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "paragraph 2 does not apply to them, nor do those provisions of the Terms of Service, including §18, that would be prohibited in relation to them,"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "passing requests to AI models"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "passing requests to AI models (§5)"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
