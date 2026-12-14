@@ -40,6 +40,9 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
     :unsupported_key_algorithm
   ]
 
+  @certificate_refresh_snooze_seconds 300
+  @certificate_refresh_snoozes 24
+
   @doc "Enqueues a KSeF session authentication worker for the given organization."
   @spec enqueue(Ash.UUID.t()) :: {:ok, Oban.Job.t()} | {:error, term()}
   def enqueue(organization_id) do
@@ -60,15 +63,12 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
          {:ok, tokens} <- perform_authentication(credential, scope) do
       establish_session(tokens, credential, scope)
     else
-      {:error, :no_credential} ->
-        Logger.error("No authenticating or working KSeF credentials found for organization #{organization_id}")
-
-        {:cancel, :no_credential}
-
-      {:error, {:invalid_credential_status, message}} ->
-        Logger.error("Invalid KSeF credential status for organization #{organization_id}: #{message}")
-
-        {:cancel, :invalid_credential_status}
+      # A certificate rollover polls KSeF for up to an hour; the session is renewed with the new
+      # certificate once it ends. A rollover still running after two hours is stuck and reported.
+      {:error, :certificate_refreshing} = error ->
+        if Map.get(job.meta, "snoozed", 0) < @certificate_refresh_snoozes,
+          do: {:snooze, @certificate_refresh_snooze_seconds},
+          else: error
 
       # The stored certificate or key cannot sign: retrying cannot help, and the user
       # learns about it from the deleted credential, so fail at once instead of reporting it.
@@ -76,6 +76,8 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
         delete_failed_credential(scope, :invalid_credentials)
         {:cancel, reason}
 
+      # Includes a missing credential or one in another state: the organization's session is not
+      # renewed then, so the Oban integration must report it like any other failure.
       {:error, reason} = error ->
         maybe_unauthenticate(scope, reason, job)
         error
@@ -87,8 +89,11 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
       %Credential{status: status} = credential when status in [:authenticating, :working] ->
         {:ok, credential}
 
+      %Credential{status: :refreshing} ->
+        {:error, :certificate_refreshing}
+
       %Credential{status: status} ->
-        {:error, {:invalid_credential_status, "Credential status is #{status}, expected :authenticating or :working"}}
+        {:error, {:invalid_credential_status, status}}
 
       nil ->
         {:error, :no_credential}

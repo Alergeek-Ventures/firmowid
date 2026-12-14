@@ -196,6 +196,24 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
     assert Ksef.get_credential!(scope: scope) == nil
   end
 
+  test "renews the session after a certificate rollover instead of failing during it",
+       %{scope: scope, credentials: credentials} do
+    Ash.Seed.seed!(Credential, %{
+      organization_id: scope.tenant,
+      status: :refreshing,
+      auth_type: :certificate,
+      credentials: KsefTestHelpers.certificate_credentials(credentials.certificate, credentials.private_key)
+    })
+
+    args = %{"organization_id" => scope.tenant}
+
+    assert {:snooze, _seconds} = perform_job(SessionWorker, args)
+    assert %Credential{status: :refreshing} = Credential.get_internal!(scope: scope)
+
+    assert {:error, :certificate_refreshing} =
+             perform_job(SessionWorker, args, meta: %{"snoozed" => 24})
+  end
+
   test "rejects an uploaded certificate that is not a PEM certificate", %{
     scope: scope,
     credentials: credentials

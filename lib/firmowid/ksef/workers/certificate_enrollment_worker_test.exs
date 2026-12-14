@@ -276,7 +276,7 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorkerTest do
 
     assert {:snooze, _seconds} = perform_job(CertificateEnrollmentWorker, args)
 
-    assert {:cancel, _reason} =
+    assert {:error, :poll_timeout} =
              perform_job(CertificateEnrollmentWorker, args, attempt: 5, meta: %{"snoozed" => 720})
 
     assert Credential.get_internal!(scope: scope) == nil
