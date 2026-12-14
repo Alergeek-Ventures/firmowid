@@ -2,7 +2,7 @@
 title: "Faktura bez VAT w KSeF: zwolnienie, ryczałt i pole P_19"
 description: "Jak wystawić fakturę bez VAT w KSeF: stawka zw, podstawa zwolnienia w polach P_19A–P_19C, limit 240 000 zł. Ryczałt nie zmienia wyglądu faktury."
 published: 2026-12-12
-updated: 2026-12-12
+updated: 2026-12-14
 category: ksef-w-praktyce
 ---
 
@@ -55,6 +55,19 @@ Od kiedy zwolnieni wystawiają faktury dla firm w KSeF i kiedy faktura dla konsu
 Art. 113 ust. 5: zwolnienie „traci moc począwszy od czynności, którą przekroczono tę kwotę”. Faktura za tę sprzedaż ma już stawkę VAT, a nie „zw”, i P_19N równe 1.
 
 Przykład: grafik na ryczałcie ma od stycznia 228 000 zł sprzedaży. W listopadzie wystawia fakturę na 15 000 zł. To ta faktura przekracza limit, więc już ona ma VAT 23%, a grafik rejestruje się jako czynny podatnik.
+
+## Jaki program do faktur bez VAT wybrać?
+
+Program dla firmy zwolnionej z VAT sprawdzisz w czterech miejscach:
+
+| Co sprawdzić                    | Na co patrzeć                                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Zwolnienie w ustawieniach firmy | zaznaczasz je raz, z podstawą prawną, i nie wybierasz stawki przy każdej pozycji                                      |
+| Wydruk                          | tytuł „Faktura”, stawka „zw” i PDF bez kolumn VAT                                                                     |
+| KSeF                            | wysyłka z programu, bo fakturę dla firmy zwolniony też wystawia w KSeF, a od 1 stycznia 2027 r. znika limit 10 000 zł |
+| Limit i cena                    | liczba faktur w darmowym planie i cena po jego przekroczeniu                                                          |
+
+Bezpłatna Aplikacja Podatnika KSeF też wystawi fakturę ze stawką „zw”. Program przydaje się, gdy faktur jest kilka w miesiącu i mają być w jednym miejscu z wpłatami od klientów.
 
 ## Jak to wygląda w Firmowidzie
 
