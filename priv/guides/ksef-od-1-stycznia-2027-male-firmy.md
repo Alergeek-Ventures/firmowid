@@ -2,11 +2,29 @@
 title: "KSeF 2027: co się zmienia od 1 stycznia dla małych firm"
 description: "Z końcem 2026 r. znika wyjątek do 10 000 zł brutto miesięcznie. Kogo od stycznia obejmie KSeF, co z numerem KSeF w przelewach i jak się przygotować."
 published: 2026-11-12
-updated: 2026-12-10
+updated: 2026-12-14
 category: ksef-w-praktyce
 ---
 
 Ostatni etap wdrożenia KSeF Ministerstwo Finansów wyznaczyło na 1 stycznia 2027 r. i od tego dnia fakturę dla innej firmy wystawia w systemie każdy przedsiębiorca, również ten, który przez cały 2026 r. mieścił się w limicie 10 000 zł brutto miesięcznie, i również zwolniony z VAT. Poza obowiązkiem zostają faktury dla osób prywatnych, a w odbieraniu faktur od dostawców nie zmienia się nic.
+
+## Jakie zmiany w KSeF wchodzą 1 stycznia 2027 r.?
+
+Zmian jest pięć i każda dotyczy sprzedaży dla firm:
+
+1. Znika limit 10 000 zł brutto, do którego faktury wolno było wystawiać poza KSeF.
+2. Faktury dla firm nie wychodzą już z kasy rejestrującej.
+3. Paragon z NIP na kwotę do 450 zł przestaje być fakturą uproszczoną.
+4. Czynny podatnik VAT, płacąc za fakturę z KSeF, wpisuje jej numer w tytule przelewu.
+5. Kary za fakturę poza systemem formalnie wchodzą tego dnia, ale ustawa przesuwająca je o rok czeka na podpis prezydenta.
+
+Faktury kosztowe odbiera się przez KSeF tak jak w 2026 r. Szczegóły każdej zmiany są w sekcjach poniżej.
+
+## Od kiedy KSeF dla małych firm i czy termin przesunięto?
+
+Dla małej firmy KSeF zaczął się 1 lutego 2026 r. Od tego dnia każdy przedsiębiorca odbiera w nim faktury od dostawców. Wystawiać musieli w nim wtedy tylko najwięksi, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a pozostali od 1 kwietnia 2026 r. Wyjątkiem była sprzedaż do 10 000 zł brutto miesięcznie. Ten wyjątek wygasa 31 grudnia 2026 r. i nikt go nie przedłużył.
+
+Przesunięte mają być tylko kary. Senat przyjął ustawę odraczającą je do 1 stycznia 2028 r. 26 listopada 2026 r., a dzień później trafiła ona do prezydenta, który ma 21 dni na podpis. Do czasu ogłoszenia jej w Dzienniku Ustaw wiąże stary termin kar. Obowiązku wystawiania faktur w KSeF ta ustawa nie rusza.
 
 ## Kogo obejmie KSeF od 1 stycznia 2027 r.?
 
@@ -39,7 +57,7 @@ Sklep albo punkt usługowy, który klientom firmowym wydawał dotąd paragon z N
 
 ## Czy od stycznia podaje się numer KSeF w przelewie i czy grożą kary?
 
-Do płatności dokonywanych od tego dnia stosuje się także nowy art. 108g ustawy o VAT, zgodnie z którym czynny podatnik VAT, płacąc innemu czynnemu podatnikowi za fakturę z KSeF, podaje w przelewie jej [numer KSeF albo identyfikator zbiorczy](/poradnik/numer-ksef-w-przelewie-2027), przy czym podatników zwolnionych z VAT ten obowiązek nie dotyczy. Numer ten widać przy każdej fakturze w Aplikacji Podatnika KSeF i w programach do faktur, na przykład w historii dokumentu w [naszym Firmowidzie](/ksef), więc przy płaceniu wystarczy przepisać go do tytułu przelewu. Według obowiązujących dziś przepisów od 1 stycznia 2027 r. mogą być też nakładane [kary pieniężne](/poradnik/kary-ksef-2027) za wystawienie faktury poza systemem, choć parlament pracuje nad nowelizacją, która przesuwa ten termin o rok.
+Do płatności dokonywanych od tego dnia stosuje się także nowy art. 108g ustawy o VAT, zgodnie z którym czynny podatnik VAT, płacąc innemu czynnemu podatnikowi za fakturę z KSeF, podaje w przelewie jej [numer KSeF albo identyfikator zbiorczy](/poradnik/numer-ksef-w-przelewie-2027), przy czym podatników zwolnionych z VAT ten obowiązek nie dotyczy. Numer ten widać przy każdej fakturze w Aplikacji Podatnika KSeF i w programach do faktur, na przykład w historii dokumentu w [naszym Firmowidzie](/ksef), więc przy płaceniu wystarczy przepisać go do tytułu przelewu. Według obowiązujących dziś przepisów od 1 stycznia 2027 r. mogą być też nakładane [kary pieniężne](/poradnik/kary-ksef-2027) za wystawienie faktury poza systemem, choć nowelizacja, która przesuwa ten termin o rok, przeszła już przez Sejm i Senat.
 
 ## Co z firmą założoną w 2027 r.?
 
@@ -75,7 +93,7 @@ Może, jeżeli właściciel nada mu w KSeF uprawnienie do wystawiania faktur, kt
 
 ### Ile wynosi kara za fakturę wystawioną poza KSeF?
 
-Art. 106ni ustawy o VAT przewiduje karę do 100% kwoty podatku z faktury, a przy fakturze bez podatku do 18,7% należności. Sejm uchwalił 6 listopada 2026 r. ustawę, która odracza nakładanie tych kar do końca 2027 r., a trzy dni później trafiła ona do prezydenta i Senatu.
+Art. 106ni ustawy o VAT przewiduje karę do 100% kwoty podatku z faktury, a przy fakturze bez podatku do 18,7% należności. Sejm uchwalił 6 listopada 2026 r. ustawę, która odracza nakładanie tych kar do końca 2027 r., a trzy dni później trafiła ona do prezydenta i Senatu. Senat poparł ją 26 listopada, a 14 grudnia, gdy aktualizujemy ten tekst, nie ma jej jeszcze w Dzienniku Ustaw.
 
 ## Źródła
 
@@ -85,7 +103,7 @@ Art. 106ni ustawy o VAT przewiduje karę do 100% kwoty podatku z faktury, a przy
 - [MF: Poniżej 10 000 zł](https://ksef.podatki.gov.pl/ponizej-10-000-zl/), dostęp 20.11.2026.
 - [MF: Krok po kroku, JDG i MŚP](https://ksef.podatki.gov.pl/krok-po-kroku-jdg-i-msp/), dostęp 20.11.2026.
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 10.11.2026.
-- [Sejm: druk nr 3245, przebieg prac](https://www.sejm.gov.pl/Sejm10.nsf/PrzebiegProc.xsp?nr=3245), dostęp 20.11.2026.
+- [Sejm: druk nr 3245, przebieg prac](https://www.sejm.gov.pl/Sejm10.nsf/PrzebiegProc.xsp?nr=3245), dostęp 20.11.2026 i 14.12.2026.
 - Art. 106ni i art. 108g ustawy z 11 marca 2004 r. o podatku od towarów i usług.
 
 _To informacja ogólna, nie porada podatkowa._
