@@ -71,6 +71,11 @@ defmodule Firmowid.ErrorKind do
 
   defp classify({status, _body}, _depth) when is_integer(status), do: "http:#{status}"
 
+  # A client's refusal tagged with its source, such as `{:ceidg_http_error, 401}`: the status
+  # tells a rejected credential from an outage of the other side.
+  defp classify({kind, status}, _depth) when is_atom(kind) and status in 100..599,
+    do: Atom.to_string(kind) <> ":#{status}"
+
   defp classify({kind, nested}, depth) when is_atom(kind), do: Atom.to_string(kind) <> ":" <> classify(nested, depth + 1)
 
   defp classify(nil, _depth), do: "null"
