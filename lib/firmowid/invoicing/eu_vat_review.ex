@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing.EuVatReview do
   which rates where the customer accounts for VAT (`oo`, `np II`) rely on.
   """
 
+  alias Firmowid.Degradation
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.EuVatNumber
   alias Firmowid.Invoicing.Services.VatEuApiClient
@@ -83,25 +84,36 @@ defmodule Firmowid.Invoicing.EuVatReview do
     end
   end
 
-  @doc "Asks VIES whether the number is registered. Network and member-state failures are `:unavailable`."
+  @doc """
+  Asks VIES whether the number is registered. Network and member-state failures are
+  `:unavailable` and reported (`Degradation`).
+  """
   @spec check_registration(String.t(), String.t()) :: :active | :inactive | :unavailable
   def check_registration(country, number) do
     country
     |> vies_country()
     |> VatEuApiClient.check_vat_number(EuVatNumber.normalize(number))
     |> registration_status()
+    |> case do
+      {:ok, status} ->
+        status
+
+      # The callers keep the previous answer or show none; VIES failing must still be seen.
+      {:error, reason} ->
+        Degradation.report(reason, :vies_registration)
+        :unavailable
+    end
   end
 
-  @doc "Maps a VIES client result to a registration status."
-  @spec registration_status({:ok, map()} | {:error, term()}) :: :active | :inactive | :unavailable
   # VIES answers 200 and names a registry failure in `userError`, sometimes next to `valid: false`.
-  def registration_status({:ok, %{user_error: error}}) when error not in [nil, "VALID", "INVALID"], do: :unavailable
+  defp registration_status({:ok, %{user_error: error}}) when error not in [nil, "VALID", "INVALID"],
+    do: {:error, {:vies_user_error, error}}
 
-  def registration_status({:ok, %{valid: true}}), do: :active
-  def registration_status({:ok, %{valid: false}}), do: :inactive
+  defp registration_status({:ok, %{valid: true}}), do: {:ok, :active}
+  defp registration_status({:ok, %{valid: false}}), do: {:ok, :inactive}
   # VIES answers 200 without `valid` when the member state's registry does not respond.
-  def registration_status({:ok, _response}), do: :unavailable
-  def registration_status({:error, _reason}), do: :unavailable
+  defp registration_status({:ok, _response}), do: {:error, :vies_no_answer}
+  defp registration_status({:error, _reason} = error), do: error
 
   defp number_finding(invoice) do
     case EuVatNumber.check(invoice.buyer_country, invoice.buyer_id) do
