@@ -58,6 +58,12 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     [before_sources, _sources] = String.split(html, "<h2>Źródła</h2>", parts: 2)
     assert before_sources =~ ~s(id="guide-product")
 
+    # A shorter box follows the first section, where most readers stop.
+    [_intro, after_first_heading] = String.split(html, "<h2>", parts: 2)
+    [first_section, _rest] = String.split(after_first_heading, "<h2>", parts: 2)
+    assert first_section =~ ~s(id="guide-product-top")
+    assert first_section =~ ~s(data-landing-cta="guide_register_top")
+
     help = build_conn() |> get(~p"/pomoc/polaczenie-z-ksef") |> html_response(200)
 
     refute help =~ ~s(id="guide-product")
