@@ -69,7 +69,8 @@ defmodule Firmowid.Analytics do
     onboarding_step_viewed: "onboarding_step_viewed",
     onboarding_completed: "onboarding_completed",
     leave_request_created: "leave_request_created",
-    delegation_created: "delegation_created"
+    delegation_created: "delegation_created",
+    guidance_email_sent: "guidance_email_sent"
   }
 
   # The steps of the setup a company reports as completed. A step the owner skipped completes
@@ -183,6 +184,18 @@ defmodule Firmowid.Analytics do
   end
 
   def capture_business_event(_event, _actor, _organization_id, _properties), do: :ok
+
+  @doc """
+  Captures that a guidance email (`Firmowid.Guidance`) went out to a member: which email, by
+  its key, and which variant of it.
+  """
+  @spec capture_guidance_email_sent(Ash.UUID.t(), Ash.UUID.t(), atom(), atom()) :: :ok
+  def capture_guidance_email_sent(user_id, organization_id, email, variant) do
+    capture_user_event(:guidance_email_sent, user_id, organization_id, %{
+      email: email,
+      variant: variant
+    })
+  end
 
   @doc """
   Captures one completed step of a company's setup, attributed to the company's owner.
@@ -447,6 +460,10 @@ defmodule Firmowid.Analytics do
     do: {:ok, %{"source" => Atom.to_string(source)}}
 
   defp validate_properties(:invoice_created, _properties), do: :error
+
+  defp validate_properties(:guidance_email_sent, %{email: email, variant: variant})
+       when is_atom(email) and is_atom(variant),
+       do: {:ok, %{"email" => Atom.to_string(email), "variant" => Atom.to_string(variant)}}
 
   defp validate_properties(:counterparty_created, %{source: source}) when source in @counterparty_sources,
     do: {:ok, %{"source" => Atom.to_string(source)}}

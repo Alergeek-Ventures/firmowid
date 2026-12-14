@@ -1,0 +1,173 @@
+defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
+  @moduledoc false
+  use Firmowid.DataCase, async: true
+
+  import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
+
+  alias Firmowid.Core.OauthClient
+  alias Firmowid.Core.OauthConsent
+  alias Firmowid.Guidance
+  alias Firmowid.Guidance.Workers.EmailWorker
+  alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.KsefTestHelpers
+  alias Firmowid.Test.Support.AuthEmailHelpers
+
+  setup do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    AuthEmailHelpers.drain_sent_emails()
+
+    %{admin: admin, organization_id: organization_id}
+  end
+
+  test "sends an email once, to the members of its audience, and records it", %{
+    admin: admin,
+    organization_id: organization_id
+  } do
+    accountant = user_in_org_fixture(organization_id, %{role: :accountant})
+    invoicing = user_in_org_fixture(organization_id, %{role: :invoicing})
+    employee = user_in_org_fixture(organization_id)
+    sales_invoicing = user_in_org_fixture(organization_id, %{role: :sales_invoicing})
+    AuthEmailHelpers.drain_sent_emails()
+
+    assert :ok =
+             perform_job(EmailWorker, %{organization_id: organization_id, emails: ["analysis"]})
+
+    sent = recipients(sent())
+    assert to_string(admin.email) in sent
+    assert to_string(accountant.email) in sent
+    assert to_string(invoicing.email) in sent
+    refute to_string(employee.email) in sent
+    refute to_string(sales_invoicing.email) in sent
+
+    assert [%{email: :analysis, outcome: :sent, variant: :connect_ksef}] =
+             deliveries(organization_id)
+
+    assert :ok =
+             perform_job(EmailWorker, %{organization_id: organization_id, emails: ["analysis"]})
+
+    assert sent() == []
+  end
+
+  test "the welcome email goes to the admins only", %{
+    admin: admin,
+    organization_id: organization_id
+  } do
+    user_in_org_fixture(organization_id, %{role: :accountant})
+    AuthEmailHelpers.drain_sent_emails()
+
+    assert :ok =
+             perform_job(EmailWorker, %{organization_id: organization_id, emails: ["welcome"]})
+
+    assert recipients(sent()) == [to_string(admin.email)]
+
+    assert [%{email: :welcome, outcome: :sent, variant: :nothing_connected}] =
+             deliveries(organization_id)
+  end
+
+  test "the Analysis email leads a company with KSeF but without the bank to connecting the account",
+       %{
+         organization_id: organization_id
+       } do
+    connect_ksef(organization_id)
+
+    assert :ok =
+             perform_job(EmailWorker, %{organization_id: organization_id, emails: ["analysis"]})
+
+    assert [email] = sent()
+    assert email.html_body =~ "/ustawienia/konta-bankowe"
+    refute email.html_body =~ "/ustawienia/ksef"
+  end
+
+  test "the Analysis email shows a connected company without figures the example", %{
+    organization_id: organization_id
+  } do
+    connect_ksef(organization_id)
+
+    bank_account_fixture_for_organization!(organization_id, %{
+      gocardless_id: Ash.UUID.generate(),
+      institution_id: "BANK",
+      institution_name: "Bank"
+    })
+
+    assert :ok =
+             perform_job(EmailWorker, %{organization_id: organization_id, emails: ["analysis"]})
+
+    assert [email] = sent()
+    assert email.html_body =~ "gdy zamknie się pierwszy miesiąc"
+    assert [%{variant: :first_month}] = deliveries(organization_id)
+  end
+
+  test "ChatGPT waits for KSeF while the Analysis email goes; with KSeF it skips who connected ChatGPT",
+       %{admin: admin, organization_id: organization_id} do
+    accountant = user_in_org_fixture(organization_id, %{role: :accountant})
+    AuthEmailHelpers.drain_sent_emails()
+    job = %{organization_id: organization_id, emails: ["chatgpt", "analysis"]}
+
+    assert :ok = perform_job(EmailWorker, job)
+    assert [%{email: :analysis, variant: :connect_ksef}] = deliveries(organization_id)
+    assert length(sent()) == 2
+
+    connect_ksef(organization_id)
+    connect_chatgpt(admin, organization_id)
+
+    assert :ok = perform_job(EmailWorker, job)
+    assert recipients(sent()) == [to_string(accountant.email)]
+
+    assert %{email: :chatgpt, variant: :plugin} =
+             Enum.find(deliveries(organization_id), &(&1.email == :chatgpt))
+  end
+
+  test "does nothing for a deleted organization" do
+    assert :ok =
+             perform_job(EmailWorker, %{
+               organization_id: Ash.UUID.generate(),
+               emails: ["analysis"]
+             })
+
+    assert sent() == []
+  end
+
+  defp deliveries(organization_id), do: Guidance.list_deliveries!(tenant: organization_id, authorize?: false)
+
+  defp recipients(emails), do: Enum.flat_map(emails, &Enum.map(&1.to, fn {_name, address} -> address end))
+
+  defp connect_ksef(organization_id) do
+    Ash.Seed.seed!(Credential, %{
+      organization_id: organization_id,
+      status: :working,
+      auth_type: :token,
+      credentials: "token-#{System.unique_integer([:positive])}"
+    })
+
+    Cachex.put(:ksef, {:access_token, organization_id}, KsefTestHelpers.jwt(3_600))
+  end
+
+  defp connect_chatgpt(user, organization_id) do
+    client =
+      Ash.Seed.seed!(OauthClient, %{
+        client_name: "ChatGPT",
+        redirect_uris: ["https://chatgpt.com/connector/oauth/callback"],
+        cimd_url: "https://chatgpt.com/oauth/#{System.unique_integer([:positive])}/client.json"
+      })
+
+    Ash.Seed.seed!(OauthConsent, %{
+      user_id: user.id,
+      client_id: client.id,
+      organization_id: organization_id,
+      scope: "mcp",
+      granted_at: DateTime.utc_now()
+    })
+  end
+
+  # The emails sent so far, one by one or in a batch.
+  defp sent(emails \\ []) do
+    receive do
+      {:emails, batch} -> sent(emails ++ batch)
+      {:email, email} -> sent(emails ++ [email])
+    after
+      0 -> emails
+    end
+  end
+end
