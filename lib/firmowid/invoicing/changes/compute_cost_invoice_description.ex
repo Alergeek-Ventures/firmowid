@@ -7,11 +7,13 @@ defmodule Firmowid.Invoicing.Changes.ComputeCostInvoiceDescription do
   The description is system-derived. A failed generation fails the action, so a
   refresh job fails and reaches Sentry. With `background_retry?: true` (creating
   an invoice) it leaves the description empty instead, for the
-  `refresh_missing_description` trigger.
+  `refresh_missing_description` trigger, which also catches up once the company
+  accepts the legal texts (`Firmowid.LLM.allowed?/1`).
   """
   use Ash.Resource.Change
 
   alias Firmowid.Invoicing.Services.OpenAIEnrichment
+  alias Firmowid.LLM
 
   @impl true
   def change(changeset, opts, _context) do
@@ -25,6 +27,9 @@ defmodule Firmowid.Invoicing.Changes.ComputeCostInvoiceDescription do
       # Without items the model can only guess what was bought, so an existing
       # description stays.
       items_list == [] and value(changeset, :description) not in [nil, ""] ->
+        changeset
+
+      not LLM.allowed?(changeset.tenant) ->
         changeset
 
       true ->

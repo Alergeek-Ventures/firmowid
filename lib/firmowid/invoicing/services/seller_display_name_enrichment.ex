@@ -20,16 +20,14 @@ defmodule Firmowid.Invoicing.Services.SellerDisplayNameEnrichment do
   @max_history_scan 100
   @prompt_version 3
 
-  @response_format %{
-    type: "json_schema",
-    name: "seller",
-    strict: true,
-    schema: %{
-      type: "object",
-      properties: %{display_name: %{type: "string"}, seller_activity: %{type: "string"}},
-      required: ["display_name", "seller_activity"],
-      additionalProperties: false
-    }
+  @schema %{
+    "type" => "object",
+    "properties" => %{
+      "display_name" => %{"type" => "string"},
+      "seller_activity" => %{"type" => "string"}
+    },
+    "required" => ["display_name", "seller_activity"],
+    "additionalProperties" => false
   }
 
   @type result :: %{display_name: String.t(), seller_activity: String.t() | nil}
@@ -66,19 +64,29 @@ defmodule Firmowid.Invoicing.Services.SellerDisplayNameEnrichment do
 
       prompt = user_prompt(seller, seller_address, seller_nip, items_list, historical_candidates)
 
-      request_display_name(prompt, web_search?)
+      request_display_name(prompt, web_search?, attribution(ash_opts))
     end
   end
 
-  # A malformed answer raises, in the client or while reading it; the caller decides how to fail.
-  defp request_display_name(prompt, web_search?) do
+  defp request_display_name(prompt, web_search?, attribution) do
     with {:ok, answer} <-
-           OpenAIStructuredResponse.request(developer_prompt(), prompt, @response_format,
-             web_search: if(web_search?, do: "medium")
+           OpenAIStructuredResponse.request(
+             :seller_name,
+             developer_prompt(),
+             prompt,
+             @schema,
+             web_search: web_search?,
+             attribution: attribution
            ),
          do: {:ok, normalize_result(answer)}
-  rescue
-    error -> {:error, error}
+  end
+
+  # The organization the request belongs to, when the caller ran it in a tenant.
+  defp attribution(ash_opts) do
+    case Keyword.get(ash_opts, :tenant) do
+      organization_id when is_binary(organization_id) -> %{organization_id: organization_id}
+      _tenant -> %{}
+    end
   end
 
   @spec historical_candidates(String.t(), String.t() | nil, Ash.UUID.t() | nil, keyword()) ::

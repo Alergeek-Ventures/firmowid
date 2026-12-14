@@ -14,16 +14,11 @@ defmodule Firmowid.Invoicing.Services.CounterpartyProposalCleanup do
 
   @fields ~w(display_name full_name given_name surname address)
 
-  @response_format %{
-    type: "json_schema",
-    name: "counterparty",
-    strict: true,
-    schema: %{
-      type: "object",
-      properties: Map.new(@fields, &{&1, %{type: "string"}}),
-      required: @fields,
-      additionalProperties: false
-    }
+  @schema %{
+    "type" => "object",
+    "properties" => Map.new(@fields, &{&1, %{"type" => "string"}}),
+    "required" => @fields,
+    "additionalProperties" => false
   }
 
   @type input :: %{
@@ -46,14 +41,23 @@ defmodule Firmowid.Invoicing.Services.CounterpartyProposalCleanup do
           address: String.t() | nil
         }
 
-  @doc "Returns the cleaned-up fields of one buyer, or nil when the model fails."
-  @spec clean(input()) :: result() | nil
-  def clean(input) do
-    web_search = if input.type == :company, do: "low"
+  @doc """
+  Returns the cleaned-up fields of one buyer, or nil when the model fails.
+  `attribution` names the organization in the request's telemetry event.
+  """
+  @spec clean(input(), map()) :: result() | nil
+  def clean(input, attribution \\ %{}) do
+    answer =
+      OpenAIStructuredResponse.request!(
+        :counterparty_cleanup,
+        instructions(),
+        prompt(input),
+        @schema,
+        web_search: input.type == :company,
+        attribution: attribution
+      )
 
-    instructions()
-    |> OpenAIStructuredResponse.request!(prompt(input), @response_format, web_search: web_search)
-    |> Map.new(fn {field, value} -> {String.to_existing_atom(field), blank_to_nil(value)} end)
+    Map.new(answer, fn {field, value} -> {String.to_existing_atom(field), blank_to_nil(value)} end)
   rescue
     error ->
       Degradation.report(error, :counterparty_proposal_cleanup)

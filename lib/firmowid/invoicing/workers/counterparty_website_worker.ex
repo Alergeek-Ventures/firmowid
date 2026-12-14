@@ -8,20 +8,28 @@ defmodule Firmowid.Invoicing.Workers.CounterpartyWebsiteWorker do
   looked up or is a person. A job with only `organization_id` queues one job per
   company of the organization never looked up, so a long backfill never runs as
   one job. The daily cron run (no args) queues one job per organization. A failed
-  lookup is retried by Oban, then by the next daily run.
+  lookup is retried by Oban, then by the next daily run. A company that has not accepted
+  the legal texts (`Firmowid.LLM.allowed?/1`) waits for the first daily run after it does.
   """
   use Oban.Worker, queue: :counterparty_websites, max_attempts: 3
 
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.Services.CounterpartyWebsite
+  alias Firmowid.LLM
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
   require Ash.Query
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"organization_id" => organization_id, "counterparty_id" => counterparty_id}}) do
+  def perform(%Oban.Job{args: %{"organization_id" => organization_id} = args}) do
+    if LLM.allowed?(organization_id), do: look_up(args), else: :ok
+  end
+
+  def perform(%Oban.Job{}), do: Firmowid.Oban.insert_per_organization(__MODULE__)
+
+  defp look_up(%{"organization_id" => organization_id, "counterparty_id" => counterparty_id}) do
     scope = scope(organization_id)
 
     # Already looked up, now a person, or deleted: nothing to do.
@@ -34,7 +42,7 @@ defmodule Firmowid.Invoicing.Workers.CounterpartyWebsiteWorker do
     end
   end
 
-  def perform(%Oban.Job{args: %{"organization_id" => organization_id}}) do
+  defp look_up(%{"organization_id" => organization_id}) do
     %{website_unchecked: true}
     |> Invoicing.list_counterparties!(scope: scope(organization_id))
     # Behind the lookups of companies just saved, which then wait seconds, not a backfill.
@@ -43,8 +51,6 @@ defmodule Firmowid.Invoicing.Workers.CounterpartyWebsiteWorker do
 
     :ok
   end
-
-  def perform(%Oban.Job{}), do: Firmowid.Oban.insert_per_organization(__MODULE__)
 
   defp scope(organization_id),
     do: %Scope{actor: %SystemActor{org_id: organization_id, role: :website_finder}, tenant: organization_id}

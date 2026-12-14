@@ -27,16 +27,14 @@ defmodule Firmowid.Invoicing.Services.CounterpartyWebsite do
   # One host label after another, ending with a top-level domain of letters.
   @domain ~r/\A(?=.{4,253}\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\z/
 
-  @response_format %{
-    type: "json_schema",
-    name: "website",
-    strict: true,
-    schema: %{
-      type: "object",
-      properties: %{domain: %{type: ["string", "null"]}, evidence: %{type: "string"}},
-      required: ["domain", "evidence"],
-      additionalProperties: false
-    }
+  @schema %{
+    "type" => "object",
+    "properties" => %{
+      "domain" => %{"type" => ["string", "null"]},
+      "evidence" => %{"type" => "string"}
+    },
+    "required" => ["domain", "evidence"],
+    "additionalProperties" => false
   }
 
   @instructions """
@@ -92,23 +90,34 @@ defmodule Firmowid.Invoicing.Services.CounterpartyWebsite do
       |> Enum.reject(fn {_label, value} -> value in [nil, ""] end)
       |> Enum.map_join("\n", fn {label, value} -> "#{label}: #{value}" end)
 
-    answer =
-      OpenAIStructuredResponse.request!(@instructions, input, @response_format, web_search: "low")
+    case OpenAIStructuredResponse.request(
+           :counterparty_website,
+           @instructions,
+           input,
+           @schema,
+           web_search: true,
+           attribution: attribution(counterparty)
+         ) do
+      {:ok, answer} ->
+        {:ok, answer |> Map.fetch!("domain") |> normalize()}
 
-    {:ok, answer |> Map.fetch!("domain") |> normalize()}
-  rescue
-    # Returned, not raised: Oban retries the job either way, but in tests, which run
-    # jobs inline, a raise would fail every test that saves a company.
-    error in OpenaiEx.Error ->
-      {:error, error}
+      # An answer cut short by the output limit, which the search's results count towards,
+      # would be cut short again on every retry; the company stays without a logo,
+      # and the limit is reported as too small.
+      {:error, %ReqLLM.Error.Validation.Error{tag: :structured_output_validation_failed} = error} ->
+        Degradation.report(error, :counterparty_website)
+        {:ok, nil}
 
-    # An answer cut short by the output limit, which the searches count towards,
-    # would be cut short again on every retry; the company stays without a logo,
-    # and the limit is reported as too small.
-    error in Jason.DecodeError ->
-      Degradation.report(error, :counterparty_website)
-      {:ok, nil}
+      {:error, _error} = error ->
+        error
+    end
   end
+
+  # A stored counterparty knows the organization it belongs to; a bare map may not.
+  defp attribution(%{organization_id: organization_id}) when is_binary(organization_id),
+    do: %{organization_id: organization_id}
+
+  defp attribution(_counterparty), do: %{}
 
   # The model may answer with a URL; only a valid host name is kept.
   defp normalize(nil), do: nil

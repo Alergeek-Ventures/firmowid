@@ -4,10 +4,10 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
-  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
   alias Ash.Error.Invalid
   alias Firmowid.Blobs
+  alias Firmowid.Core
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -18,20 +18,6 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
   defmodule FailingSellerDisplayNameGenerator do
     @moduledoc false
     def generate_display_name(_document, _opts), do: {:error, RuntimeError.exception("OpenAI is down")}
-  end
-
-  setup do
-    original_openai_enrichment = Application.get_env(:firmowid, :openai_enrichment)
-
-    Application.put_env(
-      :firmowid,
-      :openai_enrichment,
-      request_options: [plug: {Req.Test, :openai_enrichment}]
-    )
-
-    stub_openai_enrichment_request()
-
-    on_exit(fn -> restore_env(:openai_enrichment, original_openai_enrichment) end)
   end
 
   describe "destroy_cost_invoice/2" do
@@ -510,6 +496,39 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
         end)
 
       assert {:error, _error} = CostInvoice.refresh_seller_display_name(invoice, scope: scope)
+    end
+
+    # Background jobs run for a company kept out of the app until it accepts the legal texts,
+    # which name the providers of the AI features.
+    test "a company that has not accepted the legal texts gets its AI texts once it does" do
+      owner = without_terms_acceptance(admin_fixture())
+      organization_id = owner.member.organization_id
+      scope = %Scope{actor: owner, tenant: organization_id}
+
+      assert {:ok, %{id: id}} =
+               Invoicing.create_cost_invoice_from_ksef(%{
+                 organization_id: organization_id,
+                 seller: "Supplier Sp. z o.o.",
+                 sale_date: ~D[2026-02-01],
+                 issue_date: ~D[2026-02-01],
+                 items_list: [],
+                 amount: Money.new!("PLN", "-100.00"),
+                 invoice_identifier: "FV/2026/02/NOT-ACCEPTED",
+                 ksef_number: "KSEF-NOT-ACCEPTED"
+               })
+
+      refresh = fn ->
+        AshOban.Test.schedule_and_run_triggers({CostInvoice, :refresh_missing_seller_display_name})
+
+        Invoicing.get_cost_invoice!(id, scope: scope)
+      end
+
+      assert %{seller_display_name: nil, description: ""} = refresh.()
+
+      Core.decide_terms!(:accepted, "203.0.113.7", "x", scope: scope)
+
+      assert %{seller_display_name: "Supplier Sp. z o.o.", description: description} = refresh.()
+      assert description != ""
     end
 
     test "rejects a positive non-correction amount" do
