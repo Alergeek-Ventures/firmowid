@@ -265,6 +265,13 @@ config :logger, :console,
     :csp_document,
     :csp_source,
     :csp_line,
+    :passphrase_entered,
+    :certificate_file_bytes,
+    :key_file_bytes,
+    :key_format,
+    :key_encryption,
+    :key_kdf_iterations,
+    :key_kdf_prf,
     :sentry_live_view_captured
   ]
 

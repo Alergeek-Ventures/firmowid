@@ -57,7 +57,14 @@ safe_sentry_metadata = [
   :csp_blocked,
   :csp_document,
   :csp_source,
-  :csp_line
+  :csp_line,
+  :passphrase_entered,
+  :certificate_file_bytes,
+  :key_file_bytes,
+  :key_format,
+  :key_encryption,
+  :key_kdf_iterations,
+  :key_kdf_prf
 ]
 
 config :firmowid, Firmowid.Currencies.Converter, rates_provider: :api

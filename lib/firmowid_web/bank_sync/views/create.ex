@@ -15,8 +15,6 @@ defmodule FirmowidWeb.BankSync.Views.Create do
   alias Firmowid.Finances
   alias FirmowidWeb.Core.Endpoint
 
-  require Logger
-
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
 
   @institution_refresh_delay 300
@@ -136,14 +134,10 @@ defmodule FirmowidWeb.BankSync.Views.Create do
   # GoCardless sends the owner back with the requisition as `ref`, or with an error.
   defp handle_bank_return(socket, %{"ref" => requisition_id, "error" => error} = params) do
     requisition_id
-    |> Finances.cancel_requisition(scope: socket.assigns.ash_scope)
-    |> pending_requisition_handled()
-
-    Logger.warning("Failed to connect to bank",
-      requisition_id: requisition_id,
-      error_kind: error,
-      details: params["details"]
+    |> Finances.cancel_requisition(%{error: error, details: params["details"]},
+      scope: socket.assigns.ash_scope
     )
+    |> pending_requisition_handled()
 
     socket
     |> LiveToast.put_toast(:error, gettext("The bank did not confirm the connection. Try again."),
