@@ -80,7 +80,7 @@ Propozycję zatwierdzasz albo zmieniasz jednym kliknięciem. Wybór obejmuje wsz
 
 Widok „Trendy” pokazuje wynik każdego miesiąca jako słupek: zysk rośnie w górę, strata w dół. Kliknięcie słupka otwiera podsumowanie tego jednego miesiąca. Najdłuższy okres to 36 miesięcy.
 
-**Jeden projekt.** Przełącznik „Pokaż” zawęża trendy do wybranego projektu. Wynik projektu to jego przychody minus koszty do niego przypisane. Koszty firmy i podatki Firmowid rozkłada na projekty według przepracowanych godzin.
+**Jeden projekt.** Przełącznik „Pokaż” zawęża trendy do wybranego projektu. Wynik projektu to jego przychody minus koszty do niego przypisane. Wynagrodzenia Firmowid dzieli na projekty według godzin z czasu pracy, a koszty firmy i podatki zostają w wyniku całej firmy.
 
 Skąd wziąć godziny i koszty projektu: [Czas pracy w projektach](/funkcje/czas-pracy) · [Rentowność projektu w małej firmie](/poradnik/rentownosc-projektu-firma-uslugowa).
 
@@ -160,7 +160,7 @@ Jest w każdym planie, także za 0 zł. Plany różnią się liczbą banków, co
 
 ### Czy Analiza pokazuje rentowność projektu?
 
-Tak. Pokazuje wynik projektu: jego przychody minus koszty do niego przypisane. Koszty firmy i podatki rozkłada na projekty według przepracowanych godzin.
+Tak. Pokazuje wynik projektu: jego przychody minus koszty do niego przypisane, razem z częścią wynagrodzeń wynikającą z godzin pracy w tym projekcie.
 
 ### Czy Analiza zastąpi biuro księgowe?
 
