@@ -167,7 +167,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
     reference_invoice = load_reference_invoice(invoice, scope)
 
-    ash_form = build_ash_form(invoice, socket.assigns.ash_scope)
+    {ash_form, corrected_items} = build_ash_form(invoice, socket.assigns.ash_scope)
     counterparty_id = AshPhoenix.Form.value(ash_form, :counterparty_id) || invoice.counterparty_id
     counterparty_check = InvoiceReview.counterparty_check(counterparty_id, scope)
 
@@ -182,6 +182,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       |> assign(:logo_url, logo_url)
       |> assign(:organization, organization)
       |> assign(:reference_invoice, reference_invoice)
+      |> assign(:corrected_items, corrected_items)
       |> assign(:corrected_parties, corrected_parties(invoice, scope))
       |> assign(:correction_reason_touched, false)
       |> assign(:last_auto_reason, "")
@@ -274,10 +275,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
   defp load_reference_invoice(_invoice, _scope), do: nil
 
-  # Build AshPhoenix.Form for edit — dispatches based on invoice state
+  # Build AshPhoenix.Form for edit — dispatches based on invoice state. A correction also returns
+  # the corrected state's lines, whose amounts the lines repeating them keep.
   defp build_ash_form(invoice, scope) do
     if is_nil(invoice.invoice_number) do
-      build_update_form(invoice, scope)
+      {build_update_form(invoice, scope), []}
     else
       build_correction_form(invoice, scope)
     end
@@ -357,7 +359,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
           :receipt_invoice,
           :vat_exemption_type,
           :vat_exemption_basis,
-          :sales_invoice_items
+          sales_invoice_items: [:net_value, :vat_value, :gross_value]
         ],
         scope: scope
       )
@@ -365,17 +367,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     # Pre-populate form params from the latest snapshot
     params = correction_params(original_invoice, latest, scope)
 
-    AshPhoenix.Form.for_create(SalesInvoice, :correct,
-      scope: scope,
-      params: params,
-      forms: [
-        sales_invoice_items: [
-          type: :list,
-          resource: SalesInvoiceItem,
-          create_action: :create
+    form =
+      AshPhoenix.Form.for_create(SalesInvoice, :correct,
+        scope: scope,
+        params: params,
+        forms: [
+          sales_invoice_items: [
+            type: :list,
+            resource: SalesInvoiceItem,
+            create_action: :create
+          ]
         ]
-      ]
-    )
+      )
+
+    {form, Enum.sort_by(latest.sales_invoice_items, & &1.index)}
   end
 
   # What a correction form starts with: the latest state of the invoice it corrects, except for
