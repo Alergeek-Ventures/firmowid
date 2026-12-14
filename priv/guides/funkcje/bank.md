@@ -152,7 +152,7 @@ Jeden bank jest w planie za 0 zł. Dwa banki obejmuje plan Mini za 9 zł netto m
 
 ### Czy obsługujecie mój bank?
 
-Listę banków dostarcza GoCardless, przez który Firmowid łączy się z bankiem. Są na niej banki i fintechy dostępne w Polsce, np. mBank, ING, Bank Millennium, Nest Bank i Revolut. Pełną listę zobaczysz w aplikacji przy podłączaniu konta.
+Listę banków dostarcza GoCardless, przez który Firmowid łączy się z bankiem. Są na niej banki i fintechy dostępne w Polsce, np. mBank, ING, Bank Millennium, Nest Bank i Revolut. Więcej w sekcji [Banki i waluty](#banki-i-waluty), a pełną listę zobaczysz w aplikacji przy podłączaniu konta.
 
 ### Czy dopasowanie da się cofnąć?
 
