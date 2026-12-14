@@ -471,7 +471,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
         VatRate.default_rate(
           AshPhoenix.Form.value(source, :buyer_country),
           AshPhoenix.Form.value(source, :buyer_pesel),
-          AshPhoenix.Form.value(source, :buyer_type)
+          AshPhoenix.Form.value(source, :buyer_type),
+          AshPhoenix.Form.value(source, :buyer_other_tax_id)
         )
       else
         "zw"
@@ -956,6 +957,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       |> Keyword.keys()
       |> List.delete(:sales_invoice_items)
       |> List.delete(:settlement_entries)
+      # The form has no field for it: left out, it stays on the draft unless the buyer changes.
+      |> List.delete(:buyer_other_tax_id)
       |> Map.new(fn field -> {field, AshPhoenix.Form.value(ash_form, field)} end)
       |> Map.put(:third_parties, third_parties_input(ash_form))
 

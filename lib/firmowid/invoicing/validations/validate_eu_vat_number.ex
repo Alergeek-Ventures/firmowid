@@ -13,8 +13,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateEuVatNumber do
 
   ## Options
 
-    * `:id_field`, `:country_field`, `:pesel_field`, `:type_field` — as in `ValidateTaxId`,
-      defaulting to the invoice buyer fields
+    * `:id_field`, `:country_field`, `:pesel_field`, `:type_field`, `:other_tax_id_field` — as in
+      `ValidateTaxId`, defaulting to the invoice buyer fields without the other tax ID mark
     * `:confirmation_argument` — optional boolean argument accepting the corrected invoice's number
   """
   use Ash.Resource.Validation
@@ -27,7 +27,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateEuVatNumber do
     id_field: :buyer_id,
     country_field: :buyer_country,
     pesel_field: :buyer_pesel,
-    type_field: :buyer_type
+    type_field: :buyer_type,
+    other_tax_id_field: nil
   ]
 
   @impl true
@@ -40,7 +41,11 @@ defmodule Firmowid.Invoicing.Validations.ValidateEuVatNumber do
     pesel = Ash.Changeset.get_attribute(changeset, opts[:pesel_field])
     type = Ash.Changeset.get_attribute(changeset, opts[:type_field])
 
-    with :eu_vat <- CountryCodes.tax_id_type(country, pesel, type),
+    other_tax_id? =
+      not is_nil(opts[:other_tax_id_field]) and
+        Ash.Changeset.get_attribute(changeset, opts[:other_tax_id_field]) == true
+
+    with :eu_vat <- CountryCodes.tax_id_type(country, pesel, type, other_tax_id?),
          {:error, rule, _suggestions} <- EuVatNumber.check(country, number) do
       reject(changeset, opts, rule, country)
     else

@@ -41,6 +41,14 @@ defmodule Firmowid.Invoicing.WizardState do
     references do
       reference :organization, on_delete: :delete, index?: true
     end
+
+    # Mirrors `Validations.ValidateBuyerOtherTaxId`, so no write path can mark another buyer.
+    check_constraints do
+      check_constraint :buyer_other_tax_id,
+                       "wizard_states_buyer_other_tax_id_only_eu_company",
+                       check: Validations.ValidateBuyerOtherTaxId.check_constraint(),
+                       message: "may mark only the tax ID of a company in another EU country"
+    end
   end
 
   code_interface do
@@ -146,7 +154,11 @@ defmodule Firmowid.Invoicing.WizardState do
       change set_attribute(:step, :items)
 
       validate {Validations.ValidateTaxId,
-                id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
+                id_field: :buyer_id,
+                country_field: :buyer_country,
+                pesel_field: :buyer_pesel,
+                type_field: :buyer_type,
+                other_tax_id_field: :buyer_other_tax_id}
 
       validate {Validations.ValidateNameFields,
                 type_field: :buyer_type,
@@ -159,7 +171,7 @@ defmodule Firmowid.Invoicing.WizardState do
 
       validate present([:buyer_country]), message: gettext_noop("Country is required")
       validate present([:buyer_address]), message: gettext_noop("Address is required")
-      validate Validations.ValidateEuVatNumber
+      validate {Validations.ValidateEuVatNumber, other_tax_id_field: :buyer_other_tax_id}
     end
 
     # The same buyer with its data corrected: unlike `update_counterparty`, derives nothing anew
@@ -181,7 +193,11 @@ defmodule Firmowid.Invoicing.WizardState do
       change {Changes.ValidateCountryCode, field: :buyer_address_country}
 
       validate {Validations.ValidateTaxId,
-                id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
+                id_field: :buyer_id,
+                country_field: :buyer_country,
+                pesel_field: :buyer_pesel,
+                type_field: :buyer_type,
+                other_tax_id_field: :buyer_other_tax_id}
 
       validate {Validations.ValidateNameFields,
                 type_field: :buyer_type,
@@ -193,7 +209,7 @@ defmodule Firmowid.Invoicing.WizardState do
                 id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
 
       validate present([:buyer_address]), message: gettext_noop("Address is required")
-      validate Validations.ValidateEuVatNumber
+      validate {Validations.ValidateEuVatNumber, other_tax_id_field: :buyer_other_tax_id}
     end
 
     # Unlike `update_counterparty`, keeps the currency, reverse charge and bank account a
@@ -213,6 +229,7 @@ defmodule Firmowid.Invoicing.WizardState do
       change set_attribute(:buyer_address, nil)
       change set_attribute(:buyer_country, "PL")
       change set_attribute(:buyer_address_country, nil)
+      change set_attribute(:buyer_other_tax_id, false)
       change set_attribute(:buyer_email, nil)
       change set_attribute(:buyer_phone, nil)
       change set_attribute(:buyer_description, nil)
@@ -311,6 +328,7 @@ defmodule Firmowid.Invoicing.WizardState do
         :buyer_address,
         :buyer_country,
         :buyer_address_country,
+        :buyer_other_tax_id,
         :buyer_email,
         :buyer_phone,
         :buyer_description,
@@ -363,12 +381,15 @@ defmodule Firmowid.Invoicing.WizardState do
 
   changes do
     change {Changes.ClearVatExemptionBasis, []}
+    change Changes.ResetBuyerOtherTaxId
     # An update that changes only items leaves the state's own fields as they were, and Ash then
     # skips its update with the timestamp; expunging abandoned states relies on it.
     change set_attribute(:updated_at, &DateTime.utc_now/0), on: [:update]
   end
 
   validations do
+    validate Validations.ValidateBuyerOtherTaxId
+
     validate present(:vat_exemption_basis) do
       where attribute_equals(:vat_exemption_type, :other)
       message gettext_noop("Provide the legal basis for the VAT exemption.")
@@ -407,6 +428,10 @@ defmodule Firmowid.Invoicing.WizardState do
     # The country of the buyer's address when it differs from the country of its tax ID; nil means
     # the address is in `buyer_country` (FA(3) Podmiot2/Adres/KodKraju).
     attribute :buyer_address_country, :string, public?: true
+
+    # As on `SalesInvoice`: a company in another EU country identified by a tax ID other than its
+    # EU VAT number (FA(3) KodKraju+NrID). Only a copied invoice brings it.
+    attribute :buyer_other_tax_id, :boolean, allow_nil?: false, default: false, public?: true
     attribute :buyer_email, :string, public?: true
     attribute :buyer_phone, :string, public?: true
     attribute :buyer_description, :string, public?: true
@@ -494,8 +519,10 @@ defmodule Firmowid.Invoicing.WizardState do
                 end
               )
 
-    calculate :buyer_id_type, :atom, Calculations.TaxIdType do
-      description "Tax ID type for the buyer based on country, PESEL, and buyer type."
+    calculate :buyer_id_type,
+              :atom,
+              {Calculations.TaxIdType, other_tax_id: :buyer_other_tax_id} do
+      description "Tax ID type for the buyer based on country, PESEL, buyer type and its other tax ID mark."
     end
 
     calculate :is_payment_complete,

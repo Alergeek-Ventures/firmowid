@@ -519,6 +519,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {gettext("Address"), & &1.buyer_address},
       {pgettext("sales invoice creator", "Country"), & &1.buyer_country},
       {gettext("Address country"), & &1.buyer_address_country},
+      {gettext("Tax ID other than an EU VAT number"), &flag(&1.buyer_other_tax_id)},
       {gettext("Correspondence address"), & &1.buyer_mail_address},
       {gettext("Correspondence country"), & &1.buyer_mail_country},
       {gettext("Different correspondence address"), &flag(&1.buyer_is_different_mail_address)},

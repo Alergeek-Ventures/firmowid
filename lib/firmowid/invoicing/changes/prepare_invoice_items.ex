@@ -32,7 +32,8 @@ defmodule Firmowid.Invoicing.Changes.PrepareInvoiceItems do
     VatRate.default_rate(
       Ash.Changeset.get_attribute(changeset, :buyer_country),
       Ash.Changeset.get_attribute(changeset, :buyer_pesel),
-      Ash.Changeset.get_attribute(changeset, :buyer_type)
+      Ash.Changeset.get_attribute(changeset, :buyer_type),
+      Ash.Changeset.get_attribute(changeset, :buyer_other_tax_id)
     )
   end
 

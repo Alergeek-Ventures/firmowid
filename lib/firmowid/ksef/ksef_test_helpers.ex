@@ -515,6 +515,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
         buyer_address: original.buyer_address,
         buyer_country: original.buyer_country,
         buyer_address_country: original.buyer_address_country,
+        buyer_other_tax_id: original.buyer_other_tax_id,
         buyer_is_different_mail_address: original.buyer_is_different_mail_address,
         buyer_mail_address: original.buyer_mail_address,
         buyer_mail_country: original.buyer_mail_country,

@@ -3,7 +3,7 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
   Ash validation that checks the tax ID format based on buyer context.
 
   Dispatches to NIP, EU VAT, or optional ID validation based on the
-  `CountryCodes.tax_id_type/3` result.
+  `CountryCodes.tax_id_type/4` result.
 
   ## Options
 
@@ -11,6 +11,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
     * `:country_field` — atom (`:buyer_country` or `:country`)
     * `:pesel_field` — atom (`:buyer_pesel` or `:pesel`)
     * `:type_field` — atom, optional (`:buyer_type` or `:type`)
+    * `:other_tax_id_field` — atom, optional (`:buyer_other_tax_id`), the mark of a company in
+      another EU country identified by a tax ID other than its EU VAT number
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
@@ -27,14 +29,19 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
     country_field = opts[:country_field]
     pesel_field = opts[:pesel_field]
     type_field = opts[:type_field]
+    other_tax_id_field = opts[:other_tax_id_field]
 
     country = Ash.Changeset.get_attribute(changeset, country_field)
     pesel = Ash.Changeset.get_attribute(changeset, pesel_field)
     type = if type_field, do: Ash.Changeset.get_attribute(changeset, type_field)
     tax_id = Ash.Changeset.get_attribute(changeset, id_field)
 
+    other_tax_id? =
+      not is_nil(other_tax_id_field) and
+        Ash.Changeset.get_attribute(changeset, other_tax_id_field) == true
+
     with :ok <- validate_pesel(pesel, pesel_field) do
-      case CountryCodes.tax_id_type(country, pesel, type) do
+      case CountryCodes.tax_id_type(country, pesel, type, other_tax_id?) do
         :nip -> validate_nip(tax_id, id_field)
         :eu_vat -> validate_eu_vat(tax_id, id_field)
         :optional_id -> validate_optional_id(tax_id, id_field)
@@ -51,22 +58,33 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
     country_field = opts[:country_field]
     pesel_field = opts[:pesel_field]
     type_field = opts[:type_field]
+    other_tax_id_field = opts[:other_tax_id_field]
 
-    fields = [id_field, country_field, pesel_field, type_field]
+    fields =
+      Enum.reject(
+        [id_field, country_field, pesel_field, type_field, other_tax_id_field],
+        &is_nil/1
+      )
 
     if Enum.any?(changeset.action.arguments, &(&1.name in fields)) do
       validate(changeset, opts, %{})
     else
-      atomic_rules(id_field, country_field, pesel_field, type_field)
+      atomic_rules(id_field, country_field, pesel_field, type_field, other_tax_id_field)
     end
   end
 
-  defp atomic_rules(id_field, country_field, pesel_field, type_field) do
+  defp atomic_rules(id_field, country_field, pesel_field, type_field, other_tax_id_field) do
     [
       invalid_pesel_rule(id_field, country_field, pesel_field, type_field),
       invalid_nip_rule(id_field, country_field, pesel_field, type_field),
-      invalid_eu_vat_rule(id_field, country_field, pesel_field, type_field),
-      invalid_optional_id_rule(id_field, country_field, pesel_field, type_field)
+      invalid_eu_vat_rule(id_field, country_field, pesel_field, type_field, other_tax_id_field),
+      invalid_optional_id_rule(
+        id_field,
+        country_field,
+        pesel_field,
+        type_field,
+        other_tax_id_field
+      )
     ]
   end
 
@@ -97,10 +115,15 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
      )}
   end
 
-  defp invalid_eu_vat_rule(id_field, country_field, pesel_field, type_field) do
-    {:atomic, [id_field, country_field, pesel_field, type_field],
+  defp invalid_eu_vat_rule(id_field, country_field, pesel_field, type_field, other_tax_id_field) do
+    {:atomic,
+     Enum.reject(
+       [id_field, country_field, pesel_field, type_field, other_tax_id_field],
+       &is_nil/1
+     ),
      expr(
        ^requires_eu_vat?(country_field, pesel_field, type_field) and
+         not (^other_tax_id?(other_tax_id_field)) and
          ^present?(id_field) and not (^valid_eu_vat?(id_field))
      ),
      expr(
@@ -112,11 +135,16 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
      )}
   end
 
-  defp invalid_optional_id_rule(id_field, country_field, pesel_field, type_field) do
-    {:atomic, [id_field, country_field, pesel_field, type_field],
+  defp invalid_optional_id_rule(id_field, country_field, pesel_field, type_field, other_tax_id_field) do
+    {:atomic,
+     Enum.reject(
+       [id_field, country_field, pesel_field, type_field, other_tax_id_field],
+       &is_nil/1
+     ),
      expr(
        (^requires_optional_id?(country_field, pesel_field, type_field) or
           ^requires_other_id?(country_field, pesel_field, type_field) or
+          ^other_tax_id?(other_tax_id_field) or
           ^no_id?(pesel_field, type_field)) and
          ^present?(id_field) and string_length(^normalized_tax_id_ref(id_field)) > 50
      ),
@@ -177,6 +205,9 @@ defmodule Firmowid.Invoicing.Validations.ValidateTaxId do
   defp present?(field) do
     expr(not is_nil(^atomic_ref(field)) and ^atomic_ref(field) != "")
   end
+
+  defp other_tax_id?(nil), do: expr(false)
+  defp other_tax_id?(field), do: expr(^atomic_ref(field) == true)
 
   defp no_id?(pesel_field, type_field) do
     expr(^present?(pesel_field) or ^atomic_ref(type_field) == :individual)

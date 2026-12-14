@@ -141,6 +141,85 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert imported.buyer_address == "Teststrasse 1, 10115 Berlin"
   end
 
+  # Another issuer may identify an EU company by its country's tax ID (KodKraju+NrID) rather than
+  # an EU VAT number, which Firmowid would derive from the country, so the import marks it.
+  test "imports an EU company identified by another tax ID and corrects it with the same NrID", %{
+    model: model,
+    org_id: org_id
+  } do
+    importer = Firmowid.AccountsFixtures.admin_fixture()
+    scope = %Scope{actor: importer, tenant: importer.member.organization_id}
+    Firmowid.InvoicingFixtures.connect_ksef!(importer.member.organization_id)
+
+    invoice =
+      [org_id: org_id]
+      |> build_eu_vat_invoice()
+      |> Ash.Seed.update!(%{buyer_country: "CZ", buyer_id: "12345678"})
+      |> renderable()
+
+    xml =
+      invoice
+      |> render()
+      |> String.replace(
+        "<KodUE>CZ</KodUE><NrVatUE>12345678</NrVatUE>",
+        "<KodKraju>CZ</KodKraju><NrID>12345678</NrID>"
+      )
+
+    assert :ok = validate_xml(xml, model)
+    ksef_number = "#{invoice.seller_nip}-20260115-ABCDEF123456-AB"
+
+    assert %{created: 1} =
+             SalesInvoiceImport.import_package(
+               %{ksef_number => %{"permanentStorageDate" => "2026-01-15T10:00:00Z"}},
+               [{"#{ksef_number}.xml", xml}],
+               scope
+             )
+
+    assert [imported] = Invoicing.list_sales_invoices!(scope: scope, load: [:sales_invoice_items])
+    assert %{buyer_country: "CZ", buyer_id: "12345678", buyer_other_tax_id: true} = imported
+
+    correction =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        Invoicing.correct_sales_invoice!(
+          %{
+            original_invoice_id: imported.id,
+            invoice_number: "FK/1/2026",
+            buyer_address: "Nová 2, 110 00 Praha",
+            sales_invoice_items:
+              Enum.map(
+                imported.sales_invoice_items,
+                &Map.take(&1, [:name, :quantity, :unit, :unit_price, :vat_rate])
+              )
+          },
+          scope: scope
+        )
+      end)
+
+    assert correction.buyer_other_tax_id
+    correction_xml = correction |> renderable() |> render()
+
+    # Both the buyer and the buyer before the correction (Podmiot2K) keep the NrID.
+    assert [_buyer, _before] =
+             Regex.scan(~r"<KodKraju>CZ</KodKraju><NrID>12345678</NrID>", correction_xml)
+
+    refute correction_xml =~ "NrVatUE"
+    assert :ok = validate_xml(correction_xml, model)
+  end
+
+  test "keeps the other tax ID mark off a buyer other than a company in another EU country", %{
+    org_id: org_id
+  } do
+    for {invoice, change} <- [
+          {build_domestic_invoice(org_id: org_id), %{}},
+          {build_eu_vat_invoice(org_id: org_id), %{buyer_id: nil}},
+          {build_eu_vat_invoice(org_id: org_id), %{buyer_type: :individual}}
+        ] do
+      assert_raise Ash.Error.Invalid, fn ->
+        Ash.Seed.update!(invoice, Map.put(change, :buyer_other_tax_id, true))
+      end
+    end
+  end
+
   test "reads the split payment marker", %{org_id: org_id} do
     xml =
       [buyer_name: "Acme Sp. z o.o.", org_id: org_id]

@@ -11994,6 +11994,11 @@ msgstr ""
 msgid "Only a VAT payer settles VAT."
 msgstr ""
 
+#: lib/firmowid/invoicing/validations/validate_buyer_other_tax_id.ex
+#, elixir-autogen, elixir-format
+msgid "Only a company from another EU country, with its tax ID, can be identified by a tax ID other than its EU VAT number."
+msgstr ""
+
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
 #, elixir-autogen, elixir-format
 msgid "Only a limited company pays CIT."
@@ -15813,6 +15818,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #, elixir-autogen, elixir-format
 msgid "Tax ID (optional)"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Tax ID other than an EU VAT number"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
