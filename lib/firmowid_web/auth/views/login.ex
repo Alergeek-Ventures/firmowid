@@ -21,6 +21,12 @@ defmodule FirmowidWeb.Auth.Views.Login do
           )
       }
     >
+      <%!-- Above the Google button, which may create the account, so that whenever the
+      button can be seen (also above the cookie banner) the sentence can too. --%>
+      <.terms_acceptance>
+        {gettext("If you do not have an account yet, logging in with Google creates one.")}
+      </.terms_acceptance>
+
       <%!-- The box belongs to the password form, so the browser shows the Google
       button that carries it while it is ticked. --%>
       <div class="[body:has(#remember-me:checked)_&]:hidden">
@@ -81,12 +87,6 @@ defmodule FirmowidWeb.Auth.Views.Login do
           </.button>
         </div>
       </.form>
-
-      <%!-- Above the Google button, which may create the account, so that whenever the
-      button can be seen (also above the cookie banner) the sentence can too. --%>
-      <.terms_acceptance>
-        {gettext("If you do not have an account yet, logging in with Google creates one.")}
-      </.terms_acceptance>
 
       <hr class="border-grey-200" />
 
