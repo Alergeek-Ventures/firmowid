@@ -3139,7 +3139,7 @@ msgstr ""
 
 #: lib/firmowid_web/auth/components/auth_page.ex
 #, elixir-autogen, elixir-format
-msgid "By creating an account, you accept the %{terms} and the %{privacy_policy} of Firmowid."
+msgid "By creating an account, you accept the %{terms} and confirm that you have read the %{privacy_policy}."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex

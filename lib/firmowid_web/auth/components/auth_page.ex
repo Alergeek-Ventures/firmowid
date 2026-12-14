@@ -286,7 +286,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   def terms_acceptance(assigns) do
     # The link labels are separate messages, inflected to fit the sentence.
     parts =
-      "By creating an account, you accept the %{terms} and the %{privacy_policy} of Firmowid."
+      "By creating an account, you accept the %{terms} and confirm that you have read the %{privacy_policy}."
       |> gettext(terms: "__TERMS__", privacy_policy: "__PRIVACY_POLICY__")
       |> String.split(~r/__TERMS__|__PRIVACY_POLICY__/, include_captures: true)
 
