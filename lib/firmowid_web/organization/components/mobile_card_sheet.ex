@@ -36,6 +36,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
     assigns =
       assigns
       |> assign(:split, CompanyCard.split_name(assigns.name))
+      |> assign(:card, assigns.id <> "-sheet")
       |> assign(:collected, Enum.count(assigns.stamps, &(&1.state == :done)))
 
     ~H"""
@@ -52,6 +53,33 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
         class="pointer-events-none fixed inset-0 z-10 bg-black/40 opacity-0 transition-opacity duration-300 ease-out motion-reduce:transition-none"
       >
       </div>
+
+      <%!-- The stamps of the sheet need their own ink and ring: the desktop card's
+      are hidden on phones, where they are never painted. --%>
+      <svg width="0" height="0" class="absolute" aria-hidden="true">
+        <defs>
+          <filter id={"#{@card}-ink"} x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="n"
+              scale="2.4"
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="d"
+            />
+            <feTurbulence type="fractalNoise" baseFrequency="2.2" seed="9" result="g" />
+            <feColorMatrix
+              in="g"
+              type="matrix"
+              values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 1.55"
+              result="m"
+            />
+            <feComposite in="d" in2="m" operator="in" />
+          </filter>
+          <path id={"#{@card}-ring"} d="M75 75m-52 0a52 52 0 1 1 104 0a52 52 0 1 1-104 0" />
+        </defs>
+      </svg>
 
       <%!-- Closed: the handle, the company's name and the step's action. --%>
       <div
@@ -169,57 +197,157 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
             <p data-role="count" class="text-[#737373]">{@collected}/3</p>
           </div>
           <div class="flex w-full items-start justify-center gap-4">
-            <.stamp_field :for={stamp <- @stamps} stamp={stamp} />
+            <.stamp_field :for={stamp <- @stamps} stamp={stamp} card={@card} />
           </div>
         </div>
 
-        <div class="mx-auto flex w-full max-w-[640px] flex-col">
+        <%!-- The step's own action takes the person on: the hook lets the sheet go
+        when it is used. --%>
+        <div data-role="action" class="mx-auto flex w-full max-w-[640px] flex-col">
           {render_slot(@action, "-panel")}
         </div>
       </section>
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".CardSheet">
-        // The sheet slides up over the dimmed page and takes focus; Esc, a tap on
-        // the dimming and "Collapse" close it and hand focus back to the peek.
+        // The sheet slides up over the dimmed page, which turns inert behind it so
+        // Tab stays between its controls; Esc, a tap on the dimming and "Collapse"
+        // close it and hand focus back to the peek. LiveView renders the sheet closed,
+        // so the state it was opened in is put back after every update.
         export default {
           mounted() {
-            this.panel = this.el.querySelector("[data-role='panel']");
-            this.closed = this.el.querySelector("[data-role='closed']");
-            this.overlay = this.el.querySelector("[data-role='overlay']");
-            this.toggles = Array.from(this.el.querySelectorAll("[data-role='toggle']"));
-            this.count = this.el.querySelector("[data-role='count']");
             this.collected = Number(this.el.dataset.collected || 0);
+            this.siblings = new Set();
             this.open = false;
             this.onKey = (event) => {
-              if (event.key === "Escape" && this.open) this.hide();
+              if (!this.open) return;
+              if (event.key === "Escape") this.hide();
+              if (event.key === "Tab") this.trapFocus(event);
             };
             document.addEventListener("keydown", this.onKey);
-            this.toggles.forEach((toggle) =>
-              toggle.addEventListener("click", () => (this.open ? this.hide() : this.show()))
-            );
-            this.overlay.addEventListener("click", () => this.hide());
-            // Correcting the data leaves the sheet before the form switches to manual entry.
-            this.el.addEventListener(
-              "click",
-              (event) => {
-                if (event.target.closest("[data-role='edit']")) this.hide();
-              },
-              true
-            );
+            // One listener for the whole sheet: LiveView swaps the action's button as
+            // the step changes, and a listener on that button would go with it.
+            this.el.addEventListener("click", (event) => this.onClick(event));
           },
           updated() {
+            // The server renders the sheet closed: without this, a re-render while it
+            // is open (a step change, a register answer) would leave the page dimmed,
+            // locked, and behind a sheet that no longer answers a tap.
+            this.apply();
             // A stamp pressed while the sheet is closed nudges the counter.
             const collected = Number(this.el.dataset.collected || 0);
             if (collected !== this.collected) {
               this.collected = collected;
-              if (!this.open && this.count && !this.reduceMotion()) this.nudge();
+              if (!this.open && !this.reduceMotion()) this.nudge();
+            }
+          },
+          // Found afresh on every use: the next step leaves new markup under the same
+          // hook, and LiveView copies this object, so these must stay plain methods.
+          panel() {
+            return this.el.querySelector("[data-role='panel']");
+          },
+          closed() {
+            return this.el.querySelector("[data-role='closed']");
+          },
+          overlay() {
+            return this.el.querySelector("[data-role='overlay']");
+          },
+          toggles() {
+            return Array.from(this.el.querySelectorAll("[data-role='toggle']"));
+          },
+          // The header, the form and the cookies banner are out of reach while the
+          // dialog is open: Tab goes round the sheet's own controls and no further.
+          trapFocus(event) {
+            const panel = this.panel();
+            if (!panel) return;
+            const focusable = Array.from(
+              panel.querySelectorAll(
+                "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+              )
+            ).filter((element) => element.offsetParent !== null);
+            if (focusable.length === 0) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            const active = document.activeElement;
+            if (event.shiftKey) {
+              if (active === first || !panel.contains(active)) {
+                event.preventDefault();
+                last.focus();
+              }
+            } else if (active === last || !panel.contains(active)) {
+              event.preventDefault();
+              first.focus();
+            }
+          },
+          onClick(event) {
+            if (event.target.closest("[data-role='toggle']")) {
+              if (this.open) this.hide();
+              else this.show();
+              return;
+            }
+            if (event.target.closest("[data-role='overlay']")) {
+              this.hide();
+              return;
+            }
+            if (!this.open) return;
+            // Correcting the data and the step's own action both let the sheet go: the
+            // form under it takes over, and the step ahead shows on the page.
+            const leaves =
+              event.target.closest("[data-role='edit']") ||
+              event.target.closest("[data-role='action']");
+            if (leaves) this.hide();
+          },
+          apply() {
+            const panel = this.panel();
+            const closed = this.closed();
+            const overlay = this.overlay();
+            if (!panel || !closed || !overlay) return;
+            if (this.open) {
+              this.lockScroll();
+              panel.inert = false;
+              panel.classList.remove("translate-y-full");
+              overlay.classList.remove("opacity-0", "pointer-events-none");
+              overlay.classList.add("opacity-100", "pointer-events-auto");
+              // The peek sits behind the dialog: it turns inert only while the focus is
+              // elsewhere, or the browser would drop the focus to the page.
+              if (!closed.contains(document.activeElement)) closed.inert = true;
+              this.inertPage(true);
+            } else {
+              this.unlockScroll();
+              panel.classList.add("translate-y-full");
+              overlay.classList.add("opacity-0", "pointer-events-none");
+              overlay.classList.remove("opacity-100", "pointer-events-auto");
+              closed.inert = false;
+              if (!panel.contains(document.activeElement)) panel.inert = true;
+              this.inertPage(false);
+            }
+            this.toggles().forEach((toggle) =>
+              toggle.setAttribute("aria-expanded", String(this.open))
+            );
+          },
+          // Everything beside the sheet — the header and the step's form — is inert while
+          // it is open, so nothing of the page under the dialog can be reached by Tab.
+          inertPage(inert) {
+            const around = Array.from(this.el.parentElement?.children || []).filter(
+              (element) => element !== this.el
+            );
+            if (inert) {
+              for (const element of around) {
+                if (element.inert) continue;
+                this.siblings.add(element);
+                element.inert = true;
+              }
+            } else {
+              for (const element of this.siblings) element.inert = false;
+              this.siblings.clear();
             }
           },
           reduceMotion() {
             return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           },
           nudge() {
-            this.count.animate(
+            const count = this.el.querySelector("[data-role='count']");
+            if (!count) return;
+            count.animate(
               [
                 { transform: "scale(1)", opacity: 1 },
                 { transform: "scale(1.18)", opacity: 0.55, offset: 0.4 },
@@ -229,34 +357,23 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
             );
           },
           show() {
+            if (this.open) return;
             this.open = true;
-            this.lockScroll();
-            this.panel.inert = false;
-            this.panel.classList.remove("translate-y-full");
-            this.overlay.classList.remove("opacity-0", "pointer-events-none");
-            this.overlay.classList.add("opacity-100", "pointer-events-auto");
-            this.toggles.forEach((toggle) => toggle.setAttribute("aria-expanded", "true"));
-            // LiveView may have patched the heading since the hook mounted, so it
-            // is looked up again here.
-            this.el.querySelector("[data-role='sheet-title']").focus({ preventScroll: true });
-            // The peek sits behind the dialog: it turns inert only once focus has
-            // moved, or the browser would drop the focus to the page.
-            setTimeout(() => {
-              if (this.open) this.closed.inert = true;
-            }, 0);
+            const panel = this.panel();
+            // The dialog cannot take the focus while it is still inert.
+            if (panel) panel.inert = false;
+            const title = this.el.querySelector("[data-role='sheet-title']");
+            if (title) title.focus({ preventScroll: true });
+            this.apply();
           },
           hide() {
+            if (!this.open) return;
             this.open = false;
-            this.unlockScroll();
-            this.closed.inert = false;
-            this.panel.classList.add("translate-y-full");
-            this.overlay.classList.add("opacity-0", "pointer-events-none");
-            this.overlay.classList.remove("opacity-100", "pointer-events-auto");
-            this.toggles.forEach((toggle) => toggle.setAttribute("aria-expanded", "false"));
-            this.toggles[0].focus({ preventScroll: true });
-            setTimeout(() => {
-              if (!this.open) this.panel.inert = true;
-            }, 0);
+            const closed = this.closed();
+            if (closed) closed.inert = false;
+            const toggle = this.toggles()[0];
+            if (toggle) toggle.focus({ preventScroll: true });
+            this.apply();
           },
           // The page under the open sheet does not scroll; its scroll is given back
           // on the way out, and the scrollbar's width with it, so nothing jumps.
@@ -277,6 +394,8 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
           },
           destroyed() {
             document.removeEventListener("keydown", this.onKey);
+            this.open = false;
+            this.inertPage(false);
             this.unlockScroll();
           },
         };
@@ -286,6 +405,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
   end
 
   attr :stamp, :map, required: true
+  attr :card, :string, required: true, doc: "the sheet's own ink filter and ring"
 
   defp stamp_field(assigns) do
     ~H"""
@@ -295,24 +415,24 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
           <%= case {@stamp.kind, @stamp.state} do %>
             <% {:billing, :done} -> %>
               <.stamp
-                card="company-card"
+                card={@card}
                 text={@stamp.text}
                 icon={@stamp.icon}
                 rotate={@stamp.rotate}
               />
             <% {:billing, :preview} -> %>
               <.stamp
-                card="company-card"
+                card={@card}
                 text={@stamp.text}
                 icon={@stamp.icon}
                 rotate={@stamp.rotate}
                 preview
               />
             <% {_kind, :done} -> %>
-              <.done_stamp card="company-card" label={@stamp.label} rotate={@stamp.rotate} />
+              <.done_stamp card={@card} label={@stamp.label} rotate={@stamp.rotate} />
             <% {_kind, :preview} -> %>
               <.done_stamp
-                card="company-card"
+                card={@card}
                 label={@stamp.label}
                 rotate={@stamp.rotate}
                 preview
