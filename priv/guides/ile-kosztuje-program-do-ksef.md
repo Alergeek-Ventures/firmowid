@@ -52,7 +52,7 @@ Fakturownia, wFirma i Faktura.pl: 30 dni testu, potem płatny plan albo koniec. 
 
 ## Ile kosztuje Firmowid
 
-[Firmowid](/cennik) to program dla małej firmy usługowej, który pokazuje, ile zostaje z każdego projektu i klienta: czas pracy, faktury i wpłaty z banku są w jednym miejscu. Faktury i KSeF są bez limitu w każdym planie.
+[Firmowid](/cennik) to program dla małej firmy usługowej, który pokazuje, ile zostaje z każdego projektu i klienta: czas pracy, faktury i wpłaty z banku są w jednym miejscu. [Faktury i KSeF](/ksef) są bez limitu w każdym planie.
 
 | Plan           | Cena / mies. | Rocznie | Użytkownicy | Banki      |
 | -------------- | ------------ | ------- | ----------- | ---------- |

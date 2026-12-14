@@ -33,7 +33,7 @@ Za samo wystawianie i odbieranie faktur w KSeF nie trzeba płacić ani złotówk
 | Kilka osób wystawiających faktury     | uprawnienia nadawane w Aplikacji Podatnika    | osobne konta użytkowników                         |
 | Cena                                  | 0 zł                                          | plan za 0 zł z limitem, bez limitu albo abonament |
 
-Płatny program nie jest też konieczny, kiedy narzędzia MF przestają wystarczać, na przykład gdy chcesz widzieć w jednym miejscu faktury i wpłaty od klientów. Plan Darmowy [Firmowida](/ksef) nie ma limitu faktur ani daty końcowej i obejmuje jedno konto bankowe z automatycznym dopasowaniem przelewów. Pełne zestawienie ofert za 0 zł i programów bez abonamentu jest w tekście o [darmowych programach do KSeF](/poradnik/darmowe-programy-ksef).
+Płatny program nie jest też konieczny, kiedy narzędzia MF przestają wystarczać, na przykład gdy chcesz widzieć w jednym miejscu faktury i wpłaty od klientów. Plan Darmowy Firmowida, naszego [programu do KSeF](/ksef), nie ma limitu faktur ani daty końcowej i obejmuje jedno konto bankowe z automatycznym dopasowaniem przelewów. Pełne zestawienie ofert za 0 zł i programów bez abonamentu jest w tekście o [darmowych programach do KSeF](/poradnik/darmowe-programy-ksef).
 
 ## Aplikacja mobilna KSeF
 
