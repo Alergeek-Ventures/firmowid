@@ -816,7 +816,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           name="private_key_password"
           type="password"
           label={gettext("Key password")}
-          placeholder={gettext("The password you set when generating the key")}
+          placeholder={gettext("Password set when generating the key")}
           required
         />
       </div>
@@ -942,7 +942,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       {gettext("Users"), Integer.to_string(limits.users)},
       {gettext("Bank accounts with transfer matching"), Integer.to_string(limits.bank_institutions)},
       {gettext("Time tracking"), gettext("up to 3 projects")},
-      {gettext("Document OCR"), ngettext("%{count} document a month", "%{count} documents a month", ocr_documents)}
+      {gettext("Document OCR"), gettext("%{count} a month", count: ocr_documents)}
     ]
   end
 
