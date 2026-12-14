@@ -124,13 +124,13 @@ To, czy wystarczy jeden program, czy lepiej sprawdzi się kilka narzędzi, zale�
 
 Pięć programów, które najczęściej trafiają na listy kandydatów. Ceny netto za miesiąc przy płatności za rok, stan na 9 grudnia 2026 r.
 
-| Program     | Faktury z KSeF bez limitu | Przelewy z banku przy fakturach | Czas pracy w projektach           | Księgowość w programie           |
-| ----------- | ------------------------- | ------------------------------- | --------------------------------- | -------------------------------- |
-| Firmowid    | 0 zł, plan Darmowy        | od 0 zł, jedno konto            | od 0 zł, trzy projekty            | nie, paczka dla biura księgowego |
-| inFakt      | 9,90 zł, plan Mini        | konto firmowe inFaktu           | brak w opisie oferty              | od planu Standard, 39,90 zł      |
-| Fakturownia | 12,49 zł, plan Start      | od planu Standard, 28,46 zł     | nie                               | od planu Pro                     |
-| iFirma      | 12,50 zł, plan Faktura+   | integracja z kontami bankowymi  | cennik nie podaje                 | osobny pakiet, od 149 zł         |
-| wFirma      | 60 zł, pakiet Księgowość  | w pakiecie Księgowość           | ewidencja w pakiecie Kadry, 60 zł | w pakiecie Księgowość            |
+| Program     | Faktury z KSeF bez limitu | Przelewy z banku przy fakturach | Czas pracy w projektach           | Księgowość w programie               |
+| ----------- | ------------------------- | ------------------------------- | --------------------------------- | ------------------------------------ |
+| Firmowid    | 0 zł, plan Darmowy        | od 0 zł, jedno konto            | od 0 zł, trzy projekty            | nie, paczka dla biura księgowego     |
+| inFakt      | 9,90 zł, plan Mini        | konto firmowe inFaktu           | brak w opisie oferty              | od planu Standard, 39,90 zł          |
+| Fakturownia | 12,49 zł, plan Start      | od planu Standard, 28,46 zł     | nie                               | JPK KPiR od planu Pro Plus, 83,46 zł |
+| iFirma      | 12,50 zł, plan Faktura+   | integracja z kontami bankowymi  | cennik nie podaje                 | osobny pakiet, od 149 zł             |
+| wFirma      | 60 zł, pakiet Księgowość  | w pakiecie Księgowość           | ewidencja w pakiecie Kadry, 60 zł | w pakiecie Księgowość                |
 
 Najlepszy program do faktur zależy więc od tego, czego szukasz poza fakturą. Kto sam prowadzi KPiR, patrzy na ostatnią kolumnę. Zespół, który sprzedaje godziny, patrzy na dwie środkowe. Wszystkie ceny planów bez limitu zebraliśmy w tekście [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef).
 
