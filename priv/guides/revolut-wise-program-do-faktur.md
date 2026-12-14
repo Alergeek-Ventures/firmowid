@@ -13,7 +13,6 @@ GoCardless, przez który [Firmowid](/funkcje/bank) łączy się z bankami, ma na
 | Revolut    | konto wielowalutowe | Open Banking             |
 | Wise       | konto wielowalutowe | Open Banking             |
 | PayPal     | płatności online    | Open Banking             |
-| Stripe     | płatności kartą     | Open Banking             |
 | PKO BP     | bank                | Open Banking             |
 | mBank      | bank                | Open Banking             |
 
