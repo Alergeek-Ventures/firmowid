@@ -2,7 +2,7 @@
 title: "Program do faktur z integracją bankową i dopasowaniem przelewów"
 description: "Firmowid pobiera przelewy z banku i sam przypina je do faktur. Jak to wygląda u nas na co dzień, co obsługuje i czego nie robi."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-14
 landing:
   kicker: "Funkcje · Bank"
   note: "przelew sam trafia do faktury"
@@ -152,7 +152,7 @@ Jeden bank jest w planie za 0 zł. Dwa banki obejmuje plan Mini za 9 zł netto m
 
 ### Czy obsługujecie mój bank?
 
-Firmowid łączy się z 29 bankami i fintechami, w tym z PKO Bankiem Polskim, Pekao, mBankiem, ING, Revolutem i Wise. Listę znajdziesz w sekcji [Banki i waluty](#banki-i-waluty).
+Listę banków dostarcza GoCardless, przez który Firmowid łączy się z bankiem. Są na niej banki i fintechy dostępne w Polsce, np. mBank, ING, Bank Millennium, Nest Bank i Revolut. Pełną listę zobaczysz w aplikacji przy podłączaniu konta.
 
 ### Czy dopasowanie da się cofnąć?
 
