@@ -25,7 +25,8 @@ export default {
       if (!item || item.closest('[role="dialog"]') !== this.el) return;
 
       setTimeout(() => {
-        this.el.style.display = "none";
+        // Hidden through LiveView's own JS, so a later patch of the menu keeps it hidden.
+        this.js().hide(this.el);
         this.hidePopover();
 
         const active = document.activeElement;

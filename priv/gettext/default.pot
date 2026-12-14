@@ -2235,6 +2235,11 @@ msgstr ""
 msgid "Anyone may report content they consider illegal. The notice should contain: an indication of the content and where it is located, a justification, the notifier's details and a statement that the notice is submitted in good faith."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Anyone with this link can see the invoice and download the PDF without logging in. The same link goes into the email with the invoice."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
@@ -2348,23 +2353,12 @@ msgctxt "projects archive"
 msgid "Archived projects"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to cancel invoice %{number}? We will issue a correction invoice that zeroes the items, then open a new invoice with a copy of this one to fix the buyer."
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to cancel invoice %{number}? We will issue a correction invoice that zeroes the items."
-msgstr ""
-
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Are you sure you want to close your account? %{warning}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Are you sure you want to delete invoice %{number}?"
 msgstr ""
@@ -3221,7 +3215,6 @@ msgstr ""
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
@@ -3268,6 +3261,16 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Cancel invoice"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Cancel invoice %{number}?"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Cancel invoice…"
 msgstr ""
 
 #: lib/firmowid_web/management/components/delegations_tab.ex
@@ -4032,9 +4035,20 @@ msgstr ""
 msgid "Click to confirm the connection"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Client link"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Client link…"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/first_review.ex
 #: lib/firmowid_web/core/toast.ex
 #: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/components/roles.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -4775,11 +4789,6 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Copy identifier"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "Copy invoice link"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -5611,6 +5620,11 @@ msgstr ""
 msgid "Create key"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Create link"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Create new"
@@ -5925,6 +5939,11 @@ msgstr ""
 msgid "Delete invitation"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Delete invoice %{number}?"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #, elixir-autogen, elixir-format
 msgid "Delete item"
@@ -5948,6 +5967,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Delete session"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Delete the invoice?"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegations_list.ex
@@ -9402,7 +9426,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
-msgid "Is there a mistake in the invoice? Edit the invoice and we will issue a correction."
+msgid "Issue a similar invoice"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -9756,6 +9780,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "month name in a date"
 msgid "June"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Just cancel"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -14072,21 +14101,6 @@ msgstr ""
 msgid "Revoke"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "Revoke invoice link"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "Revoke link"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "Revoke the invoice link?"
-msgstr ""
-
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "Revoke the key %{name}? Programs that use it will lose access."
@@ -16806,7 +16820,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
-msgid "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you copy the link, or when the invoice or a payment reminder is emailed."
+msgid "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you create a link, email the invoice or send a payment reminder."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -17736,6 +17750,11 @@ msgstr ""
 msgid "Then %{amount} gross once a year."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Then we will open a copy of the invoice, to fix e.g. the buyer's tax number."
+msgstr ""
+
 #: lib/firmowid_web/management/views/employees.html.heex
 #, elixir-autogen, elixir-format
 msgid "There are no active employees to show."
@@ -18585,6 +18604,16 @@ msgstr ""
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Turn off"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Turn off link"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Turn off the client link?"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -19480,11 +19509,6 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "We will also delete the organizations you own and all their data: %{organizations}."
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "We will cancel this invoice and open a new one with a copy of it, to fix the buyer."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex

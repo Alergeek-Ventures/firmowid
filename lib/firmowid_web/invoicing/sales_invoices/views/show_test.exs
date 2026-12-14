@@ -440,8 +440,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       {:ok, view, _html} = live(log_in_user(conn, admin), ~p"/sprzedazowe/#{invoice.id}")
       view |> element("#revoke-share-link-confirm") |> render_click()
 
-      refute has_element?(view, "#revoke-share-link-button")
-      assert has_element?(view, "#share-invoice-button")
+      refute has_element?(view, "#share-link-turn-off")
+      assert has_element?(view, "#share-invoice-button", "Utwórz link")
 
       # The same page as for a link that never existed, so nothing tells a revoked link apart.
       unknown_link_page = build_conn() |> get(~p"/faktura/never-shared") |> html_response(404)
@@ -466,7 +466,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       assert_push_event(view, "copy-to-clipboard", %{text: url})
       refute url =~ invoice.share_token
       assert build_conn() |> get(URI.parse(url).path) |> html_response(200)
-      assert has_element?(view, "#revoke-share-link-button")
+      assert has_element?(view, "#share-link-turn-off")
     end
 
     test "a member without invoicing write permission cannot revoke it", %{conn: conn} do
@@ -475,7 +475,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       invoice = shared_invoice_fixture!(admin)
 
       {:ok, view, _html} = live(log_in_user(conn, reader), ~p"/sprzedazowe/#{invoice.id}")
-      refute has_element?(view, "#revoke-share-link-button")
+      refute has_element?(view, "#share-link-turn-off")
+      assert has_element?(view, "#share-link-url")
 
       assert {:error, %Ash.Error.Forbidden{}} =
                SalesInvoiceSharing.revoke_share_url_for_sales_invoice(invoice, scope_for(reader))
@@ -579,12 +580,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       {:ok, view, _html} = live(log_in_user(conn, admin), ~p"/sprzedazowe/#{invoice.id}")
 
       view
-      |> element("#cancel-and-reissue-invoice-button")
+      |> element("#cancel-invoice-button")
       |> render_click()
+
+      # Cancelling alone is the default choice; the other one is picked in the same modal.
+      assert has_element?(view, "#cancel-invoice-form input[name=mode][value=cancel][checked]")
+
+      view |> element("#cancel-mode-cancel_and_new") |> render_click()
 
       assert has_element?(
                view,
-               "#cancel-invoice-form input[name=mode][value=cancel_and_new]"
+               "#cancel-invoice-form input[name=mode][value=cancel_and_new][checked]"
+             )
+
+      assert has_element?(
+               view,
+               "#cancel-invoice-form button[type=submit]",
+               "Anuluj i wystaw nową"
              )
 
       view
