@@ -2,7 +2,7 @@
 title: "Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku"
 description: "W ChatGPT instalujesz plugin Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
 published: 2026-12-01
-updated: 2026-12-10
+updated: 2026-12-14
 category: claude-i-chatgpt
 ---
 
@@ -14,7 +14,7 @@ Firmowid podłączasz do ChatGPT jako plugin z katalogu, a do Claude, Cursora i 
 
 **ChatGPT.** Firmowid jest tam oficjalnym pluginem. Otwórz [kartę pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) i kliknij „Zainstaluj wtyczkę”. Do tej karty prowadzi też przycisk „Dodaj do ChatGPT” w Firmowidzie: Ustawienia → Integracje. Zrzuty z każdego ekranu ChatGPT są na stronie [Faktury KSeF w ChatGPT](/funkcje/chatgpt).
 
-**Claude, Cursor i inne programy.** W ustawieniach programu znajdź miejsce na własny serwer MCP. W Claude nazywa się to konektorem. Wklej adres:
+**Claude, Cursor i inne programy.** W ustawieniach programu znajdź miejsce na własny serwer MCP. W Claude otwórz Ustawienia, potem Konektory, i kliknij „Dodaj niestandardowy konektor”. Działa to w Claude w przeglądarce i w aplikacji Claude na komputerze. Wklej adres:
 
 `https://firmowid.pl/mcp`
 
@@ -51,6 +51,15 @@ Wróć do rozmowy i sprawdź, czy połączenie działa.
 | „Przygotuj fakturę dla klienta takiego jak w zeszłym miesiącu” | otwiera podgląd, fakturę wystawia dopiero Twoje kliknięcie |
 
 AI widzi tyle, na ile pozwala Twoja rola w firmie. Pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
+
+## Jak wystawić fakturę przez Claude?
+
+1. Napisz w rozmowie, komu i za co wystawiasz fakturę, np. „Faktura dla Pracowni Lipa sp. z o.o., 10 godzin konsultacji po 180 zł netto, termin 14 dni”.
+2. Claude dopyta o brakujące dane, np. NIP nabywcy, i otworzy okno „Potwierdź fakturę” z podglądem.
+3. Sprawdź numer, nabywcę i kwoty.
+4. Kliknij „Potwierdź i wyślij do KSeF”. Numer KSeF pojawi się w oknie, gdy KSeF przyjmie fakturę.
+
+Okno potwierdzenia działa w standardzie MCP Apps, który obsługują Claude i ChatGPT. Zgoda napisana w rozmowie faktury nie wystawi. Firmę trzeba wcześniej połączyć z KSeF w aplikacji, a nabywca musi mieć NIP albo zagraniczny numer podatkowy.
 
 ## Co warto wiedzieć po podłączeniu
 
