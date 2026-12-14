@@ -314,7 +314,7 @@ becomes a CSS token. Weight and line height describe how each role is set.
 - **Page title** (`text-3xl/[1.3]`, 40px, 700, `grey-900`): the H1 at the top of a page (52px tall), with the page's actions on the right, aligned to its bottom, 12px apart.
 - **Onboarding title** (`text-[42px]/[48px]`, 42px, 600, `grey-900`, tracking -1.05px): the H1 of the onboarding screens (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`); the first step's title sits on 46.2px (`text-[42px]/[46.2px]`). Below 1024px it becomes 32/36 with tracking -0.6px. Ordinary application pages keep the 40/700 Page title. The log-in and registration form's title (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) is not this role: it stays the Headline, `text-2xl/tight` (27px, 600, 1.25), in `black`.
 - **Headline** (`text-2xl`, 27px, 600): section titles, used sparingly.
-- **Title** (`text-lg`, 20px, 600): card and panel titles, modal headings.
+- **Title** (`text-lg`, 20px, 600): card and panel titles, and the headings of modals in the old default size. A `size="large"` modal sets its title in `text-xl/[1.3]` medium (see Modals).
 - **Subtitle** (`text-h5`, 18px, 500): sub-panel headings and invoice section headers.
 - **Body Large** (`text-base`, 16px): form controls and big buttons, set tight (1.25) so controls stay compact.
 - **Body** (`text-sm`, 14px): the default for the whole app. Tables, lists, descriptions and small buttons are 14px.
@@ -364,13 +364,13 @@ Shadows belong to those cards and to overlays that float above the page.
 ### Shadow Vocabulary
 - **Card** (`shadow-card`, a token in `assets/css/theme.css`): only on the cards described above.
 - **Paper** (`shadow-paper`, a token in `assets/css/theme.css`: `0 12px 7px` black at 8%): the company card of onboarding only (`FirmowidWeb.Organization.Components.CompanyCard`), which reads as a sheet of paper laid on the canvas. Every other card keeps `shadow-card`.
-- **Overlay** (`shadow-small`, Figma's "Small shadow": `0 1px 6px` black at 2%, plus a 1px grey-200 border, or a graphite/10 ring on modals and toasts): modals, popovers, dropdown menus and toasts, with a 4px radius. The ring does the separating; the shadow only softens the edge. It replaces the older `shadow-lg`, which some overlays outside the shared primitives still use.
+- **Overlay** (`shadow-small`, Figma's "Small shadow": `0 1px 6px` black at 2%, plus a 1px grey-200 border, or a graphite/10 ring on modals in the old default size and on toasts): such modals, popovers, dropdown menus and toasts, with a 4px radius. A `size="large"` modal has neither shadow nor ring (see Modals). The ring does the separating; the shadow only softens the edge. It replaces the older `shadow-lg`, which some overlays outside the shared primitives still use.
 - **Error tooltip** (`box-shadow: 0 2px 8px rgba(0,0,0,0.15)`): field-level error bubbles.
 
 ### Named Rules
 **The Flat by Default Rule.** A surface at rest has no shadow. Lists, tables, forms, toolbars and page sections sit flat on the canvas or on white, separated by tone or a `grey-200` line. Reach for a card only when the content is one self-contained record, and never nest cards.
 
-**The Paper on Canvas Rule.** A surface rises by being whiter than what is under it. Reach for the overlay shadow (`shadow-small`) only for things that float: modals, popovers, dropdowns and toasts.
+**The Paper on Canvas Rule.** A surface rises by being whiter than what is under it. Reach for the overlay shadow (`shadow-small`) only for things that float: popovers, dropdowns, toasts and modals in the old default size; `size="large"` modals take no shadow.
 
 ## Motion
 
@@ -691,8 +691,26 @@ through its `--adp-*` variables plus a few overrides. Figma: "Kalendarz okresu"
 - **Mobile:** below 768px the sticky top bar's menu button slides the sidebar in over the page at full width (see Layout).
 
 ### Modals
-A white surface with a 6px radius, generous 40px padding, overlay shadow plus
-a faint ring, over a black/60 scrim. A low-contrast close "×" sits top right.
+A white surface over a black/60 scrim, built from Figma's "Duży Modal Container"
+(`<.modal size="large">`). The default size (6px radius, 40px padding, overlay
+shadow plus a faint ring, a low-contrast close "×" top right) is outdated: new
+and changed modals use `size="large"`.
+
+- **Panel:** 4px radius, 32px padding, up to `max-w-172` (688px with the
+  scrim's 24px margin on each side, so the panel itself is about 640px), no shadow and no ring.
+- **Header:** the title and the description sit in one box beside the close
+  "×", which is a 24px `grey-500` cross in the title's row. The title is
+  `text-xl/[1.3]` (23px) `font-medium` black, the description `text-base/[1.35]`
+  (16px) black, 8px under the title. 24px between the header and the content.
+- **Footer:** 24px under the content, the buttons to the right, Small size, 8px
+  apart: the secondary one in `outline` on the left ("Wróć", "Zamknij"), the
+  main one in the black `special` variant on the right. In a destructive
+  action (cancelling or deleting an invoice, turning off a link) the main button
+  is `destructive`; Figma has no such variant, so this is our own addition. A
+  modal that only shows something and closes with its cross has no footer.
+- **Mobile:** Figma does not design it. The panel keeps the full width and the
+  same margins; the footer buttons stay in one row while they fit and otherwise
+  stack in a column, the main one on top.
 
 ## Do's and Don'ts
 

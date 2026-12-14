@@ -216,31 +216,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   @impl true
   def render(assigns) do
-    [delete_before, delete_after] =
-      "Are you sure you want to delete invoice %{number}?"
-      |> gettext(number: "__NUMBER__")
-      |> String.split("__NUMBER__", parts: 2)
-
-    [cancel_before, cancel_after] =
-      "Are you sure you want to cancel invoice %{number}? We will issue a correction invoice that zeroes the items."
-      |> gettext(number: "__NUMBER__")
-      |> String.split("__NUMBER__", parts: 2)
-
-    [cancel_and_new_before, cancel_and_new_after] =
-      "Are you sure you want to cancel invoice %{number}? We will issue a correction invoice that zeroes the items, then open a new invoice with a copy of this one to fix the buyer."
-      |> gettext(number: "__NUMBER__")
-      |> String.split("__NUMBER__", parts: 2)
-
-    assigns =
-      assign(assigns,
-        delete_before: delete_before,
-        delete_after: delete_after,
-        cancel_before: cancel_before,
-        cancel_after: cancel_after,
-        cancel_and_new_before: cancel_and_new_before,
-        cancel_and_new_after: cancel_and_new_after
-      )
-
     ~H"""
     <div id="invoice-show" class="flex flex-col">
       <InvoicePage.band
@@ -284,26 +259,22 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})
               }
             >
-              {gettext("Copy")}
+              {gettext("Issue a similar invoice")}
             </.menu_item>
             <%!-- Only a writer can create the link; anyone can copy an existing one. --%>
             <.menu_item
-              :if={@invoice.invoice_number && (@can_write_invoicing? or @invoice.share_token)}
-              id="share-invoice-button"
-              phx-hook="CopyToClipboard"
-              phx-click="create_share_link"
+              :if={share_link_visible?(@invoice, @can_write_invoicing?)}
+              id="share-link-menu-item"
+              phx-click={
+                JS.push_focus(to: "#invoice-actions-trigger") |> show_modal("share-link-modal")
+              }
             >
-              {gettext("Copy invoice link")}
+              {gettext("Client link…")}
             </.menu_item>
-            <.menu_item
-              :if={@can_write_invoicing? && @invoice.share_token}
-              id="revoke-share-link-button"
-              tone="danger"
-              phx-click={show_modal("revoke-share-link-modal")}
-            >
-              {gettext("Revoke invoice link")}
-            </.menu_item>
-            <.menu_separator :if={@can_edit?} />
+            <.menu_separator :if={
+              menu_has_short_items?(@invoice, @can_write_invoicing?) and
+                (@can_edit? or @can_cancel? or @can_delete?)
+            } />
             <%= if @can_edit? do %>
               <%= if @correction_unavailable? do %>
                 <.menu_item
@@ -312,7 +283,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   title={
                     SubmissionInfo.edit_unavailable_reason(@blocking_document, @blocking_submission)
                   }
-                  description={edit_description(@invoice)}
                   class="disabled:cursor-not-allowed disabled:text-grey-400"
                 >
                   {edit_label(@invoice)}
@@ -321,45 +291,30 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 <.menu_item
                   id="edit-invoice-link"
                   navigate={Navigation.sales_invoice_edit_path(@last_document, @return_to)}
-                  description={edit_description(@invoice)}
                 >
                   {edit_label(@invoice)}
                 </.menu_item>
               <% end %>
             <% end %>
-            <.menu_separator :if={
-              menu_has_short_items?(@invoice, @can_write_invoicing?) and
-                (@can_cancel? or @can_delete?)
-            } />
+            <%!-- The modal also offers cancelling and issuing a new invoice with a copy. --%>
             <.menu_item
               :if={@can_cancel?}
+              id="cancel-invoice-button"
               tone="danger"
-              description={gettext("We will issue a correction that zeroes all the items.")}
-              phx-click={JS.push("open_cancel_modal", value: %{mode: "cancel"}, target: @myself)}
-            >
-              {gettext("Cancel invoice")}
-            </.menu_item>
-            <%!-- Cancelling first, because a correction cannot change the buyer's tax identity. --%>
-            <.menu_item
-              :if={@can_cancel?}
-              id="cancel-and-reissue-invoice-button"
-              tone="danger"
-              description={
-                gettext(
-                  "We will cancel this invoice and open a new one with a copy of it, to fix the buyer."
-                )
-              }
               phx-click={
-                JS.push("open_cancel_modal", value: %{mode: "cancel_and_new"}, target: @myself)
+                JS.push_focus(to: "#invoice-actions-trigger")
+                |> JS.push("open_cancel_modal", value: %{mode: "cancel"}, target: @myself)
               }
             >
-              {gettext("Cancel and issue a new one")}
+              {gettext("Cancel invoice…")}
             </.menu_item>
             <.menu_item
               :if={@can_delete?}
               tone="danger"
               description={gettext("The invoice disappears for good, this cannot be undone.")}
-              phx-click={show_modal("delete-invoice-modal")}
+              phx-click={
+                JS.push_focus(to: "#invoice-actions-trigger") |> show_modal("delete-invoice-modal")
+              }
             >
               {gettext("Delete")}
             </.menu_item>
@@ -446,45 +401,93 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       <.modal
         :if={@can_delete?}
         id="delete-invoice-modal"
+        size="large"
         on_cancel={hide_modal("delete-invoice-modal")}
       >
-        <p>
-          {@delete_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@delete_after}
-        </p>
-        <div class="mt-6 flex justify-end gap-3">
-          <.button type="button" variant="tertiary" phx-click={hide_modal("delete-invoice-modal")}>
-            {gettext("Cancel")}
+        <:header>
+          <.modal_heading
+            id="delete-invoice-modal"
+            title={
+              if(@invoice.invoice_number,
+                do: gettext("Delete invoice %{number}?", number: @invoice.invoice_number),
+                else: gettext("Delete the invoice?")
+              )
+            }
+          >
+            {gettext("The invoice disappears for good, this cannot be undone.")}
+          </.modal_heading>
+        </:header>
+        <.modal_footer>
+          <.button
+            type="button"
+            variant="outline"
+            size="small"
+            phx-click={hide_modal("delete-invoice-modal")}
+          >
+            {gettext("Back")}
           </.button>
           <.button
             phx-click={JS.exec("data-cancel", to: "#delete-invoice-modal") |> JS.push("delete")}
             variant="destructive"
+            size="small"
             phx-disable-with={gettext("Deleting...")}
           >
             {gettext("Delete")}
           </.button>
-        </div>
+        </.modal_footer>
       </.modal>
 
       <.modal
         :if={@can_cancel?}
         id="cancel-invoice-modal"
+        size="large"
         show={@cancel_view.open?}
         on_cancel={hide_modal("cancel-invoice-modal")}
       >
+        <:header>
+          <.modal_heading
+            id="cancel-invoice-modal"
+            title={gettext("Cancel invoice %{number}?", number: @invoice.invoice_number)}
+          />
+        </:header>
         <.form
           for={%{}}
           id="cancel-invoice-form"
           phx-submit={JS.exec("data-cancel", to: "#cancel-invoice-modal") |> JS.push("cancel")}
         >
-          <p>
-            <%= if @cancel_view.mode == :cancel_and_new do %>
-              {@cancel_and_new_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@cancel_and_new_after}
-            <% else %>
-              {@cancel_before}<span class="font-semibold">{@invoice.invoice_number}</span>{@cancel_after}
-            <% end %>
-          </p>
-          <input type="hidden" name="mode" value={to_string(@cancel_view.mode)} />
-          <div class="mt-4">
+          <fieldset class="space-y-3" aria-label={gettext("Cancel invoice")}>
+            <label
+              :for={
+                {mode, label, description} <- [
+                  {:cancel, gettext("Just cancel"),
+                   gettext("We will issue a correction that zeroes all the items.")},
+                  {:cancel_and_new, gettext("Cancel and issue a new one"),
+                   gettext(
+                     "Then we will open a copy of the invoice, to fix e.g. the buyer's tax number."
+                   )}
+                ]
+              }
+              class="flex cursor-pointer items-start gap-3"
+            >
+              <input
+                type="radio"
+                id={"cancel-mode-#{mode}"}
+                name="mode"
+                value={mode}
+                checked={@cancel_view.mode == mode}
+                phx-click="set_cancel_mode"
+                phx-value-mode={mode}
+                phx-target={@myself}
+                class="mbs-0.5 size-4 shrink-0 border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
+              />
+              <span class="text-sm">
+                <span class="block font-medium text-grey-900">{label}</span>
+                <span class="block text-grey-700">{description}</span>
+              </span>
+            </label>
+          </fieldset>
+          <%!-- Left alone by patches, so choosing an option keeps a reason being typed. --%>
+          <div id="cancel-invoice-reason-field" class="mt-4" phx-update="ignore">
             <.input
               id="cancel-invoice-correction-reason"
               name="correction_reason"
@@ -499,6 +502,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             :if={@buyer_vat_number_rejected?}
             id="cancel-invoice-eu-vat-confirmation"
             class="mt-4 space-y-3 rounded-lg bg-rust-200 p-3 text-sm text-rust-700"
+            phx-update="ignore"
           >
             <p>
               {gettext(
@@ -521,31 +525,111 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               <span>{gettext("I confirm the cancellation repeats the number of this invoice.")}</span>
             </label>
           </div>
-          <div class="mt-6 flex justify-end gap-3">
-            <.button type="button" variant="tertiary" phx-click={hide_modal("cancel-invoice-modal")}>
+          <.modal_footer>
+            <.button
+              type="button"
+              variant="outline"
+              size="small"
+              phx-click={hide_modal("cancel-invoice-modal")}
+            >
               {gettext("Back")}
             </.button>
-            <.button type="submit" variant="destructive" phx-disable-with={gettext("Cancelling...")}>
-              {if @cancel_view.mode == :cancel_and_new,
+            <.button
+              type="submit"
+              variant="destructive"
+              size="small"
+              phx-disable-with={gettext("Cancelling...")}
+            >
+              {if(@cancel_view.mode == :cancel_and_new,
                 do: gettext("Cancel and issue a new one"),
-                else: gettext("Cancel invoice")}
+                else: gettext("Cancel invoice")
+              )}
             </.button>
-          </div>
+          </.modal_footer>
         </.form>
+      </.modal>
+
+      <.modal
+        :if={share_link_visible?(@invoice, @can_write_invoicing?)}
+        id="share-link-modal"
+        size="large"
+        on_cancel={hide_modal("share-link-modal")}
+      >
+        <:header>
+          <.modal_heading id="share-link-modal" title={gettext("Client link")}>
+            {gettext(
+              "Anyone with this link can see the invoice and download the PDF without logging in. The same link goes into the email with the invoice."
+            )}
+          </.modal_heading>
+        </:header>
+        <div :if={@invoice.share_token} class="flex items-center gap-3">
+          <input
+            id="share-link-url"
+            type="text"
+            readonly
+            value={share_url(@invoice)}
+            aria-label={gettext("Client link")}
+            class="h-7.5 min-w-0 flex-1 rounded-sm border border-grey-200 bg-grey-50 px-3 py-0 text-sm text-grey-900"
+          />
+          <.button
+            id="share-invoice-button"
+            type="button"
+            variant="tertiary"
+            size="small"
+            phx-hook="CopyToClipboard"
+            phx-click="create_share_link"
+          >
+            {gettext("Copy")}
+          </.button>
+        </div>
+        <.modal_footer :if={@can_write_invoicing?}>
+          <.button
+            :if={@invoice.share_token}
+            id="share-link-turn-off"
+            type="button"
+            variant="outline"
+            size="small"
+            phx-click={
+              hide_modal("share-link-modal")
+              |> JS.push_focus(to: "#invoice-actions-trigger")
+              |> show_modal("revoke-share-link-modal")
+            }
+          >
+            {gettext("Turn off link")}
+          </.button>
+          <.button
+            :if={!@invoice.share_token}
+            type="button"
+            variant="outline"
+            size="small"
+            phx-click={hide_modal("share-link-modal")}
+          >
+            {gettext("Close")}
+          </.button>
+          <.button
+            :if={!@invoice.share_token}
+            id="share-invoice-button"
+            type="button"
+            variant="special"
+            size="small"
+            phx-hook="CopyToClipboard"
+            phx-click="create_share_link"
+          >
+            {gettext("Create link")}
+          </.button>
+        </.modal_footer>
       </.modal>
 
       <.modal
         :if={@can_write_invoicing? && @invoice.share_token}
         id="revoke-share-link-modal"
+        size="large"
         on_cancel={hide_modal("revoke-share-link-modal")}
       >
         <:header>
-          <h3 id="revoke-share-link-modal-title" class="text-lg font-semibold text-grey-900">
-            {gettext("Revoke the invoice link?")}
-          </h3>
-          <p id="revoke-share-link-modal-description" class="mt-3 text-sm text-grey-700">
+          <.modal_heading id="revoke-share-link-modal" title={gettext("Turn off the client link?")}>
             {gettext(
-              "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you copy the link, or when the invoice or a payment reminder is emailed."
+              "The current link will stop working, including in emails already sent to the buyer. A new link is created the next time you create a link, email the invoice or send a payment reminder."
             )}
             <%!-- Corrections have no link of their own: they open under this invoice's link. --%>
             <span :if={@invoice.corrections != []}>
@@ -553,16 +637,16 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 "The current link also opens this invoice's corrections, so it will stop working for them too."
               )}
             </span>
-          </p>
+          </.modal_heading>
         </:header>
-        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <.modal_footer>
           <.button
             type="button"
-            variant="tertiary"
+            variant="outline"
             size="small"
             phx-click={hide_modal("revoke-share-link-modal")}
           >
-            {gettext("Cancel")}
+            {gettext("Back")}
           </.button>
           <.button
             id="revoke-share-link-confirm"
@@ -574,9 +658,9 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               |> JS.push("revoke_share_link")
             }
           >
-            {gettext("Revoke link")}
+            {gettext("Turn off link")}
           </.button>
-        </div>
+        </.modal_footer>
       </.modal>
 
       <InvoicePage.columns>
@@ -961,7 +1045,43 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     """
   end
 
-  # The first group of the actions menu: Show in KSeF, Copy, Copy invoice link, Revoke invoice link.
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  slot :inner_block
+
+  # The header of Figma's "Duży Modal Container", as in the payment details modal.
+  defp modal_heading(assigns) do
+    ~H"""
+    <div class="flex flex-col gap-2">
+      <h3 id={"#{@id}-title"} class="text-xl/[1.3] font-medium text-black">{@title}</h3>
+      <p :if={@inner_block != []} id={"#{@id}-description"} class="text-base/[1.35] text-black">
+        {render_slot(@inner_block)}
+      </p>
+    </div>
+    """
+  end
+
+  attr :class, :any, default: "mt-6"
+  slot :inner_block, required: true
+
+  # Buttons to the right, 8px apart. On a narrow screen they wrap, the main one on top.
+  defp modal_footer(assigns) do
+    ~H"""
+    <div class={["flex flex-wrap-reverse justify-end gap-2", @class]}>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  # The client link item is for an issued invoice. Only a writer can create the link;
+  # anyone can see an existing one.
+  defp share_link_visible?(invoice, can_write_invoicing?),
+    do: not is_nil(invoice.invoice_number) and (can_write_invoicing? or not is_nil(invoice.share_token))
+
+  defp share_url(%{share_token: token}), do: FirmowidWeb.Core.Endpoint.url() <> "/faktura/" <> token
+
+  # Whether the first group of the actions menu (Show in KSeF, Issue a similar invoice,
+  # Client link) has an item, so a separator belongs before the group that follows.
   defp menu_has_short_items?(invoice, can_write_invoicing?) do
     can_write_invoicing? or not is_nil(invoice.ksef_number && invoice.ksef_invoice_checksum) or
       not is_nil(invoice.invoice_number && invoice.share_token)
@@ -1073,11 +1193,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp edit_label(%{ksef_number: nil}), do: gettext("Edit invoice")
   defp edit_label(_invoice), do: gettext("Issue correction invoice")
 
-  defp edit_description(%{ksef_number: nil}), do: nil
-
-  defp edit_description(_invoice),
-    do: gettext("Is there a mistake in the invoice? Edit the invoice and we will issue a correction.")
-
   defp buyer_vat_problem(snapshot, scope) do
     counterparty =
       if EuVatReview.applies?(snapshot) and snapshot.counterparty_id do
@@ -1122,6 +1237,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     do: open_cancel_modal(socket, :cancel_and_new)
 
   def handle_event("open_cancel_modal", %{"mode" => "cancel"}, socket), do: open_cancel_modal(socket, :cancel)
+
+  def handle_event("set_cancel_mode", %{"mode" => "cancel_and_new"}, socket),
+    do: {:noreply, assign(socket, :cancel_view, %{socket.assigns.cancel_view | mode: :cancel_and_new})}
+
+  def handle_event("set_cancel_mode", %{"mode" => "cancel"}, socket),
+    do: {:noreply, assign(socket, :cancel_view, %{socket.assigns.cancel_view | mode: :cancel})}
 
   def handle_event("save_internal_note", %{"internal_note" => note}, socket) do
     updated_invoice =
