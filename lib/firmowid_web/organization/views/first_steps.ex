@@ -143,6 +143,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           </p>
         </div>
         <.fetch_progress fetching?={@ksef_fetching?} invoices={@invoice_count} />
+        <.ksef_connection_details :if={@ksef_credential} {assigns} />
         <.primary_action
           id="ksef-next"
           patch={OrganizationNavigation.first_steps_path(:bank)}
@@ -296,10 +297,11 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               phx-value-id={institution.id}
               phx-value-days={institution.transaction_total_days}
               phx-disable-with
-              class="flex h-12 min-w-0 items-center gap-3 rounded border border-grey-200 bg-white px-3 text-left text-sm text-grey-900 transition-colors hover:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              class="flex min-h-12 min-w-0 items-center gap-3 rounded border border-grey-200 bg-white px-3 py-2 text-left text-sm text-grey-900 transition-colors hover:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
             >
               <.bank_card name={institution.name} institution_id={institution.id} />
-              <span class="truncate" title={institution.name}>{institution.name}</span>
+              <%!-- Two lines, so banks sharing a first word stay apart on a phone. --%>
+              <span class="line-clamp-2 min-w-0" title={institution.name}>{institution.name}</span>
             </.button>
           </div>
         </div>
@@ -644,7 +646,15 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           <div class="flex min-w-0 flex-col gap-0.5">
             <p class="text-sm/6 font-medium text-grey-900">{gettext("Sign the file")}</p>
             <p class="text-sm/5 text-grey-600">
-              {gettext("With a Trusted Profile or a qualified signature.")}
+              <.ksef_sentence
+                text={
+                  gettext("Sign the downloaded file with %{link} or a qualified signature.",
+                    link: "__LINK__"
+                  )
+                }
+                href="https://podpis.gov.pl/podpisz-dokument-elektronicznie/"
+                link_label={pgettext("KSeF signing link", "Trusted Profile")}
+              />
             </p>
           </div>
         </div>
@@ -741,6 +751,15 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         <p role="status" class="text-sm/5 text-grey-600">
           {gettext("This usually takes a few seconds. Do not close this page.")}
         </p>
+        <%!-- Connecting finishes in the background, so the bank step stays open while KSeF works. --%>
+        <.link
+          id="ksef-skip-while-connecting"
+          kind="unstyled"
+          patch={OrganizationNavigation.first_steps_path(:bank)}
+          class="w-fit text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+        >
+          {gettext("I will do it later. The stamp will wait.")}
+        </.link>
       <% else %>
         <.button
           variant="unstyled"
@@ -785,40 +804,65 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       phx-submit="save_ksef_certificate"
       class="flex w-full flex-col gap-6"
     >
-      <div class="flex flex-col gap-4 rounded border border-grey-200 bg-white p-6">
-        <p class="text-sm/5 text-grey-700">
-          {gettext(
-            "You already have a certificate from the KSeF Taxpayer Application? Upload it together with the private key."
-          )}
-        </p>
-        <%!-- A single upload holds both files, so only one slot renders the file input; the other points at it. --%>
-        <div class="flex flex-col gap-1.5">
-          <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
-          <%= if @cert_entries == [] do %>
-            <.ksef_credential_dropzone upload={@upload} with_input />
-          <% else %>
-            <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} />
-          <% end %>
+      <div class="flex flex-col gap-5 rounded border border-grey-200 bg-white p-6">
+        <div class="flex items-start gap-3">
+          <span class={ksef_step_number_styles()} aria-hidden="true">1</span>
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <p class="text-sm/6 font-medium text-grey-900">
+              {gettext("Generate a KSeF certificate")}
+            </p>
+            <p class="text-sm/5 text-grey-600">
+              <.ksef_sentence
+                text={
+                  gettext(
+                    "Go to %{link}, sign in and generate a certificate with the purpose %{purpose}.",
+                    link: "__LINK__",
+                    purpose: "__PURPOSE__"
+                  )
+                }
+                href="https://ap.ksef.mf.gov.pl/web/"
+                link_label="KSeF"
+                purpose="„Uwierzytelnienie w systemie KSeF”"
+              />
+            </p>
+          </div>
         </div>
-        <div class="flex flex-col gap-1.5">
-          <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
-          <%= if @key_entries == [] do %>
-            <.ksef_credential_dropzone upload={@upload} with_input={@cert_entries != []} />
-          <% else %>
-            <.ksef_credential_file :for={entry <- @key_entries} entry={entry} />
-          <% end %>
+        <div class="flex items-start gap-3">
+          <span class={ksef_step_number_styles()} aria-hidden="true">2</span>
+          <div class="flex min-w-0 flex-1 flex-col gap-3">
+            <p class="text-sm/6 font-medium text-grey-900">
+              {gettext("Upload the certificate and private key")}
+            </p>
+            <%!-- A single upload holds both files, so only one slot renders the file input; the other points at it. --%>
+            <div class="flex flex-col gap-1.5">
+              <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
+              <%= if @cert_entries == [] do %>
+                <.ksef_credential_dropzone upload={@upload} with_input />
+              <% else %>
+                <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} />
+              <% end %>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
+              <%= if @key_entries == [] do %>
+                <.ksef_credential_dropzone upload={@upload} with_input={@cert_entries != []} />
+              <% else %>
+                <.ksef_credential_file :for={entry <- @key_entries} entry={entry} />
+              <% end %>
+            </div>
+            <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
+              {present_upload_error(error)}
+            </p>
+            <.auth_field
+              id="ksef-key-password"
+              name="private_key_password"
+              type="password"
+              label={gettext("Key password")}
+              placeholder={gettext("Password set when generating the key")}
+              required
+            />
+          </div>
         </div>
-        <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
-          {present_upload_error(error)}
-        </p>
-        <.auth_field
-          id="ksef-key-password"
-          name="private_key_password"
-          type="password"
-          label={gettext("Key password")}
-          placeholder={gettext("Password set when generating the key")}
-          required
-        />
       </div>
       <.ksef_submit
         failure={@failure}
@@ -837,7 +881,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     <label
       for={@upload.ref}
       phx-drop-target={@upload.ref}
-      class="flex cursor-pointer items-center justify-center gap-2 rounded border border-dashed border-grey-300 bg-grey-50 py-3 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black hover:border-grey-500 active:opacity-80"
+      class="flex cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded border border-dashed border-grey-300 bg-grey-50 p-3 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black hover:border-grey-500 active:opacity-80"
     >
       <Lucideicons.upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
       <span class="text-sm/[1.125rem] text-grey-600">{gettext("Drag a file or")}</span>
@@ -872,6 +916,194 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         <Lucideicons.x class="size-4" aria-hidden="true" />
       </.button>
     </div>
+    """
+  end
+
+  # The connection a company already has: its status, how it authenticates,
+  # when it expires, the Offline24 switch, and the two things one does with it —
+  # fetching invoices and disconnecting. Figma does not draw this state, so the
+  # panel reuses the plan rows: one white box with a line between the rows.
+  attr :ksef_credential, :any, required: true
+  attr :ksef_offline_certificate, :any, default: nil
+  attr :ksef_fetching?, :boolean, required: true
+
+  defp ksef_connection_details(assigns) do
+    assigns = assign(assigns, offline_mode: offline_mode(assigns))
+
+    ~H"""
+    <div class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm/5">
+      <div class="flex items-center justify-between gap-4 px-4 py-3">
+        <span class="text-grey-700">{gettext("Status")}</span>
+        <span class="inline-flex items-center gap-1.5 font-medium text-moss-700">
+          {gettext("Connected to KSeF")}
+          <Lucideicons.circle_check class="size-4" aria-hidden="true" />
+        </span>
+      </div>
+      <div class="flex items-center justify-between gap-4 px-4 py-3">
+        <span class="text-grey-700">{gettext("Authorization type")}</span>
+        <span class="text-right font-medium text-grey-900">
+          {auth_type_label(@ksef_credential.auth_type)}
+        </span>
+      </div>
+      <div class="flex items-center justify-between gap-4 px-4 py-3">
+        <span class="text-grey-700">{gettext("Expiry date")}</span>
+        <span class="text-right font-medium text-grey-900">
+          {(@ksef_credential.expires_on &&
+              Calendar.strftime(@ksef_credential.expires_on, "%d.%m.%Y")) || "-"}
+        </span>
+      </div>
+      <div class="flex flex-col gap-1.5 px-4 py-3">
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-grey-700">{gettext("Offline24 mode")}</span>
+          <%= case @offline_mode do %>
+            <% :unavailable -> %>
+              <span class="text-grey-600">{gettext("Off")}</span>
+            <% :off -> %>
+              <.button
+                variant="unstyled"
+                type="button"
+                phx-click="turn_on_ksef_offline"
+                class={ksef_inline_action_styles()}
+              >
+                {gettext("Turn on")}
+              </.button>
+            <% :pending -> %>
+              <span class="text-grey-600">{gettext("On")}</span>
+            <% :on -> %>
+              <span class="inline-flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5 font-medium text-moss-700">
+                  {gettext("On")}
+                  <Lucideicons.circle_check class="size-4" aria-hidden="true" />
+                </span>
+                <.button
+                  variant="unstyled"
+                  type="button"
+                  phx-click="turn_off_ksef_offline"
+                  class={ksef_inline_action_styles()}
+                >
+                  {gettext("Turn off")}
+                </.button>
+              </span>
+          <% end %>
+        </div>
+        <p class="text-xs/4 text-grey-600">
+          {offline_mode_note(@offline_mode, @ksef_offline_certificate)}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <.button
+          variant="unstyled"
+          type="button"
+          phx-click="fetch_ksef_invoices"
+          disabled={@ksef_fetching?}
+          class={ksef_inline_action_styles()}
+        >
+          {(@ksef_fetching? && gettext("Fetching invoices")) || gettext("Fetch invoices from KSeF")}
+        </.button>
+        <.button
+          variant="unstyled"
+          type="button"
+          class="cursor-pointer text-sm text-grey-600 underline-offset-2 transition-colors hover:text-brick-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brick-700"
+          {%{popovertarget: "confirm_disconnect_ksef"}}
+        >
+          {gettext("Disconnect")}
+        </.button>
+      </div>
+    </div>
+    <div
+      id="confirm_disconnect_ksef"
+      popover
+      role="alertdialog"
+      aria-labelledby="confirm_disconnect_ksef_title"
+      class="m-auto w-[min(90vi,32rem)] rounded-lg border border-grey-200 bg-white p-6 shadow-lg"
+    >
+      <h3 id="confirm_disconnect_ksef_title" class="text-lg font-semibold text-grey-900">
+        {gettext("Confirm disconnection")}
+      </h3>
+      <p class="mbs-3 text-sm text-grey-700">
+        {gettext("Disconnecting will stop the current KSeF integration for this organization.")}
+      </p>
+      <div class="mbs-6 flex flex-wrap justify-end gap-3">
+        <.button
+          type="button"
+          variant="tertiary"
+          size="small"
+          {%{popovertarget: "confirm_disconnect_ksef", popovertargetaction: "hide"}}
+        >
+          {gettext("Cancel")}
+        </.button>
+        <.button
+          type="button"
+          variant="destructive"
+          size="small"
+          phx-click="disconnect_ksef"
+          {%{popovertarget: "confirm_disconnect_ksef", popovertargetaction: "hide"}}
+        >
+          {gettext("Disconnect")}
+        </.button>
+      </div>
+    </div>
+    """
+  end
+
+  # Offline24 needs a certificate, so a token connection cannot use it. A
+  # certificate KSeF has not issued yet leaves the switch waiting for it.
+  defp offline_mode(%{ksef_credential: %{auth_type: :token}}), do: :unavailable
+  defp offline_mode(%{ksef_offline_certificate: nil}), do: :off
+  defp offline_mode(%{ksef_offline_certificate: %{enabled: false}}), do: :off
+  defp offline_mode(%{ksef_offline_certificate: %{expires_on: nil}}), do: :pending
+
+  defp offline_mode(%{ksef_offline_certificate: %{expires_on: expires_on}}) do
+    if Date.before?(expires_on, Firmowid.LocalDate.today()), do: :pending, else: :on
+  end
+
+  defp offline_mode_note(:unavailable, _certificate),
+    do: gettext("Offline mode needs a KSeF connection with a certificate.")
+
+  defp offline_mode_note(:off, _certificate) do
+    gettext("Invoices go to the buyer at once and to KSeF by the next business day, also when KSeF is down.")
+  end
+
+  defp offline_mode_note(:pending, _certificate), do: gettext("Firmowid is getting the Offline certificate from KSeF.")
+
+  defp offline_mode_note(:on, certificate) do
+    gettext("Offline certificate valid until %{date}",
+      date: Calendar.strftime(certificate.expires_on, "%d.%m.%Y")
+    )
+  end
+
+  defp auth_type_label(:token), do: gettext("Token")
+  defp auth_type_label(:certificate), do: gettext("Certificate")
+  defp auth_type_label(:generated_certificate), do: gettext("Certificate generated by Firmowid")
+
+  defp ksef_inline_action_styles,
+    do:
+      "cursor-pointer text-sm font-medium text-grey-700 underline-offset-4 transition-colors hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:text-grey-400 disabled:no-underline"
+
+  # A translated sentence with a link inside it: the text carries a `__LINK__`
+  # marker (and `__PURPOSE__` where KSeF names its own value), so the sentence
+  # stays whole and translatable while the link keeps its target.
+  attr :text, :string, required: true
+  attr :href, :string, required: true
+  attr :link_label, :string, required: true
+  attr :purpose, :string, default: nil
+
+  defp ksef_sentence(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :parts,
+        Regex.split(~r/__LINK__|__PURPOSE__/, assigns.text, include_captures: true)
+      )
+
+    ~H"""
+    <span phx-no-format><%= for part <- @parts do %><%= case part do %><% "__LINK__" -> %><.link
+          kind="unstyled"
+          external={@href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-grey-900 underline underline-offset-2">{@link_label}</.link><% "__PURPOSE__" -> %><span
+          class="font-medium text-grey-900">{@purpose}</span><% text -> %>{text}<% end %><% end %></span>
     """
   end
 
@@ -1265,7 +1497,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
              "download_ksef_auth_token_request",
              "validate_signed_auth_token_request",
              "save_ksef_certificate",
-             "disconnect_ksef"
+             "disconnect_ksef",
+             "fetch_ksef_invoices",
+             "turn_on_ksef_offline",
+             "turn_off_ksef_offline"
            ] do
     Connection.handle_event(event, params, socket, socket.assigns.ash_scope)
   end
