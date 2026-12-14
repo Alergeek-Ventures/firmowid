@@ -136,28 +136,31 @@ Najlepszy program do faktur zależy więc od tego, czego szukasz poza fakturą. 
 
 ## Ranking programów do faktur z KSeF w grudniu 2026
 
-W rankingu jest dziewięć programów, które wysyłają faktury do KSeF bez limitu liczby faktur. Ceny odczytaliśmy ze stron producentów 14 grudnia 2026 r. Wszystkie są netto za miesiąc, chyba że opis pod tabelą mówi inaczej.
+W rankingu jest dwanaście programów, które wysyłają faktury do KSeF bez limitu liczby faktur. Ceny odczytaliśmy ze stron producentów 14 grudnia 2026 r. Wszystkie są netto za miesiąc, chyba że opis pod tabelą mówi inaczej.
 
 O miejscu decydują dwa kryteria:
 
 1. Czy program pobiera przelewy z banku i sam łączy je z fakturami. Bez tego wpłaty sprawdzasz co miesiąc ręcznie, więc programy z tą funkcją są na górze.
 2. Ile kosztuje najtańszy plan, w którym są faktury bez limitu i łączenie przelewów. Programy bez tej funkcji, albo z cennikiem, który o niej milczy, stoją niżej, od najtańszego do najdroższego.
 
-| Miejsce | Program           | Faktury z KSeF bez limitu    | Przelewy z banku łączone z fakturami            |
-| ------- | ----------------- | ---------------------------- | ----------------------------------------------- |
-| 1       | Firmowid          | 0 zł, plan Darmowy           | 0 zł, plan Darmowy, jeden bank                  |
-| 2       | Fakturownia       | 12,49 zł, plan Start         | 28,46 zł, plan Standard                         |
-| 3       | Fakturoza         | 31,99 zł, plan Firma         | 31,99 zł, plan Firma, z wyciągów MT940          |
-| 4       | wFirma            | 60 zł, z pakietem Księgowość | 60 zł, z pakietem Księgowość                    |
-| 5       | Comarch Betterfly | 4,99 zł, plan eFaktury Plus  | cennik wymienia wymianę danych z bankiem        |
-| 6       | Fakturnia         | 8,33 zł, plan PRO            | cennik o banku nie wspomina                     |
-| 7       | inFakt            | 9,90 zł, plan Mini           | przy koncie firmowym inFaktu                    |
-| 8       | PolskaFaktura     | 11 zł, plan PRO              | paczki przelewów do zapłaty, bez łączenia wpłat |
-| 9       | iFirma            | 12,50 zł, plan Faktura+      | integracja z bankiem w pakietach z księgowością |
+| Miejsce | Program           | Faktury z KSeF bez limitu    | Przelewy z banku łączone z fakturami                  |
+| ------- | ----------------- | ---------------------------- | ----------------------------------------------------- |
+| 1       | Firmowid          | 0 zł, plan Darmowy           | 0 zł, plan Darmowy, jeden bank                        |
+| 2       | Fakturownia       | 12,49 zł, plan Start         | 28,46 zł, plan Standard                               |
+| 3       | Fakturoza         | 31,99 zł, plan Firma         | 31,99 zł, plan Firma, z wyciągów MT940                |
+| 4       | wFirma            | 60 zł, z pakietem Księgowość | 60 zł, z pakietem Księgowość                          |
+| 5       | SaldeoSMART       | 23,25 zł, Asystent firmy     | 379 zł, Specjalista firmy                             |
+| 6       | Comarch Betterfly | 4,99 zł, plan eFaktury Plus  | cennik wymienia wymianę danych z bankiem              |
+| 7       | Fakturnia         | 8,33 zł, plan PRO            | cennik o banku nie wspomina                           |
+| 8       | inFakt            | 9,90 zł, plan Mini           | konto firmowe w aplikacji, prowadzone przez UniCredit |
+| 9       | FakturaXL         | 9,99 zł, plan Pełny          | cennik o banku nie wspomina                           |
+| 10      | PolskaFaktura     | 11 zł, plan PRO              | paczki przelewów do zapłaty, bez łączenia wpłat       |
+| 11      | iFirma            | 12,50 zł, plan Faktura+      | integracja z bankiem w księgowości internetowej       |
+| 12      | Faktura.pl        | 24,99 zł, plan BASIC         | cennik o banku nie wspomina                           |
 
-![Ranking programów z KSeF, ceny netto za miesiąc odczytane 14 grudnia 2026 r. Kolejność: najpierw łączenie przelewów z fakturami, potem cena. 1. Firmowid: faktury bez limitu 0 zł, przelewy 0 zł z jednym bankiem. 2. Fakturownia: faktury 12,49 zł, przelewy od planu Standard za 28,46 zł. 3. Fakturoza: faktury i przelewy z wyciągów MT940 za 31,99 zł. 4. wFirma: faktury i przelewy razem z pakietem Księgowość za 60 zł. 5. Comarch Betterfly: faktury 4,99 zł, wymiana danych z bankiem. 6. Fakturnia: faktury 8,33 zł, cennik nie podaje banku. 7. inFakt: faktury 9,90 zł, konto firmowe inFaktu. 8. PolskaFaktura: faktury 11 zł, paczki przelewów do zapłaty. 9. iFirma: faktury 12,50 zł, bank w pakietach z księgowością.](/images/guides/jak-wybrac-program-do-faktur-ranking.webp)
+![Ranking programów z KSeF, ceny netto za miesiąc odczytane 14 grudnia 2026 r. Kolejność: najpierw łączenie przelewów z fakturami, potem cena. 1. Firmowid: faktury bez limitu 0 zł, przelewy 0 zł z jednym bankiem. 2. Fakturownia: faktury 12,49 zł, przelewy od planu Standard za 28,46 zł. 3. Fakturoza: faktury i przelewy z wyciągów MT940 za 31,99 zł. 4. wFirma: faktury i przelewy razem z pakietem Księgowość za 60 zł. 5. SaldeoSMART: faktury 23,25 zł, przelewy od pakietu Specjalista firmy za 379 zł. 6. Comarch Betterfly: faktury 4,99 zł, wymiana danych z bankiem. 7. Fakturnia: faktury 8,33 zł, cennik nie podaje banku. 8. inFakt: faktury 9,90 zł, konto firmowe w aplikacji. 9. FakturaXL: faktury 9,99 zł, cennik nie podaje banku. 10. PolskaFaktura: faktury 11 zł, paczki przelewów do zapłaty. 11. iFirma: faktury 12,50 zł, bank w księgowości internetowej. 12. Faktura.pl: faktury 24,99 zł, cennik nie podaje banku.](/images/guides/jak-wybrac-program-do-faktur-ranking.webp)
 
-Kilka cen ma własne warunki. Fakturownia liczy 12,49 zł i 28,46 zł w planie na 12 miesięcy, a z jej kodem rabatowym Standard spada do 22,77 zł. Fakturoza bierze 31,99 zł przy opłacie za rok z góry, a przy płatności co miesiąc 39,99 zł. Fakturnia podaje ceny brutto: plan PRO to 123 zł za rok, czyli 100 zł netto. PolskaFaktura nie pisze, czy 11 zł zawiera VAT. Betterfly w planie eFaktury Plus rozlicza się rocznie, 59,88 zł.
+Kilka cen ma własne warunki. Fakturownia liczy 12,49 zł i 28,46 zł w planie na 12 miesięcy, a z jej kodem rabatowym Standard spada do 22,77 zł. Fakturoza bierze 31,99 zł przy opłacie za rok z góry, a przy płatności co miesiąc 39,99 zł. SaldeoSMART sprzedaje Asystenta firmy za 279 zł rocznie, a Specjalistę firmy za 379 zł miesięcznie. Fakturnia podaje ceny brutto: plan PRO to 123 zł za rok, czyli 100 zł netto. FakturaXL za plan Pełny chce 9,99 zł przy płatności za rok i 12 zł przy płatności co miesiąc. Przy PolskiejFakturze i FakturzeXL cennik nie mówi, czy w cenie jest VAT. Plan BASIC w Faktura.pl kosztuje 24,99 zł w rozliczeniu rocznym, 34,99 zł w miesięcznym i 18,99 zł w umowie na trzy lata. Betterfly w planie eFaktury Plus rozlicza się rocznie, 59,88 zł.
 
 Pierwsze miejsce Firmowida wynika z kryteriów, które sami wybraliśmy, więc ten ranking układa producent jednego z porównywanych programów. Każdą cenę z tabeli możesz porównać z cennikiem producenta, linki są w źródłach na końcu.
 
@@ -165,9 +168,9 @@ Pierwsze miejsce Firmowida wynika z kryteriów, które sami wybraliśmy, więc t
 
 Ranking pasuje do firmy, która wystawia faktury za usługi i czeka na przelewy. Inne potrzeby zmieniają kolejność:
 
-- **Sam prowadzisz KPiR albo ryczałt.** Liczy się księga w programie. Z tej dziewiątki ma ją wFirma (60 zł) i inFakt od planu Standard (39,90 zł). W Fakturowni JPK z księgi przychodów i rozchodów pojawia się dopiero w planie Pro Plus za 83,46 zł.
+- **Sam prowadzisz KPiR albo ryczałt.** Liczy się księga w programie. Najtaniej ma ją FakturaXL w planie Pełnym za 9,99 zł, dalej inFakt od planu Standard (39,90 zł), Faktura.pl w planie PREMIUM (44,99 zł w umowie na trzy lata) i wFirma (60 zł). W Fakturowni JPK z księgi przychodów i rozchodów pojawia się dopiero w planie Pro Plus za 83,46 zł.
 - **Liczy się tylko najniższa cena.** Wtedy wygrywa Comarch Betterfly za 4,99 zł, a za nim Fakturnia i inFakt. Pełną listę najtańszych planów, także spoza tego rankingu, ma tekst o tym, [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef).
-- **Z programu korzysta kilka osób.** Fakturownia w planie Start ma jednego użytkownika, w Standard trzech. W Firmowidzie plan Darmowy obejmuje 2 użytkowników, a w Fakturozie plan Firma nie ma limitu.
+- **Z programu korzysta kilka osób.** Fakturownia w planie Start ma jednego użytkownika, w Standard trzech. W Firmowidzie plan Darmowy obejmuje 2 użytkowników, a w Fakturozie plan Firma i w SaldeoSMART plan Asystent firmy nie mają limitu kont.
 - **Wystawiasz najwyżej kilka faktur w miesiącu.** Plany za 0 zł z limitem dokumentów porównuje poradnik o [darmowych programach do KSeF](/poradnik/darmowe-programy-ksef). Plan Darmowy Fakturozy daje 5 faktur sprzedaży miesięcznie i pobiera koszty z KSeF bez limitu.
 
 ## Gdzie znaleźć ranking programów do faktur
@@ -195,6 +198,6 @@ Jeśli z listy powyżej najważniejsze są dla Ciebie punkty 3 i 6 (bank i czas 
 
 - Cennik i funkcje Firmowid: https://firmowid.pl/cennik ; https://firmowid.pl/funkcje ; dostęp 2.11.2026
 - Cenniki: [inFakt](https://www.infakt.pl/cennik/), [Fakturownia](https://fakturownia.pl/cennik), [iFirma](https://www.ifirma.pl/cennik/), [wFirma](https://wfirma.pl/cennik), dostęp 9.12.2026.
-- Cenniki w rankingu: [Fakturownia](https://fakturownia.pl/cennik), [Fakturoza](https://fakturoza.pl/#cennik), [wFirma](https://wfirma.pl/cennik), [Comarch Betterfly](https://www.comarchbetterfly.pl/cennik/), [Fakturnia](https://fakturnia.pl/cennik), [inFakt](https://www.infakt.pl/cennik/), [PolskaFaktura](https://polskafaktura.pl/cennik), [iFirma](https://www.ifirma.pl/cennik/), [Firmowid](https://firmowid.pl/cennik), dostęp 14.12.2026.
+- Cenniki w rankingu: [Fakturownia](https://fakturownia.pl/cennik), [Fakturoza](https://fakturoza.pl/#cennik), [wFirma](https://wfirma.pl/cennik), [SaldeoSMART](https://www.saldeosmart.pl/cennik/firma), [Comarch Betterfly](https://www.comarchbetterfly.pl/cennik/), [Fakturnia](https://fakturnia.pl/cennik), [inFakt](https://www.infakt.pl/cennik/) i [plan Mini](https://www.infakt.pl/program-do-ksef/), [FakturaXL](https://www.fakturaxl.pl/cennik), [PolskaFaktura](https://polskafaktura.pl/cennik), [iFirma](https://www.ifirma.pl/cennik/), [Faktura.pl](https://www.faktura.pl/cennik), [Firmowid](https://firmowid.pl/cennik), dostęp 14.12.2026.
 - Programy do faktur z KSeF, ranking: https://wojciechmatula.com/programy-do-faktur-z-ksef/
 - Najlepsze programy do fakturowania, ranking: https://wojciechmatula.com/program-do-faktur/
