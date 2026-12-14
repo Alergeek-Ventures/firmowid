@@ -6480,6 +6480,7 @@ msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
+msgctxt "upload-dropzone"
 msgid "Drag a file or"
 msgstr ""
 
@@ -21767,6 +21768,7 @@ msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
+msgctxt "upload-dropzone"
 msgid "or"
 msgstr ""
 
