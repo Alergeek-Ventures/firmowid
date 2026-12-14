@@ -52,10 +52,12 @@ defmodule FirmowidWeb.Landing.Views.Guides do
     case Guides.fetch(slug, section) do
       {:ok, guide} ->
         {body, sources} = split_sources(guide.html)
+        {lead, rest} = split_lead(body)
 
         assign(socket,
           article: guide,
-          article_body: body,
+          article_lead: lead,
+          article_rest: rest,
           article_sources: sources,
           read_next: if(section == :guide, do: Guides.read_next(guide), else: []),
           read_next_heading: Guides.index_page().read_next,
@@ -68,6 +70,14 @@ defmodule FirmowidWeb.Landing.Views.Guides do
 
       :error ->
         raise Ecto.NoResultsError, queryable: "guides"
+    end
+  end
+
+  # Most readers leave after the first section, so the box also follows it.
+  defp split_lead(html) do
+    case String.split(html, ~r/(?=<h2>)/, parts: 3) do
+      [intro, first, rest] -> {intro <> first, rest}
+      _ -> {html, ""}
     end
   end
 
@@ -141,7 +151,24 @@ defmodule FirmowidWeb.Landing.Views.Guides do
         </time>
       </p>
       <div class={@article_class}>
-        {Phoenix.HTML.raw(@article_body)}
+        {Phoenix.HTML.raw(@article_lead)}
+      </div>
+      <aside
+        :if={@product && @article_rest != ""}
+        id="guide-product-top"
+        class="not-prose my-8 flex flex-wrap items-center justify-between gap-4 rounded-sm border border-grey-300 bg-white p-5"
+      >
+        <p class="text-base font-semibold">{@product.heading}</p>
+        <.landing_button
+          navigate={~p"/zarejestruj"}
+          variant={:rust}
+          data-landing-cta="guide_register_top"
+        >
+          {@product_register}
+        </.landing_button>
+      </aside>
+      <div :if={@article_rest != ""} class={@article_class}>
+        {Phoenix.HTML.raw(@article_rest)}
       </div>
       <aside
         :if={@product}
