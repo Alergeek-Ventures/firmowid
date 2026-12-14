@@ -197,7 +197,14 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
           required={@required}
           autocomplete={@autocomplete}
           aria-invalid={to_string(@errors != [])}
-          class="h-[34px] w-full rounded-sm border border-grey-200 bg-white px-3 py-1.5 text-base/[1.35] text-grey-900 placeholder:text-grey-500 focus:border-grey-700 focus:ring-0 aria-invalid:border-brick-700"
+          class={
+            [
+              "h-[34px] w-full rounded-sm border border-grey-200 bg-white py-1.5 pl-3 text-base/[1.35] text-grey-900 placeholder:text-grey-500 focus:border-grey-700 focus:ring-0 aria-invalid:border-brick-700",
+              # The eye button sits 12px from the edge; keep the text before it.
+              @type == "password" && "pr-10",
+              @type != "password" && "pr-3"
+            ]
+          }
         />
         <.button
           :if={@type == "password"}
