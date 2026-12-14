@@ -37,7 +37,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
       <div class="grid w-full gap-8">
         <section class="space-y-4">
           <div class="space-y-2">
-            <h2 class="min-h-8 text-base leading-none font-semibold text-grey-900">
+            <h2 class="min-h-8 text-base/none font-semibold text-grey-900">
               {gettext("Current plan")}
             </h2>
 
@@ -112,7 +112,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
         <section :if={@purchase} id="subscription-plans" class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-base leading-none font-semibold text-grey-900">
+            <h2 class="text-base/none font-semibold text-grey-900">
               {gettext("Compare plans")}
             </h2>
 
@@ -141,7 +141,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
             >
               <div>
                 <div class="flex min-h-7 flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-base leading-none font-semibold text-grey-900">
+                  <h3 class="text-base/none font-semibold text-grey-900">
                     {Worksheet.plan_label(plan)}
                   </h3>
                   <span :if={plan == @worksheet.selected_plan} class={plan_badge_styles(plan)}>
@@ -208,7 +208,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
         <section class="space-y-4">
           <div class="space-y-2">
-            <h2 class="text-base leading-none font-semibold text-grey-900">
+            <h2 class="text-base/none font-semibold text-grey-900">
               {gettext("Current counters")}
             </h2>
             <p class="max-w-prose text-sm/snug text-grey-700">
