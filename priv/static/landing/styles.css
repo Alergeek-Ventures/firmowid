@@ -588,7 +588,17 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .end__fig{position:static;display:block;height:260px;margin:40px auto -40px}
 }
 @media (max-width:640px){
-  .btn--nav-ghost{display:none}
+  /* returning users look for the way in here, so the login stays as a text link */
+  .nav{padding-inline:8px}
+  .nav__bar{padding:0 8px 0 12px}
+  .logo{font-size:20px}
+  .nav__links{gap:0}
+  .nav__links>.btn{margin-left:0}
+  .lang summary{padding:0 4px;gap:4px}
+  .lang summary img:first-child{display:none}
+  .btn--nav-ghost{border:0;padding:0 6px;font-size:14px}
+  .btn--nav-ghost:hover{color:var(--r600)}
+  .btn--nav{padding:0 10px;font-size:14px}
   .hero{padding-top:12px}
   .hnote{display:none}
   .hero__cta .btn{flex:1 1 100%}
@@ -606,6 +616,8 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .team__people{gap:10px}
   summary{font-size:16px}
 }
+/* below 350px the logo, login and trial fill the bar, so the language menu gives way */
+@media (max-width:350px){.lang{display:none}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
