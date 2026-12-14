@@ -10,17 +10,31 @@ defmodule Firmowid.LLM do
   """
 
   alias Firmowid.Billing.PlanCatalog
+  alias Firmowid.LLM.Telemetry
 
   @typedoc "An AI feature with its own entry in the configuration."
-  @type feature :: :assistant | :welcome_assistant | :basic_assistant
+  @type feature ::
+          :assistant
+          | :welcome_assistant
+          | :basic_assistant
+          | :cost_description
+          | :counterparty_cleanup
+          | :counterparty_website
+          | :history_reconciliation
+          | :item_suggestions
+          | :seller_name
 
   @doc "The ReqLLM model specification of `feature`."
   @spec model(feature()) :: String.t()
   def model(feature), do: "openrouter:" <> Keyword.fetch!(feature_config(feature), :model)
 
-  @doc "The ReqLLM options of a request of `feature`: its fallbacks, the routing and the cost."
-  @spec request_options(feature()) :: keyword()
-  def request_options(feature) do
+  @doc """
+  The ReqLLM options of a request of `feature`: its fallbacks, the routing, the cost,
+  and the telemetry that reports the request as `feature`, attributed to
+  `attribution` (see `Firmowid.LLM.Telemetry`).
+  """
+  @spec request_options(feature(), Telemetry.attribution()) :: keyword()
+  def request_options(feature, attribution \\ %{}) do
     feature_config = feature_config(feature)
 
     [
@@ -31,7 +45,8 @@ defmodule Firmowid.LLM do
         openrouter_provider: Keyword.fetch!(config(), :routing),
         # OpenRouter reports what the request cost, including on our own provider keys.
         openrouter_usage: %{include: true}
-      ]
+      ],
+      telemetry: Telemetry.marker(feature, attribution)
     ]
   end
 
@@ -66,6 +81,16 @@ defmodule Firmowid.LLM do
   end
 
   defp feature_config(feature), do: config() |> Keyword.fetch!(:features) |> Keyword.fetch!(feature)
+
+  @doc """
+  Drops the organization's data from a ReqLLM error: the request body, which holds
+  the whole prompt, and the model's answer a failed validation keeps. The errors of
+  AI features reach logs, Sentry and Oban.
+  """
+  @spec without_data(term()) :: term()
+  def without_data(%ReqLLM.Error.API.Request{} = error), do: %{error | request_body: nil}
+  def without_data(%ReqLLM.Error.Validation.Error{} = error), do: %{error | context: []}
+  def without_data(error), do: error
 
   defp config, do: Application.fetch_env!(:firmowid, __MODULE__)
 end

@@ -11,10 +11,10 @@ defmodule Firmowid.Assistant.Memory do
 
   alias Firmowid.Assistant
   alias Firmowid.Assistant.Note
-  alias Firmowid.Assistant.Telemetry
   alias Firmowid.Core
   alias Firmowid.Core.User
   alias Firmowid.LLM
+  alias Firmowid.LLM.Telemetry
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias ReqLLM.Context
@@ -67,14 +67,15 @@ defmodule Firmowid.Assistant.Memory do
           {:ok, map()} | {:error, term()}
   def ask(record, scope, span, instructions, input, schema) do
     {model, llm_opts} = LLM.assistant_choice(scope)
+    telemetry = Telemetry.marker(:assistant, Telemetry.assistant_attribution(record, scope, span))
 
     with {:ok, response} <-
            ReqLLM.generate_object(
              model,
              [Context.system(instructions), Context.user(Jason.encode!(input))],
              schema,
-             Telemetry.request_options(record, scope, span) ++
-               llm_opts ++ Application.get_env(:firmowid, :assistant_notes_request_options, [])
+             Keyword.put(llm_opts, :telemetry, telemetry) ++
+               Application.get_env(:firmowid, :assistant_notes_request_options, [])
            ) do
       {:ok, ReqLLM.Response.object(response)}
     end

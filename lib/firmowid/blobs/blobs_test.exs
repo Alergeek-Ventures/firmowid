@@ -335,15 +335,9 @@ defmodule Firmowid.Blobs.BlobsTest do
       user: user,
       scope: scope
     } do
-      previous_openai = Application.get_env(:firmowid, :openai_enrichment)
       ksef_number = "1234567890-20260819-ABCDEF123456-01"
 
-      {:ok, openai_base_url} =
-        stub_openai_document_extraction({:ok, extracted_cost_invoice(ksef_number)})
-
-      Application.put_env(:firmowid, :openai_enrichment, base_url: openai_base_url)
-
-      on_exit(fn -> restore_env(:openai_enrichment, previous_openai) end)
+      stub_openai_document_extraction({:ok, extracted_cost_invoice(ksef_number)})
 
       existing_invoice =
         Ash.Seed.seed!(CostInvoice, %{
@@ -394,7 +388,4 @@ defmodule Firmowid.Blobs.BlobsTest do
       "ksef_number" => ksef_number
     }
   end
-
-  defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)
-  defp restore_env(key, value), do: Application.put_env(:firmowid, key, value)
 end
