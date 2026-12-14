@@ -73,6 +73,12 @@ Na przykładzie pluginu Firmowida:
 
 Dopóki nie klikniesz tego przycisku, faktura nie powstaje. Samo napisanie „zgadzam się” jej nie wystawi.
 
+## Jak wystawić fakturę z maila od klienta?
+
+Wklej do rozmowy treść maila z zamówieniem albo akceptacją oferty i dopisz „wystaw z tego fakturę”. ChatGPT wyciągnie z maila nazwę klienta, usługi, ilości i ceny, a o brakujący NIP dopyta. Dalej wszystko idzie jak przy zwykłej fakturze: okno „Potwierdź fakturę” i kliknięcie przycisku. Ta droga działa dla nabywców z NIP-em. Fakturę dla osoby prywatnej wystawia się w aplikacji Firmowida.
+
+Fakturę kosztową, która przyszła mailem jako PDF, dodaje się w ChatGPT podobnie: wystarczy załączyć plik do rozmowy i poprosić o dodanie go do kosztów. Firmowid odczyta z pliku sprzedawcę, numer, daty i kwotę.
+
 ## Czy AI może wysłać fakturę bez mojej zgody?
 
 Nie. Plugin Firmowida nie wystawi faktury ani korekty, dopóki nie klikniesz przycisku w oknie. Jeśli klikniesz dwa razy, powstanie jedna faktura. Gdy dane zmienią się po podglądzie, okno pokaże komunikat: „Dane faktury się zmieniły. Sprawdź zaktualizowany podgląd i potwierdź ponownie.”
