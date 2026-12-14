@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
 
   alias Ash.Error.Invalid
   alias Firmowid.Core.Nip
+  alias Firmowid.Degradation
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.Services.CounterpartyDetection
@@ -56,7 +57,12 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
      |> start_proposals(registry)}
   end
 
-  def handle_async(:registry, _failed, socket) do
+  # The proposals are made without the registers then. A crashed lookup is reported by the
+  # crash itself; a register's refusal only here.
+  def handle_async(:registry, failed, socket) do
+    with {:ok, {:error, reason}} <- failed,
+         do: Degradation.report(reason, :counterparty_registry_lookup)
+
     {:noreply, socket |> assign(:registry_state, :failed) |> start_proposals(%{})}
   end
 

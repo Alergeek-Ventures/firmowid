@@ -37,14 +37,15 @@ defmodule Firmowid.Invoicing.Services.NipApiClientTest do
       assert org.address == String.upcase(@legal_entity.address)
     end
 
-    test "returns not found when the nip is not found" do
+    test "returns the GUS error when the VAT white list does not know the nip" do
       nip = "5261040828"
 
       Req.Test.stub(:nip_api_not_found, fn conn ->
         Req.Test.json(conn, %{"result" => %{"subject" => nil}})
       end)
 
-      assert {:error, :not_found} =
+      # Tests have no GUS key, which the lookup must not present as an unknown NIP.
+      assert {:error, :not_configured} =
                NipApiClient.fetch_org_data_by_nip(nip, plug: {Req.Test, :nip_api_not_found})
     end
 

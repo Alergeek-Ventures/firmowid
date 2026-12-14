@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyWebsite do
   tell the site belongs to this company, for example by the tax number on it.
   """
 
+  alias Firmowid.Degradation
   alias Firmowid.Invoicing.Services.OpenAIStructuredResponse
 
   # Mailboxes anyone can open: their domain says nothing about the company. The
@@ -98,10 +99,15 @@ defmodule Firmowid.Invoicing.Services.CounterpartyWebsite do
   rescue
     # Returned, not raised: Oban retries the job either way, but in tests, which run
     # jobs inline, a raise would fail every test that saves a company.
-    error in OpenaiEx.Error -> {:error, error}
+    error in OpenaiEx.Error ->
+      {:error, error}
+
     # An answer cut short by the output limit, which the searches count towards,
-    # would be cut short again on every retry; the company stays without a logo.
-    Jason.DecodeError -> {:ok, nil}
+    # would be cut short again on every retry; the company stays without a logo,
+    # and the limit is reported as too small.
+    error in Jason.DecodeError ->
+      Degradation.report(error, :counterparty_website)
+      {:ok, nil}
   end
 
   # The model may answer with a URL; only a valid host name is kept.

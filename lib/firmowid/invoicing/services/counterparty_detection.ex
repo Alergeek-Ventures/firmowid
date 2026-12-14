@@ -300,9 +300,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
           {:cont, {:ok, Map.put(found, nip, entry)}}
 
-        {:error, :not_configured} ->
-          {:halt, {:ok, found}}
-
+        # A missing key too, or the page would tell the company is in no register.
         {:error, _reason} = error ->
           {:halt, error}
       end
