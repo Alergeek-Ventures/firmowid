@@ -181,24 +181,19 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
       >
       </div>
 
-      <%!-- 1px of flow above the header, pulled back by its negative margin: the observer sees
-      the top edge of the page leave without the layout moving. --%>
+      <%!-- The page scrolls, not a marker node: a marker placed here would be dropped by the next
+      LiveView patch, and the hairline would stay hidden from then on. --%>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".ScrolledHeader">
         export default {
           mounted() {
             this.edge = this.el.querySelector("[data-role='scroll-edge']");
-
-            // The top edge of the page, watched instead of the scroll position: the sentinel
-            // leaves the viewport with the first scrolled pixel, without the layout moving.
-            this.sentinel = document.createElement("div");
-            this.sentinel.setAttribute("aria-hidden", "true");
-            this.sentinel.style.cssText = "height:1px;margin-bottom:-1px;pointer-events:none;";
-            this.el.parentElement.insertBefore(this.sentinel, this.el);
-            this.observer = new IntersectionObserver(([entry]) => {
-              this.edge.classList.toggle("opacity-100", !entry.isIntersecting);
-              this.edge.classList.toggle("opacity-0", entry.isIntersecting);
-            });
-            this.observer.observe(this.sentinel);
+            this.onScroll = () => {
+              const scrolled = window.scrollY > 0;
+              this.edge.classList.toggle("opacity-100", scrolled);
+              this.edge.classList.toggle("opacity-0", !scrolled);
+            };
+            window.addEventListener("scroll", this.onScroll, { passive: true });
+            this.onScroll();
 
             this.syncHeight();
             this.sizing = new ResizeObserver(() => this.syncHeight());
@@ -209,12 +204,13 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
             document.documentElement.style.setProperty("--onboarding-header-h", `${height}px`);
           },
           disconnected() {
-            this.observer?.disconnect();
+            window.removeEventListener("scroll", this.onScroll);
             this.sizing?.disconnect();
             document.documentElement.style.removeProperty("--onboarding-header-h");
           },
           reconnected() {
-            this.observer.observe(this.sentinel);
+            window.addEventListener("scroll", this.onScroll, { passive: true });
+            this.onScroll();
             this.sizing.observe(this.el);
             this.syncHeight();
           },
