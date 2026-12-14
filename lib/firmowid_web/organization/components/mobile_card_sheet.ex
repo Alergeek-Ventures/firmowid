@@ -125,13 +125,23 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
 
         <dl :if={@rows != []} class="mx-auto flex w-full max-w-[640px] flex-col text-sm/[18px]">
           <div
-            :for={row <- @rows}
+            :for={{row, index} <- Enum.with_index(@rows)}
             class="flex items-start justify-between gap-4 border-b border-grey-100 py-3 last:border-b-0"
           >
             <dt class="shrink-0 text-grey-600">{row.label}</dt>
             <%!-- A row still waiting for its value shows the blank bar of the card. --%>
             <dd class="grid min-w-0 justify-items-end text-right wrap-break-word text-grey-900">
-              <span :if={row.value}>{row.value}</span>
+              <%!-- Data from the register carries the same highlighter as on the card. --%>
+              <span
+                :if={row.value}
+                class={[
+                  row[:fresh] &&
+                    "bg-[linear-gradient(transparent_60%,var(--color-moss-200)_60%)] box-decoration-clone bg-no-repeat motion-safe:animate-marker"
+                ]}
+                style={row[:fresh] && "animation-delay: #{150 + index * 90}ms"}
+              >
+                {row.value}
+              </span>
               <span
                 :if={is_nil(row.value)}
                 class="mt-2 h-2.5 w-24 rounded-full bg-grey-100"

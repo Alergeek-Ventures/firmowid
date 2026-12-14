@@ -111,7 +111,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
     <.company_card
       id="company-card"
       name={@company && @company.name}
-      rows={company_rows(@company, @step, @organization, @nip)}
+      rows={company_rows(@company, @step, @organization, @nip, @register_company)}
       size={@card_size}
     >
       <:stamps :let={card}>
@@ -560,7 +560,15 @@ defmodule FirmowidWeb.Organization.Views.Index do
 
   defp sheet_rows(%{step: :dolacz} = assigns), do: invite_rows(assigns.invite)
 
-  defp sheet_rows(assigns), do: company_rows(assigns.company, assigns.step, assigns.organization, assigns.nip)
+  defp sheet_rows(assigns) do
+    company_rows(
+      assigns.company,
+      assigns.step,
+      assigns.organization,
+      assigns.nip,
+      assigns.register_company
+    )
+  end
 
   defp sheet_register?(%{step: :dolacz}), do: false
   defp sheet_register?(assigns), do: not is_nil(assigns.company)
@@ -966,6 +974,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
        nip: "",
        lookup: :idle,
        company: nil,
+       # The register's answer, kept so the card can mark the rows still unchanged.
+       register_company: nil,
        manual?: false,
        owner_name: name,
        display_name: "",
@@ -1159,7 +1169,13 @@ defmodule FirmowidWeb.Organization.Views.Index do
   end
 
   def handle_async(:look_up, {:ok, {:ok, nil}}, socket) do
-    {:noreply, assign(socket, lookup: :not_found, manual?: true, company: blank_company(socket.assigns.nip))}
+    {:noreply,
+     assign(socket,
+       lookup: :not_found,
+       manual?: true,
+       company: blank_company(socket.assigns.nip),
+       register_company: nil
+     )}
   end
 
   def handle_async(:look_up, {:ok, {:ok, found}}, socket) do
@@ -1170,8 +1186,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       pkd: found.pkd,
       pkd_name: found.pkd_name,
       suggested_industry: found.industry,
-      vat_payer?: found.vat_payer?,
-      fresh?: true
+      vat_payer?: found.vat_payer?
     }
 
     {:noreply,
@@ -1179,6 +1194,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
        lookup: :found,
        manual?: false,
        company: company,
+       register_company: company,
        display_name: suggested_display_name(found.name),
        errors: %{}
      )}
@@ -1189,7 +1205,13 @@ defmodule FirmowidWeb.Organization.Views.Index do
   def handle_async(:look_up, failed, socket) do
     with {:ok, {:error, reason}} <- failed, do: Degradation.report(reason, :company_lookup)
 
-    {:noreply, assign(socket, lookup: :failed, manual?: true, company: blank_company(socket.assigns.nip))}
+    {:noreply,
+     assign(socket,
+       lookup: :failed,
+       manual?: true,
+       company: blank_company(socket.assigns.nip),
+       register_company: nil
+     )}
   end
 
   defp maybe_look_up(socket, nip) do
@@ -1219,7 +1241,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
         user = socket.assigns.current_user
 
         socket
-        |> assign(lookup: :loading, company: nil, errors: %{})
+        |> assign(lookup: :loading, company: nil, register_company: nil, errors: %{})
         |> start_async(:look_up, fn -> Core.look_up_company(nip, actor: user) end)
     end
   end
@@ -1242,8 +1264,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
     company = %{
       company
       | name: params["name"] || company.name,
-        address: params["address"] || company.address,
-        fresh?: false
+        address: params["address"] || company.address
     }
 
     assign(socket, :company, company)
@@ -1290,8 +1311,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       pkd: nil,
       pkd_name: nil,
       suggested_industry: nil,
-      vat_payer?: true,
-      fresh?: false
+      vat_payer?: true
     }
   end
 
@@ -1329,7 +1349,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
 
   # ── Card content ─────────────────────────────────────────────────────
 
-  defp company_rows(nil, _step, _organization, nip) do
+  defp company_rows(nil, _step, _organization, nip, _register) do
     [
       # The NIP is shown as it is typed, so the card answers every look at it.
       %{label: "NIP", value: format_nip_typed(Nip.normalize_digits(nip || ""))},
@@ -1339,14 +1359,31 @@ defmodule FirmowidWeb.Organization.Views.Index do
     ]
   end
 
-  defp company_rows(company, step, organization, _nip) do
-    fresh? = company.fresh? and step == :firma
+  defp company_rows(company, step, organization, _nip, register) do
+    # The card of the first steps keeps the mark, as it did before the redesign.
+    fresh? = step == :firma
 
     rows = [
-      %{label: "NIP", value: format_nip(Nip.normalize_digits(company.nip)), fresh: fresh?},
-      %{label: gettext("Address"), value: company.address, fresh: fresh?},
-      %{label: "PKD", value: company.pkd && "#{company.pkd} #{company.pkd_name}", fresh: fresh?},
-      %{label: "VAT", value: vat_label(company.vat_payer?), fresh: fresh?}
+      %{
+        label: "NIP",
+        value: format_nip(Nip.normalize_digits(company.nip)),
+        fresh: fresh? and register_matches?(register, Nip.normalize_digits(company.nip), & &1.nip)
+      },
+      %{
+        label: gettext("Address"),
+        value: company.address,
+        fresh: fresh? and register_matches?(register, company.address, & &1.address)
+      },
+      %{
+        label: "PKD",
+        value: company.pkd && "#{company.pkd} #{company.pkd_name}",
+        fresh: fresh? and register_matches?(register, company.pkd, & &1.pkd)
+      },
+      %{
+        label: "VAT",
+        value: vat_label(company.vat_payer?),
+        fresh: fresh? and register_matches?(register, company.vat_payer?, & &1.vat_payer?)
+      }
     ]
 
     cond do
@@ -1358,6 +1395,11 @@ defmodule FirmowidWeb.Organization.Views.Index do
       true -> Enum.take(rows, 2)
     end
   end
+
+  # A row keeps the highlighter of the register until its value is changed by hand.
+  defp register_matches?(nil, _value, _field), do: false
+  defp register_matches?(_register, nil, _field), do: false
+  defp register_matches?(register, value, field), do: value == field.(register)
 
   # Before the code is typed the card shows what the invitation will fill in, as on the card of the company.
   defp invite_rows(nil) do
