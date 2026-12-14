@@ -120,11 +120,6 @@ msgstr ""
 msgid "%{counterparty}: NIP to check"
 msgstr ""
 
-#: lib/firmowid_web/organization/views/first_steps.ex
-#, elixir-autogen, elixir-format
-msgid "%{count} a month"
-msgstr ""
-
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} account"
@@ -256,6 +251,13 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "%{count} document"
 msgid_plural "%{count} documents"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/organization/views/first_steps.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} document a month"
+msgid_plural "%{count} documents a month"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -17359,7 +17361,7 @@ msgstr ""
 msgid "The password needs at least 8 characters."
 msgstr ""
 
-#: lib/firmowid_web/auth/views/reset_password.ex
+#: lib/firmowid_web/auth/views/forgot_password.ex
 #, elixir-autogen, elixir-format
 msgid "The password reset link is invalid or has expired."
 msgstr ""

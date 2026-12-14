@@ -372,7 +372,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       <dl class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm/5">
         <div
           :for={{label, value} <- free_plan_limits()}
-          class="flex items-center justify-between gap-4 px-4 py-3"
+          class="flex items-center justify-between gap-3 p-3 sm:gap-4 sm:px-4"
         >
           <dt class="text-grey-700">{label}</dt>
           <dd class="shrink-0 text-right font-medium text-grey-900">{value}</dd>
@@ -1200,7 +1200,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       {gettext("Users"), Integer.to_string(limits.users)},
       {gettext("Bank accounts with transfer matching"), Integer.to_string(limits.bank_institutions)},
       {gettext("Time tracking"), gettext("up to 3 projects")},
-      {gettext("Document OCR"), ngettext("%{count} document", "%{count} documents", ocr_documents)}
+      {gettext("Document OCR"), ngettext("%{count} document a month", "%{count} documents a month", ocr_documents)}
     ]
   end
 
