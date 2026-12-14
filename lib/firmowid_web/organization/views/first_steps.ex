@@ -57,7 +57,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         connecting_client={@connecting_client}
       />
       <div class="mx-auto flex w-full max-w-360 flex-col gap-8 pt-8 pb-[calc(220px+var(--cookie-banner-h,0px))] max-lg:pt-6 lg:pb-12">
-        <div class="flex w-full flex-col gap-10 px-4 sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-10 lg:pr-(--onboarding-gutter-right) lg:pl-(--onboarding-gutter-left)">
+        <div class="flex w-full flex-col gap-10 px-4 sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-(--onboarding-column-gap) lg:pr-(--onboarding-gutter-right) lg:pl-(--onboarding-gutter-left)">
           <section class={form_column_styles(@step)} aria-live="polite">
             <.back_link :if={@step != :gotowe} step={@step} />
             <.onboarding_step id={"step-#{@step}"}>
