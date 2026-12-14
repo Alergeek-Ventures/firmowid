@@ -113,7 +113,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
              invoice.ksef_rejected_offline_hash
            ),
          {:ok, _invoice} <- persist_invoice_reference(invoice, invoice_reference, scope) do
-      maybe_close_session(access_token, session_data.session_reference)
+      close_session(access_token, session_data.session_reference, invoice)
       {:ok, {session_data.session_reference, invoice_reference}}
     end
   rescue
@@ -223,15 +223,14 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     {:ok, updated_invoice}
   end
 
-  defp maybe_close_session(access_token, session_reference) do
+  # The invoice is already sent, so verification goes on; the failure is still reported.
+  defp close_session(access_token, session_reference, invoice) do
     case ApiClient.close_online_session(access_token, session_reference) do
       :ok ->
         :ok
 
       {:error, reason} ->
-        Logger.warning("Failed to close KSeF session after submission; continuing verification",
-          error_kind: ErrorKind.classify(reason)
-        )
+        FailureReporter.report(reason, :ksef_session_close, invoice.organization_id, invoice.id)
     end
   end
 

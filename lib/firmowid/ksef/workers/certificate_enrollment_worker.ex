@@ -24,6 +24,7 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     queue: :ksef_sessions,
     max_attempts: 5
 
+  alias Firmowid.Degradation
   alias Firmowid.ErrorKind
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.OfflineCertificate
@@ -539,19 +540,16 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
         :ok
       else
         error ->
-          revoke_unused_offline_certificate(access_token, serial_number, scope)
+          revoke_unused_offline_certificate(access_token, serial_number)
           error
       end
     end
   end
 
-  defp revoke_unused_offline_certificate(access_token, serial_number, scope) do
+  defp revoke_unused_offline_certificate(access_token, serial_number) do
     with {:error, reason} <-
            ApiClient.revoke_certificate(access_token, serial_number, :unspecified) do
-      Logger.error(
-        "KSeF unused Offline certificate not revoked for organization #{scope.tenant}: " <>
-          "operation=offline_certificate error_kind=#{ErrorKind.classify(reason)}"
-      )
+      Degradation.report(reason, :ksef_offline_certificate_revocation)
     end
   end
 
@@ -566,7 +564,8 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
 
       Credential.delete_failed!(credential, enrollment_failure_reason(reason), scope: scope)
 
-      {:cancel, reason}
+      # Returned, not cancelled, so the Oban integration reports the final failure too.
+      {:error, reason}
     end
   end
 
