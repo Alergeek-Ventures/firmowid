@@ -52,11 +52,26 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
     <style>
       :root {
         --onboarding-header-h: 48px;
+        /* The side margin the header and the page content below it share, so the wordmark
+           and the way out line up with the title and the card at every width. From the desktop
+           it grows with the window: 64px beside the content at 1024, the Figma 160px at 1440. */
+        --onboarding-gutter-left: 16px;
+        --onboarding-gutter-right: 16px;
       }
 
       @media (min-width: 64rem) {
         :root {
           --onboarding-header-h: 105px;
+          --onboarding-gutter-left: clamp(64px, calc(64px + (100vw - 1024px) * 0.2308), 160px);
+          --onboarding-gutter-right: clamp(64px, calc(64px + (100vw - 1024px) * 0.2308), 160px);
+        }
+      }
+
+      /* A 1440 window keeps the Figma frame: 160px left of the content, 120px right of the card. */
+      @media (min-width: 90rem) {
+        :root {
+          --onboarding-gutter-left: 160px;
+          --onboarding-gutter-right: 120px;
         }
       }
     </style>
@@ -67,7 +82,7 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
       phx-hook=".ScrolledHeader"
       class="sticky top-0 z-20 w-full bg-grey-100"
     >
-      <div class="mx-auto flex w-full max-w-[1440px] flex-col px-1 sm:px-4 lg:h-[105px] lg:justify-center lg:px-40 lg:py-0">
+      <div class="mx-auto flex w-full max-w-[1440px] flex-col px-1 sm:px-4 lg:h-[105px] lg:justify-center lg:py-0 lg:pr-(--onboarding-gutter-right) lg:pl-(--onboarding-gutter-left)">
         <div class="flex h-12 w-full items-center justify-between gap-2 lg:h-[41px] lg:gap-3">
           <%!-- A phone trades the wordmark for the way back; from the desktop the wordmark always
           stands on the left and the way back sits above the title, in the page. --%>
