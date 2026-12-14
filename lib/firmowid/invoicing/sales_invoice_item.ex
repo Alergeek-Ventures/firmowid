@@ -15,8 +15,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
   ## Calculations
 
     * `:vat_rate_numeric` — converts KSeF string VAT rate to decimal (e.g. "23" → 0.23)
-    * `:net_value` — the stated net, else the stated gross less its VAT, else quantity × unit_price − discount
-    * `:vat_value` — the stated VAT, else the gross less the net, else the VAT of the line's price
+    * `:net_value` — the stated net, else the stated gross less its VAT, else quantity × unit_price − discount rounded to the grosz
+    * `:vat_value` — the stated VAT, else the gross less the net, else the VAT of that net
     * `:gross_value` — the stated gross, else net_value + vat_value
 
   A line imported from KSeF carries the amounts its document states (`:stated_net_value`,
@@ -25,6 +25,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
   person downloading it from KSeF sees. A stated amount always wins: a line that states only its
   net keeps the VAT of that net at its rate (art. 106e ust. 1 pkt 14), and one that states only
   its gross takes r/(100+r) of it (art. 106e ust. 7–8).
+
+  A computed line's net is in grosz and its VAT is not rounded, so a rate group's VAT is its rate
+  times the sum of the line nets, rounded once (art. 106e ust. 1 pkt 14).
 
   All are expression-based, SQL-pushable, and work on plain structs via `Ash.load!/3`.
   """
@@ -231,7 +234,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
                       )
 
                   true ->
-                    quantity * unit_price - if(is_nil(discount), do: 0, else: discount)
+                    round(quantity * unit_price - if(is_nil(discount), do: 0, else: discount), 2)
                 end
               )
 
@@ -252,7 +255,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
                     stated_gross_value * vat_rate_numeric / (1 + vat_rate_numeric)
 
                   true ->
-                    (quantity * unit_price - if(is_nil(discount), do: 0, else: discount)) *
+                    round(quantity * unit_price - if(is_nil(discount), do: 0, else: discount), 2) *
                       vat_rate_numeric
                 end
               )

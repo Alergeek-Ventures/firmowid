@@ -142,7 +142,7 @@ defmodule Firmowid.Invoicing.WizardState.Item do
 
     calculate :net_value,
               :decimal,
-              expr(quantity * unit_price - if(is_nil(discount), do: 0, else: discount))
+              expr(round(quantity * unit_price - if(is_nil(discount), do: 0, else: discount), 2))
 
     calculate :vat_value, :decimal, expr(net_value * vat_rate_numeric)
     calculate :gross_value, :decimal, expr(net_value + vat_value)

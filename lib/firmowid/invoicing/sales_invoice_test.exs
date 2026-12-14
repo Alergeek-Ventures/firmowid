@@ -188,8 +188,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       scope = scope_for(user)
       InvoicingFixtures.connect_ksef!(user.member.organization_id)
 
-      # 1.5 × 1.23 is 1.845, which Firmowid would compute a VAT of 0.42435 and a gross of 2.27
-      # for, while the document states 1.85, 0.43 and 2.28.
+      # 1.5 × 1.23 is 1.845, which Firmowid would compute a net of 1.85, a VAT of 0.4255 and a
+      # gross of 2.2755 for, while the document states 1.85, 0.43 and 2.28.
       imported =
         create_sales_invoice!(
           user,

@@ -193,7 +193,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     discount = parse_decimal(item_form[:discount].value) || Decimal.new(0)
 
     if unit_price && quantity,
-      do: Decimal.sub(Decimal.mult(unit_price, quantity), discount),
+      do: Decimal.round(Decimal.sub(Decimal.mult(unit_price, quantity), discount), 2),
       else: Decimal.new(0)
   end
 
@@ -322,6 +322,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     (parse_decimal(qty) || Decimal.new(0))
     |> Decimal.mult(parse_decimal(price) || Decimal.new(0))
     |> Decimal.sub(parse_decimal(Map.get(item, :discount)) || Decimal.new(0))
+    |> Decimal.round(2)
   end
 
   defp summary_item_net(_), do: Decimal.new(0)
