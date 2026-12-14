@@ -13706,6 +13706,11 @@ msgstr ""
 msgid "Reports of illegal content."
 msgstr ""
 
+#: lib/firmowid_web/auth/components/mcp_consent.ex
+#, elixir-autogen, elixir-format
+msgid "Reports problems with Firmowid's tools to the Firmowid team"
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #, elixir-autogen, elixir-format

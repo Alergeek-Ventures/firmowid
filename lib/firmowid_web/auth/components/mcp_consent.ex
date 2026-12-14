@@ -137,6 +137,9 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
           }>
             <Lucideicons.file_check class="size-4.5" />
           </.permission>
+          <.permission text={gettext("Reports problems with Firmowid's tools to the Firmowid team")}>
+            <Lucideicons.message_square_warning class="size-4.5" />
+          </.permission>
           <.permission
             text={gettext("Never gets your KSeF or bank login details")}
             class="border-bs border-grey-200 pbs-3.5"

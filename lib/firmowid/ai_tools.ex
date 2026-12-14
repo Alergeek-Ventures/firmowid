@@ -62,8 +62,10 @@ defmodule Firmowid.AiTools do
 
   # A file reaches a tool only from a client that hands one over by address, as ChatGPT does for
   # files shared in a conversation; the assistant's chat and the API take no files.
-  @mcp_only [:add_cost_invoice_from_file]
-
+  # An outside AI client reports problems with Firmowid's tools through send_feedback, since the
+  # team cannot see its conversation; the assistant's conversations are stored in Firmowid, and an
+  # API integration's developer reports problems themselves.
+  @mcp_only [:add_cost_invoice_from_file, :send_feedback]
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
   # to the user, and the assistant reads it with wait_for_ksef_submissions when asked.
   @assistant_only [:wait_for_ksef_submissions]

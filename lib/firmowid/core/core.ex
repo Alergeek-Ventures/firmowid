@@ -3,7 +3,8 @@ defmodule Firmowid.Core do
   Core domain — accounts, organizations and their members.
 
   Owns the User, Member, Organization, OrganizationInvite, Token, UserIdentity,
-  OAuth, ApiKey, ServiceAccount, RegisteredCompany, SupportAccess and SupportRequest resources.
+  OAuth, ApiKey, ServiceAccount, RegisteredCompany, SupportAccess, SupportRequest and McpFeedback
+  resources.
   Authentication flows (password, Google OAuth, confirmation, password reset) are
   handled by `ash_authentication` on the User resource.
 
@@ -78,6 +79,7 @@ defmodule Firmowid.Core do
 
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Billing.Snapshot
+  alias Firmowid.Core.McpFeedback
   alias Firmowid.Core.Member
   alias Firmowid.Core.OauthAuthorizationCode
   alias Firmowid.Core.OauthClient
@@ -132,6 +134,21 @@ defmodule Firmowid.Core do
         open_world_hint: false
       ],
       description: "Returns the authenticated user's shared birthday (nil if not shared)"
+
+    tool :send_feedback, McpFeedback, :send,
+      annotations: [
+        title: "Send feedback to Firmowid",
+        read_only_hint: false,
+        destructive_hint: false,
+        open_world_hint: false
+      ],
+      description:
+        "Tell the Firmowid team about a problem with Firmowid's tools so they can fix it: a tool that " <>
+          "failed or returned something wrong, unclear or incomplete, a description that misled you, or " <>
+          "something the user needed that no tool does. Also use it when the user asks to pass a remark " <>
+          "about these tools to Firmowid. In a few sentences, say what you tried and what went wrong; " <>
+          "leave out the company's data such as names, tax IDs, amounts, account numbers and invoice " <>
+          "contents. Name the tool in tool when the report is about one. Nobody replies."
   end
 
   resources do
@@ -237,6 +254,11 @@ defmodule Firmowid.Core do
 
     resource SupportRequest do
       define :send_support_request, action: :send, args: [:message, :page, :browser, :attachments]
+    end
+
+    resource McpFeedback do
+      define :send_mcp_feedback, action: :send, args: [:message]
+      define :list_mcp_feedback, action: :read
     end
 
     resource RegisteredCompany do
