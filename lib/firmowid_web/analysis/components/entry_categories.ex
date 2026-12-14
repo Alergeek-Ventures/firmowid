@@ -42,7 +42,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
       )
 
     ~H"""
-    <div id={@id} class={[@compact && "flex min-h-6 items-center"]}>
+    <div id={@id} class={[@compact && "-ml-2 flex min-h-6 items-center"]}>
       <%= if @compact do %>
         <CategorySelector.cell
           :for={entry <- @category_entries}
