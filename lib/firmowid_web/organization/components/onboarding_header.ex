@@ -64,6 +64,9 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
           --onboarding-header-h: 105px;
           --onboarding-gutter-left: clamp(64px, calc(64px + (100vw - 1024px) * 0.2308), 160px);
           --onboarding-gutter-right: clamp(64px, calc(64px + (100vw - 1024px) * 0.2308), 160px);
+          /* Figma sets 116px between the form and the card at 1440; it narrows with the window
+             instead of collapsing, so the two columns never squeeze against each other. */
+          --onboarding-column-gap: clamp(40px, 8.0556vw, 116px);
         }
       }
 
