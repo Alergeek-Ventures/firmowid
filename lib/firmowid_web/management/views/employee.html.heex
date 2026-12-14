@@ -192,7 +192,6 @@
           view={@projects_view}
           active_months={@active_months}
           scope={@ash_scope}
-          feature_flags={@feature_flags}
         />
       <% :profile -> %>
         <.live_component
@@ -200,7 +199,6 @@
           id="profile-tab"
           member={@member}
           scope={@ash_scope}
-          feature_flags={@feature_flags}
         />
       <% :documents -> %>
         <.live_component
@@ -209,7 +207,6 @@
           current_org={@current_org}
           member={@member}
           scope={@ash_scope}
-          feature_flags={@feature_flags}
           variant={:management}
           dimmed={@member.archived_at != nil}
           current_contract_id={@current_contract && @current_contract.id}

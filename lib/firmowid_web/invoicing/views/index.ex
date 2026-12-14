@@ -10,7 +10,6 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   import FirmowidUI.Components.Link
   import FirmowidWeb.Core.PubSubDebounce
   import FirmowidWeb.DesignSystem.Components.MonthPicker
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
   import Phoenix.Component, except: [link: 1]
 
@@ -533,7 +532,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
     {:noreply,
      socket
-     |> assign(:projects_column, projects_column(socket.assigns, month, scope))
+     |> assign(:projects_column, projects_column(month, scope))
      |> assign(:projects_loaded_at, System.monotonic_time())}
   end
 
@@ -813,10 +812,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       end)
   end
 
-  # Analysis members assign entries to the projects active in the month, behind the analysis flag.
-  defp projects_column(assigns, month, scope) do
-    if flag_enabled?(:analysis_dashboard, assigns) and
-         scope.actor.member.role in [:admin, :accountant] do
+  # Analysis members assign entries to the projects active in the month.
+  defp projects_column(month, scope) do
+    if scope.actor.member.role in [:admin, :accountant] do
       %{
         projects: Analysis.list_available_categories(month, scope),
         colors: CategoryColors.for_definitions(TagDefinition.list_tag_definitions!(scope: scope)),
@@ -945,7 +943,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   # time), so every reload makes the rows on screen read theirs again.
   defp assign_projects_column(socket, month, scope) do
     socket
-    |> assign(:projects_column, projects_column(socket.assigns, month, scope))
+    |> assign(:projects_column, projects_column(month, scope))
     |> assign(:projects_loaded_at, System.monotonic_time())
   end
 

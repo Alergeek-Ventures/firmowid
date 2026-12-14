@@ -40,16 +40,15 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
   def employee_leaves_path(user_id), do: ~p"/zarzadzanie/pracownicy/#{user_id}/urlopy"
 
   @doc """
-  The destinations a member with `role` may open. `analysis?` and
-  `delegations?` reflect the analysis dashboard and business trips flags;
+  The destinations a member with `role` may open. `delegations?` reflects
+  the business trips flag;
   `owner?` controls subscription visibility; `time_tracking?` is off for a
   company that does not bill by the hour, which hides time tracking and projects.
   """
-  @spec for_role(UserRole.t(), boolean(), boolean(), boolean(), boolean()) :: [destination()]
-  def for_role(role, analysis?, owner?, delegations?, time_tracking?) do
+  @spec for_role(UserRole.t(), boolean(), boolean(), boolean()) :: [destination()]
+  def for_role(role, owner?, delegations?, time_tracking?) do
     Enum.filter(all(), fn destination ->
-      role in destination.roles and (destination.id != :analysis or analysis?) and
-        (destination.id != :subscription or owner?) and
+      role in destination.roles and (destination.id != :subscription or owner?) and
         (destination.id != :delegations or delegations?) and
         (destination.id not in [:timetracker, :projects] or time_tracking?)
     end)

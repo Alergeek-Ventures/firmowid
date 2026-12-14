@@ -123,7 +123,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       return_to={@return_to}
       open_cancel_action={@cancel_action}
       scope={@ash_scope}
-      feature_flags={@feature_flags}
     />
     """
   end

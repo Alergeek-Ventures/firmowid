@@ -13,8 +13,8 @@ defmodule FirmowidWeb.Infrastructure.Flags do
 
   ## Usage in templates
 
-      <%= if flag_enabled?(:analysis_dashboard, assigns) do %>
-        <.link navigate={~p"/analiza"}>Analiza</.link>
+      <%= if flag_enabled?(:delegations, assigns) do %>
+        <.link navigate={~p"/ustawienia/delegacje"}>Delegacje</.link>
       <% end %>
 
   Development enables every flag. Elsewhere missing flags default to `false`.
@@ -30,8 +30,6 @@ defmodule FirmowidWeb.Infrastructure.Flags do
   require Logger
 
   @flag_keys %{
-    accurate_salary_calculation: "accurate_salary_calculation",
-    analysis_dashboard: "analysis_dashboard",
     delegations: "delegations"
   }
 
