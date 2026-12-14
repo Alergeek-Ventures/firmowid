@@ -14,7 +14,6 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   use FirmowidWeb, :live_view
 
   import FirmowidWeb.DesignSystem.Components.MonthPicker, only: [month_range_picker: 1]
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
 
   alias Firmowid.Analysis
   alias Firmowid.Analysis.CategoryReview
@@ -39,8 +38,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
     scope = socket.assigns.ash_scope
 
     # Employees and sales invoicing cannot read the invoices and transactions the dashboard aggregates.
-    if flag_enabled?(:analysis_dashboard, socket.assigns) and
-         UserRole.at_least?(scope.actor.member.role, :invoicing) do
+    if UserRole.at_least?(scope.actor.member.role, :invoicing) do
       if connected?(socket) do
         Phoenix.PubSub.subscribe(Firmowid.PubSub, "analysis-classification:#{scope.tenant}")
       end
@@ -212,8 +210,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   defp first_review_shown?(_assigns), do: false
 
   defp can_tag?(assigns) do
-    flag_enabled?(:analysis_dashboard, assigns) and
-      assigns.ash_scope.actor.member.role in [:admin, :accountant]
+    assigns.ash_scope.actor.member.role in [:admin, :accountant]
   end
 
   # Category confirmations are confined to the dashboard's period details, including forged events.

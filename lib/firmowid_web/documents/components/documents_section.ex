@@ -6,7 +6,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
   import FirmowidUI.Components.Link
   import FirmowidUI.Components.UploadErrors
   import FirmowidWeb.Billing.Components.PlanNotice
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
 
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization,
     only: [attach_access_hook: 2, guard_upload_progress: 2]
@@ -58,7 +57,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
       |> assign_new(:dimmed, fn -> false end)
       |> assign_new(:variant, fn -> :management end)
       |> assign_new(:current_contract_id, fn -> nil end)
-      |> assign_new(:feature_flags, fn -> %{} end)
       |> assign(:can_upload?, can_upload?)
       |> assign(:plan_locked?, admin_actor?(assigns.scope) and not contracts_included?)
       |> maybe_allow_document_upload(can_upload?)
@@ -107,12 +105,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
       |> assign(:profile?, assigns.variant == :profile)
       |> assign(:search_input_styles, search_input_styles(assigns.variant))
       |> assign(:document_upload, document_upload)
-      |> assign(
-        :documents,
-        Enum.reject(assigns.documents, fn document ->
-          document.type == :other and not flag_enabled?(:accurate_salary_calculation, assigns)
-        end)
-      )
 
     ~H"""
     <div class={outer_styles(@variant)}>
@@ -131,7 +123,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
                 search={@search}
                 search_input_styles={@search_input_styles}
                 can_upload?={@can_upload?}
-                feature_flags={@feature_flags}
                 document_upload={@document_upload}
                 currently_uploading_count={@currently_uploading_count}
                 processing_blobs_count={@processing_blobs_count}
@@ -148,7 +139,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
                   search={@search}
                   search_input_styles={@search_input_styles}
                   can_upload?={@can_upload?}
-                  feature_flags={@feature_flags}
                   document_upload={@document_upload}
                   currently_uploading_count={@currently_uploading_count}
                   processing_blobs_count={@processing_blobs_count}
@@ -172,7 +162,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
   attr :search, :string, required: true
   attr :search_input_styles, :string, required: true
   attr :can_upload?, :boolean, required: true
-  attr :feature_flags, :map, required: true
   attr :document_upload, :map, default: nil
   attr :currently_uploading_count, :integer, required: true
   attr :processing_blobs_count, :integer, required: true
@@ -221,7 +210,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
         class="py-1.75"
       >
         <.icon name="hero-plus" class="size-4" />
-        <.add_document_label feature_flags={@feature_flags} />
+        {gettext("Add employee document")}
       </.plan_locked_button>
       <form
         :if={@can_upload? && @document_upload}
@@ -245,7 +234,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
           for={@document_upload.ref}
         >
           <.icon name="hero-plus" class="size-4" />
-          <.add_document_label feature_flags={@feature_flags} />
+          {gettext("Add employee document")}
         </.button>
         <UploadBadge.upload_badge
           id={"#{@id}-upload-count-indicator"}
@@ -259,18 +248,6 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
         />
       </form>
     </div>
-    """
-  end
-
-  attr :feature_flags, :map, required: true
-
-  defp add_document_label(assigns) do
-    ~H"""
-    <%= if flag_enabled?(:accurate_salary_calculation, assigns) do %>
-      {gettext("Add employee document")}
-    <% else %>
-      {gettext("Add contract")}
-    <% end %>
     """
   end
 

@@ -33,7 +33,6 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
   attr :current_org, :map, required: true
   attr :organizations, :list, required: true
   attr :current_uri, URI, required: true
-  attr :analysis_enabled, :boolean, required: true
   attr :delegations_enabled, :boolean, required: true
   attr :scope, Firmowid.Scope, required: true
 
@@ -42,7 +41,6 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
     destinations =
       Navigation.for_role(
         assigns.current_user.member.role,
-        assigns.analysis_enabled,
         assigns.current_org.owner_id == assigns.current_user.id,
         assigns.delegations_enabled,
         assigns.current_org.bills_hourly

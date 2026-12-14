@@ -330,9 +330,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     assert Core.load_member(admin).member.bank_account_number == nil
   end
 
-  test "employee detail page shows projects and hours without the accurate payout feature", %{
-    conn: conn
-  } do
+  test "employee detail page shows projects and hours", %{conn: conn} do
     admin = admin_fixture(%{plan: :firma})
 
     employee =
@@ -379,17 +377,12 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     assert html =~ "PL23 1140 2004 0000 3002 0135 5362"
     assert html =~ "Payroll Project"
     assert html =~ "3 h"
-    refute html =~ "Kwota do wypłaty"
     assert html =~ "EWIDENCJA"
     assert html =~ "April Session"
     assert html =~ "Delegacje"
   end
 
   test "opening a month shows its saved-data payout without a calculator", %{conn: conn} do
-    environment = Application.fetch_env!(:firmowid, :environment)
-    on_exit(fn -> Application.put_env(:firmowid, :environment, environment) end)
-    Application.put_env(:firmowid, :environment, :dev)
-
     admin = admin_fixture()
     employee = user_in_org_fixture(admin.member.organization_id)
     identity = %{member_id: employee.member.id, organization_id: admin.member.organization_id}

@@ -1,5 +1,4 @@
 defmodule FirmowidWeb.Analysis.Views.DashboardTest do
-  # Flags are application config in tests, so this module runs alone.
   use FirmowidWeb.ConnCase, async: false
 
   import Firmowid.AccountsFixtures
@@ -11,11 +10,6 @@ defmodule FirmowidWeb.Analysis.Views.DashboardTest do
   alias Firmowid.Finances.Transaction
 
   @path "/analiza?od=2026-10-01&do=2026-10-01"
-
-  setup do
-    Application.put_env(:firmowid, :enabled_feature_flags, [:analysis_dashboard])
-    on_exit(fn -> Application.delete_env(:firmowid, :enabled_feature_flags) end)
-  end
 
   describe "the owner's first review" do
     test "goes through the uncertain counterparties and stores only the owner's choice", %{

@@ -6,7 +6,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.Menu
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
 
   alias Firmowid.Analysis
@@ -183,13 +182,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     }
   end
 
-  # The analysis category shows in the summary only where the analysis is on, and only
-  # to a member who sees payment matching.
+  # The analysis category shows in the summary only to a member who sees payment matching.
   defp assign_category(socket) do
     %{invoice: invoice, scope: scope} = socket.assigns
 
     category =
-      if flag_enabled?(:analysis_dashboard, socket.assigns) and socket.assigns.matching_visible?,
+      if socket.assigns.matching_visible?,
         do: Analysis.invoice_category(invoice, scope)
 
     assign(socket, category: category)
@@ -400,7 +398,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             <InvoicePage.category_value resolution={@category} />
           </InvoicePage.summary_item>
           <InvoicePage.summary_item
-            :if={flag_enabled?(:analysis_dashboard, assigns) and @matching_visible?}
+            :if={@matching_visible?}
             label={gettext("Project")}
           >
             <.live_component
@@ -408,7 +406,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               id="invoice-categories"
               entry={@invoice}
               scope={@scope}
-              feature_flags={@feature_flags}
               compact
             />
           </InvoicePage.summary_item>

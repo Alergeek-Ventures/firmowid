@@ -10,22 +10,12 @@ defmodule Firmowid.Analysis.EntryTest do
   alias Firmowid.Analysis.Entry
   alias Firmowid.Finances.Transaction
   alias Firmowid.Scope
-  alias FirmowidWeb.Infrastructure.Flags
 
-  setup do
-    posthog_enabled = Application.fetch_env!(:posthog, :enable)
-    Application.put_env(:posthog, :enable, false)
-    on_exit(fn -> Application.put_env(:posthog, :enable, posthog_enabled) end)
-    :ok
-  end
-
-  test "lists only the caller's financial entries when the dashboard flag is disabled" do
+  test "lists only the caller's financial entries" do
     user = admin_fixture()
     other_user = admin_fixture()
     own_transaction = skipped_transaction(user)
     skipped_transaction(other_user)
-
-    refute Flags.evaluate_for_user(user).analysis_dashboard
 
     assert {:ok, %{entries: [entry]}} =
              Entry.list(~D[2026-10-01], ~D[2026-10-31], scope: %Scope{actor: user, tenant: user.member.organization_id})

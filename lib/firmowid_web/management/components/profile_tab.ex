@@ -3,7 +3,6 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Link
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
   import FirmowidWeb.Management.Components.Card
   import Phoenix.Component, except: [link: 1]
@@ -136,14 +135,12 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
                   <.input field={@contract_form[:signed_at]} type="date" class="w-full" />
                 </.user_card_info>
                 <.user_card_info
-                  :if={flag_enabled?(:accurate_salary_calculation, assigns)}
                   label={gettext("Payment day")}
                   for={@contract_form[:payout_day].id}
                 >
                   <.input field={@contract_form[:payout_day]} type="number" min="1" max="31" step="1" />
                 </.user_card_info>
                 <.user_card_info
-                  :if={flag_enabled?(:accurate_salary_calculation, assigns)}
                   label={gettext("Payment month")}
                   for={@contract_form[:payout_month_offset].id}
                 >
@@ -182,10 +179,7 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
                     <span class="font-medium">{gettext("Contract")}</span>
                   </.link>
                 </.user_card_info>
-                <.user_card_info
-                  :if={flag_enabled?(:accurate_salary_calculation, assigns)}
-                  label={gettext("Payment schedule")}
-                >
+                <.user_card_info label={gettext("Payment schedule")}>
                   {payout_schedule(@employment_contract)}
                 </.user_card_info>
               <% end %>
@@ -194,7 +188,6 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
         </.card>
 
         <.live_component
-          :if={flag_enabled?(:accurate_salary_calculation, assigns)}
           module={FirmowidWeb.Management.Components.EmployeeTaxDetails}
           id={"employee-tax-details-#{@member.id}"}
           member_id={@member.id}
@@ -219,11 +212,6 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
   end
 
   def handle_event("save_contract_employment", %{"contract" => params}, socket) do
-    params =
-      if flag_enabled?(:accurate_salary_calculation, socket.assigns),
-        do: params,
-        else: Map.drop(params, ["payout_day", "payout_month_offset"])
-
     case AshPhoenix.Form.submit(socket.assigns.contract_form,
            params: params,
            scope: socket.assigns.scope

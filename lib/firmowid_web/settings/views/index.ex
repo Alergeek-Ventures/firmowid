@@ -1388,7 +1388,6 @@ defmodule FirmowidWeb.Settings.Views.Index do
             current_org={@current_org}
             member={@current_user.member}
             scope={@ash_scope}
-            feature_flags={@feature_flags}
             variant={:profile}
             current_contract_id={@current_contract && @current_contract.id}
           />

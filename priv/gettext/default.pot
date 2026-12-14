@@ -1463,11 +1463,6 @@ msgstr ""
 msgid "Add bank account"
 msgstr ""
 
-#: lib/firmowid_web/documents/components/documents_section.ex
-#, elixir-autogen, elixir-format
-msgid "Add contract"
-msgstr ""
-
 #: lib/firmowid_web/inbox/utilities/shortcuts.ex
 #: lib/firmowid_web/management/views/counterparties.html.heex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex

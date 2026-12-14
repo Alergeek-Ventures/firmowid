@@ -9,7 +9,6 @@ defmodule FirmowidWeb.Management.Views.Employees do
   import FirmowidWeb.DesignSystem.Components.Tooltip
   import FirmowidWeb.HoursRecord.Components.Status, only: [hours_record_status: 1]
   import FirmowidWeb.Inbox.Components.Queue, only: [office_panel: 1]
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Management.Components.ListToolbar
   import FirmowidWeb.Management.Components.Roles
   import Phoenix.Component, except: [link: 1]
@@ -162,13 +161,12 @@ defmodule FirmowidWeb.Management.Views.Employees do
     # 3. Salaries as of this month]
     salaries =
       Payroll.list_salaries!(%{active_at: Date.end_of_month(date)},
-        load: [monthly_amount: [month: date], monthly_payout: [month: date]],
+        load: [monthly_payout: [month: date]],
         scope: scope
       )
 
     salary_by_member = Map.new(salaries, &{&1.member_id, &1.hourly_rate})
     payout_by_member = Map.new(salaries, &{&1.member_id, &1.monthly_payout})
-    gross_by_member = Map.new(salaries, &{&1.member_id, &1.monthly_amount})
 
     # 4. Hours records for this month
     hr_by_member =
@@ -184,7 +182,6 @@ defmodule FirmowidWeb.Management.Views.Employees do
           member: member,
           time_worked: Map.get(time_by_member, member.id, 0),
           hourly_rate: Map.get(salary_by_member, member.id),
-          monthly_gross: Map.get(gross_by_member, member.id, Money.new!(:PLN, 0)),
           monthly_payout: Map.get(payout_by_member, member.id),
           hours_record: Map.get(hr_by_member, member.id)
         }
@@ -440,7 +437,6 @@ defmodule FirmowidWeb.Management.Views.Employees do
   attr :selected_date, Date, required: true
   attr :employees, :list, required: true
   attr :wages?, :boolean, required: true
-  attr :accurate?, :boolean, required: true
 
   # Figma "Ten miesiąc": the listed month in numbers, beside the table on wide screens. The payroll
   # view swaps the average and the timesheets for the money.
@@ -452,8 +448,8 @@ defmodule FirmowidWeb.Management.Views.Employees do
       if assigns.wages? do
         [
           {gettext("Hours worked"), hours_label(hours)},
-          {pgettext("team month", "Gross total"), total_gross(assigns.employees, assigns.accurate?)},
-          {pgettext("team month", "To pay in total"), if(assigns.accurate?, do: total_payout(assigns.employees)) || "—"}
+          {pgettext("team month", "Gross total"), total_gross(assigns.employees)},
+          {pgettext("team month", "To pay in total"), total_payout(assigns.employees) || "—"}
         ]
       else
         [
@@ -489,13 +485,11 @@ defmodule FirmowidWeb.Management.Views.Employees do
   # Hours read "godz.", as in the design; the shorter units keep the formatter's labels.
   defp hours_unit, do: pgettext("hours worked unit", "hrs")
 
-  defp total_gross(employees, true) do
+  defp total_gross(employees) do
     employees
     |> Enum.map(&(&1.monthly_payout && &1.monthly_payout.gross))
     |> sum_money()
   end
-
-  defp total_gross(employees, false), do: employees |> Enum.map(& &1.monthly_gross) |> sum_money()
 
   # Only the calculated payouts add up; with none calculated there is no total.
   defp total_payout(employees) do

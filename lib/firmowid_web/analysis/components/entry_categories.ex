@@ -3,7 +3,6 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Link
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
   import Phoenix.Component, except: [link: 1]
 
@@ -50,10 +49,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
           categories={@categories}
           colors={@colors}
           limit={2}
-          can_write={
-            flag_enabled?(:analysis_dashboard, assigns) and
-              @scope.actor.member.role in [:admin, :accountant]
-          }
+          can_write={@scope.actor.member.role in [:admin, :accountant]}
           target={@myself}
         />
       <% else %>
@@ -81,10 +77,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
                   entry={entry}
                   categories={@categories}
                   colors={@colors}
-                  can_write={
-                    flag_enabled?(:analysis_dashboard, assigns) and
-                      @scope.actor.member.role in [:admin, :accountant]
-                  }
+                  can_write={@scope.actor.member.role in [:admin, :accountant]}
                   target={@myself}
                 />
               </div>
@@ -107,8 +100,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
         id == params["entity_id"] and Atom.to_string(type) == params["entity_type"]
       end)
 
-    if flag_enabled?(:analysis_dashboard, socket.assigns) and entry != nil and
-         CategorySelector.editable?(entry) do
+    if entry != nil and CategorySelector.editable?(entry) do
       case EntryCategoryChanges.change(
              event,
              params,

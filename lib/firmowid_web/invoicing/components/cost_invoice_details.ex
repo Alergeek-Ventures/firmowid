@@ -7,7 +7,6 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.Menu
-  import FirmowidWeb.Infrastructure.Flags, only: [flag_enabled?: 2]
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
   import Phoenix.Component, except: [link: 1]
 
@@ -168,16 +167,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           <InvoicePage.summary_item :if={@category} label={gettext("Category")}>
             <InvoicePage.category_value resolution={@category} />
           </InvoicePage.summary_item>
-          <InvoicePage.summary_item
-            :if={flag_enabled?(:analysis_dashboard, assigns)}
-            label={gettext("Project")}
-          >
+          <InvoicePage.summary_item label={gettext("Project")}>
             <.live_component
               module={FirmowidWeb.Analysis.Components.EntryCategories}
               id="invoice-categories"
               entry={@invoice}
               scope={@scope}
-              feature_flags={@feature_flags}
               compact
             />
           </InvoicePage.summary_item>
@@ -648,13 +643,13 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   defp downloadable_as_pdf?(%{blob: blob}), do: preview_type(blob) == :pdf
   defp downloadable_as_pdf?(_invoice), do: false
 
-  # The analysis category shows with the analysis itself.
+  # The invoice's analysis category for the summary.
   defp assign_category(socket) do
     %{assigns: assigns} = socket
 
     assign(socket,
       category:
-        if(Map.has_key?(assigns, :invoice) and flag_enabled?(:analysis_dashboard, assigns),
+        if(Map.has_key?(assigns, :invoice),
           do: Analysis.invoice_category(assigns.invoice, assigns.scope)
         )
     )
