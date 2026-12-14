@@ -74,7 +74,7 @@ Na pytanie, czy wizualizacja może być po angielsku albo dwujęzyczna, MF odpow
 
 ## Faktura walutowa w Firmowidzie
 
-[Firmowid](/ksef), nasz program do faktur, wystawia faktury w 32 walutach obcych z tabeli A NBP. Lista walut ma grupy „Popularne” (PLN, EUR, USD) i „Wszystkie”. Dla nabywcy spoza Polski program ustawia EUR.
+Firmowid, nasz [program do KSeF](/ksef), wystawia faktury w 32 walutach obcych z tabeli A NBP. Lista walut ma grupy „Popularne” (PLN, EUR, USD) i „Wszystkie”. Dla nabywcy spoza Polski program ustawia EUR.
 
 Kurs pobiera sam i zapisuje go na fakturze przy wystawieniu. Jest to średni kurs NBP z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Korekta przelicza VAT po kursie faktury korygowanej, jak każe art. 31b ustawy o VAT. Na PDF jest sekcja „Przewalutowanie / Currency conversion” z numerem tabeli i datą kursu. Faktura dla nabywcy spoza Polski jest dwujęzyczna, po polsku i angielsku. Pod kodem QR ma podpis „View in KSeF”.
 
