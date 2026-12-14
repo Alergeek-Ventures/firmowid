@@ -5,7 +5,6 @@ defmodule FirmowidWeb.Auth.Views.Registration do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Auth.Components.AuthPage
-  import FirmowidWeb.DesignSystem.Components.CoreComponents
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Analytics
@@ -19,17 +18,20 @@ defmodule FirmowidWeb.Auth.Views.Registration do
     ~H"""
     <.auth_page
       connecting_client={@connecting_client}
-      title={gettext("Sign up")}
+      title={gettext("Create account")}
       lead={
-        @connecting_client &&
-          gettext(
-            "Create an account and fill in a short form to use Firmowid in %{client}. Then you will return to %{client}.",
-            client: @connecting_client.name
-          )
+        (@connecting_client &&
+           gettext(
+             "Create an account and fill in a short form to use Firmowid in %{client}. Then you will return to %{client}.",
+             client: @connecting_client.name
+           )) || gettext("Calculate the profitability of 3 projects for free. No card, no contract.")
       }
     >
-      <div id="registration-consent-sync" phx-hook="ConsentSync">
-        <.simple_form
+      <div id="registration-consent-sync" phx-hook="ConsentSync" class="flex flex-col gap-6">
+        <.google_button label={gettext("Continue with Google")} page={:registration} />
+        <.auth_divider />
+
+        <.form
           for={@form}
           id="registration_form"
           phx-submit="save"
@@ -38,28 +40,32 @@ defmodule FirmowidWeb.Auth.Views.Registration do
           action={~p"/auth/user/password/register"}
           method="post"
         >
-          <.input
-            id={@form[:email].id}
-            name={@form[:email].name}
-            value={@form[:email].value}
-            errors={email_errors(@form[:email], @email_error)}
-            type="email"
-            label={gettext("Email")}
-            required
-          />
-          <.input
-            id={@form[:password].id}
-            name={@form[:password].name}
-            value={@form[:password].value}
-            errors={password_errors(@form[:password])}
-            type="password"
-            label={gettext("Password")}
-            required
-          />
-          <%!-- Above both ways of creating the account: this button and Google's below. --%>
-          <.terms_acceptance class="mb-4" />
+          <div class="flex flex-col gap-4">
+            <.auth_field
+              id={@form[:email].id}
+              name={@form[:email].name}
+              value={@form[:email].value}
+              errors={email_errors(@form[:email], @email_error)}
+              type="email"
+              label={gettext("Email")}
+              placeholder="jan@twojafirma.pl"
+              autocomplete="email"
+              required
+            />
+            <.auth_field
+              id={@form[:password].id}
+              name={@form[:password].name}
+              value={@form[:password].value}
+              errors={password_errors(@form[:password])}
+              type="password"
+              label={gettext("Password")}
+              placeholder={gettext("Minimum 8 characters")}
+              autocomplete="new-password"
+              required
+            />
+          </div>
 
-          <:actions>
+          <div class="mt-6">
             <.button
               variant="special"
               phx-disable-with={gettext("Creating account...")}
@@ -67,22 +73,22 @@ defmodule FirmowidWeb.Auth.Views.Registration do
             >
               {gettext("Create account")}
             </.button>
-          </:actions>
-        </.simple_form>
+          </div>
+        </.form>
+
+        <.terms_acceptance />
+
+        <hr class="border-grey-200" />
+
+        <p class="text-sm/normal text-grey-600">
+          {gettext("Already have an account?")}
+          <.link
+            kind="unstyled"
+            navigate={~p"/zaloguj"}
+            class="font-medium text-black underline"
+          >{gettext("Log in")}</.link>
+        </p>
       </div>
-
-      <p class="mt-4 text-center">
-        {gettext("Already have an account?")}
-        <.link
-          kind="unstyled"
-          navigate={~p"/zaloguj"}
-          class="font-semibold text-rust-700 hover:underline"
-        >
-          {gettext("Log in")}
-        </.link>
-      </p>
-
-      <.google_button label={gettext("Sign up with Google")} page={:registration} />
     </.auth_page>
     """
   end
@@ -109,7 +115,7 @@ defmodule FirmowidWeb.Auth.Views.Registration do
       |> assign(:returned_after_error, not is_nil(email) or not is_nil(email_error))
       |> assign(:visitor, PosthogVisitor.from_connect_params(get_connect_params(socket)))
       |> assign(no_padding: true)
-      |> assign(:page_title, gettext("Sign up"))
+      |> assign(:page_title, gettext("Create account"))
       |> assign(:connecting_client, PendingAuthorization.client(session))
 
     capture_page_view(socket)

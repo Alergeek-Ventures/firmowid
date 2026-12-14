@@ -35,15 +35,35 @@ function markAnswer(banner, consent) {
  *
  * Values: "accepted" | "rejected"
  *
+ * It also publishes the height the banner covers on `:root` as
+ * `--cookie-banner-h`, so a page can end its content above the banner instead of
+ * underneath it. The variable is `0px` while the banner is hidden.
+ *
  * @type {import("phoenix_live_view").ViewHook}
  */
 export const CookieConsent = {
   mounted() {
+    this.measure = () => {
+      const hidden = this.el.classList.contains("hidden");
+      const height = hidden ? 0 : Math.round(this.el.offsetHeight);
+
+      document.documentElement.style.setProperty(
+        "--cookie-banner-h",
+        height + "px"
+      );
+    };
+
+    // The banner wraps its text differently at every width, so follow its height.
+    this.observer = new ResizeObserver(() => this.measure());
+    this.observer.observe(this.el);
+
     const existing = consentStatus();
 
     if (!existing) {
       this.el.classList.remove("hidden");
     }
+
+    this.measure();
 
     this.onSettingsClick = (event) => {
       if (!event.target.closest("[data-cookie-settings]")) return;
@@ -51,6 +71,7 @@ export const CookieConsent = {
       event.preventDefault();
       markAnswer(this.el, consentStatus());
       this.el.classList.remove("hidden");
+      this.measure();
       this.el.querySelector("#cookie-consent-accept").focus();
     };
 
@@ -63,6 +84,7 @@ export const CookieConsent = {
         announce("accepted");
         acceptTelemetry();
         this.el.classList.add("hidden");
+        this.measure();
       });
 
     this.el
@@ -72,10 +94,13 @@ export const CookieConsent = {
         announce("rejected");
         optOutTelemetry();
         this.el.classList.add("hidden");
+        this.measure();
       });
   },
 
   destroyed() {
+    this.observer.disconnect();
+    document.documentElement.style.removeProperty("--cookie-banner-h");
     document.removeEventListener("click", this.onSettingsClick);
   },
 };

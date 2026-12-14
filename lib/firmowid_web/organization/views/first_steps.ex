@@ -12,10 +12,12 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
-  import FirmowidUI.Components.KsefConnection
   import FirmowidUI.Components.Link
+  import FirmowidWeb.Auth.Components.AuthPage, only: [auth_field: 1]
   import FirmowidWeb.Auth.Components.ClientLogo, only: [client_logo: 1]
+  import FirmowidWeb.Organization.Components.BankCard
   import FirmowidWeb.Organization.Components.CompanyCard
+  import FirmowidWeb.Organization.Components.MobileCardSheet
   import FirmowidWeb.Organization.Components.OnboardingHeader
   import FirmowidWeb.Organization.Components.OnboardingStep
   import Phoenix.Component, except: [link: 1]
@@ -47,65 +49,81 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-8 sm:px-8 lg:px-20 lg:pb-10">
+    <div class="min-h-screen w-full bg-grey-100">
       <.onboarding_header
         exit_path={@exit_path}
-        back={back_path(@step)}
         step={step_number(@step)}
+        back={header_back(@step)}
         connecting_client={@connecting_client}
       />
-      <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16">
-        <%!-- The card stays under the header while the steps beside it scroll. --%>
-        <div class="order-2 lg:sticky lg:top-28 lg:order-1 lg:pt-2">
-          <.company_card id="company-card" name={@current_org.name} rows={rows(@current_org)}>
-            <:stamps :let={card}>
-              <.stamp
-                card={card}
-                text={billing_stamp_text(@current_org.industry, @current_org.bills_hourly)}
-                icon={billing_icon(@current_org.bills_hourly)}
-                rotate={-9}
-              />
-              <%= case ksef_stamp(assigns) do %>
-                <% :done -> %>
-                  <.stamp
-                    card={card}
-                    text={gettext("KSEF · CONNECTED")}
-                    icon={:plug}
-                    rotate={6}
-                    pressed={:ksef not in @stamped_on_arrival}
-                  />
-                <% :connecting -> %>
-                  <.stamp_slot label="KSeF" hint={gettext("connecting")} state={:active} />
-                <% state -> %>
-                  <.stamp_slot label="KSeF" hint={gettext("waiting for a stamp")} state={state} />
-              <% end %>
-              <%= case bank_stamp(assigns) do %>
-                <% {:done, text} -> %>
-                  <.stamp
-                    card={card}
-                    text={String.upcase(text)}
-                    icon={:landmark}
-                    rotate={-4}
-                    pressed={:bank not in @stamped_on_arrival}
-                  />
-                <% :pending -> %>
-                  <.stamp_slot label={gettext("Bank")} hint={gettext("connecting")} state={:pending} />
-                <% state -> %>
-                  <.stamp_slot
-                    label={gettext("Bank")}
-                    hint={gettext("waiting for a stamp")}
-                    state={state}
-                  />
-              <% end %>
-            </:stamps>
-          </.company_card>
+      <div class="mx-auto flex w-full max-w-360 flex-col gap-8 pt-8 pb-[calc(220px+var(--cookie-banner-h,0px))] max-lg:pt-6 lg:pb-12">
+        <div class="flex w-full flex-col gap-10 px-4 min-[1440px]:pr-[120px]! min-[1440px]:pl-[160px]! sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-10 lg:px-16">
+          <section class={form_column_styles(@step)} aria-live="polite">
+            <.back_link :if={@step != :gotowe} step={@step} />
+            <.onboarding_step id={"step-#{@step}"}>
+              <.step_panel {assigns} />
+            </.onboarding_step>
+          </section>
+          <div class="mx-auto hidden w-full max-w-[640px] lg:sticky lg:top-[calc(var(--onboarding-header-h)+2rem)] lg:mx-0 lg:block lg:w-auto lg:max-w-[640px] lg:min-w-0 lg:flex-1">
+            <.company_card id="company-card" name={@current_org.name} rows={rows(@current_org)}>
+              <:stamps :let={card}>
+                <.stamp
+                  card={card}
+                  text={billing_stamp_text(@current_org.industry, @current_org.bills_hourly)}
+                  icon={billing_icon(@current_org.bills_hourly)}
+                  rotate={-9}
+                />
+                <%= case ksef_stamp(assigns) do %>
+                  <% :done -> %>
+                    <.done_stamp
+                      card={card}
+                      label="KSeF"
+                      rotate={-5}
+                      pressed={:ksef not in @stamped_on_arrival}
+                    />
+                  <% :connecting -> %>
+                    <.stamp_slot label="KSeF" hint={gettext("connecting")} state={:active} />
+                  <% :active -> %>
+                    <%!-- The stamp this step earns, faint until KSeF is connected. --%>
+                    <.done_stamp card={card} label="KSeF" rotate={-5} preview />
+                  <% :waiting -> %>
+                    <.stamp_slot label="KSeF" hint={gettext("step %{number}", number: 4)} />
+                <% end %>
+                <%= case bank_stamp(assigns) do %>
+                  <% :done -> %>
+                    <.done_stamp
+                      card={card}
+                      label={gettext("Bank")}
+                      rotate={3}
+                      pressed={:bank not in @stamped_on_arrival}
+                    />
+                  <% :pending -> %>
+                    <.stamp_slot
+                      label={gettext("Bank")}
+                      hint={gettext("connecting")}
+                      state={:pending}
+                    />
+                  <% :active -> %>
+                    <%!-- The stamp this step earns, faint until the bank answers. --%>
+                    <.done_stamp card={card} label={gettext("Bank")} rotate={3} preview />
+                  <% :waiting -> %>
+                    <.stamp_slot label={gettext("Bank")} hint={gettext("step %{number}", number: 5)} />
+                <% end %>
+              </:stamps>
+            </.company_card>
+          </div>
         </div>
-        <section class="order-1 lg:order-2" aria-live="polite">
-          <.onboarding_step id={"step-#{@step}"}>
-            <.step_panel {assigns} />
-          </.onboarding_step>
-        </section>
       </div>
+
+      <.mobile_card_sheet
+        name={@current_org.name}
+        rows={rows(@current_org)}
+        stamps={sheet_stamps(assigns)}
+      >
+        <:action :let={suffix}>
+          <.sheet_action {assigns} suffix={suffix} />
+        </:action>
+      </.mobile_card_sheet>
     </div>
     """
   end
@@ -113,12 +131,19 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   # ── Step panels ──────────────────────────────────────────────────────
 
   defp step_panel(%{step: :ksef} = assigns) do
+    assigns = assign(assigns, :ksef_connecting, assigns.ksef_auth_status in @connecting)
+
     ~H"""
-    <%= cond do %>
-      <% @ksef_auth_status == :working -> %>
-        <h1 class={heading_styles()}>{gettext("KSeF is connected.")}</h1>
+    <div class="flex w-full flex-col gap-6">
+      <%= if @ksef_auth_status == :working do %>
+        <div class="flex flex-col gap-4">
+          <h1 class={heading_styles()}>{gettext("KSeF is connected.")}</h1>
+          <p class={lead_styles()}>
+            {gettext("Cost and sales invoices from the last 30 days arrive by themselves.")}
+          </p>
+        </div>
         <.fetch_progress fetching?={@ksef_fetching?} invoices={@invoice_count} />
-        <.primary_link
+        <.primary_action
           id="ksef-next"
           patch={OrganizationNavigation.first_steps_path(:bank)}
           title={gettext("Next: connect the bank")}
@@ -126,285 +151,786 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             (@ksef_fetching? && gettext("Fetching continues in the background")) ||
               gettext("Step %{number} of %{total}", number: 5, total: 5)
           }
+          class="max-lg:hidden"
         />
-      <% @ksef_auth_status in @connecting -> %>
-        <h1 class={heading_styles()}>{gettext("Connecting to KSeF.")}</h1>
-        <p class={lead_styles()}>
-          {gettext(
-            "You do not have to wait. Go on to the bank, and the stamp will appear by itself once the invoices arrive."
-          )}
-        </p>
-        <ol class="mt-6 grid gap-3.5 text-[0.9375rem]">
-          <.timeline_item state={:done} title={gettext("Authorization request sent")} />
-          <.timeline_item
-            state={:running}
-            title={gettext("KSeF is issuing a certificate for Firmowid")}
-          />
-          <.timeline_item
-            state={:waiting}
-            title={gettext("Cost and sales invoices from the last 30 days")}
-          />
-        </ol>
-        <.primary_link
-          id="ksef-next"
-          patch={OrganizationNavigation.first_steps_path(:bank)}
-          title={gettext("Next: connect the bank")}
-          hint={gettext("Connecting continues in the background")}
-        />
-      <% true -> %>
-        <h1 class={heading_styles()}>{gettext("Without KSeF your invoice stays a draft.")}</h1>
-        <p class={lead_styles()}>
-          {gettext(
-            "Cost invoices from the last 30 days will arrive by themselves, and you will send sales invoices in one click."
-          )}
-        </p>
-        <div id="ksef-connection" class="mt-6 rounded-xl bg-white p-5">
-          <.ksef_connection
-            ksef_credential={@ksef_credential}
-            ksef_auth_method={@ksef_auth_method}
-            ksef_auth_status={@ksef_auth_status}
-            ksef_failure={@ksef_failure}
-            uploads={@uploads}
-            allow_token?={false}
-            details={:inline}
-            intro?={false}
-          />
+      <% else %>
+        <div class="flex flex-col gap-4">
+          <h1 class={heading_styles()}>
+            {gettext("Connect KSeF. Invoices will arrive by themselves.")}
+          </h1>
+          <p class={lead_styles()}>
+            {gettext(
+              "Cost invoices from the last 30 days will appear in Firmowid, and you will send sales invoices in one click."
+            )}
+          </p>
         </div>
-    <% end %>
-    <.secondary_link
-      :if={@ksef_auth_status not in [:working | @connecting]}
-      patch={OrganizationNavigation.first_steps_path(:bank)}
-    >
-      {gettext("I will do it later. The stamp will wait.")}
-    </.secondary_link>
+        <.ksef_auth_segments method={@ksef_auth_method} />
+        <%= if @ksef_auth_method == :certificate do %>
+          <.ksef_certificate_form
+            upload={@uploads.ksef_credentials}
+            connecting={@ksef_connecting}
+            failure={@ksef_failure}
+          />
+        <% else %>
+          <.ksef_request_form
+            upload={@uploads.signed_auth_token_request}
+            file={@ksef_uploaded_file}
+            challenge={not is_nil(@ksef_auth_challenge)}
+            connecting={@ksef_connecting}
+            failure={@ksef_failure}
+          />
+        <% end %>
+      <% end %>
+    </div>
     """
   end
 
   defp step_panel(%{step: :bank} = assigns) do
     ~H"""
-    <p
-      :if={@ksef_auth_status == :working and @ksef_fetching?}
-      class="mb-6 flex w-fit items-center gap-2.5 rounded-full border border-grey-200 bg-white py-1.5 pr-3.5 pl-2.5 text-sm text-grey-600"
-    >
-      <span class="size-3.5 rounded-full border-2 border-grey-200 border-t-grey-500 motion-safe:animate-spin"></span>
-      {ngettext(
-        "KSeF: %{count} invoice so far, fetching more",
-        "KSeF: %{count} invoices so far, fetching more",
-        @invoice_count
-      )}
-    </p>
-    <%= if @bank_accounts != [] or @bank_pending? do %>
-      <h1 class={heading_styles()}>
-        <%= cond do %>
-          <% bank_synced?(@bank_accounts) -> %>
-            {gettext("The bank is connected.")}
-          <% @bank_accounts != [] -> %>
-            {gettext("The account has been added.")}
-          <% true -> %>
-            {gettext("Waiting for the bank's consent.")}
-        <% end %>
-      </h1>
-      <p class={lead_styles()}>
-        <%= cond do %>
-          <% bank_synced?(@bank_accounts) -> %>
-            {gettext("Transfers will be matched with invoices automatically.")}
-          <% @bank_accounts != [] -> %>
-            {gettext("You can connect the bank at any time in the settings.")}
-          <% true -> %>
+    <div class="flex w-full flex-col gap-6">
+      <%= if @bank_accounts != [] or @bank_pending? do %>
+        <div class="flex flex-col gap-4">
+          <h1 class={heading_styles()}>
+            <%= cond do %>
+              <% bank_synced?(@bank_accounts) -> %>
+                {gettext("The bank is connected.")}
+              <% @bank_accounts != [] -> %>
+                {gettext("The account has been added.")}
+              <% true -> %>
+                {gettext("Waiting for the bank's consent.")}
+            <% end %>
+          </h1>
+          <p class={lead_styles()}>
+            <%= cond do %>
+              <% bank_synced?(@bank_accounts) -> %>
+                {gettext("Transfers will be matched with invoices automatically.")}
+              <% @bank_accounts != [] -> %>
+                {gettext("You can connect the bank at any time in the settings.")}
+              <% true -> %>
+                {gettext(
+                  "The bank confirms the consent within a minute or two. The stamp will appear by itself."
+                )}
+            <% end %>
+          </p>
+        </div>
+        <.primary_action
+          id="bank-next"
+          patch={OrganizationNavigation.first_steps_path(:plan)}
+          title={gettext("Next: your plan")}
+          hint={gettext("See what the Free plan includes")}
+          class="max-lg:hidden"
+        />
+      <% else %>
+        <div class="flex flex-col gap-4">
+          <h1 class={heading_styles()}>{gettext("Connect the company bank account.")}</h1>
+          <p class={lead_styles()}>
             {gettext(
-              "The bank confirms the consent within a minute or two. The stamp will appear by itself."
+              "We will check which invoices are already paid and which are waiting for a transfer."
             )}
-        <% end %>
-      </p>
-      <.primary_link
-        id="bank-next"
-        patch={OrganizationNavigation.first_steps_path(:plan)}
-        title={gettext("Next: your plan")}
-        hint={gettext("See what the Free plan includes")}
-      />
-    <% else %>
-      <h1 class={heading_styles()}>{gettext("Connect the company bank account.")}</h1>
-      <p class={lead_styles()}>
-        {gettext(
-          "We will check which invoices are already paid and which are waiting for a transfer."
-        )}
-      </p>
-      <p class="mt-5 flex items-center gap-2.5 rounded-xl bg-moss-100 px-4 py-3 text-[0.9375rem] font-medium text-moss-800">
-        <Lucideicons.shield_check class="size-5 shrink-0" aria-hidden="true" />
-        {gettext("Read-only access. We see transfers, but we cannot make any payment.")}
-      </p>
-      <.form for={%{}} id="bank-search" phx-change="search_banks" class="mt-6">
-        <label class="flex h-13 items-center gap-3 rounded-xl border border-grey-300 bg-white px-4 focus-within:border-black">
-          <Lucideicons.search class="size-5 text-grey-900" aria-hidden="true" />
-          <span class="sr-only">{gettext("Search for your bank")}</span>
-          <input
-            name="query"
-            value={@bank_query}
-            phx-debounce="150"
-            placeholder={gettext("Search for your bank")}
-            autocomplete="off"
-            class="w-full border-0 bg-transparent p-0 text-[1.0625rem] text-grey-900 placeholder:text-grey-500 focus:ring-0"
-          />
-        </label>
-      </.form>
-      <%!-- Room for the full list, so the page does not jump while searching. --%>
-      <div
-        id="bank-results"
-        class="mt-3 grid min-h-78 auto-rows-14 grid-cols-2 content-start gap-2"
-      >
+          </p>
+        </div>
+        <.error_toast
+          :if={@bank_connection_failed?}
+          title={gettext("Could not connect to the bank.")}
+          text={
+            gettext(
+              "Logging in to the bank was interrupted or expired. Try again or choose another bank."
+            )
+          }
+          on_close="dismiss_bank_error"
+        />
         <p
-          :if={@institutions_failed?}
-          class="col-span-2 py-4 text-center text-[0.9375rem] text-grey-600"
+          :if={not @bank_connection_failed?}
+          class="flex min-h-16 items-center gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[1.35] text-black shadow-[0_1px_6px_0_rgba(0,0,0,0.02)]"
         >
-          {gettext("We cannot load the banks right now. Try again in a moment or skip this step.")}
+          <Lucideicons.info class="size-4 shrink-0" aria-hidden="true" />
+          {gettext("Read-only access. We see transfers, but we cannot make any payment.")}
         </p>
-        <p
-          :if={visible_institutions(@institutions, @bank_query) == [] and @institutions != []}
-          class="col-span-2 py-4 text-center text-[0.9375rem] text-grey-600"
-        >
-          {gettext("We cannot find this bank.")}
+        <div class="flex flex-col gap-2">
+          <.form for={%{}} id="bank-search" phx-change="search_banks">
+            <label class="flex h-10 items-center gap-2 rounded border border-grey-200 bg-grey-100 p-2 focus-within:border-grey-900">
+              <Lucideicons.search class="size-6 shrink-0 text-grey-700" aria-hidden="true" />
+              <span class="sr-only">{gettext("Search for your bank")}</span>
+              <input
+                name="query"
+                value={@bank_query}
+                phx-debounce="150"
+                placeholder={gettext("Search for your bank")}
+                autocomplete="off"
+                class="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-grey-700 placeholder:text-grey-400 focus:ring-0"
+              />
+            </label>
+          </.form>
+          <div id="bank-results" class="grid grid-cols-2 gap-2">
+            <div
+              :if={@institutions_failed?}
+              class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
+            >
+              <Lucideicons.search_x class="size-6 text-grey-500" aria-hidden="true" />
+              <p class="text-sm/5 text-grey-600">
+                {gettext(
+                  "We cannot load the banks right now. Try again in a moment or skip this step."
+                )}
+              </p>
+            </div>
+            <div
+              :if={visible_institutions(@institutions, @bank_query) == [] and @institutions != []}
+              class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
+            >
+              <Lucideicons.search class="size-6 text-grey-900" aria-hidden="true" />
+              <p class="mt-2 text-sm/5 font-medium text-grey-900">
+                {gettext("We did not find “%{query}”.", query: String.trim(@bank_query))}
+              </p>
+              <p class="text-sm/5 text-grey-600">
+                {gettext(
+                  "Not every bank offers a connection. Skip this step – you will upload the statement later in Transactions."
+                )}
+              </p>
+            </div>
+            <.button
+              :for={institution <- visible_institutions(@institutions, @bank_query)}
+              id={"institution-#{institution.id}"}
+              type="button"
+              variant="unstyled"
+              phx-click="connect_bank"
+              phx-value-id={institution.id}
+              phx-value-days={institution.transaction_total_days}
+              phx-disable-with
+              class="flex h-12 min-w-0 items-center gap-3 rounded border border-grey-200 bg-white px-3 text-left text-sm text-grey-900 transition-colors hover:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+            >
+              <.bank_card name={institution.name} institution_id={institution.id} />
+              <span class="truncate" title={institution.name}>{institution.name}</span>
+            </.button>
+          </div>
+        </div>
+        <p class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+          <span class="text-grey-600">{gettext("Your bank is not on the list?")}</span>
+          <.link
+            kind="unstyled"
+            patch={OrganizationNavigation.first_steps_path(:plan)}
+            class="font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          >
+            {gettext("Skip for now")}
+          </.link>
         </p>
-        <.button
-          :for={institution <- visible_institutions(@institutions, @bank_query)}
-          id={"institution-#{institution.id}"}
-          type="button"
-          variant="unstyled"
-          phx-click="connect_bank"
-          phx-value-id={institution.id}
-          phx-value-days={institution.transaction_total_days}
-          phx-disable-with
-          class="flex min-w-0 items-center gap-2.5 rounded-xl border border-grey-200 bg-white px-3.5 text-left text-[0.9375rem]/tight font-medium text-grey-900 hover:border-black"
-        >
-          <img
-            src={~p"/banki/#{institution.id}/logotyp"}
-            alt=""
-            class="size-5 shrink-0 object-contain"
-          />
-          <%!-- Two lines, so banks sharing a first word stay apart on a phone. --%>
-          <span class="line-clamp-2">{institution.name}</span>
-        </.button>
-      </div>
-
-      <.secondary_link patch={OrganizationNavigation.first_steps_path(:plan)}>
-        {gettext("Skip for now")}
-      </.secondary_link>
-    <% end %>
+      <% end %>
+    </div>
     """
   end
 
   defp step_panel(%{step: :plan} = assigns) do
     ~H"""
-    <h1 class={heading_styles()}>{gettext("You start for free.")}</h1>
-    <p class={lead_styles()}>
-      {gettext("The Free plan needs no card and does not run out after a trial.")}
-    </p>
-    <dl class="mt-6 divide-y divide-grey-200 rounded-2xl border border-grey-300 bg-white px-5">
-      <div
-        :for={{label, value} <- free_plan_limits()}
-        class="flex items-baseline justify-between gap-4 py-3.5"
-      >
-        <dt class="text-[0.9375rem] text-grey-700">{label}</dt>
-        <dd class="shrink-0 text-right text-[0.9375rem] font-medium text-grey-900">{value}</dd>
+    <div class="flex w-full flex-col gap-6">
+      <div class="flex flex-col gap-4">
+        <h1 class={["text-balance", heading_styles()]}>{gettext("You start for free.")}</h1>
+        <p class={lead_styles()}>
+          {gettext("The Free plan needs no card and does not run out after a trial.")}
+        </p>
       </div>
-    </dl>
-
-    <h2 class="mt-8 text-[1.0625rem] font-medium text-grey-900">
-      {gettext("When will you need a paid plan?")}
-    </h2>
-    <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">
-      {gettext(
-        "Only when the company outgrows the Free plan: a third person on the team, a second bank account or a fourth project. We will write to you as soon as you start going over the limits."
-      )}
-    </p>
-    <p class="mt-4 text-[0.9375rem]/relaxed font-medium text-grey-900">
-      {gettext(
-        "We believe in your success. We want your company to grow, and we want to grow with it."
-      )}
-    </p>
-
-    <.primary_link
-      id="plan-next"
-      patch={OrganizationNavigation.first_steps_path(:gotowe)}
-      title={gettext("Continue")}
-      hint={gettext("One last question")}
-    />
+      <dl class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm/5">
+        <div
+          :for={{label, value} <- free_plan_limits()}
+          class="flex items-center justify-between gap-4 px-4 py-3"
+        >
+          <dt class="text-grey-700">{label}</dt>
+          <dd class="shrink-0 text-right font-medium text-grey-900">{value}</dd>
+        </div>
+      </dl>
+      <div class="flex flex-col gap-2 text-sm/5">
+        <p class="font-medium text-grey-900">{gettext("When will you need a paid plan?")}</p>
+        <p class="text-grey-700">
+          {gettext(
+            "Only when the company outgrows the Free plan: a third person on the team, a second bank account or a fourth project. We will write to you before you reach the limit."
+          )}
+        </p>
+      </div>
+      <.primary_action
+        id="plan-next"
+        patch={OrganizationNavigation.first_steps_path(:gotowe)}
+        title={gettext("Continue")}
+        class="max-lg:hidden"
+      />
+    </div>
     """
   end
 
   defp step_panel(%{step: :gotowe} = assigns) do
     ~H"""
-    <p
-      :if={all_stamped?(assigns)}
-      class="mb-6 flex w-fit items-center gap-2 rounded-full border border-moss-300 bg-moss-100 px-3 py-1 text-sm font-medium text-moss-800"
-    >
-      <Lucideicons.check class="size-4" aria-hidden="true" />
-      {gettext("All stamps are in place")}
-    </p>
-    <h1 class={heading_styles()}>
-      {(all_stamped?(assigns) && gettext("The company is ready to work.")) ||
-        gettext("The company is almost ready.")}
-    </h1>
-    <p class={lead_styles()}>
-      <span :if={@ksef_auth_status == :working}>
-        {ngettext(
-          "%{count} cost invoice arrived from KSeF, and new ones will keep arriving.",
-          "%{count} cost invoices arrived from KSeF, and new ones will keep arriving.",
-          @invoice_count
-        )}
-      </span>
-      <span :if={bank_synced?(@bank_accounts)}>{gettext("Transfers will be matched with invoices.")}</span>
-      {connect_later_hint(@ksef_auth_status == :working, bank_synced?(@bank_accounts))}
-    </p>
-    <.form for={%{}} id="finish-form" phx-submit="finish" class="mt-8">
-      <fieldset>
-        <legend class="text-[1.0625rem] font-medium text-grey-900">
-          {gettext("How did you hear about Firmowid?")}
-        </legend>
-        <p class="mt-1 text-sm text-grey-600">{gettext("Optional, but it helps us a lot.")}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <label
-            :for={{label, source} <- heard_from_options()}
-            class="cursor-pointer rounded-full border border-grey-300 bg-white px-3.5 py-1.5 text-sm text-grey-900 transition-colors hover:border-grey-500 has-checked:border-black has-checked:bg-black has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-black"
-          >
-            <input type="radio" name="heard_from" value={source} class="sr-only" />
-            {label}
-          </label>
-        </div>
-      </fieldset>
-
-      <.button
-        id="go-to-app"
-        type="submit"
-        variant="unstyled"
-        class="mt-8 flex w-full items-center gap-4 rounded-xl bg-black px-5.5 py-4 text-left text-white shadow-[0_18px_36px_-20px_rgba(0,0,0,.6)] transition-colors hover:bg-grey-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-      >
-        <.client_logo
-          :if={@connecting_client}
-          app={@connecting_client.app}
-          class="size-10 rounded-lg p-2"
-        />
-        <span class="flex-1">
-          <%= if @connecting_client do %>
-            <span class="block text-lg font-medium">
-              {gettext("Connect with %{client}", client: @connecting_client.name)}
-            </span>
-            <span class="block text-sm text-white/65">
-              {gettext("Approve the connection and return to %{client}",
-                client: @connecting_client.name
+    <div class="flex w-full flex-col gap-6">
+      <div class="flex flex-col gap-4">
+        <h1 class={heading_styles()}>
+          {(all_stamped?(assigns) && gettext("The company is ready.")) ||
+            gettext("The company is almost ready.")}
+        </h1>
+        <p class={lead_styles()}>
+          <%= if all_stamped?(assigns) do %>
+            {gettext(
+              "The card has all the stamps. You can finish a skipped step at any time in the company settings."
+            )}
+          <% else %>
+            <span :if={@ksef_auth_status == :working}>
+              {ngettext(
+                "%{count} cost invoice arrived from KSeF, and new ones will keep arriving.",
+                "%{count} cost invoices arrived from KSeF, and new ones will keep arriving.",
+                @invoice_count
               )}
             </span>
-          <% else %>
-            <span class="block text-lg font-medium">{gettext("Go to Firmowid")}</span>
-            <span class="block text-sm text-white/65">{gettext(
-              "Everything you set up is waiting there"
-            )}</span>
+            <span :if={bank_synced?(@bank_accounts)}>
+              {gettext("Transfers will be matched with invoices.")}
+            </span>
+            {connect_later_hint(@ksef_auth_status == :working, bank_synced?(@bank_accounts))}
           <% end %>
-        </span>
-        <Lucideicons.arrow_right class="size-5" aria-hidden="true" />
+        </p>
+      </div>
+      <.form for={%{}} id="finish-form" phx-submit="finish" class="flex flex-col gap-6">
+        <fieldset class="flex w-full flex-col">
+          <legend class="text-sm/5 font-medium text-grey-900">
+            {gettext("How did you hear about Firmowid?")}
+          </legend>
+          <p class="mt-0.5 text-sm/5 text-grey-600">
+            {gettext("Optional... but it helps us a lot.")}
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <label
+              :for={{label, source} <- heard_from_options()}
+              class="cursor-pointer rounded border border-grey-200 bg-white px-3 py-1.5 text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:border-grey-400 has-checked:border-teal-400 has-checked:bg-teal-200 has-checked:text-teal-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-black"
+            >
+              <input type="radio" name="heard_from" value={source} class="sr-only" />
+              {label}
+            </label>
+          </div>
+        </fieldset>
+        <%= if @connecting_client do %>
+          <.button
+            variant="unstyled"
+            id="go-to-app"
+            type="submit"
+            class="flex w-full items-center gap-3 rounded bg-black px-4 py-3 text-left text-white transition-colors hover:bg-grey-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          >
+            <.client_logo app={@connecting_client.app} class="size-8 rounded p-1.5" />
+            <span class="flex-1">
+              <span class="block text-base font-medium">
+                {gettext("Connect with %{client}", client: @connecting_client.name)}
+              </span>
+              <span class="block text-sm text-white/65">
+                {gettext("Approve the connection and return to %{client}",
+                  client: @connecting_client.name
+                )}
+              </span>
+            </span>
+            <Lucideicons.chevron_right class="size-5" aria-hidden="true" />
+          </.button>
+        <% else %>
+          <.button
+            variant="unstyled"
+            id="go-to-app"
+            type="submit"
+            class={["max-lg:hidden", main_button_styles()]}
+          >
+            {gettext("Go to Firmowid")}
+            <Lucideicons.chevron_right class="size-5" aria-hidden="true" />
+          </.button>
+        <% end %>
+      </.form>
+    </div>
+    """
+  end
+
+  # ── Bottom sheet (phones and tablets) ────────────────────────────────
+
+  defp sheet_stamps(assigns) do
+    [
+      %{
+        kind: :billing,
+        state: :done,
+        text: billing_stamp_text(assigns.current_org.industry, assigns.current_org.bills_hourly),
+        icon: billing_icon(assigns.current_org.bills_hourly),
+        rotate: -9,
+        label: gettext("Industry"),
+        hint: ""
+      },
+      sheet_ksef_stamp(ksef_stamp(assigns)),
+      sheet_bank_stamp(bank_stamp(assigns))
+    ]
+  end
+
+  defp sheet_ksef_stamp(:done), do: %{kind: :ksef, state: :done, rotate: 3, label: "KSeF", hint: ""}
+
+  defp sheet_ksef_stamp(:connecting),
+    do: %{kind: :ksef, state: :waiting, rotate: 3, label: "KSeF", hint: gettext("connecting")}
+
+  defp sheet_ksef_stamp(:active), do: %{kind: :ksef, state: :preview, rotate: 3, label: "KSeF", hint: ""}
+
+  defp sheet_ksef_stamp(:waiting),
+    do: %{kind: :ksef, state: :waiting, rotate: 3, label: "KSeF", hint: gettext("step %{number}", number: 4)}
+
+  defp sheet_bank_stamp(:done), do: %{kind: :bank, state: :done, rotate: -5, label: gettext("Bank"), hint: ""}
+
+  defp sheet_bank_stamp(:pending),
+    do: %{kind: :bank, state: :waiting, rotate: -5, label: gettext("Bank"), hint: gettext("connecting")}
+
+  defp sheet_bank_stamp(:active), do: %{kind: :bank, state: :preview, rotate: -5, label: gettext("Bank"), hint: ""}
+
+  defp sheet_bank_stamp(:waiting),
+    do: %{kind: :bank, state: :waiting, rotate: -5, label: gettext("Bank"), hint: gettext("step %{number}", number: 5)}
+
+  attr :suffix, :string, required: true
+
+  defp sheet_action(%{step: :ksef, ksef_auth_status: :working} = assigns) do
+    ~H"""
+    <.primary_action
+      id={"mobile-ksef-next" <> @suffix}
+      patch={OrganizationNavigation.first_steps_path(:bank)}
+      title={gettext("Next: connect the bank")}
+      size={:large}
+    />
+    """
+  end
+
+  defp sheet_action(%{step: :ksef} = assigns) do
+    assigns =
+      assigns
+      |> assign(:ksef_connecting, assigns.ksef_auth_status in @connecting)
+      |> assign(
+        :ksef_form,
+        if(assigns.ksef_auth_method == :certificate,
+          do: "ksef-certificate-form",
+          else: "ksef-request-form"
+        )
+      )
+
+    ~H"""
+    <.sheet_submit
+      id={"mobile-ksef-connect" <> @suffix}
+      form={@ksef_form}
+      label={gettext("Connect to KSeF")}
+      disabled={@ksef_connecting}
+    />
+    """
+  end
+
+  defp sheet_action(%{step: :bank, bank_accounts: [_account | _accounts]} = assigns), do: sheet_bank_next(assigns)
+
+  defp sheet_action(%{step: :bank, bank_pending?: true} = assigns), do: sheet_bank_next(assigns)
+
+  defp sheet_action(%{step: :plan} = assigns) do
+    ~H"""
+    <.primary_action
+      id={"mobile-plan-next" <> @suffix}
+      patch={OrganizationNavigation.first_steps_path(:gotowe)}
+      title={gettext("Continue")}
+      size={:large}
+    />
+    """
+  end
+
+  defp sheet_action(%{step: :gotowe} = assigns) do
+    ~H"""
+    <.sheet_submit
+      id={"mobile-go-to-app" <> @suffix}
+      form="finish-form"
+      label={
+        if @connecting_client do
+          gettext("Connect with %{client}", client: @connecting_client.name)
+        else
+          gettext("Go to Firmowid")
+        end
+      }
+    />
+    """
+  end
+
+  # A step without one main action keeps the sheet without a button.
+  defp sheet_action(_assigns) do
+    assigns = %{}
+    ~H|<span class="hidden"></span>|
+  end
+
+  defp sheet_bank_next(assigns) do
+    ~H"""
+    <.primary_action
+      id={"mobile-bank-next" <> @suffix}
+      patch={OrganizationNavigation.first_steps_path(:plan)}
+      title={gettext("Next: your plan")}
+      size={:large}
+    />
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :form, :string, required: true
+  attr :label, :string, required: true
+  attr :disabled, :boolean, default: false
+
+  defp sheet_submit(assigns) do
+    ~H"""
+    <.button
+      variant="unstyled"
+      id={@id}
+      type="submit"
+      form={@form}
+      disabled={@disabled}
+      class={main_button_styles(:large)}
+    >
+      {@label}
+      <Lucideicons.chevron_right class="size-5" aria-hidden="true" />
+    </.button>
+    """
+  end
+
+  # ── KSeF ─────────────────────────────────────────────────────────────
+
+  attr :method, :atom, required: true
+
+  defp ksef_auth_segments(assigns) do
+    ~H"""
+    <div
+      role="group"
+      aria-label={gettext("How to connect to KSeF")}
+      class="flex h-9 w-full items-center gap-0.5 overflow-hidden rounded border border-grey-200 bg-white"
+    >
+      <.button
+        :for={{label, method} <- ksef_auth_methods()}
+        variant="unstyled"
+        type="button"
+        aria-pressed={to_string(@method == method)}
+        phx-click="select_ksef_auth_method"
+        phx-value-method={method}
+        class={[
+          "flex h-full flex-1 items-center justify-center px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black",
+          if(@method == method,
+            do: "rounded-l-[2px] bg-grey-200 text-grey-900",
+            else: "rounded-full text-grey-700 hover:bg-grey-50"
+          )
+        ]}
+      >
+        {label}
       </.button>
+    </div>
+    """
+  end
+
+  attr :upload, :any, required: true
+  attr :file, :map, default: nil
+  attr :challenge, :boolean, required: true
+  attr :connecting, :boolean, required: true
+  attr :failure, :map, default: nil
+
+  defp ksef_request_form(assigns) do
+    ~H"""
+    <.form
+      for={%{}}
+      id="ksef-request-form"
+      phx-change="validate_signed_auth_token_request"
+      phx-submit="upload_signed_auth_token_request"
+      class="flex w-full flex-col gap-6"
+    >
+      <div class="flex flex-col gap-5 rounded border border-grey-200 bg-white p-6">
+        <div class="flex items-center gap-3">
+          <span class={ksef_step_number_styles()} aria-hidden="true">1</span>
+          <.button
+            variant="unstyled"
+            id="download-ksef-auth-token-request"
+            type="button"
+            phx-hook="KsefAuthDownload"
+            phx-click="download_ksef_auth_token_request"
+            class="cursor-pointer text-left text-sm font-medium text-grey-700 underline-offset-4 transition-colors hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black active:opacity-80"
+          >
+            {gettext("Download the access request")}
+          </.button>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class={ksef_step_number_styles()} aria-hidden="true">2</span>
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <p class="text-sm/6 font-medium text-grey-900">{gettext("Sign the file")}</p>
+            <p class="text-sm/5 text-grey-600">
+              {gettext("With a Trusted Profile or a qualified signature.")}
+            </p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class={ksef_step_number_styles()} aria-hidden="true">3</span>
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <p class="text-sm/6 font-medium text-grey-900">{gettext("Upload the signed file")}</p>
+            <%= cond do %>
+              <% @upload.entries != [] -> %>
+                <div :for={entry <- @upload.entries} class={ksef_file_row_styles()}>
+                  <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
+                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <p class="truncate text-sm/5 font-medium text-grey-900" title={entry.client_name}>
+                      {entry.client_name}
+                    </p>
+                    <p class="text-xs/4 text-grey-600">{file_size(entry.client_size)}</p>
+                  </div>
+                  <.button
+                    variant="unstyled"
+                    type="button"
+                    phx-click="cancel_ksef_upload"
+                    phx-value-ref={entry.ref}
+                    aria-label={gettext("Remove the file")}
+                    class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  >
+                    <Lucideicons.x class="size-4" aria-hidden="true" />
+                  </.button>
+                </div>
+              <% @file -> %>
+                <div class={ksef_file_row_styles()}>
+                  <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
+                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <p class="truncate text-sm/5 font-medium text-grey-900" title={@file.name}>
+                      {@file.name}
+                    </p>
+                    <p class="text-xs/4 text-grey-600">{file_size(@file.size)}</p>
+                  </div>
+                </div>
+              <% true -> %>
+                <label
+                  for={@upload.ref}
+                  phx-drop-target={@upload.ref}
+                  class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-grey-300 bg-grey-50 px-4 py-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black hover:border-grey-500 active:opacity-80"
+                >
+                  <Lucideicons.upload class="size-5 text-grey-900" aria-hidden="true" />
+                  <span class="text-sm/5 font-medium text-grey-900">
+                    {gettext("Drag the .xml file")}
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <span class="text-sm/[1.125rem] text-grey-600">{gettext("or")}</span>
+                    <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
+                      {gettext("choose from disk")}
+                    </span>
+                  </span>
+                  <.live_file_input upload={@upload} class="sr-only" />
+                </label>
+            <% end %>
+            <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
+              {present_upload_error(error)}
+            </p>
+          </div>
+        </div>
+      </div>
+      <.ksef_submit
+        failure={@failure}
+        connecting={@connecting}
+        disabled={not @challenge or @upload.entries == []}
+      />
     </.form>
     """
   end
+
+  attr :failure, :map, default: nil
+  attr :connecting, :boolean, required: true
+  attr :disabled, :boolean, required: true
+
+  defp ksef_submit(assigns) do
+    ~H"""
+    <div class="flex w-full flex-col gap-3">
+      <.error_toast
+        :if={@failure}
+        title={gettext("KSeF rejected the file.")}
+        text={failure_message(@failure)}
+        on_close="dismiss_ksef_error"
+      />
+      <%= if @connecting do %>
+        <.button variant="unstyled" type="submit" disabled class={disabled_button_styles()}>
+          <Lucideicons.loader_circle
+            class="size-5 shrink-0 motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+          {gettext("Connecting to KSeF…")}
+        </.button>
+        <p role="status" class="text-sm/5 text-grey-600">
+          {gettext("This usually takes a few seconds. Do not close this page.")}
+        </p>
+      <% else %>
+        <.button
+          variant="unstyled"
+          type="submit"
+          disabled={@disabled}
+          phx-disable-with={gettext("Connecting to KSeF…")}
+          class={["max-lg:hidden", main_button_styles()]}
+        >
+          {gettext("Connect to KSeF")}
+        </.button>
+        <p class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+          <span class="text-grey-600">{gettext("Don't have access right now?")}</span>
+          <.link
+            kind="unstyled"
+            patch={OrganizationNavigation.first_steps_path(:bank)}
+            class="font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          >
+            {gettext("I will do it later")}
+          </.link>
+        </p>
+      <% end %>
+    </div>
+    """
+  end
+
+  attr :upload, :any, required: true
+  attr :connecting, :boolean, required: true
+  attr :failure, :map, default: nil
+
+  defp ksef_certificate_form(assigns) do
+    assigns =
+      assign(assigns,
+        cert_entries: credential_entries(assigns.upload.entries, ".crt"),
+        key_entries: credential_entries(assigns.upload.entries, ".key")
+      )
+
+    ~H"""
+    <.form
+      for={%{}}
+      id="ksef-certificate-form"
+      phx-change="validate_ksef_certificate"
+      phx-submit="save_ksef_certificate"
+      class="flex w-full flex-col gap-6"
+    >
+      <div class="flex flex-col gap-4 rounded border border-grey-200 bg-white p-6">
+        <p class="text-sm/5 text-grey-700">
+          {gettext(
+            "You already have a certificate from the KSeF Taxpayer Application? Upload it together with the private key."
+          )}
+        </p>
+        <div class="flex flex-col gap-1.5">
+          <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
+          <%= if @cert_entries == [] do %>
+            <.ksef_credential_dropzone upload={@upload} with_input={@key_entries != []} />
+          <% else %>
+            <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} />
+          <% end %>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
+          <%= if @key_entries == [] do %>
+            <.ksef_credential_dropzone upload={@upload} with_input={@cert_entries == []} />
+          <% else %>
+            <.ksef_credential_file :for={entry <- @key_entries} entry={entry} />
+          <% end %>
+        </div>
+        <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
+          {present_upload_error(error)}
+        </p>
+        <.auth_field
+          id="ksef-key-password"
+          name="private_key_password"
+          type="password"
+          label={gettext("Key password")}
+          placeholder={gettext("The password you set when generating the key")}
+          required
+        />
+      </div>
+      <.ksef_submit
+        failure={@failure}
+        connecting={@connecting}
+        disabled={@cert_entries == [] or @key_entries == []}
+      />
+    </.form>
+    """
+  end
+
+  attr :upload, :any, required: true
+  attr :with_input, :boolean, required: true
+
+  defp ksef_credential_dropzone(assigns) do
+    ~H"""
+    <label
+      for={@upload.ref}
+      phx-drop-target={@upload.ref}
+      class="flex cursor-pointer items-center justify-center gap-2 rounded border border-dashed border-grey-300 bg-grey-50 py-3 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black hover:border-grey-500 active:opacity-80"
+    >
+      <Lucideicons.upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
+      <span class="text-sm/[1.125rem] text-grey-600">{gettext("Drag a file or")}</span>
+      <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
+        {gettext("choose from disk")}
+      </span>
+      <.live_file_input :if={@with_input} upload={@upload} class="sr-only" />
+    </label>
+    """
+  end
+
+  attr :entry, :map, required: true
+
+  defp ksef_credential_file(assigns) do
+    ~H"""
+    <div class={ksef_file_row_styles()}>
+      <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p class="truncate text-sm/5 font-medium text-grey-900" title={@entry.client_name}>
+          {@entry.client_name}
+        </p>
+        <p class="text-xs/4 text-grey-600">{file_size(@entry.client_size)}</p>
+      </div>
+      <.button
+        variant="unstyled"
+        type="button"
+        phx-click="cancel_ksef_credential"
+        phx-value-ref={@entry.ref}
+        aria-label={gettext("Remove the file")}
+        class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+      >
+        <Lucideicons.x class="size-4" aria-hidden="true" />
+      </.button>
+    </div>
+    """
+  end
+
+  defp ksef_auth_methods do
+    [
+      {gettext("Trusted Profile"), :trusted_profile},
+      {gettext("KSeF certificate"), :certificate}
+    ]
+  end
+
+  defp ksef_step_number_styles,
+    do: "grid size-6 shrink-0 place-items-center rounded-full bg-grey-100 text-xs font-medium text-grey-700"
+
+  defp ksef_file_row_styles, do: "flex items-center gap-3 rounded border border-grey-200 bg-white p-3"
+
+  defp main_button_styles(size \\ :regular) do
+    "flex w-full items-center justify-center rounded bg-black font-medium text-white transition-[color,background-color,scale] duration-150 ease-out hover:bg-grey-800 active:scale-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:bg-grey-800 disabled:text-grey-400 " <>
+      case size do
+        :large -> "h-12 gap-2 px-3 py-1.5 text-base"
+        :regular -> "h-9 gap-1.5 px-2.5 py-1.5 text-base"
+      end
+  end
+
+  defp disabled_button_styles,
+    do:
+      "flex h-9 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded bg-grey-800 px-2.5 py-1.5 text-base font-medium text-grey-400"
+
+  defp credential_entries(entries, extension) do
+    Enum.filter(entries, &String.ends_with?(String.downcase(&1.client_name || ""), extension))
+  end
+
+  attr :title, :string, required: true
+  attr :text, :string, required: true
+  attr :on_close, :string, required: true
+
+  defp error_toast(assigns) do
+    ~H"""
+    <div
+      role="alert"
+      class="flex min-h-19 items-start gap-3 rounded border border-grey-700/10 bg-brick-200 p-4 shadow-[0_1px_6px_0_rgba(0,0,0,0.02)]"
+    >
+      <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0 text-brick-700" aria-hidden="true" />
+      <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm text-brick-700">
+        <p class="font-medium">{@title}</p>
+        <p class="leading-[1.35]">{@text}</p>
+      </div>
+      <.button
+        variant="unstyled"
+        type="button"
+        phx-click={@on_close}
+        aria-label={gettext("Close")}
+        class="grid size-5 shrink-0 place-items-center rounded text-brick-700 transition-colors hover:text-brick-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brick-700"
+      >
+        <Lucideicons.x class="size-4" aria-hidden="true" />
+      </.button>
+    </div>
+    """
+  end
+
+  # ── Content and copy ─────────────────────────────────────────────────
 
   # The Free plan as the pricing page offers it.
   defp free_plan_limits do
@@ -415,7 +941,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       {gettext("Users"), Integer.to_string(limits.users)},
       {gettext("Bank accounts with transfer matching"), Integer.to_string(limits.bank_institutions)},
       {gettext("Time tracking"), gettext("up to 3 projects")},
-      {gettext("Document OCR"), ngettext("%{count} document", "%{count} documents", ocr_documents)}
+      {gettext("Document OCR"), ngettext("%{count} document a month", "%{count} documents a month", ocr_documents)}
     ]
   end
 
@@ -432,44 +958,63 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   # ── Building blocks ──────────────────────────────────────────────────
 
-  defp heading_styles,
-    do: "text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 sm:text-[2.625rem]/[1.1]"
+  # The form column keeps the gap the step files use: 16px around the form, 24px around the plan.
+  defp form_column_styles(step) when step in [:plan, :gotowe],
+    do: "mx-auto flex w-full max-w-[640px] flex-col gap-6 pt-2 xl:max-w-[404px]"
 
-  defp lead_styles, do: "mt-4 text-[1.0625rem]/relaxed text-grey-700"
+  defp form_column_styles(_step),
+    do: "mx-auto flex w-full max-w-[640px] flex-col gap-4 pt-2 max-lg:pt-0 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0"
+
+  defp heading_styles, do: "text-[2rem]/[2.25rem] font-semibold text-grey-900 lg:text-[2.625rem]/[3rem]"
+
+  defp lead_styles, do: "text-base/[1.375rem] text-grey-700"
+
+  attr :step, :atom, required: true
+
+  defp back_link(assigns) do
+    {mode, path} = back_path(assigns.step)
+    assigns = assign(assigns, back_mode: mode, back_path_to: path)
+
+    ~H"""
+    <.link
+      id="onboarding-back"
+      kind="unstyled"
+      patch={(@back_mode == :patch && @back_path_to) || nil}
+      navigate={(@back_mode == :navigate && @back_path_to) || nil}
+      class="group flex w-fit items-center gap-1 rounded text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:hidden"
+    >
+      <Lucideicons.chevron_left class="size-4" aria-hidden="true" />
+      <span>{gettext("Back")}</span>
+    </.link>
+    """
+  end
 
   # The company details are edited on the onboarding page, which saves them instead of creating a company.
   defp back_path(:ksef), do: {:navigate, OrganizationNavigation.onboarding_path(:branza)}
-  defp back_path(:bank), do: OrganizationNavigation.first_steps_path(:ksef)
-  defp back_path(:plan), do: OrganizationNavigation.first_steps_path(:bank)
-  defp back_path(:gotowe), do: OrganizationNavigation.first_steps_path(:plan)
+  defp back_path(:bank), do: {:patch, OrganizationNavigation.first_steps_path(:ksef)}
+  defp back_path(:plan), do: {:patch, OrganizationNavigation.first_steps_path(:bank)}
+  defp back_path(:gotowe), do: {:patch, OrganizationNavigation.first_steps_path(:plan)}
+
+  # The header's chevron goes back the same way the link under it does.
+  defp header_back(:gotowe), do: nil
+
+  defp header_back(step) do
+    case back_path(step) do
+      {:navigate, path} -> {:navigate, path}
+      {:patch, path} -> path
+    end
+  end
 
   defp step_number(:ksef), do: 4
   defp step_number(:bank), do: 5
   defp step_number(_plan_or_gotowe), do: :done
-
-  attr :patch, :string, required: true
-  slot :inner_block, required: true
-
-  # A way past the step that is not its main action: a quiet text link on a
-  # wide screen, a full-width button on a phone, where a link is too small to tap.
-  defp secondary_link(assigns) do
-    ~H"""
-    <.link
-      kind="unstyled"
-      patch={@patch}
-      class="mt-6 inline-block text-[0.9375rem] text-grey-700 underline underline-offset-4 max-sm:flex max-sm:w-full max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-grey-300 max-sm:bg-white max-sm:py-3.5 max-sm:font-medium max-sm:text-grey-900 max-sm:no-underline"
-    >
-      {render_slot(@inner_block)}
-    </.link>
-    """
-  end
 
   attr :fetching?, :boolean, required: true
   attr :invoices, :integer, required: true
 
   defp fetch_progress(assigns) do
     ~H"""
-    <ol class="mt-6 grid gap-3.5 text-[0.9375rem]">
+    <ol class="flex flex-col gap-3.5 text-[0.9375rem]">
       <.timeline_item state={:done} title={gettext("KSeF issued a certificate for Firmowid")} />
       <.timeline_item
         state={(@fetching? && :running) || :done}
@@ -483,7 +1028,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         }
       />
     </ol>
-    <p :if={@fetching?} class="mt-4 text-[0.8125rem]/relaxed text-grey-600">
+    <p :if={@fetching?} class="text-[0.8125rem]/relaxed text-grey-600">
       {gettext(
         "This usually takes a dozen or so seconds. With many invoices KSeF may need even several dozen minutes."
       )}
@@ -522,27 +1067,51 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   attr :id, :string, required: true
   attr :title, :string, required: true
-  attr :hint, :string, required: true
-  attr :patch, :string, default: nil
-  attr :navigate, :string, default: nil
+  attr :hint, :string, default: nil
+  attr :patch, :string, required: true
 
-  defp primary_link(assigns) do
+  attr :size, :atom,
+    default: :regular,
+    values: [:regular, :large],
+    doc: "the step button in the page, or the taller one of the bottom sheet"
+
+  attr :class, :any,
+    default: nil,
+    doc: "the wrapper, hidden on phones where the sheet holds the button"
+
+  defp primary_action(assigns) do
     ~H"""
-    <.link
-      id={@id}
-      kind="unstyled"
-      patch={@patch}
-      navigate={@navigate}
-      class="mt-7 flex w-full items-center gap-4 rounded-xl bg-black px-5.5 py-4 text-white shadow-[0_18px_36px_-20px_rgba(0,0,0,.6)] transition-colors hover:bg-grey-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-    >
-      <span class="flex-1">
-        <span class="block text-lg font-medium">{@title}</span>
-        <span class="block text-sm text-white/65">{@hint}</span>
-      </span>
-      <Lucideicons.arrow_right class="size-5" aria-hidden="true" />
-    </.link>
+    <div class={["flex flex-col gap-2", @class]}>
+      <.link id={@id} kind="unstyled" patch={@patch} class={main_button_styles(@size)}>
+        {@title}
+        <Lucideicons.chevron_right class="size-5" aria-hidden="true" />
+      </.link>
+      <p :if={@hint && @size == :regular} class="text-sm text-grey-600">{@hint}</p>
+    </div>
     """
   end
+
+  defp file_size(nil), do: ""
+
+  defp file_size(bytes) when is_integer(bytes) do
+    "#{max(1, div(bytes + 1023, 1024))} KB"
+  end
+
+  defp present_upload_error(:too_large), do: gettext("The file is too large.")
+  defp present_upload_error(:too_many_files), do: gettext("Choose exactly two files.")
+  defp present_upload_error(:not_accepted), do: gettext("Only .crt and .key files are allowed.")
+  defp present_upload_error(_error), do: gettext("The file could not be uploaded.")
+
+  defp failure_message(%{reason: :certificate_limit_exhausted}),
+    do: gettext("The KSeF certificate limit has been reached.")
+
+  defp failure_message(%{reason: :invalid_credentials}) do
+    gettext("Could not authenticate with KSeF. Check the certificate, key and password and try again.")
+  end
+
+  defp failure_message(%{reason: :authentication_failed}), do: gettext("KSeF authentication failed.")
+
+  defp failure_message(_failure), do: gettext("An error occurred while generating the KSeF certificate.")
 
   # ── Lifecycle ────────────────────────────────────────────────────────
 
@@ -578,6 +1147,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
        institutions: [],
        institutions_failed?: false,
        bank_query: "",
+       bank_connection_failed?: false,
+       ksef_uploaded_file: nil,
        fetch_check_scheduled?: false
      )
      |> assign_invoice_count()
@@ -593,6 +1164,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     socket =
       socket
       |> assign(:step, step(params, socket.assigns))
+      |> assign(:bank_connection_failed?, false)
       |> handle_bank_return(params)
 
     socket = if socket.assigns.step == :bank, do: assign_institutions(socket), else: socket
@@ -606,8 +1178,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   def handle_event("connect_bank", %{"id" => institution_id, "days" => days}, socket) do
-    # GoCardless appends `?ref=` to the redirect, so it gets no query of its own;
-    # `ref` alone brings the owner back to the bank step.
+    # GoCardless appends its own query to the redirect, so it gets none of ours;
+    # the bare ref brings the owner back to the bank step.
     redirect_url = Endpoint.url() <> OrganizationNavigation.first_steps_path()
 
     case Finances.create_requisition(institution_id, String.to_integer(days), redirect_url,
@@ -645,13 +1217,52 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     end
   end
 
+  # The upload is consumed on submit, so the connecting view remembers which file went in.
+  def handle_event("upload_signed_auth_token_request", params, socket) do
+    file = List.first(socket.assigns.uploads.signed_auth_token_request.entries)
+
+    {:noreply, socket} =
+      Connection.handle_event(
+        "upload_signed_auth_token_request",
+        params,
+        socket,
+        socket.assigns.ash_scope
+      )
+
+    {:noreply, assign(socket, :ksef_uploaded_file, file && remembered_file(file))}
+  end
+
+  def handle_event("select_ksef_auth_method", params, socket) do
+    {:noreply, socket} =
+      Connection.handle_event("select_ksef_auth_method", params, socket, socket.assigns.ash_scope)
+
+    {:noreply, assign(socket, :ksef_uploaded_file, nil)}
+  end
+
+  def handle_event("cancel_ksef_upload", %{"ref" => ref}, socket) do
+    {:noreply,
+     socket
+     |> cancel_upload(:signed_auth_token_request, ref)
+     |> assign(:ksef_uploaded_file, nil)}
+  end
+
+  def handle_event("cancel_ksef_credential", %{"ref" => ref}, socket) do
+    {:noreply, cancel_upload(socket, :ksef_credentials, ref)}
+  end
+
+  def handle_event("dismiss_ksef_error", _params, socket) do
+    {:noreply, assign(socket, :ksef_failure, nil)}
+  end
+
+  def handle_event("dismiss_bank_error", _params, socket) do
+    {:noreply, assign(socket, :bank_connection_failed?, false)}
+  end
+
   def handle_event(event, params, socket)
       when event in [
-             "select_ksef_auth_method",
              "validate_ksef_certificate",
              "download_ksef_auth_token_request",
              "validate_signed_auth_token_request",
-             "upload_signed_auth_token_request",
              "save_ksef_certificate",
              "disconnect_ksef"
            ] do
@@ -721,7 +1332,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp step(_missing, %{bank_accounts: [], bank_pending?: false}), do: :bank
   defp step(_missing, _assigns), do: :gotowe
 
-  # GoCardless sends the owner back with the requisition as `ref`, or with an error.
+  # GoCardless sends the owner back with the requisition as its ref, or with an error.
   defp handle_bank_return(socket, %{"ref" => requisition_id, "error" => error} = params) do
     requisition_id
     |> Finances.cancel_requisition(scope: socket.assigns.ash_scope)
@@ -733,12 +1344,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       details: params["details"]
     )
 
-    LiveToast.put_toast(
-      socket,
-      :error,
-      gettext("The bank did not confirm the connection. Try again."),
-      title: gettext("The bank connection could not be created at this time.")
-    )
+    assign(socket, :bank_connection_failed?, true)
   end
 
   # Only a connected view is subscribed to the acceptance broadcast, so checking
@@ -802,6 +1408,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     end
   end
 
+  defp remembered_file(%{client_name: name, client_size: size}), do: %{name: name, size: size}
+
   defp heard_from(%{"heard_from" => value}) do
     case Enum.find(heard_from_options(), fn {_label, source} ->
            Atom.to_string(source) == value
@@ -822,34 +1430,16 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp ksef_stamp(%{step: :ksef}), do: :active
   defp ksef_stamp(_assigns), do: :waiting
 
-  defp bank_stamp(%{bank_accounts: [account | _accounts]}), do: {:done, bank_stamp_text(account)}
+  defp bank_stamp(%{bank_accounts: [_account | _accounts]}), do: :done
 
   defp bank_stamp(%{bank_pending?: true}), do: :pending
   defp bank_stamp(%{step: :bank}), do: :active
   defp bank_stamp(_assigns), do: :waiting
 
-  # An account added by hand has no bank connection behind it.
-  defp bank_stamp_text(%{institution_id: nil}), do: gettext("Account · added")
-
-  defp bank_stamp_text(account), do: gettext("%{bank} · connected", bank: account.institution_name)
-
   # Only a bank connection brings the transfers; an account added by hand does not.
   defp bank_synced?(accounts), do: Enum.any?(accounts, & &1.institution_id)
 
-  # Stamps already on the card when the page opens stay still; only the ones
-  # earned while it is open are pressed onto it.
-  defp assign_stamped_on_arrival(socket) do
-    stamped =
-      for {stamp, true} <- [
-            ksef: ksef_stamp(socket.assigns) == :done,
-            bank: match?({:done, _}, bank_stamp(socket.assigns))
-          ],
-          do: stamp
-
-    assign(socket, :stamped_on_arrival, stamped)
-  end
-
-  defp all_stamped?(assigns), do: ksef_stamp(assigns) == :done and match?({:done, _bank}, bank_stamp(assigns))
+  defp all_stamped?(assigns), do: ksef_stamp(assigns) == :done and bank_stamp(assigns) == :done
 
   defp connect_later_hint(false = _ksef?, false = _bank?),
     do: gettext("You can connect KSeF and the bank at any time in the settings.")
@@ -859,6 +1449,19 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp connect_later_hint(true, false), do: gettext("You can connect the bank at any time in the settings.")
 
   defp connect_later_hint(true, true), do: nil
+
+  # Stamps already on the card when the page opens stay still; only the ones
+  # earned while it is open are pressed onto it.
+  defp assign_stamped_on_arrival(socket) do
+    stamped =
+      for {stamp, true} <- [
+            ksef: ksef_stamp(socket.assigns) == :done,
+            bank: bank_stamp(socket.assigns) == :done
+          ],
+          do: stamp
+
+    assign(socket, :stamped_on_arrival, stamped)
+  end
 
   defp rows(organization) do
     [

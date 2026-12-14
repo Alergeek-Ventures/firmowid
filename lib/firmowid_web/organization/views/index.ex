@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   import FirmowidUI.Components.Inputs
   import FirmowidUI.Components.Link
   import FirmowidWeb.Organization.Components.CompanyCard
+  import FirmowidWeb.Organization.Components.MobileCardSheet
   import FirmowidWeb.Organization.Components.OnboardingHeader
   import FirmowidWeb.Organization.Components.OnboardingStep
   import Phoenix.Component, except: [link: 1]
@@ -33,31 +34,48 @@ defmodule FirmowidWeb.Organization.Views.Index do
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Organization.Utilities.Navigation, as: OrganizationNavigation
+  alias Phoenix.LiveView.JS
 
   @impl true
   def render(assigns) do
     ~H"""
     <div class="min-h-screen w-full bg-grey-100">
-      <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 pb-8 sm:px-8 lg:px-20 lg:pb-10">
-        <.onboarding_header
-          exit_path={@exit_path}
-          back={back_path(@step, @organization)}
-          step={step_number(@step)}
-          connecting_client={@connecting_client}
-        />
+      <%!-- Full width, so its background covers the window at any size; the wordmark and
+      the steps on top, then the form on the left and the company card on the right. --%>
+      <.onboarding_header
+        exit_path={@exit_path}
+        step={step_number(@step)}
+        back={back_path(@step, @organization)}
+        connecting_client={@connecting_client}
+      />
 
-        <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16">
-          <%!-- The card stays under the header while the steps beside it scroll. --%>
-          <div class="order-2 lg:sticky lg:top-28 lg:order-1 lg:pt-2">
-            <.card_for_step {assigns} />
-          </div>
-          <section class="order-1 lg:order-2" aria-live="polite">
+      <div class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 pt-8 max-lg:pt-6">
+        <div class="flex w-full flex-col gap-10 px-4 pb-[calc(220px+var(--cookie-banner-h,0px))] min-[1440px]:pr-[120px]! min-[1440px]:pl-[160px]! sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-10 lg:px-16 lg:pb-12">
+          <section
+            class="mx-auto w-full max-w-[640px] lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0"
+            aria-live="polite"
+          >
             <.onboarding_step id={"step-#{@step}"}>
               <.step_panel {assigns} />
             </.onboarding_step>
           </section>
+          <div class="mx-auto hidden w-full max-w-[640px] lg:sticky lg:top-[calc(var(--onboarding-header-h)+2rem)] lg:mx-0 lg:block lg:w-auto lg:max-w-[640px] lg:min-w-0 lg:flex-1">
+            <.card_for_step {assigns} />
+          </div>
         </div>
       </div>
+
+      <.mobile_card_sheet
+        name={sheet_name(assigns)}
+        rows={sheet_rows(assigns)}
+        register={sheet_register?(assigns)}
+        edit={sheet_edit(assigns)}
+        stamps={sheet_stamps(assigns)}
+      >
+        <:action :let={suffix}>
+          <.sheet_action {assigns} suffix={suffix} />
+        </:action>
+      </.mobile_card_sheet>
     </div>
     <.form
       for={%{}}
@@ -75,41 +93,37 @@ defmodule FirmowidWeb.Organization.Views.Index do
 
   defp card_for_step(%{step: :dolacz} = assigns) do
     ~H"""
+    <%!-- Joining a team shows the company the invitation comes from, short of the stamps. --%>
     <.company_card
       id="company-card"
       name={@invite && @invite.organization_name}
-      rows={invite_rows(@invite)}
+      rows={(@invite && invite_rows(@invite)) || company_rows(nil, :dolacz, nil, @nip)}
+      size={:compact}
     >
-      <:stamps :let={card}>
-        <.stamp
-          :if={@invite}
-          card={card}
-          text={gettext("INVITATION")}
-          icon={:users}
-          rotate={-7}
-          pressed
-        />
-      </:stamps>
     </.company_card>
     """
   end
 
   defp card_for_step(assigns) do
+    assigns = assign(assigns, :card_size, if(assigns.company, do: :full, else: :empty))
+
     ~H"""
     <.company_card
       id="company-card"
       name={@company && @company.name}
-      rows={company_rows(@company, @step, @organization)}
+      rows={company_rows(@company, @step, @organization, @nip)}
+      size={@card_size}
     >
       <:stamps :let={card}>
         <%!-- The industry is stamped once confirmed, also for a company being edited. --%>
         <%= if @step == :branza and not is_nil(@industry) do %>
+          <%!-- Not pressed yet: the stamp waits faint until the company is created. --%>
           <.stamp
             card={card}
             text={billing_stamp_text(@industry, @bills_hourly)}
             icon={billing_icon(@bills_hourly)}
             rotate={-9}
-            pressed
+            preview
           />
         <% else %>
           <.stamp_slot label={gettext("Industry")} hint={gettext("step %{number}", number: 3)} />
@@ -125,322 +139,517 @@ defmodule FirmowidWeb.Organization.Views.Index do
 
   defp step_panel(%{step: :start} = assigns) do
     ~H"""
-    <h1 class="text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 sm:text-[2.625rem]/[1.1]">
-      <%= if @current_user.member do %>
-        {gettext("Add another company.")}
-      <% else %>
-        {gettext("Welcome to Firmowid.")}
-      <% end %>
-    </h1>
-    <p class="mt-4 text-[1.0625rem]/relaxed text-grey-700">
-      <%= if @connecting_client do %>
-        {gettext(
-          "Set up your company to use Firmowid in %{client}. Every step stamps the company card, and after five steps you will approve the connection and return to %{client}.",
-          client: @connecting_client.name
-        )}
-      <% else %>
-        {gettext(
-          "We will start with your company card. Every step stamps it, and after five steps the company is ready to issue invoices."
-        )}
-      <% end %>
-    </p>
-    <div class="mt-9 grid gap-3">
-      <.choice
-        id="choose-owner"
-        patch={OrganizationNavigation.onboarding_path(:firma)}
-        icon="building-2"
-        title={gettext("I am setting up my company")}
-        description={gettext("I run the company or handle its administration")}
-        primary
-      />
-      <.choice
-        id="choose-employee"
-        patch={OrganizationNavigation.onboarding_path(:dolacz)}
-        icon="users"
-        title={gettext("I am joining a team")}
-        description={gettext("I have an invite code from my employer")}
-      />
+    <div class="pt-[22px]">
+      <h1 class="text-[42px]/[46.2px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+        <%= if @current_user.member do %>
+          {gettext("Add another company.")}
+        <% else %>
+          {gettext("Welcome to Firmowid.")}
+        <% end %>
+      </h1>
+      <p class="mt-4 text-base/[22px] text-grey-700">
+        <%= if @connecting_client do %>
+          {gettext(
+            "Set up your company to use Firmowid in %{client}. Every step stamps the company card, and after five steps you will approve the connection and return to %{client}.",
+            client: @connecting_client.name
+          )}
+        <% else %>
+          {gettext(
+            "On the right you can see your company card, which will show the data you enter. Every step is another stamp. This is how you will prepare the company to issue invoices."
+          )}
+        <% end %>
+      </p>
+      <div class="mt-6 grid gap-6">
+        <.choice
+          id="choose-owner"
+          patch={OrganizationNavigation.onboarding_path(:firma)}
+          icon="building-2"
+          title={gettext("I am setting up my company")}
+          description={gettext("I run the company or handle its administration")}
+          selected
+        />
+        <.choice
+          id="choose-employee"
+          patch={OrganizationNavigation.onboarding_path(:dolacz)}
+          icon="users"
+          title={gettext("I am joining a team")}
+          description={gettext("I have an invite code from my employer")}
+        />
+      </div>
     </div>
     """
   end
 
   defp step_panel(%{step: :firma} = assigns) do
+    # The company came from the register, so the notice says so while its details are being corrected.
+    editing? = assigns.manual? and assigns.lookup == :found and not is_nil(assigns.company)
+
+    assigns =
+      assigns
+      |> assign(:nip_error, assigns.errors[:nip])
+      |> assign(:banner_editing?, editing?)
+
     ~H"""
-    <h1 class="text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 sm:text-[2.625rem]/[1.1]">
-      <%= if @organization do %>
-        {gettext("Check the company details.")}
-      <% else %>
-        {gettext("Enter the NIP, we will find the rest.")}
-      <% end %>
-    </h1>
-    <.form
-      for={%{}}
-      id="company-form"
-      phx-change="company_changed"
-      phx-submit="company_confirmed"
-      class="mt-7"
-    >
-      <.label for="company-nip" class="mb-2 text-sm text-grey-700">{gettext("Company NIP")}</.label>
-      <div class="relative">
-        <input
-          id="company-nip"
-          name="nip"
-          value={@nip}
-          inputmode="numeric"
-          autocomplete="off"
-          phx-debounce="300"
-          aria-invalid={to_string(Map.has_key?(@errors, :nip))}
-          class="h-16 w-full rounded-xl border-2 border-black bg-white px-5 text-2xl font-medium tracking-[.06em] text-grey-900 tabular-nums focus:border-black focus:ring-0 aria-invalid:border-brick-700"
-        />
-        <span class="absolute inset-y-0 right-5 flex items-center gap-1.5 text-sm font-medium">
-          <%= case @lookup do %>
-            <% :loading -> %>
-              <span class="size-4 rounded-full border-2 border-moss-200 border-t-moss-800 motion-safe:animate-spin"></span>
-              <span class="text-grey-600">{gettext("searching")}</span>
-            <% :found -> %>
-              <Lucideicons.check class="size-4 text-moss-700" aria-hidden="true" />
-              <span class="text-moss-800">{gettext("found")}</span>
-            <% _other -> %>
-          <% end %>
-        </span>
-      </div>
-      <.field_error :if={@errors[:nip]} message={@errors[:nip]} />
-
-      <.button
-        :if={@lookup == :found and not @manual?}
-        id="edit-company-manually"
-        type="button"
-        variant="unstyled"
-        phx-click="edit_manually"
-        class="mt-4 text-[1.0625rem] font-medium text-grey-900 underline underline-offset-4 hover:text-black"
+    <div class="flex flex-col gap-4 pt-2">
+      <.back_link path={back_path(:firma, @organization)} />
+      <.form
+        for={%{}}
+        id="company-form"
+        phx-change="company_changed"
+        phx-submit="company_confirmed"
+        class="flex flex-col gap-6"
       >
-        {gettext("Correct the details")}
-      </.button>
-      <p :if={@lookup == :not_found} class="mt-4 text-[1.0625rem]/relaxed text-grey-700">
-        {gettext("The VAT white list does not know this NIP. Enter the company details yourself.")}
-      </p>
-      <p :if={@lookup == :failed} class="mt-4 text-[1.0625rem]/relaxed text-grey-700">
-        {gettext("We could not reach the VAT white list. Enter the company details yourself.")}
-      </p>
+        <div class="flex flex-col gap-6">
+          <div class="flex flex-col gap-4">
+            <h1 class="text-[42px]/[48px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+              {gettext("Enter the NIP. We will find the rest.")}
+            </h1>
+            <p class="text-base/[22px] text-grey-700">
+              {gettext(
+                "We will fetch the name, the address and the PKD from the register. The card will show what we found."
+              )}
+            </p>
+          </div>
 
-      <div :if={@manual?} class="mt-5 grid gap-4">
-        <.input
-          id="company-name"
-          name="name"
-          value={@company && @company.name}
-          label={gettext("Company name")}
-          errors={List.wrap(@errors[:name])}
-        />
-        <.input
-          id="company-address"
-          name="address"
-          value={@company && @company.address}
-          label={gettext("Business address")}
-          placeholder={gettext("Street and number, postal code and city")}
-          errors={List.wrap(@errors[:address])}
-        />
-      </div>
+          <div class="flex flex-col gap-4">
+            <.text_field
+              id="company-nip"
+              name="nip"
+              value={@nip}
+              label={gettext("Company NIP")}
+              placeholder={gettext("e.g. 999 179 20 98")}
+              inputmode="numeric"
+              autocomplete="off"
+              loading={@lookup == :loading}
+            />
 
-      <div :if={@company} class="mt-5">
-        <.input
-          id="company-display-name"
-          name="display_name"
-          value={@display_name}
-          label={gettext("Name in the app")}
-        />
-        <p class="mt-1.5 text-sm text-grey-600">
-          {gettext("Invoices keep the full name from the register.")}
-        </p>
-      </div>
+            <%!-- What the lookup found, or why it found nothing, as a notice above the details. --%>
+            <.banner
+              :if={not is_nil(@nip_error) and not @banner_dismissed}
+              id="banner-nip"
+              tone={:danger}
+              body={@nip_error}
+              dismiss="dismiss_banner"
+            />
+            <.banner
+              :if={@lookup == :not_found and not @banner_dismissed}
+              id="banner-not-found"
+              tone={:danger}
+              title={gettext("We did not find this NIP in the register.")}
+              body={gettext("Check for a typo, or enter the company details below.")}
+              dismiss="dismiss_banner"
+            />
+            <.banner
+              :if={@lookup == :failed and not @banner_dismissed}
+              id="banner-register"
+              tone={:neutral}
+              title={gettext("The register is not responding right now.")}
+              body={gettext("Enter the company details below or try again in a moment.")}
+              dismiss="dismiss_banner"
+            />
+            <.banner
+              :if={@lookup == :found and not @manual?}
+              tone={:success}
+              body={
+                gettext(
+                  "We found %{company} in the register. Check the data on the card next to you.",
+                  company: @company.name
+                )
+              }
+              body_mobile={
+                gettext("We found %{company} in the register. Check the data on the card.",
+                  company: @company.name
+                )
+              }
+              action={%{label: gettext("Edit"), click: "edit_manually"}}
+            />
+            <.banner
+              :if={@banner_editing?}
+              tone={:success}
+              title={gettext("We found %{company} in the register.", company: @company.name)}
+              body={gettext("Correct below what does not match. The card changes with the fields.")}
+            />
 
-      <%!-- The owner's name belongs to their member, which the company details do not change. --%>
-      <div :if={is_nil(@organization)} class="mt-5">
-        <.input
-          id="owner-name"
-          name="owner_name"
-          value={@owner_name}
-          label={gettext("Your full name")}
-          autocomplete="name"
-          errors={List.wrap(@errors[:owner_name])}
-        />
-      </div>
+            <.text_field
+              :if={@manual? && @company}
+              id="company-name"
+              name="name"
+              value={@company.name}
+              label={gettext("Company name")}
+              error={@errors[:name]}
+            />
+            <.text_field
+              :if={@manual? && @company}
+              id="company-address"
+              name="address"
+              value={@company.address}
+              label={gettext("Registered office address")}
+              placeholder={gettext("Street and number, postal code and city")}
+              error={@errors[:address]}
+            />
+            <%!-- The owner's name belongs to their member, which the company details do not change. --%>
+            <.text_field
+              :if={is_nil(@organization)}
+              id="owner-name"
+              name="owner_name"
+              value={@owner_name}
+              label={gettext("Your first and last name")}
+              placeholder={gettext("Jan Kowalski")}
+              autocomplete="name"
+              error={@errors[:owner_name]}
+            />
+            <%!-- The name from the register is kept without asking for it; the card shows it. --%>
+            <input :if={@company} type="hidden" name="display_name" value={@display_name} />
+          </div>
+        </div>
 
-      <.primary_action
-        id="confirm-company"
-        title={gettext("This is my company")}
-        hint={gettext("We will put the details on the card")}
-        disabled={@lookup == :loading or is_nil(@company)}
-      />
-    </.form>
+        <.primary_action
+          id="confirm-company"
+          label={(@company && gettext("This is my company")) || gettext("Next")}
+          disabled={@lookup == :loading or is_nil(@company)}
+          class="max-lg:hidden"
+        />
+      </.form>
+    </div>
     """
   end
 
   defp step_panel(%{step: :branza} = assigns) do
     ~H"""
-    <h1 class="text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 sm:text-[2.375rem]/[1.1]">
-      {gettext("What does your company do?")}
-    </h1>
-    <p class="mt-3 text-[1.0625rem]/relaxed text-grey-700">
-      {gettext("Firmowid adapts to your industry. You can change it later in the company settings.")}
-    </p>
-    <.form
-      for={%{}}
-      id="industry-form"
-      phx-change="industry_changed"
-      phx-submit={if @organization, do: "update", else: "create"}
-      class="mt-5"
-    >
-      <fieldset>
-        <legend class="sr-only">{gettext("Industry")}</legend>
-        <div class="grid gap-2">
-          <.option
-            :for={{label, industry} <- Industry.options()}
-            name="industry"
-            value={industry}
-            checked={@industry == industry}
-            title={label}
-            icon={Industry.icon(industry)}
-            description={Industry.description(industry)}
-            note={
-              @company.pkd && @company.suggested_industry == industry &&
-                gettext("matches PKD %{code}", code: @company.pkd)
-            }
-          />
-        </div>
-      </fieldset>
-
-      <fieldset class="mt-6">
-        <legend class="text-[1.0625rem] font-medium text-grey-900">
-          {gettext("Do you bill clients by the hour?")}
-        </legend>
-        <div class="mt-2.5 grid gap-2">
-          <.option
-            name="bills_hourly"
-            value="true"
-            checked={@bills_hourly == true}
-            title={gettext("Yes, I sell hours of work")}
-            description={
-              gettext(
-                "We will turn on time tracking and projects with an hours budget, and show revenue per hour."
-              )
-            }
-          />
-          <.option
-            name="bills_hourly"
-            value="false"
-            checked={@bills_hourly == false}
-            title={gettext("No, a flat fee or selling goods")}
-            description={gettext("You can turn time tracking on later in the company settings.")}
-          />
-        </div>
-      </fieldset>
-
-      <fieldset class="mt-6">
-        <legend class="text-[1.0625rem] font-medium text-grey-900">{gettext("VAT")}</legend>
-        <div class="mt-2.5 grid grid-cols-2 gap-1 rounded-xl border border-grey-300 bg-white p-1 text-sm">
-          <label class="cursor-pointer rounded-lg p-2 text-center has-checked:bg-grey-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-black">
-            <input type="radio" name="vat_payer" value="true" checked={@vat_payer} class="sr-only" />
-            {gettext("Active VAT payer")}
-          </label>
-          <label class="cursor-pointer rounded-lg p-2 text-center has-checked:bg-grey-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-black">
-            <input
-              type="radio"
-              name="vat_payer"
-              value="false"
-              checked={not @vat_payer}
-              class="sr-only"
-            />
-            {gettext("Exempt from VAT")}
-          </label>
-        </div>
-        <div :if={not @vat_payer} class="mt-3 grid gap-3">
-          <.input
-            id="vat-exemption-type"
-            type="select"
-            name="vat_exemption_type"
-            value={@vat_exemption_type}
-            options={VatExemption.options()}
-            label={gettext("VAT exemption")}
-          />
-          <.input
-            :if={@vat_exemption_type == "other"}
-            id="vat-exemption-basis"
-            name="vat_exemption_basis"
-            value={@vat_exemption_basis}
-            label={gettext("Legal basis for the VAT exemption")}
-          />
-        </div>
-      </fieldset>
-
-      <div
-        :if={@create_errors != []}
-        class="mt-5 rounded-lg bg-brick-100 px-4 py-3 text-sm text-brick-800"
-        role="alert"
+    <div class="flex flex-col gap-4 pt-2">
+      <.back_link path={back_path(:branza, @organization)} />
+      <.form
+        for={%{}}
+        id="industry-form"
+        phx-change="industry_changed"
+        phx-submit={if @organization, do: "update", else: "create"}
+        class="flex flex-col gap-6"
       >
-        <p class="font-medium">
-          <%= if @organization do %>
-            {gettext("We could not save the company.")}
-          <% else %>
-            {gettext("We could not create the company.")}
-          <% end %>
-        </p>
-        <ul class="mt-1 list-disc pl-5">
-          <li :for={message <- @create_errors}>{message}</li>
-        </ul>
-      </div>
+        <div class="flex flex-col gap-6">
+          <div class="flex flex-col gap-4">
+            <h1 class="text-[42px]/[48px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+              {gettext("What does your company do?")}
+            </h1>
+            <p class="text-base/[22px] text-grey-700">
+              {gettext(
+                "Firmowid will adapt to your industry. You can change it later in the company settings."
+              )}
+            </p>
+          </div>
 
-      <.primary_action
-        id="create-company"
-        title={gettext("Stamp it")}
-        hint={gettext("Next: connecting KSeF")}
-        disabled={is_nil(@industry) or is_nil(@bills_hourly) or not is_nil(@switch_to)}
-      />
-    </.form>
+          <fieldset class="flex flex-col gap-2">
+            <legend class="sr-only">{gettext("Industry")}</legend>
+            <.option
+              :for={{label, industry} <- Industry.options()}
+              name="industry"
+              value={industry}
+              checked={@industry == industry}
+              title={label}
+              icon={Industry.icon(industry)}
+              description={Industry.description(industry)}
+            />
+          </fieldset>
+
+          <fieldset class="flex flex-col">
+            <legend class="mb-2 text-sm/[20px] text-grey-900">
+              {gettext("Do you bill clients by the hour?")}
+            </legend>
+            <div class="grid gap-2 sm:grid-cols-2">
+              <.option
+                name="bills_hourly"
+                value="true"
+                checked={@bills_hourly == true}
+                title={gettext("Yes, for hours")}
+                description={gettext("We will turn on Czasośledź")}
+              />
+              <.option
+                name="bills_hourly"
+                value="false"
+                checked={@bills_hourly == false}
+                title={gettext("No")}
+                description={gettext("A flat fee or goods")}
+              />
+            </div>
+            <p class="mt-2 flex gap-1 px-1 text-sm/[20px] text-grey-600">
+              <span aria-hidden="true">*</span>
+              <span>{gettext("Czasośledź is our own tool for measuring time.")}</span>
+            </p>
+          </fieldset>
+
+          <fieldset class="flex flex-col">
+            <legend class="mb-2 text-sm/[20px] text-grey-900">{gettext("VAT")}</legend>
+            <div class="grid h-9 grid-cols-2 gap-0.5 rounded border border-grey-200 bg-white">
+              <label class="flex cursor-pointer items-center justify-center rounded-l-[2px] px-3 text-sm/[18px] font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
+                <input
+                  type="radio"
+                  name="vat_payer"
+                  value="true"
+                  checked={@vat_payer}
+                  class="sr-only"
+                />
+                {gettext("Active VAT payer")}
+              </label>
+              <label class="flex cursor-pointer items-center justify-center px-3 text-sm/[18px] font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:rounded-none has-checked:rounded-r-[2px] has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
+                <input
+                  type="radio"
+                  name="vat_payer"
+                  value="false"
+                  checked={not @vat_payer}
+                  class="sr-only"
+                />
+                {gettext("Exempt from VAT")}
+              </label>
+            </div>
+
+            <div :if={not @vat_payer} class="mt-2 grid gap-4">
+              <.input
+                id="vat-exemption-type"
+                type="select"
+                name="vat_exemption_type"
+                value={@vat_exemption_type}
+                options={VatExemption.options()}
+                label={gettext("VAT exemption")}
+              />
+              <.input
+                :if={@vat_exemption_type == "other"}
+                id="vat-exemption-basis"
+                name="vat_exemption_basis"
+                value={@vat_exemption_basis}
+                label={gettext("Legal basis for the VAT exemption")}
+              />
+            </div>
+          </fieldset>
+        </div>
+
+        <.banner
+          :if={@create_errors != []}
+          tone={:danger}
+          title={
+            if @organization do
+              gettext("We could not save the company.")
+            else
+              gettext("We could not create the company.")
+            end
+          }
+          body={Enum.join(@create_errors, " ")}
+        />
+
+        <.primary_action
+          id="create-company"
+          label={gettext("Stamp it")}
+          disabled={is_nil(@industry) or is_nil(@bills_hourly) or not is_nil(@switch_to)}
+          class="max-lg:hidden"
+        />
+      </.form>
+    </div>
     """
   end
 
   defp step_panel(%{step: :dolacz} = assigns) do
+    assigns =
+      assigns
+      |> assign(:code_error, first_error(assigns.join_form[:code].errors))
+      |> assign(:person_name_error, first_error(assigns.join_form[:name].errors))
+
     ~H"""
-    <h1 class="text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 sm:text-[2.625rem]/[1.1]">
-      {gettext("Join your team.")}
-    </h1>
-    <p class="mt-4 text-[1.0625rem]/relaxed text-grey-700">
-      <%= if @invite do %>
-        {gettext("%{company} invites you to its team.",
-          company: @invite.organization_name
-        )}
-      <% else %>
-        {gettext("Enter the invite code you got from your employer.")}
-      <% end %>
-      {gettext("Enter the full name you will sign your hours and leave requests with.")}
-    </p>
-    <.form
-      for={@join_form}
-      id="join_form"
-      phx-change="invite_changed"
-      phx-submit="join"
-      class="mt-7 grid gap-4"
-    >
-      <.input
-        field={@join_form[:code]}
-        type="text"
-        label={gettext("Invitation code")}
-        autocomplete="off"
-        phx-debounce="300"
-      />
-      <.input field={@join_form[:name]} type="text" label={gettext("Full name")} autocomplete="name" />
-      <.primary_action
-        id="join-team"
-        title={gettext("Join the team")}
-        hint={gettext("You will see your hours record right away")}
-        class="mt-2"
-      />
-    </.form>
+    <div class="flex flex-col gap-6 pt-2">
+      <.back_link path={back_path(:dolacz, @organization)} />
+      <.form
+        for={@join_form}
+        id="join_form"
+        phx-change="invite_changed"
+        phx-submit="join"
+        class="flex flex-col gap-6"
+      >
+        <div class="flex flex-col gap-4">
+          <h1 class="text-[42px]/[48px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+            {gettext("Join your team.")}
+          </h1>
+          <p class="text-base/[22px] text-grey-700">
+            {gettext(
+              "Enter the code from the invitation you got from your employer. You will find it in the email from Firmowid."
+            )}
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          <.text_field
+            id="code"
+            name={@join_form[:code].name}
+            value={@join_form[:code].value}
+            label={gettext("Invitation code")}
+            autocomplete="off"
+          />
+
+          <.banner
+            :if={not is_nil(@invite) and not @banner_dismissed}
+            id="banner-invite"
+            tone={:success}
+            title={gettext("Invitation to %{company}", company: @invite.organization_name)}
+            body={
+              gettext(
+                "You will join as an employee: you will see your time records, leave and business trips."
+              )
+            }
+            dismiss="dismiss_banner"
+          />
+          <.banner
+            :if={not is_nil(@code_error) and not @banner_dismissed}
+            id="banner-code"
+            tone={:danger}
+            body={@code_error}
+            dismiss="dismiss_banner"
+          />
+
+          <.text_field
+            id="name"
+            name={@join_form[:name].name}
+            value={@join_form[:name].value}
+            label={gettext("Full name")}
+            autocomplete="name"
+            error={@person_name_error}
+          />
+        </div>
+
+        <.primary_action
+          id="join-team"
+          label={
+            if @invite do
+              gettext("Join %{company}",
+                company: suggested_display_name(@invite.organization_name)
+              )
+            else
+              gettext("Join the team")
+            end
+          }
+          class="max-lg:hidden"
+        />
+      </.form>
+    </div>
     """
+  end
+
+  # ── Bottom sheet (phones and tablets) ────────────────────────────────
+
+  defp sheet_name(%{step: :dolacz} = assigns), do: assigns.invite && assigns.invite.organization_name
+
+  defp sheet_name(assigns), do: assigns.company && assigns.company.name
+
+  defp sheet_rows(%{step: :dolacz} = assigns), do: (assigns.invite && invite_rows(assigns.invite)) || []
+
+  defp sheet_rows(assigns), do: company_rows(assigns.company, assigns.step, assigns.organization, assigns.nip)
+
+  defp sheet_register?(%{step: :dolacz}), do: false
+  defp sheet_register?(assigns), do: not is_nil(assigns.company)
+
+  # Corrections start manual editing, as the notice over the form does; only the
+  # NIP step has fields to correct.
+  defp sheet_edit(%{step: :firma, manual?: false, company: %{}}), do: "edit_manually"
+  defp sheet_edit(_assigns), do: nil
+
+  defp sheet_stamps(%{step: :dolacz}), do: []
+
+  defp sheet_stamps(assigns) do
+    billing =
+      if assigns.step == :branza and not is_nil(assigns.industry) do
+        %{
+          kind: :billing,
+          state: :preview,
+          text: billing_stamp_text(assigns.industry, assigns.bills_hourly),
+          icon: billing_icon(assigns.bills_hourly),
+          rotate: -9,
+          label: gettext("Industry"),
+          hint: gettext("step %{number}", number: 3)
+        }
+      else
+        %{
+          kind: :billing,
+          state: :waiting,
+          rotate: -4,
+          label: gettext("Industry"),
+          hint: gettext("step %{number}", number: 3)
+        }
+      end
+
+    [
+      billing,
+      %{
+        kind: :ksef,
+        state: :waiting,
+        rotate: 3,
+        label: "KSeF",
+        hint: gettext("step %{number}", number: 4)
+      },
+      %{
+        kind: :bank,
+        state: :waiting,
+        rotate: -5,
+        label: gettext("Bank"),
+        hint: gettext("step %{number}", number: 5)
+      }
+    ]
+  end
+
+  attr :suffix, :string, required: true
+
+  defp sheet_action(%{step: :firma} = assigns) do
+    ~H"""
+    <.primary_action
+      id={"mobile-confirm-company" <> @suffix}
+      form="company-form"
+      size={:large}
+      label={(@company && gettext("This is my company")) || gettext("Next")}
+      disabled={@lookup == :loading or is_nil(@company)}
+    />
+    """
+  end
+
+  defp sheet_action(%{step: :branza} = assigns) do
+    ~H"""
+    <.primary_action
+      id={"mobile-create-company" <> @suffix}
+      form="industry-form"
+      size={:large}
+      label={gettext("Stamp it")}
+      disabled={is_nil(@industry) or is_nil(@bills_hourly) or not is_nil(@switch_to)}
+    />
+    """
+  end
+
+  defp sheet_action(%{step: :dolacz} = assigns) do
+    assigns =
+      assign(
+        assigns,
+        :join_label,
+        if assigns.invite do
+          gettext("Join %{company}",
+            company: suggested_display_name(assigns.invite.organization_name)
+          )
+        else
+          gettext("Join the team")
+        end
+      )
+
+    ~H"""
+    <.primary_action
+      id={"mobile-join-team" <> @suffix}
+      form="join_form"
+      size={:large}
+      label={@join_label}
+    />
+    """
+  end
+
+  # A step without one main action keeps the sheet without a button.
+  defp sheet_action(_assigns) do
+    assigns = %{}
+    ~H|<span class="hidden"></span>|
   end
 
   # ── Building blocks ──────────────────────────────────────────────────
 
+  # The first step has nothing before it: the slot stays empty, and a person who
+  # already has a company leaves through the exit link in the header's corner.
   defp back_path(:start, _organization), do: nil
   defp back_path(:branza, _organization), do: OrganizationNavigation.onboarding_path(:firma)
   # The company being edited exists already, so there is no path to choose any more.
@@ -452,12 +661,29 @@ defmodule FirmowidWeb.Organization.Views.Index do
   defp step_number(:branza), do: 3
   defp step_number(:dolacz), do: nil
 
+  attr :path, :string, default: nil
+
+  defp back_link(assigns) do
+    ~H"""
+    <.link
+      :if={@path}
+      id="onboarding-back"
+      kind="unstyled"
+      patch={@path}
+      class="flex w-fit items-center gap-1 rounded text-sm/[18px] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-900 max-lg:hidden"
+    >
+      <Lucideicons.chevron_left class="size-4" aria-hidden="true" />
+      <span>{gettext("Back")}</span>
+    </.link>
+    """
+  end
+
   attr :id, :string, required: true
   attr :patch, :string, required: true
   attr :icon, :string, required: true
   attr :title, :string, required: true
   attr :description, :string, required: true
-  attr :primary, :boolean, default: false
+  attr :selected, :boolean, default: false, doc: "marks the path the person is on"
 
   defp choice(assigns) do
     ~H"""
@@ -466,24 +692,17 @@ defmodule FirmowidWeb.Organization.Views.Index do
       kind="unstyled"
       patch={@patch}
       class={[
-        "group flex items-center gap-4 rounded-2xl border bg-white px-6 py-5 transition-colors hover:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
-        if(@primary,
-          do: "border-2 border-black shadow-[0_18px_36px_-24px_rgba(0,0,0,.5)]",
-          else: "border-grey-300"
-        )
+        "group flex items-center gap-4 rounded border-2 bg-white px-6 py-8 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-900",
+        if(@selected, do: "border-teal-400", else: "border-grey-200 hover:border-teal-400")
       ]}
     >
-      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-grey-100 text-grey-900">
+      <span class="grid size-11 shrink-0 place-items-center rounded bg-grey-100 text-grey-900">
         <Lucideicons.render! name={@icon} class="size-5" aria-hidden="true" />
       </span>
-      <span class="min-w-0 flex-1">
-        <span class="block text-lg font-medium text-grey-900">{@title}</span>
-        <span class="mt-0.5 block text-sm text-grey-600">{@description}</span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="block text-lg/[28px] font-semibold text-grey-900">{@title}</span>
+        <span class="block text-sm/[22px] text-grey-600">{@description}</span>
       </span>
-      <Lucideicons.arrow_right
-        class="size-5 shrink-0 text-grey-900 transition-transform group-hover:translate-x-0.5"
-        aria-hidden="true"
-      />
     </.link>
     """
   end
@@ -492,40 +711,45 @@ defmodule FirmowidWeb.Organization.Views.Index do
   attr :value, :string, required: true
   attr :checked, :boolean, required: true
   attr :title, :string, required: true
-  attr :icon, :string, default: nil, doc: "a Lucide icon name shown at the end of the option"
+  attr :icon, :string, default: nil, doc: "a Lucide icon name shown before the text"
   attr :description, :string, required: true
-
-  attr :note, :any,
-    default: nil,
-    doc: "a short remark beside the title, such as why the option is suggested"
+  attr :note, :any, default: nil, doc: "a short remark under the description"
 
   defp option(assigns) do
     ~H"""
-    <label class="flex cursor-pointer items-center gap-3.5 rounded-xl border border-grey-300 bg-white px-4.5 py-3.5 has-checked:border-2 has-checked:border-black has-checked:px-4.25 has-checked:py-3.25 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-black">
-      <input type="radio" name={@name} value={@value} checked={@checked} class="peer sr-only" />
-      <span class="size-4.5 shrink-0 rounded-full border-[1.5px] border-grey-400 peer-checked:border-[5px] peer-checked:border-black"></span>
-      <span class="min-w-0 flex-1">
-        <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span class="text-[0.9375rem] text-grey-900">{@title}</span>
-          <span :if={@note} class="text-xs font-medium text-moss-700">{@note}</span>
-        </span>
-        <span class="mt-0.5 block text-[0.8125rem] text-grey-600">{@description}</span>
-      </span>
+    <label class={[
+      "flex cursor-pointer items-start gap-3 rounded border-2 bg-white p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-grey-900",
+      if(@checked, do: "border-teal-400", else: "border-grey-200 hover:border-grey-300")
+    ]}>
+      <input type="radio" name={@name} value={@value} checked={@checked} class="sr-only" />
       <span
         :if={@icon}
-        class="grid size-9 shrink-0 place-items-center rounded-lg bg-grey-100 text-grey-900"
+        class="grid size-9 shrink-0 place-items-center rounded bg-grey-100 text-grey-900"
       >
-        <Lucideicons.render! name={@icon} class="size-4.5" aria-hidden="true" />
+        <Lucideicons.render! name={@icon} class="size-5" aria-hidden="true" />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-base/[24px] font-medium text-grey-900">{@title}</span>
+        <span class="text-sm/[20px] text-grey-600">{@description}</span>
+        <span :if={@note} class="text-xs font-medium text-moss-700">{@note}</span>
       </span>
     </label>
     """
   end
 
   attr :id, :string, required: true
-  attr :title, :string, required: true
-  attr :hint, :string, required: true
+  attr :label, :string, required: true
   attr :disabled, :boolean, default: false
   attr :class, :any, default: nil
+
+  attr :form, :string,
+    default: nil,
+    doc: "the form a button outside it submits, as the sheet's button does"
+
+  attr :size, :atom,
+    default: :regular,
+    values: [:regular, :large],
+    doc: "the step button in the page, or the taller one of the bottom sheet"
 
   defp primary_action(assigns) do
     ~H"""
@@ -533,31 +757,156 @@ defmodule FirmowidWeb.Organization.Views.Index do
       id={@id}
       type="submit"
       variant="unstyled"
+      form={@form}
       disabled={@disabled}
       class={[
-        "mt-6 flex w-full items-center gap-4 rounded-xl bg-black px-5.5 py-4 text-left text-white shadow-[0_18px_36px_-20px_rgba(0,0,0,.6)] transition-colors hover:bg-grey-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-60 phx-submit-loading:opacity-75",
+        "flex w-full items-center justify-center rounded bg-black font-medium text-white transition-[color,background-color,scale] duration-150 ease-out hover:bg-grey-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-900 active:scale-97 disabled:cursor-not-allowed disabled:bg-grey-800 disabled:text-grey-400 phx-submit-loading:opacity-75",
+        @size == :large && "h-12 gap-2 px-3 text-base",
+        @size == :regular && "h-9 gap-1.5 px-2.5 text-base/[21px]",
         @class
       ]}
     >
-      <span class="flex-1">
-        <span class="block text-lg font-medium">{@title}</span>
-        <span class="block text-sm text-white/65">{@hint}</span>
-      </span>
-      <Lucideicons.arrow_right class="size-5" aria-hidden="true" />
+      <span>{@label}</span>
+      <Lucideicons.chevron_right :if={not @disabled} class="size-5" aria-hidden="true" />
     </.button>
     """
   end
 
-  attr :message, :string, required: true
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :label, :string, required: true
+  attr :value, :any, default: nil
+  attr :type, :string, default: "text"
+  attr :placeholder, :string, default: nil
+  attr :error, :string, default: nil
+  attr :autocomplete, :string, default: "off"
+  attr :inputmode, :string, default: nil
+  attr :loading, :boolean, default: false
 
-  defp field_error(assigns) do
+  defp text_field(assigns) do
     ~H"""
-    <p class="mt-2 flex items-center gap-1.5 text-sm text-brick-700">
-      <Lucideicons.circle_alert class="size-4" aria-hidden="true" />
-      {@message}
-    </p>
+    <div class="flex flex-col gap-1.5">
+      <label for={@id} class="text-sm/[19px] text-grey-700">{@label}</label>
+      <div class="relative">
+        <input
+          id={@id}
+          name={@name}
+          type={@type}
+          value={@value}
+          placeholder={@placeholder}
+          autocomplete={@autocomplete}
+          inputmode={@inputmode}
+          aria-invalid={to_string(not is_nil(@error))}
+          phx-debounce="300"
+          class={[
+            "h-[34px] w-full rounded border bg-white px-3 py-1.5 text-base/[22px] text-grey-900 placeholder:text-grey-500 focus:border-grey-700 focus:outline-none",
+            if(@error, do: "border-brick-700", else: "border-grey-200")
+          ]}
+        />
+        <span :if={@loading} class="absolute inset-y-0 right-3 flex items-center" aria-hidden="true">
+          <span class="size-3.5 rounded-full border-2 border-moss-200 border-t-moss-700 motion-safe:animate-spin"></span>
+        </span>
+      </div>
+      <p :if={@error} class="text-xs/[18px] text-brick-700">{@error}</p>
+    </div>
     """
   end
+
+  attr :id, :string, default: nil
+  attr :tone, :atom, default: :neutral, values: [:success, :danger, :neutral]
+  attr :title, :string, default: nil
+  attr :body, :string, default: nil
+
+  attr :body_mobile, :string,
+    default: nil,
+    doc: "the body on phones and tablets, where the card is a sheet below instead of beside"
+
+  attr :action, :map,
+    default: nil,
+    doc: "a text action at the end: `%{label:, click:}` with the event it sends"
+
+  attr :dismiss, :string,
+    default: nil,
+    doc: "the event of the close button; without it the notice cannot be closed"
+
+  attr :class, :any, default: nil
+
+  defp banner(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      role={if @tone == :danger, do: "alert", else: "status"}
+      class={[
+        "flex items-start gap-3 rounded border border-grey-700/10 px-4 text-sm/[19px] shadow-[0_1px_6px_rgba(0,0,0,0.02)] motion-safe:animate-banner-in motion-reduce:animate-fade-in",
+        if(@title, do: "py-4", else: "py-3"),
+        if(@tone == :success, do: "bg-moss-200 text-moss-700"),
+        if(@tone == :danger, do: "bg-brick-200 text-brick-700"),
+        if(@tone == :neutral, do: "bg-white text-grey-900"),
+        @class
+      ]}
+    >
+      <Lucideicons.circle_check
+        :if={@tone == :success}
+        class={["size-4 shrink-0", if(@title, do: "mt-0.5", else: "self-center")]}
+        aria-hidden="true"
+      />
+      <Lucideicons.circle_alert
+        :if={@tone == :danger}
+        class={["size-4 shrink-0", if(@title, do: "mt-0.5", else: "self-center")]}
+        aria-hidden="true"
+      />
+      <Lucideicons.info
+        :if={@tone == :neutral}
+        class={["size-4 shrink-0", if(@title, do: "mt-0.5", else: "self-center")]}
+        aria-hidden="true"
+      />
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <p :if={@title} class="text-sm/[18px] font-medium">{@title}</p>
+        <p :if={@body_mobile}>
+          <span class="lg:hidden">{@body_mobile}</span>
+          <span class="hidden lg:inline">{@body}</span>
+        </p>
+        <p :if={@body && is_nil(@body_mobile)}>{@body}</p>
+      </div>
+      <.button
+        :if={@action}
+        variant="unstyled"
+        type="button"
+        phx-click={@action.click}
+        class="shrink-0 self-center rounded text-sm/[18px] font-medium text-grey-700 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        {@action.label}
+      </.button>
+      <.button
+        :if={@dismiss}
+        variant="unstyled"
+        type="button"
+        phx-click={dismiss_banner(@id, @dismiss)}
+        aria-label={gettext("Close")}
+        class={[
+          "grid size-5 shrink-0 place-items-center rounded text-current transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2",
+          if(@title, do: "mt-0.5", else: "self-center")
+        ]}
+      >
+        <Lucideicons.x class="size-4" aria-hidden="true" />
+      </.button>
+    </div>
+    """
+  end
+
+  # The notice fades where it stands before the server takes it out, so the fields
+  # under it do not jump the moment the person closes it.
+  defp dismiss_banner(nil, event), do: JS.push(event)
+
+  defp dismiss_banner(id, event) do
+    [to: "##{id}", time: 100, transition: {"transition-opacity ease-out duration-100", "opacity-100", "opacity-0"}]
+    |> JS.hide()
+    |> JS.push(event)
+  end
+
+  # Ash reports some messages untranslated (gettext_noop), so the boundary translates them.
+  defp first_error([]), do: nil
+  defp first_error([error | _rest]), do: translate_error(error)
 
   # ── Params and lifecycle ─────────────────────────────────────────────
 
@@ -592,6 +941,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
        owner_name: name,
        display_name: "",
        errors: %{},
+       banner_dismissed: false,
        industry: nil,
        bills_hourly: nil,
        vat_payer: true,
@@ -677,7 +1027,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
       |> assign(
         nip: params["nip"],
         owner_name: params["owner_name"] || socket.assigns.owner_name,
-        display_name: params["display_name"] || socket.assigns.display_name
+        display_name: params["display_name"] || socket.assigns.display_name,
+        banner_dismissed: false
       )
       |> update_manual_details(params)
 
@@ -685,7 +1036,11 @@ defmodule FirmowidWeb.Organization.Views.Index do
   end
 
   def handle_event("edit_manually", _params, socket) do
-    {:noreply, assign(socket, :manual?, true)}
+    {:noreply, assign(socket, manual?: true, banner_dismissed: false)}
+  end
+
+  def handle_event("dismiss_banner", _params, socket) do
+    {:noreply, assign(socket, :banner_dismissed, true)}
   end
 
   def handle_event("company_confirmed", params, socket) do
@@ -693,7 +1048,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
       socket
       |> assign(
         owner_name: params["owner_name"] || socket.assigns.owner_name,
-        display_name: params["display_name"] || ""
+        display_name: params["display_name"] || socket.assigns.display_name,
+        banner_dismissed: false
       )
       |> update_manual_details(params)
 
@@ -758,7 +1114,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
     {:noreply,
      assign(socket,
        join_form: to_form(%{"name" => name, "code" => code}),
-       invite: find_invite(code, socket.assigns.current_user)
+       invite: find_invite(code, socket.assigns.current_user),
+       banner_dismissed: false
      )}
   end
 
@@ -823,7 +1180,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
           lookup: :idle,
           company: nil,
           manual?: false,
-          errors: %{nip: gettext("This NIP has a wrong check digit.")}
+          errors: %{nip: gettext("This NIP has a wrong check digit. Check for a typo.")}
         )
 
       nip == looked_up ->
@@ -943,34 +1300,35 @@ defmodule FirmowidWeb.Organization.Views.Index do
 
   # ── Card content ─────────────────────────────────────────────────────
 
-  defp company_rows(nil, _step, _organization) do
+  defp company_rows(nil, _step, _organization, nip) do
     [
-      %{label: "NIP", value: nil},
+      # The NIP is shown as it is typed, so the card answers every look at it.
+      %{label: "NIP", value: format_nip_typed(Nip.normalize_digits(nip || ""))},
       %{label: gettext("Address"), value: nil},
       %{label: "PKD", value: nil},
       %{label: "VAT", value: nil}
     ]
   end
 
-  defp company_rows(company, step, organization) do
+  defp company_rows(company, step, organization, _nip) do
     fresh? = company.fresh? and step == :firma
 
     rows = [
       %{label: "NIP", value: format_nip(Nip.normalize_digits(company.nip)), fresh: fresh?},
       %{label: gettext("Address"), value: company.address, fresh: fresh?},
-      %{
-        label: "PKD",
-        value: company.pkd && "#{company.pkd} · #{company.pkd_name}",
-        fresh: fresh?
-      },
+      %{label: "PKD", value: company.pkd && "#{company.pkd} #{company.pkd_name}", fresh: fresh?},
       %{label: "VAT", value: vat_label(company.vat_payer?), fresh: fresh?}
     ]
 
-    # The company keeps no PKD, so the one being edited shows the rows it has, as on the first steps.
-    if organization, do: Enum.reject(rows, &(&1.label == "PKD" and is_nil(&1.value))), else: rows
+    cond do
+      # The register knows the activity, so the card shows everything it found.
+      company.pkd -> rows
+      # The company being edited keeps the rows it has, as on the first steps.
+      organization -> Enum.reject(rows, &(&1.label == "PKD"))
+      # Entered by hand: there is no activity or VAT status to show beside the NIP and the address.
+      true -> Enum.take(rows, 2)
+    end
   end
-
-  defp invite_rows(nil), do: [%{label: gettext("Role"), value: nil}, %{label: gettext("Code valid until"), value: nil}]
 
   defp invite_rows(invite) do
     [
@@ -1007,7 +1365,9 @@ defmodule FirmowidWeb.Organization.Views.Index do
       nil ->
         join_form =
           to_form(%{"name" => name, "code" => invite_code},
-            errors: [code: {gettext("This invite code is invalid or has expired."), []}]
+            errors: [
+              code: {gettext("This code is invalid or has expired. Ask your employer for a new invitation."), []}
+            ]
           )
 
         {:noreply, assign(socket, :join_form, join_form)}
