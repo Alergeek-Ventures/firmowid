@@ -28,6 +28,11 @@ defmodule FirmowidWeb.Auth.Views.Registration do
       }
     >
       <div id="registration-consent-sync" phx-hook="ConsentSync" class="flex flex-col gap-6">
+        <%!-- Above both ways of creating the account: the Google button below and the
+        form's own button, so that whenever a button that can create the account is
+        visible (also above the cookie banner) the sentence is too. --%>
+        <.terms_acceptance />
+
         <.google_button label={gettext("Continue with Google")} page={:registration} />
         <.auth_divider />
 
@@ -75,8 +80,6 @@ defmodule FirmowidWeb.Auth.Views.Registration do
             </.button>
           </div>
         </.form>
-
-        <.terms_acceptance />
 
         <hr class="border-grey-200" />
 
