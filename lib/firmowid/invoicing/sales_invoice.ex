@@ -202,6 +202,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        )
                        """,
                        message: "may name a corrected invoice only on a correction of one issued outside KSeF"
+
+      # Mirrors `Validations.ValidateBuyerOtherTaxId`, so no write path can mark another buyer.
+      check_constraint :buyer_other_tax_id,
+                       "sales_invoices_buyer_other_tax_id_only_eu_company",
+                       check: Validations.ValidateBuyerOtherTaxId.check_constraint(),
+                       message: "may mark only the tax ID of a company in another EU country"
     end
   end
 
@@ -599,7 +605,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate Validations.ValidatePositiveItemQuantities
 
       pipe_through [:buyer_tax_id]
-      validate Validations.ValidateEuVatNumber
+      validate {Validations.ValidateEuVatNumber, other_tax_id_field: :buyer_other_tax_id}
       pipe_through [:buyer_name, :internal_note]
     end
 
@@ -717,7 +723,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       pipe_through [:buyer_tax_id]
 
-      validate {Validations.ValidateEuVatNumber, confirmation_argument: :confirm_corrected_buyer_vat_id}
+      validate {Validations.ValidateEuVatNumber,
+                confirmation_argument: :confirm_corrected_buyer_vat_id, other_tax_id_field: :buyer_other_tax_id}
 
       pipe_through [:buyer_name, :internal_note]
     end
@@ -873,7 +880,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate Validations.ValidatePositiveItemQuantities
 
       pipe_through [:buyer_tax_id]
-      validate Validations.ValidateEuVatNumber
+      validate {Validations.ValidateEuVatNumber, other_tax_id_field: :buyer_other_tax_id}
       pipe_through [:buyer_name, :internal_note]
     end
 
@@ -1524,10 +1531,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
   changes do
     change {Changes.ClearVatExemptionBasis, []}
+    change Changes.ResetBuyerOtherTaxId
     change RecalculateForecasts, on: [:create, :update, :destroy]
   end
 
   validations do
+    validate Validations.ValidateBuyerOtherTaxId
+
     validate present(:vat_exemption_basis) do
       where attribute_equals(:vat_exemption_type, :other)
       message gettext_noop("Provide the legal basis for the VAT exemption.")
@@ -1628,6 +1638,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # The country of the buyer's address when it differs from the country of its tax ID; nil means
     # the address is in `buyer_country` (FA(3) Podmiot2/Adres/KodKraju).
     attribute :buyer_address_country, :string, public?: true
+
+    attribute :buyer_other_tax_id, :boolean,
+      allow_nil?: false,
+      default: false,
+      public?: true,
+      description:
+        "Whether `buyer_id` of a company in another EU country is a tax ID other than its EU VAT number " <>
+          "(FA(3) KodKraju+NrID). False means its kind follows from the country."
 
     attribute :buyer_is_different_mail_address, :boolean, default: false, public?: true
     attribute :buyer_mail_address, :string, public?: true
@@ -1850,7 +1868,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     pipeline :buyer_tax_id do
       validate {Validations.ValidateTaxId,
-                id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
+                id_field: :buyer_id,
+                country_field: :buyer_country,
+                pesel_field: :buyer_pesel,
+                type_field: :buyer_type,
+                other_tax_id_field: :buyer_other_tax_id}
     end
 
     pipeline :buyer_name do
@@ -2137,8 +2159,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       constraints one_of: [:pending, :matched, :skipped]
     end
 
-    calculate :buyer_id_type, :atom, TaxIdType do
-      description "Tax ID type for the buyer based on country, PESEL, and buyer type."
+    calculate :buyer_id_type, :atom, {TaxIdType, other_tax_id: :buyer_other_tax_id} do
+      description "Tax ID type for the buyer based on country, PESEL, buyer type and its other tax ID mark."
     end
 
     calculate :is_editable, :boolean, Firmowid.Invoicing.Calculations.IsEditable do

@@ -26,7 +26,8 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     :buyer_display_name,
     :buyer_address,
     :buyer_country,
-    :buyer_address_country
+    :buyer_address_country,
+    :buyer_other_tax_id
   ]
   @invoice_calculations [
     :amount,
@@ -71,6 +72,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     :buyer_address,
     :buyer_country,
     :buyer_address_country,
+    :buyer_other_tax_id,
     :is_reverse_charge,
     :is_cash_account,
     :vat_exemption_type,

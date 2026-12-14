@@ -17,8 +17,9 @@ defmodule Firmowid.Invoicing.Changes.DeriveWizardBuyerDefaults do
     buyer_country = Ash.Changeset.get_attribute(changeset, :buyer_country)
     buyer_pesel = Ash.Changeset.get_attribute(changeset, :buyer_pesel)
     buyer_type = Ash.Changeset.get_attribute(changeset, :buyer_type)
+    other_tax_id? = Ash.Changeset.get_attribute(changeset, :buyer_other_tax_id)
 
-    id_type = CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type)
+    id_type = CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type, other_tax_id?)
     invoice_type = if VatRate.domestic?(buyer_country, id_type), do: :poland, else: :foreign
     currency = currency_for_country(buyer_country)
     is_reverse_charge = reverse_charge_for_id_type?(id_type)

@@ -1060,6 +1060,28 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
     refute Ash.can?({SalesInvoice, :draft, %{}}, actor, opts)
   end
 
+  # The mark describes one buyer's number (FA(3) NrID), so it must not outlive it.
+  test "clears the other tax ID mark when the buyer's number changes without it" do
+    user = invoicing_admin_fixture()
+
+    invoice =
+      create_draft!(
+        user,
+        Map.merge(draft_attrs(), %{
+          buyer_id: "12345678",
+          buyer_country: "CZ",
+          buyer_other_tax_id: true,
+          sales_invoice_items: [base_item_attrs(%{})]
+        })
+      )
+
+    assert invoice.buyer_other_tax_id
+
+    assert update_sales_invoice!(user, invoice, %{input: %{buyer_full_name: "Acme s.r.o."}}).buyer_other_tax_id
+
+    refute update_sales_invoice!(user, invoice, %{input: %{buyer_id: "699001234"}}).buyer_other_tax_id
+  end
+
   describe "persisted KSeF lock" do
     test "rejects updates and item changes from a record read before locking" do
       user = invoicing_admin_fixture()

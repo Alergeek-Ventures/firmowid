@@ -60,6 +60,13 @@ defmodule Firmowid.Invoicing.Types.InvoiceInput do
         buyer_address: [type: :string],
         buyer_country: [type: :string],
         buyer_address_country: [type: :string],
+        buyer_other_tax_id: [
+          type: :boolean,
+          description:
+            "True when buyer_id of a company in another EU country is a tax ID other than its EU VAT number " <>
+              "(KSeF KodKraju+NrID), such as a company not registered for EU VAT. Leave null or false otherwise: " <>
+              "an EU company's buyer_id is then its EU VAT number."
+        ],
         buyer_is_different_mail_address: [type: :boolean],
         buyer_mail_address: [type: :string],
         buyer_mail_country: [type: :string],

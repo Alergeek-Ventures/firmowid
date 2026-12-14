@@ -35,7 +35,12 @@ defmodule Firmowid.Invoicing.EuVatReview do
   @doc "Whether the buyer is identified by an EU VAT number, so the review applies."
   @spec applies?(map()) :: boolean()
   def applies?(invoice) do
-    CountryCodes.tax_id_type(invoice.buyer_country, invoice.buyer_pesel, invoice.buyer_type) ==
+    CountryCodes.tax_id_type(
+      invoice.buyer_country,
+      invoice.buyer_pesel,
+      invoice.buyer_type,
+      invoice.buyer_other_tax_id
+    ) ==
       :eu_vat and
       present?(invoice.buyer_id)
   end

@@ -56,6 +56,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     :buyer_address,
     :buyer_country,
     :buyer_address_country,
+    :buyer_other_tax_id,
     :buyer_is_different_mail_address,
     :buyer_mail_address,
     :buyer_mail_country,
@@ -83,7 +84,8 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     :buyer_type,
     :buyer_id,
     :buyer_pesel,
-    :buyer_country
+    :buyer_country,
+    :buyer_other_tax_id
   ]
 
   @latest_snapshot_load [

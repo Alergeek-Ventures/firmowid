@@ -346,13 +346,23 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <% else %>
         <%!-- An imported invoice may name a buyer without a tax ID (FA(3) BrakID). --%>
         <span :if={@buyer.buyer_id not in [nil, ""]} class="text-[8px]">
-          {case @invoice_type do
-            :poland -> "NIP:"
-            :foreign -> "VAT-ID:"
+          {cond do
+            @buyer.buyer_other_tax_id == true and @invoice_type == :foreign ->
+              "Nr identyfikacyjny / ID number:"
+
+            @buyer.buyer_other_tax_id == true ->
+              "Nr identyfikacyjny:"
+
+            @invoice_type == :poland ->
+              "NIP:"
+
+            true ->
+              "VAT-ID:"
           end}
         </span>
         <span :if={@buyer.buyer_id not in [nil, ""]} class="text-[10px]">
-          <%= if @invoice_type == :foreign and @buyer.buyer_country do %>
+          <%!-- An EU VAT number shows its country's prefix; another tax ID is shown as stated. --%>
+          <%= if @invoice_type == :foreign and @buyer.buyer_other_tax_id != true and @buyer.buyer_country do %>
             {@buyer.buyer_country}{@buyer.buyer_id}
           <% else %>
             {@buyer.buyer_id}

@@ -92,6 +92,14 @@ defmodule Firmowid.Invoicing.CountryCodes do
   @spec eu_countries_with_aliases() :: [String.t()]
   def eu_countries_with_aliases, do: @eu_country_codes ++ ["GR"]
 
+  @doc """
+  The countries, with the GR alias, whose company may be identified by a tax ID other than its
+  EU VAT number (FA(3) `KodKraju`+`NrID`): every EU country but Poland, where a company has a NIP.
+  Elsewhere that kind follows from the country alone.
+  """
+  @spec other_tax_id_countries() :: [String.t()]
+  def other_tax_id_countries, do: eu_countries_with_aliases() -- ["PL"]
+
   @spec valid_country?(String.t() | nil) :: boolean()
   def valid_country?(code) when is_binary(code) do
     code in @valid_country_codes
@@ -122,6 +130,9 @@ defmodule Firmowid.Invoicing.CountryCodes do
     * `country` - ISO country code (e.g., "PL", "US", "DE")
     * `pesel` - PESEL number for Polish individuals (optional)
     * `entity_type` - `:individual` or `:company` (optional, defaults to nil)
+    * `other_tax_id?` - whether a company in another EU country is identified by a tax ID
+      other than its EU VAT number (FA(3) `KodKraju`+`NrID`), which its country alone
+      would not tell (optional, defaults to false)
 
   ## Returns
 
@@ -132,9 +143,9 @@ defmodule Firmowid.Invoicing.CountryCodes do
     * `:other_id` - Some form of tax ID required (other non-EU countries)
 
   """
-  @spec tax_id_type(String.t() | nil, String.t() | nil, atom() | nil) ::
+  @spec tax_id_type(String.t() | nil, String.t() | nil, atom() | nil, boolean()) ::
           :nip | :eu_vat | :other_id | :optional_id | :no_id
-  def tax_id_type(country, pesel, entity_type \\ nil) do
+  def tax_id_type(country, pesel, entity_type \\ nil, other_tax_id? \\ false) do
     cond do
       # Individual with PESEL - no tax ID required
       not is_nil(pesel) and pesel != "" -> :no_id
@@ -143,6 +154,8 @@ defmodule Firmowid.Invoicing.CountryCodes do
       entity_type == :individual -> :no_id
       # Polish company - requires NIP
       country == "PL" -> :nip
+      # EU company without an EU VAT number, identified by its country's other tax ID
+      other_tax_id? == true -> :other_id
       # EU company/individual - requires VAT-EU
       eu_country?(country) -> :eu_vat
       # US - tax ID is optional (no universal business identifier exists)

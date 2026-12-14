@@ -301,6 +301,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       buyer_address: buyer_address,
       buyer_country: base_invoice.buyer_country,
       buyer_address_country: buyer_address_country,
+      buyer_other_tax_id: base_invoice.buyer_other_tax_id,
       buyer_email: base_invoice.buyer_email,
       buyer_phone: base_invoice.buyer_phone,
       buyer_description: base_invoice.buyer_description,
@@ -358,7 +359,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         VatRate.default_rate(
           base_invoice.buyer_country,
           base_invoice.buyer_pesel,
-          base_invoice.buyer_type
+          base_invoice.buyer_type,
+          base_invoice.buyer_other_tax_id
         )
 
       {nil, nil, rate}

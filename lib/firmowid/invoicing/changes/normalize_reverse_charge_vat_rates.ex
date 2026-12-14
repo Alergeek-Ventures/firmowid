@@ -55,8 +55,10 @@ defmodule Firmowid.Invoicing.Changes.NormalizeReverseChargeVatRates do
     buyer_country = Ash.Changeset.get_attribute(changeset, :buyer_country)
     buyer_pesel = Ash.Changeset.get_attribute(changeset, :buyer_pesel)
     buyer_type = Ash.Changeset.get_attribute(changeset, :buyer_type)
+    other_tax_id? = Ash.Changeset.get_attribute(changeset, :buyer_other_tax_id)
 
-    buyer_id_type = CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type)
+    buyer_id_type =
+      CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type, other_tax_id?)
 
     case VatRate.available_rates(buyer_country || "PL", buyer_id_type) do
       {:fixed, rate} -> rate

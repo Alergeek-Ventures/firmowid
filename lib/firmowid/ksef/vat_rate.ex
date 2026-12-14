@@ -122,10 +122,10 @@ defmodule Firmowid.Ksef.VatRate do
       iex> VatRate.default_rate("DE", nil, :company)
       "np II"
   """
-  @spec default_rate(String.t() | nil, String.t() | nil, atom() | nil) :: String.t()
-  def default_rate(country, buyer_pesel, buyer_type) do
+  @spec default_rate(String.t() | nil, String.t() | nil, atom() | nil, boolean()) :: String.t()
+  def default_rate(country, buyer_pesel, buyer_type, other_tax_id? \\ false) do
     country = CountryCodes.normalize(country || "PL")
-    id_type = CountryCodes.tax_id_type(country, buyer_pesel, buyer_type)
+    id_type = CountryCodes.tax_id_type(country, buyer_pesel, buyer_type, other_tax_id?)
 
     case available_rates(country, id_type) do
       {:fixed, rate} -> rate
