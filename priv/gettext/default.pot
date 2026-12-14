@@ -7476,6 +7476,11 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
+msgid "Firmowid cannot edit or correct a settlement invoice."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
+#, elixir-autogen, elixir-format
 msgid "Firmowid cannot edit or correct an advance invoice."
 msgstr ""
 
@@ -21908,6 +21913,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "the Service sends the buyer an e-mail with the invoice,"
+msgstr ""
+
+#: lib/firmowid/invoicing/changes/link_settled_ksef_advances.ex
+#, elixir-autogen, elixir-format
+msgid "the advance invoice being settled is not saved in Firmowid"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex

@@ -2,8 +2,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   @moduledoc """
   Renders the sales-invoice document shared by browser previews, MCP widgets and PDFs.
 
-  Preserves the Polish and bilingual document layouts for invoices, corrections and
-  advance invoices.
+  Preserves the Polish and bilingual document layouts for invoices, corrections, advance
+  and settlement invoices.
   Callers supply loaded invoice calculations and items, correction references,
   currency rates and interface-appropriate logo URLs or embedded images.
   """
@@ -32,6 +32,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             :vat -> [(@show_vat && "Faktura VAT") || "Faktura"]
             :kor -> ["Faktura korygująca"]
             :advance -> ["Faktura zaliczkowa"]
+            :settlement -> ["Faktura rozliczeniowa"]
           end
 
         :foreign ->
@@ -44,6 +45,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
             :advance ->
               ["Faktura zaliczkowa / Advance Invoice"]
+
+            :settlement ->
+              ["Faktura rozliczeniowa / Settlement Invoice"]
           end
       end}
       <span class="font-bold">

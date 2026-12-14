@@ -4,9 +4,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   It reads the elements `InvoiceRenderer` writes. A document the sales invoice cannot
   represent is rejected with `{:error, {:unsupported, reason}}`: invoice kinds other than
-  VAT, KOR and ZAL, a correction with charges or deductions, a partial payment, a sale period or lines
-  sold on different dates instead of one sale date, a gross-priced line with a discount, a line
-  whose stated net, VAT and gross do not add up, and VAT rates outside `VatRate`. A line keeps the
+  VAT, KOR, ZAL and ROZ, a correction or settlement with charges or deductions, a partial payment,
+  a sale period or lines sold on different dates instead of one sale date, a gross-priced line with
+  a discount, a line whose stated net, VAT and gross do not add up, and VAT rates outside `VatRate`. A line keeps the
   amounts its document states (`P_11`, `P_11Vat`, `P_11A`), with a price derived from them for its
   display when it states none; an invoice's line stating only its net or gross value keeps the VAT
   its issuer rounded for it when those roundings are the `P_14_x` the document states, and a
@@ -24,6 +24,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   A correction of invoices issued outside KSeF names no invoice Firmowid can find, so it keeps the
   differences its document states per rate group, whether it lists the state before it, only its
   differences or no lines, and converts at the rates its own PLN VAT states.
+
+  A settlement invoice (ROZ, art. 106f ust. 3) states the whole order in its lines and only what is
+  left to pay after the advances in its totals, with the advances' numbers; one that settles an
+  advance issued outside KSeF states the amount left to pay by rate group instead, as the order it
+  settles is not stated.
 
   It also reports the document's gross total (`P_15`, for a correction the change it
   makes), its VAT per rate group with any PLN conversion and, for a correction, the
@@ -106,6 +111,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   ]
   # FA(3) makes the unit optional, while every Firmowid line has one.
   @default_unit "szt."
+  # The one line a settlement invoice takes for the amount left to pay, by rate group.
+  @settlement_label "Pozostała część zamówienia"
 
   # How far a group's amounts may differ from the document's, as `VerifyImportedDocument` allows.
   @rounding_tolerance Decimal.new("0.01")
@@ -114,7 +121,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   @doc """
   Parses FA(3) XML into attributes for `SalesInvoice.import_from_ksef`, including
-  `:sales_invoice_items`, `:ksef_gross_total`, `:stated_vat_pln` and, for a correction,
+  `:sales_invoice_items`, `:ksef_gross_total`, `:stated_vat_pln` (the amount left to pay on a
+  settlement invoice), `:advance_invoice_ksef_numbers` (the advances it settles) and, for a correction,
   `:corrected_invoice_ksef_number` (exactly one corrected invoice), or
   `:corrected_invoice_ksef_numbers` and `:corrected_invoice_count`, and `:corrected_lines`
   (the net value, VAT rate, name, quantity, unit price, unit and GTU of each line it lists before the
@@ -140,8 +148,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          :ok <- single_footer(doc),
          corrected_invoices = corrected_invoices(doc),
          standalone? = standalone_correction?(kind, corrected_invoices),
+         advances = settled_advances(doc),
          {:ok, items, corrected_lines, difference_lines} <-
-           items(doc, kind, standalone?, corrected_invoices.count > 1),
+           items(doc, kind, standalone?, corrected_invoices.count > 1, advances),
          items = stated_group_vat(items, kind, doc),
          :ok <- one_rate_per_group(items),
          :ok <- one_rate_per_group(difference_lines),
@@ -178,7 +187,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          split_payment: text(doc, "/Faktura/Fa/Adnotacje/P_18A") == "1",
          related_parties: text(doc, "/Faktura/Fa/TP") == "1",
          receipt_invoice: text(doc, "/Faktura/Fa/FP") == "1",
-         invoice_note: text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury"),
+         invoice_note: invoice_note(doc, kind, advances),
          correction_reason: text(doc, "/Faktura/Fa/PrzyczynaKorekty"),
          correction_effect: InvoiceRenderer.correction_effect_from_code(text(doc, "/Faktura/Fa/TypKorekty")),
          corrected_invoice_ksef_number: single_corrected_invoice_number(corrected_invoices),
@@ -191,6 +200,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          ksef_gross_total: Decimal.new(text(doc, "/Faktura/Fa/P_15")),
          ksef_vat: vat_groups(doc),
          stated_vat_pln: stated_vat_pln(doc),
+         advance_invoice_ksef_numbers: advance_invoice_ksef_numbers(kind, advances),
          sales_invoice_items: stated_rates(items, kind, doc, standalone?),
          settlement_entries: settlement_entries,
          third_parties: third_parties
@@ -209,6 +219,14 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp settlement_entries(doc, :advance) do
     if xpath(doc, tns(~x"/Faktura/Fa/Rozliczenie"o)),
       do: {:error, {:unsupported, "advance invoice with a settlement (Rozliczenie)"}},
+      else: {:ok, []}
+  end
+
+  # A settlement invoice's totals state only what is left to pay, so its charges or deductions
+  # would leave unclear what the advances and the order amount to.
+  defp settlement_entries(doc, :settlement) do
+    if xpath(doc, tns(~x"/Faktura/Fa/Rozliczenie"o)),
+      do: {:error, {:unsupported, "settlement invoice with charges or deductions (Rozliczenie)"}},
       else: {:ok, []}
   end
 
@@ -679,6 +697,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp invoice_kind("VAT"), do: {:ok, :vat}
   defp invoice_kind("KOR"), do: {:ok, :kor}
   defp invoice_kind("ZAL"), do: {:ok, :advance}
+  defp invoice_kind("ROZ"), do: {:ok, :settlement}
   defp invoice_kind(kind), do: {:error, {:unsupported, "invoice kind #{kind}"}}
 
   defp seller(doc) do
@@ -804,8 +823,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp stated_group_vat(nil, _kind, _doc), do: nil
 
   # A correction's P_14_x is the change between the states it corrects, not the VAT of the lines
-  # after it, so its lines keep the VAT they give.
-  defp stated_group_vat(items, :kor, _doc), do: items
+  # after it, so its lines keep the VAT they give. A settlement invoice's lines are the whole order
+  # while its P_14_x states only what is left to pay, so they keep theirs too.
+  defp stated_group_vat(items, kind, _doc) when kind in [:kor, :settlement], do: items
 
   defp stated_group_vat(items, _kind, doc) do
     %{groups: groups} = vat_groups(doc)
@@ -1052,17 +1072,72 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp corrected_invoice_date(%{count: 1, outside: [%{date: date}]}, true), do: date
   defp corrected_invoice_date(_references, _standalone?), do: nil
 
+  # The advance invoices a settlement invoice (art. 106f ust. 3) settles, in the document's order:
+  # their KSeF numbers, or the issuer's own numbers of those issued outside KSeF.
+  defp settled_advances(doc) do
+    for node <- xpath(doc, tns(~x"/Faktura/Fa/FakturaZaliczkowa"l)) do
+      %{ksef_number: text(node, "./NrKSeFFaZaliczkowej"), number: text(node, "./NrFaZaliczkowej")}
+    end
+  end
+
+  # The advances a settlement invoice settles that the import matches to invoices in KSeF. An advance
+  # issued outside KSeF leaves the document's order unreconciled, so it names none of them.
+  defp advance_invoice_ksef_numbers(:settlement, advances) do
+    if Enum.any?(advances, &is_nil(&1.ksef_number)),
+      do: [],
+      else: Enum.map(advances, & &1.ksef_number)
+  end
+
+  defp advance_invoice_ksef_numbers(_kind, _advances), do: []
+
+  # A settlement invoice that settles an advance issued outside KSeF names the advances it settles,
+  # since its lines state only what is left to pay, before the footer the document states.
+  defp invoice_note(doc, :settlement, advances) do
+    footer = text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury")
+
+    if Enum.any?(advances, &is_nil(&1.ksef_number)) do
+      numbers = Enum.map_join(advances, ", ", &(&1.ksef_number || &1.number))
+      note = "Rozliczenie faktur zaliczkowych nr #{numbers}."
+
+      if footer, do: note <> "\n\n" <> footer, else: note
+    else
+      footer
+    end
+  end
+
+  defp invoice_note(doc, _kind, _advances), do: text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury")
+
   # An advance invoice states the lines the payment documents (FaWiersz) or, when it has none,
   # the order it pays for (Zamowienie). Either becomes the invoice's lines when it names every line
   # and, per VAT rate group, amounts to the advance the document states (P_13_x and P_14_x), its
   # gross equal to the payment (P_15) to the grosz. An invoice for part of an order, or one whose
   # rows state too little, is invoiced by rate group instead; one whose rows state something wrong
   # is rejected.
-  defp items(doc, :advance, _standalone?, _collective?) do
+  defp items(doc, :advance, _standalone?, _collective?, _advances) do
     case choose_advance_rows(doc) do
       {:ok, items} -> {:ok, items, nil, nil}
       :fallback -> {:ok, advance_group_items(doc), nil, nil}
       error -> error
+    end
+  end
+
+  # A settlement invoice that settles advances issued in KSeF states the whole order in its lines,
+  # which the import reduces by the advances. One that settles an advance issued outside KSeF cannot
+  # reconcile the order with the amount left to pay, so it states that amount by rate group.
+  # A payment it also documents (ZaliczkaCzesciowa) would leave its lines and advances short of P_15.
+  defp items(doc, :settlement, _standalone?, _collective?, advances) do
+    cond do
+      xpath(doc, tns(~x"/Faktura/Fa/ZaliczkaCzesciowa"o)) ->
+        {:error, {:unsupported, "settlement invoice documenting a further payment (ZaliczkaCzesciowa)"}}
+
+      Enum.any?(advances, &is_nil(&1.ksef_number)) ->
+        {:ok, settlement_group_items(doc), nil, nil}
+
+      advances == [] ->
+        settlement_items_without_advances(doc)
+
+      true ->
+        items_from_rows(item_rows(doc), nil)
     end
   end
 
@@ -1074,7 +1149,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # states its differences per VAT rate group instead; without any line it gets one per group.
   # A correction of invoices issued outside KSeF has no state before it that Firmowid holds, so
   # whatever lines it lists, its differences are the ones its document states per rate group.
-  defp items(doc, kind, standalone?, collective?) do
+  defp items(doc, kind, standalone?, collective?, _advances) do
     rows = item_rows(doc)
 
     cond do
@@ -1086,6 +1161,24 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
       true ->
         parsed_items(rows, kind)
+    end
+  end
+
+  # A settlement invoice that names no advance may still state only what is left to pay in P_13_x,
+  # P_14_x and P_15, so its lines become the invoice only when they amount to them; rows stating
+  # too little to price leave it to those amounts too.
+  defp settlement_items_without_advances(doc) do
+    case items_from_rows(item_rows(doc), nil) do
+      {:ok, items, nil, nil} = rows ->
+        if rows_match_totals?(items, doc),
+          do: rows,
+          else: {:ok, settlement_group_items(doc), nil, nil}
+
+      {:error, {:unsupported, reason}} when reason in @incomplete_lines ->
+        {:ok, settlement_group_items(doc), nil, nil}
+
+      error ->
+        error
     end
   end
 
@@ -1112,7 +1205,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
           items =
             Enum.map(items, &%{&1 | currency_rate: &1.currency_rate || currency_rate})
 
-          if advance_amounts_match?(items, doc), do: {:ok, items}, else: :fallback
+          if rows_match_totals?(items, doc), do: {:ok, items}, else: :fallback
 
         # A row that states no rate leaves the invoice to state the advance by rate group; one that
         # states a rate it cannot use is rejected.
@@ -1157,8 +1250,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # Whether the lines amount, per VAT rate group, to the values the document states, and their gross
-  # to the payment it received.
-  defp advance_amounts_match?(items, doc) do
+  # to its total (P_15).
+  defp rows_match_totals?(items, doc) do
     %{net_groups: net_groups, groups: groups} = vat_groups(doc)
 
     amounts = Enum.zip(items, SalesInvoiceItem.amounts(items))
@@ -1194,6 +1287,47 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       rates: advance_rates(doc),
       currency_rate: advance_currency_rate(doc)
     )
+  end
+
+  # What is left to pay on a settlement invoice whose advance was issued outside KSeF, by rate
+  # group, as the order it settles is not stated in a way that reconciles with that amount.
+  defp settlement_group_items(doc) do
+    rates = for row <- item_rows(doc), rate = row.vat_rate, do: rate
+
+    items =
+      group_items(doc, @settlement_label,
+        stated?: true,
+        rates: rates,
+        currency_rate: advance_currency_rate(doc)
+      )
+
+    if items == [], do: settlement_zero_items(doc), else: items
+  end
+
+  # A fully advanced settlement invoice states nothing left to pay, so it gets one zero line per
+  # rate its order is taxed at.
+  defp settlement_zero_items(doc) do
+    doc
+    |> xpath(tns(~x"/Faktura/Fa/FaWiersz/P_12/text()"ls))
+    |> Enum.map(&String.trim/1)
+    |> Enum.uniq()
+    |> Enum.with_index()
+    |> Enum.map(fn {rate, index} ->
+      %{
+        index: index,
+        name: "#{@settlement_label} (stawka #{rate})",
+        unit: @default_unit,
+        quantity: Decimal.new(1),
+        unit_price: Decimal.new(0),
+        discount: nil,
+        vat_rate: rate,
+        gtu: nil,
+        annex_15: false,
+        currency_rate: advance_currency_rate(doc),
+        stated_net_value: Decimal.new(0),
+        stated_vat_value: Decimal.new(0)
+      }
+    end)
   end
 
   # The one rate the document states for the payment (KursWalutyZ), which its lines convert at.

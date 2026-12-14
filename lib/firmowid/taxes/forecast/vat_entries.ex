@@ -4,13 +4,13 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   (`Firmowid.Taxes.Forecast.Vat`): the VAT of each document in PLN, on the day
   it counts.
 
-  Sales invoices count on their sale date, a correction as the change it makes
-  on its issue date, or on the corrected invoice's sale date when its document
-  says so. Cost invoices count on the latest of their sale date,
-  issue date and the day KSeF stored them. Cash accounting moves an invoice to
-  the days of its linked bank transfers; an invoice in another currency uses the
-  VAT its document states in PLN, or converts at its lines' exchange rates when
-  it states none. A refund from the tax office is an incoming skipped transfer.
+  Sales invoices count on their sale date, a settlement invoice without the VAT
+  its advances already paid, a correction as the change it makes on its issue
+  date, or on the corrected invoice's sale date when its document says so. Cost
+  invoices count on the latest of their sale date, issue date and the day KSeF
+  stored them. Cash accounting moves an invoice to the days of its linked bank
+  transfers; an invoice in another currency uses the VAT its document states in
+  PLN, or converts at its lines' exchange rates when it states none. A refund from the tax office is an incoming skipped transfer.
   See `Firmowid.Taxes.TaxYear.Actions.Forecast` for the rules and simplifications.
   """
 
@@ -89,12 +89,67 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
     [%{side: :output, amount: change, date: Corrections.date(correction)}]
   end
 
+  # A settlement invoice its advances cover has nothing left to pay by transfer, so its VAT counts
+  # on its sale date even under cash accounting.
   defp output_entries(invoice) do
-    vat = if invoice.currency == "PLN", do: vat_value(invoice), else: vat_in_pln(invoice)
+    vat = output_vat(invoice)
+    gross = gross_after_advances(invoice)
+    fully_advanced? = not is_nil(gross) and Decimal.eq?(gross, 0)
 
-    if invoice.is_cash_account,
-      do: paid_entries(:output, vat, invoice.gross_value, invoice.currency, invoice.transactions),
+    if invoice.is_cash_account and not fully_advanced?,
+      do: paid_entries(:output, vat, gross, invoice.currency, invoice.transactions),
       else: [%{side: :output, amount: vat, date: invoice.sale_date}]
+  end
+
+  # A settlement invoice's lines are the whole order, but the advances it settles already paid
+  # their VAT as documents of their own, so only the remainder counts here.
+  defp output_vat(%{currency: "PLN"} = invoice) do
+    subtract_advances(vat_value(invoice), invoice, &vat_value/1)
+  end
+
+  # A document stating its VAT in PLN states the remainder itself.
+  defp output_vat(%{stated_vat_pln: stated} = invoice) when is_map(stated), do: vat_in_pln(invoice)
+
+  defp output_vat(invoice) do
+    if linked_advances(invoice) == [],
+      do: vat_in_pln(invoice),
+      else: remainder_vat_pln(invoice)
+  end
+
+  # Art. 31a converts what is left to pay at the settlement invoice's own rates, unlike the advances
+  # converted at theirs.
+  defp remainder_vat_pln(invoice) do
+    vat = vat_value(invoice)
+
+    if Decimal.eq?(vat, 0) do
+      Decimal.new(0)
+    else
+      remainder = subtract_advances(vat, invoice, &vat_value/1)
+
+      invoice
+      |> vat_in_pln()
+      |> Decimal.mult(remainder)
+      |> Decimal.div(vat)
+      |> Decimal.round(2)
+    end
+  end
+
+  defp gross_after_advances(%{gross_value: nil}), do: nil
+
+  defp gross_after_advances(invoice) do
+    subtract_advances(invoice.gross_value, invoice, &(&1.gross_value || Decimal.new(0)))
+  end
+
+  defp subtract_advances(amount, invoice, advance_amount) do
+    Enum.reduce(linked_advances(invoice), amount, fn advance, sum ->
+      Decimal.sub(sum, advance_amount.(advance))
+    end)
+  end
+
+  defp linked_advances(invoice) do
+    for entry <- Map.get(invoice, :settlement_entries, []),
+        entry.advance_invoice,
+        do: entry.advance_invoice
   end
 
   # A linked correction is settled with its invoice and has no transfers of its own, and a

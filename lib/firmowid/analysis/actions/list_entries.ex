@@ -126,7 +126,8 @@ defmodule Firmowid.Analysis.Actions.ListEntries do
   end
 
   defp amount(%Transaction{amount: amount}), do: amount
-  defp amount(invoice), do: invoice.effective_amount
+  defp amount(%SalesInvoice{} = invoice), do: invoice.effective_amount_due
+  defp amount(%CostInvoice{} = invoice), do: invoice.effective_amount
 
   defp registered_activity(%RegisteredCompany{} = company), do: RegisteredCompany.activity(company)
 

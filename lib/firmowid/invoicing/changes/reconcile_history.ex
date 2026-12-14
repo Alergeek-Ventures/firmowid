@@ -31,13 +31,13 @@ defmodule Firmowid.Invoicing.Changes.ReconcileHistory do
     end
   end
 
-  # Sales invoices: only the documents history reconciliation reads, VAT invoices and standalone
-  # corrections. A correction's shares are written once it is saved, so the invoices a collective
+  # Sales invoices: only the documents history reconciliation reads, VAT and settlement invoices
+  # and standalone corrections. A correction's shares are written once it is saved, so the invoices a collective
   # one divides its amounts among stand in for them here. A cost invoice always awaits it.
   defp reconcile?(%{resource: SalesInvoice} = changeset) do
     kind = Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind)
 
-    kind == :vat or
+    kind in [:vat, :settlement] or
       SalesInvoice.standalone_correction?(%{
         ksef_invoice_kind: kind,
         corrected_invoice_id: Ash.Changeset.get_attribute(changeset, :corrected_invoice_id),

@@ -46,6 +46,8 @@ defmodule Firmowid.Invoicing.Changes.LinkCorrectedKsefInvoice do
       {:vat, _count} -> changeset
       # An advance invoice corrects nothing.
       {:advance, _count} -> changeset
+      # Neither does a settlement invoice, which states the advances it settles.
+      {:settlement, _count} -> changeset
       # None of the corrected invoices is in KSeF, so none can be in Firmowid; the correction is
       # imported on its own, as a collective one is, with the differences its document states.
       {:kor, _count} when outside_ksef? -> changeset

@@ -24,12 +24,12 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
     }
   end
 
-  defp item(vat) do
+  defp item(vat, rate \\ Decimal.new("4.0")) do
     %{
       vat_value: vat,
       net_value: Decimal.new("100.00"),
       vat_rate: "23",
-      currency_rate: Decimal.new("4.0")
+      currency_rate: rate
     }
   end
 
@@ -54,6 +54,75 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
 
     assert entry.amount == Decimal.new("92.01")
     assert entry.date == ~D[2026-02-10]
+  end
+
+  test "a settlement invoice leaves out the VAT its advance already paid" do
+    settlement = %{
+      id: "settlement",
+      ksef_invoice_kind: :settlement,
+      currency: "PLN",
+      sale_date: ~D[2026-02-10],
+      is_cash_account: false,
+      gross_value: Decimal.new("246.00"),
+      vat_value: Decimal.new("46.00"),
+      stated_vat_pln: nil,
+      sales_invoice_items: [item(Decimal.new("46.00"))],
+      settlement_entries: [
+        %{
+          kind: :deduction,
+          amount: Decimal.new("123.00"),
+          advance_invoice: %{
+            id: "advance",
+            currency: "PLN",
+            net_value: Decimal.new("100.00"),
+            vat_value: Decimal.new("23.00"),
+            gross_value: Decimal.new("123.00"),
+            stated_vat_pln: nil,
+            sales_invoice_items: [item(Decimal.new("23.00"))]
+          }
+        }
+      ],
+      corrections: []
+    }
+
+    assert [entry] = VatEntries.build([settlement], [], false)
+
+    assert entry.amount == Decimal.new("23.00")
+  end
+
+  test "a settlement invoice in another currency converts the remainder at its own rate" do
+    settlement = %{
+      id: "settlement",
+      ksef_invoice_kind: :settlement,
+      currency: "EUR",
+      sale_date: ~D[2026-02-10],
+      is_cash_account: false,
+      gross_value: Decimal.new("123.00"),
+      vat_value: Decimal.new("23.00"),
+      stated_vat_pln: nil,
+      sales_invoice_items: [item(Decimal.new("23.00"), Decimal.new("4.30"))],
+      settlement_entries: [
+        %{
+          kind: :deduction,
+          amount: Decimal.new("123.00"),
+          advance_invoice: %{
+            id: "advance",
+            currency: "EUR",
+            gross_value: Decimal.new("123.00"),
+            vat_value: Decimal.new("23.00"),
+            stated_vat_pln: nil,
+            sales_invoice_items: [item(Decimal.new("23.00"), Decimal.new("4.25"))]
+          }
+        }
+      ],
+      corrections: []
+    }
+
+    # The advance's 23.00 EUR converts at 4.25, while nothing of the ROZ's 23.00 EUR is left to
+    # convert at its own 4.30.
+    assert [entry] = VatEntries.build([settlement], [], false)
+
+    assert Decimal.equal?(entry.amount, Decimal.new(0))
   end
 
   test "a correction to zero of an imported invoice leaves no VAT" do

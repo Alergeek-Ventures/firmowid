@@ -1,5 +1,5 @@
 defmodule Firmowid.Analysis.AnalysisTest do
-  @moduledoc "Regression coverage for a standalone correction's sign in the analysis."
+  @moduledoc "Regression coverage for how sales documents count in the analysis."
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
@@ -7,6 +7,7 @@ defmodule Firmowid.Analysis.AnalysisTest do
   alias Firmowid.Analysis
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
   alias Firmowid.Scope
 
   test "a negative standalone correction reduces the result but is not a receivable" do
@@ -65,6 +66,34 @@ defmodule Firmowid.Analysis.AnalysisTest do
     march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
 
     assert Decimal.equal?(march.totals.total_income, Decimal.new("49.20"))
+  end
+
+  test "an advance and the settlement invoice deducting it count once" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+
+    advance =
+      seed_sales_invoice!(organization_id, "ZAL/1/2026", Decimal.new("100"), :advance, skip_invoicing: true)
+
+    settlement =
+      seed_sales_invoice!(organization_id, "ROZ/1/2026", Decimal.new("200"), :settlement, skip_invoicing: true)
+
+    Ash.Seed.seed!(SalesInvoiceSettlementEntry, %{
+      sales_invoice_id: settlement.id,
+      advance_invoice_id: advance.id,
+      organization_id: organization_id,
+      index: 0,
+      kind: :deduction,
+      amount: Decimal.new("123.00"),
+      reason: "Zaliczka nr ZAL/1/2026"
+    })
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    # The advance's 123.00 and the 123.00 left on the settlement, not its whole 246.00 gross.
+    assert Decimal.equal?(march.totals.total_income, Decimal.new("246.00"))
   end
 
   defp seed_sales_invoice!(organization_id, invoice_number, unit_price, kind \\ :vat, opts \\ []) do
