@@ -312,7 +312,7 @@ The frontmatter `typography` keys are the Tailwind text sizes; only `fontSize`
 becomes a CSS token. Weight and line height describe how each role is set.
 
 - **Page title** (`text-3xl/[1.3]`, 40px, 700, `grey-900`): the H1 at the top of a page (52px tall), with the page's actions on the right, aligned to its bottom, 12px apart.
-- **Onboarding title** (`text-[42px]/[48px]`, 42px, 600, `grey-900`, tracking -1.05px): the H1 of the registration and onboarding screens (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`); the first step's title sits on 46.2px (`text-[42px]/[46.2px]`). Below 1024px it becomes 32/36 with tracking -0.6px. Ordinary application pages keep the 40/700 Page title.
+- **Onboarding title** (`text-[42px]/[48px]`, 42px, 600, `grey-900`, tracking -1.05px): the H1 of the onboarding screens (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`); the first step's title sits on 46.2px (`text-[42px]/[46.2px]`). Below 1024px it becomes 32/36 with tracking -0.6px. Ordinary application pages keep the 40/700 Page title. The log-in and registration form's title (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) is not this role: it stays the Headline, `text-2xl/tight` (27px, 600, 1.25), in `black`.
 - **Headline** (`text-2xl`, 27px, 600): section titles, used sparingly.
 - **Title** (`text-lg`, 20px, 600): card and panel titles, modal headings.
 - **Subtitle** (`text-h5`, 18px, 500): sub-panel headings and invoice section headers.
