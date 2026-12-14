@@ -4,11 +4,8 @@ defmodule Firmowid.Finances.GoCardless.TransactionParser do
   `Ash.bulk_create` with the `:upsert_from_sync` action on Transaction.
   """
 
-  alias Firmowid.ErrorKind
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Finances.GoCardless.RevolutTransactionNormalizer
-
-  require Logger
 
   defmodule InvalidTransactionAmountError do
     @moduledoc false
@@ -173,34 +170,29 @@ defmodule Firmowid.Finances.GoCardless.TransactionParser do
   defp extract_iban_or_bban(%{"bban" => bban}), do: bban
   defp extract_iban_or_bban(_), do: nil
 
-  defp normalize_nest_bank_card_transaction(data) do
-    creditor_name = Map.get(data, "creditor_name", "")
-    remittance = Map.get(data, "remittance_information_unstructured", "")
+  # Nest Bank books a card payment to itself and puts the merchant before the card number
+  # in the remittance information.
+  defp normalize_nest_bank_card_transaction(
+         %{"creditor_name" => "Nest Bank S.A.", "remittance_information_unstructured" => remittance} = data
+       )
+       when is_binary(remittance) do
+    case String.split(remittance, "Nr karty") do
+      [new_creditor_name, description | _rest] ->
+        new_creditor_name =
+          new_creditor_name
+          |> String.trim()
+          |> String.replace_trailing(",", "")
 
-    if creditor_name == "Nest Bank S.A." and String.contains?(remittance, "Nr karty") do
-      [new_creditor_name | [description | _]] = String.split(remittance, "Nr karty")
+        data
+        |> Map.put("creditor_name", new_creditor_name)
+        |> Map.put("remittance_information_unstructured", String.trim("Nr karty " <> description))
 
-      new_creditor_name =
-        new_creditor_name
-        |> String.trim()
-        |> String.replace_trailing(",", "")
-
-      description = String.trim("Nr karty " <> description)
-
-      data
-      |> Map.put("creditor_name", new_creditor_name)
-      |> Map.put("remittance_information_unstructured", description)
-    else
-      data
+      [_no_card_number] ->
+        data
     end
-  rescue
-    error ->
-      Logger.error("Failed to normalize Nest Bank card transaction",
-        error_kind: ErrorKind.classify(error)
-      )
-
-      data
   end
+
+  defp normalize_nest_bank_card_transaction(data), do: data
 
   defp put_description(data) do
     description =

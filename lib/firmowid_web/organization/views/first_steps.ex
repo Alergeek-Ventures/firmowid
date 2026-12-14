@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   alias Ash.Notifier.Notification
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core
+  alias Firmowid.Degradation
   alias Firmowid.Finances
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Ksef
@@ -616,7 +617,9 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       {:ok, link} ->
         {:noreply, redirect(socket, external: link)}
 
-      {:error, _error} ->
+      {:error, error} ->
+        Degradation.report(error, :bank_connection)
+
         {:noreply,
          LiveToast.put_toast(
            socket,
@@ -780,10 +783,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         assign(socket, institutions: institutions, institutions_failed?: false)
 
       {:error, error} ->
-        Logger.warning("Failed to load bank institutions",
-          error_kind: Firmowid.ErrorKind.classify(error)
-        )
-
+        Degradation.report(error, :bank_institutions)
         assign(socket, :institutions_failed?, true)
     end
   end
