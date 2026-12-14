@@ -956,21 +956,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp format_date(nil), do: "—"
   defp format_date(date), do: Calendar.strftime(date, "%d.%m.%Y")
 
-  defp country_flag("EL"), do: country_flag("GR")
-  defp country_flag("XI"), do: "🇬🇧"
-
-  defp country_flag(code) when is_binary(code) do
-    code
-    |> String.upcase()
-    |> String.to_charlist()
-    |> Enum.map(&(&1 + 127_397))
-    |> List.to_string()
-  rescue
-    _error -> "🏳️"
-  end
-
   # The country is required, so every saved counterparty has one.
-  defp country_label(code), do: "#{country_flag(code)} #{CountryCodes.country_name(code)}"
+  defp country_label(code), do: "#{CountryCodes.flag(code)} #{CountryCodes.country_name(code)}"
 
   defp formatted_multiline(nil), do: "—"
   defp formatted_multiline(""), do: "—"

@@ -157,8 +157,8 @@ defmodule Firmowid.Invoicing.CountryCodes do
 
   Poland comes first, followed by an EU group and a group with the remaining countries, each
   sorted alphabetically by Polish name. An option is a `{display_name, code}` tuple with the
-  KSeF-compatible code, and a group is a `{group_name, options}` tuple. Aliases that
-  `normalize/1` replaces, such as GR, are left out.
+  KSeF-compatible code, its name led by the country's flag, and a group is a
+  `{group_name, options}` tuple. Aliases that `normalize/1` replaces, such as GR, are left out.
   """
   @spec country_options() :: [{String.t(), String.t() | [{String.t(), String.t()}]}]
   def country_options do
@@ -168,7 +168,7 @@ defmodule Firmowid.Invoicing.CountryCodes do
       |> Enum.split_with(&(&1 in @eu_country_codes))
 
     [
-      {country_name("PL"), "PL"},
+      {flagged_name("PL"), "PL"},
       {pgettext("country group", "European Union"), sorted_options(eu_codes)},
       {pgettext("country group", "Other countries"), sorted_options(other_codes)}
     ]
@@ -176,9 +176,11 @@ defmodule Firmowid.Invoicing.CountryCodes do
 
   defp sorted_options(codes) do
     codes
-    |> Enum.map(&{country_name(&1), &1})
-    |> Enum.sort_by(fn {name, _code} -> polish_sort_key(name) end)
+    |> Enum.sort_by(&polish_sort_key(country_name(&1)))
+    |> Enum.map(&{flagged_name(&1), &1})
   end
+
+  defp flagged_name(code), do: "#{flag(code)} #{country_name(code)}"
 
   # Byte order would put "Łotwa" after "Włochy". Polish letters with diacritics follow their
   # base letter, so they are mapped to the base letter and a character sorted after "z".
@@ -201,6 +203,26 @@ defmodule Firmowid.Invoicing.CountryCodes do
     |> Enum.map_join(&Map.get(@polish_letters, &1, &1))
     |> :unicode.characters_to_nfd_binary()
     |> String.replace(~r/\p{Mn}/u, "")
+  end
+
+  @doc """
+  Returns the emoji flag of a country code, with KSeF's EL for Greece, XI for Northern Ireland
+  and XC/XL for Ceuta and Melilla. The Netherlands Antilles no longer have one.
+  """
+  @spec flag(String.t()) :: String.t()
+  def flag("EL"), do: flag("GR")
+  def flag("XI"), do: "🇬🇧"
+  def flag(code) when code in ["XC", "XL"], do: "🇪🇦"
+  def flag("AN"), do: "🏳️"
+
+  def flag(code) when is_binary(code) do
+    code
+    |> String.upcase()
+    |> String.to_charlist()
+    |> Enum.map(&(&1 + 127_397))
+    |> List.to_string()
+  rescue
+    _error -> "🏳️"
   end
 
   @doc """
