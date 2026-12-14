@@ -13,6 +13,12 @@ defmodule Firmowid.ErrorKindTest do
 
     assert Firmowid.ErrorKind.classify({:vies_user_error, "PL1234567890"}) ==
              "vies_user_error:binary"
+
+    assert Firmowid.ErrorKind.classify({:unexpected_status, 503, "private"}) ==
+             "unexpected_status:503"
+
+    assert Firmowid.ErrorKind.classify({:no_rates_found, "EUR", ~D[2026-12-01]}) ==
+             "no_rates_found"
   end
 
   test "names the exception or error term behind an unknown Ash error" do

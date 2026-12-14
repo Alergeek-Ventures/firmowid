@@ -2,6 +2,7 @@ defmodule FirmowidWeb.Delegations.Utilities.NbpSettlement do
   @moduledoc "Calculates NBP-based settlement amounts for delegation expense forms."
 
   alias Firmowid.Currencies.NbpApiClient
+  alias Firmowid.Degradation
 
   @doc "Converts an expense amount to PLN at the NBP rate, dated with the table it comes from."
   @spec calculate(map(), map(), String.t()) :: {:ok, map()} | {:error, :rate_unavailable}
@@ -26,12 +27,21 @@ defmodule FirmowidWeb.Delegations.Utilities.NbpSettlement do
 
   defp nbp_rate("PLN", date), do: {:ok, Decimal.new(1), date}
 
+  # NBP table A has no rate for other currencies; the user settles them another way.
   defp nbp_rate(currency, date) do
+    if currency in NbpApiClient.supported_currencies(),
+      do: fetch_nbp_rate(currency, date),
+      else: {:error, :rate_unavailable}
+  end
+
+  defp fetch_nbp_rate(currency, date) do
     case NbpApiClient.get_exchange_rate(currency, date) do
       {:ok, %{rate: rate, effective_date: effective_date}} ->
         {:ok, Decimal.from_float(rate), Date.from_iso8601!(effective_date)}
 
-      {:error, _reason} ->
+      # The user is told the rate is unavailable and settles the expense another way.
+      {:error, reason} ->
+        Degradation.report(reason, :nbp_settlement)
         {:error, :rate_unavailable}
     end
   end
