@@ -95,6 +95,9 @@ defmodule Firmowid.MixProject do
       {:assent, "~> 0.4.0"},
       {:nimble_totp, "~> 1.0"},
       {:ash_authentication_phoenix, "~> 3.0.0-rc.12"},
+      # Limits sign-in code requests and attempts, as the OTP strategy requires.
+      {:ash_rate_limiter, "~> 2.0"},
+      {:hammer, "~> 7.0"},
       {:ash_state_machine, "~> 0.3.0"},
       {:ash_events, "~> 0.7"},
       {:simple_sat, "~> 0.1"},

@@ -136,10 +136,6 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     required: true,
     doc: "the page the button is on, sent with the attempt so both are counted apart"
 
-  attr :remember_me, :boolean,
-    default: false,
-    doc: "the sign-in page's \"Remember me\" box (see `FirmowidWeb.Auth.Utilities.GoogleRememberMe`)"
-
   attr :class, :any,
     default: nil,
     doc: "the space above it, which depends on what stands there"
@@ -147,7 +143,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   def google_button(assigns) do
     ~H"""
     <.link
-      redirect={Navigation.google_auth_path(@page, @remember_me)}
+      redirect={Navigation.google_auth_path(@page)}
       kind="button"
       variant="outline"
       class={["w-full gap-1.5 bg-white text-base/none font-medium", @class]}

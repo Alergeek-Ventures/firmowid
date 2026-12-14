@@ -69,7 +69,7 @@ defmodule FirmowidWeb.Auth.Views.BlockedPagesTest do
   end
 
   defp sign_in(conn, user) do
-    {:ok, lv, _html} = live(conn, ~p"/zaloguj")
+    {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
 
     lv
     |> form("#login_form",

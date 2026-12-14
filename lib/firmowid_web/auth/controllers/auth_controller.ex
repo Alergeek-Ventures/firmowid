@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Core
   alias Firmowid.Core.Member
   alias Firmowid.Core.User.Changes.RejectBlockedGoogleAccount.AccessBlocked
+  alias FirmowidWeb.Auth.Views.SignInCode
   alias FirmowidWeb.Infrastructure.Plugs.Locale
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
@@ -41,6 +42,14 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
       gettext("If the account exists, we have sent password reset instructions.")
     )
     |> redirect(to: ~p"/zaloguj")
+  end
+
+  # The code is on its way, whether or not the address has an account; the next page asks
+  # for it.
+  def success(conn, {:otp, :request}, _user, _token) do
+    conn
+    |> put_session(SignInCode.session_key(), conn.params["user"]["email"])
+    |> redirect(to: ~p"/zaloguj-kodem")
   end
 
   def success(conn, activity, user, token) do
@@ -90,6 +99,12 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     if !skipped?, do: Analytics.capture_account_created(user, :google, visitor)
   end
 
+  # A sign-in code creates the account unless one exists, which the upsert then skips.
+  defp capture_registration({:otp, :sign_in}, user, visitor, _conn) do
+    if !Ash.Resource.get_metadata(user, :upsert_skipped),
+      do: Analytics.capture_account_created(user, :email_code, visitor)
+  end
+
   defp capture_registration(_activity, _user, _visitor, _conn), do: :ok
 
   # Keeps the member the sign-in action selected: Google sign-in imports the avatar
@@ -121,8 +136,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     conn
   end
 
-  # Only an existing account signs in here. A password registration and a Google login
-  # that created the account (its upsert was not skipped, see capture_registration/4)
+  # Only an existing account signs in here. A password registration and a Google or code
+  # login that created the account (its upsert was not skipped, see capture_registration/4)
   # report account_created instead, and a password reset is not a sign-in.
   defp maybe_capture_user_signed_in({:password, :sign_in}, user, visitor),
     do: Analytics.capture_user_signed_in(user, :password, visitor)
@@ -130,6 +145,11 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   defp maybe_capture_user_signed_in({:google, :callback}, user, visitor) do
     if Ash.Resource.get_metadata(user, :upsert_skipped),
       do: Analytics.capture_user_signed_in(user, :google, visitor)
+  end
+
+  defp maybe_capture_user_signed_in({:otp, :sign_in}, user, visitor) do
+    if Ash.Resource.get_metadata(user, :upsert_skipped),
+      do: Analytics.capture_user_signed_in(user, :email_code, visitor)
   end
 
   defp maybe_capture_user_signed_in(_activity, _user, _visitor), do: :ok
@@ -236,6 +256,11 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   defp keep_email(conn, {:password, phase}) when phase in [:sign_in, :register],
     do: put_flash(conn, :email, conn.params["user"]["email"])
 
+  defp keep_email(conn, {:otp, :request}), do: put_flash(conn, :email, conn.params["user"]["email"])
+
+  # The code page reads the address from the session, also after a link opened in another browser.
+  defp keep_email(conn, {:otp, :sign_in}), do: put_session(conn, SignInCode.session_key(), conn.params["user"]["email"])
+
   defp keep_email(conn, _activity), do: conn
 
   defp duplicate_email?(%Invalid{errors: errors}) when is_list(errors),
@@ -251,9 +276,9 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp failure_message_and_path({:password, :sign_in}, reason) do
     if unconfirmed_user_error?(reason) do
-      {gettext("Your account has not been confirmed yet. Check your inbox."), ~p"/zaloguj"}
+      {gettext("Your account has not been confirmed yet. Check your inbox."), ~p"/zaloguj-haslem"}
     else
-      {invalid_credentials_message(), ~p"/zaloguj"}
+      {invalid_credentials_message(), ~p"/zaloguj-haslem"}
     end
   end
 
@@ -263,6 +288,18 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp failure_message_and_path({:password, :reset_request}, _reason) do
     {gettext("Could not send the password reset instructions. Try again."), ~p"/resetuj-haslo"}
+  end
+
+  defp failure_message_and_path({:otp, :request}, reason) do
+    if rate_limited?(reason),
+      do: {gettext("Too many codes were requested for this address. Try again in a few minutes."), ~p"/zaloguj"},
+      else: {gettext("Could not send the code. Check the email address and try again."), ~p"/zaloguj"}
+  end
+
+  defp failure_message_and_path({:otp, :sign_in}, reason) do
+    if rate_limited?(reason),
+      do: {gettext("Too many attempts. Request a new code in a few minutes."), ~p"/zaloguj-kodem"},
+      else: {gettext("The code is incorrect or has expired."), ~p"/zaloguj-kodem"}
   end
 
   defp failure_message_and_path({:google, _phase}, reason) do
@@ -367,6 +404,14 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp unconfirmed_user_error?(_), do: false
 
+  # The sign-in code actions' limits (see the User `rate_limit` section).
+  defp rate_limited?(%AuthenticationFailed{caused_by: caused_by}), do: rate_limited?(caused_by)
+
+  defp rate_limited?(%{errors: errors}) when is_list(errors), do: Enum.any?(errors, &rate_limited?/1)
+
+  defp rate_limited?(%AshRateLimiter.LimitExceeded{}), do: true
+  defp rate_limited?(_reason), do: false
+
   @doc """
   Sign out action — clears session and remember-me cookies.
 
@@ -401,7 +446,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   @secure_cookies Application.compile_env(:firmowid, :environment) == :prod
 
   @doc """
-  Sets the remember-me cookie after a sign-in with "Remember me" ticked. Like the
+  Sets the remember-me cookie after a sign-in with a code, with Google, or with a password
+  and "Remember me" ticked. Like the
   session cookie (see `FirmowidWeb.Core.Endpoint`), it is Secure only in production:
   development and tests reach Phoenix over plain http.
   """

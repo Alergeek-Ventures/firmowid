@@ -13,23 +13,26 @@ defmodule Firmowid.Core.User do
   Authentication is managed by `ash_authentication`:
   - Password strategy with Argon2 hashing
   - Google OAuth2 with `UserIdentity` for provider links
+  - A sign-in code sent by email, which also creates the account
   - Token-based confirmation and password reset
   """
   use Ash.Resource,
     domain: Firmowid.Core,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshAuthentication]
+    extensions: [AshAuthentication, AshRateLimiter]
 
   use Gettext, backend: Firmowid.Gettext
 
   alias AshAuthentication.Strategy.Password.PasswordValidation
+  alias AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenChange
   alias Firmowid.Checks.OrganizationMemberAdmin
   alias Firmowid.Checks.RecentSignIn
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.Member
   alias Firmowid.Core.Secrets
   alias Firmowid.Core.Services.GoogleAvatarImporter
+  alias Firmowid.Core.Services.SignInCodeRateLimiter
   alias Firmowid.Core.Terms
   alias Firmowid.Core.User.Actions.UpdateCurrentProfile
   alias Firmowid.Core.User.Changes.RevokeAuthentication
@@ -76,6 +79,15 @@ defmodule Firmowid.Core.User do
       remember_me :remember_me do
         token_lifetime {30, :days}
       end
+
+      # A code sent to the address signs in, or creates the account when there is none.
+      otp :otp do
+        identity_field :email
+        registration_enabled? true
+        otp_lifetime {15, :minutes}
+        brute_force_strategy :rate_limit
+        sender Firmowid.Core.Senders.SignInCodeSender
+      end
     end
 
     add_ons do
@@ -87,8 +99,13 @@ defmodule Firmowid.Core.User do
         # Google OAuth users are already verified by Google — skip the confirmation
         # flow and set confirmed_at immediately on registration. A password reset
         # proves the mailbox and replaces any password set before (with its sessions),
-        # so it confirms the account too.
-        auto_confirm_actions [:register_with_google, :password_reset_with_password]
+        # so it confirms the account too. So does a sign-in code, which reached the
+        # mailbox (see `ClaimUnconfirmedAccount` for an account created before).
+        auto_confirm_actions [
+          :register_with_google,
+          :password_reset_with_password,
+          :sign_in_with_otp
+        ]
 
         # Keep the existing address until the new owner confirms the change.
         confirm_on_update? true
@@ -100,6 +117,22 @@ defmodule Firmowid.Core.User do
         sender Firmowid.Core.Senders.ConfirmationSender
       end
     end
+  end
+
+  # The sign-in code strategy requires a limit on its actions. Both count per address:
+  # requests, so the form cannot flood a mailbox, and attempts, so a code cannot be guessed.
+  rate_limit do
+    backend SignInCodeRateLimiter
+
+    action :request_otp,
+      limit: 3,
+      per: to_timeout(minute: 10),
+      key: &SignInCodeRateLimiter.key/2
+
+    action :sign_in_with_otp,
+      limit: 5,
+      per: to_timeout(minute: 15),
+      key: &SignInCodeRateLimiter.key/2
   end
 
   code_interface do
@@ -114,6 +147,9 @@ defmodule Firmowid.Core.User do
     define :get_by_subject, action: :get_by_subject
     define :get_by_email, action: :get_by_email
     define :register_with_google, action: :register_with_google, args: [:user_info, :oauth_tokens]
+    define :request_otp, action: :request_otp, args: [:email]
+    define :sign_in_with_otp, action: :sign_in_with_otp, args: [:email, :otp]
+    define :claim_unconfirmed, action: :claim_unconfirmed
   end
 
   actions do
@@ -277,8 +313,9 @@ defmodule Firmowid.Core.User do
       primary? true
       argument :user_info, :map, allow_nil?: false
       argument :oauth_tokens, :map, allow_nil?: false, sensitive?: true
-      # The "Remember me" box, set from the context below rather than taken as input.
-      argument :remember_me, :boolean, allow_nil?: true, public?: false
+      # Like a sign-in code, Google always keeps the browser signed in (the :remember_me
+      # strategy's lifetime); the strategy's dispatcher sets the cookie.
+      argument :remember_me, :boolean, default: true, public?: false
       upsert? true
       upsert_identity :unique_email
       upsert_fields []
@@ -333,20 +370,55 @@ defmodule Firmowid.Core.User do
 
       change AshAuthentication.GenerateTokenChange
 
-      # The box comes back from Google as context (see
-      # `FirmowidWeb.Auth.Utilities.GoogleRememberMe`); the strategy's dispatcher sets
-      # the token as a cookie.
-      change fn changeset, _context ->
-        Ash.Changeset.set_private_argument(
-          changeset,
-          :remember_me,
-          changeset.context[:remember_me]
-        )
+      # Linking Google from the settings runs this action for the signed-in account: its
+      # session stays as remembered as it was.
+      change fn changeset, context ->
+        if context.actor,
+          do: Ash.Changeset.set_private_argument(changeset, :remember_me, false),
+          else: changeset
       end
 
-      change AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenChange
+      change MaybeGenerateTokenChange
       change Firmowid.Core.User.Changes.RejectBlockedGoogleAccount
       change AshAuthentication.Strategy.OAuth2.IdentityChange
+    end
+
+    # ── Sign-in code actions ────────────────────────────────────────
+    # Defined here instead of by the OTP strategy, so that like Google's it never writes an
+    # existing account: a skipped conflict returns it with Ash's :upsert_skipped metadata,
+    # which tells a sign-in from a new account.
+    create :sign_in_with_otp do
+      description "Sign in with a code sent by email, creating the account when there is none."
+      argument :email, :ci_string, allow_nil?: false
+      argument :otp, :string, allow_nil?: false, sensitive?: true
+      # Typing a code on every visit would be a chore, so the browser stays signed in for
+      # the :remember_me strategy's lifetime; the strategy's dispatcher sets the cookie.
+      argument :remember_me, :boolean, default: true, public?: false
+      upsert? true
+      upsert_identity :unique_email
+      upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
+
+      # Before the strategy's change, which needs the stored address and whose hook checks
+      # the code and only then issues the session, after the claim revoked the old ones.
+      change Firmowid.Core.User.Changes.UseAccountEmail
+      change Firmowid.Core.User.Changes.ClaimUnconfirmedAccount
+      change AshAuthentication.Strategy.Otp.SignInChange
+      change MaybeGenerateTokenChange
+
+      metadata :token, :string, allow_nil?: false
+      metadata :remember_me, :map, allow_nil?: true
+    end
+
+    update :claim_unconfirmed do
+      description "Confirm an account and drop its password once a sign-in code proved its mailbox."
+      accept []
+      require_atomic? false
+
+      change set_attribute(:confirmed_at, &DateTime.utc_now/0)
+      # Ends the password's sessions and connections (see `RevokeAuthenticationOnPasswordChange`).
+      change set_attribute(:hashed_password, nil)
     end
 
     # ── Profile management ──────────────────────────────────────────
@@ -628,18 +700,18 @@ defmodule Firmowid.Core.User do
   changes do
     change Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange, on: [:update]
 
-    # Creating an account accepts the current terms (see `Terms`). Google's action upserts on
-    # the email, and for an existing account the conflicting row is skipped
+    # Creating an account accepts the current terms (see `Terms`). Google's and the sign-in
+    # code's actions upsert on the email, and for an existing account the conflicting row is skipped
     # (`upsert_condition expr(false)`); the two fields are not among its upsert fields either
     # (the confirmation add-on adds only `confirmed_at`). So accounts created before keep
     # both fields empty.
     change set_attribute(:terms_accepted_at, &DateTime.utc_now/0),
       on: [:create],
-      where: action_is([:register_with_password, :register_with_google])
+      where: action_is([:register_with_password, :register_with_google, :sign_in_with_otp])
 
     change set_attribute(:terms_accepted_version, &Terms.version/0),
       on: [:create],
-      where: action_is([:register_with_password, :register_with_google])
+      where: action_is([:register_with_password, :register_with_google, :sign_in_with_otp])
   end
 
   attributes do

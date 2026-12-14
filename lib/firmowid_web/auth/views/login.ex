@@ -9,34 +9,11 @@ defmodule FirmowidWeb.Auth.Views.Login do
 
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
 
-  def render(assigns) do
+  # The sign-in page offers a code by email and Google, which also create the account; the
+  # password has its own page behind the faded last button, so the first one asks for little.
+  def render(%{live_action: :password} = assigns) do
     ~H"""
-    <.auth_page
-      connecting_client={@connecting_client}
-      title={gettext("Log in")}
-      lead={
-        @connecting_client &&
-          gettext("Log in or create an account to use Firmowid in %{client}.",
-            client: @connecting_client.name
-          )
-      }
-    >
-      <%!-- Above the Google button, which may create the account, so that whenever the
-      button can be seen (also above the cookie banner) the sentence can too. --%>
-      <.terms_acceptance>
-        {gettext("If you do not have an account yet, logging in with Google creates one.")}
-      </.terms_acceptance>
-
-      <%!-- The box belongs to the password form, so the browser shows the Google
-      button that carries it while it is ticked. --%>
-      <div class="[body:has(#remember-me:checked)_&]:hidden">
-        <.google_button label={gettext("Continue with Google")} page={:login} />
-      </div>
-      <div class="hidden [body:has(#remember-me:checked)_&]:block">
-        <.google_button label={gettext("Continue with Google")} page={:login} remember_me />
-      </div>
-      <.auth_divider />
-
+    <.auth_page connecting_client={@connecting_client} title={gettext("Log in with a password")}>
       <.form
         for={@form}
         id="login_form"
@@ -90,14 +67,106 @@ defmodule FirmowidWeb.Auth.Views.Login do
 
       <hr class="border-grey-200" />
 
-      <p class="text-sm/normal text-grey-600">
-        {gettext("Don't have an account?")}
+      <p class="text-sm/normal">
         <.link
           kind="unstyled"
-          navigate={~p"/zarejestruj"}
+          navigate={~p"/zaloguj"}
           class="font-medium text-black underline"
-        >{gettext("Sign up")}</.link>
+        >{gettext("Log in with a code instead")}</.link>
       </p>
+    </.auth_page>
+    """
+  end
+
+  def render(assigns) do
+    ~H"""
+    <.auth_page
+      connecting_client={@connecting_client}
+      title={gettext("Go to Firmowid")}
+      lead={
+        @connecting_client &&
+          gettext("Log in or create an account to use Firmowid in %{client}.",
+            client: @connecting_client.name
+          )
+      }
+    >
+      <%!-- Above the buttons, as the email and Google ways in create the account when
+      there is none, so that whenever they can be seen (also above the cookie banner) the
+      sentence can too. --%>
+      <.terms_acceptance />
+
+      <div class="flex flex-col gap-3">
+        <%!-- The address is asked for only once this way in is chosen; it stays open when
+        the page comes back with one, after a failed request. Styled like the Google
+        button, the other way in. --%>
+        <.button
+          :if={!@email}
+          id="email_option"
+          type="button"
+          variant="outline"
+          phx-hook=".EmailOption"
+          class="w-full gap-1.5 bg-white text-base/none font-medium"
+        >
+          <Lucideicons.mail class="size-5" aria-hidden="true" />
+          {gettext("Log in with email")}
+        </.button>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".EmailOption">
+          export default {
+            mounted() {
+              this.el.addEventListener("click", () => {
+                const form = document.getElementById("sign_in_code_request_form");
+                // Recorded through LiveView first, so its updates keep the form open.
+                this.js().hide(this.el);
+                this.js().show(form, {display: "flex"});
+                // JS.show only shows it in the next frame, too late for the focus to
+                // move within the click, and phones open the keyboard only then.
+                this.el.style.display = "none";
+                form.style.display = "flex";
+                form.querySelector("input[type=email]").focus();
+              });
+            }
+          }
+        </script>
+
+        <.form
+          for={@form}
+          id="sign_in_code_request_form"
+          action={~p"/auth/user/otp/request"}
+          phx-update="ignore"
+          method="post"
+          class={["flex-col gap-3", if(@email, do: "flex", else: "hidden")]}
+        >
+          <.auth_field
+            id={@form[:email].id}
+            name={@form[:email].name}
+            value={@form[:email].value}
+            type="email"
+            label={gettext("Email")}
+            placeholder="jan@twojafirma.pl"
+            autocomplete="email"
+            required
+          />
+          <.button variant="special" phx-disable-with={gettext("Sending...")} class="w-full">
+            {gettext("Send a code")}
+          </.button>
+        </.form>
+
+        <.google_button label={gettext("Log in with Google")} page={:login} />
+
+        <%!-- The same shape as the ways in above, faded: the password is the fallback. --%>
+        <.link
+          kind="button"
+          variant="outline"
+          navigate={~p"/zaloguj-haslem"}
+          class="w-full text-base/none font-medium"
+        >
+          <%!-- The variant sets the text colour on the link itself. --%>
+          <span class="flex items-center gap-1.5 text-grey-500">
+            <Lucideicons.lock class="size-5" aria-hidden="true" />
+            {gettext("Log in with a password")}
+          </span>
+        </.link>
+      </div>
     </.auth_page>
     """
   end
@@ -109,6 +178,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
     socket =
       socket
       |> assign(form: form)
+      |> assign(:email, email)
       |> assign(:connecting_client, PendingAuthorization.client(session))
       |> assign(no_padding: true)
       |> assign(:page_title, gettext("Log in"))

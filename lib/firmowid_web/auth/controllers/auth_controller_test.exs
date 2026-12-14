@@ -36,7 +36,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
   test "logout revokes the session token and broadcasts its exact topic", %{conn: conn} do
     user = user_fixture()
     user = Ash.Seed.update!(user, %{confirmed_at: DateTime.utc_now()})
-    {:ok, lv, _html} = live(conn, ~p"/zaloguj")
+    {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
 
     conn =
       lv
@@ -274,7 +274,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
   end
 
   defp sign_in(conn, user, remember_me) do
-    {:ok, lv, _html} = live(conn, ~p"/zaloguj")
+    {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
 
     lv
     |> form("#login_form",

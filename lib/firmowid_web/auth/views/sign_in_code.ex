@@ -1,0 +1,162 @@
+defmodule FirmowidWeb.Auth.Views.SignInCode do
+  @moduledoc false
+  use FirmowidWeb, :live_view
+
+  import FirmowidUI.Components.Button
+  import FirmowidWeb.Auth.Components.AuthPage
+  import FirmowidWeb.DesignSystem.Components.CoreComponents
+
+  alias Firmowid.Core.User
+  alias FirmowidWeb.Auth.Utilities.PendingAuthorization
+  alias FirmowidWeb.Auth.Utilities.SignInCodeLink
+
+  # The address the code was sent to; the sign-in callback puts it in the session after
+  # sending, and the link in the email carries it for another browser.
+  @session_key "sign_in_code_email"
+
+  @doc "The session key holding the address a sign-in code was sent to."
+  @spec session_key() :: String.t()
+  def session_key, do: @session_key
+
+  def render(assigns) do
+    ~H"""
+    <.auth_page
+      connecting_client={@connecting_client}
+      title={gettext("Enter the code from the email")}
+      lead={gettext("We sent a sign-in code to %{email}. It is valid for 15 minutes.", email: @email)}
+    >
+      <.simple_form
+        for={@form}
+        id="sign_in_code_form"
+        action={~p"/auth/user/otp/sign_in"}
+        phx-update="ignore"
+        method="post"
+      >
+        <input type="hidden" name={@form[:email].name} value={@email} />
+        <.code_input field={@form[:otp]} />
+        <:actions>
+          <.button variant="special" phx-disable-with={gettext("Signing in...")} class="w-full">
+            {gettext("Log in")}
+          </.button>
+        </:actions>
+      </.simple_form>
+
+      <form
+        id="new_sign_in_code_form"
+        action={~p"/auth/user/otp/request"}
+        method="post"
+        class="mt-6 text-center text-sm"
+      >
+        <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+        <input type="hidden" name={@form[:email].name} value={@email} />
+        <.button variant="link">{gettext("Send a new code")}</.button>
+      </form>
+    </.auth_page>
+    """
+  end
+
+  attr :field, Phoenix.HTML.FormField, required: true
+
+  # Six cells over one real input, which still takes typing, pasting and the browser's
+  # one-time-code autofill. The cells show its value: the server fills them for a link, the
+  # hook after each keystroke. Without the hook the input shows its own text over them.
+  defp code_input(assigns) do
+    assigns =
+      assigns
+      |> assign(:code, assigns.field.value || "")
+      |> assign(:code_length, AshAuthentication.Info.strategy!(User, :otp).otp_length)
+
+    ~H"""
+    <div>
+      <.label for={@field.id} class="sr-only">{gettext("Code")}</.label>
+      <div id="sign_in_code_cells" phx-hook=".SignInCodeInput" class="group relative">
+        <div aria-hidden="true" class="grid grid-cols-6 gap-2">
+          <span
+            :for={index <- 0..(@code_length - 1)}
+            data-cell
+            class="flex aspect-square items-center justify-center rounded-lg border border-grey-200 bg-white text-2xl font-semibold text-grey-900 data-active:border-grey-900 data-active:ring-1 data-active:ring-grey-900"
+          >
+            {String.at(@code, index)}
+          </span>
+        </div>
+        <input
+          id={@field.id}
+          name={@field.name}
+          value={@code}
+          type="text"
+          autocomplete="one-time-code"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength={@code_length}
+          pattern={"[A-Za-z]{#{@code_length}}"}
+          required
+          class="absolute inset-0 w-full rounded-lg border-0 bg-transparent px-3 text-2xl tracking-[1.2em] text-grey-900 group-data-enhanced:text-transparent group-data-enhanced:caret-transparent group-data-enhanced:selection:bg-transparent focus:ring-0"
+        />
+      </div>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".SignInCodeInput">
+        export default {
+          mounted() {
+            this.input = this.el.querySelector("input");
+            this.cells = [...this.el.querySelectorAll("[data-cell]")];
+            this.length = this.cells.length;
+            this.el.dataset.enhanced = "";
+
+            this.input.addEventListener("input", () => {
+              // Codes are letters only and compared without case.
+              const value = this.input.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, this.length);
+              if (value !== this.input.value) this.input.value = value;
+              this.render();
+              if (value.length === this.length) this.input.form.requestSubmit();
+            });
+            // Typing always continues at the end, like in the cells.
+            const toEnd = () => this.input.setSelectionRange(this.input.value.length, this.input.value.length);
+            this.input.addEventListener("focus", () => { toEnd(); this.render(); });
+            this.input.addEventListener("click", toEnd);
+            this.input.addEventListener("blur", () => this.render());
+            this.render();
+          },
+          render() {
+            const value = this.input.value;
+            const focused = document.activeElement === this.input;
+            const active = Math.min(value.length, this.length - 1);
+
+            this.cells.forEach((cell, index) => {
+              cell.textContent = value[index] ?? "";
+              cell.toggleAttribute("data-active", focused && index === active);
+            });
+          },
+        };
+      </script>
+    </div>
+    """
+  end
+
+  def mount(%{"token" => token}, session, socket) do
+    case SignInCodeLink.verify(token) do
+      {:ok, %{"email" => email, "code" => code}} ->
+        {:ok, assign_page(socket, session, email, code)}
+
+      {:error, _reason} ->
+        {:ok,
+         socket
+         |> put_flash(:error, gettext("The link has expired. Request a new code."))
+         |> redirect(to: ~p"/zaloguj")}
+    end
+  end
+
+  def mount(_params, session, socket) do
+    case session[@session_key] do
+      email when is_binary(email) -> {:ok, assign_page(socket, session, email, nil)}
+      nil -> {:ok, redirect(socket, to: ~p"/zaloguj")}
+    end
+  end
+
+  defp assign_page(socket, session, email, code) do
+    socket
+    |> assign(:email, email)
+    |> assign(:form, to_form(%{"email" => email, "otp" => code}, as: "user"))
+    |> assign(:connecting_client, PendingAuthorization.client(session))
+    |> assign(no_padding: true)
+    |> assign(:page_title, gettext("Log in with a code"))
+  end
+end

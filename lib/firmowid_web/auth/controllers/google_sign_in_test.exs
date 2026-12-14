@@ -1,7 +1,7 @@
-defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
+defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   @moduledoc """
   Signs in with Google through the real strategy, against a stand-in for Google's
-  endpoints, with and without "Remember me".
+  endpoints.
   """
 
   # Swaps the application's Google credentials and HTTP adapter.
@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
   alias AshAuthentication.Jwt
   alias Assent.HTTPAdapter.HTTPResponse
   alias Firmowid.Core
+  alias FirmowidWeb.Auth.Utilities.Navigation
 
   defmodule FakeGoogle do
     @moduledoc """
@@ -100,8 +101,8 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
     %{user: user}
   end
 
-  test "a ticked box remembers the browser, and the sign-in still counts as fresh", %{conn: conn} do
-    conn = google_sign_in(conn, "?remember_me=true")
+  test "a sign-in remembers the browser, and still counts as fresh", %{conn: conn} do
+    conn = google_sign_in(conn)
 
     assert redirected_to(conn) == "/czasosledz"
 
@@ -111,28 +112,18 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
     assert max_age == 30 * 24 * 60 * 60
     {:ok, claims} = conn |> get_session(:user_token) |> Jwt.peek()
     refute Map.has_key?(claims, "remembered")
-    refute get_session(conn, "google_remember_me")
 
     assert {:ok, _lv, _html} =
              build_conn() |> put_req_cookie("remember_me", token) |> live(~p"/czasosledz")
   end
 
-  test "an unticked box sets no cookie, even after an abandoned ticked attempt", %{conn: conn} do
-    conn = get(conn, ~p"/auth/user/google?remember_me=true")
-    conn = conn |> recycle() |> google_sign_in("")
+  test "linking Google to a signed-in account does not start remembering the browser", %{
+    conn: conn,
+    user: user
+  } do
+    conn = conn |> log_in_user(user) |> google_sign_in()
 
-    assert redirected_to(conn) == "/czasosledz"
-    refute Map.has_key?(conn.resp_cookies, "remember_me")
-  end
-
-  test "a failed callback drops the choice from the session", %{conn: conn} do
-    conn = get(conn, ~p"/auth/user/google?remember_me=true")
-    assert get_session(conn, "google_remember_me")
-
-    conn = conn |> recycle() |> get(~p"/auth/user/google/callback", code: "x", state: "forged")
-
-    assert redirected_to(conn) == "/zaloguj"
-    refute get_session(conn, "google_remember_me")
+    assert get_session(conn, :user_token)
     refute Map.has_key?(conn.resp_cookies, "remember_me")
   end
 
@@ -148,7 +139,7 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
       {FakeGoogle, key: key, email: to_string(admin.email)}
     )
 
-    conn = google_sign_in(conn, "?remember_me=true")
+    conn = google_sign_in(conn)
 
     assert redirected_to(conn) =~ ~p"/abonament-wygasl"
     assert %{max_age: 0} = conn.resp_cookies["remember_me"]
@@ -167,13 +158,13 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
     )
 
     # The first sign-in links the Google identity to the account.
-    assert conn |> google_sign_in("") |> get_session(:user_token)
+    assert conn |> google_sign_in() |> get_session(:user_token)
 
     organization = Core.get_organization!(admin.member.organization_id, authorize?: false)
 
     Core.update_organization_billing_plan!(organization, %{billing_plan: :no_plan}, authorize?: false)
 
-    conn = google_sign_in(build_conn(), "")
+    conn = google_sign_in(build_conn())
 
     assert redirected_to(conn) =~ ~p"/abonament-wygasl"
     refute get_session(conn, :user_token)
@@ -191,13 +182,13 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
       {FakeGoogle, key: key, email: to_string(blocked.email)}
     )
 
-    assert build_conn() |> google_sign_in("") |> get_session(:user_token)
+    assert build_conn() |> google_sign_in() |> get_session(:user_token)
 
     organization = Core.get_organization!(blocked.member.organization_id, authorize?: false)
 
     Core.update_organization_billing_plan!(organization, %{billing_plan: :no_plan}, authorize?: false)
 
-    conn = conn |> log_in_user(user_fixture()) |> google_sign_in("")
+    conn = conn |> log_in_user(user_fixture()) |> google_sign_in()
 
     assert redirected_to(conn) == ~p"/zaloguj"
     assert get_session(conn, :user_token)
@@ -205,8 +196,8 @@ defmodule FirmowidWeb.Auth.Utilities.GoogleRememberMeTest do
 
   # Starts the sign-in from the Google button's link, then returns from Google with
   # the request's state, and its nonce as the code (see `FakeGoogle`).
-  defp google_sign_in(conn, query) do
-    conn = get(conn, "/auth/user/google" <> query)
+  defp google_sign_in(conn) do
+    conn = get(conn, Navigation.google_auth_path(:login))
 
     %{"state" => state, "nonce" => nonce} =
       conn |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()

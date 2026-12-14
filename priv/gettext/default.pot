@@ -4088,6 +4088,11 @@ msgstr ""
 msgid "Cloudflare routes traffic through servers in many countries. Where data goes outside the EEA to a country other than the USA, the transfer is based on standard contractual clauses."
 msgstr ""
 
+#: lib/firmowid_web/auth/views/sign_in_code.ex
+#, elixir-autogen, elixir-format
+msgid "Code"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Code valid until"
@@ -4648,7 +4653,6 @@ msgstr ""
 msgid "Continue to signing"
 msgstr ""
 
-#: lib/firmowid_web/auth/views/login.ex
 #: lib/firmowid_web/auth/views/registration.ex
 #, elixir-autogen, elixir-format
 msgid "Continue with Google"
@@ -5398,6 +5402,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/employee_payout_details.ex
 #, elixir-autogen, elixir-format
 msgid "Could not save the rate. Try again."
+msgstr ""
+
+#: lib/firmowid_web/auth/controllers/auth_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not send the code. Check the email address and try again."
 msgstr ""
 
 #: lib/firmowid/ksef/ksef.ex
@@ -6333,11 +6342,6 @@ msgstr ""
 msgid "Don't have access right now?"
 msgstr ""
 
-#: lib/firmowid_web/auth/views/login.ex
-#, elixir-autogen, elixir-format
-msgid "Don't have an account?"
-msgstr ""
-
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #, elixir-autogen, elixir-format
 msgid "Don't have an invoice?"
@@ -7056,6 +7060,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Enter the buyer manually"
+msgstr ""
+
+#: lib/firmowid_web/auth/views/sign_in_code.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code from the email"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -8196,6 +8205,7 @@ msgstr ""
 msgid "Go to %{link}, sign in and generate a token with permission to issue and view invoices."
 msgstr ""
 
+#: lib/firmowid_web/auth/views/login.ex
 #: lib/firmowid_web/organization/components/onboarding_header.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -8722,11 +8732,6 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "If you agree to share your date of birth, choose the appropriate option from the list."
-msgstr ""
-
-#: lib/firmowid_web/auth/views/login.ex
-#, elixir-autogen, elixir-format
-msgid "If you do not have an account yet, logging in with Google creates one."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
@@ -10334,6 +10339,7 @@ msgstr ""
 #: lib/firmowid_web/auth/views/login.ex
 #: lib/firmowid_web/auth/views/registration.ex
 #: lib/firmowid_web/auth/views/reset_password.ex
+#: lib/firmowid_web/auth/views/sign_in_code.ex
 #: lib/firmowid_web/landing/components/hero.ex
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
@@ -10366,9 +10372,30 @@ msgstr ""
 msgid "Log in to confirm your email address."
 msgstr ""
 
+#: lib/firmowid_web/auth/views/login.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Log in with Google"
+msgstr ""
+
+#: lib/firmowid_web/auth/views/sign_in_code.ex
+#, elixir-autogen, elixir-format
+msgid "Log in with a code"
+msgstr ""
+
+#: lib/firmowid_web/auth/views/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in with a code instead"
+msgstr ""
+
+#: lib/firmowid_web/auth/views/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in with a password"
+msgstr ""
+
+#: lib/firmowid_web/auth/views/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in with email"
 msgstr ""
 
 #: lib/firmowid_web/infrastructure/layouts.ex
@@ -14636,6 +14663,16 @@ msgstr ""
 msgid "Send"
 msgstr ""
 
+#: lib/firmowid_web/auth/views/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send a code"
+msgstr ""
+
+#: lib/firmowid_web/auth/views/sign_in_code.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Send again"
@@ -14735,6 +14772,7 @@ msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/auth/views/forgot_password.ex
+#: lib/firmowid_web/auth/views/login.ex
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
@@ -15171,7 +15209,6 @@ msgid "Sign the file"
 msgstr ""
 
 #: lib/firmowid_web/auth/views/forgot_password.ex
-#: lib/firmowid_web/auth/views/login.ex
 #: lib/firmowid_web/auth/views/reset_password.ex
 #, elixir-autogen, elixir-format
 msgid "Sign up"
@@ -15198,6 +15235,7 @@ msgid "Signing in with Google, the profile picture and icons of counterparties' 
 msgstr ""
 
 #: lib/firmowid_web/auth/views/login.ex
+#: lib/firmowid_web/auth/views/sign_in_code.ex
 #, elixir-autogen, elixir-format
 msgid "Signing in..."
 msgstr ""
@@ -16672,6 +16710,11 @@ msgstr ""
 msgid "The check digit does not match, probably because of a typo. We will check the number in VIES once it is corrected."
 msgstr ""
 
+#: lib/firmowid_web/auth/controllers/auth_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The code is incorrect or has expired."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "The code is public, your data stays with you. AGPL-3.0 license."
@@ -17274,6 +17317,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The link does not expire on its own. A person who can edit invoices can revoke it. The old address then stops working, including in e-mails already sent. The next copy or e-mail creates a new link. Send the link only to the invoice recipient."
+msgstr ""
+
+#: lib/firmowid_web/auth/views/sign_in_code.ex
+#, elixir-autogen, elixir-format
+msgid "The link has expired. Request a new code."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -18349,6 +18397,16 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Token"
+msgstr ""
+
+#: lib/firmowid_web/auth/controllers/auth_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Too many attempts. Request a new code in a few minutes."
+msgstr ""
+
+#: lib/firmowid_web/auth/controllers/auth_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Too many codes were requested for this address. Try again in a few minutes."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -19479,6 +19537,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We send to the account address the messages needed to use the service: address confirmation, password reset, information about plan limits, payments and changes to the terms of service. Basis: performance of a contract (point b)."
+msgstr ""
+
+#: lib/firmowid_web/auth/views/sign_in_code.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a sign-in code to %{email}. It is valid for 15 minutes."
 msgstr ""
 
 #: lib/firmowid_web/analysis/utilities/industry.ex

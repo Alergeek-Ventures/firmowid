@@ -413,12 +413,13 @@ defmodule Firmowid.Sentry do
 
   defp scrub_url_string(nil), do: nil
   defp scrub_url_string(_url), do: nil
-  @doc "Replaces the token a password reset, e-mail confirmation or shared invoice path carries."
+
+  @doc "Replaces the token a password reset, e-mail confirmation, sign-in code or shared invoice path carries."
   @spec scrub_sensitive_route(String.t() | nil) :: String.t() | nil
   def scrub_sensitive_route(nil), do: nil
 
   def scrub_sensitive_route(path),
-    do: Regex.replace(~r{(/(?:resetuj-haslo|potwierdz-email|faktura)/)[^/?#]+}, path, "\\1[REDACTED_TOKEN]")
+    do: Regex.replace(~r{(/(?:resetuj-haslo|potwierdz-email|zaloguj-kodem|faktura)/)[^/?#]+}, path, "\\1[REDACTED_TOKEN]")
 
   defp safe_headers(headers) when is_map(headers) do
     Enum.reduce(@safe_headers, %{}, fn key, acc ->
