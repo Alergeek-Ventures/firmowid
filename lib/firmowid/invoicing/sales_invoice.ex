@@ -11,7 +11,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:read` — basic primary read for framework and relationship reads
     * `:list` — application listing with optional filters: `date_from`, `date_to`,
       `date_field` (`:issue_date` | `:sale_date` | `:due_date` | `:any`),
-      `kind` (`:vat` | `:kor` | `:advance`), `reconciliation` (`:pending` | `:matched` | `:skipped`),
+      `kind` (`:vat` | `:kor` | `:advance` | `:settlement`), `reconciliation` (`:pending` | `:matched` | `:skipped`),
       `submission` (`:draft` | `:confirmed`), `ids`, `amount_from`/`amount_to` (absolute value,
       inclusive), `documents` (every document on its own, see below), `inserted_from` (inclusive),
       `inserted_to` (exclusive). It lists each invoice once, with its dates and amount compared
@@ -301,10 +301,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       argument :kind, :atom do
-        constraints one_of: [:vat, :kor, :advance]
+        constraints one_of: [:vat, :kor, :advance, :settlement]
 
         description "Document kind: vat for a regular invoice, kor for a correction, " <>
-                      "advance for an advance invoice (KSeF ZAL)."
+                      "advance for an advance invoice (KSeF ZAL), settlement for a settlement " <>
+                      "invoice (KSeF ROZ), which leaves out the advances it settles."
       end
 
       argument :overdue_on, :date,
@@ -708,6 +709,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :ksef_gross_total, :decimal, allow_nil?: false
       argument :ksef_vat, :map, allow_nil?: false
       argument :stated_vat_pln, :map
+
+      argument :advance_invoice_ksef_numbers, {:array, :string},
+        default: [],
+        description: "The KSeF numbers of the advance invoices a settlement invoice settles."
+
       argument :settlement_entries, {:array, :map}, default: []
       argument :third_parties, {:array, :map}, default: []
 
@@ -733,6 +739,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.PrepareInvoiceItems
       change {Changes.SetCurrencyRates, from_document?: true}
       change manage_relationship(:sales_invoice_items, type: :direct_control)
+      # Before its entries are managed, as it sets them.
+      change Changes.LinkSettledKsefAdvances
       change manage_relationship(:settlement_entries, type: :direct_control)
       change Changes.PrepareThirdParties
       change manage_relationship(:third_parties, type: :direct_control)
@@ -1638,7 +1646,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     # KSeF FA(3) fields
     attribute :ksef_invoice_kind, :atom,
-      constraints: [one_of: [:vat, :kor, :advance]],
+      constraints: [one_of: [:vat, :kor, :advance, :settlement]],
       default: :vat,
       public?: true
 
@@ -2164,21 +2172,22 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   def standalone_correction_filter, do: @standalone_correction
 
   @doc """
-  The filter selecting the documents that count as revenue: VAT invoices and standalone
-  corrections. A correction that links or shares the invoice it corrects is not counted on its
-  own.
+  The filter selecting the documents that count as revenue: VAT and settlement invoices and
+  standalone corrections. A correction that links or shares the invoice it corrects is not
+  counted on its own.
   """
   @spec revenue_filter() :: Ash.Expr.t()
-  def revenue_filter, do: expr(ksef_invoice_kind == :vat or ^standalone_correction_filter())
+  def revenue_filter, do: expr(ksef_invoice_kind in [:vat, :settlement] or ^standalone_correction_filter())
 
   @doc """
-  The filter selecting the documents payment matching may settle: VAT invoices and standalone
-  corrections still due. A correction the organization owes the buyer back is no receivable.
+  The filter selecting the documents payment matching may settle: VAT and settlement invoices
+  and standalone corrections still due. A correction the organization owes the buyer back is no
+  receivable.
   """
   @spec payable_filter() :: Ash.Expr.t()
   def payable_filter do
     expr(
-      ksef_invoice_kind == :vat or
+      ksef_invoice_kind in [:vat, :settlement] or
         (^standalone_correction_filter() and effective_amount_due[:amount] > 0)
     )
   end

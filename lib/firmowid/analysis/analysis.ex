@@ -641,7 +641,7 @@ defmodule Firmowid.Analysis do
       args
       |> Map.put(:submission, :confirmed)
       |> Invoicing.list_sales_invoices!(
-        load: [:effective_amount, :effective_sale_date],
+        load: [:effective_amount_due, :effective_sale_date],
         scope: analysis_scope
       )
       |> Enum.reject(&refunded_standalone_correction?/1)
@@ -671,7 +671,7 @@ defmodule Firmowid.Analysis do
   # A negative standalone correction is not a receivable: the organization owes the buyer, so it
   # neither awaits payment nor keeps its month open.
   defp refunded_standalone_correction?(%SalesInvoice{} = invoice) do
-    SalesInvoice.standalone_correction?(invoice) and Money.negative?(invoice.effective_amount)
+    SalesInvoice.standalone_correction?(invoice) and Money.negative?(invoice.effective_amount_due)
   end
 
   defp original_currency_totals(entries, filters) do
@@ -706,7 +706,7 @@ defmodule Firmowid.Analysis do
         load: [
           :effective_buyer_display_name_label,
           :effective_buyer_id,
-          :effective_amount,
+          :effective_amount_due,
           :effective_sale_date,
           :sales_invoice_items,
           :transactions,
@@ -754,8 +754,9 @@ defmodule Firmowid.Analysis do
   end
 
   # A standalone correction keeps its sign, so a negative one reduces revenue; every other sales
-  # document counts as a positive amount, as it always has.
-  defp get_amount_and_currency(%SalesInvoice{effective_amount: %Money{} = amount} = invoice) do
+  # document counts as a positive amount, as it always has. Each counts what it asks for after its
+  # settlement, so an advance and the invoice that deducts it count once.
+  defp get_amount_and_currency(%SalesInvoice{effective_amount_due: %Money{} = amount} = invoice) do
     if SalesInvoice.standalone_correction?(invoice),
       do: {:ok, amount},
       else: {:ok, Money.abs(amount)}

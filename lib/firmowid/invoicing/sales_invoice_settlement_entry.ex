@@ -4,7 +4,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
 
   A charge (`Obciazenia`) adds to the invoice's gross total and a deduction (`Odliczenia`)
   subtracts from it, for example an advance already paid. They change only what the buyer pays,
-  never the invoice's net, VAT or gross amounts.
+  never the invoice's net, VAT or gross amounts. A deduction may name the advance invoice it
+  settles.
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
@@ -23,6 +24,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
     references do
       reference :organization, on_delete: :delete
       reference :sales_invoice, on_delete: :delete
+      # The advance a deduction settles outlives it: deleting one never trips over the other.
+      reference :advance_invoice, on_delete: :nilify
     end
 
     custom_indexes do
@@ -43,7 +46,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
     create :create do
       description "Add a charge or deduction to a sales invoice."
       primary? true
-      accept [:index, :kind, :amount, :reason]
+      accept [:index, :kind, :amount, :reason, :advance_invoice_id]
     end
 
     update :update do
@@ -88,6 +91,11 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
 
     belongs_to :sales_invoice, SalesInvoice do
       allow_nil? false
+    end
+
+    belongs_to :advance_invoice, SalesInvoice do
+      public? true
+      allow_nil? true
     end
   end
 end

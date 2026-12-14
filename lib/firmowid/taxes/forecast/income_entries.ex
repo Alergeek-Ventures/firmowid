@@ -5,9 +5,10 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   the document tells it (invoices) and gross where it does not (bank transfers).
 
   Revenue is the net value of issued sales invoices on their sale date; a
-  correction counts the change it makes on its issue date, or on the corrected
-  invoice's sale date when its document says so, and one whose invoice Firmowid
-  does not have is left out.
+  settlement invoice counts only the remainder its advances leave; a correction
+  counts the change it makes on its issue date, or on the corrected invoice's
+  sale date when its document says so, and one whose invoice Firmowid does not
+  have is left out.
 
   Sales outside invoices (card terminal payouts, cash deposits) are incoming
   skipped transfers that the analysis put into a revenue category (`categories`,
@@ -108,9 +109,22 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   end
 
   defp revenue(invoice) do
-    net = invoice.net_value || Decimal.new(0)
+    net =
+      invoice
+      |> linked_advances()
+      |> Enum.reduce(invoice.net_value || Decimal.new(0), fn advance, net ->
+        Decimal.sub(net, advance.net_value || Decimal.new(0))
+      end)
 
     entry(:revenue, to_pln(net, invoice.currency, invoice.sale_date), invoice.sale_date)
+  end
+
+  # A settlement invoice's lines are the whole order, but the advances it settles were revenue
+  # of their own, so only the remainder counts here.
+  defp linked_advances(invoice) do
+    for entry <- Map.get(invoice, :settlement_entries, []),
+        entry.advance_invoice,
+        do: entry.advance_invoice
   end
 
   # A cost invoice's amount is negative, a refund's positive; its VAT is already in PLN.

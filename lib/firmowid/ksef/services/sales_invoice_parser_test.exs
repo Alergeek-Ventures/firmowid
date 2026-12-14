@@ -906,7 +906,164 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
              SalesInvoiceParser.parse(several_days)
   end
 
+  test "reads a settlement invoice that settles an advance issued in KSeF", %{
+    model: model,
+    org_id: org_id
+  } do
+    xml =
+      settlement_invoice(
+        org_id,
+        "<FakturaZaliczkowa><NrKSeFFaZaliczkowej>1234567890-20260115-A1B2C3-D4E5F6-AB</NrKSeFFaZaliczkowej></FakturaZaliczkowa>",
+        %{"P_13_1" => "34.96", "P_14_1" => "8.04", "P_15" => "43.00"}
+      )
+
+    assert :ok = validate_xml(xml, model)
+
+    # The lines are the whole order, whose gross is 123.00, and the totals the 43.00 left to pay
+    # after an advance of 80.00, which the import reduces the lines by.
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+    assert attrs.ksef_invoice_kind == :settlement
+    assert attrs.advance_invoice_ksef_numbers == ["1234567890-20260115-A1B2C3-D4E5F6-AB"]
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("43.00"))
+
+    assert [
+             %{
+               name: "Usluga programistyczna",
+               quantity: quantity,
+               unit_price: price,
+               vat_rate: "23",
+               stated_net_value: stated_net,
+               stated_vat_value: nil
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(price, Decimal.new("100.00"))
+    assert Decimal.equal?(stated_net, Decimal.new("100.00"))
+
+    assert [%{net_value: net, vat_value: vat, gross_value: gross}] =
+             SalesInvoiceItem.amounts(attrs.sales_invoice_items)
+
+    assert Decimal.equal?(net, Decimal.new("100.00"))
+    assert Decimal.equal?(vat, Decimal.new("23.00"))
+    assert Decimal.equal?(gross, Decimal.new("123.00"))
+  end
+
+  test "reads a settlement invoice that settles an advance issued outside KSeF by rate group", %{
+    model: model,
+    org_id: org_id
+  } do
+    xml =
+      org_id
+      |> settlement_invoice(
+        "<FakturaZaliczkowa><NrKSeFZN>1</NrKSeFZN><NrFaZaliczkowej>ZAL/1/2026</NrFaZaliczkowej></FakturaZaliczkowa>",
+        %{"P_13_1" => "34.96", "P_14_1" => "8.04", "P_15" => "43.00"}
+      )
+      |> String.replace(
+        "<Informacje>",
+        "<Informacje><StopkaFaktury>Termin 14 dni.</StopkaFaktury>"
+      )
+
+    assert :ok = validate_xml(xml, model)
+
+    # The order cannot be reconciled with what is left to pay, so the lines are that amount by rate
+    # group, and the invoice names the advance it settles.
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+    assert attrs.advance_invoice_ksef_numbers == []
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("43.00"))
+
+    assert attrs.invoice_note ==
+             "Rozliczenie faktur zaliczkowych nr ZAL/1/2026.\n\nTermin 14 dni."
+
+    assert [
+             %{
+               name: "Pozostała część zamówienia (stawka 23)",
+               quantity: quantity,
+               vat_rate: "23",
+               stated_net_value: stated_net,
+               stated_vat_value: stated_vat
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(stated_net, Decimal.new("34.96"))
+    assert Decimal.equal?(stated_vat, Decimal.new("8.04"))
+
+    # Fully advanced, it states nothing left to pay and keeps a zero line for the order's rate.
+    paid =
+      replace_amounts(xml, %{"P_13_1" => "0.00", "P_14_1" => "0.00", "P_15" => "0.00"})
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(paid)
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("0.00"))
+
+    assert [
+             %{
+               name: "Pozostała część zamówienia (stawka 23)",
+               unit_price: price,
+               stated_net_value: stated_net,
+               stated_vat_value: stated_vat
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(price, 0)
+    assert Decimal.equal?(stated_net, 0)
+    assert Decimal.equal?(stated_vat, 0)
+  end
+
+  test "reads a settlement invoice that names no advance and states the remainder", %{
+    org_id: org_id
+  } do
+    xml =
+      settlement_invoice(
+        org_id,
+        "",
+        %{"P_13_1" => "34.96", "P_14_1" => "8.04", "P_15" => "43.00"}
+      )
+
+    # Its lines are the whole order, which exceeds what it states, so the lines are the remainder.
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+    assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("43.00"))
+
+    assert [
+             %{
+               name: "Pozostała część zamówienia (stawka 23)",
+               stated_net_value: stated_net,
+               stated_vat_value: stated_vat
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(stated_net, Decimal.new("34.96"))
+    assert Decimal.equal?(stated_vat, Decimal.new("8.04"))
+  end
+
+  test "rejects a settlement invoice with charges or deductions", %{org_id: org_id} do
+    xml =
+      org_id
+      |> settlement_invoice("", %{})
+      |> String.replace(
+        "<Platnosc>",
+        "<Rozliczenie><Obciazenia><Kwota>10.00</Kwota><Powod>Transport</Powod></Obciazenia></Rozliczenie><Platnosc>"
+      )
+
+    assert {:error, {:unsupported, "settlement invoice with charges or deductions (Rozliczenie)"}} =
+             SalesInvoiceParser.parse(xml)
+  end
+
   defp render(invoice), do: invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+  # A settlement invoice (art. 106f ust. 3) of the order a rendered invoice states: its lines are the
+  # whole order and its totals only what is left to pay after the advances it settles.
+  defp settlement_invoice(org_id, advances, amounts) do
+    [org_id: org_id]
+    |> build_domestic_invoice()
+    |> render()
+    |> String.replace(
+      ~r{<RodzajFaktury>[^<]*</RodzajFaktury>},
+      "<RodzajFaktury>ROZ</RodzajFaktury>"
+    )
+    |> String.replace("<FaWiersz>", advances <> "<FaWiersz>")
+    |> replace_amounts(amounts)
+  end
 
   # Leaves out the elements the invoice was rendered with, as another issuer might.
   defp remove_elements(xml, elements) do

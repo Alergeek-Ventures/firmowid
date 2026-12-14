@@ -52,6 +52,15 @@ defmodule Firmowid.Taxes.Forecast.Documents do
             :gross_value,
             :transactions,
             sales_invoice_items: [:vat_value],
+            settlement_entries: [
+              advance_invoice: [
+                :net_value,
+                :vat_value,
+                :gross_value,
+                :stated_vat_pln,
+                sales_invoice_items: [:vat_value]
+              ]
+            ],
             corrected_invoice: [
               :vat_value,
               :net_value,
