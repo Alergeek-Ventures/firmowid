@@ -1681,6 +1681,57 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
   end
 
+  test "imports a correction of an invoice issued outside KSeF that corrects no amount", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    number = "KOR-OUTSIDE-ZERO/#{suffix}"
+
+    [
+      {"KSEF-KOR-OUTSIDE-ZERO-#{suffix}",
+       sales_invoice_xml(number,
+         kind: "KOR",
+         corrects: nil,
+         rows: "",
+         totals: {"0.00", "0.00"},
+         gross_total: "0.00"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, index} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{index}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    scope = sales_invoice_scope(organization_id)
+
+    [correction] =
+      SalesInvoice
+      |> Ash.Query.filter(invoice_number == ^number)
+      |> Ash.Query.load([
+        :net_value,
+        :vat_value,
+        :gross_value,
+        sales_invoice_items: [:net_value, :vat_value]
+      ])
+      |> then(&SalesInvoice.list!(%{documents: true}, scope: scope, query: &1))
+
+    assert is_nil(correction.corrected_invoice_id)
+    assert correction.ksef_invoice_kind == :kor
+
+    # The document states no amount, so its single line states nothing in its one rate group.
+    assert [item] = correction.sales_invoice_items
+    assert item.name == "Korekta (stawka 23)"
+    assert Decimal.equal?(item.net_value, 0)
+    assert Decimal.equal?(item.vat_value, 0)
+    assert Decimal.equal?(correction.gross_value, 0)
+  end
+
   test "imports a correction of an invoice issued outside KSeF in a foreign currency", %{
     organization_id: organization_id
   } do
