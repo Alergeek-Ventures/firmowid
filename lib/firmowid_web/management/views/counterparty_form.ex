@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Error.Changes.InvalidAttribute
+  alias Firmowid.Degradation
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
@@ -142,10 +143,19 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
 
   defp fetch_counterparty_data(nip) do
     case NipApiClient.fetch_org_data_by_nip(nip) do
-      {:ok, organization} -> {:ok, organization}
-      {:error, :invalid_nip} -> {:error, gettext("must be a valid NIP number")}
-      {:error, :not_found} -> {:error, gettext("No counterparty found for the given NIP")}
-      {:error, _reason} -> {:error, gettext("Could not fetch the counterparty data")}
+      {:ok, organization} ->
+        {:ok, organization}
+
+      {:error, :invalid_nip} ->
+        {:error, gettext("must be a valid NIP number")}
+
+      {:error, :not_found} ->
+        {:error, gettext("No counterparty found for the given NIP")}
+
+      # The user enters the data by hand instead, so a broken register must still be seen.
+      {:error, reason} ->
+        Degradation.report(reason, :counterparty_nip_lookup)
+        {:error, gettext("Could not fetch the counterparty data")}
     end
   end
 

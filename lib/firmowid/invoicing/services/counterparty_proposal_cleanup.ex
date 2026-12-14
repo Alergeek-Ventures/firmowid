@@ -5,14 +5,12 @@ defmodule Firmowid.Invoicing.Services.CounterpartyProposalCleanup do
   a one-line address without doubled separators.
 
   Companies may be looked up on the web to find the brand they are known by;
-  private persons never are. Returns nil when the model fails, so the caller
-  keeps the unprocessed proposal.
+  private persons never are. Returns nil when the model fails, and reports it
+  (`Degradation`), so the caller keeps the unprocessed proposal.
   """
 
-  alias Firmowid.ErrorKind
+  alias Firmowid.Degradation
   alias Firmowid.Invoicing.Services.OpenAIStructuredResponse
-
-  require Logger
 
   @fields ~w(display_name full_name given_name surname address)
 
@@ -58,10 +56,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyProposalCleanup do
     |> Map.new(fn {field, value} -> {String.to_existing_atom(field), blank_to_nil(value)} end)
   rescue
     error ->
-      Logger.warning("Failed to clean up a counterparty proposal",
-        error_kind: ErrorKind.classify(error)
-      )
-
+      Degradation.report(error, :counterparty_proposal_cleanup)
       nil
   end
 

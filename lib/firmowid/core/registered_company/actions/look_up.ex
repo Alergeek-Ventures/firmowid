@@ -33,10 +33,19 @@ defmodule Firmowid.Core.RegisteredCompany.Actions.LookUp do
 
   defp from_gus(nip) do
     case GusApiClient.find_by_nip(nip) do
-      {:ok, nil} -> {:ok, nil}
-      {:ok, entity} -> {:ok, company(nip, entity)}
-      {:error, :not_configured} -> {:ok, nil}
-      {:error, _reason} = error -> error
+      {:ok, nil} ->
+        {:ok, nil}
+
+      {:ok, entity} ->
+        {:ok, company(nip, entity)}
+
+      # Without the GUS key the owner would be told the company is not in the registers.
+      {:error, :not_configured} ->
+        Degradation.report(:not_configured, :company_lookup)
+        {:ok, nil}
+
+      {:error, _reason} = error ->
+        error
     end
   end
 

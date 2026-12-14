@@ -25,7 +25,7 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
           {:ok, organization()}
           | {:error, :not_found}
           | {:error, :invalid_nip}
-          | {:error, String.t()}
+          | {:error, term()}
   def fetch_org_data_by_nip(nip, request_options \\ []) when is_binary(nip) do
     if Nip.valid?(nip) do
       fetch_valid_nip(Nip.normalize_digits(nip), request_options)
@@ -71,9 +71,6 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
            krs: nil,
            regon: entity."Regon"
          }}
-
-      {:error, :not_configured} ->
-        {:error, :not_found}
 
       {:error, reason} ->
         {:error, reason}
