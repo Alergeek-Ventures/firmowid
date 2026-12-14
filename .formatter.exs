@@ -5,6 +5,7 @@
     :ash,
     :ash_authentication,
     :ash_authentication_phoenix,
+    :ash_rate_limiter,
     :ash_postgres,
     :ash_events,
     :ash_oban,

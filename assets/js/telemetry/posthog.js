@@ -22,7 +22,7 @@ function currentTelemetryUrl() {
 // Every URL a recording stores goes through `maskCapturedNetworkRequestFn`: the page address
 // in Meta, $pageview and $url_changed events and JSON-LD; it would also mask the network
 // plugin's requests, which is not installed. The sanitizer drops the query and hash and redacts
-// UUID/hex ids plus the segment after resetuj-haslo, potwierdz-email, faktura, logotypy and
+// UUID/hex ids plus the segment after resetuj-haslo, potwierdz-email, zaloguj-kodem, faktura, logotypy and
 // delegacje (except delegacje/dodaj); a URL it cannot
 // read becomes just the page origin, so a recording never keeps a token or a full address.
 function maskRecordingUrl(url) {

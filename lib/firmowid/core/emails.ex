@@ -2,7 +2,7 @@ defmodule Firmowid.Core.Emails do
   @moduledoc """
   Transactional email delivery for authentication flows.
 
-  Sends confirmation, password reset, and email change instructions
+  Sends confirmation, password reset, and email change instructions and sign-in codes
   via Swoosh. Called by `AshAuthentication.Sender` implementations.
   """
 
@@ -60,6 +60,72 @@ defmodule Firmowid.Core.Emails do
       action: "Ustaw nowe hasło",
       notice: "Jeśli to nie Ty prosisz o nowe hasło, zignoruj tę wiadomość. Obecne hasło nadal działa."
     })
+  end
+
+  @doc """
+  Deliver a sign-in code, with a link that fills it in, to the given address.
+  """
+  @spec deliver_sign_in_code(email :: String.t(), code :: String.t(), url :: String.t()) ::
+          {:ok, Swoosh.Email.t()} | {:error, term()}
+  def deliver_sign_in_code(email, code, url) do
+    title = "Kod do logowania"
+    lead = "Kod do logowania w Firmowidzie na adres "
+
+    ask =
+      "Wpisz go na stronie logowania albo zaloguj się przyciskiem poniżej. Kod jest ważny 15 minut."
+
+    notice = "Jeśli to nie Ty prosisz o kod, zignoruj tę wiadomość."
+
+    assigns = %{
+      email: email,
+      code: code,
+      url: url,
+      title: title,
+      lead: lead,
+      ask: ask,
+      notice: notice,
+      home_url: url(~p"/"),
+      help_url: url(~p"/pomoc")
+    }
+
+    html =
+      to_html(~H"""
+      <Letter.letter title={@title} preheader={"#{@title}: #{@code}"}>
+        <Letter.paragraph>
+          {Letter.typeset(@lead)}
+          <span class="ink" style={"font-weight:600; color:#{Letter.ink()};"}>{@email}</span>:
+        </Letter.paragraph>
+        <p
+          class="ink"
+          style={"margin:16px 0; font-family:Menlo,Consolas,monospace; font-size:28px; line-height:36px; font-weight:600; letter-spacing:6px; color:#{Letter.ink()};"}
+        >
+          {@code}
+        </p>
+        <Letter.paragraph>{Letter.typeset(@ask)}</Letter.paragraph>
+        <%!-- font-size:0 drops the line box an inline button table would leave under itself. --%>
+        <div style="padding-top:32px; font-size:0; line-height:0;">
+          <Letter.button href={@url}>Zaloguj się</Letter.button>
+        </div>
+        <:footer>
+          <Letter.company_line home_url={@home_url} help_url={@help_url} />
+          <Letter.footer_line margin_bottom={0}>{Letter.typeset(@notice)}</Letter.footer_line>
+        </:footer>
+      </Letter.letter>
+      """)
+
+    text = """
+    #{title}
+
+    #{lead}#{email}: #{code}
+
+    #{ask}
+
+    Zaloguj się: #{url}
+
+    #{notice}
+    """
+
+    deliver(email, title, text, html)
   end
 
   # One sentence naming the account's address, one button and a "not you?" notice; the

@@ -281,6 +281,7 @@ config :phoenix, :filter_parameters, [
   "secret",
   "token",
   "code",
+  "otp",
   "client_assertion",
   "mcp_session"
 ]

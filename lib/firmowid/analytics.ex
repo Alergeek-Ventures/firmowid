@@ -224,15 +224,15 @@ defmodule Firmowid.Analytics do
   def consent_status(_value), do: :undecided
 
   @doc """
-  Captures a successful password or Google account registration, without requiring an organization.
+  Captures a successful password, Google or sign-in code account registration, without requiring an organization.
 
   The event stays account-linked, so it is sent even after the visitor rejected analytics and
   carries "consent" => "rejected" instead. With geolocation on, that choice does not remove the
   visitor's address from the event: account events keep their `$ip`.
   """
-  @spec capture_account_created(map(), :password | :google, visitor()) :: :ok
+  @spec capture_account_created(map(), :password | :google | :email_code, visitor()) :: :ok
   def capture_account_created(%{id: user_id}, method, visitor)
-      when not is_nil(user_id) and method in [:password, :google] and is_map(visitor) do
+      when not is_nil(user_id) and method in [:password, :google, :email_code] and is_map(visitor) do
     capture_account_event("account_created", user_id, method, visitor_properties(visitor))
   end
 
@@ -301,9 +301,9 @@ defmodule Firmowid.Analytics do
   def capture_google_auth_completed(_properties, _visitor), do: :ok
 
   @doc "Captures a successful sign-in after account access has been granted."
-  @spec capture_user_signed_in(map(), :password | :google, visitor()) :: :ok
+  @spec capture_user_signed_in(map(), :password | :google | :email_code, visitor()) :: :ok
   def capture_user_signed_in(%{id: user_id} = user, method, visitor)
-      when not is_nil(user_id) and method in [:password, :google] do
+      when not is_nil(user_id) and method in [:password, :google, :email_code] do
     groups =
       case user do
         %{member: %{organization_id: organization_id}} ->

@@ -5,12 +5,19 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
   import Phoenix.LiveViewTest
 
   describe "Log in page" do
-    test "renders log in page", %{conn: conn} do
-      {:ok, _lv, html} = live(conn, ~p"/zaloguj")
+    test "asks for an email to send a code to, or Google, with the password a link away", %{
+      conn: conn
+    } do
+      {:ok, lv, _html} = live(conn, ~p"/zaloguj")
 
-      assert html =~ "Zaloguj"
-      assert html =~ "Nie masz konta?"
-      assert html =~ "Zapomniałeś hasła?"
+      assert has_element?(
+               lv,
+               ~s|#sign_in_code_request_form[action="/auth/user/otp/request"] input[type=email]|
+             )
+
+      assert has_element?(lv, ~s|a[href="/auth/user/google?strona=zaloguj"]|)
+      assert has_element?(lv, ~s|a[href="/zaloguj-haslem"]|)
+      refute has_element?(lv, "#login_form")
     end
 
     test "redirects if already logged in", %{conn: conn} do
@@ -24,46 +31,35 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
     end
   end
 
-  describe "user login" do
-    test "redirects to login page with a flash error if there are no valid credentials", %{
+  describe "password page" do
+    test "renders the password form", %{conn: conn} do
+      {:ok, lv, html} = live(conn, ~p"/zaloguj-haslem")
+
+      assert has_element?(lv, "#login_form input[type=password]")
+      assert has_element?(lv, "#remember-me[type=checkbox]")
+      assert has_element?(lv, ~s|a[href="/zaloguj"]|)
+      assert html =~ "Zapomniałeś hasła?"
+    end
+
+    test "returns to the password page with a flash error if there are no valid credentials", %{
       conn: conn
     } do
-      {:ok, lv, _html} = live(conn, ~p"/zaloguj")
+      {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
 
       form =
         form(lv, "#login_form", user: %{email: "test@email.com", password: "123456", remember_me: true})
 
       conn = submit_form(form, conn)
 
-      assert redirected_to(conn) == "/zaloguj"
-    end
-
-    test "offers a Google button for each state of the Remember me box", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/zaloguj")
-
-      assert has_element?(lv, "#remember-me[type=checkbox]")
-      assert has_element?(lv, ~s|a[href="/auth/user/google?strona=zaloguj"]|)
-      assert has_element?(lv, ~s|a[href="/auth/user/google?strona=zaloguj&remember_me=true"]|)
+      assert redirected_to(conn) == "/zaloguj-haslem"
     end
   end
 
   describe "login navigation" do
-    test "redirects to registration page when the Register button is clicked", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/zaloguj")
-
-      {:ok, _login_live, login_html} =
-        lv
-        |> element("main a", "Zarejestruj się")
-        |> render_click()
-        |> follow_redirect(conn, ~p"/zarejestruj")
-
-      assert login_html =~ "Zaloguj się"
-    end
-
     test "redirects to forgot password page when the Forgot Password button is clicked", %{
       conn: conn
     } do
-      {:ok, lv, _html} = live(conn, ~p"/zaloguj")
+      {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
 
       {:ok, conn} =
         lv

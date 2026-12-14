@@ -74,7 +74,7 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmailTest do
 
     assert is_nil(Core.get_user_by_email!(user.email, authorize?: false).confirmed_at)
 
-    {:ok, login, _html} = live(recycle(refused_conn), ~p"/zaloguj")
+    {:ok, login, _html} = live(recycle(refused_conn), ~p"/zaloguj-haslem")
 
     signed_in_conn =
       login

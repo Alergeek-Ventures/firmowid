@@ -12,6 +12,8 @@ defmodule FirmowidWeb.Core.Router do
   alias AshAuthentication.Phoenix.Oauth2Server.BearerPlug
   alias AshAuthentication.Phoenix.Oauth2Server.RequireScopePlug
   alias Auth.Controllers.AuthController
+  alias Auth.Views.Login
+  alias Auth.Views.SignInCode
   alias Delegations.Views.DelegationForm
   alias FirmowidMcp.Utilities.Authenticate
   alias FirmowidWeb.Core.Telemetry
@@ -94,10 +96,6 @@ defmodule FirmowidWeb.Core.Router do
     plug FirmowidWeb.Auth.Utilities.ConsentOrganization
   end
 
-  pipeline :google_remember_me do
-    plug FirmowidWeb.Auth.Utilities.GoogleRememberMe
-  end
-
   pipeline :google_auth_started do
     plug FirmowidWeb.Auth.Plugs.GoogleAuthStarted
   end
@@ -162,7 +160,7 @@ defmodule FirmowidWeb.Core.Router do
 
   scope "/", FirmowidWeb do
     ## MCP resource server
-    pipe_through [:browser, :google_remember_me, :google_auth_started]
+    pipe_through [:browser, :google_auth_started]
 
     auth_routes(AuthController, Firmowid.Core.User, path: "/auth")
   end
@@ -417,7 +415,10 @@ defmodule FirmowidWeb.Core.Router do
         Timezone
       ] do
       live "/zarejestruj", Auth.Views.Registration, :new
-      live "/zaloguj", Auth.Views.Login, :new
+      live "/zaloguj", Login, :new
+      live "/zaloguj-haslem", Login, :password
+      live "/zaloguj-kodem", SignInCode, :new
+      live "/zaloguj-kodem/:token", SignInCode, :link
       live "/resetuj-haslo", Auth.Views.ForgotPassword, :new
       live "/resetuj-haslo/:token", Auth.Views.ResetPassword, :edit
     end
