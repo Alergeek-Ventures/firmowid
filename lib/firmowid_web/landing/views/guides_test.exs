@@ -55,6 +55,9 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     assert html =~ ~s(href="#{product.link_path}")
     assert html =~ Guides.index_page().product_register
 
+    [before_sources, _sources] = String.split(html, "<h2>Źródła</h2>", parts: 2)
+    assert before_sources =~ ~s(id="guide-product")
+
     help = build_conn() |> get(~p"/pomoc/polaczenie-z-ksef") |> html_response(200)
 
     refute help =~ ~s(id="guide-product")
