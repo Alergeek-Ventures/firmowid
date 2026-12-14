@@ -135,52 +135,79 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
     ~H"""
     <div class="flex w-full flex-col gap-6">
-      <%= if @ksef_auth_status == :working do %>
-        <div class="flex flex-col gap-4">
-          <h1 class={heading_styles()}>{gettext("KSeF is connected.")}</h1>
-          <p class={lead_styles()}>
-            {gettext("Cost and sales invoices from the last 30 days arrive by themselves.")}
-          </p>
-        </div>
-        <.fetch_progress fetching?={@ksef_fetching?} invoices={@invoice_count} />
-        <.ksef_connection_details :if={@ksef_credential} {assigns} />
-        <.primary_action
-          id="ksef-next"
-          patch={OrganizationNavigation.first_steps_path(:bank)}
-          title={gettext("Next: connect the bank")}
-          hint={
-            (@ksef_fetching? && gettext("Fetching continues in the background")) ||
-              gettext("Step %{number} of %{total}", number: 5, total: 5)
-          }
-          class="max-lg:hidden"
-        />
-      <% else %>
-        <div class="flex flex-col gap-4">
-          <h1 class={heading_styles()}>
-            {gettext("Connect KSeF. Invoices will arrive by themselves.")}
-          </h1>
-          <p class={lead_styles()}>
-            {gettext(
-              "Cost invoices from the last 30 days will appear in Firmowid, and you will send sales invoices in one click."
-            )}
-          </p>
-        </div>
-        <.ksef_auth_segments method={@ksef_auth_method} />
-        <%= if @ksef_auth_method == :certificate do %>
-          <.ksef_certificate_form
-            upload={@uploads.ksef_credentials}
-            connecting={@ksef_connecting}
-            failure={@ksef_failure}
+      <%= cond do %>
+        <% @ksef_auth_status == :working -> %>
+          <div class="flex flex-col gap-4">
+            <h1 class={heading_styles()}>{gettext("KSeF is connected.")}</h1>
+            <p class={lead_styles()}>
+              {gettext("Cost and sales invoices from the last 30 days arrive by themselves.")}
+            </p>
+          </div>
+          <.fetch_progress fetching?={@ksef_fetching?} invoices={@invoice_count} />
+          <.ksef_connection_details :if={@ksef_credential} {assigns} />
+          <.primary_action
+            id="ksef-next"
+            patch={OrganizationNavigation.first_steps_path(:bank)}
+            title={gettext("Next: connect the bank")}
+            hint={
+              (@ksef_fetching? && gettext("Fetching continues in the background")) ||
+                gettext("Step %{number} of %{total}", number: 5, total: 5)
+            }
+            class="max-lg:hidden"
           />
-        <% else %>
-          <.ksef_request_form
-            upload={@uploads.signed_auth_token_request}
-            file={@ksef_uploaded_file}
-            challenge={not is_nil(@ksef_auth_challenge)}
-            connecting={@ksef_connecting}
-            failure={@ksef_failure}
+        <% @ksef_connecting -> %>
+          <%!-- Connecting finishes in the background, so the page offers the bank step right away. --%>
+          <div class="flex flex-col gap-4">
+            <h1 class={heading_styles()}>{gettext("Connecting to KSeF.")}</h1>
+            <p class={lead_styles()}>
+              {gettext(
+                "You do not have to wait. Go on to the bank, and the stamp will appear by itself once the invoices arrive."
+              )}
+            </p>
+          </div>
+          <ol class="flex flex-col gap-3.5 text-[0.9375rem]">
+            <.timeline_item state={:done} title={gettext("Authorization request sent")} />
+            <.timeline_item
+              state={:running}
+              title={gettext("KSeF is issuing a certificate for Firmowid")}
+            />
+            <.timeline_item
+              state={:waiting}
+              title={gettext("Cost and sales invoices from the last 30 days")}
+            />
+          </ol>
+          <.primary_action
+            id="ksef-next"
+            patch={OrganizationNavigation.first_steps_path(:bank)}
+            title={gettext("Next: connect the bank")}
+            hint={gettext("Connecting continues in the background")}
+            class="max-lg:hidden"
           />
-        <% end %>
+        <% true -> %>
+          <div class="flex flex-col gap-4">
+            <h1 class={heading_styles()}>
+              {gettext("Connect KSeF. Invoices will arrive by themselves.")}
+            </h1>
+            <p class={lead_styles()}>
+              {gettext(
+                "Cost invoices from the last 30 days will appear in Firmowid, and you will send sales invoices in one click."
+              )}
+            </p>
+          </div>
+          <.ksef_auth_segments method={@ksef_auth_method} />
+          <%= if @ksef_auth_method == :certificate do %>
+            <.ksef_certificate_form
+              upload={@uploads.ksef_credentials}
+              failure={@ksef_failure}
+            />
+          <% else %>
+            <.ksef_request_form
+              upload={@uploads.signed_auth_token_request}
+              file={@ksef_uploaded_file}
+              challenge={not is_nil(@ksef_auth_challenge)}
+              failure={@ksef_failure}
+            />
+          <% end %>
       <% end %>
     </div>
     """
@@ -189,6 +216,18 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp step_panel(%{step: :bank} = assigns) do
     ~H"""
     <div class="flex w-full flex-col gap-6">
+      <%!-- KSeF fetches on its own, so the bank step shows how far it has got. --%>
+      <p
+        :if={@ksef_auth_status == :working and @ksef_fetching?}
+        class="flex w-fit items-center gap-2.5 rounded-full border border-grey-200 bg-white py-1.5 pr-3.5 pl-2.5 text-sm text-grey-600"
+      >
+        <span class="size-3.5 shrink-0 rounded-full border-2 border-grey-200 border-t-moss-700 motion-safe:animate-spin"></span>
+        {ngettext(
+          "KSeF: %{count} invoice so far, fetching more",
+          "KSeF: %{count} invoices so far, fetching more",
+          @invoice_count
+        )}
+      </p>
       <%= if @bank_accounts != [] or @bank_pending? do %>
         <div class="flex flex-col gap-4">
           <h1 class={heading_styles()}>
@@ -478,7 +517,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   attr :suffix, :string, required: true
 
-  defp sheet_action(%{step: :ksef, ksef_auth_status: :working} = assigns) do
+  defp sheet_action(%{step: :ksef, ksef_auth_status: status} = assigns) when status in [:working | @connecting] do
     ~H"""
     <.primary_action
       id={"mobile-ksef-next" <> @suffix}
@@ -492,7 +531,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp sheet_action(%{step: :ksef} = assigns) do
     assigns =
       assigns
-      |> assign(:ksef_connecting, assigns.ksef_auth_status in @connecting)
       |> assign(
         :ksef_form,
         if(assigns.ksef_auth_method == :certificate,
@@ -500,13 +538,14 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           else: "ksef-request-form"
         )
       )
+      |> assign(:ksef_form_incomplete?, ksef_form_incomplete?(assigns))
 
     ~H"""
     <.sheet_submit
       id={"mobile-ksef-connect" <> @suffix}
       form={@ksef_form}
       label={gettext("Connect to KSeF")}
-      disabled={@ksef_connecting}
+      disabled={@ksef_form_incomplete?}
     />
     """
   end
@@ -580,6 +619,16 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     """
   end
 
+  # The phone button waits for the same files as the one in the page.
+  defp ksef_form_incomplete?(%{ksef_auth_method: :certificate, uploads: uploads}) do
+    credential_entries(uploads.ksef_credentials.entries, ".crt") == [] or
+      credential_entries(uploads.ksef_credentials.entries, ".key") == []
+  end
+
+  defp ksef_form_incomplete?(%{ksef_auth_challenge: challenge, uploads: uploads}) do
+    is_nil(challenge) or uploads.signed_auth_token_request.entries == []
+  end
+
   # ── KSeF ─────────────────────────────────────────────────────────────
 
   attr :method, :atom, required: true
@@ -587,15 +636,18 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp ksef_auth_segments(assigns) do
     ~H"""
     <div
-      role="group"
-      aria-label={gettext("How to connect to KSeF")}
+      role="tablist"
+      aria-label={gettext("KSeF authentication method")}
       class="flex h-9 w-full items-center gap-0.5 overflow-hidden rounded border border-grey-200 bg-white"
     >
       <.button
-        :for={{label, method} <- ksef_auth_methods()}
+        :for={{label, method, panel_id} <- ksef_auth_methods()}
+        id={"ksef-auth-tab-#{method}"}
+        role="tab"
         variant="unstyled"
         type="button"
-        aria-pressed={to_string(@method == method)}
+        aria-selected={to_string(@method == method)}
+        aria-controls={panel_id}
         phx-click="select_ksef_auth_method"
         phx-value-method={method}
         class={[
@@ -615,7 +667,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   attr :upload, :any, required: true
   attr :file, :map, default: nil
   attr :challenge, :boolean, required: true
-  attr :connecting, :boolean, required: true
   attr :failure, :map, default: nil
 
   defp ksef_request_form(assigns) do
@@ -623,6 +674,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     <.form
       for={%{}}
       id="ksef-request-form"
+      role="tabpanel"
+      aria-labelledby="ksef-auth-tab-trusted_profile"
       phx-change="validate_signed_auth_token_request"
       phx-submit="upload_signed_auth_token_request"
       class="flex w-full flex-col gap-6"
@@ -720,7 +773,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       </div>
       <.ksef_submit
         failure={@failure}
-        connecting={@connecting}
         disabled={not @challenge or @upload.entries == []}
       />
     </.form>
@@ -728,7 +780,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   attr :failure, :map, default: nil
-  attr :connecting, :boolean, required: true
   attr :disabled, :boolean, required: true
 
   defp ksef_submit(assigns) do
@@ -740,53 +791,30 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         text={failure_message(@failure)}
         on_close="dismiss_ksef_error"
       />
-      <%= if @connecting do %>
-        <.button variant="unstyled" type="submit" disabled class={disabled_button_styles()}>
-          <Lucideicons.loader_circle
-            class="size-5 shrink-0 motion-safe:animate-spin"
-            aria-hidden="true"
-          />
-          {gettext("Connecting to KSeF…")}
-        </.button>
-        <p role="status" class="text-sm/5 text-grey-600">
-          {gettext("This usually takes a few seconds. Do not close this page.")}
-        </p>
-        <%!-- Connecting finishes in the background, so the bank step stays open while KSeF works. --%>
+      <.button
+        variant="unstyled"
+        type="submit"
+        disabled={@disabled}
+        phx-disable-with={gettext("Connecting to KSeF…")}
+        class={["max-lg:hidden", main_button_styles()]}
+      >
+        {gettext("Connect to KSeF")}
+      </.button>
+      <p class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+        <span class="text-grey-600">{gettext("Don't have access right now?")}</span>
         <.link
-          id="ksef-skip-while-connecting"
           kind="unstyled"
           patch={OrganizationNavigation.first_steps_path(:bank)}
-          class="w-fit text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          class="font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         >
-          {gettext("I will do it later. The stamp will wait.")}
+          {gettext("I will do it later")}
         </.link>
-      <% else %>
-        <.button
-          variant="unstyled"
-          type="submit"
-          disabled={@disabled}
-          phx-disable-with={gettext("Connecting to KSeF…")}
-          class={["max-lg:hidden", main_button_styles()]}
-        >
-          {gettext("Connect to KSeF")}
-        </.button>
-        <p class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
-          <span class="text-grey-600">{gettext("Don't have access right now?")}</span>
-          <.link
-            kind="unstyled"
-            patch={OrganizationNavigation.first_steps_path(:bank)}
-            class="font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-          >
-            {gettext("I will do it later")}
-          </.link>
-        </p>
-      <% end %>
+      </p>
     </div>
     """
   end
 
   attr :upload, :any, required: true
-  attr :connecting, :boolean, required: true
   attr :failure, :map, default: nil
 
   defp ksef_certificate_form(assigns) do
@@ -800,6 +828,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     <.form
       for={%{}}
       id="ksef-certificate-form"
+      role="tabpanel"
+      aria-labelledby="ksef-auth-tab-certificate"
       phx-change="validate_ksef_certificate"
       phx-submit="save_ksef_certificate"
       class="flex w-full flex-col gap-6"
@@ -866,7 +896,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       </div>
       <.ksef_submit
         failure={@failure}
-        connecting={@connecting}
         disabled={@cert_entries == [] or @key_entries == []}
       />
     </.form>
@@ -1109,8 +1138,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   defp ksef_auth_methods do
     [
-      {gettext("Trusted Profile"), :trusted_profile},
-      {gettext("KSeF certificate"), :certificate}
+      {gettext("Trusted Profile"), :trusted_profile, "ksef-request-form"},
+      {gettext("KSeF certificate"), :certificate, "ksef-certificate-form"}
     ]
   end
 
@@ -1126,10 +1155,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         :regular -> "h-9 gap-1.5 px-2.5 py-1.5 text-base"
       end
   end
-
-  defp disabled_button_styles,
-    do:
-      "flex h-9 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded bg-grey-800 px-2.5 py-1.5 text-base font-medium text-grey-400"
 
   defp credential_entries(entries, extension) do
     Enum.filter(entries, &String.ends_with?(String.downcase(&1.client_name || ""), extension))
@@ -1174,7 +1199,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       {gettext("Users"), Integer.to_string(limits.users)},
       {gettext("Bank accounts with transfer matching"), Integer.to_string(limits.bank_institutions)},
       {gettext("Time tracking"), gettext("up to 3 projects")},
-      {gettext("Document OCR"), gettext("%{count} a month", count: ocr_documents)}
+      {gettext("Document OCR"), ngettext("%{count} document", "%{count} documents", ocr_documents)}
     ]
   end
 
