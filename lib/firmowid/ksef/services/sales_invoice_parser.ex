@@ -130,8 +130,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   complete state after it, which becomes `:sales_invoice_items` without `:corrected_lines`, or only
   the differences it makes, which become `:corrected_difference_lines`. One that lists no lines has
   `:sales_invoice_items` nil, a collective one gets one line per VAT rate group, and so does one
-  that corrects only invoices issued outside KSeF, which Firmowid cannot link. Such a correction of
-  one invoice also keeps its number and date as `:corrected_invoice_number` and
+  that corrects only invoices issued outside KSeF, which Firmowid cannot link, and a zero one that
+  states no amount still gets one zero line per rate group it names. Such a correction of one
+  invoice also keeps its number and date as `:corrected_invoice_number` and
   `:corrected_invoice_date`.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
@@ -1443,6 +1444,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         (not outside_ksef? or
            Decimal.eq?(Map.get(vat_by_rates, group.rates, Decimal.new(0)), 0))
     end)
+    |> then(fn groups ->
+      if groups == [] and outside_ksef?, do: zero_groups(doc), else: groups
+    end)
     |> Enum.with_index()
     |> Enum.map(fn {group, index} ->
       vat = Map.get(vat_by_rates, group.rates, Decimal.new(0))
@@ -1468,6 +1472,49 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         opts
       )
     end)
+  end
+
+  # A correction that changes nothing states no amount, but it still imports one zero line to
+  # state that. Each VAT group the document names gets such a line: the groups of its P_13_x
+  # totals or, when it states none, the FA(3) groups of the rates its lines state after the
+  # correction. A document that names no group at all states no VAT rate, and keeps one zero line
+  # at the first rate of the 23%/22% group.
+  defp zero_groups(doc) do
+    case stated_zero_groups(doc) do
+      [] -> row_zero_groups(doc)
+      groups -> groups
+    end
+  end
+
+  defp stated_zero_groups(doc) do
+    for {group, rates} <- @net_groups,
+        not is_nil(text(doc, "/Faktura/Fa/P_13_#{group}")),
+        do: %{rates: rates, net: Decimal.new(0)}
+  end
+
+  defp row_zero_groups(doc) do
+    rows = item_rows(doc)
+
+    case_result =
+      case Enum.reject(rows, & &1.before?) do
+        [] -> rows
+        after_rows -> after_rows
+      end
+
+    case_result
+    |> Enum.map(& &1.vat_rate)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.map(&rate_group/1)
+    |> Enum.uniq_by(fn {_group, rates} -> rates end)
+    |> case do
+      [] -> [%{rates: @net_groups["1"], net: Decimal.new(0)}]
+      groups -> Enum.map(groups, fn {_group, rates} -> %{rates: rates, net: Decimal.new(0)} end)
+    end
+  end
+
+  # The FA(3) group a rate belongs to; a rate outside them keeps a group of its own.
+  defp rate_group(rate) do
+    Enum.find(@net_groups, {rate, [rate]}, fn {_group, rates} -> rate in rates end)
   end
 
   # The lines of a group that all state one exchange rate convert at it; P_14_xW gives the rate

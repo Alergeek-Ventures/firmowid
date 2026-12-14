@@ -567,6 +567,70 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("-24.60"))
   end
 
+  test "reads a zero correction of an invoice issued outside KSeF by its lines' rates", %{
+    org_id: org_id
+  } do
+    original =
+      [org_id: org_id, vat_rate: "8"]
+      |> build_domestic_invoice()
+      |> simulate_ksef_submission(with_ksef_number: true)
+
+    zero_outside_ksef =
+      original
+      |> build_correction_invoice(
+        items: [
+          %{
+            name: "Usluga programistyczna",
+            quantity: Decimal.new(1),
+            unit: "szt.",
+            unit_price: Decimal.new("80.00"),
+            vat_rate: "22"
+          },
+          %{
+            name: "Usluga programistyczna",
+            quantity: Decimal.new(1),
+            unit: "szt.",
+            unit_price: Decimal.new("0.00"),
+            vat_rate: "23"
+          }
+        ]
+      )
+      |> render()
+      |> then(fn xml ->
+        Regex.replace(~r/<DaneFaKorygowanej>.*?<\/DaneFaKorygowanej>/s, xml, fn _match ->
+          "<DaneFaKorygowanej><DataWystFaKorygowanej>2026-01-15</DataWystFaKorygowanej>" <>
+            "<NrFaKorygowanej>FV/POZA-KSEF/1</NrFaKorygowanej><NrKSeFN>1</NrKSeFN>" <>
+            "</DaneFaKorygowanej>"
+        end)
+      end)
+      # A correction that corrects no amount states neither net values nor VAT, only its line
+      # rates, so it names no P_13_x or P_14_x group.
+      |> then(&Regex.replace(~r{\s*<P_13_\w+>[^<]*</P_13_\w+>}, &1, ""))
+      |> then(&Regex.replace(~r{\s*<P_14_\w+>[^<]*</P_14_\w+>}, &1, ""))
+      |> replace_amounts(%{"P_11" => "0.00", "P_11Vat" => "0.00", "P_15" => "0.00"})
+
+    assert {:ok, attrs} = SalesInvoiceParser.parse(zero_outside_ksef)
+
+    # The document names no group with an amount, so its lines' rates give the one zero line: its
+    # state before the correction (8%) is not its state after it, and 22% and 23% are one group.
+    assert [
+             %{
+               name: "Korekta (stawka 23)",
+               vat_rate: "23",
+               unit_price: price,
+               quantity: quantity,
+               stated_net_value: net,
+               stated_vat_value: vat
+             }
+           ] = attrs.sales_invoice_items
+
+    assert Decimal.equal?(price, 0)
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(net, 0)
+    assert Decimal.equal?(vat, 0)
+    assert Decimal.equal?(attrs.ksef_gross_total, 0)
+  end
+
   test "converts a correction of an invoice issued outside KSeF at the rate its own PLN VAT states",
        %{
          org_id: org_id
