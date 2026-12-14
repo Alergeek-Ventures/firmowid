@@ -1656,8 +1656,9 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       {:ok, institutions} ->
         assign(socket, institutions: institutions, institutions_failed?: false)
 
+      # The static render asks too, so only the connected one reports.
       {:error, error} ->
-        Degradation.report(error, :bank_institutions)
+        if connected?(socket), do: Degradation.report(error, :bank_institutions)
         assign(socket, :institutions_failed?, true)
     end
   end

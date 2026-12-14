@@ -626,8 +626,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         |> maybe_clear_should_send_emails(counterparty_check)
 
       # The user sees why the invoice cannot be issued; anything but invalid input is a failure.
+      # The static render builds the preview too, so only the connected one reports it.
       {:error, error} ->
-        FailureReporter.report_unexpected(error, :preview, scope.tenant)
+        if connected?(socket),
+          do: FailureReporter.report_unexpected(error, :preview, scope.tenant)
 
         socket
         |> assign(:organization, organization)
@@ -1066,8 +1068,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
          |> assign(:invoice, invoice)
          |> assign(:preview_invoice, preview_invoice)}
 
-      {:error, _error} ->
-        {:noreply, socket}
+      # Another tab issued or discarded this draft. Any other failure crashes, so the notes are
+      # never silently missing from the issued invoice.
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        {:noreply, restart_wizard(socket)}
     end
   end
 
