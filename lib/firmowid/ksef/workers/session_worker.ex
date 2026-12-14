@@ -46,8 +46,11 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
   @doc "Enqueues a KSeF session authentication worker for the given organization."
   @spec enqueue(Ash.UUID.t()) :: {:ok, Oban.Job.t()} | {:error, term()}
   def enqueue(organization_id) do
+    # Every request that finds the refresh token expired asks for an authentication, so one
+    # waiting job per organization is enough. A job already running may have read a credential
+    # replaced since, so it does not count; the scheduled renewal carries other args.
     %{"organization_id" => organization_id}
-    |> new()
+    |> new(unique: [period: :infinity, states: [:available]])
     |> Firmowid.Oban.insert(skip_organization_id: true)
   end
 
