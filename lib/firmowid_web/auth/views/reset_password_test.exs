@@ -35,4 +35,16 @@ defmodule FirmowidWeb.Auth.Views.ResetPasswordTest do
 
     assert redirected_to(reset_conn) == ~p"/czasosledz"
   end
+
+  test "an expired link returns to the request form with the message", %{conn: conn} do
+    assert {:error, redirect} = live(conn, ~p"/resetuj-haslo/wygasly-token")
+    assert {:redirect, %{to: path}} = redirect
+    assert path == ~p"/resetuj-haslo?link=nieprawidlowy"
+
+    assert {:ok, conn} = follow_redirect({:error, redirect}, conn)
+    html = html_response(conn, 200)
+
+    assert html =~ ~s|role="alert"|
+    assert html =~ "Link do resetowania hasła jest nieprawidłowy lub wygasł."
+  end
 end

@@ -9,7 +9,10 @@ defmodule FirmowidWeb.Auth.Views.ResetPassword do
 
   def render(assigns) do
     ~H"""
-    <.auth_page title={gettext("Reset password")}>
+    <.auth_page
+      title={gettext("Reset password")}
+      lead={gettext("Enter a new password, at least 8 characters.")}
+    >
       <%!-- Form posts to ash_authentication password reset endpoint --%>
       <.form
         for={@form}
@@ -79,10 +82,9 @@ defmodule FirmowidWeb.Auth.Views.ResetPassword do
          )}
 
       :error ->
-        {:ok,
-         socket
-         |> put_flash(:error, gettext("The password reset link is invalid or has expired."))
-         |> redirect(to: ~p"/")}
+        # The request form explains the expired link above its field, where a new one can be
+        # asked for; the landing page has nowhere to show it.
+        {:ok, redirect(socket, to: ~p"/resetuj-haslo?link=nieprawidlowy")}
     end
   end
 
