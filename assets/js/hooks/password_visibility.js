@@ -1,11 +1,22 @@
 export const PasswordVisibility = {
   mounted() {
     this.visible = false;
+    this.form = this.el.closest("form");
+
     this.el.addEventListener("click", (event) => {
       if (!event.target.closest("[data-password-toggle]")) return;
       this.visible = !this.visible;
       this.apply();
     });
+
+    // Password managers save the field as they see it when the form goes out, so it has
+    // to be a password again by then, and the eye starts closed on the page that follows.
+    this.form?.addEventListener("submit", () => {
+      if (!this.visible) return;
+      this.visible = false;
+      this.apply();
+    });
+
     this.apply();
   },
 
@@ -20,7 +31,6 @@ export const PasswordVisibility = {
     if (!input || !button) return;
 
     input.type = this.visible ? "text" : "password";
-    button.setAttribute("aria-pressed", String(this.visible));
     button.setAttribute("aria-label", this.visible ? this.el.dataset.labelHide : this.el.dataset.labelShow);
 
     this.el.querySelector("[data-eye-open]")?.classList.toggle("hidden", this.visible);

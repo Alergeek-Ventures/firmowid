@@ -32,240 +32,247 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-8 sm:px-8 lg:px-20 lg:pb-10">
+    <div class="min-h-screen w-full bg-grey-100">
+      <%!-- Full width, so its background and the hairline under it cover the window at
+      any size; the page content keeps its own narrower margins below. --%>
       <.onboarding_header exit_path={@exit_path} />
-      <div class="mx-auto w-full max-w-2xl">
-        <h1 class={heading_styles()}>
-          {gettext("Your company uses more than the %{plan} plan includes.", plan: @plan_label)}
-        </h1>
-        <p class={lead_styles()}>
-          {gettext(
-            "Nothing is deleted. Whatever is switched off comes back once you buy a higher plan."
-          )}
-          <span :if={@exit_path}>
-            {gettext("Everything works until %{date}; from that day a choice is needed.",
-              date: format_date(@decision_on)
-            )}
-          </span>
-        </p>
 
-        <section
-          id="plan-limit-upgrade"
-          class="mt-8 rounded-2xl border border-grey-300 bg-white p-5 sm:p-6"
-        >
-          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 class="text-xl font-semibold text-grey-900">{Worksheet.plan_label(@fitting_plan)}</h2>
-            <p :if={is_nil(@offer)} class="text-[0.9375rem] font-medium text-grey-900">
-              {gettext("%{price} PLN net / month", price: @fitting_rules.monthly_price_pln)}
-            </p>
-            <p
-              :if={@offer == :manage}
-              class="text-[0.9375rem] font-medium text-grey-900 tabular-nums"
-            >
-              {net_price_text(@fitting_plan, @subscription.billing_period)}
-            </p>
-          </div>
-          <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">
-            {gettext("This plan includes everything your company uses now.")}
-          </p>
-          <dl class="mt-3 divide-y divide-grey-200">
-            <div
-              :for={kind <- PlanCatalog.limited()}
-              class="flex items-baseline justify-between gap-4 py-3"
-            >
-              <dt class="text-[0.9375rem] text-grey-700">{Worksheet.limited_label(kind)}</dt>
-              <dd class="shrink-0 text-right text-[0.9375rem] font-medium text-grey-900">
-                {Worksheet.limit_text(@fitting_rules.limits[kind])}
-              </dd>
-            </div>
-          </dl>
-
-          <.form
-            :if={@offer == :buy}
-            for={@period_form}
-            id="plan-limit-buy"
-            phx-change="period"
-            phx-submit="buy"
-            class="mt-7"
-          >
-            <fieldset>
-              <legend class="text-sm text-grey-600">{gettext("Billing period")}</legend>
-              <label
-                :for={period <- PlanCatalog.billing_periods()}
-                id={"plan-limit-period-#{period}"}
-                class="flex cursor-pointer items-baseline gap-3 py-2"
-              >
-                <input
-                  type="radio"
-                  name={@period_form[:billing_period].name}
-                  value={period}
-                  checked={period == @billing_period}
-                  class="size-4 shrink-0 translate-y-0.5 border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
-                />
-                <span class={[
-                  "flex-1 text-[0.9375rem]",
-                  if(period == @billing_period, do: "text-grey-900", else: "text-grey-700")
-                ]}>
-                  {Worksheet.period_label(period)}
-                </span>
-                <span class="shrink-0 text-right text-[0.9375rem] font-medium text-grey-900 tabular-nums">
-                  {net_price_text(@fitting_plan, period)}
-                </span>
-              </label>
-            </fieldset>
-
-            <p class="mt-3 text-[0.9375rem]/relaxed text-grey-700">
-              {Worksheet.first_charge_text(@fitting_plan, @billing_period, @free_trial?)}
-            </p>
-
-            <.button
-              id="plan-limit-buy-submit"
-              type="submit"
-              class="mt-5 w-full"
-              phx-disable-with={gettext("Opening the payment page...")}
-            >
-              {gettext("Buy the %{plan} plan", plan: Worksheet.plan_label(@fitting_plan))}
-            </.button>
-            <p class="mt-2 text-sm text-grey-600">
-              {if @free_trial?,
-                do: gettext("Next you enter the card on Stripe's page. Nothing is charged today."),
-                else: gettext("Next you pay with a card on Stripe's page.")}
-            </p>
-          </.form>
-
-          <div :if={@offer == :manage} id="plan-limit-switch-plan" class="mt-7">
-            <p class="text-[0.9375rem]/relaxed text-grey-700">
-              {gettext(
-                "Before you confirm the switch, Stripe shows how much you pay extra until the end of the current period."
-              )}
-              {then_text(@fitting_plan, @subscription.billing_period)}
-            </p>
-            <.button
-              id="plan-limit-switch-plan-submit"
-              type="button"
-              phx-click="upgrade"
-              class="mt-5 w-full"
-              phx-disable-with={gettext("Opening the payment page...")}
-            >
-              {gettext("Switch to the %{plan} plan", plan: Worksheet.plan_label(@fitting_plan))}
-            </.button>
-          </div>
-        </section>
-
-        <section id="plan-limit-keep" class="mt-8">
-          <h2 class="text-xl font-semibold text-grey-900">
-            {gettext("Stay on the %{plan} plan", plan: @plan_label)}
-          </h2>
-          <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-8 sm:px-8 lg:px-20 lg:pb-10">
+        <div class="mx-auto w-full max-w-2xl">
+          <h1 class={heading_styles()}>
+            {gettext("Your company uses more than the %{plan} plan includes.", plan: @plan_label)}
+          </h1>
+          <p class={lead_styles()}>
             {gettext(
-              "Tick what stays switched on. People switched off are archived and cannot sign in, projects are archived, and accounts in banks switched off stop synchronizing. Their history stays."
+              "Nothing is deleted. Whatever is switched off comes back once you buy a higher plan."
             )}
+            <span :if={@exit_path}>
+              {gettext("Everything works until %{date}; from that day a choice is needed.",
+                date: format_date(@decision_on)
+              )}
+            </span>
           </p>
 
-          <.form for={%{}} id="plan-limit-form" phx-change="select" phx-submit="keep" class="mt-6">
-            <fieldset :for={list <- @lists} id={"plan-limit-#{list.kind}"} class="mt-6 first:mt-0">
-              <div class="flex items-baseline justify-between gap-4">
-                <legend class="text-[1.0625rem] font-medium text-grey-900">
-                  {Worksheet.limited_label(list.kind)}
-                </legend>
-                <p class={[
-                  "text-sm tabular-nums",
-                  if(selected_count(@selected, list) > list.limit,
-                    do: "font-medium text-brick-700",
-                    else: "text-grey-600"
-                  )
-                ]}>
-                  {gettext("selected %{selected} of %{limit}",
-                    selected: selected_count(@selected, list),
-                    limit: list.limit
-                  )}
-                </p>
+          <section
+            id="plan-limit-upgrade"
+            class="mt-8 rounded-2xl border border-grey-300 bg-white p-5 sm:p-6"
+          >
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 class="text-xl font-semibold text-grey-900">
+                {Worksheet.plan_label(@fitting_plan)}
+              </h2>
+              <p :if={is_nil(@offer)} class="text-[0.9375rem] font-medium text-grey-900">
+                {gettext("%{price} PLN net / month", price: @fitting_rules.monthly_price_pln)}
+              </p>
+              <p
+                :if={@offer == :manage}
+                class="text-[0.9375rem] font-medium text-grey-900 tabular-nums"
+              >
+                {net_price_text(@fitting_plan, @subscription.billing_period)}
+              </p>
+            </div>
+            <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">
+              {gettext("This plan includes everything your company uses now.")}
+            </p>
+            <dl class="mt-3 divide-y divide-grey-200">
+              <div
+                :for={kind <- PlanCatalog.limited()}
+                class="flex items-baseline justify-between gap-4 py-3"
+              >
+                <dt class="text-[0.9375rem] text-grey-700">{Worksheet.limited_label(kind)}</dt>
+                <dd class="shrink-0 text-right text-[0.9375rem] font-medium text-grey-900">
+                  {Worksheet.limit_text(@fitting_rules.limits[kind])}
+                </dd>
               </div>
-              <ul class="mt-2 divide-y divide-grey-200 rounded-2xl border border-grey-300 bg-white px-5">
-                <li :for={item <- list.items}>
-                  <label class={[
-                    "flex items-center gap-3 py-3.5",
-                    if(disabled?(@selected, @locked, list, item.id),
-                      do: "cursor-default",
-                      else: "cursor-pointer"
+            </dl>
+
+            <.form
+              :if={@offer == :buy}
+              for={@period_form}
+              id="plan-limit-buy"
+              phx-change="period"
+              phx-submit="buy"
+              class="mt-7"
+            >
+              <fieldset>
+                <legend class="text-sm text-grey-600">{gettext("Billing period")}</legend>
+                <label
+                  :for={period <- PlanCatalog.billing_periods()}
+                  id={"plan-limit-period-#{period}"}
+                  class="flex cursor-pointer items-baseline gap-3 py-2"
+                >
+                  <input
+                    type="radio"
+                    name={@period_form[:billing_period].name}
+                    value={period}
+                    checked={period == @billing_period}
+                    class="size-4 shrink-0 translate-y-0.5 border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
+                  />
+                  <span class={[
+                    "flex-1 text-[0.9375rem]",
+                    if(period == @billing_period, do: "text-grey-900", else: "text-grey-700")
+                  ]}>
+                    {Worksheet.period_label(period)}
+                  </span>
+                  <span class="shrink-0 text-right text-[0.9375rem] font-medium text-grey-900 tabular-nums">
+                    {net_price_text(@fitting_plan, period)}
+                  </span>
+                </label>
+              </fieldset>
+
+              <p class="mt-3 text-[0.9375rem]/relaxed text-grey-700">
+                {Worksheet.first_charge_text(@fitting_plan, @billing_period, @free_trial?)}
+              </p>
+
+              <.button
+                id="plan-limit-buy-submit"
+                type="submit"
+                class="mt-5 w-full"
+                phx-disable-with={gettext("Opening the payment page...")}
+              >
+                {gettext("Buy the %{plan} plan", plan: Worksheet.plan_label(@fitting_plan))}
+              </.button>
+              <p class="mt-2 text-sm text-grey-600">
+                {if @free_trial?,
+                  do: gettext("Next you enter the card on Stripe's page. Nothing is charged today."),
+                  else: gettext("Next you pay with a card on Stripe's page.")}
+              </p>
+            </.form>
+
+            <div :if={@offer == :manage} id="plan-limit-switch-plan" class="mt-7">
+              <p class="text-[0.9375rem]/relaxed text-grey-700">
+                {gettext(
+                  "Before you confirm the switch, Stripe shows how much you pay extra until the end of the current period."
+                )}
+                {then_text(@fitting_plan, @subscription.billing_period)}
+              </p>
+              <.button
+                id="plan-limit-switch-plan-submit"
+                type="button"
+                phx-click="upgrade"
+                class="mt-5 w-full"
+                phx-disable-with={gettext("Opening the payment page...")}
+              >
+                {gettext("Switch to the %{plan} plan", plan: Worksheet.plan_label(@fitting_plan))}
+              </.button>
+            </div>
+          </section>
+
+          <section id="plan-limit-keep" class="mt-8">
+            <h2 class="text-xl font-semibold text-grey-900">
+              {gettext("Stay on the %{plan} plan", plan: @plan_label)}
+            </h2>
+            <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">
+              {gettext(
+                "Tick what stays switched on. People switched off are archived and cannot sign in, projects are archived, and accounts in banks switched off stop synchronizing. Their history stays."
+              )}
+            </p>
+
+            <.form for={%{}} id="plan-limit-form" phx-change="select" phx-submit="keep" class="mt-6">
+              <fieldset :for={list <- @lists} id={"plan-limit-#{list.kind}"} class="mt-6 first:mt-0">
+                <div class="flex items-baseline justify-between gap-4">
+                  <legend class="text-[1.0625rem] font-medium text-grey-900">
+                    {Worksheet.limited_label(list.kind)}
+                  </legend>
+                  <p class={[
+                    "text-sm tabular-nums",
+                    if(selected_count(@selected, list) > list.limit,
+                      do: "font-medium text-brick-700",
+                      else: "text-grey-600"
                     )
                   ]}>
-                    <input
-                      type="checkbox"
-                      name={"kept[#{list.kind}][]"}
-                      value={item.id}
-                      checked={MapSet.member?(@selected[list.kind], item.id)}
-                      disabled={disabled?(@selected, @locked, list, item.id)}
-                      class="size-4 shrink-0 rounded-[3px] border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) disabled:opacity-40"
-                    />
-                    <span class={[
-                      "min-w-0 flex-1 text-[0.9375rem]",
-                      if(MapSet.member?(@selected[list.kind], item.id),
-                        do: "text-grey-900",
-                        else: "text-grey-600"
+                    {gettext("selected %{selected} of %{limit}",
+                      selected: selected_count(@selected, list),
+                      limit: list.limit
+                    )}
+                  </p>
+                </div>
+                <ul class="mt-2 divide-y divide-grey-200 rounded-2xl border border-grey-300 bg-white px-5">
+                  <li :for={item <- list.items}>
+                    <label class={[
+                      "flex items-center gap-3 py-3.5",
+                      if(disabled?(@selected, @locked, list, item.id),
+                        do: "cursor-default",
+                        else: "cursor-pointer"
                       )
                     ]}>
-                      <span class="block truncate">{item_name(list.kind, item)}</span>
-                      <span
-                        :if={item_detail(list.kind, item)}
-                        class="block truncate text-sm text-grey-600"
-                      >
-                        {item_detail(list.kind, item)}
+                      <input
+                        type="checkbox"
+                        name={"kept[#{list.kind}][]"}
+                        value={item.id}
+                        checked={MapSet.member?(@selected[list.kind], item.id)}
+                        disabled={disabled?(@selected, @locked, list, item.id)}
+                        class="size-4 shrink-0 rounded-[3px] border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) disabled:opacity-40"
+                      />
+                      <span class={[
+                        "min-w-0 flex-1 text-[0.9375rem]",
+                        if(MapSet.member?(@selected[list.kind], item.id),
+                          do: "text-grey-900",
+                          else: "text-grey-600"
+                        )
+                      ]}>
+                        <span class="block truncate">{item_name(list.kind, item)}</span>
+                        <span
+                          :if={item_detail(list.kind, item)}
+                          class="block truncate text-sm text-grey-600"
+                        >
+                          {item_detail(list.kind, item)}
+                        </span>
                       </span>
-                    </span>
-                    <.badge :if={item.id == @owner_member_id}>{gettext("Owner")}</.badge>
-                    <.badge :if={item.id == @own_member_id and item.id != @owner_member_id}>
-                      {pgettext("plan limit member", "You")}
-                    </.badge>
-                  </label>
-                </li>
-              </ul>
-            </fieldset>
+                      <.badge :if={item.id == @owner_member_id}>{gettext("Owner")}</.badge>
+                      <.badge :if={item.id == @own_member_id and item.id != @owner_member_id}>
+                        {pgettext("plan limit member", "You")}
+                      </.badge>
+                    </label>
+                  </li>
+                </ul>
+              </fieldset>
 
-            <p class="mt-6 text-[0.9375rem]/relaxed text-grey-700">
-              {switch_off_summary(@lists, @selected)}
-              <span :if={is_nil(@exit_path)}>
-                {gettext(
-                  "Without a choice, on %{date} we will switch off the newest items above the limit.",
-                  date: format_date(PlanLimits.switch_off_on(@current_org))
-                )}
-              </span>
-            </p>
+              <p class="mt-6 text-[0.9375rem]/relaxed text-grey-700">
+                {switch_off_summary(@lists, @selected)}
+                <span :if={is_nil(@exit_path)}>
+                  {gettext(
+                    "Without a choice, on %{date} we will switch off the newest items above the limit.",
+                    date: format_date(PlanLimits.switch_off_on(@current_org))
+                  )}
+                </span>
+              </p>
 
+              <.button
+                id="plan-limit-submit"
+                type="submit"
+                variant="outline"
+                class="mt-4 w-full"
+                disabled={not fits?(@lists, @selected)}
+                phx-disable-with={gettext("Saving...")}
+              >
+                {gettext("Save and switch off the rest")}
+              </.button>
+            </.form>
+          </section>
+
+          <%!-- While held here, the way to the user's other companies (see `Organization.Controllers.Switch`). --%>
+          <.form
+            :if={is_nil(@exit_path) and @other_organizations != []}
+            for={%{}}
+            id="plan-limit-switch"
+            action={~p"/organizacja/przelacz"}
+            class="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.9375rem]/relaxed text-grey-700"
+          >
+            {gettext("Go to another company:")}
             <.button
-              id="plan-limit-submit"
+              :for={organization <- @other_organizations}
+              id={"plan-limit-switch-#{organization.id}"}
               type="submit"
-              variant="outline"
-              class="mt-4 w-full"
-              disabled={not fits?(@lists, @selected)}
-              phx-disable-with={gettext("Saving...")}
+              variant="unstyled"
+              name="organizacja"
+              value={organization.id}
+              class="min-w-0 cursor-pointer truncate text-left text-grey-900 underline underline-offset-4 hover:text-black"
             >
-              {gettext("Save and switch off the rest")}
+              {organization.display_name}
             </.button>
           </.form>
-        </section>
-
-        <%!-- While held here, the way to the user's other companies (see `Organization.Controllers.Switch`). --%>
-        <.form
-          :if={is_nil(@exit_path) and @other_organizations != []}
-          for={%{}}
-          id="plan-limit-switch"
-          action={~p"/organizacja/przelacz"}
-          class="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.9375rem]/relaxed text-grey-700"
-        >
-          {gettext("Go to another company:")}
-          <.button
-            :for={organization <- @other_organizations}
-            id={"plan-limit-switch-#{organization.id}"}
-            type="submit"
-            variant="unstyled"
-            name="organizacja"
-            value={organization.id}
-            class="min-w-0 cursor-pointer truncate text-left text-grey-900 underline underline-offset-4 hover:text-black"
-          >
-            {organization.display_name}
-          </.button>
-        </.form>
+        </div>
       </div>
     </div>
     """

@@ -4,6 +4,10 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
   the previous step (the wordmark on a step without one), the progress through
   the steps, and the way out, into the app for a member and logging out for
   anyone else.
+
+  The wordmark always stands on the left where there is nothing to go back to;
+  below 1024px a step's back chevron takes that place, from 1024px the wordmark
+  stands beside it.
   """
   use FirmowidWeb, :html
 
@@ -23,7 +27,7 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
   attr :back, :any,
     default: nil,
     doc:
-      "the previous step, a path patched to on the same page or `{:navigate, path}` on another; the wordmark stands in its place without it"
+      "the previous step, a path patched to on the same page or `{:navigate, path}` on another; below 1024px it takes the wordmark's place on the left, and the wordmark stands there without it"
 
   attr :step, :any,
     default: nil,
@@ -99,15 +103,18 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
           >
             <Lucideicons.chevron_left class="size-5" aria-hidden="true" />
           </.link>
-          <%!-- A phone keeps the chevron's slot empty, so the progress stays where it is. --%>
-          <span :if={is_nil(@back)} class="size-12 shrink-0 lg:hidden"></span>
-          <span class="hidden font-logo text-[24px] leading-none font-extrabold tracking-[-0.6px] text-grey-900 sm:w-[124px] sm:text-[1.6875rem]/[2.53125rem] sm:font-bold sm:tracking-[-0.68px] lg:inline">
+          <%!-- Where there is nothing to go back to, the wordmark stands in the chevron's
+          place at every width; its own margin below 1024px lines it up with the page content. --%>
+          <span class={[
+            "font-logo text-[24px] leading-none font-extrabold tracking-[-0.6px] text-grey-900 max-lg:ms-3 sm:w-[124px] sm:text-[1.6875rem]/[2.53125rem] sm:font-bold sm:tracking-[-0.68px]",
+            if(@back, do: "hidden lg:inline", else: "inline")
+          ]}>
             Firmowid
           </span>
 
           <p
             :if={@step}
-            class="flex flex-1 items-center gap-1 text-sm text-grey-600 lg:flex-none lg:gap-2 lg:justify-self-center"
+            class="flex flex-1 items-center gap-1 text-sm text-grey-600 lg:flex-none lg:gap-2"
           >
             <span
               class="flex min-w-0 flex-1 items-center gap-1 lg:flex-none lg:gap-2"
@@ -166,7 +173,7 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
                     variant="unstyled"
                     type="submit"
                     aria-label={pgettext("organization onboarding", "Log out")}
-                    class="flex size-[18px] items-center justify-center rounded text-grey-900 transition-opacity hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) max-lg:size-12"
+                    class="flex size-6 items-center justify-center rounded text-grey-900 transition-opacity hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) max-lg:size-12"
                   >
                     <Lucideicons.log_out class="size-[18px]" aria-hidden="true" />
                   </.button>
@@ -180,7 +187,7 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
              crowds the bars nor pushes the page wider than the screen. --%>
         <p
           :if={@connecting_client && @step not in [nil, :done]}
-          class="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-grey-600 sm:text-sm md:hidden"
+          class="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-grey-600 sm:text-sm lg:hidden"
           aria-hidden="true"
         >
           <.client_logo
@@ -221,16 +228,10 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
             const height = Math.round(this.el.getBoundingClientRect().height);
             document.documentElement.style.setProperty("--onboarding-header-h", `${height}px`);
           },
-          disconnected() {
+          destroyed() {
             window.removeEventListener("scroll", this.onScroll);
             this.sizing?.disconnect();
             document.documentElement.style.removeProperty("--onboarding-header-h");
-          },
-          reconnected() {
-            window.addEventListener("scroll", this.onScroll, { passive: true });
-            this.onScroll();
-            this.sizing.observe(this.el);
-            this.syncHeight();
           },
         };
       </script>

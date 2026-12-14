@@ -12,8 +12,11 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmail do
 
   def render(assigns) do
     ~H"""
+    <%!-- Changing the address happens inside the app, where the benefits of a new
+    account make no sense: the black panel keeps the drawing alone. --%>
     <.auth_page
       title={gettext("Confirm your email address")}
+      panel={if(@email_change?, do: :plain, else: :benefits)}
       lead={confirmation_instruction(@email_change?)}
     >
       <%!-- Form posts to ash_authentication confirmation endpoint (require_interaction? true

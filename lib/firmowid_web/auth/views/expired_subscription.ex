@@ -69,10 +69,19 @@ defmodule FirmowidWeb.Auth.Views.ExpiredSubscription do
     """
   end
 
-  defp contact_mailto(nil), do: "#{@contact_email}?subject=#{gettext("Subscription expired")}"
+  defp contact_mailto(nil), do: "#{@contact_email}?subject=#{encode_subject(gettext("Subscription expired"))}"
 
   defp contact_mailto(org_name) do
     subject = gettext("Subscription expired - %{organization}", organization: org_name)
-    "#{@contact_email}?subject=#{subject}"
+    "#{@contact_email}?subject=#{encode_subject(subject)}"
+  end
+
+  # The organization name comes from the sign-in link, so it is encoded: it must not add
+  # headers such as `&cc=` to the message, and the client shows the subject as written
+  # (in mailto a plus stays a plus, hence the space's own escape).
+  defp encode_subject(subject) do
+    subject
+    |> URI.encode_www_form()
+    |> String.replace("+", "%20")
   end
 end
