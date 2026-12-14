@@ -68,7 +68,12 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
         </div>
       </section>
 
-      <aside class="relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 xl:px-20">
+      <%!-- The plain panel carries only the drawing, which phones and tablets do not show, so
+      it would leave an empty black band under the form there. --%>
+      <aside class={[
+        "relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 xl:px-20",
+        @panel == :plain && "max-lg:hidden"
+      ]}>
         <%!-- The design breaks the heading after "really"; the width holds that break
         while narrower screens wrap on their own. --%>
         <p :if={@panel == :benefits} class="text-2xl/tight font-semibold lg:max-w-[440px]">
