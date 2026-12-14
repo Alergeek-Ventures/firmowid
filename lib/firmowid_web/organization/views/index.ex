@@ -154,9 +154,16 @@ defmodule FirmowidWeb.Organization.Views.Index do
             client: @connecting_client.name
           )}
         <% else %>
-          {gettext(
-            "On the right you can see your company card, which will show the data you enter. Every step is another stamp. This is how you will prepare the company to issue invoices."
-          )}
+          <span class="max-lg:hidden">
+            {gettext(
+              "On the right you can see your company card, which will show the data you enter. Every step is another stamp. This is how you will prepare the company to issue invoices."
+            )}
+          </span>
+          <span class="lg:hidden">
+            {gettext(
+              "At the bottom of the screen you can see your company card, which will show the data you enter. Every step is another stamp. This is how you will prepare the company to issue invoices."
+            )}
+          </span>
         <% end %>
       </p>
       <div class="mt-6 grid gap-6">
@@ -799,7 +806,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
           aria-invalid={to_string(not is_nil(@error))}
           phx-debounce="300"
           class={[
-            "h-[34px] w-full rounded border bg-white px-3 py-1.5 text-base/[22px] text-grey-900 placeholder:text-grey-500 focus:border-grey-700 focus:outline-none",
+            "h-[34px] w-full rounded border bg-white px-3 py-1.5 text-base/[22px] text-grey-900 placeholder:text-grey-500 focus:border-grey-700 focus:ring-0 focus:outline-none",
             if(@error, do: "border-brick-700", else: "border-grey-200")
           ]}
         />
@@ -838,7 +845,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       role={if @tone == :danger, do: "alert", else: "status"}
       class={[
         "flex items-start gap-3 rounded border border-grey-700/10 px-4 text-sm/[19px] shadow-[0_1px_6px_rgba(0,0,0,0.02)] motion-safe:animate-banner-in motion-reduce:animate-fade-in",
-        if(@title, do: "py-4", else: "py-3"),
+        if(@title, do: "py-4", else: "min-h-13 py-3"),
         if(@tone == :success, do: "bg-moss-200 text-moss-700"),
         if(@tone == :danger, do: "bg-brick-200 text-brick-700"),
         if(@tone == :neutral, do: "bg-white text-grey-900"),

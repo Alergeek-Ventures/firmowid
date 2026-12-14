@@ -61,10 +61,10 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
         <div class="h-1 w-8 shrink-0 rounded bg-[#D9D9D9]"></div>
         <div class="mx-auto flex w-full max-w-[640px] items-center justify-between gap-3">
           <div class="flex min-w-0 flex-col gap-0.5">
-            <p class="truncate text-base font-semibold text-grey-900">
+            <p class="truncate text-base/[21px] font-semibold text-grey-900">
               {@name || gettext("Your company")}
             </p>
-            <p class="truncate text-xs text-[#737373]">{peek_meta(@collected, @stamps)}</p>
+            <p class="truncate text-xs/[16px] text-[#737373]">{peek_meta(@collected, @stamps)}</p>
           </div>
           <.button
             variant="unstyled"
@@ -100,7 +100,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
             <h2
               tabindex="-1"
               data-role="sheet-title"
-              class="flex flex-wrap items-baseline gap-2 text-2xl font-semibold text-grey-900 focus:outline-none"
+              class="flex flex-wrap items-baseline gap-2 text-[24px]/[31px] font-semibold text-grey-900 focus:outline-none"
             >
               <span>{@split.base_name || gettext("Your company")}</span>
               <span :if={@split.legal_form} class="text-sm font-normal text-[#737373]">
@@ -123,7 +123,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
           </.button>
         </div>
 
-        <dl :if={@rows != []} class="mx-auto flex w-full max-w-[640px] flex-col text-sm">
+        <dl :if={@rows != []} class="mx-auto flex w-full max-w-[640px] flex-col text-sm/[18px]">
           <div
             :for={row <- @rows}
             class="flex items-start justify-between gap-4 border-b border-grey-100 py-3 last:border-b-0"
@@ -212,6 +212,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
           },
           show() {
             this.open = true;
+            this.lockScroll();
             this.panel.inert = false;
             this.panel.classList.remove("translate-y-full");
             this.overlay.classList.remove("opacity-0", "pointer-events-none");
@@ -228,6 +229,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
           },
           hide() {
             this.open = false;
+            this.unlockScroll();
             this.closed.inert = false;
             this.panel.classList.add("translate-y-full");
             this.overlay.classList.add("opacity-0", "pointer-events-none");
@@ -238,8 +240,26 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
               if (!this.open) this.panel.inert = true;
             }, 0);
           },
+          // The page under the open sheet does not scroll; its scroll is given back
+          // on the way out, and the scrollbar's width with it, so nothing jumps.
+          lockScroll() {
+            if (this.scrollLocked) return;
+            this.scrollLocked = true;
+            this.savedOverflow = document.body.style.overflow;
+            this.savedPaddingRight = document.body.style.paddingRight;
+            const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+            document.body.style.overflow = "hidden";
+            if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+          },
+          unlockScroll() {
+            if (!this.scrollLocked) return;
+            this.scrollLocked = false;
+            document.body.style.overflow = this.savedOverflow;
+            document.body.style.paddingRight = this.savedPaddingRight;
+          },
           destroyed() {
             document.removeEventListener("keydown", this.onKey);
+            this.unlockScroll();
           },
         };
       </script>
