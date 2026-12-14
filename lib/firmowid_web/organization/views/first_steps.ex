@@ -791,10 +791,11 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             "You already have a certificate from the KSeF Taxpayer Application? Upload it together with the private key."
           )}
         </p>
+        <%!-- A single upload holds both files, so only one slot renders the file input; the other points at it. --%>
         <div class="flex flex-col gap-1.5">
           <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
           <%= if @cert_entries == [] do %>
-            <.ksef_credential_dropzone upload={@upload} with_input={@key_entries != []} />
+            <.ksef_credential_dropzone upload={@upload} with_input />
           <% else %>
             <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} />
           <% end %>
@@ -802,7 +803,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         <div class="flex flex-col gap-1.5">
           <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
           <%= if @key_entries == [] do %>
-            <.ksef_credential_dropzone upload={@upload} with_input={@cert_entries == []} />
+            <.ksef_credential_dropzone upload={@upload} with_input={@cert_entries != []} />
           <% else %>
             <.ksef_credential_file :for={entry <- @key_entries} entry={entry} />
           <% end %>
