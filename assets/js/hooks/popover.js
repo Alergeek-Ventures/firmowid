@@ -5,8 +5,16 @@ const VIEWPORT_PADDING = 16;
 
 export default {
   mounted() {
-    this.el.addEventListener("showPopover", this.showPopover.bind(this));
-    this.el.addEventListener("hidePopover", this.hidePopover.bind(this));
+    // The events bubble, so a popover nested in this one (the session form's menu)
+    // must not show or hide this one: only its own events count.
+    this.el.addEventListener("showPopover", (event) => {
+      if (event.target === this.el) this.showPopover();
+    });
+    this.el.addEventListener("hidePopover", (event) => {
+      if (event.target !== this.el) return;
+      this.hidePopover();
+      this.returnFocus();
+    });
     // Choosing a menu item closes the menu. Deferred so LiveView first handles the
     // item's own phx-click; focus returns to the trigger unless something else
     // (for example a modal opened by the item) has taken it.
@@ -28,6 +36,24 @@ export default {
     });
   },
 
+  // The focus-trap sentinels around the popover (see `popover/1`) are tab stops only
+  // while it is open; closed, they would be empty stops in the page's tab order.
+  setSentinels(tabindex) {
+    for (const sentinel of [this.el.previousElementSibling, this.el.nextElementSibling]) {
+      if (sentinel?.getAttribute("aria-hidden") === "true") {
+        this.js().setAttribute(sentinel, "tabindex", tabindex);
+      }
+    }
+  },
+
+  // A popover closed while the focus is still inside it hands the focus back to its
+  // trigger, so it does not fall to the page.
+  returnFocus() {
+    if (this.el.contains(document.activeElement)) {
+      document.getElementById(this.el.dataset.reference)?.focus();
+    }
+  },
+
   showPopover() {
     const reference = document.getElementById(this.el.dataset.reference);
     if (!reference) {
@@ -36,6 +62,8 @@ export default {
       );
       return;
     }
+
+    this.setSentinels("0");
 
     document.body.style.pointerEvents = "none";
     // Sticky, so a live update does not reset the trigger's open look.
@@ -75,6 +103,7 @@ export default {
   },
 
   hidePopover() {
+    this.setSentinels("-1");
     document.body.style.pointerEvents = null;
     const reference = document.getElementById(this.el.dataset.reference);
     if (reference?.hasAttribute("aria-expanded")) {

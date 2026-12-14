@@ -564,7 +564,11 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
 
   def popover(assigns) do
     ~H"""
-    <.focus_wrap id={"#{@id}-focus-wrap"}>
+    <%!-- Phoenix's focus_wrap, with its two sentinels out of the tab order until the popover
+         opens (the Popover hook flips them); otherwise a closed popover leaves two
+         empty tab stops behind. --%>
+    <div id={"#{@id}-focus-wrap"} phx-hook="Phoenix.FocusWrap">
+      <div id={"#{@id}-focus-wrap-start"} tabindex="-1" aria-hidden="true"></div>
       <div
         class={[
           "pointer-events-auto absolute top-0 left-0 z-50 hidden w-max",
@@ -585,7 +589,8 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
       >
         {render_slot(@inner_block)}
       </div>
-    </.focus_wrap>
+      <div id={"#{@id}-focus-wrap-end"} tabindex="-1" aria-hidden="true"></div>
+    </div>
     """
   end
 
