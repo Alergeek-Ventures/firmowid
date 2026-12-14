@@ -146,6 +146,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         export default {
           mounted() {
             this.values = new Map();
+            this.settled = new WeakSet();
             this.rows().forEach((dd) => this.values.set(dd, dd.textContent.trim()));
           },
           updated() {
@@ -154,6 +155,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
             for (const dd of this.rows()) {
               const text = dd.textContent.trim();
               this.values.set(dd, text);
+              this.settleMark(dd);
               if (before.get(dd) === "" && text !== "") this.rise(dd);
             }
           },
@@ -167,6 +169,22 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
               duration: 200,
               easing: "cubic-bezier(0.22, 1, 0.36, 1)"
             });
+          },
+          // The highlighter draws itself with a CSS animation and then stays as a plain
+          // background, because a finished background-size animation can leave the mark
+          // unpainted.
+          settleMark(dd) {
+            for (const span of dd.querySelectorAll('[class*="animate-marker"]')) {
+              if (this.settled.has(span)) continue;
+              this.settled.add(span);
+              span.addEventListener(
+                "animationend",
+                () => {
+                  span.style.animation = "none";
+                },
+                { once: true }
+              );
+            }
           }
         };
       </script>
