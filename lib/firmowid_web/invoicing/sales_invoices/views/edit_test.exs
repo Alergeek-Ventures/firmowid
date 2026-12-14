@@ -643,6 +643,54 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
     assert html =~ "Rabat musi mieścić się między zerem a wartością pozycji przed rabatem."
   end
 
+  test "a correction's summary keeps the amounts its unchanged lines are issued with", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    invoice = draft_fixture!(admin)
+    [item] = invoice.sales_invoice_items
+
+    # Each line states the net of 0.333 its invoice was issued with, so the three add up to 1.23
+    # gross, while three nets rounded to 0.33 would give 1.22.
+    line = %{
+      quantity: Decimal.new(1),
+      unit_price: Decimal.new("0.333"),
+      vat_rate: "23",
+      stated_net_value: Decimal.new("0.333"),
+      stated_vat_value: Decimal.new("0.07659"),
+      stated_gross_value: Decimal.new("0.40959")
+    }
+
+    Ash.Seed.update!(item, line)
+
+    for index <- [1, 2] do
+      Ash.Seed.seed!(
+        SalesInvoiceItem,
+        Map.merge(line, %{
+          organization_id: admin.member.organization_id,
+          sales_invoice_id: invoice.id,
+          index: index,
+          name: "Consulting",
+          unit: "szt"
+        })
+      )
+    end
+
+    Ash.Seed.update!(invoice, %{
+      invoice_number: "FV/TEST/STATED",
+      ksef_number: "KSEF-TEST",
+      ksef_invoice_checksum: "test-checksum"
+    })
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, html} = live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+
+    assert html =~ "1,23"
+    refute html =~ "1,22"
+
+    assert view |> form("#invoice-form") |> render_change() =~ "1,23"
+  end
+
   test "a correction keeps a line's own VAT rate when the buyer's context fixes another", %{
     conn: conn
   } do

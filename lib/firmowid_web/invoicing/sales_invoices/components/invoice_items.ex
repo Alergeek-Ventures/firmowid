@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
   alias Firmowid.Currencies.NbpApiClient
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Changes.InheritStatedAmounts
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Ksef.VatRate
   alias FirmowidWeb.Invoicing.Utilities.PriceInput
@@ -318,6 +319,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
   defp item_vat_options(:forced, options, _rate), do: options
 
+  defp summary_item_amounts(%{stated_net_value: %Decimal{} = net, stated_vat_value: vat, stated_gross_value: gross}),
+    do: {net, vat, gross}
+
+  defp summary_item_amounts(item) do
+    net = summary_item_net(item)
+    vat = Decimal.mult(net, summary_item_vat_rate(item))
+    {net, vat, Decimal.add(net, vat)}
+  end
+
   defp summary_item_net(%{quantity: qty, unit_price: price} = item) when not is_nil(qty) and not is_nil(price) do
     (parse_decimal(qty) || Decimal.new(0))
     |> Decimal.mult(parse_decimal(price) || Decimal.new(0))
@@ -332,14 +342,28 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     Decimal.div(numeric, 100)
   end
 
-  defp invoice_summary(items, currency) do
+  # A correction line that repeats a line of the corrected state keeps that line's amounts
+  # (Changes.InheritStatedAmounts), which may differ from what its quantity and price give, so the
+  # summary takes them as the saved correction will.
+  defp invoice_summary(items, corrected_items, currency) do
     zero = Decimal.new(0)
 
+    references =
+      Enum.map(
+        corrected_items,
+        &%{
+          &1
+          | stated_net_value: &1.net_value,
+            stated_vat_value: &1.vat_value,
+            stated_gross_value: &1.gross_value
+        }
+      )
+
     {net, vat, gross} =
-      Enum.reduce(items, {zero, zero, zero}, fn item, {net_acc, vat_acc, gross_acc} ->
-        net = summary_item_net(item)
-        vat = Decimal.mult(net, summary_item_vat_rate(item))
-        gross = Decimal.add(net, vat)
+      references
+      |> InheritStatedAmounts.inherit(items)
+      |> Enum.reduce({zero, zero, zero}, fn item, {net_acc, vat_acc, gross_acc} ->
+        {net, vat, gross} = summary_item_amounts(item)
 
         {Decimal.add(net_acc, net), Decimal.add(vat_acc, vat), Decimal.add(gross_acc, gross)}
       end)
@@ -421,6 +445,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   attr :focused_item_price_input_index, :any, default: nil
   attr :show_vat, :boolean, default: true
 
+  attr :corrected_items, :list,
+    default: [],
+    doc: "a correction's lines of the corrected state, with their net, VAT and gross values loaded"
+
   attr :item_suggestions, :list,
     default: [],
     doc:
@@ -459,6 +487,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     show_exemption? = show_vat and Enum.any?(items, &(&1.vat_rate == "zw"))
 
     # Get nested item forms for error extraction
+    summary = invoice_summary(items, input_assigns.corrected_items, currency)
+
     item_forms = get_nested_item_forms(source, items_field)
     name_error = get_first_error_for_items(item_forms, :name)
     quantity_error = get_first_error_for_items(item_forms, :quantity)
@@ -476,7 +506,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
       items_form: items_form,
       items_field: items_field,
       currency: currency,
-      summary: invoice_summary(items, currency),
+      summary: summary,
       single_item?: single_item?,
       show_exemption?: show_exemption?,
       # Reverse charge and non-VAT payers show one value per item instead of VAT and gross prices.
@@ -521,7 +551,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
             ),
           else: []
         ),
-      settlement: settlement(source, input_assigns.settlement_field, invoice_summary(items, currency))
+      settlement: settlement(source, input_assigns.settlement_field, summary)
     }
 
     ~H"""
