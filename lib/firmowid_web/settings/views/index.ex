@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.Degradation
   alias Firmowid.Delegations
   alias Firmowid.ErrorKind
   alias Firmowid.Finances
@@ -733,8 +734,13 @@ defmodule FirmowidWeb.Settings.Views.Index do
       # The institution's transaction horizon, as the bank connection screen uses it.
       transaction_days =
         case ApiClient.get_institution(bank_account.institution_id) do
-          {:ok, %{"transaction_total_days" => days}} when is_integer(days) -> days
-          _ -> 90
+          # GoCardless gives the number of days as a string, as in the bank list.
+          {:ok, %{"transaction_total_days" => days}} ->
+            String.to_integer(days)
+
+          {:error, error} ->
+            Degradation.report(error, :bank_institutions)
+            90
         end
 
       case Finances.create_requisition(
@@ -746,7 +752,8 @@ defmodule FirmowidWeb.Settings.Views.Index do
         {:ok, link} ->
           {:noreply, redirect(socket, external: link)}
 
-        {:error, _} ->
+        {:error, error} ->
+          Degradation.report(error, :bank_connection)
           LiveToast.send_toast(:error, gettext("Could not start reconnecting."))
           {:noreply, socket}
       end
@@ -1460,10 +1467,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
           |> Map.new(&{&1.id, &1})
 
         {:error, error} ->
-          Logger.warning("Failed to load bank institution metadata",
-            error_kind: ErrorKind.classify(error)
-          )
-
+          Degradation.report(error, :bank_institutions)
           %{}
       end
     end

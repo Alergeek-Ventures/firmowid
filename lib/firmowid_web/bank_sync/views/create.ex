@@ -11,7 +11,7 @@ defmodule FirmowidWeb.BankSync.Views.Create do
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import Phoenix.Component, except: [link: 1]
 
-  alias Firmowid.ErrorKind
+  alias Firmowid.Degradation
   alias Firmowid.Finances
   alias FirmowidWeb.Core.Endpoint
 
@@ -189,7 +189,9 @@ defmodule FirmowidWeb.BankSync.Views.Create do
       {:ok, link} ->
         {:noreply, assign(socket, :requisition_link, link)}
 
-      {:error, _error} ->
+      {:error, error} ->
+        Degradation.report(error, :bank_connection)
+
         {:noreply,
          LiveToast.put_toast(
            socket,
@@ -245,7 +247,7 @@ defmodule FirmowidWeb.BankSync.Views.Create do
         assign(socket, available_institutions: institutions, institutions_failed?: false)
 
       {:error, error} ->
-        Logger.warning("Failed to load bank institutions", error_kind: ErrorKind.classify(error))
+        Degradation.report(error, :bank_institutions)
         # A failed refresh keeps the banks already on the screen.
         institutions = socket.assigns[:available_institutions] || []
 

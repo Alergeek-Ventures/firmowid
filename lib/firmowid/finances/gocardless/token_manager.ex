@@ -13,6 +13,7 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
 
   use GenServer
 
+  alias Firmowid.Degradation
   alias Firmowid.ErrorKind
 
   require Logger
@@ -211,15 +212,17 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
         {:ok, new_state}
 
       {:ok, %{status: status}} ->
-        Logger.error("Failed to obtain token pair from /token/new/: status=#{status} error_kind=unexpected_status")
-
-        {:error, {:unexpected_status, status}, %{state | fetch_failures: state.fetch_failures + 1}}
+        token_pair_failed({:unexpected_status, status}, state)
 
       {:error, reason} ->
-        Logger.error("Network error calling /token/new/: error_kind=#{ErrorKind.classify(reason)}")
-
-        {:error, {:network_error, reason}, %{state | fetch_failures: state.fetch_failures + 1}}
+        token_pair_failed({:network_error, reason}, state)
     end
+  end
+
+  # Without a token pair every bank call fails until the next attempt, so each failure is reported.
+  defp token_pair_failed(reason, state) do
+    Degradation.report(reason, :gocardless_token)
+    {:error, reason, %{state | fetch_failures: state.fetch_failures + 1}}
   end
 
   # --- Scheduling ---
