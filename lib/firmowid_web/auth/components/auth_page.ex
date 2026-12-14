@@ -41,8 +41,11 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       crossorigin
     />
     <%!-- Wide enough for the two 720px halves of the design; below that the panel moves under the form. --%>
-    <div class="flex min-h-screen w-full flex-col overflow-x-clip bg-white pb-(--cookie-banner-h,0px) lg:flex-row lg:pb-0">
-      <section class="flex w-full flex-col p-6 sm:px-12 sm:py-10 lg:w-1/2">
+    <%!-- The page grows by the cookie banner's height on every width, and the form column keeps that
+    much room under its content, so the whole form scrolls above the banner; the black panel still
+    reaches the bottom. With the banner accepted the variable is 0 and the layout is the design's. --%>
+    <div class="flex min-h-[calc(100vh+var(--cookie-banner-h,0px))] w-full flex-col overflow-x-clip bg-white lg:flex-row">
+      <section class="flex w-full flex-col p-6 pb-[calc(var(--cookie-banner-h,0px)+1.5rem)] sm:px-12 sm:py-10 sm:pb-[calc(var(--cookie-banner-h,0px)+2.5rem)] lg:w-1/2">
         <div class="flex h-[30px] items-center font-logo text-[24px] leading-none font-extrabold text-black">
           Firmowid
         </div>
