@@ -57,6 +57,7 @@ export const Hooks = {
   NumberPopIn,
   ImageLoadReveal,
   SupportForm,
+  PasswordVisibility,
   InvoiceMotion,
   MotionCard
 };
