@@ -102,7 +102,7 @@ Według MF certyfikat jest osobistym poświadczeniem tożsamości. Nie pożycza 
 
 ## Certyfikat w Firmowidzie
 
-[Firmowid](/ksef), nasz program, przyjmuje token albo certyfikat. Przy certyfikacie zapisuje datę wygaśnięcia.
+Firmowid, nasz [program do KSeF](/ksef), przyjmuje token albo certyfikat. Przy certyfikacie zapisuje datę wygaśnięcia.
 
 Najprościej połączyć go Profilem Zaufanym, bo wtedy Firmowid sam zamawia certyfikat w KSeF. Kto ma już własny certyfikat typu 1, wgrywa dwa pliki, `.crt` i `.key`, i podaje hasło do klucza prywatnego. Przy tokenie w ustawieniach widać ostrzeżenie: „Tokeny KSeF będą obsługiwane tylko do 1 stycznia 2027 roku. Zalecamy uwierzytelnienie Profilem Zaufanym lub certyfikatem KSeF”.
 

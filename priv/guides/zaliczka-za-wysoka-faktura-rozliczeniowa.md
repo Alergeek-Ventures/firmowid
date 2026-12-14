@@ -63,7 +63,7 @@ Gotowe pliki są w dokumencie MF „Przykładowe pliki dla struktury logicznej e
 
 ## Zaliczka w Firmowidzie
 
-[Firmowid](/ksef), nasz program, wystawia fakturę VAT i fakturę zaliczkową. Korektę wystawia tylko do faktury VAT.
+Firmowid, nasz [program do KSeF](/ksef), wystawia fakturę VAT i fakturę zaliczkową. Korektę wystawia tylko do faktury VAT.
 
 Czego nie ma. Korekty faktury zaliczkowej, czyli KOR_ZAL, Firmowid nie wystawia. Faktury końcowej też nie. Taką korektę trzeba wystawić w innym narzędziu.
 

@@ -72,7 +72,7 @@ Korekta podaje numer KSeF poprawianej faktury w polu NrKSeFFaKorygowanej. Kwotę
 
 ## Faktura zaliczkowa w Firmowidzie
 
-[Firmowid](/ksef), nasz program do faktur, wystawia fakturę zaliczkową w prostym wariancie: na zapłatę otrzymaną z góry. W kreatorze przy tym rodzaju faktury jest podpowiedź: „Opłacone z góry: w następnym kroku podasz datę otrzymania zapłaty, bez terminu płatności”. Faktura od razu ma status opłaconej.
+Firmowid, nasz [program do KSeF](/ksef), wystawia fakturę zaliczkową w prostym wariancie: na zapłatę otrzymaną z góry. W kreatorze przy tym rodzaju faktury jest podpowiedź: „Opłacone z góry: w następnym kroku podasz datę otrzymania zapłaty, bez terminu płatności”. Faktura od razu ma status opłaconej.
 
 | Co                                    | W Firmowidzie                    |
 | ------------------------------------- | -------------------------------- |

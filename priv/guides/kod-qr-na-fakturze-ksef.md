@@ -66,7 +66,7 @@ Firmy, które wymieniają faktury jako pliki danych, mogą przesłać kod albo l
 
 ## Kod QR w Firmowidzie
 
-[Firmowid](/ksef), nasz program, drukuje kod na każdej fakturze z numerem KSeF. Niczego się nie włącza.
+Firmowid, nasz [program do KSeF](/ksef), drukuje kod na każdej fakturze z numerem KSeF. Niczego się nie włącza.
 
 Pod kodem jest podpis „Sprawdź w KSeF”, na fakturach zagranicznych także „View in KSeF”. Klient, który dostał link do faktury, ma na jej stronie przycisk „Zobacz w KSeF”.
 
