@@ -2,7 +2,7 @@
 title: "Faktury KSeF w ChatGPT"
 description: "Fakturę przygotowujesz w rozmowie z ChatGPT, a do KSeF wysyłasz ją kliknięciem w oknie Firmowida. Plugin działa w darmowym ChatGPT i w planie Darmowym."
 published: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-14
 landing:
   kicker: "Funkcje · ChatGPT"
   note: "Ty klikasz, nie czat"
@@ -127,6 +127,10 @@ Zobacz też: [porównanie programów, które wystawiają faktury z ChatGPT](/por
 ### Czy ChatGPT może wystawić fakturę w KSeF?
 
 Tak, jeśli program, w którym fakturujesz, ma plugin do ChatGPT. Z Firmowidem faktura trafia do KSeF po kliknięciu w oknie faktury w czacie.
+
+### Jak podłączyć ChatGPT do programu do faktur?
+
+Program musi mieć plugin w katalogu ChatGPT albo serwer MCP. Firmowid instalujesz z karty pluginu i logujesz się kontem Firmowida, bez kluczy API. Kroki ze zrzutami są w sekcji [Jak dodać Firmowida do ChatGPT](#jak-dodac-firmowida-do-chatgpt).
 
 ### Czy plugin działa w darmowym ChatGPT?
 

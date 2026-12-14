@@ -2,7 +2,7 @@
 title: "Asystent AI i serwer MCP: Firmowid w aplikacji, w Claude i w Cursorze"
 description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka do nich przelewów i liczy zysk z projektu. Przez serwer MCP te same dane masz w Claude, Cursorze i ChatGPT. Fakturę zatwierdzasz sam."
 published: 2026-11-18
-updated: 2026-12-10
+updated: 2026-12-14
 landing:
   kicker: "Funkcje · AI"
   note: "zmiany zatwierdzasz Ty"
@@ -144,6 +144,18 @@ Tak. Proponuje połączenie jednego przelewu z kilkoma fakturami.
 ### Czy jest program, który łączy KSeF, bank, czas projektów i Claude albo ChatGPT?
 
 Tak, Firmowid. Faktury idą do KSeF, przelewy z banku same łączą się z fakturami, czas pracy liczy się przy projektach, a Claude i ChatGPT pracują na tych samych danych przez MCP.
+
+### Czy Claude może wystawić fakturę w KSeF przez MCP?
+
+Tak. Claude podłączony do serwera `https://firmowid.pl/mcp` zbiera dane faktury w rozmowie i otwiera okno z podglądem. Fakturę wystawia i wysyła do KSeF dopiero Twoje kliknięcie w tym oknie. Kroki są w instrukcji [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
+
+### Jak wystawiać faktury w KSeF bez codziennego logowania do Aplikacji Podatnika?
+
+Połącz firmę z KSeF raz, w ustawieniach Firmowida: Profilem Zaufanym, certyfikatem albo tokenem. Potem faktury idą do KSeF z Firmowida, z Claude albo z ChatGPT, a faktury kosztowe pobierają się same. Certyfikat KSeF odnawia się automatycznie przed wygaśnięciem, więc nie trzeba do tego wracać. Opis łączenia: [Jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef).
+
+### Czy faktury mogą się wystawiać automatycznie, bez programisty?
+
+W rozmowie z Claude albo ChatGPT fakturę przygotowuje AI, a Ty ją tylko zatwierdzasz, więc nie potrzeba programisty ani integracji. Gdy faktury mają powstawać bez udziału człowieka, np. po płatności w sklepie albo w aplikacji SaaS, służy do tego [publiczne API Firmowida](/funkcje/api).
 
 ### Jak podłączyć Firmowid do Claude albo ChatGPT?
 
