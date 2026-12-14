@@ -7453,11 +7453,6 @@ msgstr ""
 msgid "Finish later"
 msgstr ""
 
-#: lib/firmowid_web/landing/components/faq.ex
-#, elixir-autogen, elixir-format
-msgid "Fintech and payments: Revolut, Wise, Stripe, PayPal, Paysera, N26, Airwallex, Finom, Vivid Money, Monese, Lunar, Swan, Soldo, Ebury, Skrill, Neteller."
-msgstr ""
-
 #: lib/firmowid_web/infrastructure/layouts.ex
 #: lib/firmowid_web/landing/views/index.ex
 #, elixir-autogen, elixir-format
@@ -7517,7 +7512,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
-msgid "Firmowid connects to your bank via Open Banking (partner: GoCardless). We support 29 banks and payment institutions:"
+msgid "Firmowid connects to your bank via Open Banking (partner: GoCardless). The list of banks comes from GoCardless and covers banks and fintechs available in Poland, for example mBank, ING, Bank Millennium, Nest Bank and Revolut. You will see the full list in the app when you connect an account."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -7846,11 +7841,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "Forecast"
-msgstr ""
-
-#: lib/firmowid_web/landing/components/faq.ex
-#, elixir-autogen, elixir-format
-msgid "Foreign banks: HSBCnet, Aion Bank, Ikano Bank."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
@@ -12883,11 +12873,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Poland (Warsaw)"
-msgstr ""
-
-#: lib/firmowid_web/landing/components/faq.ex
-#, elixir-autogen, elixir-format
-msgid "Polish banks: PKO Bank Polski (iPKO and iPKO Biznes), Inteligo, Bank Pekao, mBank (retail and Corporate), ING, Erste Bank Polska (retail and Corporate), Alior Bank, Bank Millennium, BNP Paribas (retail and Corporate), Nest Bank (Private and Corporate)."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
@@ -20288,7 +20273,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
-msgid "Your data is stored on OVH servers in the European Union. You connect your bank as read-only: Firmowid does not order transfers and does not see your bank password, because you log in on the bank's website."
+msgid "Your data is stored on OVH servers in Warsaw, Poland. You connect your bank as read-only: Firmowid does not order transfers and does not see your bank password, because you log in on the bank's website."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
