@@ -2,7 +2,7 @@
 title: "Jak przetestować KSeF przed pierwszą prawdziwą fakturą"
 description: "KSeF ma środowisko testowe, Demo i produkcyjne. W testowym wszystko jest fikcyjne, w Demo logujesz się prawdziwymi danymi. Jak przejść próbę bez skutków."
 published: 2026-10-28
-updated: 2026-11-23
+updated: 2026-12-14
 category: ksef-w-praktyce
 ---
 
@@ -62,7 +62,7 @@ Prawdziwymi danymi. Ministerstwo wyjaśnia: „Do środowiska przedprodukcyjnego
 3. Wystaw i wyślij fakturę, sprawdź status, pobierz dokument i UPO (Urzędowe Poświadczenie Odbioru).
 4. W Demo sprawdź osobno logowanie i uprawnienia, nadal bez danych prawdziwego kontrahenta.
 
-Po udanej próbie prawdziwe faktury wyślesz z Aplikacji Podatnika KSeF albo z [programu do KSeF](/ksef), na przykład z naszego Firmowida. Gdy się [zarejestrujesz](/zarejestruj), dowolny plan Firmowida działa za darmo przez 60 dni, więc płatne funkcje sprawdzisz, zanim zdecydujesz o abonamencie.
+Po udanej próbie prawdziwe faktury wyślesz z Aplikacji Podatnika KSeF albo z [programu do KSeF](/ksef), na przykład z naszego Firmowida. Gdy się [zarejestrujesz](/zarejestruj) i wybierzesz płatny plan Firmowida, pierwsze 60 dni jest bez opłat, więc płatne funkcje sprawdzisz, zanim pierwsza opłata zejdzie z karty.
 
 ## Czy testy zmieniają coś w prawdziwym KSeF?
 

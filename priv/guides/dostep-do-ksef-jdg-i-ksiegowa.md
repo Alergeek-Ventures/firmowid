@@ -2,7 +2,7 @@
 title: "Uprawnienia w KSeF: dostęp dla biura księgowego i pracownika"
 description: "Właściciel JDG ma uprawnienia w KSeF automatycznie i sam nadaje je biuru księgowemu lub pracownikowi. Spółka bez pieczęci zaczyna od zawiadomienia ZAW-FA."
 published: 2026-11-12
-updated: 2026-11-23
+updated: 2026-12-14
 category: ksef-w-praktyce
 ---
 
@@ -93,7 +93,7 @@ Elektronicznie zwykle od razu po przetworzeniu. Przy ZAW-FA uprawnienia działaj
 
 ## Uprawnienia w KSeF a role w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), łączy się z KSeF raz, w ustawieniach firmy, i robi to administrator ([jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef)). Uprawnień w KSeF w Firmowidzie się nie nadaje, do tego służy Aplikacja Podatnika. Gdy [zarejestrujesz](/zarejestruj) firmę, przez pierwsze 60 dni każdy plan, także ten z kontami dla biura księgowego, działa bez opłat.
+Firmowid, nasz [program do KSeF](/ksef), łączy się z KSeF raz, w ustawieniach firmy, i robi to administrator ([jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef)). Uprawnień w KSeF w Firmowidzie się nie nadaje, do tego służy Aplikacja Podatnika. Gdy [zarejestrujesz](/zarejestruj) firmę i pierwszy raz kupisz płatny plan, przez 60 dni nic za niego nie zapłacisz.
 
 Kto co widzi w samym programie, ustawia się osobno, rolami. Biuro księgowe może dostać własne konto z [rolą Księgowość](/funkcje/zespol), której opis w aplikacji brzmi: „Pełny dostęp do fakturowania (przeglądanie, dodawanie i edycja), z wyjątkiem dodawania faktur spoza KSeF”. Rola Fakturowanie daje sam podgląd.
 

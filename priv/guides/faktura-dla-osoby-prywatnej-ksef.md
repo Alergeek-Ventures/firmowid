@@ -2,7 +2,7 @@
 title: "Faktura dla osoby prywatnej a KSeF: czy trzeba ją wysłać?"
 description: "Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Kiedy warto zrobić to dobrowolnie, jak ją wystawić bez NIP i jak klient dostaje PDF z kodem QR."
 published: 2026-11-23
-updated: 2026-11-23
+updated: 2026-12-14
 category: ksef-w-praktyce
 ---
 
@@ -71,7 +71,7 @@ Kłopot zostaje po stronie sprzedawcy. Jeden z nich napisał na forum swojego pr
 
 ## Faktura dla osoby prywatnej w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), obsługuje faktury zarówno dla firm, jak i dla osób prywatnych. Po tym, jak się [zarejestrujesz](/zarejestruj), masz 60 darmowych dni na dowolny plan.
+Firmowid, nasz [program do KSeF](/ksef), obsługuje faktury zarówno dla firm, jak i dla osób prywatnych. Po tym, jak się [zarejestrujesz](/zarejestruj), pierwszy płatny plan dostajesz na 60 dni bez opłat, a kartę podajesz przy jego wyborze.
 
 W kreatorze typ nabywcy to „Firma / Jednoosobowa Działalność Gospodarcza” albo „Osoba prywatna”. Przy osobie prywatnej jest pole „PESEL (opcjonalnie)”. Numer drukuje się na PDF, do KSeF nie jest wysyłany. Po zaznaczeniu „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF” klient dostaje PDF z kodem QR.
 
