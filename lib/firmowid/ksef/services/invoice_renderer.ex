@@ -384,6 +384,13 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   end
 
   @doc """
+  The country of the buyer's address (FA(3) Podmiot2/Adres/KodKraju), which may differ from the
+  country of the buyer's tax ID; a nil address country means the tax ID's country.
+  """
+  @spec buyer_address_country(map()) :: String.t() | nil
+  def buyer_address_country(invoice), do: invoice.buyer_address_country || invoice.buyer_country
+
+  @doc """
   Renders the identification of a party (FA(3) `TPodmiot2`/`TPodmiot3`): `IDWew` for a third
   party's internal ID, else `NIP`, `KodUE`+`NrVatUE`, `KodKraju`+`NrID` or `BrakID` by the kind of
   its tax ID. Only a third party has an `internal_id`.
@@ -588,7 +595,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
       invoice.buyer_surname != reference_invoice.buyer_surname or
       invoice.buyer_display_name != reference_invoice.buyer_display_name or
       invoice.buyer_address != reference_invoice.buyer_address or
-      invoice.buyer_country != reference_invoice.buyer_country
+      invoice.buyer_country != reference_invoice.buyer_country or
+      buyer_address_country(invoice) != buyer_address_country(reference_invoice)
   end
 
   @doc "Fallback: returns `false` when no reference invoice is provided (non-correction context)."

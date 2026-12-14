@@ -96,6 +96,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       |> assign(:last_invoices, recent_invoices(socket.assigns.ash_scope))
       |> assign(:ksef_connected?, Ksef.connected?(socket.assigns.ash_scope))
       |> assign(:open_counterparty_modal, false)
+      |> assign(:modal_address_country, nil)
       |> assign(:copied_invoice, nil)
       |> assign(:country_options, CountryCodes.country_options())
       |> assign(:page_title, gettext("Invoice wizard"))
@@ -240,7 +241,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     copied = comparable_address(base_invoice.buyer_address)
 
     if "" not in [current, copied] and current != copied,
-      do: %{counterparty: address, invoice: base_invoice.buyer_address}
+      do: %{
+        counterparty: address,
+        invoice: base_invoice.buyer_address,
+        invoice_country: base_invoice.buyer_address_country
+      }
   end
 
   defp buyer_address_choice(_base_invoice), do: nil
@@ -265,6 +270,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     {vat_exemption_type, vat_exemption_basis, zw_rate} =
       copied_exemption(base_invoice, organization)
 
+    # The counterparty's address is in the country of its tax ID; only the invoice's address may not be.
+    {buyer_address, buyer_address_country} =
+      if address_choice,
+        do: {address_choice.counterparty, nil},
+        else: {base_invoice.buyer_address, base_invoice.buyer_address_country}
+
     items =
       Enum.map(base_invoice.sales_invoice_items, fn item ->
         %{
@@ -287,8 +298,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       buyer_surname: base_invoice.buyer_surname,
       buyer_pesel: base_invoice.buyer_pesel,
       buyer_display_name: base_invoice.buyer_display_name,
-      buyer_address: if(address_choice, do: address_choice.counterparty, else: base_invoice.buyer_address),
+      buyer_address: buyer_address,
       buyer_country: base_invoice.buyer_country,
+      buyer_address_country: buyer_address_country,
       buyer_email: base_invoice.buyer_email,
       buyer_phone: base_invoice.buyer_phone,
       buyer_description: base_invoice.buyer_description,
@@ -358,6 +370,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   defp setup_partial_copy(socket, form, creator_draft_id) do
     socket
     |> assign(:counterparty_form, to_form(form))
+    |> assign(:modal_address_country, form.data.buyer_address_country)
     |> assign(:open_counterparty_modal, true)
     |> LiveToast.put_toast(
       :error,
@@ -662,6 +675,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   defp reset_counterparty_modal(socket) do
     socket
     |> assign(:open_counterparty_modal, false)
+    |> assign(:modal_address_country, nil)
     |> maybe_init_counterparty_form()
   end
 
@@ -863,9 +877,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   def handle_event("choose_copied_address", %{"id" => source}, socket) do
     choice = socket.assigns.copied_invoice.address_choice
     address = if source == "invoice", do: choice.invoice, else: choice.counterparty
+    country = if source == "invoice", do: choice.invoice_country
     scope = socket.assigns.ash_scope
 
-    case WizardState.update_buyer_address(socket.assigns.draft, %{buyer_address: address}, scope: scope) do
+    case WizardState.update_buyer_address(
+           socket.assigns.draft,
+           %{buyer_address: address, buyer_address_country: country},
+           scope: scope
+         ) do
       {:ok, updated_draft} ->
         {:noreply,
          socket
@@ -908,6 +927,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   end
 
   def handle_event("submit_counterparty", %{"form" => params}, socket) do
+    # The modal has no address country: only a copied invoice's stays, never an earlier buyer's.
+    params = Map.put(params, "buyer_address_country", socket.assigns.modal_address_country)
+
     case AshPhoenix.Form.submit(socket.assigns.counterparty_form.source, params: params) do
       {:ok, updated_draft} ->
         invoice = load_draft_with_calcs(updated_draft, socket.assigns.ash_scope)

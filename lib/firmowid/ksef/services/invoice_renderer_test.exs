@@ -657,6 +657,25 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
     end
   end
 
+  describe "render_fa3/1 - buyer address country" do
+    test "states an address abroad under a Polish tax ID", %{model: model, org_id: org_id} do
+      invoice =
+        [org_id: org_id]
+        |> build_domestic_invoice()
+        |> Ash.Seed.update!(%{
+          buyer_address: "Teststrasse 1, 10115 Berlin",
+          buyer_address_country: "DE"
+        })
+
+      xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+      assert xml =~
+               ~r{<NIP>9876543210</NIP>.*<Adres>\s*<KodKraju>DE</KodKraju>\s*<AdresL1>Teststrasse 1, 10115 Berlin</AdresL1>}s
+
+      assert :ok = validate_xml(xml, model)
+    end
+  end
+
   # ---------------------------------------------------------------------------
   # Advance Invoices
   # ---------------------------------------------------------------------------

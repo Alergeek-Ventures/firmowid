@@ -1653,10 +1653,21 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Address country"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Address details"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
+#, elixir-autogen, elixir-format
+msgid "Address in a different country"
 msgstr ""
 
 #: lib/firmowid/invoicing/wizard_state.ex

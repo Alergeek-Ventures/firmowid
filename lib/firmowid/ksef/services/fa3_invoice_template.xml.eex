@@ -27,7 +27,7 @@
 		</DaneIdentyfikacyjne>
 		<%= if @invoice.buyer_address && @invoice.buyer_country do %>
 			<Adres>
-				<KodKraju><%= T.address_country(@invoice.buyer_country) %></KodKraju>
+				<KodKraju><%= T.address_country(T.buyer_address_country(@invoice)) %></KodKraju>
 				<AdresL1><%= @invoice.buyer_address %></AdresL1>
 			</Adres>
 		<% end %>
@@ -215,7 +215,7 @@
 					</DaneIdentyfikacyjne>
 					<%= if @reference_invoice.buyer_address && @reference_invoice.buyer_country do %>
 						<Adres>
-							<KodKraju><%= T.address_country(@reference_invoice.buyer_country) %></KodKraju>
+							<KodKraju><%= T.address_country(T.buyer_address_country(@reference_invoice)) %></KodKraju>
 							<AdresL1><%= @reference_invoice.buyer_address %></AdresL1>
 						</Adres>
 					<% end %>

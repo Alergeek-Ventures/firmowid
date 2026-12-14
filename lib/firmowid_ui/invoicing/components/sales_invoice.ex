@@ -261,6 +261,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :invoice_type, :atom, required: true
 
   defp buyer_details(assigns) do
+    assigns = assign(assigns, address_country: address_country(assigns.buyer))
+
     ~H"""
     <div class="grid grid-cols-[auto_1fr] gap-1">
       <%= if @buyer.buyer_type == :company do %>
@@ -292,7 +294,12 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             :foreign -> "Adres / Address:"
           end}
         </span>
-        <span>{@buyer.buyer_address}</span>
+        <span>
+          {@buyer.buyer_address}
+          <%= if @address_country do %>
+            <br />{CountryCodes.country_name(@address_country)}
+          <% end %>
+        </span>
       <% end %>
 
       <%= if @buyer.buyer_type == :individual do %>
@@ -327,6 +334,13 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     </div>
     """
   end
+
+  # The country of the buyer's address, when it is outside the country of its tax ID; nil means the
+  # address is in that country.
+  defp address_country(%{buyer_address_country: country, buyer_country: buyer_country})
+       when is_binary(country) and country not in ["", buyer_country], do: country
+
+  defp address_country(_buyer), do: nil
 
   # The rule that puts Podmiot2K in the KSeF XML decides whether the paper shows the buyer
   # the correction replaces.

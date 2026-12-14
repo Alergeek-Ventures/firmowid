@@ -59,6 +59,7 @@ defmodule Firmowid.Invoicing.Types.InvoiceInput do
         buyer_display_name: [type: :string],
         buyer_address: [type: :string],
         buyer_country: [type: :string],
+        buyer_address_country: [type: :string],
         buyer_is_different_mail_address: [type: :boolean],
         buyer_mail_address: [type: :string],
         buyer_mail_country: [type: :string],

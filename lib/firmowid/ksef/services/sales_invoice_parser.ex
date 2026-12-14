@@ -128,7 +128,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          {:ok, sale_date} <- sale_date(doc, kind),
          :ok <- no_partial_payment(doc),
          :ok <- supported_annotations(doc),
-         :ok <- buyer_country_consistent(doc),
+         :ok <- supported_buyer_id(doc),
          :ok <- addresses_fit(doc),
          :ok <- single_footer(doc),
          corrected_invoices = corrected_invoices(doc),
@@ -273,25 +273,18 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     )
   end
 
-  # Firmowid keeps one buyer country for both the tax ID and the address, and derives the tax ID
-  # kind from it, so a Polish NIP, an EU VAT number or another country's ID with an address in
-  # another country would change the buyer's identity on a correction. Greece is one country under
-  # its EU code (EL) and its ISO code (GR).
-  defp buyer_country_consistent(doc) do
-    {id_kind, id_country} = buyer_id_country(doc)
-    address_country = text(doc, "/Faktura/Podmiot2/Adres/KodKraju")
+  # Firmowid derives the kind of a buyer's tax ID from its country, so it would read an EU buyer's
+  # other number (NrID) as an EU VAT number (KodUE+NrVatUE), changing the buyer's identity on a
+  # correction. The address may be in another country than the tax ID.
+  defp supported_buyer_id(doc) do
+    case buyer_id_country(doc) do
+      {:nr_id, id_country} ->
+        if CountryCodes.eu_country?(id_country),
+          do: {:error, {:unsupported, "EU buyer identified by NrID"}},
+          else: :ok
 
-    cond do
-      # Firmowid would treat an EU buyer's ID as an EU VAT number.
-      id_kind == :nr_id and CountryCodes.eu_country?(id_country) ->
-        {:error, {:unsupported, "EU buyer identified by NrID"}}
-
-      is_nil(id_country) or is_nil(address_country) or
-          CountryCodes.normalize(id_country) == CountryCodes.normalize(address_country) ->
+      _kind ->
         :ok
-
-      true ->
-        {:error, {:unsupported, "buyer tax ID country differs from address country"}}
     end
   end
 
@@ -688,14 +681,15 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # FA(3) holds the buyer's name in one element; a Polish buyer without a tax ID is a consumer.
+  # The tax ID's country and the address's may differ; the address country is kept only then.
   defp buyer(doc) do
     id = "/Faktura/Podmiot2/DaneIdentyfikacyjne"
     name = text(doc, "#{id}/Nazwa")
-    address_country = text(doc, "/Faktura/Podmiot2/Adres/KodKraju")
+    address_country = CountryCodes.normalize(text(doc, "/Faktura/Podmiot2/Adres/KodKraju"))
 
     {buyer_id, country} =
       cond do
-        nip = text(doc, "#{id}/NIP") -> {nip, address_country || "PL"}
+        nip = text(doc, "#{id}/NIP") -> {nip, "PL"}
         vat_ue = text(doc, "#{id}/NrVatUE") -> {vat_ue, text(doc, "#{id}/KodUE")}
         nr_id = text(doc, "#{id}/NrID") -> {nr_id, text(doc, "#{id}/KodKraju") || address_country}
         true -> {nil, address_country}
@@ -720,6 +714,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     Map.merge(names, %{
       buyer_id: buyer_id,
       buyer_country: country,
+      buyer_address_country: if(address_country == CountryCodes.normalize(country), do: nil, else: address_country),
       buyer_address: address(doc, "/Faktura/Podmiot2/Adres"),
       buyer_is_different_mail_address: not is_nil(mail_address),
       buyer_mail_address: mail_address,
