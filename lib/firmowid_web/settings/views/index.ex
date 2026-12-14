@@ -1428,7 +1428,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
     |> assign(:bank_accounts, bank_accounts)
     |> assign(
       :bank_institutions,
-      list_bank_institutions(socket.assigns.current_user, bank_accounts)
+      list_bank_institutions(socket, bank_accounts)
     )
     |> assign(
       :pending_requisitions,
@@ -1450,7 +1450,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
     |> Enum.sort_by(&{&1.iban, &1.id})
   end
 
-  defp list_bank_institutions(current_user, bank_accounts) do
+  defp list_bank_institutions(socket, bank_accounts) do
     institution_ids =
       bank_accounts
       |> Enum.map(& &1.institution_id)
@@ -1460,14 +1460,15 @@ defmodule FirmowidWeb.Settings.Views.Index do
     if MapSet.size(institution_ids) == 0 do
       %{}
     else
-      case Finances.list_institutions("pl", actor: current_user) do
+      case Finances.list_institutions("pl", actor: socket.assigns.current_user) do
         {:ok, institutions} ->
           institutions
           |> Enum.filter(&MapSet.member?(institution_ids, &1.id))
           |> Map.new(&{&1.id, &1})
 
+        # The static render asks too, so only the connected one reports.
         {:error, error} ->
-          Degradation.report(error, :bank_institutions)
+          if connected?(socket), do: Degradation.report(error, :bank_institutions)
           %{}
       end
     end
