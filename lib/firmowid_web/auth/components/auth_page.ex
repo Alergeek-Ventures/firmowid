@@ -27,6 +27,11 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     default: nil,
     doc: "the AI client the account is for, whose logo stands above the title"
 
+  attr :panel, :atom,
+    default: :benefits,
+    values: [:benefits, :plain],
+    doc: "what the black panel shows: the benefits of a new account, or the figurine alone"
+
   slot :inner_block, required: true
 
   def auth_page(assigns) do
@@ -66,10 +71,10 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       <aside class="relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 xl:px-20">
         <%!-- The design breaks the heading after "really"; the width holds that break
         while narrower screens wrap on their own. --%>
-        <p class="text-2xl/tight font-semibold lg:max-w-[440px]">
+        <p :if={@panel == :benefits} class="text-2xl/tight font-semibold lg:max-w-[440px]">
           {gettext("See which projects really pay for themselves")}
         </p>
-        <ul class="flex flex-col gap-3">
+        <ul :if={@panel == :benefits} class="flex flex-col gap-3">
           <li class="flex items-start gap-3">
             <Lucideicons.circle_check_big class="size-5 shrink-0" />
             <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
