@@ -2,14 +2,16 @@ defmodule Firmowid.Payroll.Changes.SyncUserBankAccount do
   @moduledoc """
   After creating an employment contract, syncs the employee bank account number
   extracted from the document onto the member profile.
+
+  The contract is already saved, so a number the profile refuses is left out and
+  reported (`Degradation`): the payroll transfer would otherwise go to the old account
+  unnoticed.
   """
 
   use Ash.Resource.Change
 
   alias Firmowid.Core
-  alias Firmowid.ErrorKind
-
-  require Logger
+  alias Firmowid.Degradation
 
   @impl true
   def change(changeset, _opts, context) do
@@ -40,11 +42,7 @@ defmodule Firmowid.Payroll.Changes.SyncUserBankAccount do
       contract
     else
       {:error, reason} ->
-        Logger.warning(
-          "Skipped bank account from employment contract contract_id=#{contract.id}",
-          error_kind: ErrorKind.classify(reason)
-        )
-
+        Degradation.report(reason, :contract_bank_account)
         contract
     end
   end
