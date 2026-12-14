@@ -96,7 +96,11 @@ defmodule Firmowid.Guidance do
   end
 
   @doc "How many days ago, in Poland, the organization was created."
-  @spec days_since_signup(%{inserted_at: DateTime.t()}, Date.t()) :: integer()
+  @spec days_since_signup(
+          %{required(:inserted_at) => DateTime.t(), optional(atom()) => term()},
+          Date.t()
+        ) ::
+          integer()
   def days_since_signup(organization, today), do: Date.diff(today, LocalDate.of(organization.inserted_at))
 
   @doc """
