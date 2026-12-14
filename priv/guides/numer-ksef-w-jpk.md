@@ -1,6 +1,6 @@
 ---
 title: "Numer KSeF w JPK: od kiedy i co wpisać, gdy go nie ma"
-description: "Numer KSeF podaje się w JPK_VAT od rozliczenia za luty 2026 r., dla faktur sprzedaży i zakupu. Gdy faktura go nie ma, wpisujesz OFF, BFK albo DI."
+description: "Faktura offline24 bez numeru KSeF? W JPK_VAT wpisz DI, a po nadaniu numeru popraw wpis. Tabela: kiedy numer KSeF, OFF, BFK i DI, z cytatami z broszury MF."
 published: 2026-12-01
 updated: 2026-12-01
 category: ksef-w-praktyce
