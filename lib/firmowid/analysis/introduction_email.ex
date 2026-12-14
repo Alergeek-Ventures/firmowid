@@ -76,7 +76,14 @@ defmodule Firmowid.Analysis.IntroductionEmail do
           | %{variant: :connect_bank}
 
   @doc "Builds the email for `recipient` with the given `content`."
-  @spec build(%{email: String.t(), first_name: String.t() | nil}, content()) :: Swoosh.Email.t()
+  @spec build(
+          %{
+            required(:email) => String.t(),
+            required(:first_name) => String.t() | nil,
+            optional(atom()) => term()
+          },
+          content()
+        ) :: Swoosh.Email.t()
   def build(%{email: email, first_name: first_name}, content) do
     content = Map.put(content(content), :greeting, greeting(first_name))
 

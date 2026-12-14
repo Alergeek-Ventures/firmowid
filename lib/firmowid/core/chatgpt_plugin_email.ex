@@ -82,7 +82,11 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
   def subject, do: @subject
 
   @doc "Builds the email for `recipient`."
-  @spec build(%{email: String.t(), first_name: String.t() | nil}) :: Swoosh.Email.t()
+  @spec build(%{
+          required(:email) => String.t(),
+          required(:first_name) => String.t() | nil,
+          optional(atom()) => term()
+        }) :: Swoosh.Email.t()
   def build(%{email: email, first_name: first_name}) do
     greeting = greeting(first_name)
 

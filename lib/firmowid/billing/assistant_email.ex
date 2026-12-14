@@ -79,7 +79,14 @@ defmodule Firmowid.Billing.AssistantEmail do
   Builds the email for `recipient`; `trial?` says whether buying the plan starts with the
   free 60 days.
   """
-  @spec build(%{email: String.t(), first_name: String.t() | nil}, boolean()) :: Swoosh.Email.t()
+  @spec build(
+          %{
+            required(:email) => String.t(),
+            required(:first_name) => String.t() | nil,
+            optional(atom()) => term()
+          },
+          boolean()
+        ) :: Swoosh.Email.t()
   def build(%{email: email, first_name: first_name}, trial?) do
     content = content(greeting(first_name), trial?)
 
