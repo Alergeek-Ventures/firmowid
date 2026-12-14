@@ -180,6 +180,12 @@ components:
     backgroundColor: "{colors.grey-700}"
     textColor: "{colors.white}"
   input-field:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.grey-900}"
+    rounded: "{rounded.sm}"
+    padding: "6px 12px"
+    typography: "{typography.base}"
+  select-field:
     backgroundColor: "{colors.grey-50}"
     textColor: "{colors.grey-900}"
     rounded: "{rounded.sm}"
@@ -276,7 +282,7 @@ Five palettes (`grey`, `rust`, `teal`, `moss`, `brick`) share one step naming,
 - **Graphite** (`grey-700`): the workhorse text colour (by far the most used), neutral tertiary buttons, active filter chips and icon buttons.
 - **Pebble** (`grey-500`): secondary and meta text, placeholders and quiet labels. The blank stamp fields' names and step captions on the onboarding company card are 12px, so they use `grey-600` (4.95:1 on white); the field's ring stays as pale as print.
 - **Stone Line** (`grey-200`): the default 1px border on cards, inputs and outline buttons, the neutral secondary fill, and outline-button hover.
-- **Field Paper** (`grey-50`): input and select backgrounds, so fields read as slightly recessed paper on white cards.
+- **Field Paper** (`grey-50`): select backgrounds only, so a select reads as slightly recessed paper on a white card. Text inputs stay white.
 - **Canvas** (`grey-100`): the application background behind all content.
 - **Surface** (`white`): cards, modals, popovers and tables.
 
@@ -306,6 +312,7 @@ The frontmatter `typography` keys are the Tailwind text sizes; only `fontSize`
 becomes a CSS token. Weight and line height describe how each role is set.
 
 - **Page title** (`text-3xl/[1.3]`, 40px, 700, `grey-900`): the H1 at the top of a page (52px tall), with the page's actions on the right, aligned to its bottom, 12px apart.
+- **Onboarding title** (`text-[42px]/[48px]`, 42px, 600, `grey-900`, tracking -1.05px): the H1 of the registration and onboarding screens (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`); the first step's title sits on 46.2px (`text-[42px]/[46.2px]`). Below 1024px it becomes 32/36 with tracking -0.6px. Ordinary application pages keep the 40/700 Page title.
 - **Headline** (`text-2xl`, 27px, 600): section titles, used sparingly.
 - **Title** (`text-lg`, 20px, 600): card and panel titles, modal headings.
 - **Subtitle** (`text-h5`, 18px, 500): sub-panel headings and invoice section headers.
@@ -347,7 +354,7 @@ leave, delegations) must be fully usable at phone widths.
 ## Elevation & Depth
 
 The app is flat by default. The canvas is `grey-100`, content sits on white
-surfaces, and inputs recede slightly with `grey-50` field paper. Regions are
+surfaces, and selects recede slightly with `grey-50` field paper. Regions are
 separated by tone, spacing or a 1px `grey-200` line, not by shadow. Cards are
 used only in some places: where a self-contained record or settings group
 must read as one object, such as the panels on management detail pages
@@ -653,7 +660,7 @@ expression of the Two Sides of the Ledger Rule.
 - **When:** offer Undo only when there is something to undo. A toast stays 6 seconds; one that reports a removal stays 10. The time stops while the toast is hovered or focused and while the tab is hidden.
 
 ### Inputs / Fields
-- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background (grey-50 for selects), 4px radius, 16px text set tight, 6px by 12px padding, about 34px tall. Placeholders and selects showing their prompt use pale grey text.
+- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding, about 34px tall. Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
 - **Focus:** the border deepens to `grey-700` (see Focus).
 - **Error:** the border turns red and a brick error bubble with an exclamation icon appears.
 - **Checkbox / Radio:** 16px squares with a 3px radius and graphite stroke.
@@ -663,7 +670,7 @@ expression of the Two Sides of the Ledger Rule.
 One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants.
 - **Shared:** 1px grey-200 border, 4px radius, the overlay shadow (`shadow-small`), 4px padding. Items are 36px tall with 12px side padding and 14px text; hover fills them grey-200.
 - **List** (`menu` + `menu_item`, actions from a button): white, as wide as its content, 4px under the button.
-- **Dropdown** (`dropdown_panel_styles/0` + `dropdown_option/1`, options of a select field): grey-50 like the field, 4px under its trigger. Under a full-width field it is as wide as the field (the project in the time tracker form); under a compact trigger it is as wide as its longest option. The selected option (`aria-selected`) has a check on the right.
+- **Dropdown** (`dropdown_panel_styles/0` + `dropdown_option/1`, options of a select field): grey-50 like the select, 4px under its trigger. Under a full-width field it is as wide as the field (the project in the time tracker form); under a compact trigger it is as wide as its longest option. The selected option (`aria-selected`) has a check on the right.
 - **In use:** the time tracker's project and work mode pickers, in the session rows and in the form.
 
 ### Period Picker
