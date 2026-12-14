@@ -97,7 +97,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
     <.company_card
       id="company-card"
       name={@invite && @invite.organization_name}
-      rows={(@invite && invite_rows(@invite)) || company_rows(nil, :dolacz, nil, @nip)}
+      rows={invite_rows(@invite)}
       size={:compact}
     >
     </.company_card>
@@ -209,9 +209,14 @@ defmodule FirmowidWeb.Organization.Views.Index do
         <div class="flex flex-col gap-6">
           <div class="flex flex-col gap-4">
             <h1 class="text-[42px]/[48px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
-              {gettext("Enter the NIP. We will find the rest.")}
+              <%= if @organization do %>
+                {gettext("Check the company details.")}
+              <% else %>
+                {gettext("Enter the NIP. We will find the rest.")}
+              <% end %>
             </h1>
-            <p class="text-base/[22px] text-grey-700">
+            <%!-- Editing a company already has its details, so there is nothing to promise about the register. --%>
+            <p :if={is_nil(@organization)} class="text-base/[22px] text-grey-700">
               {gettext(
                 "We will fetch the name, the address and the PKD from the register. The card will show what we found."
               )}
@@ -305,8 +310,15 @@ defmodule FirmowidWeb.Organization.Views.Index do
               autocomplete="name"
               error={@errors[:owner_name]}
             />
-            <%!-- The name from the register is kept without asking for it; the card shows it. --%>
-            <input :if={@company} type="hidden" name="display_name" value={@display_name} />
+            <%!-- The full name from the register stays on the invoices; this one is for the app. --%>
+            <.text_field
+              :if={@company}
+              id="company-display-name"
+              name="display_name"
+              value={@display_name}
+              label={gettext("Name in the app")}
+              hint={gettext("Invoices keep the full name from the register.")}
+            />
           </div>
         </div>
 
@@ -354,6 +366,10 @@ defmodule FirmowidWeb.Organization.Views.Index do
               title={label}
               icon={Industry.icon(industry)}
               description={Industry.description(industry)}
+              note={
+                @company.pkd && @company.suggested_industry == industry &&
+                  gettext("matches PKD %{code}", code: @company.pkd)
+              }
             />
           </fieldset>
 
@@ -542,7 +558,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
 
   defp sheet_name(assigns), do: assigns.company && assigns.company.name
 
-  defp sheet_rows(%{step: :dolacz} = assigns), do: (assigns.invite && invite_rows(assigns.invite)) || []
+  defp sheet_rows(%{step: :dolacz} = assigns), do: invite_rows(assigns.invite)
 
   defp sheet_rows(assigns), do: company_rows(assigns.company, assigns.step, assigns.organization, assigns.nip)
 
@@ -786,6 +802,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   attr :type, :string, default: "text"
   attr :placeholder, :string, default: nil
   attr :error, :string, default: nil
+  attr :hint, :string, default: nil, doc: "a short remark under the field"
   attr :autocomplete, :string, default: "off"
   attr :inputmode, :string, default: nil
   attr :loading, :boolean, default: false
@@ -815,6 +832,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
         </span>
       </div>
       <p :if={@error} class="text-xs/[18px] text-brick-700">{@error}</p>
+      <p :if={@hint && is_nil(@error)} class="text-xs/[18px] text-grey-600">{@hint}</p>
     </div>
     """
   end
@@ -1339,6 +1357,14 @@ defmodule FirmowidWeb.Organization.Views.Index do
       # Entered by hand: there is no activity or VAT status to show beside the NIP and the address.
       true -> Enum.take(rows, 2)
     end
+  end
+
+  # Before the code is typed the card shows what the invitation will fill in, as on the card of the company.
+  defp invite_rows(nil) do
+    [
+      %{label: gettext("Role"), value: nil},
+      %{label: gettext("Code valid until"), value: nil}
+    ]
   end
 
   defp invite_rows(invite) do
