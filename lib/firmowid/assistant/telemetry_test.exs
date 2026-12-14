@@ -82,6 +82,20 @@ defmodule Firmowid.Assistant.TelemetryTest do
     assert properties["$groups"] == %{"organization" => @organization_id}
   end
 
+  test "on our own provider keys through OpenRouter we pay the provider's bill and OpenRouter's fee" do
+    metadata =
+      metadata(%{
+        usage:
+          Map.merge(metadata().usage, %{
+            total_cost: 0.0002,
+            provider_cost: %{cost: 0.0002, byok: true, upstream_cost: 0.0036}
+          })
+      })
+
+    assert {_user_id, properties} = Telemetry.generation(:stop, measurements(), metadata)
+    assert_in_delta properties["$ai_total_cost_usd"], 0.0038, 1.0e-9
+  end
+
   test "a generation never carries the conversation's content" do
     {_user_id, properties} = Telemetry.generation(:stop, measurements(), metadata())
 

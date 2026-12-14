@@ -102,11 +102,18 @@ defmodule Firmowid.Assistant.Telemetry do
       "$ai_output_tokens" => usage[:output_tokens],
       "$ai_input_cost_usd" => usage[:input_cost],
       "$ai_output_cost_usd" => usage[:output_cost],
-      "$ai_total_cost_usd" => usage[:total_cost]
+      "$ai_total_cost_usd" => total_cost(usage)
     }
   end
 
   defp usage(_usage), do: %{}
+
+  # On our own provider keys (BYOK) the provider bills us the upstream cost and OpenRouter its
+  # own fee as the total, so we pay both; on OpenRouter's credits the total is the whole charge.
+  defp total_cost(%{provider_cost: %{byok: true, upstream_cost: cost}} = usage) when is_number(cost),
+    do: (usage[:total_cost] || 0) + cost
+
+  defp total_cost(usage), do: usage[:total_cost]
 
   # An error message can quote the request, so only the kind of error is reported.
   defp error_kind(:exception, %module{}), do: inspect(module)

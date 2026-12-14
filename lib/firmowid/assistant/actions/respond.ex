@@ -9,6 +9,8 @@ defmodule Firmowid.Assistant.Actions.Respond do
   alias Firmowid.Assistant.Telemetry
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Assistant.Transcript
+  alias Firmowid.LLM
+  alias ReqLLM.Message.ContentPart
 
   @doc "Runs the selected turn and returns its terminal conversation or the stream error."
   @spec update(Ash.Changeset.t(), Keyword.t(), Ash.Resource.ManualUpdate.Context.t()) ::
@@ -29,6 +31,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
 
   defp stream(conversation, scope, opts, tool_context) do
     tools = ToolPolicy.tools(scope)
+    {model, llm_opts} = LLM.assistant_choice(scope)
 
     messages =
       Assistant.list_messages!(
@@ -42,19 +45,17 @@ defmodule Firmowid.Assistant.Actions.Respond do
       |> Transcript.messages()
       |> AshAi.ToolLoop.stream(
         otp_app: :firmowid,
-        model: "openai:gpt-6-luna",
+        model: model,
         tools: Enum.map(tools, & &1.name),
         actor: scope.actor,
         tenant: scope.tenant,
         # Only the analytics source, never the worker's private AshOban authorization context.
         context: tool_context,
-        system_prompt: fn _opts -> Prompt.system(scope.actor) end,
+        system_prompt: fn _opts -> system_prompt(scope.actor) end,
         approve_tool_call: fn call, _context -> ToolPolicy.approve(call, tools) end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
         approvals: ToolPolicy.approvals(conversation.approvals),
-        # Nothing is kept on OpenAI's side beyond its abuse-monitoring logs. Every
-        # iteration of the turn replays its own messages instead of a stored response.
-        req_llm_opts: Telemetry.request_options(conversation, scope) ++ [provider_options: [store: false]],
+        req_llm_opts: Telemetry.request_options(conversation, scope) ++ llm_opts,
         max_iterations: 20
       )
       |> Enum.reduce_while(
@@ -66,6 +67,13 @@ defmodule Firmowid.Assistant.Actions.Respond do
       {:error, _reason} = error -> error
       state -> finish(state, opts)
     end
+  end
+
+  # Every iteration of a turn sends the same tools and instructions first. Marking the end of the
+  # instructions lets Anthropic's models read that prefix from their cache, for a fraction of
+  # the price, on every iteration after the first; other providers ignore the mark.
+  defp system_prompt(actor) do
+    [ContentPart.text(Prompt.system(actor), %{cache_control: %{type: "ephemeral"}})]
   end
 
   # A superuser's session as the user reports nothing for that user, and the worker's actor

@@ -106,6 +106,18 @@ config :firmowid, Endpoint,
 
 config :firmowid, Firmowid.Currencies.Converter, rates_provider: :mock
 
+# The model of every AI feature and the fallbacks OpenRouter tries when it fails. Requests
+# reach only the providers in `only`; each one is a sub-processor in the Data Processing
+# Terms, so adding a provider there comes with a change to those terms.
+config :firmowid, Firmowid.LLM,
+  routing: %{only: ["anthropic", "openai"], data_collection: "deny"},
+  features: [
+    assistant: [
+      model: "anthropic/claude-opus-5.5",
+      fallbacks: ["anthropic/claude-sonnet-5.5", "openai/gpt-6.3-astra"]
+    ]
+  ]
+
 # local mailer uses /mailbox route
 config :firmowid, Firmowid.Mailer, adapter: Swoosh.Adapters.Local
 
