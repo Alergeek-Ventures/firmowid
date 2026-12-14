@@ -2,7 +2,7 @@
 title: "Certyfikat KSeF: jak pobrać, typ 1 i 2, ważność"
 description: "Certyfikat KSeF pobiera się w Aplikacji Podatnika KSeF 2.0. Typ 1 loguje program do systemu, typ 2 podpisuje faktury offline, oba są ważne do 2 lat."
 published: 2026-11-12
-updated: 2026-11-23
+updated: 2026-12-14
 category: ksef-w-praktyce
 ---
 
@@ -77,7 +77,7 @@ Na liście swoich certyfikatów użytkownik widzi numer seryjny, nazwę własną
 
 Obowiązujące rozporządzenie z 12 grudnia 2025 r. (Dz.U. poz. 1815) pozwala uwierzytelniać się tokenem do 31 grudnia 2026 r. Ministerstwo Finansów ogłosiło jednak, że utrzyma tokeny bezterminowo, a 27 października 2026 r. na stronach Rządowego Centrum Legislacji pojawił się projekt nowelizacji. Zakłada on, że tokeny wytworzone przed 1 stycznia 2027 r. będą działać do 30 listopada 2027 r., a nowe najwyżej 365 dni.
 
-W dniu aktualizacji tego tekstu nie znaleźliśmy ogłoszenia nowelizacji w Dzienniku Ustaw. Kto łączy program z KSeF tokenem, powinien przed końcem grudnia sprawdzić, czy zmiana weszła w życie, albo przejść na certyfikat typu 1.
+14 grudnia 2026 r. projekt miał w Rządowym Centrum Legislacji status „otwarty”, a nowelizacji nie było w Dzienniku Ustaw. Kto łączy program z KSeF tokenem, powinien przed końcem grudnia sprawdzić, czy zmiana weszła w życie, albo przejść na certyfikat typu 1.
 
 ## Dlaczego token KSeF nie działa?
 
@@ -114,6 +114,7 @@ Zrzuty ekranu każdego kroku: [jak połączyć Firmowid z KSeF](/pomoc/polaczeni
 
 - [MF: Podręcznik KSeF 2.0, cz. I, rozdziały 2.4 i 2.5](https://ksef.podatki.gov.pl/media/dmrfdixs/podrecznik-ksef-20-cz-i-rozpoczecie-korzystania-z-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 23.11.2026.
 - [MF: Certyfikaty KSeF](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/certyfikaty-ksef/), dostęp 23.11.2026.
+- [RCL: projekt rozporządzenia zmieniającego rozporządzenie w sprawie korzystania z KSeF](https://legislacja.rcl.gov.pl/projekt/12416152), dostęp 14.12.2026.
 - [MF: Aplikacja Podatnika KSeF 2.0](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-20/), dostęp 23.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 23.11.2026.
 - Rozporządzenie Ministra Finansów i Gospodarki z 12 grudnia 2025 r. w sprawie korzystania z Krajowego Systemu e-Faktur (Dz.U. poz. 1815), § 13 ust. 1 pkt 1, oraz projekt jego nowelizacji z 26 października 2026 r. (nr 138/2026 w wykazie prac legislacyjnych MFiG), za: [Infor.pl](https://ksiegowosc.infor.pl/wiadomosci/7690858,zmiany-w-ksef-od-2027-r-certyfikaty-powiazane-z-nip-przedluzenie-waznosci-tokenow-identyfikatory-zbiorcze-do-oznaczania-platnosci-za-wiecej-niz-jedna-fakture-nowelizacja-rozporzadzenia-mf.html), dostęp 23.11.2026.

@@ -2,7 +2,7 @@
 title: "KSeF w banku, aplikacja Ministerstwa Finansów czy program do faktur?"
 description: "Bezpłatne narzędzia MF, moduł KSeF w banku i osobny program do faktur: co potrafi każde z nich i komu wystarczy przy kilku fakturach w miesiącu."
 published: 2026-11-12
-updated: 2026-12-04
+updated: 2026-12-14
 category: wybor-programu
 ---
 
@@ -95,6 +95,8 @@ Strony dwóch dużych banków opisywały 10 listopada KSeF na zupełnie innym et
 
 Można, ale to co innego niż moduł KSeF w banku. Bank potwierdza wtedy tylko tożsamość na login.gov.pl. MF wymienia tę drogę obok innych: „za pośrednictwem login.gov.pl wykorzystując m.in. aplikację mObywatel, bankowość elektroniczną, e-dowód lub Profil Zaufany”. Podręcznik przypomina, że „bezpłatną metodą logowania do KSeF dla osób fizycznych jest Węzeł krajowy”.
 
+Logowanie przez login.gov.pl działa w KSeF 2.0 od 14 lutego 2026 r. Bank potwierdza tożsamość przez usługę mojeID, którą według Krajowej Izby Rozliczeniowej oferuje 12 banków komercyjnych, ponad 500 banków spółdzielczych i SKOK Stefczyka. Tak loguje się tylko osoba fizyczna. Pracownik spółki wchodzi przez bank do kontekstu jej NIP-u, jeśli ma nadane uprawnienia.
+
 ## Czy aplikacja KSeF wysyła powiadomienia?
 
 O nowej fakturze kosztowej system sam nie zawiadomi. Podręcznik: „KSeF nie wysyła automatycznie powiadomień systemowych o otrzymaniu nowej faktury w systemie”. Dopuszcza za to powiadomienia „lokalnie, na poziomie poszczególnych programów finansowo-księgowych”. Sprzedawca też nie zobaczy, czy klient fakturę pobrał. Firmowid sprawdza KSeF co 2 godziny i sam pobiera nowe faktury kosztowe.
@@ -114,5 +116,6 @@ Osobny program do faktur działa niezależnie od banku i bywa płatny, ale łąc
 - Fakturownia, plan Micro: cennik fakturownia.pl, stan 26.10.2026; inFakt: cennik infakt.pl, stan 3.11.2026.
 - [MF: Jak uzyskać dostęp do KSeF](https://ksef.podatki.gov.pl/krok-po-kroku-jdg-i-msp/), dostęp 11.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 11.11.2026 i 23.11.2026.
+- [MF: Integracja KSeF z Węzłem krajowym](https://ksef.podatki.gov.pl/wyjasnienia/integracja-ksef-z-wezlem-krajowym/), [KIR: mojeID](https://www.kir.pl/en/our-products/public-sector/identity-and-e-signature/mojeid), dostęp 14.12.2026.
 - [MF: Podręcznik KSeF 2.0, cz. I](https://ksef.podatki.gov.pl/media/dmrfdixs/podrecznik-ksef-20-cz-i-rozpoczecie-korzystania-z-ksef-06082026.pdf) i [cz. II, rozdziały 1.6.5, 3.1, 6.2, 6.4 i 6.5](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersje z sierpnia 2026 r.), dostęp 23.11.2026.
 - [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 10.11.2026.
