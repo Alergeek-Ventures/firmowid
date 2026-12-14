@@ -124,13 +124,15 @@ To, czy wystarczy jeden program, czy lepiej sprawdzi się kilka narzędzi, zale�
 
 Pięć programów, które najczęściej trafiają na listy kandydatów. Ceny netto za miesiąc przy płatności za rok, stan na 9 grudnia 2026 r.
 
-| Program     | Faktury z KSeF bez limitu | Przelewy z banku przy fakturach | Czas pracy w projektach           | Księgowość w programie               |
-| ----------- | ------------------------- | ------------------------------- | --------------------------------- | ------------------------------------ |
-| Firmowid    | 0 zł, plan Darmowy        | od 0 zł, jedno konto            | od 0 zł, trzy projekty            | nie, paczka dla biura księgowego     |
-| inFakt      | 9,90 zł, plan Mini        | konto firmowe inFaktu           | brak w opisie oferty              | od planu Standard, 39,90 zł          |
-| Fakturownia | 12,49 zł, plan Start      | od planu Standard, 28,46 zł     | nie                               | JPK KPiR od planu Pro Plus, 83,46 zł |
-| iFirma      | 12,50 zł, plan Faktura+   | integracja z kontami bankowymi  | cennik nie podaje                 | osobny pakiet, od 149 zł             |
-| wFirma      | 60 zł, pakiet Księgowość  | w pakiecie Księgowość           | ewidencja w pakiecie Kadry, 60 zł | w pakiecie Księgowość                |
+| Program     | Faktury z KSeF bez limitu | Przelewy z banku przy fakturach | Czas pracy w projektach           | Księgowość w programie           |
+| ----------- | ------------------------- | ------------------------------- | --------------------------------- | -------------------------------- |
+| Firmowid    | 0 zł, plan Darmowy        | od 0 zł, jedno konto            | od 0 zł, trzy projekty            | nie, paczka dla biura księgowego |
+| inFakt      | 9,90 zł, plan Mini        | konto firmowe inFaktu           | brak w opisie oferty              | od planu Standard, 39,90 zł      |
+| Fakturownia | 12,49 zł, plan Start      | od planu Standard, 28,46 zł     | nie                               | moduł 19,99 zł, w Pro w cenie    |
+| iFirma      | 12,50 zł, plan Faktura+   | integracja z kontami bankowymi  | cennik nie podaje                 | osobny pakiet, od 149 zł         |
+| wFirma      | 60 zł, pakiet Księgowość  | w pakiecie Księgowość           | ewidencja w pakiecie Kadry, 60 zł | w pakiecie Księgowość            |
+
+KPiR i ryczałt Fakturownia sprzedaje jako moduł Samodzielna księgowość za 19,99 zł miesięcznie przy dostępie na 12 miesięcy, a przy planie Pro albo Pro Plus jedna firma ma go bez dopłaty. Plik JPK z księgi przychodów i rozchodów cennik Fakturowni zaznacza dopiero przy Pro Plus.
 
 Najlepszy program do faktur zależy więc od tego, czego szukasz poza fakturą. Kto sam prowadzi KPiR, patrzy na ostatnią kolumnę. Zespół, który sprzedaje godziny, patrzy na dwie środkowe. Wszystkie ceny planów bez limitu zebraliśmy w tekście [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef).
 
@@ -168,7 +170,7 @@ Pierwsze miejsce Firmowida wynika z kryteriów, które sami wybraliśmy, więc t
 
 Ranking pasuje do firmy, która wystawia faktury za usługi i czeka na przelewy. Inne potrzeby zmieniają kolejność:
 
-- **Sam prowadzisz KPiR albo ryczałt.** Liczy się księga w programie. Najtaniej ma ją FakturaXL w planie Pełnym za 9,99 zł, dalej inFakt od planu Standard (39,90 zł), Faktura.pl w planie PREMIUM (44,99 zł w umowie na trzy lata) i wFirma (60 zł). W Fakturowni JPK z księgi przychodów i rozchodów pojawia się dopiero w planie Pro Plus za 83,46 zł.
+- **Sam prowadzisz KPiR albo ryczałt.** Liczy się księga w programie. Najtaniej ma ją FakturaXL w planie Pełnym za 9,99 zł, dalej inFakt od planu Standard (39,90 zł), Faktura.pl w planie PREMIUM (44,99 zł w umowie na trzy lata) i wFirma (60 zł). Fakturownia dolicza za moduł z KPiR 19,99 zł, chyba że masz plan Pro (49,99 zł), w którym jedna firma korzysta z niego za darmo. Sam plik JPK_PKPiR jest w jej cenniku zaznaczony tylko przy Pro Plus.
 - **Liczy się tylko najniższa cena.** Wtedy wygrywa Comarch Betterfly za 4,99 zł, a za nim Fakturnia i inFakt. Pełną listę najtańszych planów, także spoza tego rankingu, ma tekst o tym, [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef).
 - **Z programu korzysta kilka osób.** Fakturownia w planie Start ma jednego użytkownika, w Standard trzech. W Firmowidzie plan Darmowy obejmuje 2 użytkowników, a w Fakturozie plan Firma i w SaldeoSMART plan Asystent firmy nie mają limitu kont.
 - **Wystawiasz najwyżej kilka faktur w miesiącu.** Plany za 0 zł z limitem dokumentów porównuje poradnik o [darmowych programach do KSeF](/poradnik/darmowe-programy-ksef). Plan Darmowy Fakturozy daje 5 faktur sprzedaży miesięcznie i pobiera koszty z KSeF bez limitu.
