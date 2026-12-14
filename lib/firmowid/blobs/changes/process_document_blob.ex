@@ -4,6 +4,7 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Degradation
   alias Firmowid.S3Client
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -27,7 +28,14 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
           {:ok, blob}
 
         {:error, reason} ->
-          with {:ok, _failed_blob} <- update_failed_blob(blob, failure(reason, blob), opts) do
+          failure = failure(reason, blob)
+
+          # A document the model cannot read is the uploader's own file, and they are told why;
+          # anything else, such as OpenAI or storage failing, only leaves a failed upload behind.
+          if failure.error_code == "processing_failed" and not unusable_document?(reason),
+            do: Degradation.report(reason, :document_processing)
+
+          with {:ok, _failed_blob} <- update_failed_blob(blob, failure, opts) do
             {:ok, blob}
           end
       end
@@ -124,6 +132,11 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
       error_message: gettext_noop("Could not process the file.")
     }
   end
+
+  # Data read from the document that its record refuses, such as a date that does not exist.
+  defp unusable_document?(%Ash.Error.Invalid{}), do: true
+  defp unusable_document?({:invalid_date, _field}), do: true
+  defp unusable_document?(_reason), do: false
 
   defp update_failed_blob(blob, failure, opts) do
     case Blob

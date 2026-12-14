@@ -1,6 +1,7 @@
 defmodule Firmowid.Invoicing.FailureReporter do
   @moduledoc """
-  Reports failed issuing, correcting and cancelling of invoices and failed KSeF exchange to Sentry.
+  Reports failed issuing, correcting and cancelling of invoices, failures of the invoice
+  creator, and failed KSeF exchange to Sentry.
 
   These failures are handled where they happen: the user sees the reason, or a KSeF job ends
   without retrying because the invoice was already withdrawn. Handled failures never crash,
@@ -31,6 +32,8 @@ defmodule Firmowid.Invoicing.FailureReporter do
           | :ksef_verification
           | :ksef_fetch
           | :ksef_document
+          | :preview
+          | :counterparty_selection
 
   @doc "Reports the failure of an invoicing operation in the organization to Sentry."
   @spec report(term(), operation(), Ash.UUID.t() | nil, Ash.UUID.t() | nil) :: :ok

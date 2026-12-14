@@ -20,7 +20,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   alias Ash.Error.Changes.StaleRecord
   alias Firmowid.Core
-  alias Firmowid.ErrorKind
   alias Firmowid.Finances
   alias Firmowid.Finances.Requisition
   alias Firmowid.Invoicing
@@ -44,8 +43,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Invoicing.Utilities.PriceInput
-
-  require Logger
 
   embed_templates "creator_*"
 
@@ -626,11 +623,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         |> assign_new(:should_send_emails, fn -> false end)
         |> maybe_clear_should_send_emails(counterparty_check)
 
+      # The user sees why the invoice cannot be issued; anything but invalid input is a failure.
       {:error, error} ->
-        Logger.warning("Failed to preview wizard invoice",
-          organization_id: scope.tenant,
-          error_kind: ErrorKind.classify(error)
-        )
+        FailureReporter.report_unexpected(error, :preview, scope.tenant)
 
         socket
         |> assign(:organization, organization)
@@ -1194,9 +1189,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
           {:error, %{errors: [%StaleRecord{}]}} ->
             {:noreply, restart_wizard(socket)}
 
-          {:error, _error} ->
+          {:error, error} ->
             # Counterparty has invalid data (e.g. missing tax ID for required type).
             # Pre-fill the manual counterparty form with what we have and open the modal.
+            FailureReporter.report_unexpected(error, :counterparty_selection, scope.tenant)
+
             form =
               socket.assigns.draft
               |> AshPhoenix.Form.for_update(:update_counterparty, scope: scope)
@@ -1218,9 +1215,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         end
 
       {:error, error} ->
-        Logger.warning("Failed to fetch counterparty during selection",
-          error_kind: ErrorKind.classify(error)
-        )
+        FailureReporter.report_unexpected(error, :counterparty_selection, scope.tenant)
 
         {:noreply,
          LiveToast.put_toast(
