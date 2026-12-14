@@ -4,40 +4,63 @@ defmodule FirmowidWeb.Auth.Views.ResetPassword do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
-  import FirmowidWeb.DesignSystem.Components.CoreComponents
+  import FirmowidWeb.Auth.Components.AuthPage
   import Phoenix.Component, except: [link: 1]
 
   def render(assigns) do
     ~H"""
-    <div class="mx-auto max-w-sm">
-      <.header class="text-center">{gettext("Reset password")}</.header>
-
+    <.auth_page title={gettext("Reset password")}>
       <%!-- Form posts to ash_authentication password reset endpoint --%>
-      <.simple_form
+      <.form
         for={@form}
         id="reset_password_form"
         action={~p"/auth/user/password/reset"}
         method="post"
         phx-update="ignore"
       >
-        <.error :if={@form.errors != []}>
+        <p :if={@form.errors != []} class="mb-4 text-sm/normal text-brick-600">
           {gettext("Oops, something went wrong! Check the errors below.")}
-        </.error>
+        </p>
 
         <input type="hidden" name={@form[:reset_token].name} value={@reset_token} />
-        <.input field={@form[:password]} type="password" label={gettext("New password")} required />
-        <:actions>
-          <.button variant="special" phx-disable-with={gettext("Resetting...")} class="w-full">
+        <.auth_field
+          id={@form[:password].id}
+          name={@form[:password].name}
+          value={@form[:password].value}
+          type="password"
+          label={gettext("New password")}
+          placeholder={gettext("Minimum 8 characters")}
+          autocomplete="new-password"
+          required
+        />
+
+        <div class="mt-6">
+          <.button
+            variant="special"
+            phx-disable-with={gettext("Resetting...")}
+            class="w-full"
+          >
             {gettext("Reset password")}
           </.button>
-        </:actions>
-      </.simple_form>
+        </div>
+      </.form>
 
-      <p class="mt-4 text-center text-sm">
-        <.link kind="unstyled" redirect={~p"/zarejestruj"}>{gettext("Sign up")}</.link>
-        | <.link kind="unstyled" redirect={~p"/zaloguj"}>{gettext("Log in")}</.link>
+      <hr class="border-grey-200" />
+
+      <p class="text-sm/normal text-grey-600">
+        <.link
+          kind="unstyled"
+          navigate={~p"/zarejestruj"}
+          class="font-medium text-black underline"
+        >{gettext("Sign up")}</.link>
+        <span class="text-grey-300">|</span>
+        <.link
+          kind="unstyled"
+          navigate={~p"/zaloguj"}
+          class="font-medium text-black underline"
+        >{gettext("Log in")}</.link>
       </p>
-    </div>
+    </.auth_page>
     """
   end
 
@@ -47,7 +70,13 @@ defmodule FirmowidWeb.Auth.Views.ResetPassword do
       {:ok, _token} ->
         form = to_form(%{"reset_token" => token}, as: "user")
 
-        {:ok, assign(socket, form: form, reset_token: token, page_title: gettext("Reset password"))}
+        {:ok,
+         assign(socket,
+           form: form,
+           reset_token: token,
+           no_padding: true,
+           page_title: gettext("Reset password")
+         )}
 
       :error ->
         {:ok,
