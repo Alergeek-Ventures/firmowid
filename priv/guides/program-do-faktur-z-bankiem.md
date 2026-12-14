@@ -40,9 +40,27 @@ PKO BP, Pekao i Millennium kierują swoje moduły przede wszystkim do jednoosobo
 
 Przez usługę dostępu do informacji o rachunku. Ustawa o usługach płatniczych w art. 3 ust. 6 opisuje ją jako „usługę on-line polegającą na dostarczaniu skonsolidowanych informacji” o rachunku prowadzonym u innego dostawcy. Pobierać dane wolno, zlecać przelewy już nie, a dostawca usługi musi mieć wpis w rejestrze Komisji Nadzoru Finansowego. Firmowid korzysta z GoCardless, a listę polskich banków pobiera od niego na bieżąco. mBank, PKO BP, ING i Pekao są na niej obok Millennium, Aliora, BNP Paribas, Revoluta i Wise.
 
-Podłącza administrator. „Konta bankowe”, „Nowe konto”, kafel z logo banku i dalej zwykłe logowanie do bankowości, z SMS-em czy potwierdzeniem w aplikacji. Login i hasło Firmowid w ogóle nie widzi. Po powrocie od razu ściąga 90 dni historii, więc wrześniowe faktury łączą się z wrześniowymi wpłatami, choć konto podpięte zostało w grudniu.
+Podłącza administrator. „Konta bankowe”, „Nowe konto”, kafel z logo banku i dalej zwykłe logowanie do bankowości, z SMS-em czy potwierdzeniem w aplikacji. Login i hasło Firmowid w ogóle nie widzi. Po powrocie od razu ściąga historię z ostatnich 90 dni (albo krótszą, jeśli tylko tyle bank udostępnia), więc wrześniowe faktury łączą się z wrześniowymi wpłatami, choć konto podpięte zostało w grudniu.
 
 Konto w złotych i subkonto w euro to w Firmowidzie dwa osobne konta. Przy każdym da się zaznaczyć, że jest domyślne dla swojej waluty, i wtedy to jego numer trafia na faktury w tej walucie. Krok po kroku ze zrzutami ekranu opisuje instrukcja [podłączenia konta bankowego](/pomoc/podlaczenie-konta-bankowego), a Revolut i Wise osobny tekst o [kontach wielowalutowych](/poradnik/revolut-wise-program-do-faktur).
+
+## Co widać po podłączeniu mBanku, PKO BP, ING albo Pekao?
+
+Wszystkie cztery banki przechodzą przez tę samą ścieżkę. Na stronie „Dodaj konto bankowe” wybiera się kafel banku, potem link „Kliknij, aby potwierdzić połączenie”, i dalej jest już bankowość. Na tym etapie rządzi bank: on decyduje, które rachunki pokaże do zaznaczenia i jak poprosi o potwierdzenie.
+
+![Strona „Dodaj konto bankowe” w Firmowidzie z kaflami banków: PKO Bank Polski, Bank Pekao, ING, Revolut, Wise i inne](/images/guides/pomoc/bank-2-wybor-banku.webp)
+
+Po powrocie Firmowid zakłada osobne konto dla każdego rachunku, który bank udostępnił w zgodzie. Każde ma numer IBAN, nazwę z banku, właściciela i walutę. Rachunek w złotych, subkonto w euro i drugie w dolarach z jednej zgody dają więc trzy pozycje na liście kont, a w limicie planu wciąż jeden bank.
+
+| Co                       | Jak to działa w Firmowidzie                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| Zakres zgody             | salda, dane rachunku i transakcje, bez zlecania przelewów                                |
+| Historia na start        | tyle dni, ile udostępnia bank, najwyżej 90                                               |
+| Ważność zgody            | 90 dni, potem „Odnów zgodę” w Skrzynce                                                   |
+| Rachunek walutowy        | osobne konto z własną walutą, można je oznaczyć jako domyślne dla EUR                    |
+| Rachunek, którego nie ma | bank go nie udostępnił: ten sam bank jeszcze raz przez „Nowe konto” albo „Dodaj ręcznie” |
+
+![Lista kont bankowych w Firmowidzie: rachunki ING w złotych, funtach i dolarach jako trzy osobne konta, jedno oznaczone „Domyślne PLN”](/images/guides/program-do-faktur-z-bankiem-konta-walutowe.webp)
 
 ## Jak Firmowid łączy przelew z fakturą?
 
@@ -94,6 +112,14 @@ Po odnowieniu historia, dopasowania i nazwa konta zostają na miejscu, a nowe pr
 ### Czy podłączenie banku do programu jest bezpieczne?
 
 Dostęp obejmuje tylko odczyt sald i historii, a logowanie odbywa się na stronie banku. Hasło do bankowości nie trafia ani do GoCardless, ani do Firmowida.
+
+### Czy Firmowid działa z mBankiem, PKO BP, ING i Pekao?
+
+Tak, wszystkie cztery są na liście banków, którą Firmowid pobiera od GoCardless. Podłącza się je tak samo i w każdym planie, a plan Darmowy obejmuje jeden z nich.
+
+### Czy konto walutowe trzeba podłączać osobno?
+
+Nie, jeśli bank pokaże je w tej samej zgodzie co rachunek w złotych. Wtedy po powrocie z banku na liście kont są obie pozycje, każda w swojej walucie.
 
 ### Co, jeśli mojego banku nie ma na liście?
 
