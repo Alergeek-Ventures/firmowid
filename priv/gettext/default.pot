@@ -7404,7 +7404,6 @@ msgid "Fetch data"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Fetch invoices from KSeF"
 msgstr ""
@@ -7420,7 +7419,6 @@ msgid "Fetching continues in the background"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Fetching invoices"
 msgstr ""
@@ -7665,7 +7663,6 @@ msgid "Firmowid is fairly sure."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid is getting the Offline certificate from KSeF."
 msgstr ""
@@ -9307,7 +9304,6 @@ msgid "Invoices from foreign counterparties as PDF files or their photos (PNG, J
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices go to the buyer at once and to KSeF by the next business day, also when KSeF is down."
 msgstr ""
@@ -9842,6 +9838,7 @@ msgid "KSeF certificate generation has started."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF certificate is being renewed"
 msgstr ""
@@ -11843,26 +11840,22 @@ msgid "Off"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Off"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Offline certificate valid until %{date}"
 msgstr ""
 
 #: lib/firmowid/ksef/offline_certificate.ex
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Offline mode needs a KSeF connection with a certificate."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Offline24 mode"
 msgstr ""
@@ -11880,7 +11873,6 @@ msgid "On"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "On"
 msgstr ""
@@ -11954,6 +11946,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Only .crt and .key files are allowed."
+msgstr ""
+
+#: lib/firmowid_web/organization/views/first_steps.ex
+#, elixir-autogen, elixir-format
+msgid "Only .xml files are allowed."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/settings_page.ex
@@ -18585,13 +18582,11 @@ msgid "Tuesday"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Turn off"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Turn on"
 msgstr ""
@@ -20211,6 +20206,7 @@ msgid "You can reply to it with more details, screenshots or files."
 msgstr ""
 
 #: lib/firmowid_ui/components/upload_errors.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "You can upload only one file."

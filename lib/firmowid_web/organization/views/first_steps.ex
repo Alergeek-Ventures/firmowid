@@ -137,15 +137,23 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     ~H"""
     <div class="flex w-full flex-col gap-6">
       <%= cond do %>
-        <% @ksef_auth_status == :working -> %>
+        <% @ksef_auth_status in [:working, :refreshing] -> %>
           <div class="flex flex-col gap-4">
             <h1 class={heading_styles()}>{gettext("KSeF is connected.")}</h1>
             <p class={lead_styles()}>
               {gettext("Cost and sales invoices from the last 30 days arrive by themselves.")}
             </p>
           </div>
-          <.fetch_progress fetching?={@ksef_fetching?} invoices={@invoice_count} />
-          <.ksef_connection_details :if={@ksef_credential} {assigns} />
+          <.fetch_progress
+            :if={@ksef_auth_status == :working}
+            fetching?={@ksef_fetching?}
+            invoices={@invoice_count}
+          />
+          <.ksef_connection_details
+            :if={@ksef_credential}
+            ksef_credential={@ksef_credential}
+            ksef_auth_status={@ksef_auth_status}
+          />
           <.primary_action
             id="ksef-next"
             patch={OrganizationNavigation.first_steps_path(:bank)}
@@ -229,6 +237,17 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           @invoice_count
         )}
       </p>
+      <%!-- A failed return from the bank is reported whatever the step already knows. --%>
+      <.error_toast
+        :if={@bank_connection_failed?}
+        title={gettext("Could not connect to the bank.")}
+        text={
+          gettext(
+            "Logging in to the bank was interrupted or expired. Try again or choose another bank."
+          )
+        }
+        on_close="dismiss_bank_error"
+      />
       <%= if @bank_accounts != [] or @bank_pending? do %>
         <div class="flex flex-col gap-4">
           <h1 class={heading_styles()}>
@@ -270,16 +289,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             )}
           </p>
         </div>
-        <.error_toast
-          :if={@bank_connection_failed?}
-          title={gettext("Could not connect to the bank.")}
-          text={
-            gettext(
-              "Logging in to the bank was interrupted or expired. Try again or choose another bank."
-            )
-          }
-          on_close="dismiss_bank_error"
-        />
         <p
           :if={not @bank_connection_failed?}
           class="flex min-h-16 items-center gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[1.35] text-black shadow-[0_1px_6px_0_rgba(0,0,0,0.02)]"
@@ -447,7 +456,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             variant="unstyled"
             id="go-to-app"
             type="submit"
-            class="flex w-full items-center gap-3 rounded bg-black px-4 py-3 text-left text-white transition-colors hover:bg-grey-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+            class="flex w-full items-center gap-3 rounded bg-black px-4 py-3 text-left text-white transition-colors hover:bg-grey-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:hidden"
           >
             <.client_logo app={@connecting_client.app} class="size-8 rounded p-1.5" />
             <span class="flex-1">
@@ -622,12 +631,21 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   # The phone button waits for the same files as the one in the page.
   defp ksef_form_incomplete?(%{ksef_auth_method: :certificate, uploads: uploads}) do
-    credential_entries(uploads.ksef_credentials.entries, ".crt") == [] or
-      credential_entries(uploads.ksef_credentials.entries, ".key") == []
+    upload = uploads.ksef_credentials
+
+    credential_entries(upload.entries, ".crt") == [] or
+      credential_entries(upload.entries, ".key") == [] or failed_entries?(upload)
   end
 
   defp ksef_form_incomplete?(%{ksef_auth_challenge: challenge, uploads: uploads}) do
-    is_nil(challenge) or uploads.signed_auth_token_request.entries == []
+    upload = uploads.signed_auth_token_request
+
+    is_nil(challenge) or upload.entries == [] or failed_entries?(upload)
+  end
+
+  # A file the upload refused stays listed, so the step waits until it is removed.
+  defp failed_entries?(upload) do
+    Enum.any?(upload.entries, &(upload_errors(upload, &1) != []))
   end
 
   # ── KSeF ─────────────────────────────────────────────────────────────
@@ -641,15 +659,18 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       aria-label={gettext("KSeF authentication method")}
       class="flex h-9 w-full items-center gap-0.5 overflow-hidden rounded border border-grey-200 bg-white"
     >
+      <%!-- Only the tab whose panel is on the page points at one. --%>
       <.button
         :for={{label, method, panel_id} <- ksef_auth_methods()}
         id={"ksef-auth-tab-#{method}"}
         role="tab"
         variant="unstyled"
         type="button"
+        tabindex={if @method == method, do: "0", else: "-1"}
         aria-selected={to_string(@method == method)}
-        aria-controls={panel_id}
+        aria-controls={@method == method && panel_id}
         phx-click="select_ksef_auth_method"
+        phx-keydown="ksef_auth_method_key"
         phx-value-method={method}
         class={[
           "flex h-full flex-1 items-center justify-center px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black",
@@ -718,24 +739,36 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             <p class="text-sm/6 font-medium text-grey-900">{gettext("Upload the signed file")}</p>
             <%= cond do %>
               <% @upload.entries != [] -> %>
-                <div :for={entry <- @upload.entries} class={ksef_file_row_styles()}>
-                  <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
-                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <p class="truncate text-sm/5 font-medium text-grey-900" title={entry.client_name}>
-                      {entry.client_name}
-                    </p>
-                    <p class="text-xs/4 text-grey-600">{file_size(entry.client_size)}</p>
+                <div :for={entry <- @upload.entries} class="flex flex-col gap-1">
+                  <div class={ksef_file_row_styles()}>
+                    <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
+                    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <p
+                        class="truncate text-sm/5 font-medium text-grey-900"
+                        title={entry.client_name}
+                      >
+                        {entry.client_name}
+                      </p>
+                      <p class="text-xs/4 text-grey-600">{file_size(entry.client_size)}</p>
+                    </div>
+                    <.button
+                      variant="unstyled"
+                      type="button"
+                      phx-click="cancel_ksef_upload"
+                      phx-value-ref={entry.ref}
+                      aria-label={gettext("Remove the file")}
+                      class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    >
+                      <Lucideicons.x class="size-4" aria-hidden="true" />
+                    </.button>
                   </div>
-                  <.button
-                    variant="unstyled"
-                    type="button"
-                    phx-click="cancel_ksef_upload"
-                    phx-value-ref={entry.ref}
-                    aria-label={gettext("Remove the file")}
-                    class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  <p
+                    :for={error <- upload_errors(@upload, entry)}
+                    class="text-sm text-brick-700"
+                    role="alert"
                   >
-                    <Lucideicons.x class="size-4" aria-hidden="true" />
-                  </.button>
+                    {request_upload_error(error)}
+                  </p>
                 </div>
               <% @file -> %>
                 <div class={ksef_file_row_styles()}>
@@ -763,18 +796,19 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
                       {gettext("choose from disk")}
                     </span>
                   </span>
-                  <.live_file_input upload={@upload} class="sr-only" />
                 </label>
             <% end %>
+            <%!-- The input stays in the page after a file is chosen, so submit still sends it. --%>
+            <.live_file_input upload={@upload} class="sr-only" />
             <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
-              {present_upload_error(error)}
+              {request_upload_error(error)}
             </p>
           </div>
         </div>
       </div>
       <.ksef_submit
         failure={@failure}
-        disabled={not @challenge or @upload.entries == []}
+        disabled={not @challenge or @upload.entries == [] or failed_entries?(@upload)}
       />
     </.form>
     """
@@ -819,10 +853,14 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   attr :failure, :map, default: nil
 
   defp ksef_certificate_form(assigns) do
+    cert_entries = credential_entries(assigns.upload.entries, ".crt")
+    key_entries = credential_entries(assigns.upload.entries, ".key")
+
     assigns =
       assign(assigns,
-        cert_entries: credential_entries(assigns.upload.entries, ".crt"),
-        key_entries: credential_entries(assigns.upload.entries, ".key")
+        cert_entries: cert_entries,
+        key_entries: key_entries,
+        rejected_entries: assigns.upload.entries -- (cert_entries ++ key_entries)
       )
 
     ~H"""
@@ -864,23 +902,31 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             <p class="text-sm/6 font-medium text-grey-900">
               {gettext("Upload the certificate and private key")}
             </p>
-            <%!-- A single upload holds both files, so only one slot renders the file input; the other points at it. --%>
+            <%!-- A single upload holds both files, so one input serves both drop zones. --%>
             <div class="flex flex-col gap-1.5">
               <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
               <%= if @cert_entries == [] do %>
-                <.ksef_credential_dropzone upload={@upload} with_input />
+                <.ksef_credential_dropzone upload={@upload} />
               <% else %>
-                <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} />
+                <.ksef_credential_file :for={entry <- @cert_entries} entry={entry} upload={@upload} />
               <% end %>
             </div>
             <div class="flex flex-col gap-1.5">
               <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
               <%= if @key_entries == [] do %>
-                <.ksef_credential_dropzone upload={@upload} with_input={@cert_entries != []} />
+                <.ksef_credential_dropzone upload={@upload} />
               <% else %>
-                <.ksef_credential_file :for={entry <- @key_entries} entry={entry} />
+                <.ksef_credential_file :for={entry <- @key_entries} entry={entry} upload={@upload} />
               <% end %>
             </div>
+            <%!-- A file the upload refused keeps its row, so it can be removed. --%>
+            <.ksef_credential_file
+              :for={entry <- @rejected_entries}
+              entry={entry}
+              upload={@upload}
+            />
+            <%!-- The input stays in the page after the files are chosen, so submit still sends them. --%>
+            <.live_file_input upload={@upload} class="sr-only" />
             <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
               {present_upload_error(error)}
             </p>
@@ -897,14 +943,13 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       </div>
       <.ksef_submit
         failure={@failure}
-        disabled={@cert_entries == [] or @key_entries == []}
+        disabled={@cert_entries == [] or @key_entries == [] or failed_entries?(@upload)}
       />
     </.form>
     """
   end
 
   attr :upload, :any, required: true
-  attr :with_input, :boolean, required: true
 
   defp ksef_credential_dropzone(assigns) do
     ~H"""
@@ -918,56 +963,65 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
         {gettext("choose from disk")}
       </span>
-      <.live_file_input :if={@with_input} upload={@upload} class="sr-only" />
     </label>
     """
   end
 
+  attr :upload, :any, required: true
   attr :entry, :map, required: true
 
   defp ksef_credential_file(assigns) do
     ~H"""
-    <div class={ksef_file_row_styles()}>
-      <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p class="truncate text-sm/5 font-medium text-grey-900" title={@entry.client_name}>
-          {@entry.client_name}
-        </p>
-        <p class="text-xs/4 text-grey-600">{file_size(@entry.client_size)}</p>
+    <div class="flex flex-col gap-1">
+      <div class={ksef_file_row_styles()}>
+        <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p class="truncate text-sm/5 font-medium text-grey-900" title={@entry.client_name}>
+            {@entry.client_name}
+          </p>
+          <p class="text-xs/4 text-grey-600">{file_size(@entry.client_size)}</p>
+        </div>
+        <.button
+          variant="unstyled"
+          type="button"
+          phx-click="cancel_ksef_credential"
+          phx-value-ref={@entry.ref}
+          aria-label={gettext("Remove the file")}
+          class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+        >
+          <Lucideicons.x class="size-4" aria-hidden="true" />
+        </.button>
       </div>
-      <.button
-        variant="unstyled"
-        type="button"
-        phx-click="cancel_ksef_credential"
-        phx-value-ref={@entry.ref}
-        aria-label={gettext("Remove the file")}
-        class="grid size-4 shrink-0 place-items-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-      >
-        <Lucideicons.x class="size-4" aria-hidden="true" />
-      </.button>
+      <p :for={error <- upload_errors(@upload, @entry)} class="text-sm text-brick-700" role="alert">
+        {present_upload_error(error)}
+      </p>
     </div>
     """
   end
 
   # The connection a company already has: its status, how it authenticates,
-  # when it expires, the Offline24 switch, and the two things one does with it —
-  # fetching invoices and disconnecting. Figma does not draw this state, so the
-  # panel reuses the plan rows: one white box with a line between the rows.
+  # when it expires and the one thing the first steps do with it — disconnecting.
+  # Figma does not draw this state, so the panel reuses the plan rows: one white
+  # box with a line between the rows.
   attr :ksef_credential, :any, required: true
-  attr :ksef_offline_certificate, :any, default: nil
-  attr :ksef_fetching?, :boolean, required: true
+  attr :ksef_auth_status, :atom, required: true
 
   defp ksef_connection_details(assigns) do
-    assigns = assign(assigns, offline_mode: offline_mode(assigns))
-
     ~H"""
     <div class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm/5">
       <div class="flex items-center justify-between gap-4 px-4 py-3">
         <span class="text-grey-700">{gettext("Status")}</span>
-        <span class="inline-flex items-center gap-1.5 font-medium text-moss-700">
-          {gettext("Connected to KSeF")}
-          <Lucideicons.circle_check class="size-4" aria-hidden="true" />
-        </span>
+        <%= if @ksef_auth_status == :refreshing do %>
+          <span class="inline-flex items-center gap-1.5 font-medium text-grey-700">
+            {gettext("KSeF certificate is being renewed")}
+            <span class="size-4 shrink-0 rounded-full border-2 border-grey-200 border-t-moss-700 motion-safe:animate-spin"></span>
+          </span>
+        <% else %>
+          <span class="inline-flex items-center gap-1.5 font-medium text-moss-700">
+            {gettext("Connected to KSeF")}
+            <Lucideicons.circle_check class="size-4" aria-hidden="true" />
+          </span>
+        <% end %>
       </div>
       <div class="flex items-center justify-between gap-4 px-4 py-3">
         <span class="text-grey-700">{gettext("Authorization type")}</span>
@@ -982,54 +1036,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               Calendar.strftime(@ksef_credential.expires_on, "%d.%m.%Y")) || "-"}
         </span>
       </div>
-      <div class="flex flex-col gap-1.5 px-4 py-3">
-        <div class="flex items-center justify-between gap-4">
-          <span class="text-grey-700">{gettext("Offline24 mode")}</span>
-          <%= case @offline_mode do %>
-            <% :unavailable -> %>
-              <span class="text-grey-600">{gettext("Off")}</span>
-            <% :off -> %>
-              <.button
-                variant="unstyled"
-                type="button"
-                phx-click="turn_on_ksef_offline"
-                class={ksef_inline_action_styles()}
-              >
-                {gettext("Turn on")}
-              </.button>
-            <% :pending -> %>
-              <span class="text-grey-600">{gettext("On")}</span>
-            <% :on -> %>
-              <span class="inline-flex items-center gap-3">
-                <span class="inline-flex items-center gap-1.5 font-medium text-moss-700">
-                  {gettext("On")}
-                  <Lucideicons.circle_check class="size-4" aria-hidden="true" />
-                </span>
-                <.button
-                  variant="unstyled"
-                  type="button"
-                  phx-click="turn_off_ksef_offline"
-                  class={ksef_inline_action_styles()}
-                >
-                  {gettext("Turn off")}
-                </.button>
-              </span>
-          <% end %>
-        </div>
-        <p class="text-xs/4 text-grey-600">
-          {offline_mode_note(@offline_mode, @ksef_offline_certificate)}
-        </p>
-      </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <.button
-          variant="unstyled"
-          type="button"
-          phx-click="fetch_ksef_invoices"
-          disabled={@ksef_fetching?}
-          class={ksef_inline_action_styles()}
-        >
-          {(@ksef_fetching? && gettext("Fetching invoices")) || gettext("Fetch invoices from KSeF")}
-        </.button>
         <.button
           variant="unstyled"
           type="button"
@@ -1076,39 +1083,9 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     """
   end
 
-  # Offline24 needs a certificate, so a token connection cannot use it. A
-  # certificate KSeF has not issued yet leaves the switch waiting for it.
-  defp offline_mode(%{ksef_credential: %{auth_type: :token}}), do: :unavailable
-  defp offline_mode(%{ksef_offline_certificate: nil}), do: :off
-  defp offline_mode(%{ksef_offline_certificate: %{enabled: false}}), do: :off
-  defp offline_mode(%{ksef_offline_certificate: %{expires_on: nil}}), do: :pending
-
-  defp offline_mode(%{ksef_offline_certificate: %{expires_on: expires_on}}) do
-    if Date.before?(expires_on, Firmowid.LocalDate.today()), do: :pending, else: :on
-  end
-
-  defp offline_mode_note(:unavailable, _certificate),
-    do: gettext("Offline mode needs a KSeF connection with a certificate.")
-
-  defp offline_mode_note(:off, _certificate) do
-    gettext("Invoices go to the buyer at once and to KSeF by the next business day, also when KSeF is down.")
-  end
-
-  defp offline_mode_note(:pending, _certificate), do: gettext("Firmowid is getting the Offline certificate from KSeF.")
-
-  defp offline_mode_note(:on, certificate) do
-    gettext("Offline certificate valid until %{date}",
-      date: Calendar.strftime(certificate.expires_on, "%d.%m.%Y")
-    )
-  end
-
   defp auth_type_label(:token), do: gettext("Token")
   defp auth_type_label(:certificate), do: gettext("Certificate")
   defp auth_type_label(:generated_certificate), do: gettext("Certificate generated by Firmowid")
-
-  defp ksef_inline_action_styles,
-    do:
-      "cursor-pointer text-sm font-medium text-grey-700 underline-offset-4 transition-colors hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:text-grey-400 disabled:no-underline"
 
   # A translated sentence with a link inside it: the text carries a `__LINK__`
   # marker (and `__PURPOSE__` where KSeF names its own value), so the sentence
@@ -1142,6 +1119,12 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       {gettext("Trusted Profile"), :trusted_profile, "ksef-request-form"},
       {gettext("KSeF certificate"), :certificate, "ksef-certificate-form"}
     ]
+  end
+
+  defp other_ksef_auth_method(method) do
+    Enum.find_value(ksef_auth_methods(), fn {_label, candidate, _panel} ->
+      candidate != method && candidate
+    end)
   end
 
   defp ksef_step_number_styles,
@@ -1252,7 +1235,6 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp back_path(:ksef), do: {:navigate, OrganizationNavigation.onboarding_path(:branza)}
   defp back_path(:bank), do: {:patch, OrganizationNavigation.first_steps_path(:ksef)}
   defp back_path(:plan), do: {:patch, OrganizationNavigation.first_steps_path(:bank)}
-  defp back_path(:gotowe), do: {:patch, OrganizationNavigation.first_steps_path(:plan)}
 
   # The header's chevron goes back the same way the link under it does.
   defp header_back(:gotowe), do: nil
@@ -1360,6 +1342,11 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp present_upload_error(:too_many_files), do: gettext("Choose exactly two files.")
   defp present_upload_error(:not_accepted), do: gettext("Only .crt and .key files are allowed.")
   defp present_upload_error(_error), do: gettext("The file could not be uploaded.")
+
+  # The signed request takes one .xml file, so it names its own file type and limit.
+  defp request_upload_error(:too_many_files), do: gettext("You can upload only one file.")
+  defp request_upload_error(:not_accepted), do: gettext("Only .xml files are allowed.")
+  defp request_upload_error(error), do: present_upload_error(error)
 
   defp failure_message(%{reason: :certificate_limit_exhausted}),
     do: gettext("The KSeF certificate limit has been reached.")
@@ -1479,6 +1466,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   # The upload is consumed on submit, so the connecting view remembers which file went in.
+  # A refused file is not remembered, so the owner can choose another one straight away.
   def handle_event("upload_signed_auth_token_request", params, socket) do
     file = List.first(socket.assigns.uploads.signed_auth_token_request.entries)
 
@@ -1490,7 +1478,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         socket.assigns.ash_scope
       )
 
-    {:noreply, assign(socket, :ksef_uploaded_file, file && remembered_file(file))}
+    remembered =
+      if socket.assigns.ksef_auth_status in @connecting, do: file && remembered_file(file)
+
+    {:noreply, assign(socket, :ksef_uploaded_file, remembered)}
   end
 
   def handle_event("select_ksef_auth_method", params, socket) do
@@ -1499,6 +1490,15 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
     {:noreply, assign(socket, :ksef_uploaded_file, nil)}
   end
+
+  # A tablist walks its tabs with the arrow keys; with two methods either arrow
+  # moves to the other tab.
+  def handle_event("ksef_auth_method_key", %{"key" => key}, socket) when key in ["ArrowRight", "ArrowLeft"] do
+    method = other_ksef_auth_method(socket.assigns.ksef_auth_method)
+    handle_event("select_ksef_auth_method", %{"method" => Atom.to_string(method)}, socket)
+  end
+
+  def handle_event("ksef_auth_method_key", _params, socket), do: {:noreply, socket}
 
   def handle_event("cancel_ksef_upload", %{"ref" => ref}, socket) do
     {:noreply,
@@ -1525,10 +1525,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
              "download_ksef_auth_token_request",
              "validate_signed_auth_token_request",
              "save_ksef_certificate",
-             "disconnect_ksef",
-             "fetch_ksef_invoices",
-             "turn_on_ksef_offline",
-             "turn_off_ksef_offline"
+             "disconnect_ksef"
            ] do
     Connection.handle_event(event, params, socket, socket.assigns.ash_scope)
   end
