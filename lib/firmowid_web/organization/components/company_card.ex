@@ -48,7 +48,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     <article
       id={@id}
       class={[
-        "relative flex w-full flex-col rounded bg-white p-9 shadow-[0_12px_14px_rgba(0,0,0,0.08)] lg:origin-top-left lg:rotate-1",
+        "relative flex w-full flex-col rounded bg-white p-9 shadow-[0_12px_7px_rgba(0,0,0,0.08)] lg:origin-top-left lg:rotate-1",
         @size == :empty && "min-h-[490px] justify-between gap-12",
         @size == :full && "min-h-[560px] justify-between gap-12",
         @size == :compact && "gap-10 max-sm:min-h-0 sm:min-h-[400px]",
