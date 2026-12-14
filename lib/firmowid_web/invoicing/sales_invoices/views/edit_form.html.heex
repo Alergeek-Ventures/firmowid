@@ -516,6 +516,16 @@
               input_class="resize-none min-h-[6rem]"
             />
 
+            <%!-- Kept as it is: the wizard sets it for a draft and a correction keeps it. --%>
+            <div :if={@form[:buyer_address_country].value} class="space-y-1">
+              <p class="text-sm text-grey-500">{gettext("Address country")}</p>
+              <p class="font-medium text-grey-900">
+                {Firmowid.Invoicing.CountryCodes.country_name(
+                  Firmowid.Invoicing.CountryCodes.normalize(@form[:buyer_address_country].value)
+                )}
+              </p>
+            </div>
+
             <%!-- A correction keeps the buyer's country (Changes.PrepareCorrection), so it is no choice. --%>
             <%= cond do %>
               <% @invoice.invoice_number -> %>

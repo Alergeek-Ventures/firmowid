@@ -425,6 +425,88 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     {:ok, _view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{updated_draft.id}&krok=2")
   end
 
+  test "the buyer's address in another country goes on the invoice", %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    admin.member.organization_id
+    |> Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{address: "ul. Organizacyjna 1, Warszawa"})
+
+    {:ok, draft} =
+      WizardState.create(%{organization_id: admin.member.organization_id}, scope: scope)
+
+    {:ok, draft} =
+      WizardState.update_counterparty(
+        draft,
+        %{
+          buyer_type: :company,
+          buyer_id: "1234563218",
+          buyer_full_name: "Acme Sp. z o.o.",
+          buyer_address: "Testowa 1, 00-001 Warszawa",
+          buyer_country: "PL"
+        },
+        scope: scope
+      )
+
+    {:ok, view, _html} =
+      live(log_in_user(conn, admin), ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+
+    view |> element("#party-buyer button[phx-click='edit']") |> render_click()
+
+    # Off by default: the address is in the country of the buyer's tax ID.
+    refute has_element?(view, "#party-form-buyer_address_country")
+
+    view
+    |> form("#party-form-buyer", party: %{different_address_country: "true"})
+    |> render_change()
+
+    assert has_element?(view, "#party-form-buyer_address_country")
+
+    view
+    |> form("#party-form-buyer",
+      party: %{different_address_country: "true", address_country: "DE"}
+    )
+    |> render_submit()
+
+    draft = Invoicing.get_wizard_state!(draft.id, scope: scope)
+    assert draft.buyer_address_country == "DE"
+
+    # Reopened, the switch is on and the chosen country is still there.
+    view |> element("#party-buyer button[phx-click='edit']") |> render_click()
+    assert has_element?(view, "input[name='party[address_country]'][value='DE']")
+
+    {:ok, draft} =
+      WizardState.update_items(
+        draft,
+        %{
+          currency: "PLN",
+          items: [
+            %{
+              index: 0,
+              name: "Usługa",
+              quantity: Decimal.new("1"),
+              unit: "szt.",
+              unit_price: Decimal.new("100.00"),
+              vat_rate: "23"
+            }
+          ]
+        },
+        scope: scope
+      )
+
+    {:ok, draft} =
+      WizardState.update_payment(
+        draft,
+        %{sale_date: ~D[2026-02-01], due_date: ~D[2026-02-14], payment_method: :cash},
+        scope: scope
+      )
+
+    {:ok, invoice} = WizardState.issue(draft.id, %{draft: true}, scope: scope)
+
+    assert invoice.buyer_address_country == "DE"
+  end
+
   test "an individual abroad is a consumer identified by their country's number", %{
     conn: conn
   } do

@@ -4,9 +4,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
 
   import Firmowid.Ksef.KsefTestHelpers
 
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Ksef.Services.InvoiceRenderer
+  alias Firmowid.Ksef.Services.SalesInvoiceImport
   alias Firmowid.Ksef.Services.SalesInvoiceParser
+  alias Firmowid.Scope
 
   setup_all do
     %{model: compile_ksef_schema!()}
@@ -62,8 +65,80 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert xml =~ ~r{<KodUE>EL</KodUE>.*<KodKraju>GR</KodKraju>}s
     assert :ok = validate_xml(xml, model)
 
-    assert {:ok, %{buyer_country: "EL", buyer_id: "123456789", buyer_mail_country: "EL"}} =
+    assert {:ok,
+            %{
+              buyer_country: "EL",
+              buyer_id: "123456789",
+              buyer_mail_country: "EL",
+              buyer_address_country: nil
+            }} = SalesInvoiceParser.parse(xml)
+  end
+
+  test "reads a Polish NIP buyer whose address is abroad", %{org_id: org_id} do
+    invoice =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{
+        buyer_address: "Teststrasse 1, 10115 Berlin",
+        buyer_address_country: "DE"
+      })
+      |> renderable()
+
+    xml = render(invoice)
+
+    assert xml =~ ~r{<NIP>9876543210</NIP>.*<KodKraju>DE</KodKraju>}s
+
+    assert {:ok, %{buyer_id: "9876543210", buyer_country: "PL", buyer_address_country: "DE"}} =
              SalesInvoiceParser.parse(xml)
+  end
+
+  test "reads an EU VAT number with the address in another country", %{org_id: org_id} do
+    invoice =
+      [org_id: org_id]
+      |> build_eu_vat_invoice()
+      |> Ash.Seed.update!(%{
+        buyer_country: "DE",
+        buyer_id: "123456789",
+        buyer_address: "ul. Testowa 3, 00-003 Warszawa",
+        buyer_address_country: "PL"
+      })
+      |> renderable()
+
+    xml = render(invoice)
+
+    assert xml =~ ~r{<KodUE>DE</KodUE>.*<KodKraju>PL</KodKraju>}s
+
+    assert {:ok, %{buyer_id: "123456789", buyer_country: "DE", buyer_address_country: "PL"}} =
+             SalesInvoiceParser.parse(xml)
+  end
+
+  # The importer's generic tax ID and counterparty checks must accept the document as it stands.
+  test "imports a Polish NIP buyer whose address is abroad", %{org_id: org_id} do
+    invoice =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> Ash.Seed.update!(%{
+        buyer_address: "Teststrasse 1, 10115 Berlin",
+        buyer_address_country: "DE"
+      })
+      |> renderable()
+
+    xml = render(invoice)
+    ksef_number = "#{invoice.seller_nip}-20260115-ABCDEF123456-AB"
+    importer = Firmowid.AccountsFixtures.admin_fixture()
+    importer_scope = %Scope{actor: importer, tenant: importer.member.organization_id}
+
+    assert %{created: 1} =
+             SalesInvoiceImport.import_package(
+               %{ksef_number => %{"permanentStorageDate" => "2026-01-15T10:00:00Z"}},
+               [{"#{ksef_number}.xml", xml}],
+               importer_scope
+             )
+
+    assert [imported] = Invoicing.list_sales_invoices!(scope: importer_scope)
+    assert imported.buyer_country == "PL"
+    assert imported.buyer_address_country == "DE"
+    assert imported.buyer_address == "Teststrasse 1, 10115 Berlin"
   end
 
   test "reads the split payment marker", %{org_id: org_id} do

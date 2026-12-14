@@ -187,8 +187,11 @@ defmodule Firmowid.Invoicing.Services.CorrectionReason do
   defp buyer_data_changed?(invoice, reference) do
     Enum.any?(@buyer_fields, fn field ->
       Map.get(invoice, field) != Map.get(reference, field)
-    end)
+    end) or address_country(invoice) != address_country(reference)
   end
+
+  # No address country means the address is in the country of the buyer's tax ID.
+  defp address_country(invoice), do: Map.get(invoice, :buyer_address_country) || Map.get(invoice, :buyer_country)
 
   @spec format_reasons([change_type()], :poland | :foreign) :: String.t()
   defp format_reasons([], _invoice_type), do: ""

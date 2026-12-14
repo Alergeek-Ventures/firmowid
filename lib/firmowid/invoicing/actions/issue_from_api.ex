@@ -33,6 +33,7 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
     :buyer_surname,
     :buyer_address,
     :buyer_country,
+    :buyer_address_country,
     :buyer_email,
     :buyer_phone
   ]

@@ -80,6 +80,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       buyer_address: counterparty.address,
       buyer_pesel: counterparty.pesel,
       buyer_country: counterparty.country,
+      # A newly picked buyer's address is in the country of its tax ID until said otherwise.
+      buyer_address_country: nil,
       buyer_email: counterparty.email,
       buyer_phone: counterparty.phone,
       buyer_description: counterparty.description
@@ -529,6 +531,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       "surname" => draft.buyer_surname || "",
       "identifier" => draft.buyer_id || "",
       "address" => draft.buyer_address || "",
+      "different_address_country" => if(draft.buyer_address_country, do: "true", else: "false"),
+      "address_country" => draft.buyer_address_country || "",
       "only_here" => "false"
     }
 
@@ -601,10 +605,21 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           buyer_id: blank_to_nil(form["identifier"])
         }
 
-    attributes = Map.put(names, :buyer_address, blank_to_nil(form["address"]))
+    attributes =
+      names
+      |> Map.put(:buyer_address, blank_to_nil(form["address"]))
+      # Off, the address is in the country of the buyer's tax ID.
+      |> Map.put(
+        :buyer_address_country,
+        if(form["different_address_country"] == "true", do: blank_to_nil(form["address_country"]))
+      )
 
+    # The address country stays on the invoice: a counterparty has one country, so an address in
+    # another one stays on the invoice too.
     card_attributes =
       for {field, value} <- attributes,
+          Keyword.has_key?(@buyer_card_fields, field),
+          not (field == :buyer_address and is_binary(attributes.buyer_address_country)),
           into: %{},
           do: {Keyword.fetch!(@buyer_card_fields, field), value}
 
@@ -1557,6 +1572,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         new?: editing.id == "new",
         buyer?: editing.id == "buyer",
         dom_id: "party-form-#{editing.id}",
+        # The buyer's address may be in another country than the one of its tax ID.
+        address_country:
+          if(editing.id == "buyer",
+            do:
+              to_form(
+                %{
+                  "different_address_country" => editing.form["different_address_country"],
+                  "address_country" => editing.form["address_country"]
+                },
+                as: "party",
+                id: "party-form-#{editing.id}"
+              )
+          ),
         focus: if(editing.id == "new", do: "field", else: "identifier"),
         # Only a party of no counterparty states its country here.
         country:
@@ -1665,6 +1693,31 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           autocomplete="off"
           spellcheck="false"
         />
+        <%!-- Off by default: the buyer's address is in the country of its tax ID. --%>
+        <.switch
+          :if={@address_country}
+          field={@address_country[:different_address_country]}
+          label={gettext("Address in a different country")}
+          color="teal"
+          class="self-start text-sm/snug sm:col-span-2"
+        />
+        <div :if={
+          @address_country &&
+            Phoenix.HTML.Form.normalize_value(
+              "checkbox",
+              @address_country[:different_address_country].value
+            )
+        }>
+          <.label for={@address_country[:address_country].id} class="mb-2">
+            {pgettext("sales invoice creator", "Country")}
+          </.label>
+          <.searchable_select
+            field={@address_country[:address_country]}
+            options={CountryCodes.country_options()}
+            prompt={gettext("Choose a country")}
+            required
+          />
+        </div>
         <.role_select
           :if={@role_options != [] and not @new?}
           editing={@editing}

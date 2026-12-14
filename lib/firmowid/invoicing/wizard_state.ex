@@ -124,12 +124,14 @@ defmodule Firmowid.Invoicing.WizardState do
         :buyer_display_name,
         :buyer_address,
         :buyer_country,
+        :buyer_address_country,
         :buyer_email,
         :buyer_phone,
         :buyer_description
       ]
 
       change {Changes.ValidateCountryCode, field: :buyer_country}
+      change {Changes.ValidateCountryCode, field: :buyer_address_country}
 
       change {Changes.ClearIrrelevantBuyerFields,
               type_field: :buyer_type,
@@ -172,8 +174,11 @@ defmodule Firmowid.Invoicing.WizardState do
         :buyer_given_name,
         :buyer_surname,
         :buyer_display_name,
-        :buyer_address
+        :buyer_address,
+        :buyer_address_country
       ]
+
+      change {Changes.ValidateCountryCode, field: :buyer_address_country}
 
       validate {Validations.ValidateTaxId,
                 id_field: :buyer_id, country_field: :buyer_country, pesel_field: :buyer_pesel, type_field: :buyer_type}
@@ -207,6 +212,7 @@ defmodule Firmowid.Invoicing.WizardState do
       change set_attribute(:buyer_display_name, nil)
       change set_attribute(:buyer_address, nil)
       change set_attribute(:buyer_country, "PL")
+      change set_attribute(:buyer_address_country, nil)
       change set_attribute(:buyer_email, nil)
       change set_attribute(:buyer_phone, nil)
       change set_attribute(:buyer_description, nil)
@@ -217,7 +223,7 @@ defmodule Firmowid.Invoicing.WizardState do
       description "Set the buyer's address chosen for a copied invoice and move the wizard to the items step."
       require_atomic? false
 
-      accept [:buyer_address]
+      accept [:buyer_address, :buyer_address_country]
       change set_attribute(:step, :items)
 
       validate present([:buyer_address]), message: gettext_noop("Address is required")
@@ -304,6 +310,7 @@ defmodule Firmowid.Invoicing.WizardState do
         :buyer_display_name,
         :buyer_address,
         :buyer_country,
+        :buyer_address_country,
         :buyer_email,
         :buyer_phone,
         :buyer_description,
@@ -329,6 +336,7 @@ defmodule Firmowid.Invoicing.WizardState do
 
       # Minimal validation -- the source invoice was already valid
       change {Changes.ValidateCountryCode, field: :buyer_country}
+      change {Changes.ValidateCountryCode, field: :buyer_address_country}
     end
   end
 
@@ -395,6 +403,10 @@ defmodule Firmowid.Invoicing.WizardState do
     attribute :buyer_display_name, :string, public?: true
     attribute :buyer_address, :string, public?: true
     attribute :buyer_country, :string, public?: true, default: "PL"
+
+    # The country of the buyer's address when it differs from the country of its tax ID; nil means
+    # the address is in `buyer_country` (FA(3) Podmiot2/Adres/KodKraju).
+    attribute :buyer_address_country, :string, public?: true
     attribute :buyer_email, :string, public?: true
     attribute :buyer_phone, :string, public?: true
     attribute :buyer_description, :string, public?: true

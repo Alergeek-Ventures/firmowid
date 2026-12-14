@@ -55,6 +55,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
     :buyer_display_name,
     :buyer_address,
     :buyer_country,
+    :buyer_address_country,
     :buyer_is_different_mail_address,
     :buyer_mail_address,
     :buyer_mail_country,

@@ -518,6 +518,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {gettext("PESEL"), & &1.buyer_pesel},
       {gettext("Address"), & &1.buyer_address},
       {pgettext("sales invoice creator", "Country"), & &1.buyer_country},
+      {gettext("Address country"), & &1.buyer_address_country},
       {gettext("Correspondence address"), & &1.buyer_mail_address},
       {gettext("Correspondence country"), & &1.buyer_mail_country},
       {gettext("Different correspondence address"), &flag(&1.buyer_is_different_mail_address)},

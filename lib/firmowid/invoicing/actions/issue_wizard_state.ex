@@ -18,6 +18,7 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     :buyer_display_name,
     :buyer_address,
     :buyer_country,
+    :buyer_address_country,
     :buyer_email,
     :buyer_phone,
     :buyer_description,

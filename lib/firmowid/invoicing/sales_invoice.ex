@@ -587,6 +587,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         :buyer_display_name,
         :buyer_address,
         :buyer_country,
+        :buyer_address_country,
         :buyer_email,
         :buyer_phone,
         :buyer_description,
@@ -639,6 +640,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change manage_relationship(:third_parties, type: :direct_control)
 
       change {Changes.ValidateCountryCode, field: :buyer_country}
+      change {Changes.ValidateCountryCode, field: :buyer_address_country}
 
       # A correction is issued offline too, once KSeF numbered the invoice it corrects.
       change Changes.FreezeOfflineDocument do
@@ -718,6 +720,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.PrepareThirdParties
       change manage_relationship(:third_parties, type: :direct_control)
       change {Changes.ValidateCountryCode, field: :buyer_country}
+      change {Changes.ValidateCountryCode, field: :buyer_address_country}
 
       change {Changes.BindInvoiceCounterparty,
               tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
@@ -1017,6 +1020,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :buyer_country, :string do
         default "PL"
         description "ISO 3166-1 alpha-2 code, in either case; null means PL."
+      end
+
+      argument :buyer_address_country, :string do
+        description "ISO 3166-1 alpha-2 code of the buyer's address when it is outside the country of its tax ID; null means the address is in `buyer_country`."
       end
 
       argument :buyer_email, :string
@@ -1556,6 +1563,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     attribute :buyer_address, :string, public?: true
     attribute :buyer_country, :string, public?: true
+    # The country of the buyer's address when it differs from the country of its tax ID; nil means
+    # the address is in `buyer_country` (FA(3) Podmiot2/Adres/KodKraju).
+    attribute :buyer_address_country, :string, public?: true
 
     attribute :buyer_is_different_mail_address, :boolean, default: false, public?: true
     attribute :buyer_mail_address, :string, public?: true
@@ -1760,6 +1770,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change manage_relationship(:settlement_entries, type: :direct_control)
       change Changes.SetItemNames
       change {Changes.ValidateCountryCode, field: :buyer_country}
+      change {Changes.ValidateCountryCode, field: :buyer_address_country}
 
       change {Changes.BindInvoiceCounterparty,
               tax_id: :buyer_id, country: :buyer_country, type: :buyer_type, pesel: :buyer_pesel}
