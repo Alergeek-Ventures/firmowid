@@ -4,7 +4,7 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmail do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
-  import FirmowidWeb.DesignSystem.Components.CoreComponents
+  import FirmowidWeb.Auth.Components.AuthPage
   import Phoenix.Component, except: [link: 1]
 
   alias AshAuthentication.AddOn.Confirmation.Actions
@@ -12,16 +12,13 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmail do
 
   def render(assigns) do
     ~H"""
-    <div class="mx-auto max-w-sm">
-      <.header class="text-center">{gettext("Confirm your email address")}</.header>
-
-      <p class="mt-2 text-center text-sm text-grey-600">
-        {confirmation_instruction(@email_change?)}
-      </p>
-
+    <.auth_page
+      title={gettext("Confirm your email address")}
+      lead={confirmation_instruction(@email_change?)}
+    >
       <%!-- Form posts to ash_authentication confirmation endpoint (require_interaction? true
            means GET links are rejected — a button-click POST is required). --%>
-      <.simple_form
+      <.form
         for={@form}
         id="confirm_email_form"
         action={~p"/auth/user/confirm"}
@@ -29,17 +26,23 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmail do
         phx-update="ignore"
       >
         <input type="hidden" name={@form[:confirm].name} value={@token} />
-        <:actions>
-          <.button variant="special" phx-disable-with={gettext("Confirming...")} class="w-full">
-            {confirmation_button_label(@email_change?)}
-          </.button>
-        </:actions>
-      </.simple_form>
+        <.button variant="special" phx-disable-with={gettext("Confirming...")} class="w-full">
+          {confirmation_button_label(@email_change?)}
+        </.button>
+      </.form>
 
-      <p :if={!@email_change?} class="mt-4 text-center text-sm">
-        <.link kind="unstyled" redirect={~p"/zaloguj"}>{gettext("Log in")}</.link>
-      </p>
-    </div>
+      <div :if={!@email_change?} class="flex flex-col gap-6">
+        <hr class="border-grey-200" />
+
+        <p class="text-sm/normal text-grey-600">
+          <.link
+            kind="unstyled"
+            navigate={~p"/zaloguj"}
+            class="font-medium text-black underline"
+          >{gettext("Log in")}</.link>
+        </p>
+      </div>
+    </.auth_page>
     """
   end
 
@@ -55,6 +58,7 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmail do
            form: form,
            token: token,
            email_change?: email_change?,
+           no_padding: true,
            page_title: gettext("Confirm email address")
          )}
 
