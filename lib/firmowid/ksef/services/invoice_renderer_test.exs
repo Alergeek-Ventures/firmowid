@@ -709,14 +709,11 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
                ~r/<Zamowienie>\s*<WartoscZamowienia>#{p_15}<\/WartoscZamowienia>\s*<ZamowienieWiersz>/
     end
 
-    test "totals retain their previous rounding for multiple long unit prices", %{org_id: org_id} do
-      invoice =
-        [org_id: org_id, items: 3]
-        |> build_domestic_invoice()
-        |> Ash.Seed.update!(%{ksef_invoice_kind: :advance})
+    test "a rate group's net and VAT are the sums of its rounded line nets", %{org_id: org_id} do
+      invoice = build_domestic_invoice(org_id: org_id, items: 3)
 
       Enum.each(invoice.sales_invoice_items, fn item ->
-        Ash.Seed.update!(item, %{unit_price: Decimal.new("0.00444444")})
+        Ash.Seed.update!(item, %{quantity: 1, unit_price: Decimal.new("0.333")})
       end)
 
       invoice =
@@ -728,9 +725,40 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
 
       xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
 
-      assert xml =~ ~r|<P_9AZ>0\.00444444</P_9AZ>\s*<P_11NettoZ>0\.00</P_11NettoZ>|
-      assert xml =~ ~r|<P_13_1>0\.01</P_13_1>\s*<P_14_1>0\.00</P_14_1>|
-      assert xml =~ "<P_15>0.02</P_15>"
+      assert Regex.scan(~r/<P_11>([^<]+)<\/P_11>/, xml, capture: :all_but_first) ==
+               [["0.33"], ["0.33"], ["0.33"]]
+
+      assert xml =~ ~r|<P_13_1>0\.99</P_13_1>\s*<P_14_1>0\.23</P_14_1>|
+      assert xml =~ "<P_15>1.22</P_15>"
+    end
+
+    test "an issued invoice frozen with its unrounded line amounts keeps its totals", %{
+      org_id: org_id
+    } do
+      invoice = build_domestic_invoice(org_id: org_id, items: 3)
+
+      Enum.each(invoice.sales_invoice_items, fn item ->
+        Ash.Seed.update!(item, %{
+          quantity: 1,
+          unit_price: Decimal.new("0.333"),
+          stated_net_value: Decimal.new("0.333"),
+          stated_vat_value: Decimal.new("0.07659"),
+          stated_gross_value: Decimal.new("0.40959")
+        })
+      end)
+
+      invoice =
+        Ash.load!(
+          invoice,
+          [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
+          Keyword.put(@bridge_opts, :tenant, org_id)
+        )
+
+      xml = invoice |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+      assert xml =~ ~r|<P_13_1>1\.00</P_13_1>\s*<P_14_1>0\.23</P_14_1>|
+      assert xml =~ "<P_15>1.23</P_15>"
+      assert Decimal.equal?(invoice.amount.amount, Decimal.new("1.23"))
     end
   end
 

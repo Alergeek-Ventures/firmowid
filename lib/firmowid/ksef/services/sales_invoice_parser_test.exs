@@ -235,13 +235,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     Ash.Seed.update!(item, %{quantity: Decimal.new("1.5"), unit_price: Decimal.new("1.23")})
 
     # 1.5 × 1.23 is 1.845, which an outside issuer states as a net of 1.85 and the VAT of that
-    # net, 0.43, so its gross is 2.28; Firmowid's own renderer writes 0.42 and 2.27.
+    # net, 0.43, so its gross is 2.28; Firmowid's own renderer rounds the net to 1.85 as well.
     xml =
       invoice
       |> renderable()
       |> render()
-      |> String.replace("<P_14_1>0.42</P_14_1>", "<P_14_1>0.43</P_14_1>")
-      |> String.replace("<P_15>2.27</P_15>", "<P_15>2.28</P_15>")
 
     assert xml =~ "<P_11>1.85</P_11>"
     assert {:ok, %{sales_invoice_items: [parsed]}} = SalesInvoiceParser.parse(xml)
