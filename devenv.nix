@@ -2,7 +2,7 @@
 
 let
   # Owner of the Hex version; the lint job in ci.yml keeps CI and Containerfile.app in sync.
-  hex-version = "2.8.0";
+  hex-version = "2.7.0";
 
   # Shared with translations-prepare.yml, which installs Elixir without the whole devenv.
   beamPackages = import ./beam-packages.nix { inherit pkgs; };
