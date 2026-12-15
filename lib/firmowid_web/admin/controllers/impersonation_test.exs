@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Admin.Controllers.ImpersonationTest do
   alias AshAuthentication.Plug.Helpers
   alias Firmowid.Core
   alias Firmowid.Core.SupportAccess
+  alias Firmowid.S3Client
   alias FirmowidWeb.Infrastructure.UserAuth
 
   test "entering an account records who entered, as whom, and the token's latest end", %{
@@ -156,6 +157,67 @@ defmodule FirmowidWeb.Admin.Controllers.ImpersonationTest do
 
     assert redirected_to(returned_after_switch) == "/admin/rozliczenia/#{organization_id}"
     assert %DateTime{} = reload(third.id, organization_id, another_superuser).ended_at
+  end
+
+  test "organization admins and employees cannot start an impersonation entry" do
+    admin = admin_fixture()
+    own_organization_id = admin.member.organization_id
+    foreign_admin = admin_fixture()
+    foreign_organization_id = foreign_admin.member.organization_id
+    employee = user_in_org_fixture(own_organization_id)
+
+    # A superuser witness only reads the register below; it never enters.
+    witness = superuser_fixture()
+
+    cases = [
+      {"organization admin targeting own organization", admin, own_organization_id},
+      {"organization admin targeting a foreign organization", admin, foreign_organization_id},
+      {"employee targeting own organization", employee, own_organization_id}
+    ]
+
+    for {label, actor, target_organization_id} <- cases do
+      conn =
+        build_conn()
+        |> init_test_session(%{})
+        |> Helpers.store_in_session(actor)
+        |> post("/admin/rozliczenia/#{target_organization_id}/impersonacja")
+
+      assert redirected_to(conn) == "/", label
+      assert get_session(conn, "impersonator_token") == nil, label
+      assert get_session(conn, UserAuth.support_access_session_key()) == nil, label
+
+      assert get_session(conn, UserAuth.support_access_organization_session_key()) == nil, label
+    end
+
+    assert SupportAccess.list_register(own_organization_id, witness) == []
+    assert SupportAccess.list_register(foreign_organization_id, witness) == []
+  end
+
+  test "a support attachment opens for a superuser but not for an organization admin of its organization" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    attachment_id = Ash.UUID.generate()
+    filename = "zalacznik.txt"
+    key = "#{organization_id}/zgloszenia/#{attachment_id}/#{filename}"
+    %Req.Response{status: 200} = S3Client.upload_binary!("support attachment test file", key)
+
+    path = "/admin/zgloszenia/#{organization_id}/#{attachment_id}/#{filename}"
+
+    opened =
+      build_conn()
+      |> init_test_session(%{})
+      |> Helpers.store_in_session(superuser_fixture())
+      |> get(path)
+
+    assert redirected_to(opened) =~ key
+
+    denied =
+      build_conn()
+      |> init_test_session(%{})
+      |> Helpers.store_in_session(admin)
+      |> get(path)
+
+    assert redirected_to(denied) == "/"
   end
 
   defp superuser_fixture, do: Ash.Seed.update!(admin_fixture(), %{system_role: :superuser})
