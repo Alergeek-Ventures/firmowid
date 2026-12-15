@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   # Swaps the application's Google credentials and HTTP adapter.
   use FirmowidWeb.ConnCase, async: false
 
+  import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
   import Phoenix.LiveViewTest
 
@@ -14,6 +15,10 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   alias Assent.HTTPAdapter.HTTPResponse
   alias Firmowid.Core
   alias FirmowidWeb.Auth.Utilities.Navigation
+
+  require Ash.Query
+
+  @google_failed "Logowanie Google nie powiodło się. Spróbuj ponownie."
 
   defmodule FakeGoogle do
     @moduledoc """
@@ -51,12 +56,15 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
       claims = %{
         "iss" => @issuer,
         "aud" => "test-client-id",
-        "sub" => "google-#{opts[:email]}",
+        # Real Google subjects are stable per account and independent of the
+        # current email, so the stand-in must be too: a changing subject would
+        # link a second identity instead of resolving the existing one.
+        "sub" => "google-stable-sub",
         "iat" => now,
         "exp" => now + 300,
         "nonce" => nonce,
         "email" => opts[:email],
-        "email_verified" => true
+        "email_verified" => Keyword.get(opts, :email_verified, true)
       }
 
       {_fields, id_token} =
@@ -100,6 +108,8 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
 
     %{user: user}
   end
+
+  @stable_google_sub "google-stable-sub"
 
   test "a sign-in remembers the browser, and still counts as fresh", %{conn: conn} do
     conn = google_sign_in(conn)
@@ -194,15 +204,178 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
     assert get_session(conn, :user_token)
   end
 
+  test "a new Google account from the sign-up page is confirmed, accepted the terms, is remembered and ends in onboarding",
+       %{conn: conn, key: key} do
+    email = unique_user_email()
+
+    put_env(
+      :ash_authentication,
+      :http_adapter,
+      {FakeGoogle, key: key, email: email}
+    )
+
+    conn = google_sign_in(conn, Navigation.google_auth_path(:registration))
+
+    assert get_session(conn, :user_token)
+
+    assert %{value: token, http_only: true, same_site: "Lax", max_age: max_age} =
+             conn.resp_cookies["remember_me"]
+
+    assert token != ""
+    assert max_age == 30 * 24 * 60 * 60
+
+    user = Core.get_user_by_email!(email, authorize?: false)
+    assert user.confirmed_at
+    assert user.terms_accepted_at
+    assert user.terms_accepted_version == Firmowid.Core.Terms.version()
+
+    # A new account has no organization yet: the callback lands on the
+    # signed-in path, which sends a user without an organization to onboarding.
+    assert redirected_to(conn) == "/czasosledz"
+    assert redirected_to(get(recycle(conn), redirected_to(conn))) == "/organizacja"
+  end
+
+  describe "Google failures" do
+    test "a callback denied by the user lands on the sign-in page with a flash and no session",
+         %{conn: conn} do
+      started = get(conn, Navigation.google_auth_path(:login))
+
+      %{"state" => state} =
+        started |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+      conn =
+        capture_conn(fn ->
+          get(recycle(started), ~p"/auth/user/google/callback",
+            error: "access_denied",
+            state: state
+          )
+        end)
+
+      assert redirected_to(conn) == ~p"/zaloguj"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               @google_failed
+
+      refute get_session(conn, :user_token)
+    end
+
+    test "a callback with a forged state lands on the sign-in page with a flash and no session",
+         %{conn: conn} do
+      started = get(conn, Navigation.google_auth_path(:login))
+
+      %{"nonce" => nonce} =
+        started |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+      conn =
+        capture_conn(fn ->
+          get(recycle(started), ~p"/auth/user/google/callback",
+            code: nonce,
+            state: "forged-state"
+          )
+        end)
+
+      assert redirected_to(conn) == ~p"/zaloguj"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               @google_failed
+
+      refute get_session(conn, :user_token)
+    end
+
+    test "an unverified Google email lands on the sign-in page with a flash and no session",
+         %{conn: conn, key: key} do
+      email = unique_user_email()
+
+      put_env(
+        :ash_authentication,
+        :http_adapter,
+        {FakeGoogle, key: key, email: email, email_verified: false}
+      )
+
+      conn = capture_conn(fn -> google_sign_in(conn) end)
+
+      assert redirected_to(conn) == ~p"/zaloguj"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               @google_failed
+
+      refute get_session(conn, :user_token)
+
+      assert [] =
+               Firmowid.Core.User
+               |> Ash.Query.filter(email == ^email)
+               |> Ash.read!(authorize?: false)
+
+      stable_sub = @stable_google_sub
+
+      assert [] =
+               Firmowid.Core.UserIdentity
+               |> Ash.Query.filter(strategy == "google" and uid == ^stable_sub)
+               |> Ash.read!(authorize?: false)
+    end
+
+    test "a Google address of an unconfirmed password account lands on the password reset page with no session",
+         %{conn: conn, key: key} do
+      existing = user_fixture()
+      assert is_nil(existing.confirmed_at)
+
+      put_env(
+        :ash_authentication,
+        :http_adapter,
+        {FakeGoogle, key: key, email: to_string(existing.email)}
+      )
+
+      conn = capture_conn(fn -> google_sign_in(conn) end)
+
+      assert redirected_to(conn) == ~p"/resetuj-haslo"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               "Ten adres email ma już konto z hasłem. Aby zalogować się przez Google, najpierw zresetuj hasło."
+
+      refute get_session(conn, :user_token)
+    end
+  end
+
+  test "return_to survives the Google round trip", %{conn: conn} do
+    conn = get(conn, ~p"/ustawienia/konto")
+
+    assert redirected_to(conn) == ~p"/zaloguj"
+    assert get_session(conn, :return_to) == ~p"/ustawienia/konto"
+
+    conn = google_sign_in(recycle(conn))
+
+    assert redirected_to(conn) == ~p"/ustawienia/konto"
+    assert get_session(conn, :user_token)
+  end
+
   # Starts the sign-in from the Google button's link, then returns from Google with
   # the request's state, and its nonce as the code (see `FakeGoogle`).
-  defp google_sign_in(conn) do
-    conn = get(conn, Navigation.google_auth_path(:login))
+  defp google_sign_in(conn, path \\ Navigation.google_auth_path(:login)) do
+    conn = get(conn, path)
 
-    %{"state" => state, "nonce" => nonce} =
+    query =
       conn |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
 
+    # The browser is sent to Google with this app's configured client and with
+    # the callback registered in the Google console; a drift in either breaks
+    # production sign-in even when the callback itself works.
+    assert query["client_id"] == "test-client-id"
+
+    assert String.ends_with?(query["redirect_uri"], "/auth/user/google/callback"),
+           "expected redirect_uri to end in the Google callback, got: #{query["redirect_uri"]}"
+
+    %{"state" => state, "nonce" => nonce} = query
+
     conn |> recycle() |> get(~p"/auth/user/google/callback", code: nonce, state: state)
+  end
+
+  # Runs a request whose failure is logged, keeping its connection for the assertions
+  # and the log out of the test output.
+  defp capture_conn(fun) do
+    test_pid = self()
+    _log = capture_log(fn -> send(test_pid, {:google_test_conn, fun.()}) end)
+    assert_received {:google_test_conn, conn}
+    conn
   end
 
   defp put_env(app, key, value) do
