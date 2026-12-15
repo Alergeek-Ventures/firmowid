@@ -13759,11 +13759,6 @@ msgstr ""
 msgid "Related parties (TP)"
 msgstr ""
 
-#: lib/firmowid_web/auth/views/login.ex
-#, elixir-autogen, elixir-format
-msgid "Remember me"
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Remembers your choice in the banner. Validity: 1 year."

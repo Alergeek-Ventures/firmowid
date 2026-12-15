@@ -36,7 +36,6 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
       {:ok, lv, html} = live(conn, ~p"/zaloguj-haslem")
 
       assert has_element?(lv, "#login_form input[type=password]")
-      assert has_element?(lv, "#remember-me[type=checkbox]")
       assert has_element?(lv, ~s|a[href="/zaloguj"]|)
       assert html =~ "Zapomniałeś hasła?"
     end
@@ -47,7 +46,7 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
       {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
 
       form =
-        form(lv, "#login_form", user: %{email: "test@email.com", password: "123456", remember_me: true})
+        form(lv, "#login_form", user: %{email: "test@email.com", password: valid_user_password() <> "-wrong"})
 
       conn = submit_form(form, conn)
 

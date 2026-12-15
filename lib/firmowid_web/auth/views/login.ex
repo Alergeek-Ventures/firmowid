@@ -43,14 +43,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
           />
         </div>
 
-        <div class="mt-4 flex items-center justify-between gap-4">
-          <.input
-            id="remember-me"
-            name="user[remember_me]"
-            checked={false}
-            type="checkbox"
-            label={gettext("Remember me")}
-          />
+        <div class="mt-4 flex justify-end">
           <.link
             kind="unstyled"
             redirect={~p"/resetuj-haslo"}

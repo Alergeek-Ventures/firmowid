@@ -73,7 +73,7 @@ defmodule FirmowidWeb.Auth.Views.BlockedPagesTest do
 
     lv
     |> form("#login_form",
-      user: %{email: user.email, password: valid_user_password(), remember_me: true}
+      user: %{email: user.email, password: valid_user_password()}
     )
     |> submit_form(conn)
   end

@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
     conn =
       lv
       |> form("#login_form",
-        user: %{email: user.email, password: valid_user_password(), remember_me: false}
+        user: %{email: user.email, password: valid_user_password()}
       )
       |> submit_form(conn)
 
@@ -221,11 +221,11 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
       %{user: Ash.Seed.update!(user_fixture(), %{confirmed_at: DateTime.utc_now()})}
     end
 
-    test "a ticked box signs the browser in again once the session is gone", %{
+    test "a sign-in signs the browser in again once the session is gone", %{
       conn: conn,
       user: user
     } do
-      conn = sign_in(conn, user, true)
+      conn = sign_in(conn, user)
 
       assert %{value: token, http_only: true, same_site: "Lax", max_age: max_age} =
                conn.resp_cookies["remember_me"]
@@ -236,16 +236,9 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
                build_conn() |> put_req_cookie("remember_me", token) |> live(~p"/czasosledz")
     end
 
-    test "an unticked box sets no cookie", %{conn: conn, user: user} do
-      conn = sign_in(conn, user, false)
-
-      assert redirected_to(conn) == "/czasosledz"
-      refute Map.has_key?(conn.resp_cookies, "remember_me")
-    end
-
     for {method, path} <- [delete: "/wyloguj", post: "/zaloguj-ponownie"] do
       test "#{method} #{path} deletes and revokes the cookie", %{conn: conn, user: user} do
-        conn = sign_in(conn, user, true)
+        conn = sign_in(conn, user)
         token = conn.resp_cookies["remember_me"].value
 
         conn = conn |> recycle() |> unquote(method)(unquote(path))
@@ -273,13 +266,11 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
     {impersonated, superuser}
   end
 
-  defp sign_in(conn, user, remember_me) do
+  defp sign_in(conn, user) do
     {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
 
     lv
-    |> form("#login_form",
-      user: %{email: user.email, password: valid_user_password(), remember_me: remember_me}
-    )
+    |> form("#login_form", user: %{email: user.email, password: valid_user_password()})
     |> submit_form(conn)
   end
 end
