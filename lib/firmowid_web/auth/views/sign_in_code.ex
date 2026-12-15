@@ -147,7 +147,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
   def mount(_params, session, socket) do
     case session[@session_key] do
       email when is_binary(email) -> {:ok, assign_page(socket, session, email, nil)}
-      nil -> {:ok, redirect(socket, to: ~p"/zaloguj")}
+      _no_address -> {:ok, redirect(socket, to: ~p"/zaloguj")}
     end
   end
 

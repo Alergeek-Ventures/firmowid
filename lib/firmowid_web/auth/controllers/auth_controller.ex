@@ -48,7 +48,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   # for it.
   def success(conn, {:otp, :request}, _user, _token) do
     conn
-    |> put_session(SignInCode.session_key(), conn.params["user"]["email"])
+    |> put_session(SignInCode.session_key(), submitted_email(conn))
     |> redirect(to: ~p"/zaloguj-kodem")
   end
 
@@ -254,14 +254,19 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   # The login and sign-up views prefill the email field from this flash.
   defp keep_email(conn, {:password, phase}) when phase in [:sign_in, :register],
-    do: put_flash(conn, :email, conn.params["user"]["email"])
+    do: put_flash(conn, :email, submitted_email(conn))
 
-  defp keep_email(conn, {:otp, :request}), do: put_flash(conn, :email, conn.params["user"]["email"])
+  defp keep_email(conn, {:otp, :request}), do: put_flash(conn, :email, submitted_email(conn))
 
   # The code page reads the address from the session, also after a link opened in another browser.
-  defp keep_email(conn, {:otp, :sign_in}), do: put_session(conn, SignInCode.session_key(), conn.params["user"]["email"])
+  defp keep_email(conn, {:otp, :sign_in}), do: put_session(conn, SignInCode.session_key(), submitted_email(conn))
 
   defp keep_email(conn, _activity), do: conn
+
+  # A crafted form can send anything in place of the address.
+  defp submitted_email(%Plug.Conn{params: %{"user" => %{"email" => email}}}) when is_binary(email), do: email
+
+  defp submitted_email(_conn), do: nil
 
   defp duplicate_email?(%Invalid{errors: errors}) when is_list(errors),
     do: Enum.any?(errors, &match?(%Ash.Error.Changes.InvalidAttribute{field: :email}, &1))
