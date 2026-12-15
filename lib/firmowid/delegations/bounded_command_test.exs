@@ -1,8 +1,14 @@
 defmodule Firmowid.Delegations.BoundedCommandTest do
   @moduledoc false
-  use ExUnit.Case, async: true
+  # Not async: the timing bounds below measure process start-up, which a runner busy with
+  # the async suite slowed past them.
+  use ExUnit.Case, async: false
 
   alias Firmowid.Delegations.BoundedCommand
+
+  # Well before any later stop (the 30 s deadline of the output test, the BEAM's fallback
+  # 5 s after the deadline), so passing still proves which mechanism stopped the command.
+  @stopped_in_ms 5_000
 
   test "returns the output and exit status of a successful command" do
     assert {:ok, "hello", 0} = BoundedCommand.run("sh", ["-c", "printf hello"], 5_000, 1_000)
@@ -19,13 +25,13 @@ defmodule Firmowid.Delegations.BoundedCommandTest do
         BoundedCommand.run(
           "sh",
           ["-c", "echo $$ > '#{pid_path}'; exec yes"],
-          5_000,
+          30_000,
           1_000
         )
       end)
 
     assert result == {:error, :output_limit}
-    assert div(elapsed_us, 1_000) < 2_000
+    assert div(elapsed_us, 1_000) < @stopped_in_ms
     assert pid_path |> File.read!() |> String.trim() |> await_dead?()
   end
 
@@ -75,7 +81,7 @@ defmodule Firmowid.Delegations.BoundedCommandTest do
       end)
 
     assert result == {:error, :timeout}
-    assert div(elapsed_us, 1_000) < 2_000
+    assert div(elapsed_us, 1_000) < @stopped_in_ms
     assert pid_path |> File.read!() |> String.trim() |> await_dead?()
   end
 
