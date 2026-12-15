@@ -2,11 +2,11 @@
 title: "Ile kosztuje program do KSeF? Ceny z grudnia 2026 r."
 description: "Ceny programów z wysyłką do KSeF i fakturami bez limitu na 9.12.2026: od 0 zł do 60 zł netto miesięcznie. Co podnosi cenę: użytkownicy, bank, księgowość."
 published: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-15
 category: wybor-programu
 ---
 
-Program do KSeF kosztuje od 0 zł do 60 zł netto miesięcznie, jeśli chodzi tylko o faktury bez limitu. Bezpłatna jest Aplikacja Podatnika KSeF ministerstwa, a 9 grudnia 2026 r. najtańszy płatny plan bez limitu faktur, eFaktury Plus w Comarch Betterfly, kosztował 4,99 zł netto.
+Program do KSeF kosztuje od 0 zł do 60 zł netto miesięcznie, jeśli chodzi tylko o faktury bez limitu. Za 0 zł wystawisz je w Firmowidzie w planie Darmowym, razem z jednym kontem bankowym, albo w Aplikacji Podatnika KSeF ministerstwa. 9 grudnia 2026 r. najtańszy płatny plan bez limitu faktur, eFaktury Plus w Comarch Betterfly, kosztował 4,99 zł netto.
 
 Drożej robi się dopiero wtedy, gdy do faktur dochodzi więcej osób, połączenie z bankiem albo księgowość. Księgowość, czyli KPiR albo ewidencja ryczałtu, bywa osobnym pakietem: w wFirmie kosztuje 60 zł netto miesięcznie.
 
@@ -16,8 +16,8 @@ Ceny netto za miesiąc ze stron producentów, sprawdzone 9 grudnia 2026 r. Każd
 
 | Program                  | Plan          | Cena / mies. | Warunek ceny        |
 | ------------------------ | ------------- | ------------ | ------------------- |
-| Aplikacja Podatnika KSeF | narzędzie MF  | 0 zł         | bez warunków        |
 | Firmowid                 | Darmowy       | 0 zł         | 2 użytkowników      |
+| Aplikacja Podatnika KSeF | narzędzie MF  | 0 zł         | bez warunków        |
 | Comarch Betterfly        | eFaktury Plus | 4,99 zł      | 59,88 zł za rok     |
 | Firmowid                 | Mini          | 9 zł         | płatność miesięczna |
 | inFakt                   | Mini          | 9,90 zł      | rozliczenie roczne  |
