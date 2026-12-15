@@ -142,6 +142,27 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   end
 
   @doc """
+  Plug: signs a browser without a live session in from its remember-me cookie.
+
+  Install after `load_from_session`, which drops a session token that expired after its
+  two weeks or was revoked. The library's `sign_in_with_remember_me` skips any browser
+  that still sends such a token, so a valid cookie would not keep it signed in. An
+  impersonated session is left to `validate_impersonated_session/2`, which ends it.
+  """
+  @spec restore_remembered_session(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
+  def restore_remembered_session(%Plug.Conn{assigns: %{current_user: %User{}}} = conn, _opts), do: conn
+
+  def restore_remembered_session(conn, _opts) do
+    if get_session(conn, @support_access_session_key) do
+      conn
+    else
+      conn
+      |> Helpers.sign_in_using_remember_me(:firmowid)
+      |> Helpers.retrieve_from_session(:firmowid)
+    end
+  end
+
+  @doc """
   Plug: ends a browser session whose impersonator no longer has authority.
   """
   @spec validate_impersonated_session(Plug.Conn.t(), term()) :: Plug.Conn.t()

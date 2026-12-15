@@ -54,8 +54,8 @@ defmodule FirmowidWeb.Core.Router do
     plug :put_secure_browser_headers
     plug FirmowidWeb.Infrastructure.Plugs.ContentSecurityPolicy
 
-    plug :sign_in_with_remember_me
     plug :load_from_session
+    plug :restore_remembered_session
     plug :validate_impersonated_session
     plug FirmowidWeb.Auth.Plugs.KeepSignedIn
     plug :restore_live_socket_id
