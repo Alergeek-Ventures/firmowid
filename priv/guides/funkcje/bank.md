@@ -44,11 +44,11 @@ Wcześniej braliśmy wyciąg z banku i długopisem skreślaliśmy każdy przelew
 
 Bank podłączasz raz i trwa to kilkanaście sekund. Wybierasz go z listy, logujesz się na stronie banku i tam dajesz zgodę. Od tej chwili Firmowid sam pobiera przelewy i szuka do nich faktur.
 
-| Krok                     | Gdzie          | Co                                                              | Ekran                                                                                                                 |
-| ------------------------ | -------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Wybierz bank             | Konta bankowe  | kafel banku, logowanie i zgoda na stronie banku                 | ![Strona „Dodaj konto bankowe” z kaflami banków](/images/guides/pomoc/bank-2-wybor-banku.webp)                        |
-| Przelewy przychodzą same | w tle          | historia do 90 dni wstecz, potem nowe przelewy co drugi dzień   | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp)             |
-| Zatwierdź albo pomiń     | strona faktury | pewne pary łączą się same, przy pozostałych klikasz „Zatwierdź” | ![Faktura kosztowa z proponowanym przelewem i przyciskiem „Zatwierdź”](/images/guides/funkcje/kosztowa-sugestie.webp) |
+| Krok                     | Gdzie          | Co                                                            | Ekran                                                                                                               |
+| ------------------------ | -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Wybierz bank             | Konta bankowe  | kafel banku, logowanie i zgoda na stronie banku               | ![Strona „Dodaj konto bankowe” z kaflami banków](/images/guides/pomoc/bank-2-wybor-banku.webp)                      |
+| Przelewy przychodzą same | w tle          | historia do 90 dni wstecz, potem nowe przelewy co drugi dzień | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp)           |
+| Dopasuj albo pomiń       | strona faktury | pewne pary łączą się same, przy pozostałych klikasz „Dopasuj” | ![Faktura kosztowa z proponowanym przelewem i przyciskiem „Dopasuj”](/images/guides/funkcje/kosztowa-sugestie.webp) |
 
 Krok po kroku: [Jak podłączyć konto bankowe](/pomoc/podlaczenie-konta-bankowego).
 

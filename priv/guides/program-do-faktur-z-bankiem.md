@@ -74,7 +74,7 @@ Każda para dostaje ocenę pewności. Liczy się w niej:
 - liczba dni między przelewem a terminem płatności albo datą wystawienia;
 - numer rachunku i waluta.
 
-Ocena to liczba od 0 do 1. Firmowid łączy parę sam dopiero przy 0,9989, a faktura dostaje wtedy plakietkę „Komplet”. Słabsze pary trafiają na listę „Potencjalne transakcje dla dokumentu” przy fakturze i „Potencjalne faktury dla tej transakcji” przy przelewie, z przyciskiem „Zatwierdź”. Ocena pochodzi z modelu statystycznego o stałych wagach, więc ta sama para zawsze dostaje ten sam wynik.
+Ocena to liczba od 0 do 1. Firmowid łączy parę sam dopiero przy 0,9989, a faktura dostaje wtedy plakietkę „Komplet”. Słabsze pary trafiają do panelu „Dopasuj płatność” przy fakturze, z przyciskiem „Dopasuj”, i na listę „Potencjalne faktury dla tej transakcji” przy przelewie, z przyciskiem „Zatwierdź”. Ocena pochodzi z modelu statystycznego o stałych wagach, więc ta sama para zawsze dostaje ten sam wynik.
 
 Przykład: faktura FV 14/12/2026 na 12 300 zł, a dwa dni po terminie wpływa 12 300 zł od tego samego klienta z numerem faktury w tytule. Taka para zamyka się bez kliknięcia. Gdy klient wpisze tylko „za usługi”, ta sama wpłata pojawi się jako propozycja.
 

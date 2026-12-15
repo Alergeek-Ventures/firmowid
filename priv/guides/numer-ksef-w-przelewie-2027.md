@@ -67,7 +67,7 @@ Po co to wszystko, resort tłumaczy jednym zdaniem: „Głównym celem jest prze
 
 ## Numer KSeF w przelewie a Firmowid
 
-Firmowid przelewów nie wysyła. Przy fakturze kosztowej jest okno „Dane do przelewu” z przyciskiem „Skopiuj dane”, a tytuł zaczyna się tam od słów „Płatność za fakturę” i zawiera numer nadany przez sprzedawcę. Numer KSeF jest na fakturze osobno i trzeba go dopisać do tytułu samemu. Identyfikatorów zbiorczych program nie generuje.
+Firmowid przelewów nie wysyła. Przy fakturze kosztowej jest okno „Dane do przelewu”, w którym każde pole kopiuje się osobnym przyciskiem. Tytułem jest tam numer nadany przez sprzedawcę. Numer KSeF stoi w tym oknie w osobnym polu i trzeba go dopisać do tytułu samemu. Identyfikatorów zbiorczych program nie generuje.
 
 ![Od 2027 r. numer KSeF w tytule przelewu podaje czynny podatnik VAT płacący innemu czynnemu podatnikowi, a zwolnionych z VAT to nie dotyczy, chyba że płacą w MPP. Przelew za kilka faktur jednego sprzedawcy ma identyfikator zbiorczy do 500 faktur. O obowiązku decyduje data płatności.](/images/guides/numer-ksef-w-przelewie-kto-podaje.webp)
 

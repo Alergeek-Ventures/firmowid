@@ -47,7 +47,7 @@ Firmowid odczytuje z pliku sprzedawcę, numer faktury, daty, kwotę, walutę i p
 
 **Opis i komentarz.** Każda faktura dostaje krótki opis tego, co kupiono, i czytelną nazwę sprzedawcy. Komentarz dla biura księgowego wpisujesz na stronie faktury, a do pliku PDF trafia on jako osobna strona.
 
-**Płatność.** Przycisk „Skopiuj dane” podaje odbiorcę, numer konta, tytuł i kwotę przelewu. Płacisz w swoim banku. Gdy przelew pojawi się na podłączonym koncie, Firmowid przypina go do faktury. Fakturę opłaconą gotówką oznaczasz przyciskiem „Pomiń”. Więcej: [Bank i dopasowanie przelewów](/funkcje/bank).
+**Płatność.** Przycisk „Dane do przelewu” podaje odbiorcę, numer konta, tytuł i kwotę przelewu, a każde pole kopiujesz jednym kliknięciem. Płacisz w swoim banku. Gdy przelew pojawi się na podłączonym koncie, Firmowid przypina go do faktury. Fakturę opłaconą gotówką oznaczasz przyciskiem „Pomiń”. Więcej: [Bank i dopasowanie przelewów](/funkcje/bank).
 
 **Biuro księgowe.** Dokumenty za miesiąc pobierasz w jednej paczce ZIP: pliki PDF, faktury z KSeF i zdjęcia, razem z komentarzami. Jak ją przygotować: [Paczka dokumentów dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
 
@@ -86,7 +86,7 @@ Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturowni
 | Pliki                            | PDF, JPG, PNG, do 50 naraz                    |
 | Odczyt danych z pliku            | automatyczny                                  |
 | Poprawianie odczytanych danych   | nie, usuwasz fakturę i wgrywasz plik ponownie |
-| Płatność                         | przycisk „Skopiuj dane” do przelewu w banku   |
+| Płatność                         | okno „Dane do przelewu” do przelewu w banku   |
 | Zlecanie przelewów z Firmowida   | nie                                           |
 | Zapłacone gotówką                | przycisk „Pomiń”                              |
 | Koniec miesiąca                  | paczka ZIP dla biura księgowego               |

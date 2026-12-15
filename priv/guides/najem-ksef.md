@@ -47,7 +47,7 @@ O 2027 r. ministerstwo pisało w maju krótko: „analizujemy postulaty rynku”
 
 Najkrótsza droga to kopia faktury z poprzedniego miesiąca. Firmowid daje do niej dwa wejścia:
 
-1. Na stronie wystawionej faktury przycisk „Kopiuj” otwiera kreator z jej danymi.
+1. Na stronie wystawionej faktury polecenie „Wystaw podobną” w menu „Więcej akcji” otwiera kreator z jej danymi.
 2. W kreatorze, w pierwszym kroku wyboru kontrahenta, zakładka „Ostatnie faktury” leży obok „Ostatnio wybierani”. Przycisk „Skopiuj” przy fakturze robi to samo.
 
 Kopia przenosi nabywcę, pozycje, walutę, sposób płatności, zwolnienie z VAT, uwagi na fakturze i komentarz wewnętrzny. Rachunek do wpłaty bierze się z domyślnego konta dla waluty. Gdy adres najemcy w bazie kontrahentów różni się od adresu z poprzedniej faktury, kreator pyta, którego użyć.
@@ -68,7 +68,7 @@ Osobna faktura za media? Można, ale nie trzeba. W Firmowidzie czynsz i prąd st
 
 ## Czynsz na koncie: dopasowanie przelewu
 
-Najemca przelał czynsz za marzec. Firmowid widzi wpływ na koncie i, jeśli jest pewny, sam przypina go do marcowej faktury z plakietką „Komplet”. Jeśli pewny nie jest, wpłata czeka przy fakturze na liście „Potencjalne transakcje dla dokumentu”, z przyciskiem „Zatwierdź”. Czynsz, który nie przyszedł, zostaje pod filtrem „Niedopasowane”.
+Najemca przelał czynsz za marzec. Firmowid widzi wpływ na koncie i, jeśli jest pewny, sam przypina go do marcowej faktury z plakietką „Komplet”. Jeśli pewny nie jest, wpłata czeka przy fakturze w panelu „Dopasuj wpłatę”, z przyciskiem „Dopasuj”. Czynsz, który nie przyszedł, zostaje pod filtrem „Niedopasowane”.
 
 Kłopot z najmem jest jeden: co miesiąc ta sama kwota od tej samej firmy. Marzec od kwietnia odróżni wtedy tylko numer w tytule przelewu. Od 2027 r. sprawa częściowo załatwia się sama, bo gdy obie strony są czynnymi podatnikami VAT, najemca według art. 108g ust. 1 „jest obowiązany do podania numeru identyfikującego te faktury w Krajowym Systemie e-Faktur”. Progi i przyciski opisuje instrukcja [dopasowania przelewów](/pomoc/dopasowanie-przelewow).
 
