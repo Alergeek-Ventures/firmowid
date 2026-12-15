@@ -66,7 +66,7 @@ Wgrywanie dokumentów spoza KSeF, łączenie banku i zapraszanie ludzi zostają 
 
 ## Jak opisać koszt, zanim trafi do biura?
 
-Przy fakturze kosztowej, w polu „Komentarz”. Pole zapisuje się samo w trakcie pisania i mieści do 10 000 znaków, więc wystarczy na „laptop dla nowej osoby w zespole” i na dłuższe wyjaśnienie zakupu mieszanego. Komentarz jest wewnętrzny: nie trafia do KSeF ani do kontrahenta. Widzi go każdy, kto ma dostęp do faktur w Firmowidzie, w tym biuro.
+Przy fakturze kosztowej, w polu „Opis wewnętrzny”. Pole zapisuje się samo w trakcie pisania i mieści do 10 000 znaków, więc wystarczy na „laptop dla nowej osoby w zespole” i na dłuższe wyjaśnienie zakupu mieszanego. Opis nie trafia do KSeF ani do kontrahenta. Widzi go każdy, kto ma dostęp do faktur w Firmowidzie, w tym biuro.
 
 Drugi element opisu to kategoria. W „Analizie”, w tabeli dokumentów, każdą fakturę przypisuje się do projektu albo do jednej z kategorii: „Firma”, „Podatki”, „Pominięte” lub własnej, dodanej przyciskiem „Nowa kategoria”. Dla firmy usługowej to od razu odpowiedź na pytanie, który klient albo projekt wygenerował koszt, a przy okazji wynik w [analizie rentowności](/funkcje/analiza).
 

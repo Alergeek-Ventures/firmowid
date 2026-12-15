@@ -78,7 +78,7 @@ Błędów rachunkowych system nie wychwyci. MF pisze o źle policzonej kwocie: �
 | Dane sprzedawcy                          | nie                          |
 | Kilka faktur jedną korektą zbiorczą      | nie                          |
 
-Przycisk „Anuluj” wystawia korektę zerującą pozycje. W oknie potwierdzenia jest zdanie: „Wystawimy fakturę korygującą zerującą pozycje”. Przy próbie usunięcia faktury z numerem KSeF program odpowiada: „Nie można usunąć faktury wysłanej do KSeF. Wystaw fakturę korygującą”.
+Polecenie „Anuluj fakturę…” w menu „Więcej akcji” wystawia korektę zerującą pozycje. W oknie potwierdzenia jest zdanie: „Wystawimy korektę, która wyzeruje wszystkie pozycje”. Przy próbie usunięcia faktury z numerem KSeF program odpowiada: „Nie można usunąć faktury wysłanej do KSeF. Wystaw fakturę korygującą”.
 
 ![Faktury z numerem KSeF nie da się zmienić, więc pomyłkę poprawia sprzedawca fakturą korygującą, a nabywca nie wystawia noty. Odrzucony plik wysyła się ponownie bez korekty. Przy błędnym NIP nabywcy wystawia się korektę do zera i nową fakturę.](/images/guides/korekta-faktury-ksef-kiedy.webp)
 
