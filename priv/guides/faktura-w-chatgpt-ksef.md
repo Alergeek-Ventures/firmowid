@@ -2,7 +2,7 @@
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-14
+updated: 2026-12-15
 category: ai-api-i-open-source
 ---
 
@@ -125,7 +125,7 @@ Przez plugin nie założysz nowego kontrahenta ani projektu, nie zaakceptujesz w
 
 ## Kto w firmie co zobaczy przez AI?
 
-Tyle, ile pozwala jego rola. Pracownik widzi swój czas, swoje urlopy i listę projektów. Faktur firmy nie zobaczy. Fakturę wystawi rola księgowość albo admin. Jeśli masz kilka firm, każdą łączysz z ChatGPT osobno.
+Tyle, ile pozwala jego rola. Pracownik widzi swój czas, swoje urlopy i listę projektów. Faktur firmy nie zobaczy. Fakturę wystawi rola wystawianie faktur, księgowość albo admin, a osoba z biura księgowego łączy własny ChatGPT w granicach swojej roli. Jeśli masz kilka firm, każdą łączysz z ChatGPT osobno.
 
 ChatGPT nie dostaje haseł do KSeF ani do banku. Połączenie z KSeF ustawia administrator firmy w Firmowidzie.
 
