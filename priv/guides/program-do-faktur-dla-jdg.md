@@ -2,11 +2,11 @@
 title: "Najprostszy program do faktur dla JDG: jak wybrać z KSeF"
 description: "Najprostszy program do faktur dla nowej JDG: konto bez karty, połączenie z KSeF w kilka minut i brak limitu faktur. Który program dla kogo, z cenami."
 published: 2026-11-06
-updated: 2026-12-04
+updated: 2026-12-15
 category: wybor-programu
 ---
 
-Najprostszy program do faktur dla nowej JDG to taki, w którym zakładasz konto bez karty, łączysz się z KSeF w kilka minut i wystawiasz fakturę w jednym formularzu. Przy kilku fakturach w miesiącu wystarczy bezpłatna Aplikacja Podatnika KSeF. Gdy chcesz też widzieć wpłaty z banku i czas projektów, takim programem jest Firmowid w planie Darmowym. Jeśli księgi prowadzisz samodzielnie, wybierz raczej wFirmę albo inny program z KPiR z porównania niżej.
+Najprostszy program do faktur dla nowej JDG to taki, w którym zakładasz konto bez karty, łączysz się z KSeF w kilka minut i wystawiasz fakturę w jednym formularzu. Tak działa Firmowid w planie Darmowym: kosztuje 0 zł, nie ma limitu faktur, a do tego pokazuje wpłaty z banku i czas projektów. Same faktury wystawisz też w bezpłatnej Aplikacji Podatnika KSeF, ale wpłat od klientów w niej nie zobaczysz. Jeśli księgi prowadzisz samodzielnie, potrzebujesz programu z KPiR, na przykład wFirmy z porównania niżej.
 
 ## Co znaczy najprostszy program dla nowej JDG?
 
@@ -28,8 +28,8 @@ Odpowiedź zależy od trzech rzeczy: kto prowadzi Twoje księgi, czy jesteś na 
 
 | Twoja sytuacja                    | Co wybrać                     |
 | --------------------------------- | ----------------------------- |
-| kilka faktur, biuro księgowe      | Aplikacja Podatnika KSeF      |
 | faktury, wpłaty z banku, projekty | Firmowid Darmowy              |
+| kilka faktur, biuro księgowe      | Aplikacja Podatnika KSeF      |
 | KPiR albo ryczałt prowadzisz sam  | wFirma, pakiet Księgowość     |
 | konto firmowe i faktury razem     | inFakt Mini                   |
 | do 3 faktur w miesiącu            | Fakturownia Micro albo iFirma |
@@ -147,7 +147,7 @@ Firmowid nie jest dla Ciebie, jeśli księgi chcesz prowadzić samodzielnie w ty
 
 ### Jaki program do faktur z KSeF będzie najprostszy dla nowo założonej JDG?
 
-Przy kilku fakturach w miesiącu Aplikacja Podatnika KSeF, bo jest bezpłatna i nie wymaga niczego poza Profilem Zaufanym. Gdy chcesz też widzieć wpłaty i czas projektów, Firmowid w planie Darmowym. Kryteria są w sekcji [Co znaczy najprostszy program dla nowej JDG?](#co-znaczy-najprostszy-program-dla-nowej-jdg)
+Firmowid w planie Darmowym: konto zakładasz bez karty, faktur nie ogranicza limit, a obok nich widzisz wpłaty i czas projektów. Do kilku faktur w miesiącu wystarczy też Aplikacja Podatnika KSeF, bo jest bezpłatna i nie wymaga niczego poza Profilem Zaufanym. Kryteria są w sekcji [Co znaczy najprostszy program dla nowej JDG?](#co-znaczy-najprostszy-program-dla-nowej-jdg)
 
 ### Czy darmowy program do faktur wystarczy jednoosobowej firmie?
 
