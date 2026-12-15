@@ -152,7 +152,7 @@ defmodule Firmowid.Core.User.AuthenticationTest do
       assert reset.confirmed_at
       assert {:error, _} = Strategy.action(strategy, :sign_in, credentials, [])
 
-      assert :error ==
+      assert :invalid ==
                Helpers.authenticate_resource_from_session(
                  User,
                  %{"user_token" => signed_in.__metadata__.token},
@@ -339,7 +339,7 @@ defmodule Firmowid.Core.User.AuthenticationTest do
   defp assert_revoked_sign_in(_method, result) do
     assert {:ok, signed_in} = result
 
-    assert :error ==
+    assert :invalid ==
              Sandbox.unboxed_run(Repo, fn ->
                Helpers.authenticate_resource_from_session(
                  User,
