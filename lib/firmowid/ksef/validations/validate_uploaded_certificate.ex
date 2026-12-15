@@ -67,7 +67,7 @@ defmodule Firmowid.Ksef.Validations.ValidateUploadedCertificate do
   end
 
   defp report(reason, certificate, private_key, password, organization_id) do
-    reason = reason_name(reason)
+    reason = Atom.to_string(reason)
 
     details =
       Map.merge(
@@ -95,8 +95,4 @@ defmodule Firmowid.Ksef.Validations.ValidateUploadedCertificate do
       extra: details
     )
   end
-
-  # XadesSigner's reasons are atoms; anything else is classified without its contents.
-  defp reason_name(reason) when is_atom(reason), do: Atom.to_string(reason)
-  defp reason_name(reason), do: Firmowid.ErrorKind.classify(reason)
 end
