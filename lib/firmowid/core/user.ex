@@ -26,6 +26,7 @@ defmodule Firmowid.Core.User do
 
   alias AshAuthentication.Strategy.Password.PasswordValidation
   alias AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenChange
+  alias AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenPreparation
   alias Firmowid.Checks.OrganizationMemberAdmin
   alias Firmowid.Checks.RecentSignIn
   alias Firmowid.Checks.SystemActorRole
@@ -140,6 +141,7 @@ defmodule Firmowid.Core.User do
     define :destroy, action: :destroy
     define :confirm, action: :confirm
     define :sign_in_with_remember_me, action: :sign_in_with_remember_me
+    define :remember_browser, action: :remember_browser, args: [:id]
     define :password_reset_with_password, action: :password_reset_with_password
     define :request_password_reset_with_password, action: :request_password_reset_with_password
     define :sign_in_with_token, action: :sign_in_with_token
@@ -235,11 +237,13 @@ defmodule Firmowid.Core.User do
 
       argument :email, :ci_string, allow_nil?: false
       argument :password, :string, allow_nil?: false, sensitive?: true
-      argument :remember_me, :boolean, allow_nil?: true
+      # Every sign-in keeps the browser signed in (see `FirmowidWeb.Auth.Plugs.KeepSignedIn`);
+      # the strategy's dispatcher sets the cookie. Public, so that a form rendered with the
+      # former "Remember me" box still signs in.
+      argument :remember_me, :boolean, default: true
 
       prepare AshAuthentication.Strategy.Password.SignInPreparation
-      # The "Remember me" box: the strategy's dispatcher sets the token as a cookie.
-      prepare AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenPreparation
+      prepare MaybeGenerateTokenPreparation
 
       metadata :token, :string, allow_nil?: false
       metadata :remember_me, :map, allow_nil?: true
@@ -270,6 +274,19 @@ defmodule Firmowid.Core.User do
       prepare set_context(%{extra_token_claims: %{"remembered" => true}})
 
       metadata :token, :string, allow_nil?: false
+    end
+
+    # A signed-in browser stays signed in until it has not been used for the :remember_me
+    # strategy's lifetime: each day of use replaces its cookie with a new one (see
+    # `FirmowidWeb.Auth.Plugs.KeepSignedIn`).
+    read :remember_browser do
+      description "Issue a new remember-me token for a signed-in user's browser."
+      get_by [:id]
+      argument :remember_me, :boolean, default: true, public?: false
+
+      prepare MaybeGenerateTokenPreparation
+
+      metadata :remember_me, :map, allow_nil?: false
     end
 
     update :confirm do

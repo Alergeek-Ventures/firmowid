@@ -162,7 +162,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp maybe_put_sign_in_toast(conn, _activity), do: conn
 
-  # The strategy's dispatcher has already set the remember-me cookie, if asked for.
+  # The strategy's dispatcher has already set the remember-me cookie.
   defp deny_sign_in(conn, user, block) do
     conn
     |> Helpers.delete_all_remember_me_cookies(:firmowid)
@@ -451,8 +451,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   @secure_cookies Application.compile_env(:firmowid, :environment) == :prod
 
   @doc """
-  Sets the remember-me cookie after a sign-in with a code, with Google, or with a password
-  and "Remember me" ticked. Like the
+  Sets the remember-me cookie after every sign-in and on each day's first visit (see
+  `FirmowidWeb.Auth.Plugs.KeepSignedIn`). Like the
   session cookie (see `FirmowidWeb.Core.Endpoint`), it is Secure only in production:
   development and tests reach Phoenix over plain http.
   """
