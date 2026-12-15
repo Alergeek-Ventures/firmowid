@@ -117,6 +117,9 @@ defmodule Firmowid.Core.User.AuthenticationTest do
 
       Core.change_email!(user, %{email: new_email, current_password: valid_user_password()}, actor: user)
 
+      # The old address stays until the change is confirmed, and so does its confirmation.
+      assert User.get!(user.id, actor: user).confirmed_at
+
       params = %{"confirm" => extract_token_from_email!("/potwierdz-email/")}
 
       for actor <- [nil, user_fixture()] do

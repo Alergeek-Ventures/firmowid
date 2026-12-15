@@ -91,6 +91,37 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     refute TokenResource.token_revoked?(Token, get_session(conn, :user_token))
   end
 
+  test "a code leaves the password of a confirmed account with an unfinished email change", %{
+    conn: conn
+  } do
+    user = Ash.Seed.update!(user_fixture(), %{confirmed_at: DateTime.utc_now()})
+    email = to_string(user.email)
+
+    Firmowid.Core.change_email!(
+      user,
+      %{email: unique_user_email(), current_password: valid_user_password()},
+      actor: user
+    )
+
+    conn = conn |> request_code(email) |> sign_in(email, received_code(email))
+
+    assert get_session(conn, :user_token)
+    signed_in = user_by_email(email)
+    assert signed_in.id == user.id
+    assert signed_in.hashed_password == user.hashed_password
+  end
+
+  test "a crafted address answers with a page, not an error", %{conn: conn} do
+    conn =
+      post(conn, ~p"/auth/user/otp/sign_in", %{"user" => %{"email" => ["x"], "otp" => "AAAAAA"}})
+
+    assert redirected_to(conn) == ~p"/zaloguj-kodem"
+    assert {:error, {:redirect, %{to: "/zaloguj"}}} = live(recycle(conn), ~p"/zaloguj-kodem")
+
+    conn = post(build_conn(), ~p"/auth/user/otp/sign_in", %{"user" => "x"})
+    assert redirected_to(conn)
+  end
+
   test "a wrong code signs in to nothing and leaves an unconfirmed account as it is", %{
     conn: conn
   } do

@@ -432,6 +432,12 @@ defmodule Firmowid.Core.User do
       # A session alone must not move the account to an address its holder controls.
       validate {PasswordValidation, strategy_name: :password, password_argument: :current_password},
         where: [attribute_does_not_equal(:hashed_password, nil)]
+
+      # The confirmation add-on clears `confirmed_at` on an email change it has not changed
+      # itself, though the account keeps its proven address until the new one is confirmed.
+      # Without this a code sign-in would take the account over (`ClaimUnconfirmedAccount`)
+      # and Google would refuse it.
+      change atomic_update(:confirmed_at, expr(confirmed_at))
     end
 
     update :set_locale do
