@@ -646,7 +646,10 @@ jobs:
       ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' &&
           (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
     needs: [changes, translations]
-    runs-on: selenge
+    # Pull requests and the merge queue take the first free runner on selenge or on the
+    # office Macs (linux-any: x86_64 or arm64), so a busy selenge no longer holds them up.
+    # A push to main stays on selenge, like Dialyzer's.
+    runs-on: ${{ github.event_name == 'push' && 'selenge' || 'linux-any' }}
     env:
       MIX_ENV: test
     steps:
@@ -715,7 +718,11 @@ jobs:
     name: Dialyzer
     if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
     needs: [changes, translations]
-    runs-on: selenge
+    # Pull requests and the merge queue take the first free runner on selenge or on the
+    # office Macs (linux-any: x86_64 or arm64). A push to main stays on selenge: it commits
+    # main's build to selenge's runner build cache below. Caches are keyed by runner.arch,
+    # so the two architectures never share a PLT or a build.
+    runs-on: ${{ github.event_name == 'push' && 'selenge' || 'linux-any' }}
     permissions:
       contents: read
       # Proves to the runner host that a build cache comes from a push to main.
