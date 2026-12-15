@@ -582,23 +582,29 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             {gettext("Copy")}
           </.button>
         </div>
-        <.modal_footer :if={@can_write_invoicing?}>
+        <p :if={@can_write_invoicing? && @invoice.share_token} class="mt-3 text-sm text-grey-600">
+          <span id="share-link-turn-off-question">
+            {gettext("Did the link reach the wrong person?")}
+          </span>
           <.button
-            :if={@invoice.share_token}
             id="share-link-turn-off"
+            aria-describedby="share-link-turn-off-question"
             type="button"
-            variant="outline"
+            variant="link"
+            accent="teal"
             size="small"
+            class="inline-block! h-auto! p-0! align-baseline"
             phx-click={
               hide_modal("share-link-modal")
               |> JS.push_focus(to: "#invoice-actions-trigger")
               |> show_modal("revoke-share-link-modal")
             }
           >
-            {gettext("Turn off link")}
+            {gettext("Turn it off")}
           </.button>
+        </p>
+        <.modal_footer :if={@can_write_invoicing? && !@invoice.share_token}>
           <.button
-            :if={!@invoice.share_token}
             type="button"
             variant="outline"
             size="small"
@@ -607,7 +613,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             {gettext("Close")}
           </.button>
           <.button
-            :if={!@invoice.share_token}
             id="share-invoice-button"
             type="button"
             variant="special"

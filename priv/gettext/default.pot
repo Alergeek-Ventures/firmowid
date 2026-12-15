@@ -6103,6 +6103,11 @@ msgstr ""
 msgid "Did the client pay in cash or to an account outside Firmowid? Skip searching for the payment and the invoice will be settled outside the system."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Did the link reach the wrong person?"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/eu_vat_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Did you mean %{number}?"
@@ -18594,6 +18599,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "weekday name"
 msgid "Tuesday"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Turn it off"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
