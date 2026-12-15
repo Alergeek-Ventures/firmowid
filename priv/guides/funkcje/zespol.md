@@ -1,8 +1,8 @@
 ---
 title: "Zespół: role, wnioski urlopowe online i dokumenty pracowników"
-description: "Firmowid dla małego zespołu: cztery role, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie z innymi programami."
+description: "Firmowid dla małego zespołu: pięć ról, w tym dla biura księgowego, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie z innymi programami."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-15
 landing:
   kicker: "Funkcje · Zespół"
   note: "każdy widzi swoje"
@@ -10,7 +10,7 @@ landing:
     - label: "Cena"
       value: "0 zł do 2 osób, 29 zł netto do 5"
     - label: "Role"
-      value: "pracownik, fakturowanie, księgowość, admin"
+      value: "pracownik, wystawianie faktur, fakturowanie, księgowość, admin"
     - label: "Wnioski"
       value: "urlop, delegacja, zmiana ewidencji"
 ---
@@ -37,16 +37,18 @@ Osobę dodajesz z listy zespołu: klikasz „Dodaj pracownika”, wybierasz rol�
 
 Rola decyduje o tym, co dana osoba widzi i co może zmienić. Nie zależy od rodzaju umowy, więc konto może mieć także zleceniobiorca.
 
-|                                     | Pracownik | Fakturowanie | Księgowość | Admin |
-| ----------------------------------- | --------- | ------------ | ---------- | ----- |
-| Swój czas, urlopy, delegacje, umowy | tak       | tak          | tak        | tak   |
-| Podgląd faktur i przelewów          | nie       | tak          | tak        | tak   |
-| Asystent                            | nie       | tak          | tak        | tak   |
-| Wystawianie faktur, KSeF            | nie       | nie          | tak        | tak   |
-| Dopasowanie przelewów               | nie       | nie          | tak        | tak   |
-| Akceptacja wniosków                 | nie       | nie          | nie        | tak   |
-| Stawki, wynagrodzenia               | nie       | nie          | nie        | tak   |
-| Bank, połączenie z KSeF             | nie       | nie          | nie        | tak   |
+|                                     | Pracownik | Wystawianie faktur | Fakturowanie | Księgowość | Admin |
+| ----------------------------------- | --------- | ------------------ | ------------ | ---------- | ----- |
+| Swój czas, urlopy, delegacje, umowy | tak       | tak                | tak          | tak        | tak   |
+| Podgląd faktur i przelewów          | nie       | tylko sprzedażowe  | tak          | tak        | tak   |
+| Asystent                            | nie       | tak                | tak          | tak        | tak   |
+| Wystawianie faktur, KSeF            | nie       | tak, bez korekt    | nie          | tak        | tak   |
+| Dopasowanie przelewów               | nie       | nie                | nie          | tak        | tak   |
+| Akceptacja wniosków                 | nie       | nie                | nie          | nie        | tak   |
+| Stawki, wynagrodzenia               | nie       | nie                | nie          | nie        | tak   |
+| Bank, połączenie z KSeF             | nie       | nie                | nie          | nie        | tak   |
+
+Biuro księgowe dostaje rolę księgowość: widzi faktury i przelewy, wystawia faktury i paruje wpłaty, ale nie łączy banku i nie zaprasza ludzi. Osoba od sprzedaży z rolą wystawianie faktur dodaje kontrahentów i wysyła faktury do KSeF, nie widząc kosztów, przelewów ani statusu płatności.
 
 ## Urlopy i nieobecności
 
@@ -87,7 +89,7 @@ Programy do faktur zwykle kończą się na dodatkowych użytkownikach, a program
 
 | Program     | Role           | Panel pracownika               | Bez finansów dla pracownika |
 | ----------- | -------------- | ------------------------------ | --------------------------- |
-| Firmowid    | 4              | czas, urlopy, delegacje, umowy | tak                         |
+| Firmowid    | 5              | czas, urlopy, delegacje, umowy | tak                         |
 | Fakturownia | per użytkownik | nie                            | częściowo                   |
 | inFakt      | 3              | nie                            | fakturzysta                 |
 | wFirma      | per moduł      | ePracownik, z kadrami          | tak                         |
@@ -111,16 +113,16 @@ Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturowni
 
 ## Najważniejsze dane
 
-|                                |                                            |
-| ------------------------------ | ------------------------------------------ |
-| Role                           | pracownik, fakturowanie, księgowość, admin |
-| Dodanie osoby                  | kod zaproszenia z listy zespołu            |
-| Wniosek urlopowy               | daty, powód, notatka, załącznik            |
-| Akceptacja wniosków            | admin, w Skrzynce                          |
-| Licznik urlopu                 | dni wykorzystane w roku                    |
-| Pula dni urlopowych            | nie jest liczona                           |
-| Rodzaje urlopu z Kodeksu pracy | nie są rozróżniane                         |
-| Listy płac, paski, ZUS         | nie, zostają w biurze księgowym            |
+|                                |                                                                |
+| ------------------------------ | -------------------------------------------------------------- |
+| Role                           | pracownik, wystawianie faktur, fakturowanie, księgowość, admin |
+| Dodanie osoby                  | kod zaproszenia z listy zespołu                                |
+| Wniosek urlopowy               | daty, powód, notatka, załącznik                                |
+| Akceptacja wniosków            | admin, w Skrzynce                                              |
+| Licznik urlopu                 | dni wykorzystane w roku                                        |
+| Pula dni urlopowych            | nie jest liczona                                               |
+| Rodzaje urlopu z Kodeksu pracy | nie są rozróżniane                                             |
+| Listy płac, paski, ZUS         | nie, zostają w biurze księgowym                                |
 
 Zobacz też: [Czas pracy w projektach](/funkcje/czas-pracy) · [Delegacje](/funkcje/delegacje) · [Skrzynka](/funkcje/skrzynka) · [Dostęp do KSeF i uprawnienia dla biura księgowego](/poradnik/dostep-do-ksef-jdg-i-ksiegowa)
 
