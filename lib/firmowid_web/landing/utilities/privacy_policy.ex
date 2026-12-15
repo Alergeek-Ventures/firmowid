@@ -114,6 +114,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
               gettext(
                 "For each access, we record the e-mail address of the team member and of the owner, the company, and the start and end of the access. During the access, we send nothing to PostHog and record nothing. Purpose: security and accountability of access to customer data. Basis: our legitimate interest (point f)."
               )},
+             {:lead, gettext("Decisions on changes to the Terms of Service."),
+              gettext(
+                "When the owner of a company accepts or refuses new versions of the Terms of Service, the Data Processing Terms and the Privacy Policy on its behalf, we record who decided, for which company, on which version, the decision, its time, the IP address and the browser's identification (User-Agent). Purpose: proof of accepting the Terms of Service and establishing or defending claims. Basis: performance of a contract (point b) and our legitimate interest (point f)."
+              )},
              {:lead, gettext("Service messages."),
               gettext(
                 "We send to the account address the messages needed to use the service: address confirmation, password reset, information about plan limits, payments and changes to the terms of service. Basis: performance of a contract (point b)."
@@ -176,6 +180,9 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              ),
              gettext(
                "Conversations with the assistant are stored in Firmowid and only their author can see them. They disappear together with the account or the organization."
+             ),
+             gettext(
+               "Once the assistant's memory is enabled for you, the assistant remembers your earlier conversations in the organization. When a conversation pauses, a model describes it in short notes: what you asked about, what you decided, the assistant's advice and your response, counterparties, periods, amounts, open matters and your preferences. The assistant reads these notes in your later conversations and may look up the conversation they come from. Only your assistant uses them. The notes disappear together with the conversation they come from, the account or the organization. Purpose: answering with the context of earlier conversations. Basis: performance of a contract (point b)."
              ),
              gettext(
                "About the use of the assistant, we store statistical data: model, number of tokens, cost, time and result. Without questions, answers or data from tools."
@@ -344,6 +351,14 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                gettext(
                  "as long as the company is in Firmowid; the e-mail addresses of the team member and of the owner remain in the record even after their accounts are deleted"
                )
+             ],
+             [
+               gettext("The assistant's notes on earlier conversations"),
+               gettext("as long as the conversation they come from")
+             ],
+             [
+               gettext("Decisions on changes to the Terms of Service"),
+               gettext("as long as the company is in Firmowid")
              ],
              [
                gettext("Messages from the help form in the application (PostHog)"),

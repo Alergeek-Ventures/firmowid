@@ -15,12 +15,14 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
   alias FirmowidWeb.Infrastructure.Components.UploadBadge
   alias FirmowidWeb.Settings.Components.TaxDifferences
   alias FirmowidWeb.Settings.Utilities.TaxSettings
+  alias FirmowidWeb.Terms.Components.Amendment
 
   @doc """
   A queue item, a row of its group's card: the tile coloured by its kind, the title
   linking to the item's page, one meta line and its actions. The tile puts the
   item aside (`snooze_menu/1`), except for urgent items, which keep the solid
-  black button; leave requests decide in place.
+  black button; leave requests and the owner's decision on new legal texts decide in
+  place.
   """
   attr :item, :map, required: true
   attr :fresh, :boolean, default: false, doc: "arrived while the page was open; it lights up once"
@@ -85,6 +87,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           <.item_title :if={!Map.has_key?(@item, :href)} item={@item} />
         </h3>
         <.meta_line item={@item} />
+        <Amendment.document_links :if={Map.has_key?(@item, :terms_amendment)} class="text-sm" />
       </div>
       <div
         :if={Map.has_key?(@item, :amount)}
@@ -105,8 +108,16 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         :if={@item.tier == :urgent or @decisions != []}
         class="flex shrink-0 flex-wrap items-center gap-2 max-md:relative max-md:z-10 max-md:w-full max-md:flex-nowrap max-md:pr-8 max-md:pl-13"
       >
+        <%!-- The owner's decision on new legal texts is posted, so its record gets the address. --%>
+        <Amendment.decision_form
+          :if={Map.has_key?(@item, :terms_amendment)}
+          id={"item-#{@item.id}-decision"}
+          choices={@item.terms_amendment}
+          button_class={phone_action_styles()}
+          class="max-md:w-full max-md:flex-nowrap"
+        />
         <.link
-          :if={@item.tier == :urgent}
+          :if={@item.tier == :urgent and not Map.has_key?(@item, :terms_amendment)}
           kind="button"
           navigate={@item.href}
           size="small"

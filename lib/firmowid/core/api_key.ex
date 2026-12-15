@@ -26,6 +26,7 @@ defmodule Firmowid.Core.ApiKey do
   alias Firmowid.Core.ApiKey.Changes.SetExpiry
   alias Firmowid.Core.Organization
   alias Firmowid.Core.ServiceAccount
+  alias Firmowid.Core.Terms
   alias Firmowid.Core.User
   alias Firmowid.Resource
 
@@ -60,7 +61,7 @@ defmodule Firmowid.Core.ApiKey do
     end
 
     read :sign_in do
-      description "Find the valid key with this secret, of an organization with a billing plan."
+      description "Find the valid key with this secret, of an organization with a billing plan and the current terms."
       get? true
       argument :api_key, :string, allow_nil?: false, sensitive?: true
       filter expr(valid and organization.billing_plan != :no_plan)
@@ -68,6 +69,14 @@ defmodule Firmowid.Core.ApiKey do
       prepare fn query, _context ->
         hash = query |> Ash.Query.get_argument(:api_key) |> GenerateKey.hash()
         Ash.Query.filter(query, api_key_hash == ^hash)
+      end
+
+      # From the day new legal texts take effect, a company whose owner has not accepted
+      # them is suspended (see `Firmowid.Core.Terms`).
+      prepare fn query, _context ->
+        if Terms.in_effect?(),
+          do: Ash.Query.filter(query, organization.terms_accepted?),
+          else: query
       end
     end
 

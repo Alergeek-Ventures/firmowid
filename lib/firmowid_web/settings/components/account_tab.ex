@@ -437,26 +437,8 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
   attr :owned_organizations, :list, required: true
 
   defp account_closure_section(assigns) do
-    assigns =
-      assign(assigns,
-        # A superuser working as the user never may; the holder only right after signing
-        # in (see the User destroy policy), so the modal otherwise leads to the sign-in.
-        can_close?: is_nil(Core.impersonator_id(assigns.current_user)),
-        recent_sign_in?: Ash.can?({assigns.current_user, :destroy}, assigns.current_user),
-        closure_parts:
-          split_bold(
-            gettext("Are you sure you want to close your account? %{warning}",
-              warning: "__BOLD__"
-            )
-          ),
-        owned_parts:
-          split_bold(
-            gettext(
-              "We will also delete the organizations you own and all their data: %{organizations}.",
-              organizations: "__BOLD__"
-            )
-          )
-      )
+    # A superuser working as the user never may close the account.
+    assigns = assign(assigns, can_close?: is_nil(Core.impersonator_id(assigns.current_user)))
 
     ~H"""
     <.settings_section :if={@can_close?} title={gettext("Closing the account")}>
@@ -475,63 +457,98 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         </Helpers.settings_display_field>
       </div>
 
-      <.modal id="confirm_modal">
-        <:header>
-          <h3 class="text-lg font-semibold text-grey-900">
-            {elem(@closure_parts, 0)}<b>{gettext("This cannot be undone.")}</b>{elem(
-              @closure_parts,
-              1
-            )}
-          </h3>
-        </:header>
-
-        <p class="text-sm text-grey-700">
-          {gettext(
-            "We will delete your account. Employee records in companies you do not own stay with those companies."
-          )}
-          <%= if @owned_organizations != [] do %>
-            {elem(@owned_parts, 0)}<b>{Enum.map_join(@owned_organizations, ", ", & &1.display_name)}</b>{elem(
-              @owned_parts,
-              1
-            )}
-          <% end %>
-        </p>
-
-        <p :if={not @recent_sign_in?} class="mt-3 text-sm text-grey-700">
-          {gettext(
-            "To protect your account, log in again before closing it. After logging in you will come back here."
-          )}
-        </p>
-
-        <div class="mt-6 flex w-full flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <.button type="button" variant="tertiary" phx-click={hide_modal("confirm_modal")}>
-            {gettext("Cancel")}
-          </.button>
-
-          <.button
-            :if={@recent_sign_in?}
-            type="button"
-            variant="destructive"
-            phx-click="delete_account"
-            phx-disable-with={gettext("Deleting...")}
-          >
-            {gettext("Close account")}
-          </.button>
-
-          <.form
-            :if={not @recent_sign_in?}
-            for={%{}}
-            id="sign_in_again_form"
-            action={~p"/zaloguj-ponownie"}
-            method="post"
-          >
-            <.button type="submit" variant="destructive" class="w-full">
-              {gettext("Log in again")}
-            </.button>
-          </.form>
-        </div>
-      </.modal>
+      <.close_account_modal current_user={@current_user} owned_organizations={@owned_organizations} />
     </.settings_section>
+    """
+  end
+
+  @doc """
+  The confirmation of closing the account, `confirm_modal`, which a button opens with
+  `show_modal("confirm_modal")`; the page handles its `delete_account` event. A
+  superuser working as the user must not be offered it (see the User destroy policy).
+  """
+  @spec close_account_modal(map()) :: Rendered.t()
+  attr :current_user, :map, required: true
+  attr :owned_organizations, :list, required: true
+
+  def close_account_modal(assigns) do
+    assigns =
+      assign(assigns,
+        # Only right after signing in (see the User destroy policy), so the modal otherwise
+        # leads to the sign-in.
+        recent_sign_in?: Ash.can?({assigns.current_user, :destroy}, assigns.current_user),
+        closure_parts:
+          split_bold(
+            gettext("Are you sure you want to close your account? %{warning}",
+              warning: "__BOLD__"
+            )
+          ),
+        owned_parts:
+          split_bold(
+            gettext(
+              "We will also delete the organizations you own and all their data: %{organizations}.",
+              organizations: "__BOLD__"
+            )
+          )
+      )
+
+    ~H"""
+    <.modal id="confirm_modal">
+      <:header>
+        <h3 class="text-lg font-semibold text-grey-900">
+          {elem(@closure_parts, 0)}<b>{gettext("This cannot be undone.")}</b>{elem(
+            @closure_parts,
+            1
+          )}
+        </h3>
+      </:header>
+
+      <p class="text-sm text-grey-700">
+        {gettext(
+          "We will delete your account. Employee records in companies you do not own stay with those companies."
+        )}
+        <%= if @owned_organizations != [] do %>
+          {elem(@owned_parts, 0)}<b>{Enum.map_join(@owned_organizations, ", ", & &1.display_name)}</b>{elem(
+            @owned_parts,
+            1
+          )}
+        <% end %>
+      </p>
+
+      <p :if={not @recent_sign_in?} class="mt-3 text-sm text-grey-700">
+        {gettext(
+          "To protect your account, log in again before closing it. After logging in you will come back here."
+        )}
+      </p>
+
+      <div class="mt-6 flex w-full flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <.button type="button" variant="tertiary" phx-click={hide_modal("confirm_modal")}>
+          {gettext("Cancel")}
+        </.button>
+
+        <.button
+          :if={@recent_sign_in?}
+          type="button"
+          variant="destructive"
+          phx-click="delete_account"
+          phx-disable-with={gettext("Deleting...")}
+        >
+          {gettext("Close account")}
+        </.button>
+
+        <.form
+          :if={not @recent_sign_in?}
+          for={%{}}
+          id="sign_in_again_form"
+          action={~p"/zaloguj-ponownie"}
+          method="post"
+        >
+          <.button type="submit" variant="destructive" class="w-full">
+            {gettext("Log in again")}
+          </.button>
+        </.form>
+      </div>
+    </.modal>
     """
   end
 

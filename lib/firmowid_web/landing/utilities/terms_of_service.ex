@@ -315,6 +315,9 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
              gettext(
                "The assistant in the application asks for consent before every save. The User approves the change, and before an invoice is sent to KSeF the User sees it in a preview and confirms it personally. AI Apps connected from outside operate on the terms set out in §10."
              ),
+             gettext(
+               "Once memory is enabled in the Organization, the assistant in the application remembers the User's earlier conversations in it: it keeps short notes on their topics and reads them in later conversations. The notes may be out of date, so the assistant checks the current data before relying on them."
+             ),
              gettext("An action approved by the User is an action of the User."),
              gettext(
                "The results of AI Features, analyses, forecasts of taxes and contributions, and salary calculations are for support only. They are not tax, accounting, legal or HR advice."
@@ -722,7 +725,7 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
                 ),
                 gettext("an entry ends automatically after one hour at the latest,"),
                 gettext(
-                  "during an entry it is not possible to close the Account, create an API key, create or accept an invitation to the Organization or connect an AI App,"
+                  "during an entry it is not possible to close the Account, create an API key, create or accept an invitation to the Organization, connect an AI App or decide on an amendment to the Terms of Service,"
                 ),
                 gettext(
                   "during an entry it is possible to create a public link to an invoice, which the Customer may later revoke in accordance with §6(6),"
@@ -821,7 +824,7 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
                "The Service Provider gives notice of an amendment to the Terms of Service by e-mail or by a message in the Service at least 14 days before it takes effect. A shorter period is possible when the law or security requires it."
              ),
              gettext(
-               "A Customer who does not agree to the amendment may terminate the Agreement before it takes effect. The Customer then receives a refund of the fee for the unused part of the Billing Period. Continued use of the Service after the amendment takes effect means its acceptance."
+               "The Owner accepts the amendment in the Service on behalf of the Customer. Until the amendment takes effect, the Owner may accept or refuse it and change that decision. Once accepted, the amendment applies to the Organization at once, also before the day it takes effect; a refusal before that day brings back the previous terms until then. A Customer who does not agree to the amendment may terminate the Agreement before it takes effect and then receives a refund of the fee for the unused part of the Billing Period. If the amendment has not been accepted by the day it takes effect, access to the Organization is suspended until the Owner accepts it or deletes the Account."
              ),
              gettext(
                "The Service Provider gives at least 30 days' notice of a price change and of a reduction in the scope of a Plan. The change does not apply to a Billing Period already paid for and takes effect from the next renewal."

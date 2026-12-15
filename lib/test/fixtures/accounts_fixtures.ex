@@ -150,6 +150,32 @@ defmodule Firmowid.AccountsFixtures do
   end
 
   @doc """
+  The user as the owner of an organization that predates the current legal texts:
+  registered under an older version, so nothing accepts the current one for them
+  (see `Firmowid.Core.Terms`).
+  """
+  @spec without_terms_acceptance(User.t()) :: User.t()
+  def without_terms_acceptance(%User{} = owner) do
+    Ash.Seed.update!(owner, %{terms_accepted_version: nil, terms_accepted_at: nil})
+  end
+
+  @doc """
+  Stands on `date` for the legal texts' effective day until the test ends
+  (see `Firmowid.Core.Terms.today/0`), restoring the real day afterwards.
+  """
+  @spec pin_terms_today(Date.t()) :: :ok
+  def pin_terms_today(date) do
+    original = Application.get_env(:firmowid, :terms_today)
+    Application.put_env(:firmowid, :terms_today, date)
+
+    ExUnit.Callbacks.on_exit(fn ->
+      if original,
+        do: Application.put_env(:firmowid, :terms_today, original),
+        else: Application.delete_env(:firmowid, :terms_today)
+    end)
+  end
+
+  @doc """
   Intercepts a token from a sent email for use in confirmation / reset-password tests.
   The `fun` receives a URL-building function and should return `{:ok, email}`.
   """

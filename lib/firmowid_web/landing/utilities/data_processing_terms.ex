@@ -148,7 +148,7 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
                "The Service Provider concludes an agreement with each of them that imposes data protection obligations no less strict than the Data Processing Terms. It is liable to the Customer for their actions as for its own."
              ),
              gettext(
-               "The Service Provider gives at least 14 days' notice by e-mail or by a message in the Service before adding or changing a sub-processor."
+               "The Service Provider gives at least 14 days' notice by e-mail or by a message in the Service before adding or changing a sub-processor. If the Customer accepts the change in the Service earlier, the new sub-processor may process its data from that acceptance."
              ),
              gettext(
                "During that time the Customer may object on reasonable grounds. If the parties do not find a solution, the Customer may terminate the Agreement with a refund of the fee for the unused part of the Billing Period."

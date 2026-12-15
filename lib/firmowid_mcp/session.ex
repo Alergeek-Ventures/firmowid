@@ -31,7 +31,10 @@ defmodule FirmowidMcp.Session do
   # An authentication read, so blocked accounts (see User `:access_block`) are not found.
   @authentication_context %{private: %{ash_authentication?: true}}
 
-  @doc "Revalidates expiry, OAuth revocation, account access and membership on every interaction."
+  @doc """
+  Revalidates expiry, OAuth revocation, account access, membership and the
+  organization's acceptance of the current legal texts on every interaction.
+  """
   @spec authorize(String.t(), String.t()) :: {:ok, map()} | {:error, term()}
   def authorize(token, resource_uri) when is_binary(token) do
     with {:ok,
@@ -46,7 +49,9 @@ defmodule FirmowidMcp.Session do
          true <- claims.expires_at > System.system_time(:second),
          {:ok, %User{} = user} <- Core.get_user(id, context: @authentication_context),
          true <- AccessToken.active?(oauth_jti, user),
-         {:ok, scope} <- Scope.new(Core.load_member(user, tenant), tenant) do
+         %User{member: %{organization: organization}} = user <- Core.load_member(user, tenant),
+         false <- Core.terms_suspended?(user, organization),
+         {:ok, scope} <- Scope.new(user, tenant) do
       {:ok,
        %{
          scope: scope,

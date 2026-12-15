@@ -5,7 +5,9 @@ defmodule FirmowidMcp.Utilities.Authenticate do
 
   The token's `tenant` claim (restored by BearerPlug) is the organization chosen
   on the consent screen: the account works there while it has a usable member
-  in it, and is rejected otherwise rather than moved to another organization.
+  in it, and is rejected otherwise rather than moved to another organization. An
+  organization suspended until its owner accepts the new legal texts
+  (`Firmowid.Core.terms_suspended?/2`) is rejected too.
   Tokens issued before the choice existed carry no claim and work in the default
   organization: the most recently updated usable membership (see
   `Firmowid.Core.load_member/2` without a selection).
@@ -44,9 +46,16 @@ defmodule FirmowidMcp.Utilities.Authenticate do
     case Core.load_member(actor, tenant) do
       %{member: %{organization_id: organization_id} = member} = actor
       when is_nil(tenant) or organization_id == tenant ->
-        conn
-        |> set_actor(actor)
-        |> set_tenant(member.organization_id)
+        if Core.terms_suspended?(actor, member.organization) do
+          unauthorized(
+            conn,
+            "The organization's owner must accept the new Terms of Service in Firmowid"
+          )
+        else
+          conn
+          |> set_actor(actor)
+          |> set_tenant(member.organization_id)
+        end
 
       _actor ->
         unauthorized(conn, "Organization required")
