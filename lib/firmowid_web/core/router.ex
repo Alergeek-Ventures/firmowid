@@ -299,10 +299,12 @@ defmodule FirmowidWeb.Core.Router do
   scope "/", FirmowidWeb do
     pipe_through [
       :browser,
-      :require_authenticated_user_with_organization
+      :require_authenticated_user_with_organization,
+      :require_accepted_terms
     ]
 
     post "/organizacja/przelacz", Organization.Controllers.Switch, :switch
+    post "/zmiana-regulaminu/decyzja", Terms.Controllers.Decision, :create
     get "/abonament/powrot", Billing.Controllers.CheckoutReturn, :show
     get "/ustawienia/integracje/stripe/polacz", Settings.Controllers.StripeApp, :connect
     get "/obrazy/:id/:width", Infrastructure.Controllers.Picture, :show
@@ -333,6 +335,7 @@ defmodule FirmowidWeb.Core.Router do
       on_mount: [
         Locale,
         {RequireOrganization, :default},
+        {RequireOrganization, :terms},
         {FirmowidWeb.Infrastructure.Hooks.SessionRecording, :default},
         {FeatureFlags, :default},
         {RequireOrganization, :first_steps},
@@ -366,6 +369,7 @@ defmodule FirmowidWeb.Core.Router do
       # Admin-only pages require the admin themselves (see RequireAdmin).
       live "/pierwsze-kroki", Organization.Views.FirstSteps, :index
       live "/limit-planu", Billing.Views.PlanLimit, :index
+      live "/zmiana-regulaminu", Terms.Views.Amendment, :index
       live "/ustawienia/bank/dodaj", BankSync.Views.Create, :index
       live "/zarzadzanie/pracownicy", Employees, :index
       live "/zarzadzanie/pracownicy/archiwum", Employees, :archive

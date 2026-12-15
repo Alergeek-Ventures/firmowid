@@ -35,6 +35,7 @@ defmodule Firmowid.Core.Organization do
   alias Firmowid.Core.Changes.EnqueueNipCheck
   alias Firmowid.Core.Changes.FollowStripeSubscription
   alias Firmowid.Core.Changes.GenerateAvatarVariants
+  alias Firmowid.Core.Terms
   alias Firmowid.Core.User
   alias Firmowid.Core.Validations.ValidateNip
   alias Firmowid.Invoicing.VatExemption
@@ -509,6 +510,7 @@ defmodule Firmowid.Core.Organization do
     end
 
     has_many :members, Firmowid.Core.Member
+    has_many :terms_decisions, Firmowid.Core.TermsDecision
   end
 
   pipelines do
@@ -556,6 +558,19 @@ defmodule Firmowid.Core.Organization do
   calculations do
     calculate :vat_eu, :string, expr("PL" <> nip)
 
+    # The owner's latest decision counts; without one, an owner who created their account
+    # under the current version accepted it then.
+    calculate :terms_accepted?,
+              :boolean,
+              expr(
+                if is_nil(terms_decision) do
+                  not is_nil(owner_terms_version) and owner_terms_version == ^Terms.version()
+                else
+                  terms_decision == :accepted
+                end
+              ),
+              allow_nil?: false
+
     calculate :welcome_period_ends_at,
               :utc_datetime_usec,
               expr(datetime_add(welcome_period_started_at, ^@welcome_period_days, :day))
@@ -574,5 +589,22 @@ defmodule Firmowid.Core.Organization do
     calculate :plan_granted?,
               :boolean,
               expr(billing_plan in ^PlanCatalog.paid_plans() and is_nil(stripe_subscription_id))
+  end
+
+  # Whether the organization may work under the current legal texts is everyone's business in
+  # it, not only the owner's, who alone reads the decisions themselves (with their addresses).
+  aggregates do
+    first :owner_terms_version, :owner, :terms_accepted_version do
+      authorize? false
+    end
+
+    first :terms_decision, :terms_decisions, :decision do
+      description "The owner's latest decision on the current version of the legal texts."
+      filter expr(version == ^Terms.version())
+      sort inserted_at: :desc, id: :desc
+      authorize? false
+      # The relationship already keeps it to this organization, the decisions' tenant.
+      multitenancy :bypass
+    end
   end
 end

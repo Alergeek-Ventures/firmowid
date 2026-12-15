@@ -13,6 +13,11 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   assistant): the same requirements without the navigation check. Never use it in
   a router `live_session`.
 
+  `:terms`, mounted right after `:default`, holds every member of an organization
+  suspended until its owner accepts the new legal texts on the amendment's page (see
+  `Firmowid.Core.terms_suspended?/2`); `UserAuth.require_accepted_terms/2` does the
+  same for requests. The steps below leave that page alone.
+
   `:first_steps` sends the admin of a company still before its first steps back
   to its setup (see `UserAuth.first_steps_pending?/2`).
 
@@ -35,6 +40,8 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Organization.Utilities.Navigation, as: OrganizationNavigation
   alias FirmowidWeb.Organization.Views.FirstSteps
+  alias FirmowidWeb.Terms.Utilities.Navigation, as: TermsNavigation
+  alias FirmowidWeb.Terms.Views.Amendment
   alias Phoenix.LiveView.Socket
 
   def on_mount(:default, _params, session, socket) do
@@ -49,12 +56,23 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
     mount_member(session, socket, false)
   end
 
+  def on_mount(:terms, _params, _session, socket) do
+    %{current_user: user} = socket.assigns
+
+    if socket.view != Amendment and Core.terms_suspended?(user, user.member.organization) do
+      {:halt, redirect(socket, to: TermsNavigation.amendment_path())}
+    else
+      {:cont, socket}
+    end
+  end
+
   # The plan limit page stays reachable, since `:plan_limit` holds a due admin there,
   # first steps included.
   def on_mount(:first_steps, _params, _session, socket) do
     %{current_user: user, current_org: org} = socket.assigns
 
-    if UserAuth.first_steps_pending?(user, org) and socket.view not in [FirstSteps, PlanLimit] do
+    if UserAuth.first_steps_pending?(user, org) and
+         socket.view not in [FirstSteps, PlanLimit, Amendment] do
       {:halt, redirect(socket, to: OrganizationNavigation.setup_path())}
     else
       {:cont, socket}
@@ -64,7 +82,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   def on_mount(:plan_limit, _params, _session, socket) do
     %{current_user: user, current_org: org} = socket.assigns
 
-    if match?(%{member: %{role: :admin}}, user) and socket.view != PlanLimit and
+    if match?(%{member: %{role: :admin}}, user) and socket.view not in [PlanLimit, Amendment] and
          PlanLimits.decision_due?(org) do
       {:halt, redirect(socket, to: BillingNavigation.plan_limit_path())}
     else

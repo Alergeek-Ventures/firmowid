@@ -577,6 +577,11 @@ msgstr ""
 msgid "%{number} is a VAT number from %{country}."
 msgstr ""
 
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "%{organization} is waiting for the new terms to be accepted"
+msgstr ""
+
 #: lib/firmowid_web/management/views/project.ex
 #, elixir-autogen, elixir-format
 msgid "%{percent} compared to previous month (%{month})"
@@ -774,11 +779,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "90 days"
-msgstr ""
-
-#: lib/firmowid_web/landing/utilities/terms_of_service.ex
-#, elixir-autogen, elixir-format
-msgid "A Customer who does not agree to the amendment may terminate the Agreement before it takes effect. The Customer then receives a refund of the fee for the unused part of the Billing Period. Continued use of the Service after the amendment takes effect means its acceptance."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -1171,9 +1171,25 @@ msgctxt "inbox decision"
 msgid "Accept"
 msgstr ""
 
+#: lib/firmowid_web/terms/components/amendment.ex
+#, elixir-autogen, elixir-format
+msgctxt "terms decision"
+msgid "Accept"
+msgstr ""
+
 #: lib/firmowid_web/hours_record/components/change_request.ex
 #, elixir-autogen, elixir-format
 msgid "Accept request"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Accept the new terms to keep working in %{organization}"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Accept them on behalf of %{organization} by %{date} to keep using Firmowid."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -3960,6 +3976,11 @@ msgstr ""
 msgid "Choose whether to include the page with the internal comment."
 msgstr ""
 
+#: lib/firmowid_web/terms/controllers/decision.ex
+#, elixir-autogen, elixir-format
+msgid "Choose whether you accept the new terms."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Choosing the cost or revenue category of an entry in Analysis."
@@ -5880,6 +5901,16 @@ msgstr ""
 msgid "Decision"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Decisions on changes to the Terms of Service"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Decisions on changes to the Terms of Service."
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
@@ -5941,6 +5972,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Delete"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Delete account"
 msgstr ""
 
 #: lib/firmowid_web/management/components/roles.ex
@@ -6234,6 +6270,12 @@ msgstr ""
 #: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
 msgid "Do I need an invoicing program or accounting software?"
+msgstr ""
+
+#: lib/firmowid_web/terms/components/amendment.ex
+#, elixir-autogen, elixir-format
+msgctxt "terms decision"
+msgid "Do not accept"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
@@ -8213,6 +8255,7 @@ msgid "Go to Firmowid"
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
+#: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Go to another company:"
 msgstr ""
@@ -8732,6 +8775,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "If you agree to share your date of birth, choose the appropriate option from the list."
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "If you do not agree to the new terms, you can delete your account."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
@@ -10358,6 +10406,7 @@ msgstr ""
 
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
 #: lib/firmowid_web/settings/views/index.ex
+#: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Log in again to close your account."
 msgstr ""
@@ -11070,6 +11119,22 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "New task name"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "New terms"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "New terms apply since %{date}. You will be back to work once the company's owner accepts them."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "New terms from %{date}"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
@@ -11966,6 +12031,21 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
+msgid "Once memory is enabled in the Organization, the assistant in the application remembers the User's earlier conversations in it: it keeps short notes on their topics and reads them in later conversations. The notes may be out of date, so the assistant checks the current data before relying on them."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Once the assistant's memory is enabled for you, the assistant remembers your earlier conversations in the organization. When a conversation pauses, a model describes it in short notes: what you asked about, what you decided, the assistant's advice and your response, counterparties, periods, amounts, open matters and your preferences. The assistant reads these notes in your later conversations and may look up the conversation they come from. Only your assistant uses them. The notes disappear together with the conversation they come from, the account or the organization. Purpose: answering with the context of earlier conversations. Basis: performance of a contract (point b)."
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Once you accept, the assistant moves to Claude models by Anthropic, through OpenRouter, and will remember your earlier conversations. Your data is not used to train models."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/terms_of_service.ex
+#, elixir-autogen, elixir-format
 msgid "One Account may belong to several Organizations."
 msgstr ""
 
@@ -12114,6 +12194,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Only the name matches"
+msgstr ""
+
+#: lib/firmowid_web/terms/controllers/decision.ex
+#, elixir-autogen, elixir-format
+msgid "Only the owner of the company decides on the new terms."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -16190,6 +16275,11 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
+msgid "The Owner accepts the amendment in the Service on behalf of the Customer. Until the amendment takes effect, the Owner may accept or refuse it and change that decision. Once accepted, the amendment applies to the Organization at once, also before the day it takes effect; a refusal before that day brings back the previous terms until then. A Customer who does not agree to the amendment may terminate the Agreement before it takes effect and then receives a refund of the fee for the unused part of the Billing Period. If the amendment has not been accepted by the day it takes effect, access to the Organization is suspended until the Owner accepts it or deletes the Account."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/terms_of_service.ex
+#, elixir-autogen, elixir-format
 msgid "The Privacy Policy provides information on the processing of personal data. It is not part of the Agreement."
 msgstr ""
 
@@ -16210,7 +16300,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
-msgid "The Service Provider gives at least 14 days' notice by e-mail or by a message in the Service before adding or changing a sub-processor."
+msgid "The Service Provider gives at least 14 days' notice by e-mail or by a message in the Service before adding or changing a sub-processor. If the Customer accepts the change in the Service earlier, the new sub-processor may process its data from that acceptance."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -16553,6 +16643,21 @@ msgstr ""
 #: lib/firmowid_web/billing/components/plan_notice.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant is available in the %{plan} plan."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "The assistant moves to Claude and will remember your conversations. Accept them by then to keep using Firmowid."
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "The assistant on Claude, with memory"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "The assistant's notes on earlier conversations"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -17821,6 +17926,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "These services work in the background; you do not connect them."
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "They apply since %{date}. Once you accept them, you and your team can get right back to work."
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
@@ -19812,6 +19922,11 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "When the owner of a company accepts or refuses new versions of the Terms of Service, the Data Processing Terms and the Privacy Policy on its behalf, we record who decided, for which company, on which version, the decision, its time, the IP address and the browser's identification (User-Agent). Purpose: proof of accepting the Terms of Service and establishing or defending claims. Basis: performance of a contract (point b) and our legitimate interest (point f)."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "When they receive data"
 msgstr ""
 
@@ -20216,6 +20331,16 @@ msgctxt "plan limit member"
 msgid "You"
 msgstr ""
 
+#: lib/firmowid_web/terms/controllers/decision.ex
+#, elixir-autogen, elixir-format
+msgid "You accepted the new terms on behalf of %{organization}. Thank you."
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "You accepted them, so they already apply to %{organization}. You can change your decision until %{date}."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "You added a file containing a cost invoice. To confirm it has been paid, we will assign the matching transaction from your account - or click 'skip' to indicate it was paid another way (e.g. in cash)"
@@ -20323,6 +20448,21 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "You connect these yourself; none of them works until you do. KSeF, the bank account and Stripe are connected by an administrator of the company; an AI app is connected by the person who uses it; any member can create a personal API key, and an administrator a company key."
+msgstr ""
+
+#: lib/firmowid_web/terms/controllers/decision.ex
+#, elixir-autogen, elixir-format
+msgid "You did not accept the new terms. From %{date}, working in Firmowid will require accepting them; you can change your decision until then."
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "You did not accept them. From %{date}, working in Firmowid will require accepting them."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "You did not accept them. From that day, working in Firmowid will require accepting them."
 msgstr ""
 
 #: lib/firmowid_web/organization/controllers/switch.ex
@@ -20920,6 +21060,11 @@ msgstr ""
 msgid "as long as the company is in Firmowid; the e-mail addresses of the team member and of the owner remain in the record even after their accounts are deleted"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "as long as the conversation they come from"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "as: %{role}"
@@ -21204,7 +21349,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
-msgid "during an entry it is not possible to close the Account, create an API key, create or accept an invitation to the Organization or connect an AI App,"
+msgid "during an entry it is not possible to close the Account, create an API key, create or accept an invitation to the Organization, connect an AI App or decide on an amendment to the Terms of Service,"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex

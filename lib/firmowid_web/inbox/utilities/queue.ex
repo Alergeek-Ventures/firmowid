@@ -3,9 +3,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   Builds the inbox: things that need attention, most important first, and this
   month's income and costs.
 
-  Uses policy-scoped domain reads for integration alerts, counterparty EU VAT
-  numbers that the periodic check rejected, company details that contradict the
-  registers, team approvals, personal signatures and settlements, overdue
+  Uses policy-scoped domain reads for the owner's decision on new legal texts,
+  integration alerts, counterparty EU VAT numbers that the periodic check
+  rejected, company details that contradict the registers, team approvals, personal signatures and settlements, overdue
   invoices, expected payments that have not arrived, payments the matching recommends for
   unmatched invoices, to confirm or look at, sales invoices the KSeF
   import skipped and what the Stripe integration left to the company; usage above the billing plan comes from
@@ -28,6 +28,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias Firmowid.Core.InboxSnooze
   alias Firmowid.Core.Organization
   alias Firmowid.Core.Organization.NipCheck
+  alias Firmowid.Core.Terms
   alias Firmowid.Delegations
   alias Firmowid.Finances
   alias Firmowid.Invoicing
@@ -49,6 +50,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
   alias FirmowidWeb.Settings.Utilities.RegisterCheck
   alias FirmowidWeb.Settings.Utilities.TaxSettings
+  alias FirmowidWeb.Terms.Utilities.Amendment
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
 
   require Ash.Query
@@ -70,6 +72,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
           optional(:differences) => [TaxSettings.difference()],
           optional(:action) => String.t(),
           optional(:href) => String.t(),
+          optional(:terms_amendment) => [:accepted | :rejected],
           id: String.t(),
           tier: tier(),
           icon: String.t(),
@@ -111,7 +114,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   """
   @spec attention_items(Ash.Scope.t(), Organization.t()) :: [item()]
   def attention_items(%{actor: %{member: %{role: :admin}}} = scope, organization) do
-    plan_limit_items(organization) ++
+    terms_items(scope, organization) ++
+      plan_limit_items(organization) ++
       register_items(organization) ++
       ksef_items(scope) ++
       stripe_fetch_items(scope) ++
@@ -162,6 +166,42 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   def tier_hint(:books), do: gettext("Payments to check.")
 
   def tier_hint(:info), do: gettext("Fetched from KSeF. These are complex documents, so it takes a moment.")
+
+  # The owner decides on new legal texts on behalf of the company until they take effect, in
+  # place, with the texts linked (`:terms_amendment` lists the choices left). From that day a
+  # company without the owner's acceptance is held on the amendment's page instead (see
+  # `Firmowid.Core.Terms`).
+  defp terms_items(%{actor: %{id: user_id}} = scope, %Organization{owner_id: user_id} = organization) do
+    with false <- Terms.in_effect?(),
+         %{terms_accepted?: false, terms_decision: decision} <-
+           Ash.load!(organization, [:terms_accepted?, :terms_decision], scope: scope) do
+      [
+        %{
+          id: "terms-#{Terms.version()}",
+          tier: :urgent,
+          icon: "scroll-text",
+          title: gettext("New terms from %{date}", date: Amendment.effective_date()),
+          context: terms_context(decision),
+          person: nil,
+          wrap_context?: true,
+          terms_amendment: if(decision == :rejected, do: [:accepted], else: [:accepted, :rejected])
+        }
+      ]
+    else
+      _in_effect_or_accepted -> []
+    end
+  end
+
+  defp terms_items(_scope, _organization), do: []
+
+  defp terms_context(:rejected),
+    do: gettext("You did not accept them. From that day, working in Firmowid will require accepting them.")
+
+  defp terms_context(nil),
+    do:
+      gettext(
+        "The assistant moves to Claude and will remember your conversations. Accept them by then to keep using Firmowid."
+      )
 
   # Usage is counted only while a decision day is set. Nothing once the usage
   # fits the plan again, until the scheduled check ends the decision.

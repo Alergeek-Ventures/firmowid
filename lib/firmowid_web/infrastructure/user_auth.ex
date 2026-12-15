@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   alias Firmowid.Core.User
   alias Firmowid.Scope
   alias FirmowidWeb.Organization.Utilities.Navigation, as: OrganizationNavigation
+  alias FirmowidWeb.Terms.Utilities.Navigation, as: TermsNavigation
   alias Phoenix.LiveView.Socket
 
   @doc """
@@ -278,6 +279,29 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
         |> assign(:ash_scope, ash_scope)
     end
   end
+
+  @doc """
+  Plug, after `require_authenticated_user_with_organization/2`: holds every member of an
+  organization suspended until its owner accepts the new legal texts (see
+  `Firmowid.Core.terms_suspended?/2`) on the amendment's page. LiveView navigation is
+  held by `RequireOrganization`'s `:terms` hook.
+  """
+  def require_accepted_terms(conn, _opts) do
+    user = conn.assigns.current_user
+
+    if conn.request_path not in open_while_suspended() and
+         Core.terms_suspended?(user, user.member.organization) do
+      conn
+      |> redirect(to: TermsNavigation.amendment_path())
+      |> halt()
+    else
+      conn
+    end
+  end
+
+  # The amendment's page, the owner's decision and the way to another organization.
+  defp open_while_suspended,
+    do: [TermsNavigation.amendment_path(), TermsNavigation.decision_path(), ~p"/organizacja/przelacz"]
 
   @doc """
   Whether the admin of a company still has its setup ahead, a new company or one

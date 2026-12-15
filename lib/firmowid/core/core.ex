@@ -3,8 +3,8 @@ defmodule Firmowid.Core do
   Core domain — accounts, organizations and their members.
 
   Owns the User, Member, Organization, OrganizationInvite, Token, UserIdentity,
-  OAuth, ApiKey, ServiceAccount, RegisteredCompany, SupportAccess, SupportRequest and McpFeedback
-  resources.
+  OAuth, ApiKey, ServiceAccount, RegisteredCompany, SupportAccess, SupportRequest, McpFeedback
+  and TermsDecision resources.
   Authentication flows (password, Google OAuth, confirmation, password reset) are
   handled by `ash_authentication` on the User resource.
 
@@ -93,6 +93,8 @@ defmodule Firmowid.Core do
   alias Firmowid.Core.RegisteredCompany
   alias Firmowid.Core.SupportAccess
   alias Firmowid.Core.SupportRequest
+  alias Firmowid.Core.Terms
+  alias Firmowid.Core.TermsDecision
   alias Firmowid.Core.User
   alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.KsefInvoiceDigestItem
@@ -275,6 +277,11 @@ defmodule Firmowid.Core do
     end
 
     resource SupportAccess
+
+    resource TermsDecision do
+      define :list_terms_decisions, action: :read
+      define :decide_terms, action: :decide, args: [:decision, :ip_address, :user_agent]
+    end
   end
 
   authorization do
@@ -310,7 +317,7 @@ defmodule Firmowid.Core do
   @spec list_active_members(User.t()) :: [Member.t()]
   def list_active_members(%User{id: id}) do
     actor = %SystemActor{org_id: nil, role: :actor_member_loader, user_id: id}
-    Member.list_active!(id, actor: actor, load: [:organization])
+    Member.list_active!(id, actor: actor, load: [organization: [:terms_accepted?]])
   end
 
   @doc """
@@ -331,6 +338,15 @@ defmodule Firmowid.Core do
   @spec usable_organization?(User.t(), Organization.t()) :: boolean()
   def usable_organization?(%User{} = user, %Organization{} = organization),
     do: user.system_role == :superuser or organization.billing_plan != :no_plan
+
+  @doc """
+  Whether the user's work in the organization is suspended until its owner accepts
+  the current legal texts (see `Firmowid.Core.Terms.suspended?/1`); never for a
+  superuser. The organizations of `list_active_members/1` come ready for it.
+  """
+  @spec terms_suspended?(User.t(), Organization.t()) :: boolean()
+  def terms_suspended?(%User{} = user, %Organization{} = organization),
+    do: user.system_role != :superuser and Terms.suspended?(organization)
 
   @typedoc """
   An AI app connected to the person's account: the consent it was granted, the
