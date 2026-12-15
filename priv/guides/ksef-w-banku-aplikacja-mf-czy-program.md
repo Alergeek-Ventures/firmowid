@@ -2,9 +2,11 @@
 title: "KSeF w banku, aplikacja Ministerstwa Finansów czy program do faktur?"
 description: "Bezpłatne narzędzia MF, moduł KSeF w banku i osobny program do faktur: co potrafi każde z nich i komu wystarczy przy kilku fakturach w miesiącu."
 published: 2026-11-12
-updated: 2026-12-14
+updated: 2026-12-15
 category: wybor-programu
 ---
+
+Do KSeF z podglądem wpłat od klientów wystarczy Firmowid w planie Darmowym: za 0 zł wysyła i pobiera faktury bez limitu, a przelewy z jednego konta bankowego dopasowuje do nich automatycznie.
 
 Ministerstwo Finansów udostępnia do KSeF Aplikację Podatnika w przeglądarce, e-mikrofirmę w e-Urzędzie Skarbowym oraz, od 1 lutego 2026 r., aplikację mobilną, ale żadne z tych narzędzi nie ma wglądu w konto firmowe, przez co wpłat od klientów pilnuje się w bankowości.
 
@@ -12,12 +14,12 @@ Ministerstwo Finansów udostępnia do KSeF Aplikację Podatnika w przeglądarce,
 
 | Rozwiązanie                       | Faktury w KSeF                                      | Cena                                                     | Połączenie z KSeF                               | Wpłaty od klientów                                                      |
 | --------------------------------- | --------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
+| **Firmowid, plan Darmowy**        | wysyłka i pobieranie bez limitu                     | 0 zł                                                     | token albo certyfikat KSeF                      | 1 konto przez Open Banking z automatycznym dopasowaniem przelewów       |
 | **Aplikacja Podatnika KSeF (MF)** | wystawianie, odbiór, UPO, uprawnienia               | bezpłatna                                                | login.gov.pl, podpis albo pieczęć kwalifikowana | nie                                                                     |
 | **Aplikacja mobilna KSeF (MF)**   | wystawianie faktur i korekt, tryb offline           | bezpłatna                                                | mObywatel, mojeID, e-dowód albo profil zaufany  | nie                                                                     |
 | **e-mikrofirma (MF)**             | wystawianie, odbiór, przeniesienie do ewidencji VAT | bezpłatna                                                | login.gov.pl albo mObywatel                     | nie                                                                     |
 | **Pekao, Księgowość z Żubrem**    | wystawianie, wysyłka i pobieranie                   | pakiet Self Service w promocji za 0 zł nawet do 24 mies. | certyfikat KSeF z portalu MF                    | automatyczne rozliczanie wpłat na rachunek w Pekao, zależnie od pakietu |
 | **PKO BP, e-Księgowość**          | zapowiedź: pobieranie, wystawianie i przesyłanie    | brak na stronie                                          | certyfikat KSeF                                 | brak informacji                                                         |
-| **Firmowid, plan Darmowy**        | wysyłka i pobieranie bez limitu                     | 0 zł                                                     | token albo certyfikat KSeF                      | 1 konto przez Open Banking z automatycznym dopasowaniem przelewów       |
 
 ## Czy trzeba kupować program do KSeF?
 
