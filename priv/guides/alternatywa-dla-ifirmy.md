@@ -2,7 +2,7 @@
 title: "Alternatywa dla iFirmy: więcej niż 3 faktury za darmo"
 description: "iFirma jest darmowa do trzech faktur miesięcznie, potem kosztuje 12,50 zł netto. Programy z KSeF bez limitu faktur i to, co warto zostawić w iFirmie."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-15
 category: wybor-programu
 ---
 
@@ -50,13 +50,13 @@ iFirmę ludzie odbierają jako mniej intuicyjną, zbyt przeciążoną. Tak mówi
 
 ## Czego Firmowid nie ma?
 
-| Funkcja iFirmy                  | W Firmowidzie |
-| ------------------------------- | ------------- |
-| KPiR, ryczałt, deklaracje       | nie           |
-| Obsługa przez biuro rachunkowe  | nie           |
-| Integrator e-commerce i Allegro | nie           |
-| Drukarki fiskalne               | nie           |
-| Magazyn                         | nie           |
+| Funkcja iFirmy                          | W Firmowidzie                                                    |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| KPiR, ryczałt, deklaracje               | nie                                                              |
+| Księgi prowadzi biuro rachunkowe iFirmy | nie, Twoje biuro księgowe dostaje własne konto z rolą księgowość |
+| Integrator e-commerce i Allegro         | nie                                                              |
+| Drukarki fiskalne                       | nie                                                              |
+| Magazyn                                 | nie                                                              |
 
 W cenniku Firmowida jest za to „Paczka ZIP dla biura księgowego”.
 
