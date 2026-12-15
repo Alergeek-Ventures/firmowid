@@ -109,6 +109,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [Przechowywanie faktur po KSeF: ile lat i kto archiwizuje](https://firmowid.pl/poradnik/przechowywanie-faktur-ksef): Jak długo KSeF przechowuje faktury, które dokumenty spoza KSeF firma archiwizuje sama do przedawnienia podatku, środki trwałe z długą amortyzacją, kopia przed zamknięciem firmy i archiwum faktur w Firmowidzie.
 - [Biuro księgowe po KSeF: co jeszcze przekazywać](https://firmowid.pl/poradnik/biuro-ksiegowe-po-ksef): Co biuro księgowe z uprawnieniem pobiera samo z KSeF, a co nadal przekazuje mu firma: faktury zagraniczne, paragony, wyciągi, umowy, listy płac i opis kosztu, oraz konto biura w Firmowidzie z rolą „księgowość”.
 - [Osobne programy w firmie usługowej: ile kosztują rocznie](https://firmowid.pl/poradnik/koszt-osobnych-programow-firma-uslugowa): Koszt osobnych programów do czasu pracy, urlopów i faktur kosztowych dla firmy na 40 osób według 16 cenników, porównanie z Firmowidem w planie Firma i co się traci przy jednym programie.
+- [Koszty pośrednie projektu: jak je obliczyć i rozliczyć](https://firmowid.pl/poradnik/koszty-posrednie-projektu): Klucze podziału kosztów pośrednich według godzin, przychodu i wynagrodzeń, wzór na narzut, narzut na godzinę od normalnej liczby godzin, składki pracodawcy na 2026 r. w pełnym koszcie godziny oraz wynik projektu i koszty firmy w Analizie Firmowida.
 
 ## Asystent AI
 
