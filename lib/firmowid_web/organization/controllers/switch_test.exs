@@ -177,5 +177,57 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
     assert get_session(conn, "organization_id") == first_id
   end
 
+  test "signing in lands in the active organization, and the expired one cannot be selected",
+       %{conn: conn} do
+    # The owner joins the expired organization last, so its membership is the
+    # most recently updated one: the sign-in must still pick the active one.
+    owner = admin_fixture(%{name: "Dana Właściciel"})
+    active_id = owner.member.organization_id
+    user_in_org_fixture(active_id, %{name: "Ada Aktywna"})
+
+    expired_admin = admin_fixture()
+    expired_id = expired_admin.member.organization_id
+    user_in_org_fixture(expired_id, %{name: "Bob Wygasły"})
+
+    invite =
+      Core.create_invite!(%{issued_by_id: expired_admin.id, role: :admin},
+        scope: scope_for(expired_admin)
+      )
+
+    Core.consume_invite!(invite, %{name: "Dana Właściciel"}, tenant: expired_id, actor: owner)
+
+    organization = Core.get_organization!(expired_id, authorize?: false)
+
+    Core.update_organization_billing_plan!(organization, %{billing_plan: :no_plan}, authorize?: false)
+
+    conn = sign_in(conn, owner)
+    assert redirected_to(conn) == ~p"/fakturowanie"
+    assert get_session(conn, "organization_id") == active_id
+
+    {:ok, lv, html} = conn |> recycle() |> live(~p"/zarzadzanie/pracownicy")
+    assert html =~ "Ada Aktywna"
+    refute html =~ "Bob Wygasły"
+    assert has_element?(lv, "#unavailable-organization-#{expired_id}")
+
+    conn = conn |> recycle() |> post(~p"/organizacja/przelacz", %{"organizacja" => expired_id})
+
+    assert redirected_to(conn) == ~p"/fakturowanie"
+    assert get_session(conn, "organization_id") == active_id
+
+    {:ok, _lv, html} = conn |> recycle() |> live(~p"/zarzadzanie/pracownicy")
+    assert html =~ "Ada Aktywna"
+    refute html =~ "Bob Wygasły"
+  end
+
+  defp sign_in(conn, user) do
+    {:ok, lv, _html} = live(conn, ~p"/zaloguj-haslem")
+
+    lv
+    |> form("#login_form",
+      user: %{email: user.email, password: valid_user_password()}
+    )
+    |> submit_form(conn)
+  end
+
   defp scope_for(admin), do: %Scope{actor: admin, tenant: admin.member.organization_id}
 end

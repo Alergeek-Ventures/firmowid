@@ -62,4 +62,39 @@ defmodule FirmowidWeb.Timetracker.Controllers.CsvTest do
     assert conn.resp_body =~ "Jan Kowalski"
     assert conn.resp_body =~ "2026-04-03"
   end
+
+  # The owner admin's 200 with the same project and session rows is proven by
+  # "project csv exports session rows with expected columns" above.
+  test "project csv refuses a foreign admin and a same-organization employee" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    employee = user_fixture(%{organization_id: organization_id})
+    project = project_fixture(%{organization_id: organization_id, name: "Csv Marker Project"})
+
+    user_project_fixture(employee.id, project.id, organization_id)
+
+    Session.create!(
+      %{
+        project_id: project.id,
+        member_id: employee.member.id,
+        title: "Csv Refused Marker",
+        start_datetime: ~U[2026-04-02 09:00:00Z],
+        end_datetime: ~U[2026-04-02 10:00:00Z]
+      },
+      scope: Scope.new!(employee, organization_id)
+    )
+
+    cases = [{"foreign admin", admin_fixture()}, {"same-organization employee", employee}]
+
+    for {label, actor} <- cases do
+      conn =
+        build_conn()
+        |> log_in_user(actor)
+        |> get(~p"/czasosledz/projekty/#{project.id}/csv?miesiac=4&rok=2026")
+
+      assert conn.status == 401, label
+      refute conn.resp_body =~ "Csv Refused Marker", label
+      refute conn.resp_body =~ "Csv Marker Project", label
+    end
+  end
 end
