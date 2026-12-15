@@ -15,17 +15,26 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
   alias AshAuthentication.Plug.Helpers
   alias AshAuthentication.TokenResource
   alias Firmowid.Core
+  alias Firmowid.Core.SupportAccess
   alias Firmowid.Core.Token
   alias Firmowid.Oauth2Server
+  alias FirmowidWeb.Infrastructure.UserAuth
   alias Phoenix.Socket.Broadcast
 
-  test "reset and confirmation URLs never expose bearer credentials in request logs" do
+  test "reset, confirmation and sign-in-code URLs never expose bearer credentials in logs" do
     level = Logger.level()
     Logger.configure(level: :info)
     on_exit(fn -> Logger.configure(level: level) end)
     credential = "sensitive-auth-credential-probe"
 
-    for path <- ["resetuj-haslo", "potwierdz-email", "%72esetuj-haslo", "%70otwierdz-email"] do
+    for path <- [
+          "resetuj-haslo",
+          "potwierdz-email",
+          "zaloguj-kodem",
+          "%72esetuj-haslo",
+          "%70otwierdz-email",
+          "%7Aaloguj-kodem"
+        ] do
       logs = capture_log([level: :info], fn -> get(build_conn(), "/#{path}/#{credential}") end)
       refute logs =~ credential
     end
@@ -100,6 +109,36 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
     assert redirected_to(conn) == "/zaloguj"
     assert TokenResource.token_revoked?(Token, owner_token)
     assert is_nil(get_session(conn, :user_token))
+  end
+
+  test "a dead impersonated session is not silently signed in as the superuser from its remember-me cookie",
+       %{conn: conn} do
+    {impersonated, superuser} = impersonate_owner(conn)
+    access_id = get_session(impersonated, UserAuth.support_access_session_key())
+
+    organization_id =
+      get_session(impersonated, UserAuth.support_access_organization_session_key())
+
+    owner_token = get_session(impersonated, :user_token)
+
+    :ok = TokenResource.revoke(Token, owner_token)
+    superuser_cookie = remember_me_token(superuser, System.os_time(:second))
+
+    conn =
+      impersonated
+      |> recycle()
+      |> put_req_cookie("remember_me", superuser_cookie)
+      |> get("/fakturowanie")
+
+    assert redirected_to(conn) == "/zaloguj"
+    assert is_nil(conn.assigns[:current_user])
+
+    access =
+      organization_id
+      |> SupportAccess.list_register(superuser)
+      |> Enum.find(&(&1.id == access_id))
+
+    assert %DateTime{} = access.ended_at
   end
 
   test "an open LiveView ends when the impersonator is demoted", %{conn: conn} do
@@ -250,6 +289,82 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
                  build_conn() |> put_req_cookie("remember_me", token) |> live(~p"/czasosledz")
       end
     end
+
+    test "changing the password ends a remembered browser", %{conn: conn, user: user} do
+      token = sign_in(conn, user).resp_cookies["remember_me"].value
+
+      Core.change_password!(
+        user,
+        %{
+          current_password: valid_user_password(),
+          password: String.reverse(valid_user_password()),
+          password_confirmation: String.reverse(valid_user_password())
+        },
+        actor: user
+      )
+
+      conn =
+        build_conn() |> put_req_cookie("remember_me", token) |> get(~p"/czasosledz")
+
+      assert redirected_to(conn) == "/zaloguj"
+    end
+
+    test "a password sign-in carrying the removed remember-me field still signs in", %{
+      conn: conn,
+      user: user
+    } do
+      conn =
+        post(conn, "/auth/user/password/sign_in", %{
+          "user" => %{
+            "email" => user.email,
+            "password" => valid_user_password(),
+            "remember_me" => "false"
+          }
+        })
+
+      assert redirected_to(conn) == "/czasosledz"
+
+      conn = conn |> recycle() |> get(~p"/czasosledz")
+
+      assert html_response(conn, 200)
+      assert %{value: token, max_age: max_age} = conn.resp_cookies["remember_me"]
+      assert max_age == 30 * 24 * 60 * 60
+      assert is_binary(token)
+    end
+
+    for {method, path} <- [delete: "/wyloguj", post: "/zaloguj-ponownie"] do
+      test "#{method} #{path} on the day's first visit leaves no valid token", %{
+        conn: conn,
+        user: user
+      } do
+        token = remember_me_token(user, System.os_time(:second) - 25 * 60 * 60)
+
+        conn =
+          conn
+          |> put_req_cookie("remember_me", token)
+          |> unquote(method)(unquote(path))
+
+        assert %{max_age: 0} = conn.resp_cookies["remember_me"]
+        assert TokenResource.token_revoked?(Token, token)
+
+        assert remember_me_token_rows(user) == []
+      end
+    end
+  end
+
+  defp remember_me_token_rows(user) do
+    subject = AshAuthentication.user_to_subject(user)
+
+    [authorize?: false]
+    |> Token.read!()
+    |> Enum.filter(&(&1.subject == subject and &1.purpose == "remember_me"))
+  end
+
+  defp remember_me_token(user, issued_at) do
+    {:ok, token, _claims} =
+      Jwt.token_for_user(user, %{"purpose" => "remember_me", "iat" => issued_at}, purpose: :remember_me)
+
+    token
   end
 
   defp impersonate_owner(conn) do
