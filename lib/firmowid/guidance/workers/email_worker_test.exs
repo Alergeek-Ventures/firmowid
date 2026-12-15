@@ -125,9 +125,9 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     assert sent() == []
     assert deliveries(organization_id) == []
 
-    Ash.Seed.update!(Ash.get!(Firmowid.Core.Organization, organization_id, authorize?: false), %{
-      billing_plan: :przedsiebiorca
-    })
+    organization_id
+    |> Firmowid.Core.get_organization!(authorize?: false)
+    |> Ash.Seed.update!(%{billing_plan: :przedsiebiorca})
 
     assert :ok = perform_job(EmailWorker, job)
     assert recipients(sent()) == [to_string(admin.email)]
