@@ -28,7 +28,10 @@ defmodule Firmowid.Core.Services.CeidgApiClient do
           url: "https://dane.biznes.gov.pl/api/ceidg/v3/firma",
           params: [nip: nip],
           auth: {:bearer, token},
-          retry: false
+          retry: false,
+          # During maintenance CEIDG redirects to an HTML page served with 200;
+          # following it would report the outage as `{:ceidg_http_error, 200}`.
+          redirect: false
         ],
         Application.get_env(:firmowid, :ceidg_api_request_options, [])
       )
