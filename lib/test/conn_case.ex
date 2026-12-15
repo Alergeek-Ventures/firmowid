@@ -58,10 +58,4 @@ defmodule FirmowidWeb.ConnCase do
     |> Phoenix.ConnTest.init_test_session(%{})
     |> AuthHelpers.store_in_session(user)
   end
-
-  def log_in_api_user(conn, user) do
-    {:ok, token, _claims} = AshAuthentication.Jwt.token_for_user(user)
-
-    Plug.Conn.put_req_header(conn, "authorization", "Bearer #{token}")
-  end
 end

@@ -123,6 +123,40 @@ defmodule Firmowid.Oauth2ServerTest do
     assert mcp_request(token).status == 401
   end
 
+  test "expiring the organization's plan refuses issued mcp and api tokens and the mcp refresh",
+       context do
+    %{user: user, validated: validated} = context
+    mcp_tokens = http_exchange(user, validated, context)
+    api_tokens = http_exchange_for_scope(user, "api", context)
+
+    assert mcp_request(mcp_tokens["access_token"]).status == 200
+    assert api_request(api_tokens["access_token"]).status == 200
+
+    user.member.organization_id
+    |> Core.get_organization!(authorize?: false)
+    |> Core.update_organization_billing_plan!(%{billing_plan: :no_plan}, authorize?: false)
+
+    mcp_conn = mcp_request(mcp_tokens["access_token"])
+    assert mcp_conn.status == 401
+    refute mcp_conn.resp_body =~ "protocolVersion"
+
+    api_conn = api_request(api_tokens["access_token"])
+    assert api_conn.status == 401
+    refute api_conn.resp_body =~ "session"
+
+    refreshed =
+      post(build_conn(), "/oauth/token", %{
+        grant_type: "refresh_token",
+        refresh_token: mcp_tokens["refresh_token"],
+        client_id: context.client.id
+      })
+
+    assert json_response(refreshed, 400) == %{
+             "error" => "invalid_grant",
+             "error_description" => "refresh token invalid"
+           }
+  end
+
   test "authorization rejects ambiguous loopback redirect authorities", %{client: client} do
     Ash.Seed.update!(client, %{redirect_uris: ["http://127.0.0.1/callback"]})
 
@@ -356,6 +390,50 @@ defmodule Firmowid.Oauth2ServerTest do
       code_verifier: context.verifier
     })
     |> json_response(200)
+  end
+
+  # A fresh client keeps this scope's consent separate from the "mcp" consent
+  # the shared setup client already holds for the user.
+  defp http_exchange_for_scope(user, scope, context) do
+    {:ok, client, _response} =
+      Register.register(Oauth2Server, %{
+        "client_name" => "API scope #{System.unique_integer([:positive])}",
+        "redirect_uris" => [@redirect_uri],
+        "grant_types" => ["authorization_code", "refresh_token"],
+        "response_types" => ["code"],
+        "token_endpoint_auth_method" => "none"
+      })
+
+    {:ok, validated} =
+      Authorize.validate_request(Oauth2Server, %{
+        "client_id" => client.id,
+        "response_type" => "code",
+        "redirect_uri" => @redirect_uri,
+        "code_challenge" => PKCE.challenge(context.verifier),
+        "code_challenge_method" => "S256",
+        "scope" => scope,
+        "state" => Ash.UUIDv7.generate()
+      })
+
+    Authorize.grant_consent!(Oauth2Server, user, client, scope)
+    code = Authorize.issue_code!(Oauth2Server, user, validated)
+
+    build_conn()
+    |> post("/oauth/%74oken", %{
+      grant_type: "authorization_code",
+      code: code.id,
+      client_id: client.id,
+      redirect_uri: @redirect_uri,
+      code_verifier: context.verifier
+    })
+    |> json_response(200)
+  end
+
+  defp api_request(token) do
+    build_conn()
+    |> put_req_header("authorization", "Bearer #{token}")
+    |> put_req_header("accept", "application/vnd.api+json")
+    |> get("/api/timetracker/sessions")
   end
 
   defp widget(token) do
