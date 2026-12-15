@@ -34,19 +34,25 @@ defmodule FirmowidWeb.Infrastructure.Controllers.FileDownload do
             Endpoint.url()
           )
 
-        Logger.info("Batch download starting: #{length(entries)} entries")
-
-        stream = Packmatic.build_stream(entries, on_event: &log_packmatic_event/1)
-
-        Packmatic.Conn.send_chunked(
-          stream,
-          conn,
-          "#{Calendar.strftime(month, "%Y-%m")}-dokumenty.zip"
-        )
+        send_zip(conn, entries, "#{Calendar.strftime(month, "%Y-%m")}-dokumenty.zip")
 
       nil ->
         send_resp(conn, 400, "Nieprawidłowy parametr miesiąca.")
     end
+  end
+
+  # Packmatic refuses an empty manifest, so a month without documents gets an empty archive.
+  defp send_zip(conn, [], filename) do
+    {:ok, {_name, zip}} = :zip.create(~c"empty.zip", [], [:memory])
+    send_download(conn, {:binary, zip}, filename: filename, content_type: "application/zip")
+  end
+
+  defp send_zip(conn, entries, filename) do
+    Logger.info("Batch download starting: #{length(entries)} entries")
+
+    entries
+    |> Packmatic.build_stream(on_event: &log_packmatic_event/1)
+    |> Packmatic.Conn.send_chunked(conn, filename)
   end
 
   defp log_packmatic_event(%Packmatic.Event.EntryStarted{entry: _entry}) do
