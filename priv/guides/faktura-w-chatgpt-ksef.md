@@ -2,13 +2,13 @@
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-14
+updated: 2026-12-15
 category: ai-api-i-open-source
 ---
 
-Fakturę do KSeF można wystawić, pisząc do ChatGPT. Sam ChatGPT tego nie zrobi, bo nie ma dostępu do Krajowego Systemu e-Faktur. Potrzebny jest program do faktur połączony z KSeF i podłączony do ChatGPT, najprościej jako plugin z katalogu ChatGPT.
+Fakturę do KSeF można wystawić, pisząc do ChatGPT, na przykład przez darmowy [plugin Firmowida z katalogu ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a). Sam ChatGPT tego nie zrobi, bo nie ma dostępu do Krajowego Systemu e-Faktur. Potrzebny jest program połączony z KSeF i podłączony do ChatGPT, najprościej właśnie jako plugin.
 
-Firmowid ma taki [plugin w katalogu ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a). Piszesz w rozmowie, komu i za co chcesz wystawić fakturę. ChatGPT zbiera dane i otwiera w czacie okno z podglądem faktury. Sprawdzasz ją i klikasz „Potwierdź i wyślij do KSeF”. Kolejne kroki są z góry ustalone, więc nie trzeba prowadzić długiej rozmowy ani przepisywać danych.
+Z pluginem Firmowida wygląda to tak. Piszesz w rozmowie, komu i za co chcesz wystawić fakturę. ChatGPT zbiera dane i otwiera w czacie okno z podglądem faktury. Sprawdzasz ją i klikasz „Potwierdź i wyślij do KSeF”. Kolejne kroki są z góry ustalone, więc nie trzeba prowadzić długiej rozmowy ani przepisywać danych.
 
 Niżej porównujemy programy do faktur, które działają w ChatGPT, i pokazujemy krok po kroku, jak wystawić fakturę.
 
