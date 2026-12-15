@@ -51,9 +51,9 @@ W aplikacji ocena ma etykietę „Ocena AI: X% pewności”. Liczy ją model sta
 
 Automat łączy fakturę z przelewem tylko wtedy, gdy ocena przekracza bardzo wysoki próg pewności. Łączy zawsze jeden przelew z jedną fakturą.
 
-Pozostałe pary widzisz jako propozycje. Otwórz fakturę i spójrz na listę „Potencjalne transakcje dla dokumentu”. Przy każdej pozycji jest wskaźnik z kreskami: trzy zielone oznaczają najlepszego kandydata, dwie albo jedna słabsze dopasowanie. Kliknij „Zatwierdź” przy właściwym przelewie.
+Pozostałe pary widzisz jako propozycje. Otwórz fakturę i spójrz na panel „Dopasuj płatność” (przy fakturze sprzedażowej „Dopasuj wpłatę”). Przy każdej pozycji jest wskaźnik z kreskami: trzy zielone oznaczają najlepszego kandydata, dwie albo jedna słabsze dopasowanie. Kliknij „Dopasuj” przy właściwym przelewie.
 
-![„Potencjalne transakcje dla dokumentu” przy fakturze kosztowej](/images/guides/pomoc/kosztowa-sugestie.webp)
+![Panel „Dopasuj płatność” przy fakturze kosztowej](/images/guides/pomoc/kosztowa-sugestie.webp)
 
 To samo zrobisz od strony przelewu. Na stronie transakcji lista nazywa się „Potencjalne faktury dla tej transakcji”.
 
@@ -61,13 +61,13 @@ To samo zrobisz od strony przelewu. Na stronie transakcji lista nazywa się „P
 
 ## Gdy propozycji nie ma
 
-Komunikat „Brak rekomendacji” oznacza, że żaden przelew nie zmieścił się w warunkach z tabeli. Najczęstsze powody:
+Komunikat „Nie znaleźliśmy przelewów pasujących do tej faktury” oznacza, że żaden przelew nie zmieścił się w warunkach z tabeli. Najczęstsze powody:
 
 - przelew jeszcze nie dotarł, bo synchronizacja z bankiem odbywa się co drugi dzień,
 - klient zapłacił kwotę różną o ponad 10%, na przykład ratę albo kilka faktur naraz,
 - płatność przyszła gotówką, kartą albo na rachunek, którego nie podłączyłeś.
 
-W pierwszym przypadku wystarczy poczekać. W drugim kliknij „Poproś Firmowida o pomoc”: otworzy się rozmowa z asystentem, który potrafi powiązać jeden przelew z kilkoma fakturami. W trzecim użyj przycisku „Pomiń”.
+W pierwszym przypadku wystarczy poczekać. W drugim kliknij „Zapytaj Firmowida”: otworzy się rozmowa z asystentem, który potrafi powiązać jeden przelew z kilkoma fakturami. W trzecim użyj przycisku „Pomiń”.
 
 ## Pomijanie i przywracanie
 
