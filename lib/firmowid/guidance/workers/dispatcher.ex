@@ -16,11 +16,11 @@ defmodule Firmowid.Guidance.Workers.Dispatcher do
 
   @impl Oban.Worker
   def perform(%Oban.Job{}) do
-    # cross_tenant_reader: reads each organization's age, plan and welcome period and what it
-    # already got; each email then goes out under an actor bound to its organization.
+    # cross_tenant_reader: reads each organization's age and plan and what it already got;
+    # each email then goes out under an actor bound to its organization.
     scope = %Scope{actor: %SystemActor{org_id: nil, role: :cross_tenant_reader}, tenant: nil}
 
-    [load: [:welcome_period_ends_at], scope: scope]
+    [scope: scope]
     |> Core.list_organizations!()
     |> Guidance.due(Guidance.list_deliveries!(scope: scope), LocalDate.today())
     |> Enum.each(fn {organization_id, emails} ->

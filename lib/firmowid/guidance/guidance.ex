@@ -4,7 +4,8 @@ defmodule Firmowid.Guidance do
   the welcome email to the ones about what else it can do.
 
   Each email is a module implementing `Firmowid.Guidance.Email`: when it is due, who gets
-  it and which variant they get. `emails/0` lists them in the order a company gets them.
+  it and which variant they get. `emails/0` lists them in the order they go out when
+  several are due the same day.
   `Firmowid.Guidance.Workers.EmailWorker` sends one email to an organization's members.
 
   Two things start it. The welcome email goes out an hour after the organization was
@@ -28,9 +29,7 @@ defmodule Firmowid.Guidance do
   alias Firmowid.Guidance.Workers.EmailWorker
   alias Firmowid.LocalDate
 
-  # The assistant email comes before the others when they are due together: it is the only
-  # one with a last day, the end of the welcome period.
-  @emails [Emails.Welcome, Emails.Assistant, Emails.Chatgpt, Emails.Analysis]
+  @emails [Emails.Welcome, Emails.Chatgpt, Emails.Analysis, Emails.Assistant]
 
   # The days an organization rests after each guidance email it got.
   @rest_days 3
