@@ -2,7 +2,7 @@
 title: "Asystent AI i serwer MCP: Firmowid w aplikacji, w Claude i w Cursorze"
 description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka do nich przelewów i liczy zysk z projektu. Przez serwer MCP te same dane masz w Claude, Cursorze i ChatGPT. Fakturę zatwierdzasz sam."
 published: 2026-11-18
-updated: 2026-12-14
+updated: 2026-12-15
 landing:
   kicker: "Funkcje · AI"
   note: "zmiany zatwierdzasz Ty"
@@ -101,7 +101,7 @@ Kolumny o przelewach, czasie pracy i zysku z projektu mówią, na jakich danych 
 | Asystent AI w aplikacji        | panel w każdym widoku i strona „Asystent”                                                                                        |
 | Gotowe pytania                 | faktury po terminie, przelewy bez faktury, koszty stałe, projekty                                                                |
 | Rozmowy                        | widzi tylko autor                                                                                                                |
-| Kto ma dostęp do asystenta AI  | role od fakturowania wzwyż, pracownik nie                                                                                        |
+| Kto ma dostęp do asystenta AI  | każda rola oprócz pracownika                                                                                                     |
 | Adres serwera MCP              | `https://firmowid.pl/mcp`                                                                                                        |
 | Logowanie                      | konto Firmowida, ekran zgody z wyborem firmy                                                                                     |
 | Plugin w ChatGPT               | [karta pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a), w katalogu od 27.11.2026 |
