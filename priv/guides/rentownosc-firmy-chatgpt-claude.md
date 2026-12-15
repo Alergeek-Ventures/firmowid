@@ -39,7 +39,7 @@ Narzędzie zwraca tylko pełne miesiące, bo wynik miesiąca, który trwa, zmien
 
 Wynik jest tak dobry, jak przypisania. Wpisy, które czekają na przypisanie, albo kategorie nadane przez klasyfikator z niską pewnością zmieniają obraz, dlatego przed analizą warto zapytać o wpisy bez kategorii.
 
-Osobnej uwagi wymaga podział pensji. Firmowid rozkłada wynagrodzenie na projekty według godzin z czasu pracy: 120 godzin w jednym projekcie i 40 w drugim to podział 3 do 1. Bez zapisanych godzin pensja dzieli się po równo. Dzięki temu zysk z projektu uwzględnia nie tylko faktury i zakupy, ale też koszt pracy ludzi.
+Osobnej uwagi wymaga podział pensji. Firmowid rozkłada wynagrodzenie na projekty według godzin z czasu pracy: 120 godzin w jednym projekcie i 40 w drugim to podział 3 do 1. Pensja z miesiąca bez zapisanych godzin zostaje w wyniku firmy. Dzięki temu zysk z projektu uwzględnia nie tylko faktury i zakupy, ale też koszt pracy ludzi.
 
 ## Co asystent AI może, a czego nie może zrobić?
 
