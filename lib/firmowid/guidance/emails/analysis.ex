@@ -1,7 +1,7 @@
 defmodule Firmowid.Guidance.Emails.Analysis do
   @moduledoc """
   The email that introduces the Analysis (`Firmowid.Analysis.IntroductionEmail`) to the
-  members who can open it (admins, accounting and invoicing), twenty days after the
+  members who can open it (admins, accounting and invoicing), twenty-one days after the
   organization was created.
 
   Its variant follows what the organization connected: without KSeF it leads to connecting
@@ -39,7 +39,7 @@ defmodule Firmowid.Guidance.Emails.Analysis do
   def key, do: :analysis
 
   @impl true
-  def due?(organization, today), do: Guidance.days_since_signup(organization, today) >= 20
+  def due?(organization, today), do: Guidance.days_since_signup(organization, today) >= 21
 
   # Employees and sales invoicing cannot open the Analysis.
   @impl true

@@ -99,24 +99,39 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     assert [%{variant: :first_month}] = deliveries(organization_id)
   end
 
-  test "ChatGPT waits for KSeF while the Analysis email goes; with KSeF it skips who connected ChatGPT",
+  test "ChatGPT goes without KSeF, only to the members who have not connected ChatGPT yet",
        %{admin: admin, organization_id: organization_id} do
     accountant = user_in_org_fixture(organization_id, %{role: :accountant})
-    AuthEmailHelpers.drain_sent_emails()
-    job = %{organization_id: organization_id, emails: ["chatgpt", "analysis"]}
-
-    assert :ok = perform_job(EmailWorker, job)
-    assert [%{email: :analysis, variant: :connect_ksef}] = deliveries(organization_id)
-    assert length(sent()) == 2
-
-    connect_ksef(organization_id)
     connect_chatgpt(admin, organization_id)
+    AuthEmailHelpers.drain_sent_emails()
+
+    assert :ok =
+             perform_job(EmailWorker, %{
+               organization_id: organization_id,
+               emails: ["chatgpt", "analysis"]
+             })
+
+    assert recipients(sent()) == [to_string(accountant.email)]
+    assert [%{email: :chatgpt, variant: :plugin}] = deliveries(organization_id)
+  end
+
+  test "the assistant email waits while the plan does not include the assistant", %{
+    admin: admin,
+    organization_id: organization_id
+  } do
+    job = %{organization_id: organization_id, emails: ["assistant"]}
 
     assert :ok = perform_job(EmailWorker, job)
-    assert recipients(sent()) == [to_string(accountant.email)]
+    assert sent() == []
+    assert deliveries(organization_id) == []
 
-    assert %{email: :chatgpt, variant: :plugin} =
-             Enum.find(deliveries(organization_id), &(&1.email == :chatgpt))
+    Ash.Seed.update!(Ash.get!(Firmowid.Core.Organization, organization_id, authorize?: false), %{
+      billing_plan: :przedsiebiorca
+    })
+
+    assert :ok = perform_job(EmailWorker, job)
+    assert recipients(sent()) == [to_string(admin.email)]
+    assert [%{email: :assistant, variant: :przedsiebiorca}] = deliveries(organization_id)
   end
 
   test "does nothing for a deleted organization" do

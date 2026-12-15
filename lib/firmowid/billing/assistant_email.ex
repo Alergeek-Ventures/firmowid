@@ -1,15 +1,13 @@
 defmodule Firmowid.Billing.AssistantEmail do
   @moduledoc """
-  The email from Stanisław that shows the assistant to the admins of a company on the Free
-  plan, ten days before its welcome period ends, and invites them to the Przedsiębiorca plan.
+  The email from Stanisław that shows the assistant to the admins of a company whose plan
+  includes it (Przedsiębiorca and Firma), and leads them to it.
 
   It opens with an example conversation drawn as the assistant shows it (the user's bubble,
   the answer and the invoice card of `FirmowidWeb.Assistant.Components.Invoice`, without its
-  buttons, so the email keeps one action). A company that never had a Stripe subscription
-  buys with the free 60 days (`trial?`); one that had it pays from the start. The email is
-  in Polish only.
+  buttons, so the email keeps one action). The email is in Polish only.
 
-  `build/2` returns the email without sending it; the guidance email
+  `build/1` returns the email without sending it; the guidance email
   `Firmowid.Guidance.Emails.Assistant` says who gets it and when. The layout follows the
   welcome email (`Firmowid.Mailer.Letter`).
   """
@@ -17,8 +15,6 @@ defmodule Firmowid.Billing.AssistantEmail do
   use Firmowid.Mailer.Letter
 
   import FirmowidUI.Components.Link
-
-  alias Firmowid.Billing.PlanCatalog
 
   @booking_url "https://cal.com/stanislawmadej/firmowid-onboarding"
 
@@ -75,20 +71,14 @@ defmodule Firmowid.Billing.AssistantEmail do
     %{title: "Podatki", text: "Policzy, ile podatku zapłacisz w tym roku.", art: :taxes}
   ]
 
-  @doc """
-  Builds the email for `recipient`; `trial?` says whether buying the plan starts with the
-  free 60 days.
-  """
-  @spec build(
-          %{
-            required(:email) => String.t(),
-            required(:first_name) => String.t() | nil,
-            optional(atom()) => term()
-          },
-          boolean()
-        ) :: Swoosh.Email.t()
-  def build(%{email: email, first_name: first_name}, trial?) do
-    content = content(greeting(first_name), trial?)
+  @doc "Builds the email for `recipient`."
+  @spec build(%{
+          required(:email) => String.t(),
+          required(:first_name) => String.t() | nil,
+          optional(atom()) => term()
+        }) :: Swoosh.Email.t()
+  def build(%{email: email, first_name: first_name}) do
+    content = content(greeting(first_name))
 
     new()
     |> to(email)
@@ -102,31 +92,14 @@ defmodule Firmowid.Billing.AssistantEmail do
   @spec subject() :: String.t()
   def subject, do: @subject
 
-  defp content(greeting, trial?) do
-    plan = PlanCatalog.plan_with(:assistant)
-    %{monthly_price_pln: monthly, yearly_price_pln: yearly} = PlanCatalog.plan!(plan)
-
-    {button, price} =
-      if trial?,
-        do:
-          {"Wypróbuj przez 60 dni za darmo",
-           "Asystent jest w planie Przedsiębiorca: #{monthly} zł netto miesięcznie, a pierwsze 60 dni są za darmo. " <>
-             "Kartę podajesz przy zakupie, a do końca próby możesz zrezygnować bez opłat."},
-        else:
-          {"Przejdź na plan Przedsiębiorca",
-           "Asystent jest w planie Przedsiębiorca: #{monthly} zł netto miesięcznie albo #{yearly} zł netto za rok. " <>
-             "Zrezygnujesz w każdej chwili."}
-
+  defp content(greeting) do
     %{
       greeting: greeting,
-      intro: "W Firmowidzie jest Asystent: piszesz zwykłym zdaniem, co trzeba zrobić, a on przygotowuje to w aplikacji.",
+      intro: "W Twoim planie jest Asystent: piszesz zwykłym zdaniem, co trzeba zrobić, a on przygotowuje to w aplikacji.",
       question: "Wystaw fakturę dla Studio Pixel za grudzień, tak jak w listopadzie.",
       answer: "Przygotowałem fakturę z tymi samymi pozycjami co w listopadzie. Sprawdź ją i zatwierdź.",
       consent: "Każdą zmianę zatwierdzasz sam. Bez Twojej zgody Asystent niczego nie zapisuje.",
-      button: %{label: button, url: url(~p"/ustawienia/abonament")},
-      price: price,
-      ksef:
-        "Za 10 dni kończą się też maile o nowych fakturach w KSeF, które dostajesz od założenia konta. W płatnych planach zostają.",
+      button: %{label: "Otwórz Asystenta", url: url(~p"/asystent")},
       sections: @sections
     }
   end
@@ -173,13 +146,6 @@ defmodule Firmowid.Billing.AssistantEmail do
       </div>
       <.divider margin="40px 0 0" />
       <.sections sections={@sections} />
-
-      <div style="padding:40px 0 0;">
-        <.paragraph>{typeset(@price)}</.paragraph>
-      </div>
-      <div style="padding:12px 0 0;">
-        <.paragraph>{typeset(@ksef)}</.paragraph>
-      </div>
 
       <.divider margin="40px 0" />
       <.heading margin="0 0 12px">Wolisz zobaczyć to na żywo?</.heading>
@@ -647,10 +613,6 @@ defmodule Firmowid.Billing.AssistantEmail do
     #{content.button.label}: #{content.button.url}
 
     #{sections}
-
-    #{content.price}
-
-    #{content.ksef}
 
     Wolisz zobaczyć to na żywo? Zarezerwuj 15 minut: #{@booking_url}
 
