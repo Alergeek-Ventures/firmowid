@@ -8507,14 +8507,10 @@ msgstr ""
 msgid "For each entry OpenAI receives whether it is a cost or a revenue, the counterparty's name and its registered main activity from public registers, the invoice lines or the transfer title, the amount, and your industry's categories with the examples you confirmed. A transfer title can contain personal data."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "For every %{hundred} of income, %{amount} went out."
-msgstr ""
-
-#: lib/firmowid/analysis/introduction_email.ex
-#, elixir-autogen, elixir-format
-msgid "For every %{hundred} of income, the company spent"
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
@@ -12822,15 +12818,11 @@ msgctxt "month name in a date"
 msgid "October"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/components/analysis_context.ex
 #, elixir-autogen, elixir-format
 msgid "Of every %{hundred} of income, %{amount} stayed."
-msgstr ""
-
-#: lib/firmowid/analysis/introduction_email.ex
-#, elixir-autogen, elixir-format
-msgid "Of every %{hundred} of income, the company kept"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/monthly_results.ex

@@ -107,7 +107,7 @@ defmodule Firmowid.Analysis.IntroductionEmailTest do
           last_year?: false
         })
 
-      refute email.subject =~ ~r/\b(23|112) zł/
+      refute email.subject =~ ~r/\b(23|112)[ \x{00A0}]zł/u
       assert email.html_body =~ "Policzyliśmy to z Twoich faktur i przelewów."
     end
   end
