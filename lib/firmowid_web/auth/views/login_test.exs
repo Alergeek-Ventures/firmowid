@@ -20,7 +20,11 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
                ~s|#sign_in_code_request_form[action="/auth/user/otp/request"] input[type=email]|
              )
 
-      assert has_element?(lv, ~s|a[href="/auth/user/google?strona=zaloguj"]|)
+      assert has_element?(
+               lv,
+               ~s|form[action="/auth/user/google?strona=zaloguj"][method="post"] button|
+             )
+
       assert has_element?(lv, ~s|a[href="/zaloguj-haslem"]|)
       refute has_element?(lv, "#login_form")
     end
