@@ -588,7 +588,8 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .end__fig{position:static;display:block;height:260px;margin:40px auto -40px}
 }
 @media (max-width:640px){
-  /* returning users look for the way in here, so the login stays as a text link */
+  /* returning users look for the way in here: the login is a text link on the other pages,
+     a white pill on the home page, where the hero carries the trial call to action */
   .nav{padding-inline:8px}
   .nav__bar{padding:0 8px 0 12px}
   .logo{font-size:20px}
@@ -599,6 +600,9 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .btn--nav-ghost{border:0;padding:0 6px;font-size:14px}
   .btn--nav-ghost:hover{color:var(--r600)}
   .btn--nav{padding:0 10px;font-size:14px}
+  body:not(.ks):not(.cs) .nav__links>.btn--nav{display:none}
+  body:not(.ks):not(.cs) .nav__links>.btn--nav-ghost{margin-left:6px;padding:0 14px;background:#fff;border:1px solid var(--g200)}
+  body:not(.ks):not(.cs) .nav__links>.btn--nav-ghost:hover{background:var(--g200);color:var(--ink);transform:none}
   .hero{padding-top:12px}
   .hnote{display:none}
   .hero__cta .btn{flex:1 1 100%}
@@ -665,3 +669,31 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .consent__always{display:none}
   .consent .btn{flex:1;min-height:36px}
 }
+/* on the narrowest screens the banner is airier: it may take up to 30% of the height, with compact buttons on the right */
+@media (max-width:640px){
+  .consent{gap:10px;max-height:calc(30vh - 6px);max-height:calc(30svh - 6px);padding:14px;line-height:1.45}
+  .consent__btns{justify-content:flex-end;gap:8px}
+  .consent .btn{flex:none;padding:0 16px;font-size:13px}
+}
+/* ---------- phone: first screen ----------
+   Home page only (.hero exists only there), placed last so it wins over the rhythm rules above.
+   The hero is left-aligned to the logo's edge (16px page margin + 5px = the logo's 21px). */
+@media (max-width:640px){
+  .hero{padding-top:28px}
+  .hero .hero__copy{align-items:flex-start;text-align:left;padding-inline:5px}
+  .hero .hero__meta{justify-content:flex-start;gap:6px 14px;font-size:13px}
+  .hero .hero__meta span{padding-left:14px}
+  .hero .hero__meta img{width:18px;height:18px}
+  .hero h1{max-width:none;margin:28px 0 0;font-size:36px;line-height:1.06;letter-spacing:-.035em;text-wrap:pretty}
+  .hero .ul::after{right:-8px}
+  .hero .hero__sub{max-width:none;margin-top:14px;font-size:16px;line-height:1.5;text-wrap:pretty}
+  .hero .hero__cta{align-self:stretch;margin-top:32px}
+  .hero .hero__cta .btn{width:100%;min-height:56px;padding:0 24px;font-size:17px}
+  .hero .hero__ticks{margin-top:18px;font-size:14px;text-align:left}
+  .hero .hero__ticks li{background-position:0 4px}
+  .hero .tabs{margin-top:36px}
+  /* the first block under the hero shows at once, so the empty gap never appears */
+  .js .hero .tabs.reveal:not(.in){opacity:1;transform:none}
+  .hero .hero__ticks{flex-direction:column;align-items:flex-start;gap:8px}
+}
+@media (max-width:380px){.hero h1{font-size:34px}.hero .hero__sub{font-size:15.5px}.hero .tabs{margin-top:28px}}
