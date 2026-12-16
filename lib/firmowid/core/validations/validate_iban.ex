@@ -52,7 +52,12 @@ defmodule Firmowid.Core.Validations.ValidateIban do
     end
   end
 
-  defp valid?(value) do
+  @doc """
+  Returns true when `value` is an IBAN with a correct layout, length and mod-97 checksum.
+  Whitespace is ignored and letters may be lowercase.
+  """
+  @spec valid?(String.t()) :: boolean()
+  def valid?(value) do
     with iban when is_binary(iban) <- normalize(value),
          true <- Regex.match?(~r/\A[A-Z]{2}\d{2}[A-Z0-9]{1,30}\z/, iban),
          true <- byte_size(iban) in @min_length..@max_length do
