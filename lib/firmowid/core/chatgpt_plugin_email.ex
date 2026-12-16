@@ -49,7 +49,7 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
 
   @doc "The email's subject."
   @spec subject() :: String.t()
-  def subject, do: gettext("Do you use ChatGPT? Issue an invoice to KSeF in it")
+  def subject, do: gettext("Use ChatGPT? You can issue a KSeF invoice right there")
 
   @doc "Builds the email for `recipient`."
   @spec build(%{
@@ -67,7 +67,7 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
   defp content(greeting) do
     %{
       greeting: greeting,
-      preheader: gettext("Firmowid is a plugin in ChatGPT, including in the free plan."),
+      preheader: gettext("Firmowid is a plugin in ChatGPT, including the free version."),
       intro:
         gettext(
           "Firmowid works in ChatGPT as an official plugin: you ask about your company in plain words, and the answer comes from your invoices and transfers."
@@ -86,7 +86,7 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
         },
         %{
           title: gettext("Transfers without invoices"),
-          text: gettext("Ask which transfers have no document and match them with invoices."),
+          text: gettext("Ask which transfers have no document and match them to invoices."),
           art: :transfer
         },
         %{

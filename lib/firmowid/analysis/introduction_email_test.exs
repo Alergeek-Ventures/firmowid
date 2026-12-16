@@ -47,7 +47,7 @@ defmodule Firmowid.Analysis.IntroductionEmailTest do
 
     assert email.to == [{"", "anna@example.com"}]
     assert email.from == {"Stanisław z Firmowida", "stanislaw@firmowid.pl"}
-    assert email.subject == "Ile zostaje z każdych 100 zł? Analiza jest już w Firmowidzie"
+    assert email.subject == "Ile zostaje z każdych 100\u00A0zł? Analiza jest już w Firmowidzie"
 
     assert email.html_body =~ "Cześć Anna,"
     assert email.html_body =~ "Twoja firma · Styczeń – listopad 2026"

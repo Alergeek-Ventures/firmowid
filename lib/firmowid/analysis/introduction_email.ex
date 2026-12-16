@@ -73,8 +73,9 @@ defmodule Firmowid.Analysis.IntroductionEmail do
     stanislaw_email(recipient, fn lang, greeting ->
       content = content |> content() |> Map.merge(%{greeting: greeting, lang: lang})
 
-      {gettext("How much is left of every 100 zł? The Analysis is now in Firmowid"), content |> html() |> to_html(),
-       plain_text(content)}
+      {gettext("How much is left of every %{hundred}? The Analysis is now in Firmowid",
+         hundred: whole_money(100)
+       ), content |> html() |> to_html(), plain_text(content)}
     end)
   end
 
@@ -100,12 +101,12 @@ defmodule Firmowid.Analysis.IntroductionEmail do
         sections: [
           %{
             title: gettext("Categories"),
-            text: gettext("Click a category to see who makes it up."),
+            text: gettext("Click a category to see which counterparties make it up."),
             art: :categories
           },
           %{
             title: pgettext("analysis view", "Trends"),
-            text: gettext("The result of every month, also for a project."),
+            text: gettext("Each month's result, per project too."),
             art: :trend
           },
           %{
@@ -143,7 +144,7 @@ defmodule Firmowid.Analysis.IntroductionEmail do
         sections: [
           %{
             title: gettext("Categories"),
-            text: gettext("Click a category to see who makes it up."),
+            text: gettext("Click a category to see which counterparties make it up."),
             art: :categories
           },
           %{
@@ -173,7 +174,8 @@ defmodule Firmowid.Analysis.IntroductionEmail do
         preheader: gettext("You will see your company's first figures once a month closes."),
         intro:
           gettext(
-            "We have a new tab in Firmowid: the Analysis. It shows how much of every 100 zł of income stays in the company and where the rest goes. It will work out your company once the first month with income and costs closes. This is what it looks like in an example company:"
+            "We have a new tab in Firmowid: the Analysis. It shows how much of every %{hundred} of income stays in the company and where the rest goes. It will show your company's figures once the first month with income and costs closes. This is what it looks like in an example company:",
+            hundred: whole_money(100)
           ),
         caption: example.period,
         strip: example,
@@ -226,7 +228,8 @@ defmodule Firmowid.Analysis.IntroductionEmail do
         preheader: preheader,
         intro:
           gettext(
-            "We have a new tab in Firmowid: the Analysis. It shows how much of every 100 zł of income stays in the company and where the rest goes. This is what it looks like in an example company:"
+            "We have a new tab in Firmowid: the Analysis. It shows how much of every %{hundred} of income stays in the company and where the rest goes. This is what it looks like in an example company:",
+            hundred: whole_money(100)
           ),
         caption: example.period,
         strip: example,
@@ -242,7 +245,7 @@ defmodule Firmowid.Analysis.IntroductionEmail do
   defp transfers_section do
     %{
       title: gettext("Match transfers"),
-      text: gettext("Certain pairs match on their own; you approve or skip the rest in the Inbox."),
+      text: gettext("Sure matches are linked automatically; you approve or skip the rest in the Inbox."),
       art: :transfer
     }
   end
@@ -284,11 +287,12 @@ defmodule Firmowid.Analysis.IntroductionEmail do
   end
 
   defp sentence(%{kept: kept}) when is_integer(kept) do
-    {gettext("Of every %{hundred} of income there remained", hundred: whole_money(100)), whole_money(kept), @teal_600}
+    {gettext("Of every %{hundred} of income, the company kept", hundred: whole_money(100)), whole_money(kept), @teal_600}
   end
 
   defp sentence(%{spent: spent}) do
-    {gettext("For every %{hundred} of income was spent", hundred: whole_money(100)), whole_money(spent), @brick_700}
+    {gettext("For every %{hundred} of income, the company spent", hundred: whole_money(100)), whole_money(spent),
+     @brick_700}
   end
 
   # An amount in whole złoty, as the Analysis page prints it (its whole_money/1 there).
@@ -361,10 +365,13 @@ defmodule Firmowid.Analysis.IntroductionEmail do
         </p>
         <.strip parts={@parts} />
         <p style={"margin:16px 0 0; font-family:#{font()}; font-size:12px; line-height:20px; color:#{meta()};"}>
-          <span :for={part <- @parts} style="white-space:nowrap; margin-right:12px;">
-            <span style={"display:inline-block; width:7px; height:7px; background:#{part.colour}; border-radius:2px;"}></span>
-            {part.label}
-          </span>
+          <%!-- A space between the items lets the legend wrap; each item stays on one line. --%>
+          <%= for part <- @parts do %>
+            <span style="white-space:nowrap; margin-right:12px;">
+              <span style={"display:inline-block; width:7px; height:7px; background:#{part.colour}; border-radius:2px;"}></span>
+              {part.label}
+            </span>{" "}
+          <% end %>
         </p>
       </div>
 
