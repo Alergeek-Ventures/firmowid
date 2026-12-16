@@ -17,7 +17,6 @@ defmodule Firmowid.Core.WelcomeEmail do
   import Firmowid.Mailer.Letter
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
-  import Swoosh.Email
 
   @type status :: :connected | :pending
 
@@ -41,28 +40,21 @@ defmodule Firmowid.Core.WelcomeEmail do
           %{email: String.t(), first_name: String.t() | nil, locale: :pl | :en | :uk | nil},
           %{ksef: status(), bank: status(), first_steps?: boolean()}
         ) :: Swoosh.Email.t()
-  def build(%{email: email, first_name: first_name, locale: locale}, %{ksef: ksef, bank: bank, first_steps?: first_steps?}) do
-    lang = recipient_lang(locale)
-
-    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+  def build(recipient, %{ksef: ksef, bank: bank, first_steps?: first_steps?}) do
+    stanislaw_email(recipient, fn lang, greeting ->
       pending = Enum.count([ksef, bank], &(&1 == :pending))
       ready? = pending == 0
 
       content = %{
         lang: lang,
-        greeting: greeting(first_name),
+        greeting: greeting,
         intro: intro(ready?),
         heading: steps_heading(pending),
         steps: steps(ksef, bank, first_steps?),
         help: help(ready?)
       }
 
-      new()
-      |> to(email)
-      |> from({gettext("Stanisław from Firmowid"), "stanislaw@firmowid.pl"})
-      |> subject(gettext("Glad you're here"))
-      |> html_body(content |> html() |> to_html())
-      |> text_body(plain_text(content))
+      {gettext("Glad you're here"), content |> html() |> to_html(), plain_text(content)}
     end)
   end
 
@@ -159,8 +151,6 @@ defmodule Firmowid.Core.WelcomeEmail do
   defp connect_ksef_label, do: gettext("Connect KSeF")
 
   # An admin who joined by invite may have no name on their membership.
-  defp greeting(nil), do: gettext("Hi,")
-  defp greeting(first_name), do: gettext("Hi %{name},", name: first_name)
 
   defp intro(true = _ready?),
     do:

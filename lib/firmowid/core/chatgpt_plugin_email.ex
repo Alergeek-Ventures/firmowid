@@ -57,28 +57,12 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
           required(:first_name) => String.t() | nil,
           required(:locale) => :pl | :en | :uk | nil
         }) :: Swoosh.Email.t()
-  def build(%{email: email, first_name: first_name, locale: locale}) do
-    lang = recipient_lang(locale)
-
-    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
-      content =
-        first_name
-        |> greeting()
-        |> content()
-        |> Map.put(:lang, lang)
-
-      new()
-      |> to(email)
-      |> from({gettext("Stanisław from Firmowid"), "stanislaw@firmowid.pl"})
-      |> subject(subject())
-      |> html_body(content |> html() |> to_html())
-      |> text_body(plain_text(content))
+  def build(recipient) do
+    stanislaw_email(recipient, fn lang, greeting ->
+      content = greeting |> content() |> Map.put(:lang, lang)
+      {subject(), content |> html() |> to_html(), plain_text(content)}
     end)
   end
-
-  # A member who joined by invite may have no name on their membership.
-  defp greeting(nil), do: gettext("Hi,")
-  defp greeting(first_name), do: gettext("Hi %{name},", name: first_name)
 
   defp content(greeting) do
     %{
