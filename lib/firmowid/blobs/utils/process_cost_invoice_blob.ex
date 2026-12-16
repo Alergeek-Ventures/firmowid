@@ -133,17 +133,10 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
 
   defp valid_date?(_value), do: false
 
-  @doc """
-  Reads the seller's `"account_number"` and `"seller_nip"` in `metadata` once more from
-  `document` when they fail their check (`misread_fields/2`), and leaves out of the returned
-  metadata a value whose second reading fails too.
-
-  A misread digit would otherwise reach the transfer details and the counterparty binding
-  unnoticed.
-  """
-  @spec verify_identifiers(map(), OpenAIDocumentExtraction.document(), String.t()) ::
-          {:ok, map()} | {:error, term()}
-  def verify_identifiers(metadata, document, own_nip) do
+  # A misread digit in the seller's account or NIP would reach the transfer details and the
+  # counterparty binding unnoticed. A value that fails its check is read once more, and left
+  # out of the invoice when the second reading fails too.
+  defp verify_identifiers(metadata, document, own_nip) do
     case misread_fields(metadata, own_nip) do
       [] ->
         {:ok, metadata}
@@ -189,14 +182,9 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
     OpenAIDocumentExtraction.extract(document, schema, @reread_system_prompt)
   end
 
-  @doc """
-  Returns which of the seller's `"account_number"` and `"seller_nip"` in `metadata` fail their
-  check. Only an account shaped like an IBAN or a Polish NRB and a NIP shaped like a Polish one
-  are checked: an American account or a German VAT number has no checksum to verify. A Polish
-  NIP equal to `own_nip` is the buyer's, read in place of the seller's.
-  """
-  @spec misread_fields(map(), String.t()) :: [String.t()]
-  def misread_fields(metadata, own_nip) do
+  # Only an account shaped like an IBAN or a Polish NRB and a NIP shaped like a Polish one are
+  # checked: an American account or a German VAT number has no checksum to verify.
+  defp misread_fields(metadata, own_nip) do
     Enum.filter(["account_number", "seller_nip"], fn key ->
       is_binary(metadata[key]) and misread?(key, metadata[key], own_nip)
     end)

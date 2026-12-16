@@ -5,7 +5,6 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Degradation
-  alias Firmowid.Invoicing.Services.OpenAIDocumentExtraction
   alias Firmowid.S3Client
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -76,20 +75,10 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
     |> Ash.update(opts)
   end
 
-  @doc """
-  Reads a stored blob's file from S3 as a document for `OpenAIDocumentExtraction`.
-
-  The object key ends with the extension of the type the file was stored as. A file
-  the browser gave an unknown type is stored as a download (`.bin`), though the
-  upload accepted it by its name, which then tells the type.
-  """
-  @spec load_document(%{
-          :blob_path => String.t(),
-          :original_filename => String.t(),
-          optional(atom()) => any()
-        }) ::
-          {:ok, OpenAIDocumentExtraction.document()} | {:error, term()}
-  def load_document(blob) do
+  # The object key ends with the extension of the type the file was stored as. A file
+  # the browser gave an unknown type is stored as a download (`.bin`), though the
+  # upload accepted it by its name, which then tells the type.
+  defp load_document(blob) do
     content_type =
       case MIME.from_path(blob.blob_path) do
         "application/octet-stream" -> MIME.from_path(blob.original_filename)
