@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
 
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Finances.Requisition
   alias Firmowid.Finances.Transaction
@@ -448,6 +449,47 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       assert invoice.seller == "Upload Supplier Sp. z o.o."
     end
 
+    test "reads a misread account again and drops the buyer's NIP read as the seller's", %{
+      conn: conn,
+      user: user
+    } do
+      own_nip = Core.get_organization!(user.member.organization_id, authorize?: false).nip
+
+      # One digit changed in the valid IBAN of cost_invoice_document/0.
+      first_reading =
+        Map.merge(cost_invoice_document(), %{
+          "account_number" => "PL61109010140000071219812875",
+          "seller_nip" => own_nip
+        })
+
+      put_document_result(fn request ->
+        case get_in(request, ["text", "format", "schema", "properties"]) do
+          %{"document_type" => _} ->
+            {:ok, first_reading}
+
+          properties ->
+            assert Map.keys(properties) == ["account_number", "seller_nip"]
+
+            {:ok, %{"account_number" => "PL61 1090 1014 0000 0712 1981 2874", "seller_nip" => own_nip}}
+        end
+      end)
+
+      {:ok, view, _html} =
+        conn
+        |> log_in_user(user)
+        |> live(~p"/fakturowanie?miesiac=2026-04-01&filtr=faktury")
+
+      render_async(view)
+      subscribe_to_upload_notifications(user)
+
+      upload_invoice(view, "upload-misread.png")
+      assert_cost_invoice_created(user)
+
+      [invoice] = cost_invoices_for_upload_month(user)
+      assert invoice.account_number == "PL61 1090 1014 0000 0712 1981 2874"
+      assert invoice.seller_nip == nil
+    end
+
     test "shows an invalid document toast when OpenAI rejects the upload", %{
       conn: conn,
       user: user
@@ -818,7 +860,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       "issue_date" => "2026-04-10",
       "due_date" => "2026-04-24",
       "seller" => "Upload Supplier Sp. z o.o.",
-      "seller_nip" => "1234567890",
+      "seller_nip" => "1234563218",
       "seller_address" => "Testowa 1, Kraków",
       "total_amount" => 123.45,
       "currency" => "EUR",

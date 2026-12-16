@@ -2,6 +2,9 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   @moduledoc """
   Processes a pending blob into a cost invoice by extracting metadata.
   """
+  alias Firmowid.Core
+  alias Firmowid.Core.Nip
+  alias Firmowid.Core.Validations.ValidateIban
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Services.OpenAIDocumentExtraction
@@ -25,6 +28,16 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
     invoice states it converted to PLN. Use 0 when the document charges no Polish VAT (exempt, reverse charge,
     a foreign seller) and leave it out when the VAT cannot be read
   - If the document is not an invoice, receipt, or bill (e.g., it's a contract, report, or unrelated document), set document_type to "invalid"
+  """
+
+  @reread_system_prompt """
+  An earlier reading of this cost invoice, receipt, or bill gave values that fail their checksum.
+  Read the requested values again, character by character, exactly as printed.
+
+  - account_number: the seller's bank account to pay to. A Polish account has 26 digits, often
+    written with the PL prefix and in groups of four
+  - seller_nip: the seller's tax identifier ("Sprzedawca"), never the buyer's ("Nabywca")
+  - Return null for a value the document does not print
   """
 
   @cost_invoice_schema %{
@@ -78,7 +91,9 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   def run_processing(document, blob, opts) do
     with {:ok, extracted_metadata} <- extract_metadata(document),
          extracted_metadata = maybe_fallback(extracted_metadata),
-         :ok <- ensure_cost_invoice_document(extracted_metadata) do
+         :ok <- ensure_cost_invoice_document(extracted_metadata),
+         own_nip = Core.get_organization!(blob.organization_id, opts).nip,
+         {:ok, extracted_metadata} <- verify_identifiers(extracted_metadata, document, own_nip) do
       create_invoice(extracted_metadata, blob, opts)
     end
   rescue
@@ -117,6 +132,95 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   defp valid_date?(value) when is_binary(value), do: match?({:ok, _date}, Date.from_iso8601(value))
 
   defp valid_date?(_value), do: false
+
+  @doc """
+  Reads the seller's `"account_number"` and `"seller_nip"` in `metadata` once more from
+  `document` when they fail their check (`misread_fields/2`), and leaves out of the returned
+  metadata a value whose second reading fails too.
+
+  A misread digit would otherwise reach the transfer details and the counterparty binding
+  unnoticed.
+  """
+  @spec verify_identifiers(map(), OpenAIDocumentExtraction.document(), String.t()) ::
+          {:ok, map()} | {:error, term()}
+  def verify_identifiers(metadata, document, own_nip) do
+    case misread_fields(metadata, own_nip) do
+      [] ->
+        {:ok, metadata}
+
+      fields ->
+        case reread_identifiers(document, fields) do
+          {:ok, reread} ->
+            metadata = Map.merge(metadata, Map.take(reread, fields))
+            {:ok, drop_misread_fields(metadata, own_nip)}
+
+          # A file OpenAI no longer reads gives no second reading, so it fails too.
+          {:error, :invalid_document} ->
+            {:ok, drop_misread_fields(metadata, own_nip)}
+
+          {:error, reason} ->
+            {:error, reason}
+        end
+    end
+  end
+
+  defp drop_misread_fields(metadata, own_nip) do
+    case misread_fields(metadata, own_nip) do
+      [] ->
+        metadata
+
+      fields ->
+        Logger.warning("Cost invoice extraction dropped values failing their checksum twice: fields=#{inspect(fields)}")
+
+        Map.drop(metadata, fields)
+    end
+  end
+
+  # The values are not quoted back, so the model reads the document again instead of
+  # repeating its first answer.
+  defp reread_identifiers(document, fields) do
+    schema = %{
+      type: "object",
+      properties: Map.new(fields, &{&1, %{type: ["string", "null"]}}),
+      required: fields,
+      additionalProperties: false
+    }
+
+    OpenAIDocumentExtraction.extract(document, schema, @reread_system_prompt)
+  end
+
+  @doc """
+  Returns which of the seller's `"account_number"` and `"seller_nip"` in `metadata` fail their
+  check. Only an account shaped like an IBAN or a Polish NRB and a NIP shaped like a Polish one
+  are checked: an American account or a German VAT number has no checksum to verify. A Polish
+  NIP equal to `own_nip` is the buyer's, read in place of the seller's.
+  """
+  @spec misread_fields(map(), String.t()) :: [String.t()]
+  def misread_fields(metadata, own_nip) do
+    Enum.filter(["account_number", "seller_nip"], fn key ->
+      is_binary(metadata[key]) and misread?(key, metadata[key], own_nip)
+    end)
+  end
+
+  defp misread?("account_number", account_number, _own_nip) do
+    compact = account_number |> String.replace(~r/[\s-]/u, "") |> String.upcase()
+
+    cond do
+      Regex.match?(~r/\A[A-Z]{2}\d{2}[A-Z0-9]+\z/, compact) -> not ValidateIban.valid?(compact)
+      # A Polish NRB has 26 digits; one more or one fewer is a digit added or lost in reading.
+      Regex.match?(~r/\A\d{25,27}\z/, compact) -> not ValidateIban.valid?("PL" <> compact)
+      true -> false
+    end
+  end
+
+  # The buyer's NIP read in place of the seller's passes the checksum; on a cost invoice the
+  # buyer is the organization itself.
+  defp misread?("seller_nip", seller_nip, own_nip) do
+    compact = seller_nip |> String.replace(~r/[\s-]/u, "") |> String.upcase()
+
+    Regex.match?(~r/\A(PL)?\d{10}\z/, compact) and
+      (not Nip.valid?(compact) or Nip.normalize_digits(compact) == Nip.normalize_digits(own_nip))
+  end
 
   defp create_invoice(extracted_metadata, blob, _opts) do
     attrs =
