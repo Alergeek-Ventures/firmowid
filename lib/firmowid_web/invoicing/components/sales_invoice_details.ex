@@ -702,7 +702,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               </.button>
             </:action>
             <%= if @show_document do %>
-              <InvoiceDetails.invoice_preview>
+              <InvoiceDetails.invoice_preview fill>
                 <:subpreview
                   :for={invoice <- @invoices_for_preview}
                   invoice_number_label={invoice.invoice_number}
