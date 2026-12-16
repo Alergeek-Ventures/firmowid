@@ -22,25 +22,23 @@ defmodule Firmowid.Mailer do
   end
 
   @doc """
-  Sends an email to the users in their own languages (Polish for those who chose none):
-  `build` gets a language and the addresses of the users who have it, and returns that
-  language's email. Users with the same language share one email, so a company whose
-  admins all use one language gets a single email, as before.
+  Sends each user their own email, in their language (Polish for those who chose none):
+  `build` gets the language and the user's address and returns the email.
 
   `build` runs with that language as the Gettext and Cldr locale, so dates and amounts
   formatted without an explicit locale follow it too. When one of the emails fails, the
   ones before it are already sent.
   """
-  @spec deliver_in_languages([%{email: term(), locale: atom() | nil}], (String.t(), [String.t()] ->
-                                                                          Swoosh.Email.t())) ::
+  @spec deliver_to_each([%{email: term(), locale: atom() | nil}], (String.t(), String.t() ->
+                                                                     Swoosh.Email.t())) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
-  def deliver_in_languages(users, build) do
-    users
-    |> Enum.group_by(&Letter.recipient_lang(&1.locale), &to_string(&1.email))
-    |> Enum.reduce_while({:ok, []}, fn {lang, addresses}, {:ok, sent} ->
+  def deliver_to_each(users, build) do
+    Enum.reduce_while(users, {:ok, []}, fn user, {:ok, sent} ->
+      lang = Letter.recipient_lang(user.locale)
+
       email =
         Gettext.with_locale(Firmowid.Gettext, lang, fn ->
-          Firmowid.Cldr.with_locale(lang, fn -> build.(lang, addresses) end)
+          Firmowid.Cldr.with_locale(lang, fn -> build.(lang, to_string(user.email)) end)
         end)
 
       case deliver(email) do

@@ -22,7 +22,7 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
   def deliver_pending_signature(member, contract) do
     url = profile_url()
 
-    Mailer.deliver_in_languages([member.user], fn lang, addresses ->
+    Mailer.deliver_to_each([member.user], fn lang, address ->
       assigns = %{
         signed_at: format_date(contract.signed_at),
         starts_at: format_date(contract.starts_at),
@@ -35,7 +35,7 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
       }
 
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(gettext("Your employment contract is waiting for your signature"))
       |> html_body(render_pending_signature_html(assigns))
@@ -56,7 +56,7 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
     employee_name = user_name(employee)
     url = employee_profile_url(employee)
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       assigns = %{
         employee_name: employee_name,
         signed_at: format_date(contract.signed_at),
@@ -70,7 +70,7 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
       }
 
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(gettext("Signed contract: %{employee}", employee: employee_name))
       |> html_body(render_admin_signed_html(assigns))

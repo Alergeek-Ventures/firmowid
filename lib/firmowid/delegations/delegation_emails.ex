@@ -19,9 +19,9 @@ defmodule Firmowid.Delegations.DelegationEmails do
     total = settlement_total(delegation)
     balance_kind = settlement_balance_kind(total, delegation.advance_amount)
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(gettext("Business trip settlement awaiting review"))
       |> html_body(render_submitted_settlement_html(name, delegation, total, balance_kind, url, lang))
@@ -43,9 +43,9 @@ defmodule Firmowid.Delegations.DelegationEmails do
     balance_kind = settlement_balance_kind(total, delegation.advance_amount)
     balance = settlement_balance(total, delegation.advance_amount)
 
-    Mailer.deliver_in_languages([employee.user], fn lang, addresses ->
+    Mailer.deliver_to_each([employee.user], fn lang, address ->
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(reviewed_subject(status))
       |> html_body(
@@ -79,9 +79,9 @@ defmodule Firmowid.Delegations.DelegationEmails do
     name = employee_name(employee)
     url = employee_delegations_url(employee, delegation.reference)
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(gettext("Business trip order awaiting approval"))
       |> html_body(render_new_delegation_html(name, delegation, url, lang))
@@ -95,9 +95,9 @@ defmodule Firmowid.Delegations.DelegationEmails do
   def deliver_approved_delegation(delegation, employee) do
     url = url(~p"/delegacje/#{delegation.reference}")
 
-    Mailer.deliver_in_languages([employee.user], fn lang, addresses ->
+    Mailer.deliver_to_each([employee.user], fn lang, address ->
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(gettext("Business trip approved"))
       |> html_body(render_approval_html(delegation, url, lang))
@@ -109,9 +109,9 @@ defmodule Firmowid.Delegations.DelegationEmails do
   @spec deliver_cancelled_delegation(Delegation.t(), Member.t() | map()) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_cancelled_delegation(delegation, employee) do
-    Mailer.deliver_in_languages([employee.user], fn lang, addresses ->
+    Mailer.deliver_to_each([employee.user], fn lang, address ->
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(gettext("Business trip cancelled"))
       |> html_body(render_cancellation_html(delegation, lang))

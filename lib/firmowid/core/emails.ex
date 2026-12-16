@@ -22,8 +22,8 @@ defmodule Firmowid.Core.Emails do
         ) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_confirmation_instructions(user, url, email_change? \\ false) do
-    Mailer.deliver_in_languages([user], fn lang, addresses ->
-      action_email(addresses, url, confirmation_copy(email_change?, hd(addresses)), lang)
+    Mailer.deliver_to_each([user], fn lang, address ->
+      action_email(address, url, confirmation_copy(email_change?, address), lang)
     end)
   end
 
@@ -33,8 +33,8 @@ defmodule Firmowid.Core.Emails do
   @spec deliver_reset_password_instructions(user :: map(), url :: String.t()) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_reset_password_instructions(user, url) do
-    Mailer.deliver_in_languages([user], fn lang, addresses ->
-      action_email(addresses, url, reset_password_copy(hd(addresses)), lang)
+    Mailer.deliver_to_each([user], fn lang, address ->
+      action_email(address, url, reset_password_copy(address), lang)
     end)
   end
 
@@ -50,8 +50,8 @@ defmodule Firmowid.Core.Emails do
         ) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_sign_in_code(email, code, url, locale) do
-    Mailer.deliver_in_languages([%{email: email, locale: locale}], fn lang, addresses ->
-      sign_in_code_email(addresses, code, url, lang)
+    Mailer.deliver_to_each([%{email: email, locale: locale}], fn lang, address ->
+      sign_in_code_email(address, code, url, lang)
     end)
   end
 
@@ -97,13 +97,13 @@ defmodule Firmowid.Core.Emails do
     }
   end
 
-  defp action_email(addresses, url, copy, lang) do
+  defp action_email(address, url, copy, lang) do
     assigns = %{
       title: copy.title,
       intro: copy.intro,
       action_label: copy.action,
       notice: copy.notice,
-      email: hd(addresses),
+      email: address,
       url: url,
       lang: lang,
       home_url: url(~p"/"),
@@ -134,16 +134,14 @@ defmodule Firmowid.Core.Emails do
     """
 
     new()
-    |> to(addresses)
+    |> to(address)
     |> Mailer.from_notifications()
     |> subject(copy.title)
     |> text_body(text)
     |> html_body(html)
   end
 
-  defp sign_in_code_email(addresses, code, url, lang) do
-    email = hd(addresses)
-
+  defp sign_in_code_email(email, code, url, lang) do
     assigns = %{
       title: gettext("Sign-in code"),
       intro: gettext("Your Firmowid sign-in code for %{email}:", email: email),
@@ -191,7 +189,7 @@ defmodule Firmowid.Core.Emails do
     """
 
     new()
-    |> to(addresses)
+    |> to(email)
     |> Mailer.from_notifications()
     |> subject(assigns.title)
     |> text_body(text)
