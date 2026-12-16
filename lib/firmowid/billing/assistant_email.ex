@@ -61,7 +61,7 @@ defmodule Firmowid.Billing.AssistantEmail do
 
   @doc "The email's subject."
   @spec subject() :: String.t()
-  def subject, do: gettext("Issue an invoice in one sentence? The Assistant in Firmowid")
+  def subject, do: gettext("An invoice in one sentence? Meet the Assistant in Firmowid")
 
   defp content(greeting) do
     %{
@@ -69,7 +69,7 @@ defmodule Firmowid.Billing.AssistantEmail do
       preheader: gettext("You write what to do. The Assistant prepares it, you approve it."),
       intro:
         gettext(
-          "Your plan includes the Assistant: you write in plain words what needs doing, and it prepares it in the app."
+          "Your plan includes the Assistant: you write in plain words what needs doing, and it gets it ready in the app."
         ),
       example_label: gettext("Example · The Assistant in Firmowid"),
       question: gettext("Issue an invoice for Studio Pixel for December, just like in November."),
@@ -80,29 +80,29 @@ defmodule Firmowid.Billing.AssistantEmail do
       items: [
         %{
           name: gettext("Website design project"),
-          meta: gettext("1 service × 4,000.00 PLN net"),
-          gross: gettext("4,920.00 PLN")
+          meta: gettext("1 service × %{price} net", price: money("4000.00")),
+          gross: money("4920.00")
         },
         %{
           name: gettext("Technical support"),
-          meta: gettext("10 hrs × 150.00 PLN net"),
-          gross: gettext("1,845.00 PLN")
+          meta: gettext("10 hrs × %{price} net", price: money("150.00")),
+          gross: money("1845.00")
         }
       ],
       invoice_title: gettext("VAT invoice %{number}", number: "FV 12/2026"),
       preview_label: gettext("Preview"),
       total_label: gettext("To pay"),
-      totals: gettext("net 5,500.00 PLN · VAT 1,265.00 PLN"),
-      grand_total: gettext("6,765.00 PLN"),
+      totals: gettext("net %{net} · VAT %{vat}", net: money("5500.00"), vat: money("1265.00")),
+      grand_total: money("6765.00"),
       sales_line:
-        gettext("Sales %{sale_date} · due %{due_date}",
+        gettext("Sale date %{sale_date} · due %{due_date}",
           sale_date: "31.12.2026",
           due_date: "14.01.2027"
         ),
       sections: [
         %{
           title: gettext("Transfers"),
-          text: gettext("It matches transfers from the bank with invoices, and you approve it."),
+          text: gettext("It matches bank transfers to invoices, and you approve the matches."),
           art: :transfer
         },
         %{
@@ -124,6 +124,9 @@ defmodule Firmowid.Billing.AssistantEmail do
       assistant_label: gettext("Assistant")
     }
   end
+
+  # The example invoice's amounts, as the app formats them in every language.
+  defp money(amount), do: Money.to_string!(Money.new(:PLN, amount))
 
   defp html(content) do
     assigns =
