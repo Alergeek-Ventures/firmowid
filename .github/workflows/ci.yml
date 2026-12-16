@@ -572,7 +572,9 @@ jobs:
     name: Format, Credo and dependency checks
     if: ${{ !cancelled() && (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
     needs: changes
-    runs-on: selenge-small
+    # The heaviest light job: pull requests and the merge queue take the first free runner of
+    # selenge's small pool or of the office Macs (linux-any-small: amd64 or arm64).
+    runs-on: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-any-small' || 'selenge-small' }}
     env:
       MIX_ENV: test
     steps:
