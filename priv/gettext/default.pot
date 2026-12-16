@@ -468,6 +468,7 @@ msgstr ""
 msgid "%{first} and %{second}"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/analysis/utilities/periods.ex
 #, elixir-autogen, elixir-format
@@ -758,14 +759,29 @@ msgstr ""
 msgid "/ month net"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "1 service × 4,000.00 PLN net"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "1 year"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "1,845.00 PLN"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "1.67% applies to companies reporting fewer than 10 people for insurance. You will find a different rate in the notice from ZUS."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "10 hrs × 150.00 PLN net"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/plan.ex
@@ -794,9 +810,19 @@ msgstr ""
 msgid "30 days"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "4,920.00 PLN"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "5 years from the end of the year in which the tax obligation arose"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "6,765.00 PLN"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -1099,6 +1125,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "AI apps you connect (ChatGPT, Claude, Cursor)"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "AI assistant"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
@@ -1453,6 +1484,11 @@ msgstr ""
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Active users"
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Add Firmowid to ChatGPT"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/mcp_integration.ex
@@ -2549,6 +2585,16 @@ msgstr ""
 msgid "Ask the company owner to change the plan."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Ask where you can save."
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Ask which transfers have no document and match them with invoices."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Assign projects in the analysis"
@@ -2559,6 +2605,7 @@ msgstr ""
 msgid "Assign the transfer to a salary"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid_web/assistant/components/controls.ex
 #, elixir-autogen, elixir-format
 msgid "Assistant"
@@ -3035,6 +3082,21 @@ msgstr ""
 msgid "Book 15 minutes, and I will show you how to work with the company inbox and answer your questions."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Book 15 minutes, and I will show you the Analysis on a demo account and answer your questions."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Book 15 minutes, and I will show you the Assistant on a demo account and answer your questions."
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Book 15 minutes, and I will show you the plugin on a demo account and answer your questions."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Book a 15-minute call"
@@ -3490,6 +3552,11 @@ msgstr ""
 msgid "Cash accounting"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Categories"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/entry_categories.ex
 #, elixir-autogen, elixir-format
 msgid "Categories help you understand how this expense affects your budget."
@@ -3530,6 +3597,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Catering and events"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Certain pairs match on their own; you approve or skip the rest in the Inbox."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -4211,6 +4283,11 @@ msgstr ""
 msgid "Click a category to choose it."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Click a category to see who makes it up."
+msgstr ""
+
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "Click to add a bank account prepared by us, which contains a dozen or so transactions and lets you try out the system."
@@ -4447,6 +4524,11 @@ msgstr ""
 msgid "Compare fixed costs from the last three months by category and tell me what went up."
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Compare months and find costs that are rising quietly."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
@@ -4567,6 +4649,11 @@ msgstr ""
 msgid "Confirm taxes and ZUS for %{year}"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm the categories Firmowid is not sure about."
+msgstr ""
+
 #: lib/firmowid_web/admin/views/settlement.ex
 #, elixir-autogen, elixir-format
 msgid "Confirm the organization name and check that it is a test or abandoned one."
@@ -4624,6 +4711,7 @@ msgstr ""
 msgid "Connect %{client} to Firmowid?"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Connect KSeF"
@@ -4633,6 +4721,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Connect KSeF"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Connect KSeF and Firmowid will work this out for you."
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/components/issuance.ex
@@ -4693,6 +4786,7 @@ msgstr ""
 msgid "Connect the MCP server to prepare invoices, match transfers and track time with AI, without the assistant."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Connect the account"
@@ -4758,9 +4852,19 @@ msgstr ""
 msgid "Connect with the key"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Connect your bank"
+msgstr ""
+
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Connect your bank account"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Connect your bank and Firmowid will work this out for you."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -5242,6 +5346,11 @@ msgstr ""
 msgid "Cost and sales invoices from the last 30 days will download on their own."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Cost and sales invoices will download on their own."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -5294,6 +5403,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Costs"
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Costs that keep rising"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/analysis_context.ex
@@ -6349,6 +6463,11 @@ msgctxt "sales invoice settlement"
 msgid "Deposits, advances and other settlements"
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Describe it in the conversation and send it with one click in the Firmowid window."
+msgstr ""
+
 #: lib/firmowid/invoicing/counterparty_third_party.ex
 #: lib/firmowid/invoicing/validations/validate_third_parties.ex
 #, elixir-autogen, elixir-format
@@ -6592,6 +6711,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "transport documents"
 msgid "Do you have an invoice?"
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Do you use ChatGPT? Issue an invoice to KSeF in it"
 msgstr ""
 
 #: lib/firmowid/core/welcome_email.ex
@@ -7706,6 +7830,16 @@ msgstr ""
 msgid "Example conversation and invoice confirmation preview"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Example · %{period}"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Example · The Assistant in Firmowid"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #, elixir-autogen, elixir-format
 msgid "Example: %{variant}"
@@ -8131,6 +8265,11 @@ msgstr ""
 msgid "Firmowid is %{open_source}"
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid is a plugin in ChatGPT, including in the free plan."
+msgstr ""
+
 #: lib/firmowid/mailer/letter.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid is a product of Alergeek Ventures Spółka z o.o."
@@ -8191,6 +8330,11 @@ msgstr ""
 msgid "Firmowid open source: self-hosted KSeF invoicing"
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid plugin"
+msgstr ""
+
 #: lib/firmowid_web/landing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid pricing: choose your plan"
@@ -8245,6 +8389,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid will match the transfer to the invoice on its own."
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid works in ChatGPT as an official plugin: you ask about your company in plain words, and the answer comes from your invoices and transfers."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -8373,6 +8522,11 @@ msgstr ""
 msgid "For each entry OpenAI receives whether it is a cost or a revenue, the counterparty's name and its registered main activity from public registers, the invoice lines or the transfer title, the amount, and your industry's categories with the examples you confirmed. A transfer title can contain personal data."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "For every %{hundred} of income was spent"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "For every %{hundred} of income, %{amount} went out."
@@ -8383,6 +8537,8 @@ msgstr ""
 msgid "For everyone who issues invoices in KSeF"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#: lib/firmowid/core/chatgpt_plugin_email.ex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "For example"
@@ -8896,11 +9052,17 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/billing/assistant_email.ex
+#: lib/firmowid/core/chatgpt_plugin_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/billing/assistant_email.ex
+#: lib/firmowid/core/chatgpt_plugin_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Hi,"
@@ -9050,6 +9212,11 @@ msgstr ""
 msgid "How it works"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "How much is left of every 100 zł? The Analysis is now in Firmowid"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "How much of every 100 PLN of income stayed"
@@ -9063,6 +9230,11 @@ msgstr ""
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "How to give consent at your bank"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "How to read the figures"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -9131,6 +9303,11 @@ msgstr ""
 msgid "I prepared the invoice for Północny Kod sp. z o.o. for PLN 26,568.00 gross. Check the preview and confirm. Only then does it reach KSeF."
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "I prepared the invoice with the same items as in November. Check it and approve it."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/start.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -9140,6 +9317,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "I run the company or handle its administration"
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "I want to issue an invoice for a company. Ask me for the details."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/ksef.ex
@@ -9857,6 +10039,11 @@ msgstr ""
 msgid "Invoice status"
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice to KSeF"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -10031,6 +10218,16 @@ msgstr ""
 msgid "Issue an invoice for Północny Kod: 120 h at PLN 180 net."
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Issue an invoice for Studio Pixel for December, just like in November."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Issue an invoice in one sentence? The Assistant in Firmowid"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "Issue an invoice to Acme Sp. z o.o. for the rollout, 1,230 PLN net"
@@ -10179,9 +10376,19 @@ msgstr ""
 msgid "It applies technical and organizational measures appropriate to the risk (Article 32 GDPR), in particular: encrypted connections, role-based access control, separation of Organization data, storing passwords and keys as hashes, backups and error monitoring."
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "It calculates how much tax you will pay this year."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "It does not depend on any person: it keeps working when the person who created it leaves the company. It has the role you choose below."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "It enters hours in a project or submits a leave request."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -10212,6 +10419,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "It makes available to the Customer the information needed to demonstrate compliance with Article 28 GDPR."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "It matches transfers from the bank with invoices, and you approve it."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -11252,6 +11464,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Match payment"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Match transfers"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -12631,6 +12848,11 @@ msgctxt "month name in a date"
 msgid "October"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Of every %{hundred} of income there remained"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/components/analysis_context.ex
 #, elixir-autogen, elixir-format
@@ -12991,6 +13213,16 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Open source"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Open the Analysis"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Open the Assistant"
 msgstr ""
 
 #: lib/firmowid/invoicing/stripe_emails.ex
@@ -13840,6 +14072,9 @@ msgstr ""
 msgid "Photos and scans of documents"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/billing/assistant_email.ex
+#: lib/firmowid/core/chatgpt_plugin_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Pick a time"
@@ -13973,6 +14208,7 @@ msgstr ""
 msgid "Preferential advance declarations are recorded but not calculated."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Premises and utilities"
@@ -13988,6 +14224,7 @@ msgstr ""
 msgid "Preparing the file..."
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid_web/assistant/components/invoice.ex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
@@ -14342,6 +14579,11 @@ msgstr ""
 msgid "Questions for the assistant"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Quick check"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/settings/utilities/navigation.ex
 #, elixir-autogen, elixir-format
@@ -14370,6 +14612,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Read the document"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Read-only access, no payments."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -15041,6 +15288,7 @@ msgctxt "weekday abbreviation"
 msgid "Sa"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Salaries and social security"
@@ -15095,6 +15343,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "invoice side filter"
 msgid "Sales"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Sales %{sale_date} · due %{due_date}"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -15488,6 +15741,21 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "See what the Free plan includes"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "See where the costs go"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "See where the money goes"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "See which months were the weakest."
 msgstr ""
 
 #: lib/firmowid_web/auth/components/auth_page.ex
@@ -16443,6 +16711,9 @@ msgstr ""
 msgid "Standard — PLN 250"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/billing/assistant_email.ex
+#: lib/firmowid/core/chatgpt_plugin_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Stanisław from Firmowid"
@@ -16568,6 +16839,7 @@ msgstr ""
 msgid "Step %{step}."
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Step-by-step guide"
@@ -16685,6 +16957,7 @@ msgctxt "weekday abbreviation"
 msgid "Su"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Subcontractors"
@@ -16936,6 +17209,7 @@ msgstr ""
 msgid "Taxable income before this payout"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid_web/analysis/components/category_selector.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/analysis/views/dashboard.ex
@@ -16992,6 +17266,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Technical logs (Sentry)"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Technical support"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/components/login_parts.ex
@@ -18596,6 +18875,11 @@ msgstr ""
 msgid "The plan stays on until %{date}, then the company returns to the Free plan. You can undo the cancellation in “Manage subscription”."
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "The plugin works in free ChatGPT and in every Firmowid plan. ChatGPT never gets your KSeF or bank passwords."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The point of contact for authorities and users under Regulation (EU) 2022/2065 on digital services is kontakt@firmowid.pl. You may write in Polish and in English."
@@ -18694,6 +18978,7 @@ msgstr ""
 msgid "The response was interrupted."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "The rest · %{count} category"
@@ -18704,6 +18989,11 @@ msgstr[1] ""
 #: lib/firmowid_web/analysis/components/financial_overview.ex
 #, elixir-autogen, elixir-format
 msgid "The result appears once the month ends and at most two of its invoices wait for payment."
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "The result of every month, also for a project."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -19556,6 +19846,7 @@ msgstr ""
 msgid "To me"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "To pay"
@@ -19786,6 +20077,11 @@ msgstr ""
 msgid "Transferred amount"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Transfers"
+msgstr ""
+
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Transfers match invoices on their own."
@@ -19807,11 +20103,17 @@ msgstr ""
 msgid "Transfers will match invoices on their own. Access is read-only: we will not make any payments."
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Transfers without invoices"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Transport and fuel"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/views/dashboard.ex
 #, elixir-autogen, elixir-format
 msgctxt "analysis view"
@@ -20457,6 +20759,7 @@ msgstr ""
 msgid "VAT invoice"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid_web/assistant/components/invoice.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
@@ -20780,6 +21083,36 @@ msgstr ""
 msgid "We got your message and will reply to this email."
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "We have a new tab in Firmowid: the Analysis. It has already worked out how much is left in your company this year:"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "We have a new tab in Firmowid: the Analysis. It has already worked out how much was left in your company last year:"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "We have a new tab in Firmowid: the Analysis. It has already worked out what last year looked like in your company:"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "We have a new tab in Firmowid: the Analysis. It has already worked out what this year looks like in your company:"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "We have a new tab in Firmowid: the Analysis. It shows how much of every 100 zł of income stays in the company and where the rest goes. It will work out your company once the first month with income and costs closes. This is what it looks like in an example company:"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "We have a new tab in Firmowid: the Analysis. It shows how much of every 100 zł of income stays in the company and where the rest goes. This is what it looks like in an example company:"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We have not appointed a data protection officer."
@@ -20854,6 +21187,11 @@ msgstr ""
 #: lib/firmowid_web/auth/views/sign_in_code.ex
 #, elixir-autogen, elixir-format
 msgid "We sent a sign-in code to %{email}. It is valid for 15 minutes."
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "We show how to connect it in screenshots:"
 msgstr ""
 
 #: lib/firmowid_web/analysis/utilities/industry.ex
@@ -20960,6 +21298,11 @@ msgstr ""
 msgid "We will turn on Czasośledź"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "We worked this out from your invoices and transfers."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/login.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -21008,6 +21351,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "We've sent the code again."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Website design project"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
@@ -21094,6 +21442,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "What else can you do?"
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "What exactly the Analysis counts is described in the help:"
 msgstr ""
 
 #: lib/firmowid_web/support/components/form.ex
@@ -21327,6 +21680,11 @@ msgstr ""
 msgid "Which costs differ from the usual?"
 msgstr ""
 
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Which costs have been quietly rising in recent months?"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #, elixir-autogen, elixir-format
 msgid "Which documents should I attach?"
@@ -21356,6 +21714,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Which projects lose money and why?"
+msgstr ""
+
+#: lib/firmowid/core/chatgpt_plugin_email.ex
+#, elixir-autogen, elixir-format
+msgid "Which sales invoices are overdue, and by how many days?"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -21490,6 +21853,11 @@ msgstr ""
 msgid "Work session"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Working hours"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Working hours assigned to projects"
@@ -21533,9 +21901,21 @@ msgstr ""
 msgid "Works in ChatGPT and Claude"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Would you like to go through it together? Book 15 minutes, and I will show you the Analysis on a demo account and answer your questions."
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/core/chatgpt_plugin_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Would you rather go through it together?"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Would you rather see it live?"
 msgstr ""
 
 #: lib/firmowid_web/assistant/views/floating.ex
@@ -21641,6 +22021,11 @@ msgctxt "plan limit member"
 msgid "You"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "You"
+msgstr ""
+
 #: lib/firmowid_web/terms/controllers/decision.ex
 #, elixir-autogen, elixir-format
 msgid "You accepted the new terms on behalf of %{organization}. Thank you."
@@ -21659,6 +22044,11 @@ msgstr ""
 #: lib/firmowid/core/changes/lock_join_order.ex
 #, elixir-autogen, elixir-format
 msgid "You already belong to this organization."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "You approve every change yourself. Without your consent, the Assistant saves nothing."
 msgstr ""
 
 #: lib/firmowid/core/emails.ex
@@ -22035,6 +22425,16 @@ msgstr ""
 msgid "You will receive"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "You will see your company's first figures once a month closes."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "You write what to do. The Assistant prepares it, you approve it."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "You write what you need, and the AI assistant prepares an invoice or a correction, or finds a document. Before anything reaches KSeF, you see a preview and confirm it yourself."
@@ -22097,6 +22497,11 @@ msgstr ""
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Your company uses more than the %{plan} plan includes."
+msgstr ""
+
+#: lib/firmowid/analysis/introduction_email.ex
+#, elixir-autogen, elixir-format
+msgid "Your company · %{period}"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/subscription_tab.ex
@@ -22174,6 +22579,11 @@ msgstr ""
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Your plan has changed. Check what stays switched on again."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Your plan includes the Assistant: you write in plain words what needs doing, and it prepares it in the app."
 msgstr ""
 
 #: lib/firmowid/blobs/changes/enforce_ocr_limit.ex
@@ -23323,6 +23733,11 @@ msgstr ""
 msgid "net %{net} · VAT %{vat}"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "net 5,500.00 PLN · VAT 1,265.00 PLN"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #, elixir-autogen, elixir-format
 msgctxt "settlement attachments"
@@ -23758,6 +24173,7 @@ msgstr ""
 msgid "standard contractual clauses"
 msgstr ""
 
+#: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "stays in the company"

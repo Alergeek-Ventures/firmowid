@@ -5,21 +5,20 @@ defmodule Firmowid.Billing.AssistantEmail do
 
   It opens with an example conversation drawn as the assistant shows it (the user's bubble,
   the answer and the invoice card of `FirmowidWeb.Assistant.Components.Invoice`, without its
-  buttons, so the email keeps one action). The email is in Polish only.
+  buttons, so the email keeps one action). It is in the recipient's language
+  (locale), Polish when they chose none.
 
-  `build/1` returns the email without sending it; the guidance email
+  `build/2` returns the email without sending it; the guidance email
   `Firmowid.Guidance.Emails.Assistant` says who gets it and when. The layout follows the
   welcome email (`Firmowid.Mailer.Letter`).
   """
 
+  use Gettext, backend: Firmowid.Gettext
   use Firmowid.Mailer.Letter
 
   import FirmowidUI.Components.Link
 
   @booking_url "https://cal.com/stanislawmadej/firmowid-onboarding"
-
-  @subject "Wystawisz fakturę jednym zdaniem? Asystent w Firmowidzie"
-  @preheader "Piszesz, co zrobić. Asystent przygotowuje, Ty zatwierdzasz."
 
   # Colours of the assistant's conversation and of the drawings beside the sections.
   @grey_200 "#DDDDDD"
@@ -47,73 +46,105 @@ defmodule Firmowid.Billing.AssistantEmail do
   }
   """
 
-  # The example invoice of the conversation: a web studio's two items of November again.
-  @items [
-    %{
-      name: "Projekt strony internetowej",
-      meta: "1 usł. × 4 000,00 zł netto",
-      gross: "4 920,00 zł"
-    },
-    %{name: "Opieka techniczna", meta: "10 godz. × 150,00 zł netto", gross: "1 845,00 zł"}
-  ]
-
-  @sections [
-    %{
-      title: "Przelewy",
-      text: "Dopasuje przelewy z banku do faktur, a Ty to zatwierdzisz.",
-      art: :transfer
-    },
-    %{
-      title: "Czas pracy",
-      text: "Wpisze godziny w projekt albo złoży wniosek o urlop.",
-      art: :hours
-    },
-    %{title: "Podatki", text: "Policzy, ile podatku zapłacisz w tym roku.", art: :taxes}
-  ]
-
   @doc "Builds the email for `recipient`."
   @spec build(%{
           required(:email) => String.t(),
           required(:first_name) => String.t() | nil,
-          optional(atom()) => term()
+          required(:locale) => :pl | :en | :uk | nil
         }) :: Swoosh.Email.t()
-  def build(%{email: email, first_name: first_name}) do
-    content = content(greeting(first_name))
+  def build(%{email: email, first_name: first_name, locale: locale}) do
+    lang = recipient_lang(locale)
 
-    new()
-    |> to(email)
-    |> from({"Stanisław z Firmowida", "stanislaw@firmowid.pl"})
-    |> subject(@subject)
-    |> html_body(content |> html() |> to_html())
-    |> text_body(plain_text(content))
+    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+      content =
+        first_name
+        |> greeting()
+        |> content()
+        |> Map.put(:lang, lang)
+
+      new()
+      |> to(email)
+      |> from({gettext("Stanisław from Firmowid"), "stanislaw@firmowid.pl"})
+      |> subject(subject())
+      |> html_body(content |> html() |> to_html())
+      |> text_body(plain_text(content))
+    end)
   end
 
   @doc "The email's subject."
   @spec subject() :: String.t()
-  def subject, do: @subject
+  def subject, do: gettext("Issue an invoice in one sentence? The Assistant in Firmowid")
 
   defp content(greeting) do
     %{
       greeting: greeting,
-      intro: "W Twoim planie jest Asystent: piszesz zwykłym zdaniem, co trzeba zrobić, a on przygotowuje to w aplikacji.",
-      question: "Wystaw fakturę dla Studio Pixel za grudzień, tak jak w listopadzie.",
-      answer: "Przygotowałem fakturę z tymi samymi pozycjami co w listopadzie. Sprawdź ją i zatwierdź.",
-      consent: "Każdą zmianę zatwierdzasz sam. Bez Twojej zgody Asystent niczego nie zapisuje.",
-      button: %{label: "Otwórz Asystenta", url: url(~p"/asystent")},
-      sections: @sections
+      preheader: gettext("You write what to do. The Assistant prepares it, you approve it."),
+      intro:
+        gettext(
+          "Your plan includes the Assistant: you write in plain words what needs doing, and it prepares it in the app."
+        ),
+      example_label: gettext("Example · The Assistant in Firmowid"),
+      question: gettext("Issue an invoice for Studio Pixel for December, just like in November."),
+      answer: gettext("I prepared the invoice with the same items as in November. Check it and approve it."),
+      consent: gettext("You approve every change yourself. Without your consent, the Assistant saves nothing."),
+      button: %{label: gettext("Open the Assistant"), url: url(~p"/asystent")},
+      # The example invoice of the conversation: a web studio's two items of November again.
+      items: [
+        %{
+          name: gettext("Website design project"),
+          meta: gettext("1 service × 4,000.00 PLN net"),
+          gross: gettext("4,920.00 PLN")
+        },
+        %{
+          name: gettext("Technical support"),
+          meta: gettext("10 hrs × 150.00 PLN net"),
+          gross: gettext("1,845.00 PLN")
+        }
+      ],
+      invoice_title: gettext("VAT invoice %{number}", number: "FV 12/2026"),
+      preview_label: gettext("Preview"),
+      total_label: gettext("To pay"),
+      totals: gettext("net 5,500.00 PLN · VAT 1,265.00 PLN"),
+      grand_total: gettext("6,765.00 PLN"),
+      sales_line:
+        gettext("Sales %{sale_date} · due %{due_date}",
+          sale_date: "31.12.2026",
+          due_date: "14.01.2027"
+        ),
+      sections: [
+        %{
+          title: gettext("Transfers"),
+          text: gettext("It matches transfers from the bank with invoices, and you approve it."),
+          art: :transfer
+        },
+        %{
+          title: gettext("Working hours"),
+          text: gettext("It enters hours in a project or submits a leave request."),
+          art: :hours
+        },
+        %{
+          title: gettext("Taxes"),
+          text: gettext("It calculates how much tax you will pay this year."),
+          art: :taxes
+        }
+      ],
+      booking_heading: gettext("Would you rather see it live?"),
+      booking_text:
+        gettext("Book 15 minutes, and I will show you the Assistant on a demo account and answer your questions."),
+      booking_label: gettext("Pick a time"),
+      you_label: gettext("You"),
+      assistant_label: gettext("Assistant")
     }
   end
 
   # An admin who joined by invite may have no name on their membership.
-  defp greeting(nil), do: "Cześć,"
-  defp greeting(first_name), do: "Cześć #{first_name},"
+  defp greeting(nil), do: gettext("Hi,")
+  defp greeting(first_name), do: gettext("Hi %{name},", name: first_name)
 
   defp html(content) do
     assigns =
       Map.merge(content, %{
         css: @css,
-        preheader: @preheader,
-        items: @items,
         booking_url: @booking_url,
         assistant_icon_url: static_url("images/email/asystent.png"),
         signature_url: static_url("images/email/podpis-stanislaw.png"),
@@ -123,17 +154,23 @@ defmodule Firmowid.Billing.AssistantEmail do
       })
 
     ~H"""
-    <.letter title={@greeting} preheader={@preheader} css={@css} lang="pl">
+    <.letter title={@greeting} preheader={@preheader} css={@css} lang={@lang}>
       <.paragraph>{typeset(@intro)}</.paragraph>
 
       <div style="padding:32px 0 0;">
         <p style={"margin:0 0 12px; font-family:#{font()}; font-size:12px; line-height:17px; font-weight:500; color:#{meta()};"}>
-          Przykład · Asystent w Firmowidzie
+          {@example_label}
         </p>
         <.conversation
           question={@question}
           answer={@answer}
           items={@items}
+          invoice_title={@invoice_title}
+          preview_label={@preview_label}
+          total_label={@total_label}
+          totals={@totals}
+          grand_total={@grand_total}
+          sales_line={@sales_line}
           icon_url={@assistant_icon_url}
         />
         <p style={"margin:16px 0 0 40px; font-family:#{font()}; font-size:12px; line-height:20px; color:#{grey_600()};"}>
@@ -148,12 +185,10 @@ defmodule Firmowid.Billing.AssistantEmail do
       <.sections sections={@sections} />
 
       <.divider margin="40px 0" />
-      <.heading margin="0 0 12px">Wolisz zobaczyć to na żywo?</.heading>
+      <.heading margin="0 0 12px">{@booking_heading}</.heading>
       <.paragraph>
-        {typeset(
-          "Zarezerwuj 15 minut, a pokażę Ci Asystenta na koncie demonstracyjnym i odpowiem na pytania."
-        )}
-        <.text_link href={@booking_url}>Wybierz termin</.text_link>
+        {typeset(@booking_text)}
+        <.text_link href={@booking_url}>{@booking_label}</.text_link>
       </.paragraph>
 
       <%!-- Spacing sits on the wrapper: Apple Mail drops margins on images. --%>
@@ -191,7 +226,7 @@ defmodule Firmowid.Billing.AssistantEmail do
       </p>
 
       <:footer>
-        <.company_line home_url={@home_url} help_url={@pomoc_url} lang="pl" />
+        <.company_line home_url={@home_url} help_url={@pomoc_url} lang={@lang} />
       </:footer>
     </.letter>
     """
@@ -200,6 +235,12 @@ defmodule Firmowid.Billing.AssistantEmail do
   attr :question, :string, required: true
   attr :answer, :string, required: true
   attr :items, :list, required: true
+  attr :invoice_title, :string, required: true
+  attr :preview_label, :string, required: true
+  attr :total_label, :string, required: true
+  attr :totals, :string, required: true
+  attr :grand_total, :string, required: true
+  attr :sales_line, :string, required: true
   attr :icon_url, :string, required: true
 
   # The user's bubble on the right, the assistant's avatar, answer and invoice card below, in
@@ -253,7 +294,15 @@ defmodule Firmowid.Billing.AssistantEmail do
             {typeset(@answer)}
           </p>
           <div style="height:12px; line-height:12px; font-size:0;">&nbsp;</div>
-          <.invoice_card items={@items} />
+          <.invoice_card
+            items={@items}
+            title={@invoice_title}
+            preview_label={@preview_label}
+            total_label={@total_label}
+            totals={@totals}
+            grand_total={@grand_total}
+            sales_line={@sales_line}
+          />
         </td>
       </tr>
     </table>
@@ -261,6 +310,12 @@ defmodule Firmowid.Billing.AssistantEmail do
   end
 
   attr :items, :list, required: true
+  attr :title, :string, required: true
+  attr :preview_label, :string, required: true
+  attr :total_label, :string, required: true
+  attr :totals, :string, required: true
+  attr :grand_total, :string, required: true
+  attr :sales_line, :string, required: true
 
   defp invoice_card(assigns) do
     ~H"""
@@ -310,7 +365,7 @@ defmodule Firmowid.Billing.AssistantEmail do
                   class="ink"
                   style={"margin:0; font-family:#{font()}; font-size:14px; line-height:19px; font-weight:600; color:#{ink()};"}
                 >
-                  Faktura VAT FV 12/2026
+                  {@title}
                 </p>
                 <p style={"margin:0; font-family:#{font()}; font-size:14px; line-height:20px; color:#{grey_600()};"}>
                   Studio Pixel sp. z o.o.
@@ -321,7 +376,7 @@ defmodule Firmowid.Billing.AssistantEmail do
                   class="ink"
                   style={"display:inline-block; border:1px solid #{grey_200()}; border-radius:4px; padding:6px 7px; font-family:#{font()}; font-size:14px; line-height:14px; font-weight:500; color:#{ink()}; white-space:nowrap;"}
                 >
-                  Podgląd
+                  {@preview_label}
                 </span>
               </td>
             </tr>
@@ -367,20 +422,20 @@ defmodule Firmowid.Billing.AssistantEmail do
                 class="ink"
                 style={"padding:0; font-family:#{font()}; font-size:14px; line-height:20px; font-weight:500; color:#{ink()};"}
               >
-                Do zapłaty<br />
-                <span style={"font-size:12px; font-weight:400; color:#{grey_600()};"}>netto 5 500,00 zł · VAT 1 265,00 zł</span>
+                {@total_label}<br />
+                <span style={"font-size:12px; font-weight:400; color:#{grey_600()};"}>{@totals}</span>
               </td>
               <td
                 align="right"
                 class="ink"
                 style={"padding:0; font-family:#{font()}; font-size:16px; font-weight:600; color:#{ink()}; white-space:nowrap;"}
               >
-                6 765,00 zł
+                {@grand_total}
               </td>
             </tr>
           </table>
           <p style={"margin:8px 0 0; font-family:#{font()}; font-size:14px; line-height:20px; color:#{grey_600()};"}>
-            Sprzedaż 31.12.2026 · termin 14.01.2027
+            {@sales_line}
           </p>
         </td>
       </tr>
@@ -604,9 +659,7 @@ defmodule Firmowid.Billing.AssistantEmail do
 
     #{content.intro}
 
-    Przykład:
-    Ty: #{content.question}
-    Asystent: #{content.answer}
+    #{gettext("For example")}:\n#{content.you_label}: #{content.question}\n#{content.assistant_label}: #{content.answer}
 
     #{content.consent}
 
@@ -614,7 +667,7 @@ defmodule Firmowid.Billing.AssistantEmail do
 
     #{sections}
 
-    Wolisz zobaczyć to na żywo? Zarezerwuj 15 minut: #{@booking_url}
+    #{content.booking_heading} #{content.booking_text}\n#{content.booking_label}: #{@booking_url}
 
     Stanisław Madej
     Firmowid · stanislaw@firmowid.pl

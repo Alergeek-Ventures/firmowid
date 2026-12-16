@@ -27,6 +27,7 @@ defmodule Firmowid.Guidance.Emails.Analysis do
   alias Firmowid.Guidance
   alias Firmowid.Ksef
   alias Firmowid.LocalDate
+  alias Firmowid.Mailer.Letter
   alias Firmowid.Scope
   alias FirmowidWeb.Analysis.Components.PeriodDetails
   alias FirmowidWeb.Analysis.Utilities.Navigation
@@ -57,7 +58,24 @@ defmodule Firmowid.Guidance.Emails.Analysis do
     end
   end
 
+  # The strip's labels and the period are worded in each recipient's language.
   @impl true
+  def build(recipient, %{months: months, groups: groups} = content) do
+    lang = Letter.recipient_lang(recipient.locale)
+
+    worded =
+      Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+        Firmowid.Cldr.with_locale(lang, fn ->
+          %{story: PeriodDetails.story_of(months, groups), period: period_label(months)}
+        end)
+      end)
+
+    IntroductionEmail.build(
+      recipient,
+      content |> Map.drop([:months, :groups]) |> Map.merge(worded)
+    )
+  end
+
   def build(recipient, content), do: IntroductionEmail.build(recipient, content)
 
   # The strip of this year's closed months, or of last year's while this year has none, read
@@ -67,29 +85,25 @@ defmodule Firmowid.Guidance.Emails.Analysis do
     scope = Scope.new!(reader, organization.id)
     this_year = LocalDate.today().year
 
-    Gettext.with_locale(Firmowid.Gettext, "pl", fn ->
-      Firmowid.Cldr.with_locale("pl", fn ->
-        {year, months} =
-          case closed_months(this_year, scope) do
-            [] -> {this_year - 1, closed_months(this_year - 1, scope)}
-            months -> {this_year, months}
-          end
+    {year, months} =
+      case closed_months(this_year, scope) do
+        [] -> {this_year - 1, closed_months(this_year - 1, scope)}
+        months -> {this_year, months}
+      end
 
-        {from, to} = Navigation.year_period(year)
-        review = Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), scope)
+    {from, to} = Navigation.year_period(year)
+    review = Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), scope)
 
-        cond do
-          months == [] ->
-            {:ok, %{variant: :first_month}}
+    cond do
+      months == [] ->
+        {:ok, %{variant: :first_month}}
 
-          waiting_for_categories?(review, year, waits, organization.id) ->
-            {:wait, @classification_wait}
+      waiting_for_categories?(review, year, waits, organization.id) ->
+        {:wait, @classification_wait}
 
-          true ->
-            story(months, review, year < this_year)
-        end
-      end)
-    end)
+      true ->
+        story(months, review, year < this_year)
+    end
   end
 
   defp closed_months(year, scope) do
@@ -100,26 +114,26 @@ defmodule Firmowid.Guidance.Emails.Analysis do
     |> Enum.filter(& &1.closed?)
   end
 
+  # The variant follows the numbers alone; build/2 words the strip for each recipient.
   defp story(months, review, last_year?) do
-    case PeriodDetails.story_of(
-           months,
-           CategoryReview.period(review, Enum.map(months, & &1.month), [])
-         ) do
+    groups = CategoryReview.period(review, Enum.map(months, & &1.month), [])
+
+    case PeriodDetails.story_of(months, groups) do
       nil ->
         {:ok, %{variant: :first_month}}
 
       story ->
-        period = Periods.label({List.first(months).month, List.last(months).month})
-
         {:ok,
          %{
            variant: if(is_integer(story.kept), do: :profit, else: :loss),
-           story: story,
-           period: period,
+           months: months,
+           groups: groups,
            last_year?: last_year?
          }}
     end
   end
+
+  defp period_label(months), do: Periods.label({List.first(months).month, List.last(months).month})
 
   # Waits only while the classifier can run; without it, the entries stay uncategorized anyway.
   defp waiting_for_categories?(%{unclassified: []}, _year, _waits, _organization_id), do: false

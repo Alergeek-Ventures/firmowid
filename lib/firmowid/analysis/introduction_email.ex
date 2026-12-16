@@ -7,21 +7,20 @@ defmodule Firmowid.Analysis.IntroductionEmail do
   `FirmowidWeb.Analysis.Components.PeriodDetails`, the strip the page shows), worded for a
   profit or a loss. Before the first closed month it shows an example strip and says the
   Analysis counts the company once a month closes. Without KSeF or a bank account it
-  shows the example and leads to what is missing, KSeF first. The email is in Polish
-  only, like the Analysis texts it was written with.
+  shows the example and leads to what is missing, KSeF first. It is in the recipient's
+  language (`locale`), Polish when they chose none.
 
   `build/2` returns the email without sending it; `Firmowid.Guidance.Emails.Analysis`
   decides the variant and when it goes out. The layout follows the welcome email
   (`Firmowid.Mailer.Letter`).
   """
 
+  use Gettext, backend: Firmowid.Gettext
   use Firmowid.Mailer.Letter
 
   import FirmowidUI.Components.Link
 
   @booking_url "https://cal.com/stanislawmadej/firmowid-onboarding"
-
-  @subject "Ile zostaje z każdych 100 zł? Analiza jest już w Firmowidzie"
 
   # Colours of the strip, as `PeriodDetails` draws it: the three largest costs, the rest and
   # what stayed, and the amount of a loss.
@@ -49,20 +48,6 @@ defmodule Firmowid.Analysis.IntroductionEmail do
   }
   """
 
-  # The example strip of a service company, as on the Analysis feature page.
-  @example %{
-    period: "Przykład · Styczeń – październik",
-    kept: 23,
-    spent: 77,
-    segments: [
-      %{label: "Wynagrodzenia i ZUS", share: 38.0, tone: {:expenses, 0}},
-      %{label: "Podwykonawcy", share: 19.0, tone: {:expenses, 1}},
-      %{label: "Lokal i media", share: 11.0, tone: {:expenses, 2}},
-      %{label: "Reszta · 7 kategorii", share: 9.0, tone: {:expenses, 3}},
-      %{label: "zostaje w firmie", share: 23.0, tone: :kept}
-    ]
-  }
-
   @typedoc """
   What the email shows: the company's own strip (`story_of/2` of `PeriodDetails`) for the
   months `period` names, after a profit or a loss; the example before the first closed
@@ -80,101 +65,154 @@ defmodule Firmowid.Analysis.IntroductionEmail do
           %{
             required(:email) => String.t(),
             required(:first_name) => String.t() | nil,
-            optional(atom()) => term()
+            required(:locale) => :pl | :en | :uk | nil
           },
           content()
         ) :: Swoosh.Email.t()
-  def build(%{email: email, first_name: first_name}, content) do
-    content = Map.put(content(content), :greeting, greeting(first_name))
+  def build(%{email: email, first_name: first_name, locale: locale}, content) do
+    lang = recipient_lang(locale)
 
-    new()
-    |> to(email)
-    |> from({"Stanisław z Firmowida", "stanislaw@firmowid.pl"})
-    |> subject(@subject)
-    |> html_body(content |> html() |> to_html())
-    |> text_body(plain_text(content))
+    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+      Firmowid.Cldr.with_locale(lang, fn ->
+        content =
+          content
+          |> content()
+          |> Map.put(:greeting, greeting(first_name))
+          |> Map.put(:lang, lang)
+
+        new()
+        |> to(email)
+        |> from({gettext("Stanisław from Firmowid"), "stanislaw@firmowid.pl"})
+        |> subject(gettext("How much is left of every 100 zł? The Analysis is now in Firmowid"))
+        |> html_body(content |> html() |> to_html())
+        |> text_body(plain_text(content))
+      end)
+    end)
   end
 
   defp content(%{variant: :profit, story: story, period: period, last_year?: last_year?}) do
-    %{
-      variant: :profit,
-      preheader: "Policzyliśmy to z Twoich faktur i przelewów.",
-      intro:
-        if(last_year?,
-          do: "Mamy w Firmowidzie nową zakładkę: Analizę. Policzyła już, ile zostało w Twojej firmie w zeszłym roku:",
-          else: "Mamy w Firmowidzie nową zakładkę: Analizę. Policzyła już, ile zostaje w Twojej firmie w tym roku:"
-        ),
-      caption: "Twoja firma · #{period}",
-      strip: story,
-      button: %{label: "Zobacz, na co idą koszty", url: url(~p"/analiza")},
-      sections: [
-        %{
-          title: "Kategorie",
-          text: "Kliknij kategorię i zobacz, kto się na nią składa.",
-          art: :categories
-        },
-        %{title: "Trendy", text: "Wynik każdego miesiąca, także dla projektu.", art: :trend},
-        %{
-          title: "Szybkie sprawdzenie",
-          text: "Potwierdź kategorie, których Firmowid nie jest pewien.",
-          art: :check
-        }
-      ]
-    }
+    Map.merge(
+      %{
+        variant: :profit,
+        preheader: gettext("We worked this out from your invoices and transfers."),
+        intro:
+          if(last_year?,
+            do:
+              gettext(
+                "We have a new tab in Firmowid: the Analysis. It has already worked out how much was left in your company last year:"
+              ),
+            else:
+              gettext(
+                "We have a new tab in Firmowid: the Analysis. It has already worked out how much is left in your company this year:"
+              )
+          ),
+        caption: gettext("Your company · %{period}", period: period),
+        strip: story,
+        button: %{label: gettext("See where the costs go"), url: url(~p"/analiza")},
+        sections: [
+          %{
+            title: gettext("Categories"),
+            text: gettext("Click a category to see who makes it up."),
+            art: :categories
+          },
+          %{
+            title: pgettext("analysis view", "Trends"),
+            text: gettext("The result of every month, also for a project."),
+            art: :trend
+          },
+          %{
+            title: gettext("Quick check"),
+            text: gettext("Confirm the categories Firmowid is not sure about."),
+            art: :check
+          }
+        ],
+        help_text: gettext("What exactly the Analysis counts is described in the help:"),
+        help_label: gettext("How to read the figures")
+      },
+      booking()
+    )
   end
 
   defp content(%{variant: :loss, story: story, period: period, last_year?: last_year?}) do
-    %{
-      variant: :loss,
-      preheader: "Policzyliśmy to z Twoich faktur i przelewów.",
-      intro:
-        if(last_year?,
-          do: "Mamy w Firmowidzie nową zakładkę: Analizę. Policzyła już, jak wyglądał zeszły rok w Twojej firmie:",
-          else: "Mamy w Firmowidzie nową zakładkę: Analizę. Policzyła już, jak wygląda ten rok w Twojej firmie:"
-        ),
-      caption: "Twoja firma · #{period}",
-      strip: story,
-      button: %{label: "Zobacz, na co idą pieniądze", url: url(~p"/analiza")},
-      sections: [
-        %{
-          title: "Kategorie",
-          text: "Kliknij kategorię i zobacz, kto się na nią składa.",
-          art: :categories
-        },
-        %{title: "Trendy", text: "Zobacz, które miesiące były najsłabsze.", art: :weak_trend},
-        %{title: "Asystent AI", text: "Zapytaj, gdzie da się zaoszczędzić.", art: :assistant}
-      ]
-    }
+    Map.merge(
+      %{
+        variant: :loss,
+        preheader: gettext("We worked this out from your invoices and transfers."),
+        intro:
+          if(last_year?,
+            do:
+              gettext(
+                "We have a new tab in Firmowid: the Analysis. It has already worked out what last year looked like in your company:"
+              ),
+            else:
+              gettext(
+                "We have a new tab in Firmowid: the Analysis. It has already worked out what this year looks like in your company:"
+              )
+          ),
+        caption: gettext("Your company · %{period}", period: period),
+        strip: story,
+        button: %{label: gettext("See where the money goes"), url: url(~p"/analiza")},
+        sections: [
+          %{
+            title: gettext("Categories"),
+            text: gettext("Click a category to see who makes it up."),
+            art: :categories
+          },
+          %{
+            title: pgettext("analysis view", "Trends"),
+            text: gettext("See which months were the weakest."),
+            art: :weak_trend
+          },
+          %{
+            title: gettext("AI assistant"),
+            text: gettext("Ask where you can save."),
+            art: :assistant
+          }
+        ],
+        help_text: gettext("What exactly the Analysis counts is described in the help:"),
+        help_label: gettext("How to read the figures")
+      },
+      booking_loss()
+    )
   end
 
   defp content(%{variant: :first_month}) do
-    %{
-      variant: :connect,
-      preheader: "Pierwsze liczby Twojej firmy zobaczysz po zamknięciu miesiąca.",
-      intro:
-        "Mamy w Firmowidzie nową zakładkę: Analizę. Pokazuje, ile z każdych 100 zł przychodu zostaje w firmie i na co idzie reszta. Twoją firmę policzy, gdy zamknie się pierwszy miesiąc z przychodem i kosztami. Tak to wygląda w przykładowej firmie:",
-      caption: @example.period,
-      strip: @example,
-      button: %{label: "Otwórz Analizę", url: url(~p"/analiza")},
-      sections: [
-        transfers_section(),
-        %{
-          title: "Szybkie sprawdzenie",
-          text: "Potwierdź kategorie, których Firmowid nie jest pewien.",
-          art: :check
-        }
-      ]
-    }
+    example = example()
+
+    Map.merge(
+      %{
+        variant: :connect,
+        preheader: gettext("You will see your company's first figures once a month closes."),
+        intro:
+          gettext(
+            "We have a new tab in Firmowid: the Analysis. It shows how much of every 100 zł of income stays in the company and where the rest goes. It will work out your company once the first month with income and costs closes. This is what it looks like in an example company:"
+          ),
+        caption: example.period,
+        strip: example,
+        button: %{label: gettext("Open the Analysis"), url: url(~p"/analiza")},
+        sections: [
+          transfers_section(),
+          %{
+            title: gettext("Quick check"),
+            text: gettext("Confirm the categories Firmowid is not sure about."),
+            art: :check
+          }
+        ],
+        help_text: nil,
+        help_label: nil
+      },
+      booking()
+    )
   end
 
   defp content(%{variant: :connect_ksef, bank?: bank?}) do
     connect(
-      "Połącz KSeF, a Firmowid policzy to za Ciebie.",
-      %{label: "Połącz KSeF", url: url(~p"/ustawienia/ksef")},
+      gettext("Connect KSeF and Firmowid will work this out for you."),
+      %{label: gettext("Connect KSeF"), url: url(~p"/ustawienia/ksef")},
       [
         %{
-          title: "Połącz KSeF",
-          text: "Faktury kosztowe i sprzedażowe pobiorą się same.",
+          title: gettext("Connect KSeF"),
+          text: gettext("Cost and sales invoices will download on their own."),
           art: :invoice
         },
         if(bank?, do: transfers_section(), else: bank_section())
@@ -184,43 +222,125 @@ defmodule Firmowid.Analysis.IntroductionEmail do
 
   defp content(%{variant: :connect_bank}) do
     connect(
-      "Połącz bank, a Firmowid policzy to za Ciebie.",
-      %{label: "Połącz konto", url: url(~p"/ustawienia/konta-bankowe")},
+      gettext("Connect your bank and Firmowid will work this out for you."),
+      %{label: gettext("Connect the account"), url: url(~p"/ustawienia/konta-bankowe")},
       [bank_section(), transfers_section()]
     )
   end
 
   # The example strip and the connection still missing.
   defp connect(preheader, button, sections) do
-    %{
-      variant: :connect,
-      preheader: preheader,
-      intro:
-        "Mamy w Firmowidzie nową zakładkę: Analizę. Pokazuje, ile z każdych 100 zł przychodu zostaje w firmie i na co idzie reszta. Tak to wygląda w przykładowej firmie:",
-      caption: @example.period,
-      strip: @example,
-      button: button,
-      sections: sections
-    }
+    example = example()
+
+    Map.merge(
+      %{
+        variant: :connect,
+        preheader: preheader,
+        intro:
+          gettext(
+            "We have a new tab in Firmowid: the Analysis. It shows how much of every 100 zł of income stays in the company and where the rest goes. This is what it looks like in an example company:"
+          ),
+        caption: example.period,
+        strip: example,
+        button: button,
+        sections: sections,
+        help_text: nil,
+        help_label: nil
+      },
+      booking()
+    )
   end
 
   defp transfers_section do
     %{
-      title: "Dopasuj przelewy",
-      text: "Pewne pary łączą się same, resztę zatwierdzisz albo pominiesz w Skrzynce.",
+      title: gettext("Match transfers"),
+      text: gettext("Certain pairs match on their own; you approve or skip the rest in the Inbox."),
       art: :transfer
     }
   end
 
-  defp bank_section, do: %{title: "Połącz bank", text: "Dostęp tylko do odczytu, bez płatności.", art: :bank}
+  defp bank_section do
+    %{
+      title: gettext("Connect your bank"),
+      text: gettext("Read-only access, no payments."),
+      art: :bank
+    }
+  end
+
+  defp booking do
+    heading = gettext("Would you rather go through it together?")
+
+    text =
+      gettext("Book 15 minutes, and I will show you the Analysis on a demo account and answer your questions.")
+
+    %{
+      booking_heading: heading,
+      booking_text: text,
+      booking_label: gettext("Pick a time"),
+      booking_plain: heading <> " " <> text
+    }
+  end
+
+  defp booking_loss do
+    text =
+      gettext(
+        "Would you like to go through it together? Book 15 minutes, and I will show you the Analysis on a demo account and answer your questions."
+      )
+
+    %{
+      booking_heading: nil,
+      booking_text: text,
+      booking_label: gettext("Pick a time"),
+      booking_plain: text
+    }
+  end
 
   # An admin who joined by invite may have no name on their membership.
-  defp greeting(nil), do: "Cześć,"
-  defp greeting(first_name), do: "Cześć #{first_name},"
+  defp greeting(nil), do: gettext("Hi,")
+  defp greeting(first_name), do: gettext("Hi %{name},", name: first_name)
 
-  defp sentence(%{kept: kept}) when is_integer(kept), do: {"Z każdych 100 zł przychodu zostało", "#{kept} zł", @teal_600}
+  defp sentence(%{kept: kept}) when is_integer(kept) do
+    {gettext("Of every %{hundred} of income there remained", hundred: whole_money(100)), whole_money(kept), @teal_600}
+  end
 
-  defp sentence(%{spent: spent}), do: {"Na każde 100 zł przychodu wydano", "#{spent} zł", @brick_700}
+  defp sentence(%{spent: spent}) do
+    {gettext("For every %{hundred} of income was spent", hundred: whole_money(100)), whole_money(spent), @brick_700}
+  end
+
+  # An amount in whole złoty, as the Analysis page prints it (its whole_money/1 there).
+  defp whole_money(amount), do: Firmowid.Cldr.Number.to_string!(amount, currency: :PLN, fractional_digits: 0)
+
+  # A month's name as the Analysis period labels name it (its month_name/2 there).
+  defp month_name(month), do: month |> Firmowid.Cldr.Date.to_string!(format: "LLLL") |> String.capitalize()
+
+  defp month_name_lower(month), do: Firmowid.Cldr.Date.to_string!(month, format: "LLLL")
+
+  # The example strip of a service company, as on the Analysis feature page.
+  defp example do
+    %{
+      period:
+        gettext("Example · %{period}",
+          period:
+            gettext("%{from} – %{to}",
+              from: month_name(~D[2025-01-01]),
+              to: month_name_lower(~D[2025-10-01])
+            )
+        ),
+      kept: 23,
+      spent: 77,
+      segments: [
+        %{label: gettext("Salaries and social security"), share: 38.0, tone: {:expenses, 0}},
+        %{label: gettext("Subcontractors"), share: 19.0, tone: {:expenses, 1}},
+        %{label: gettext("Premises and utilities"), share: 11.0, tone: {:expenses, 2}},
+        %{
+          label: ngettext("The rest · %{count} category", "The rest · %{count} categories", 7),
+          share: 9.0,
+          tone: {:expenses, 3}
+        },
+        %{label: gettext("stays in the company"), share: 23.0, tone: :kept}
+      ]
+    }
+  end
 
   defp html(content) do
     {before, amount, tone} = sentence(content.strip)
@@ -241,7 +361,7 @@ defmodule Firmowid.Analysis.IntroductionEmail do
       })
 
     ~H"""
-    <.letter title={@greeting} preheader={@preheader} css={@css} lang="pl">
+    <.letter title={@greeting} preheader={@preheader} css={@css} lang={@lang}>
       <.paragraph>{typeset(@intro)}</.paragraph>
 
       <div style="padding:32px 0 0;">
@@ -273,8 +393,8 @@ defmodule Firmowid.Analysis.IntroductionEmail do
         <.sections sections={@sections} />
         <div style="padding:40px 0 0;">
           <.paragraph>
-            Co dokładnie liczy Analiza, opisaliśmy w pomocy:
-            <.text_link href={@help_url}>Jak czytać liczby</.text_link>
+            {@help_text}
+            <.text_link href={@help_url}>{@help_label}</.text_link>
           </.paragraph>
         </div>
       <% end %>
@@ -282,20 +402,16 @@ defmodule Firmowid.Analysis.IntroductionEmail do
       <%= if @variant == :loss do %>
         <div style="padding:16px 0 0;">
           <.paragraph>
-            {typeset(
-              "Chcesz przejrzeć to razem? Zarezerwuj 15 minut, a pokażę Ci Analizę na koncie demonstracyjnym i odpowiem na pytania."
-            )}
-            <.text_link href={@booking_url}>Wybierz termin</.text_link>
+            {typeset(@booking_text)}
+            <.text_link href={@booking_url}>{@booking_label}</.text_link>
           </.paragraph>
         </div>
       <% else %>
         <.divider margin="40px 0" />
-        <.heading margin="0 0 12px">Wolisz przejść przez to razem?</.heading>
+        <.heading margin="0 0 12px">{@booking_heading}</.heading>
         <.paragraph>
-          {typeset(
-            "Zarezerwuj 15 minut, a pokażę Ci Analizę na koncie demonstracyjnym i odpowiem na pytania."
-          )}
-          <.text_link href={@booking_url}>Wybierz termin</.text_link>
+          {typeset(@booking_text)}
+          <.text_link href={@booking_url}>{@booking_label}</.text_link>
         </.paragraph>
       <% end %>
 
@@ -334,7 +450,7 @@ defmodule Firmowid.Analysis.IntroductionEmail do
       </p>
 
       <:footer>
-        <.company_line home_url={@home_url} help_url={@pomoc_url} lang="pl" />
+        <.company_line home_url={@home_url} help_url={@pomoc_url} lang={@lang} />
       </:footer>
     </.letter>
     """
@@ -727,7 +843,7 @@ defmodule Firmowid.Analysis.IntroductionEmail do
     help =
       if content.variant == :connect,
         do: "",
-        else: "\nJak czytać liczby: #{url(~p"/pomoc/analiza-podsumowanie-i-trendy")}\n"
+        else: "\n#{content.help_label}: #{url(~p"/pomoc/analiza-podsumowanie-i-trendy")}\n"
 
     """
     #{content.greeting}
@@ -738,7 +854,7 @@ defmodule Firmowid.Analysis.IntroductionEmail do
 
     #{sections}
     #{help}
-    Wolisz przejść przez to razem? Zarezerwuj 15 minut: #{@booking_url}
+    #{content.booking_plain}: #{@booking_url}
 
     Stanisław Madej
     Firmowid · stanislaw@firmowid.pl

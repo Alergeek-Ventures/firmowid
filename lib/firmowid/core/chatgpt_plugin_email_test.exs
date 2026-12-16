@@ -7,7 +7,8 @@ defmodule Firmowid.Core.ChatgptPluginEmailTest do
   @plugin_url "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
 
   test "shows the plugin's prompts and leads to adding it" do
-    email = ChatgptPluginEmail.build(%{email: "anna@example.com", first_name: "Anna"})
+    email =
+      ChatgptPluginEmail.build(%{email: "anna@example.com", first_name: "Anna", locale: nil})
 
     assert email.to == [{"", "anna@example.com"}]
     assert email.from == {"Stanisław z Firmowida", "stanislaw@firmowid.pl"}
@@ -26,7 +27,7 @@ defmodule Firmowid.Core.ChatgptPluginEmailTest do
   end
 
   test "greets a member without a name" do
-    email = ChatgptPluginEmail.build(%{email: "anna@example.com", first_name: nil})
+    email = ChatgptPluginEmail.build(%{email: "anna@example.com", first_name: nil, locale: nil})
 
     assert email.html_body =~ "Cześć,"
     assert email.text_body =~ "Cześć,"
