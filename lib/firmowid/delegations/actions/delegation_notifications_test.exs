@@ -42,7 +42,10 @@ defmodule Firmowid.Delegations.Actions.DelegationNotificationsTest do
                tenant: employee.member.organization_id
              )
 
-    assert_email_sent(subject: "Nowe zgłoszenie delegacji", to: [to_string(admin.email)])
+    assert_email_sent(
+      subject: "Polecenie wyjazdu czeka na zatwierdzenie",
+      to: [to_string(admin.email)]
+    )
   end
 
   test "delivers an approval confirmation to the employee" do
@@ -161,7 +164,7 @@ defmodule Firmowid.Delegations.Actions.DelegationNotificationsTest do
              )
 
     assert_email_sent(
-      subject: "Rozliczenie delegacji do rozpatrzenia",
+      subject: "Rozliczenie delegacji czeka na sprawdzenie",
       to: [to_string(admin.email)]
     )
   end

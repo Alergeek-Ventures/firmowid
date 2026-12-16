@@ -10,24 +10,26 @@ defmodule Firmowid.Delegations.DelegationEmailsTest do
     employee = %{
       id: member_id,
       name: "Jan Kowalski",
-      user: %{email: "jan@example.com"}
+      user: %{email: "jan@example.com", locale: nil}
     }
 
     delegation = %{
+      reference: "DEL-2026-09-1",
       start_date: ~D[2026-09-10],
       end_date: ~D[2026-09-11],
       purpose: "Spotkanie z klientem",
       expected_cost: Money.new(:PLN, 100)
     }
 
-    assert {:ok, email} =
+    assert {:ok, [email]} =
              DelegationEmails.deliver_new_delegation(
-               [%{email: "admin@example.com"}],
+               [%{email: "admin@example.com", locale: nil}],
                delegation,
                employee
              )
 
-    assert email.html_body =~ "/zarzadzanie/pracownicy/#{member_id}/delegacje"
+    assert email.html_body =~ "/zarzadzanie/pracownicy/#{member_id}/delegacje/DEL-2026-09-1"
+    assert email.text_body =~ "/zarzadzanie/pracownicy/#{member_id}/delegacje/DEL-2026-09-1"
     refute email.html_body =~ "/pracownicy//"
   end
 end

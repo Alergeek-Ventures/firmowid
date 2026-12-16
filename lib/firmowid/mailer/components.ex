@@ -28,16 +28,6 @@ defmodule Firmowid.Mailer.Components do
       path: "images/email/swiatowid-faktura.png",
       width: 112,
       height: 198
-    },
-    hourglass: %{
-      path: "images/email/swiatowid-klepsydra.png",
-      width: 112,
-      height: 211
-    },
-    suitcase: %{
-      path: "images/email/swiatowid-walizka.png",
-      width: 112,
-      height: 209
     }
   }
 
@@ -249,32 +239,6 @@ defmodule Firmowid.Mailer.Components do
     """
   end
 
-  slot :inner_block, required: true
-
-  @doc "Renders a body paragraph."
-  def paragraph(assigns) do
-    ~H"""
-    <p style={"margin:0 0 16px; font-family:#{font()}; font-size:16px; line-height:24px; color:#{graphite()};"}>
-      {render_slot(@inner_block)}
-    </p>
-    """
-  end
-
-  attr :label, :string, required: true
-  slot :inner_block, required: true
-
-  @doc "Renders a short quotation from a person, such as a request reason, under a label."
-  def quotation(assigns) do
-    ~H"""
-    <p style={"margin:0; font-family:#{font()}; font-size:13px; line-height:18px; color:#{pebble()};"}>
-      {@label}
-    </p>
-    <p style={"margin:4px 0 20px; font-family:#{font()}; font-size:18px; line-height:27px; color:#{ink()};"}>
-      „{render_slot(@inner_block)}”
-    </p>
-    """
-  end
-
   attr :href, :string, required: true
   attr :tone, :atom, default: :neutral, values: Map.keys(@button_colors)
   slot :inner_block, required: true
@@ -330,39 +294,6 @@ defmodule Firmowid.Mailer.Components do
     <p style={"margin:0 0 12px; font-family:#{font()}; font-size:14px; line-height:22px; color:#{graphite()};"}>
       {render_slot(@inner_block)}
     </p>
-    """
-  end
-
-  attr :label, :string, required: true
-  attr :value, :string, required: true
-
-  @doc "Renders a key-value detail row separated from the next one by a hairline."
-  def detail_row(assigns) do
-    ~H"""
-    <table
-      role="presentation"
-      width="100%"
-      cellspacing="0"
-      cellpadding="0"
-      border="0"
-      style="border-collapse:collapse;"
-    >
-      <tr>
-        <td
-          width="160"
-          valign="top"
-          style={"width:160px; padding:10px 16px 10px 0; border-bottom:1px solid #{line()}; font-family:#{font()}; font-size:14px; line-height:22px; color:#{pebble()};"}
-        >
-          {@label}
-        </td>
-        <td
-          valign="top"
-          style={"padding:10px 0; border-bottom:1px solid #{line()}; font-family:#{font()}; font-size:15px; line-height:22px; font-weight:500; color:#{ink()};"}
-        >
-          {@value}
-        </td>
-      </tr>
-    </table>
     """
   end
 

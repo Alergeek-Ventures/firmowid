@@ -216,13 +216,14 @@ defmodule Firmowid.Mailer.Letter do
     """
   end
 
+  attr :margin_top, :integer, default: 0
   attr :margin_bottom, :integer, default: 0
   slot :inner_block, required: true
 
   @doc "Body paragraph (sm: 14/21)."
   def paragraph(assigns) do
     ~H"""
-    <p class="text" style={"margin:0 0 #{@margin_bottom}px; #{paragraph_style()}"}>
+    <p class="text" style={"margin:#{@margin_top}px 0 #{@margin_bottom}px; #{paragraph_style()}"}>
       {render_slot(@inner_block)}
     </p>
     """
@@ -301,6 +302,98 @@ defmodule Firmowid.Mailer.Letter do
   attr :href, :string, required: true
   slot :inner_block, required: true
 
+  @doc "The email's action button, set apart from the text above it."
+  def action(assigns) do
+    ~H"""
+    <%!-- font-size:0 drops the line box an inline button table would leave under itself. --%>
+    <div style="padding-top:32px; font-size:0; line-height:0;">
+      <.button href={@href}>{render_slot(@inner_block)}</.button>
+    </div>
+    """
+  end
+
+  attr :label, :string, required: true
+  attr :value, :string, required: true
+
+  @doc "A label and its value in one row, separated from the next row by a line."
+  def detail_row(assigns) do
+    ~H"""
+    <table
+      role="presentation"
+      width="100%"
+      cellspacing="0"
+      cellpadding="0"
+      border="0"
+      style="border-collapse:collapse;"
+    >
+      <tr>
+        <td
+          class="line"
+          width="160"
+          valign="top"
+          style={"width:160px; padding:10px 16px 10px 0; border-bottom:1px solid #{line()}; font-family:#{font()}; font-size:14px; line-height:21px; color:#{meta()};"}
+        >
+          {@label}
+        </td>
+        <td
+          class="ink line"
+          valign="top"
+          style={"padding:10px 0; border-bottom:1px solid #{line()}; font-family:#{font()}; font-size:14px; line-height:21px; font-weight:500; color:#{ink()};"}
+        >
+          {@value}
+        </td>
+      </tr>
+    </table>
+    """
+  end
+
+  attr :label, :string, required: true
+  attr :margin, :string, default: "24px 0 0", doc: "CSS margin of the block."
+  slot :inner_block, required: true
+
+  @doc """
+  A short text from a person, such as the reason of a request, under a label. A line on
+  its left sets it apart instead of quotation marks, which differ between languages.
+  """
+  def quotation(assigns) do
+    ~H"""
+    <div style={"margin:#{@margin};"}>
+      <p style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; color:#{meta()};"}>
+        {@label}
+      </p>
+      <p
+        class="ink line"
+        style={"margin:8px 0 0; padding-left:12px; border-left:2px solid #{line()}; font-family:#{font()}; font-size:16px; line-height:24px; color:#{ink()};"}
+      >
+        {render_slot(@inner_block)}
+      </p>
+    </div>
+    """
+  end
+
+  attr :text, :string, required: true, doc: "A translated sentence that contains `value`."
+
+  attr :value, :string,
+    required: true,
+    doc: "The part of the text set in semibold, such as an address."
+
+  @doc """
+  Typesets a translated sentence and sets the value it names, such as the account's
+  address, in semibold. The text is split before typesetting, so the value stays as given. The value comes through a Gettext placeholder, so it sits wherever
+  the language puts it.
+  """
+  def emphasized(assigns) do
+    [before, rest] = String.split(assigns.text, assigns.value, parts: 2)
+    assigns = assign(assigns, before: typeset(before), rest: typeset_rest(rest))
+
+    ~H"""
+    {@before}<span class="ink" style={"font-weight:600; color:#{ink()};"}>{@value}</span>{@rest}
+    """
+  end
+
+  attr :href, :string, required: true
+  slot :inner_block, required: true
+
   @doc "Underlined, semibold link inside body text."
   def text_link(assigns) do
     ~H"""
@@ -368,6 +461,28 @@ defmodule Firmowid.Mailer.Letter do
     """
   end
 
+  attr :href, :string, required: true
+  attr :lang, :string, default: "pl", doc: "Language of the email."
+
+  @doc "Footer line with the address behind the button, for clients where the button does not work."
+  def fallback_line(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :label,
+        Gettext.with_locale(Firmowid.Gettext, assigns.lang, fn ->
+          gettext("If the button does not work, open")
+        end)
+      )
+
+    ~H"""
+    <.footer_line>
+      {@label}
+      <span style="word-break:break-all;"><.footer_link href={@href}>{@href}</.footer_link></span>
+    </.footer_line>
+    """
+  end
+
   @doc "Language of an email to a recipient with this locale: Polish when they chose none."
   @spec recipient_lang(:pl | :en | :uk | nil) :: String.t()
   def recipient_lang(nil), do: "pl"
@@ -381,6 +496,10 @@ defmodule Firmowid.Mailer.Letter do
   """
   @spec typeset(String.t()) :: String.t()
   def typeset(text), do: Regex.replace(~r/(?:^|(?<=[.!?] ))(\S+) /u, text, "\\1\u00A0")
+
+  # typeset/1 for the text after an emphasized value: it continues the sentence, so its
+  # start is no sentence start.
+  defp typeset_rest(text), do: Regex.replace(~r/(?<=[.!?] )(\S+) /u, text, "\\1\u00A0")
 
   @doc "Inline style of body text, for paragraphs built outside `paragraph/1`."
   @spec paragraph_style() :: String.t()

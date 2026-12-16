@@ -3,7 +3,8 @@ defmodule Firmowid.Core.Senders.SignInCodeSender do
   Sends a sign-in code via `Firmowid.Core.Emails`, with a link that fills it in.
 
   Used by the User `:otp` strategy, which passes the account, or only the address when
-  there is no account yet.
+  there is no account yet. The account's locale, when there is one, chooses the
+  email's language.
   """
   use AshAuthentication.Sender
 
@@ -14,8 +15,8 @@ defmodule Firmowid.Core.Senders.SignInCodeSender do
 
   @impl true
   def send(user_or_email, code, opts) do
-    email = address(user_or_email)
-    Emails.deliver_sign_in_code(email, code, link(opts[:source_context], email, code))
+    {email, locale} = recipient(user_or_email)
+    Emails.deliver_sign_in_code(email, code, link(opts[:source_context], email, code), locale)
   end
 
   # The sign-up flow names its draft when it asks for the code; the link then founds that
@@ -28,6 +29,6 @@ defmodule Firmowid.Core.Senders.SignInCodeSender do
 
   defp link(_source_context, email, code), do: SignInCodeLink.url(email, code)
 
-  defp address(%User{email: email}), do: to_string(email)
-  defp address(email) when is_binary(email), do: email
+  defp recipient(%User{email: email, locale: locale}), do: {to_string(email), locale}
+  defp recipient(email) when is_binary(email), do: {email, nil}
 end
