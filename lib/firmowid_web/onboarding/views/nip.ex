@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
+  import FirmowidWeb.Onboarding.Components.AccountExists
   import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.Reveal
@@ -27,6 +28,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   alias Firmowid.Degradation
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Plugs.ClientAddress
+  alias FirmowidWeb.Onboarding.Utilities.AccountCheck
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DevPreview
   alias FirmowidWeb.Onboarding.Utilities.Registry
@@ -49,6 +51,8 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
        nip: "",
        email: "",
        email_error: nil,
+       email_registered?: false,
+       checked_email: nil,
        company_name: "",
        address: "",
        lookup: :idle,
@@ -66,6 +70,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
      |> assign_signed_in_email()
      |> assign(DevPreview.forced_state(params))
      |> update(:nip, &CardData.format_nip/1)
+     |> check_email()
      |> derive()}
   end
 
@@ -143,12 +148,26 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
   defp submit(%{assigns: %{can_continue?: true}} = socket) do
     case validate_email(socket.assigns.email, socket.assigns.user) do
+      # The check of the screen may have been left out (over its limit, or before the address was
+      # complete), so the save asks again. It counts against a limit of its own (see
+      # `AccountCheck.before_save/2`) and, when over it, asks to try again in a moment.
+      :ok when is_nil(socket.assigns.user) ->
+        case AccountCheck.before_save(socket.assigns.email, socket.assigns.client_ip) do
+          :free ->
+            save_and_continue(socket)
+
+          :registered ->
+            {:noreply,
+             socket
+             |> assign(checked_email: String.trim(socket.assigns.email), email_registered?: true)
+             |> derive()}
+
+          :limited ->
+            {:noreply, assign(socket, :email_error, pgettext("registration", "Try again in a moment."))}
+        end
+
       :ok ->
-        {:noreply,
-         socket
-         |> assign(:email_error, nil)
-         |> save_draft()
-         |> push_patch(to: Navigation.next_path(:company))}
+        save_and_continue(socket)
 
       {:error, message} ->
         {:noreply, assign(socket, :email_error, message)}
@@ -156,6 +175,14 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   end
 
   defp submit(socket), do: {:noreply, socket}
+
+  defp save_and_continue(socket) do
+    {:noreply,
+     socket
+     |> assign(:email_error, nil)
+     |> save_draft()
+     |> push_patch(to: Navigation.next_path(:company))}
+  end
 
   @impl true
   def handle_async(:look_up, {:ok, {nip, outcome}}, socket) do
@@ -203,7 +230,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       address: params["address"] || socket.assigns.address
     )
     |> then(fn socket ->
-      if params["email"], do: assign(socket, :email_error, nil), else: socket
+      if params["email"], do: socket |> assign(:email_error, nil) |> check_email(), else: socket
     end)
     |> then(fn socket -> if changed?, do: look_up(socket), else: socket end)
   end
@@ -230,6 +257,23 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       |> start_async(:look_up, fn -> {digits, Registry.find(digits, ip)} end)
     else
       assign(socket, reset)
+    end
+  end
+
+  # An address that already has an account is only said so: the step goes on. A signed-in account has
+  # no field for it.
+  defp check_email(%{assigns: %{user: %{}}} = socket), do: socket
+
+  defp check_email(socket) do
+    email = String.trim(socket.assigns.email)
+
+    if email == socket.assigns.checked_email do
+      socket
+    else
+      assign(socket,
+        checked_email: email,
+        email_registered?: AccountCheck.registered?(email, socket.assigns.client_ip)
+      )
     end
   end
 
@@ -324,7 +368,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       invalid_nip?: invalid?,
       card: card(assigns, digits),
       notice: notice_for(assigns, invalid?),
-      can_continue?: can_continue?(assigns)
+      can_continue?: can_continue?(assigns) and not assigns.email_registered?
     )
   end
 
@@ -549,8 +593,11 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
               autocomplete="email"
               placeholder="jan@twojafirma.pl"
               error={@email_error}
+              invalid={@email_registered?}
               hint={pgettext("registration", "We'll send a login code to this address.")}
+              phx-debounce="400"
             />
+            <.account_exists id="email-account" show={@email_registered?} animate={@animate?} />
           </.reveal>
         </div>
 

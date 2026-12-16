@@ -48,6 +48,94 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
     assert saved.last_step == :industry
   end
 
+  test "a company exempt from VAT says the kind of exemption, and the legal basis of the other kind is required" do
+    {conn, token} = visitor()
+    start_draft(token, %{})
+    {:ok, view, _html} = live(conn, "/rejestracja/branza")
+
+    refute has_element?(view, "#vat-exemption-type")
+    view |> element("#industry-services") |> render_click()
+    view |> element("#vat button[phx-value-choice=exempt]") |> render_click()
+    assert has_element?(view, "#vat-exemption-type")
+    refute has_element?(view, "#vat-exemption-basis")
+
+    view |> form("#industry-form", %{vat_exemption_type: "other"}) |> render_change()
+    assert has_element?(view, "#vat-exemption-basis")
+
+    # Without the basis nothing is saved.
+    view |> element("#industry-form") |> render_submit()
+    assert has_element?(view, "#vat-exemption-basis-error")
+    assert {:ok, %{vat_exemption_type: nil}} = Core.get_onboarding_draft(token)
+
+    # Spaces alone are no basis either.
+    view
+    |> form("#industry-form", %{vat_exemption_type: "other", vat_exemption_basis: "   "})
+    |> render_change()
+
+    view |> element("#industry-form") |> render_submit()
+    assert has_element?(view, "#vat-exemption-basis-error")
+    assert {:ok, %{vat_exemption_type: nil}} = Core.get_onboarding_draft(token)
+
+    view
+    |> form("#industry-form", %{
+      vat_exemption_type: "other",
+      vat_exemption_basis: "Art. 43 ust. 1 pkt 19"
+    })
+    |> render_change()
+
+    view |> element("#industry-form") |> render_submit()
+    assert_patch(view, "/rejestracja/ksef", 2_000)
+
+    assert {:ok,
+            %{
+              is_vat_payer: false,
+              vat_exemption_type: :other,
+              vat_exemption_basis: "Art. 43 ust. 1 pkt 19"
+            }} =
+             Core.get_onboarding_draft(token)
+
+    # What was saved comes back after a reload.
+    {:ok, view, _html} = live(conn, "/rejestracja/branza")
+    assert has_element?(view, ~s(#vat-exemption-type option[value="other"][selected]))
+    assert has_element?(view, ~s(#vat-exemption-basis[value="Art. 43 ust. 1 pkt 19"]))
+  end
+
+  test "the industry the PKD suggests is chosen at first, and billing by the hour follows the industry until it is answered" do
+    {conn, token} = visitor()
+    start_draft(token, %{registry_snapshot: %{"activity" => "62.01.Z Programowanie"}})
+    {:ok, view, html} = live(conn, "/rejestracja/branza")
+
+    # A service PKD: services, billed by the hour, with the PKD named on the tile; the stamp is only a preview.
+    assert has_element?(view, "#industry-services.border-teal-400", "62.01.Z")
+    assert has_element?(view, "#hourly-yes.border-teal-400")
+    assert html =~ "opacity-[.16]"
+    refute has_element?(view, "#industry-form button[disabled]")
+
+    view |> element("#industry-retail") |> render_click()
+    assert has_element?(view, "#industry-retail.border-teal-400")
+    assert has_element?(view, "#hourly-no.border-teal-400")
+
+    # Once the visitor answers, another industry leaves the answer alone.
+    view |> element("#hourly-yes") |> render_click()
+    view |> element("#industry-gastronomy") |> render_click()
+    assert has_element?(view, "#hourly-yes.border-teal-400")
+  end
+
+  test "a retail PKD chooses retail, and no PKD chooses services" do
+    {conn, token} = visitor()
+    start_draft(token, %{registry_snapshot: %{"activity" => "47.11.Z Sprzedaż detaliczna"}})
+    {:ok, view, _html} = live(conn, "/rejestracja/branza")
+    assert has_element?(view, "#industry-retail.border-teal-400", "47.11.Z")
+    assert has_element?(view, "#hourly-no.border-teal-400")
+
+    {conn, token} = visitor()
+    start_draft(token, %{})
+    {:ok, view, _html} = live(conn, "/rejestracja/branza")
+    assert has_element?(view, "#industry-services.border-teal-400")
+    refute has_element?(view, "#industry-services", "PKD")
+    assert has_element?(view, "#hourly-yes.border-teal-400")
+  end
+
   test "a pressed industry stays pressed, another one chosen is a faint preview until it is pressed" do
     {conn, token} = visitor()
     start_draft(token, %{industry: :services, last_step: :industry})
@@ -56,17 +144,6 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
 
     assert view |> element("#industry-retail") |> render_click() =~ "opacity-[.16]"
     refute view |> element("#industry-services") |> render_click() =~ "opacity-[.16]"
-  end
-
-  test "without an industry the step cannot be passed" do
-    {conn, token} = visitor()
-    start_draft(token, %{})
-    {:ok, view, _html} = live(conn, "/rejestracja/branza")
-
-    assert has_element?(view, "#industry-form button[type=submit][disabled]")
-    view |> element("#industry-form") |> render_submit()
-
-    assert {:ok, %{industry: nil, last_step: :company}} = Core.get_onboarding_draft(token)
   end
 
   test "VAT starts from what the register said, and a refresh brings the choices back" do

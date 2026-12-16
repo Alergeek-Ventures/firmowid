@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
+  import FirmowidWeb.Onboarding.Components.AccountExists
   import FirmowidWeb.Onboarding.Components.CodeEntry
   import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.LoginParts
@@ -33,6 +34,8 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias FirmowidWeb.Onboarding.Navigation
+  alias FirmowidWeb.Onboarding.Plugs.ClientAddress
+  alias FirmowidWeb.Onboarding.Utilities.AccountCheck
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.SignInLink
   alias Phoenix.LiveView.JS
@@ -44,13 +47,14 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
   @cooldown_ms to_timeout(second: 30)
 
   @impl true
-  def mount(%{"token" => token}, _session, socket) do
+  def mount(%{"token" => token}, session, socket) do
     with {state, %{"draft_id" => draft_id} = payload} when state in [:ok, :expired] <-
            SignInLink.verify(token),
          {:ok, %{} = draft} <- Core.get_onboarding_draft_by_id(draft_id, scope: link_scope()),
          true <- SignInLink.same_address?(payload["email"], draft.email) do
       socket =
         socket
+        |> assign(client_ip: session[ClientAddress.session_key()])
         |> assign_page(draft)
         |> assign(from: Navigation.from_step(payload["from"]), code: payload["code"] || "")
 
@@ -65,8 +69,9 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
     end
   end
 
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     draft = socket.assigns.onboarding_draft
+    socket = assign(socket, client_ip: session[ClientAddress.session_key()])
 
     cond do
       socket.assigns[:current_user] -> {:ok, push_navigate(socket, to: Navigation.path(:plan))}
@@ -92,6 +97,8 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
       stamped: CardData.stamped(draft),
       email: to_string(draft.email),
       email_error: nil,
+      email_registered?: false,
+      checked_email: nil,
       code: "",
       code_error: nil,
       password_error: nil,
@@ -217,11 +224,50 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
            email_error: pgettext("registration", "This e-mail address looks wrong. Check it for typos.")
          )}
 
+      # An address that has an account gets no code from this screen: the visitor logs in instead.
+      # The check of the screen may have been left out (over its limit), so it is asked again here.
       true ->
-        draft = Core.update_onboarding_draft!(socket.assigns.draft, %{email: email})
-        handle_event("wyslij", %{}, assign(socket, draft: draft, email: email, email_error: nil))
+        case AccountCheck.before_save(email, socket.assigns.client_ip) do
+          :registered ->
+            {:noreply, assign(socket, email: email, checked_email: email, email_registered?: true)}
+
+          :limited ->
+            {:noreply,
+             assign(socket,
+               email: email,
+               email_error: pgettext("registration", "Try again in a moment.")
+             )}
+
+          :free ->
+            draft = Core.update_onboarding_draft!(socket.assigns.draft, %{email: email})
+
+            handle_event(
+              "wyslij",
+              %{},
+              assign(socket, draft: draft, email: email, email_error: nil)
+            )
+        end
     end
   end
+
+  # The address is checked as it is typed, a moment after the last key.
+  def handle_event("sprawdz-email", %{"email" => email}, %{assigns: %{screen: :change_email}} = socket) do
+    email = String.trim(email)
+
+    if email == socket.assigns.checked_email do
+      {:noreply, socket}
+    else
+      {:noreply,
+       assign(socket,
+         email: email,
+         email_error: nil,
+         checked_email: email,
+         email_registered?: AccountCheck.registered?(email, socket.assigns.client_ip)
+       )}
+    end
+  end
+
+  def handle_event("sprawdz-email", _params, socket), do: {:noreply, socket}
 
   # Posted from the screen, with the CSRF token: a link cannot mark someone else's session.
   def handle_event("google", _params, socket) do
@@ -317,23 +363,29 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
         :if={@screen == :change_email}
         for={%{}}
         id="email-form"
+        phx-change="sprawdz-email"
         phx-submit="zmien-email"
         class="flex flex-col gap-3"
       >
-        <.onboarding_field
-          id="email"
-          name="email"
-          type="email"
-          label={gettext("E-mail")}
-          value={@email}
-          autocomplete="email"
-          error={@email_error}
-        />
+        <div class="flex flex-col">
+          <.onboarding_field
+            id="email"
+            name="email"
+            type="email"
+            label={gettext("E-mail")}
+            value={@email}
+            autocomplete="email"
+            error={@email_error}
+            invalid={@email_registered?}
+            phx-debounce="400"
+          />
+          <.account_exists id="email-account" show={@email_registered?} />
+        </div>
         <.button
           id="send-link"
           variant="special"
           type="submit"
-          disabled={@cooldown?}
+          disabled={@cooldown? or @email_registered?}
           class="h-9 w-full gap-1.5 text-base/none max-md:h-12"
         >
           <Lucideicons.mail class="size-5" aria-hidden="true" />

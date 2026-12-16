@@ -2,6 +2,7 @@ defmodule Firmowid.Core.OnboardingDraftTest do
   use Firmowid.DataCase, async: true
 
   import Ecto.Query
+  import Firmowid.AccountsFixtures
 
   alias Firmowid.Core
   alias Firmowid.Core.OnboardingDraft
@@ -32,5 +33,35 @@ defmodule Firmowid.Core.OnboardingDraftTest do
     fresh = Core.start_onboarding_draft!(%{token: @token, nip: "5261040828"})
     assert fresh.id != draft.id
     assert {:ok, %{nip: "5261040828"}} = Core.get_onboarding_draft(@token)
+  end
+
+  test "the kind of VAT exemption and its legal basis chosen in the steps reach the company the draft founds" do
+    user = user_fixture()
+
+    draft =
+      Core.start_onboarding_draft!(%{
+        token: @token,
+        nip: "9991792098",
+        name: "Acme Sp. z o.o.",
+        address: "ul. Przykładowa 1, Warszawa",
+        legal_form: :limited_company,
+        email: "biuro@example.com",
+        industry: :services,
+        bills_hourly: false,
+        is_vat_payer: false,
+        vat_exemption_type: :other,
+        vat_exemption_basis: "Art. 43 ust. 1 pkt 19 ustawy o VAT",
+        last_step: :plan
+      })
+
+    assert {:ok, %{organization: organization}} =
+             Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+    assert %{
+             is_vat_payer: false,
+             vat_exemption_type: :other,
+             vat_exemption_basis: "Art. 43 ust. 1 pkt 19 ustawy o VAT"
+           } =
+             Core.get_organization!(organization.id, authorize?: false)
   end
 end
