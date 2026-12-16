@@ -61,13 +61,9 @@ defmodule Firmowid.Guidance.Emails.Analysis do
   # The strip's labels and the period are worded in each recipient's language.
   @impl true
   def build(recipient, %{months: months, groups: groups} = content) do
-    lang = Letter.recipient_lang(recipient.locale)
-
     worded =
-      Gettext.with_locale(Firmowid.Gettext, lang, fn ->
-        Firmowid.Cldr.with_locale(lang, fn ->
-          %{story: PeriodDetails.story_of(months, groups), period: period_label(months)}
-        end)
+      Letter.in_language(recipient.locale, fn _lang ->
+        %{story: PeriodDetails.story_of(months, groups), period: period_label(months)}
       end)
 
     IntroductionEmail.build(

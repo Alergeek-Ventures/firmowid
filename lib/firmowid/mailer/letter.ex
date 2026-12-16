@@ -489,6 +489,46 @@ defmodule Firmowid.Mailer.Letter do
   def recipient_lang(locale), do: Atom.to_string(locale)
 
   @doc """
+  An email from Stanisław, who signs the welcome and guidance emails, in the recipient's
+  language (`in_language/2`): `build` gets the language and the greeting by first name and
+  returns the subject, the HTML and the text.
+  """
+  @spec stanislaw_email(
+          %{email: String.t(), first_name: String.t() | nil, locale: :pl | :en | :uk | nil},
+          (String.t(), String.t() -> {String.t(), String.t(), String.t()})
+        ) :: Swoosh.Email.t()
+  def stanislaw_email(%{email: email, first_name: first_name, locale: locale}, build) do
+    in_language(locale, fn lang ->
+      {subject, html, text} = build.(lang, greeting(first_name))
+
+      Swoosh.Email.new(
+        to: email,
+        from: {gettext("Stanisław from Firmowid"), "stanislaw@firmowid.pl"},
+        subject: subject,
+        html_body: html,
+        text_body: text
+      )
+    end)
+  end
+
+  # A member who joined by invite may have no name on their membership.
+  defp greeting(nil), do: gettext("Hi,")
+  defp greeting(first_name), do: gettext("Hi %{name},", name: first_name)
+
+  @doc """
+  Runs `build` with the language of a recipient with this locale (`recipient_lang/1`) as the
+  Gettext and Cldr locale, so texts, dates and amounts follow it; `build` gets the language.
+  """
+  @spec in_language(:pl | :en | :uk | nil, (String.t() -> result)) :: result when result: var
+  def in_language(locale, build) do
+    lang = recipient_lang(locale)
+
+    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+      Firmowid.Cldr.with_locale(lang, fn -> build.(lang) end)
+    end)
+  end
+
+  @doc """
   Glues the first word of every sentence to the next one with a no-break space, so a
   line never ends with a lone word that starts a new sentence ("…gmail.com. Jeśli").
   The start of the text counts as a sentence start, which also covers a sentence that

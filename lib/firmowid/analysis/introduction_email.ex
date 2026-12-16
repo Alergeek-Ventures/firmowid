@@ -69,24 +69,12 @@ defmodule Firmowid.Analysis.IntroductionEmail do
           },
           content()
         ) :: Swoosh.Email.t()
-  def build(%{email: email, first_name: first_name, locale: locale}, content) do
-    lang = recipient_lang(locale)
+  def build(recipient, content) do
+    stanislaw_email(recipient, fn lang, greeting ->
+      content = content |> content() |> Map.merge(%{greeting: greeting, lang: lang})
 
-    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
-      Firmowid.Cldr.with_locale(lang, fn ->
-        content =
-          content
-          |> content()
-          |> Map.put(:greeting, greeting(first_name))
-          |> Map.put(:lang, lang)
-
-        new()
-        |> to(email)
-        |> from({gettext("Stanisław from Firmowid"), "stanislaw@firmowid.pl"})
-        |> subject(gettext("How much is left of every 100 zł? The Analysis is now in Firmowid"))
-        |> html_body(content |> html() |> to_html())
-        |> text_body(plain_text(content))
-      end)
+      {gettext("How much is left of every 100 zł? The Analysis is now in Firmowid"), content |> html() |> to_html(),
+       plain_text(content)}
     end)
   end
 
@@ -294,10 +282,6 @@ defmodule Firmowid.Analysis.IntroductionEmail do
       booking_plain: text
     }
   end
-
-  # An admin who joined by invite may have no name on their membership.
-  defp greeting(nil), do: gettext("Hi,")
-  defp greeting(first_name), do: gettext("Hi %{name},", name: first_name)
 
   defp sentence(%{kept: kept}) when is_integer(kept) do
     {gettext("Of every %{hundred} of income there remained", hundred: whole_money(100)), whole_money(kept), @teal_600}
@@ -854,7 +838,8 @@ defmodule Firmowid.Analysis.IntroductionEmail do
 
     #{sections}
     #{help}
-    #{content.booking_plain}: #{@booking_url}
+    #{content.booking_plain}
+    #{content.booking_label}: #{@booking_url}
 
     Stanisław Madej
     Firmowid · stanislaw@firmowid.pl

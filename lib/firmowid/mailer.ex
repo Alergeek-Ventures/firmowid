@@ -34,12 +34,7 @@ defmodule Firmowid.Mailer do
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_to_each(users, build) do
     Enum.reduce_while(users, {:ok, []}, fn user, {:ok, sent} ->
-      lang = Letter.recipient_lang(user.locale)
-
-      email =
-        Gettext.with_locale(Firmowid.Gettext, lang, fn ->
-          Firmowid.Cldr.with_locale(lang, fn -> build.(lang, to_string(user.email)) end)
-        end)
+      email = Letter.in_language(user.locale, &build.(&1, to_string(user.email)))
 
       case deliver(email) do
         {:ok, _metadata} -> {:cont, {:ok, sent ++ [email]}}
