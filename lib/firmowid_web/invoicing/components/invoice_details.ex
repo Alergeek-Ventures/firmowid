@@ -36,14 +36,21 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
     """
   end
 
+  attr :fill, :boolean,
+    default: false,
+    doc: "stretch to the whole content column instead of the document's natural width, centred"
+
   slot :subpreview do
     attr :invoice_number_label, :string, required: true
   end
 
   def invoice_preview(assigns) do
     ~H"""
-    <div class="mx-auto mt-8 flex w-full max-w-max flex-col gap-4">
-      <h3 class="leading/snug ml-1 self-start text-sm text-grey-700">{gettext("Invoice preview")}</h3>
+    <div
+      role="group"
+      aria-label={gettext("Invoice preview")}
+      class={["flex w-full flex-col gap-4", !@fill && "mx-auto max-w-max"]}
+    >
       <%= case @subpreview do %>
         <% [main] -> %>
           <.invoice_preview_border>
