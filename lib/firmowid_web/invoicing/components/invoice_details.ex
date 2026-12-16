@@ -36,10 +36,6 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
     """
   end
 
-  attr :fill, :boolean,
-    default: false,
-    doc: "stretch to the whole content column instead of the document's natural width, centred"
-
   slot :subpreview do
     attr :invoice_number_label, :string, required: true
   end
@@ -49,7 +45,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
     <div
       role="group"
       aria-label={gettext("Invoice preview")}
-      class={["flex w-full flex-col gap-4", !@fill && "mx-auto max-w-max"]}
+      class="flex w-full flex-col gap-4"
     >
       <%= case @subpreview do %>
         <% [main] -> %>
