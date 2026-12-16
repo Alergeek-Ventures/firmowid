@@ -171,8 +171,8 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmailTest do
     assert {:ok, confirm_lv, html} =
              live(authenticated_conn, ~p"/potwierdz-email/#{confirmation_token}")
 
-    assert html =~ "Aby zmienić adres email, kliknij poniższy przycisk."
-    assert html =~ "Potwierdź zmianę adresu email"
+    assert html =~ "Aby zmienić adres e-mail, kliknij poniższy przycisk."
+    assert html =~ "Potwierdź zmianę adresu e-mail"
     refute html =~ "Zaloguj się"
 
     confirm_conn =
