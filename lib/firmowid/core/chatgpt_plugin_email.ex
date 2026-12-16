@@ -7,51 +7,21 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
 
   It promises only what the plugin's tools do (`FirmowidMcp`): issuing an invoice to KSeF
   after a click in Firmowid's window, matching transfers with invoices and comparing
-  costs month by month. The email is in Polish only, like the plugin's feature page
-  (`/funkcje/chatgpt`).
+  costs month by month. It is in the recipient's language (`locale`), Polish when they
+  chose none.
 
   `build/1` returns the email without sending it; the guidance email
   `Firmowid.Guidance.Emails.Chatgpt` says who gets it and when. The layout follows the
   Analysis email (`Firmowid.Analysis.IntroductionEmail`).
   """
 
+  use Gettext, backend: Firmowid.Gettext
   use Firmowid.Mailer.Letter
 
   import FirmowidUI.Components.Link
 
   @booking_url "https://cal.com/stanislawmadej/firmowid-onboarding"
   @plugin_url "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
-
-  @subject "Używasz ChatGPT? Wystawisz w nim fakturę do KSeF"
-  @preheader "Firmowid jest pluginem w ChatGPT, także w darmowym planie."
-  @intro "Firmowid działa w ChatGPT jako oficjalny plugin: pytasz o firmę zwykłymi słowami, a odpowiedź przychodzi z Twoich faktur i przelewów."
-
-  # The prompts on the plugin's card in ChatGPT; the third one shortened.
-  @prompts [
-    "Które faktury sprzedażowe są po terminie i o ile dni?",
-    "Chcę wystawić fakturę dla firmy. Zapytaj mnie o dane.",
-    "Które koszty rosną po cichu w ostatnich miesiącach?"
-  ]
-
-  @sections [
-    %{
-      title: "Faktura do KSeF",
-      text: "Opisz ją w rozmowie, a wyślij kliknięciem w oknie Firmowida.",
-      art: :invoice
-    },
-    %{
-      title: "Przelewy bez faktur",
-      text: "Zapytaj, którym przelewom brakuje dokumentu, i połącz je z fakturami.",
-      art: :transfer
-    },
-    %{
-      title: "Koszty, które rosną",
-      text: "Porównaj miesiące i znajdź koszty, które rosną po cichu.",
-      art: :costs
-    }
-  ]
-
-  @reassurance "Plugin działa w darmowym ChatGPT i w każdym planie Firmowida. Haseł do KSeF ani do banku ChatGPT nie dostaje."
 
   # ChatGPT's light look: grey prompt bubbles, a blue mention and a black arrow.
   @bubble "#F4F4F4"
@@ -79,63 +49,113 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
 
   @doc "The email's subject."
   @spec subject() :: String.t()
-  def subject, do: @subject
+  def subject, do: gettext("Do you use ChatGPT? Issue an invoice to KSeF in it")
 
   @doc "Builds the email for `recipient`."
   @spec build(%{
           required(:email) => String.t(),
           required(:first_name) => String.t() | nil,
-          optional(atom()) => term()
+          required(:locale) => :pl | :en | :uk | nil
         }) :: Swoosh.Email.t()
-  def build(%{email: email, first_name: first_name}) do
-    greeting = greeting(first_name)
+  def build(%{email: email, first_name: first_name, locale: locale}) do
+    lang = recipient_lang(locale)
 
-    new()
-    |> to(email)
-    |> from({"Stanisław z Firmowida", "stanislaw@firmowid.pl"})
-    |> subject(@subject)
-    |> html_body(greeting |> html() |> to_html())
-    |> text_body(plain_text(greeting))
+    Gettext.with_locale(Firmowid.Gettext, lang, fn ->
+      content =
+        first_name
+        |> greeting()
+        |> content()
+        |> Map.put(:lang, lang)
+
+      new()
+      |> to(email)
+      |> from({gettext("Stanisław from Firmowid"), "stanislaw@firmowid.pl"})
+      |> subject(subject())
+      |> html_body(content |> html() |> to_html())
+      |> text_body(plain_text(content))
+    end)
   end
 
   # A member who joined by invite may have no name on their membership.
-  defp greeting(nil), do: "Cześć,"
-  defp greeting(first_name), do: "Cześć #{first_name},"
+  defp greeting(nil), do: gettext("Hi,")
+  defp greeting(first_name), do: gettext("Hi %{name},", name: first_name)
 
-  defp html(greeting) do
-    assigns = %{
+  defp content(greeting) do
+    %{
       greeting: greeting,
-      css: @css,
-      preheader: @preheader,
-      intro: @intro,
-      prompts: @prompts,
-      sections: @sections,
-      reassurance: @reassurance,
-      plugin_url: @plugin_url,
-      guide_url: url(~p"/funkcje/chatgpt"),
-      booking_url: @booking_url,
-      logo_url: static_url("images/email/chatgpt.png"),
-      logo_dark_url: static_url("images/email/chatgpt-ciemny.png"),
-      head_url: static_url("images/email/firmowid-head.png"),
-      signature_url: static_url("images/email/podpis-stanislaw.png"),
-      signature_dark_url: static_url("images/email/podpis-stanislaw-ciemny.png"),
-      home_url: url(~p"/"),
-      pomoc_url: url(~p"/pomoc")
+      preheader: gettext("Firmowid is a plugin in ChatGPT, including in the free plan."),
+      intro:
+        gettext(
+          "Firmowid works in ChatGPT as an official plugin: you ask about your company in plain words, and the answer comes from your invoices and transfers."
+        ),
+      # The prompts on the plugin's card in ChatGPT; the third one shortened.
+      prompts: [
+        gettext("Which sales invoices are overdue, and by how many days?"),
+        gettext("I want to issue an invoice for a company. Ask me for the details."),
+        gettext("Which costs have been quietly rising in recent months?")
+      ],
+      sections: [
+        %{
+          title: gettext("Invoice to KSeF"),
+          text: gettext("Describe it in the conversation and send it with one click in the Firmowid window."),
+          art: :invoice
+        },
+        %{
+          title: gettext("Transfers without invoices"),
+          text: gettext("Ask which transfers have no document and match them with invoices."),
+          art: :transfer
+        },
+        %{
+          title: gettext("Costs that keep rising"),
+          text: gettext("Compare months and find costs that are rising quietly."),
+          art: :costs
+        }
+      ],
+      reassurance:
+        gettext(
+          "The plugin works in free ChatGPT and in every Firmowid plan. ChatGPT never gets your KSeF or bank passwords."
+        ),
+      button_label: gettext("Add Firmowid to ChatGPT"),
+      plugin_label: gettext("Firmowid plugin"),
+      guide_text: gettext("We show how to connect it in screenshots:"),
+      guide_label: gettext("Step-by-step guide"),
+      booking_heading: gettext("Would you rather go through it together?"),
+      booking_text:
+        gettext("Book 15 minutes, and I will show you the plugin on a demo account and answer your questions."),
+      booking_label: gettext("Pick a time")
     }
+  end
+
+  defp html(content) do
+    assigns =
+      Map.merge(content, %{
+        css: @css,
+        plugin_url: @plugin_url,
+        guide_url: url(~p"/funkcje/chatgpt"),
+        booking_url: @booking_url,
+        logo_url: static_url("images/email/chatgpt.png"),
+        logo_dark_url: static_url("images/email/chatgpt-ciemny.png"),
+        head_url: static_url("images/email/firmowid-head.png"),
+        signature_url: static_url("images/email/podpis-stanislaw.png"),
+        signature_dark_url: static_url("images/email/podpis-stanislaw-ciemny.png"),
+        home_url: url(~p"/"),
+        pomoc_url: url(~p"/pomoc")
+      })
 
     ~H"""
-    <.letter title={@greeting} preheader={@preheader} css={@css} lang="pl">
+    <.letter title={@greeting} preheader={@preheader} css={@css} lang={@lang}>
       <.paragraph>{typeset(@intro)}</.paragraph>
 
       <.chat_card
         prompts={@prompts}
+        plugin_label={@plugin_label}
         logo_url={@logo_url}
         logo_dark_url={@logo_dark_url}
         head_url={@head_url}
       />
 
       <div style="padding:36px 0 0; text-align:center;">
-        <.button href={@plugin_url} variant={:dark}>Dodaj Firmowida do ChatGPT&nbsp;&nbsp;→</.button>
+        <.button href={@plugin_url} variant={:dark}>{@button_label}&nbsp;&nbsp;→</.button>
       </div>
       <.divider margin="40px 0 0" />
       <.sections sections={@sections} />
@@ -145,18 +165,16 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
       </div>
       <div style="padding:16px 0 0;">
         <.paragraph>
-          Jak go podłączyć, pokazujemy na zrzutach ekranu:
-          <.text_link href={@guide_url}>Instrukcja krok po kroku</.text_link>
+          {@guide_text}
+          <.text_link href={@guide_url}>{@guide_label}</.text_link>
         </.paragraph>
       </div>
 
       <.divider margin="40px 0" />
-      <.heading margin="0 0 12px">Wolisz przejść przez to razem?</.heading>
+      <.heading margin="0 0 12px">{@booking_heading}</.heading>
       <.paragraph>
-        {typeset(
-          "Zarezerwuj 15 minut, a pokażę Ci plugin na koncie demonstracyjnym i odpowiem na pytania."
-        )}
-        <.text_link href={@booking_url}>Wybierz termin</.text_link>
+        {typeset(@booking_text)}
+        <.text_link href={@booking_url}>{@booking_label}</.text_link>
       </.paragraph>
 
       <%!-- Spacing sits on the wrapper: Apple Mail drops margins on images. --%>
@@ -194,13 +212,14 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
       </p>
 
       <:footer>
-        <.company_line home_url={@home_url} help_url={@pomoc_url} lang="pl" />
+        <.company_line home_url={@home_url} help_url={@pomoc_url} lang={@lang} />
       </:footer>
     </.letter>
     """
   end
 
   attr :prompts, :list, required: true
+  attr :plugin_label, :string, required: true
   attr :logo_url, :string, required: true
   attr :logo_dark_url, :string, required: true
   attr :head_url, :string, required: true
@@ -255,7 +274,7 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
                 valign="middle"
                 style={"padding:0 0 0 10px; font-family:#{font()}; font-size:13px; line-height:22px; color:#{meta()};"}
               >
-                ·&nbsp;&nbsp;plugin Firmowid
+                ·&nbsp;&nbsp;{@plugin_label}
               </td>
             </tr>
           </table>
@@ -526,26 +545,26 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
     """
   end
 
-  defp plain_text(greeting) do
-    prompts = Enum.map_join(@prompts, "\n", &"- @Firmowid #{&1}")
-    sections = Enum.map_join(@sections, "\n", &"#{&1.title}: #{lower_first(&1.text)}")
+  defp plain_text(content) do
+    prompts = Enum.map_join(content.prompts, "\n", &"- @Firmowid #{&1}")
+    sections = Enum.map_join(content.sections, "\n", &"#{&1.title}: #{lower_first(&1.text)}")
 
     """
-    #{greeting}
+    #{content.greeting}
 
-    #{@intro}
+    #{content.intro}
 
-    Na przykład:
-    #{prompts}
+    #{gettext("For example")}:\n#{prompts}
 
-    Dodaj Firmowida do ChatGPT: #{@plugin_url}
+    #{content.button_label}: #{@plugin_url}
 
     #{sections}
 
-    #{@reassurance}
-    Instrukcja krok po kroku: #{url(~p"/funkcje/chatgpt")}
+    #{content.reassurance}
+    #{content.guide_label}: #{url(~p"/funkcje/chatgpt")}
 
-    Wolisz przejść przez to razem? Zarezerwuj 15 minut: #{@booking_url}
+    #{content.booking_heading} #{content.booking_text}
+    #{content.booking_label}: #{@booking_url}
 
     Stanisław Madej
     Firmowid · stanislaw@firmowid.pl

@@ -4,7 +4,7 @@ defmodule Firmowid.Analysis.IntroductionEmailTest do
 
   alias Firmowid.Analysis.IntroductionEmail
 
-  @recipient %{email: "anna@example.com", first_name: "Anna"}
+  @recipient %{email: "anna@example.com", first_name: "Anna", locale: nil}
 
   defp story(kept, spent, segments) do
     %{
@@ -51,8 +51,8 @@ defmodule Firmowid.Analysis.IntroductionEmailTest do
 
     assert email.html_body =~ "Cześć Anna,"
     assert email.html_body =~ "Twoja firma · Styczeń – listopad 2026"
-    assert email.html_body =~ "Z każdych 100 zł przychodu zostało"
-    assert email.html_body =~ "23 zł"
+    assert email.html_body =~ "Z każdych 100\u00A0zł przychodu zostało"
+    assert email.html_body =~ "23\u00A0zł"
     assert email.html_body =~ "Zobacz, na co idą koszty"
     assert email.html_body =~ "/analiza"
     assert email.html_body =~ "/pomoc/analiza-podsumowanie-i-trendy"
@@ -63,7 +63,7 @@ defmodule Firmowid.Analysis.IntroductionEmailTest do
     assert email.html_body =~ ~s(width="38%")
     assert email.html_body =~ ~s(width="23%")
 
-    assert email.text_body =~ "z każdych 100 zł przychodu zostało 23 zł."
+    assert email.text_body =~ "z każdych 100\u00A0zł przychodu zostało 23\u00A0zł."
     assert email.text_body =~ "Zobacz, na co idą koszty: "
   end
 
@@ -88,8 +88,8 @@ defmodule Firmowid.Analysis.IntroductionEmailTest do
         last_year?: false
       })
 
-    assert email.html_body =~ "Na każde 100 zł przychodu wydano"
-    assert email.html_body =~ "112 zł"
+    assert email.html_body =~ "Na każde 100\u00A0zł przychodu wydano"
+    assert email.html_body =~ "112\u00A0zł"
     assert email.html_body =~ "Zobacz, na co idą pieniądze"
     assert email.html_body =~ "Asystent AI"
     assert email.html_body =~ "przejrzeć to razem?"

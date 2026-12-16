@@ -4,7 +4,7 @@ defmodule Firmowid.Billing.AssistantEmailTest do
 
   alias Firmowid.Billing.AssistantEmail
 
-  @recipient %{email: "anna@example.com", first_name: "Anna"}
+  @recipient %{email: "anna@example.com", first_name: "Anna", locale: nil}
 
   test "leads the admins of a company whose plan includes the assistant to it" do
     email = AssistantEmail.build(@recipient)
