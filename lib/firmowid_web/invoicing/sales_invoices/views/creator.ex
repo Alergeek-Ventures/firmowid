@@ -240,6 +240,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     if "" not in [current, copied] and current != copied,
       do: %{
         counterparty: address,
+        # The counterparty's address is in the country of its tax ID unless it names another.
+        counterparty_country: CountryCodes.other_address_country(address, base_invoice.buyer_country),
         invoice: base_invoice.buyer_address,
         invoice_country: base_invoice.buyer_address_country
       }
@@ -267,10 +269,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     {vat_exemption_type, vat_exemption_basis, zw_rate} =
       copied_exemption(base_invoice, organization)
 
-    # The counterparty's address is in the country of its tax ID; only the invoice's address may not be.
     {buyer_address, buyer_address_country} =
       if address_choice,
-        do: {address_choice.counterparty, nil},
+        do: {address_choice.counterparty, address_choice.counterparty_country},
         else: {base_invoice.buyer_address, base_invoice.buyer_address_country}
 
     items =
@@ -671,6 +672,35 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     assign(socket, :counterparty_form, form)
   end
 
+  # The modal has no address country: the address typed names it, or else only a copied
+  # invoice's stays, never an earlier buyer's.
+  defp modal_address_country(%{"buyer_address" => address, "buyer_country" => country}, copied) do
+    case CountryCodes.address_country(address, country) do
+      nil -> copied
+      found -> if found != CountryCodes.normalize(country), do: found
+    end
+  end
+
+  # The country the address typed in the modal names, when it is not the buyer's country.
+  attr :form, Phoenix.HTML.Form, required: true
+
+  defp address_country_note(%{form: form} = assigns) do
+    assigns =
+      assign(
+        assigns,
+        :country,
+        CountryCodes.other_address_country(form[:buyer_address].value, form[:buyer_country].value)
+      )
+
+    ~H"""
+    <p :if={@country} id="counterparty-address-country" class="text-sm/snug text-grey-600">
+      {gettext("Address country: %{country} (recognized from the address)",
+        country: "#{CountryCodes.flag(@country)} #{CountryCodes.country_name(@country)}"
+      )}
+    </p>
+    """
+  end
+
   defp reset_counterparty_modal(socket) do
     socket
     |> assign(:open_counterparty_modal, false)
@@ -876,7 +906,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   def handle_event("choose_copied_address", %{"id" => source}, socket) do
     choice = socket.assigns.copied_invoice.address_choice
     address = if source == "invoice", do: choice.invoice, else: choice.counterparty
-    country = if source == "invoice", do: choice.invoice_country
+
+    country =
+      if source == "invoice", do: choice.invoice_country, else: choice.counterparty_country
+
     scope = socket.assigns.ash_scope
 
     case WizardState.update_buyer_address(
@@ -926,8 +959,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   end
 
   def handle_event("submit_counterparty", %{"form" => params}, socket) do
-    # The modal has no address country: only a copied invoice's stays, never an earlier buyer's.
-    params = Map.put(params, "buyer_address_country", socket.assigns.modal_address_country)
+    params =
+      Map.put(
+        params,
+        "buyer_address_country",
+        modal_address_country(params, socket.assigns.modal_address_country)
+      )
 
     case AshPhoenix.Form.submit(socket.assigns.counterparty_form.source, params: params) do
       {:ok, updated_draft} ->

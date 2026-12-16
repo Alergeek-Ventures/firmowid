@@ -457,9 +457,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     # Off by default: the address is in the country of the buyer's tax ID.
     refute has_element?(view, "#party-form-buyer_address_country")
 
+    # A browser names the changed field in `_target`, which tells a choice from a stale value.
     view
     |> form("#party-form-buyer", party: %{different_address_country: "true"})
-    |> render_change()
+    |> render_change(%{_target: ["party", "different_address_country"]})
 
     assert has_element?(view, "#party-form-buyer_address_country")
 
@@ -467,7 +468,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     |> form("#party-form-buyer",
       party: %{different_address_country: "true", address_country: "DE"}
     )
-    |> render_submit()
+    |> render_change(%{_target: ["party", "address_country"]})
+
+    view |> form("#party-form-buyer") |> render_submit()
 
     draft = Invoicing.get_wizard_state!(draft.id, scope: scope)
     assert draft.buyer_address_country == "DE"
@@ -505,6 +508,46 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     {:ok, invoice} = WizardState.issue(draft.id, %{draft: true}, scope: scope)
 
     assert invoice.buyer_address_country == "DE"
+  end
+
+  test "an address naming another country than the buyer's NIP answers the address question",
+       %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    {:ok, draft} =
+      WizardState.create(%{organization_id: admin.member.organization_id}, scope: scope)
+
+    {:ok, draft} =
+      WizardState.update_counterparty(
+        draft,
+        %{
+          buyer_type: :company,
+          buyer_id: "1234563218",
+          buyer_full_name: "Acme Sp. z o.o.",
+          buyer_address: "Testowa 1, 00-001 Warszawa",
+          buyer_country: "PL"
+        },
+        scope: scope
+      )
+
+    {:ok, view, _html} =
+      live(log_in_user(conn, admin), ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+
+    view |> element("#party-buyer button[phx-click='edit']") |> render_click()
+
+    view
+    |> form("#party-form-buyer", party: %{address: "Hauptstraße 1, 10115 Berlin, Niemcy"})
+    |> render_change(%{_target: ["party", "address"]})
+
+    assert has_element?(view, "input[name='party[address_country]'][value='DE']")
+    assert has_element?(view, "#party-form-buyer-address-country-note")
+
+    view |> form("#party-form-buyer") |> render_submit()
+
+    draft = Invoicing.get_wizard_state!(draft.id, scope: scope)
+    assert draft.buyer_country == "PL"
+    assert draft.buyer_address_country == "DE"
   end
 
   test "an individual abroad is a consumer identified by their country's number", %{

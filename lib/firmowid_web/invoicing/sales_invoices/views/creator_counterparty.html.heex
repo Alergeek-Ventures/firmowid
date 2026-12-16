@@ -143,6 +143,8 @@
           input_class="resize-none min-h-[6rem]"
         />
 
+        <.address_country_note form={@counterparty_form} />
+
         <.searchable_select
           field={@counterparty_form[:buyer_country]}
           options={@country_options}
