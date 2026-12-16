@@ -614,8 +614,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           target="_blank"
           aria-label={gettext("Open invoice preview in a new tab")}
         >
-          <div class="size-full max-h-[80vh] overflow-x-hidden bg-black">
-            <img src={@preview_url} alt="" class="size-full object-contain" />
+          <div class="max-h-[80vh] overflow-x-hidden">
+            <img src={@preview_url} alt="" class="mx-auto max-w-full" />
           </div>
         </.link>
         """
