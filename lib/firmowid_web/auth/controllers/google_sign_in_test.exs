@@ -214,7 +214,7 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
       {FakeGoogle, key: key, email: email}
     )
 
-    conn = google_sign_in(conn, Navigation.google_auth_path(:registration))
+    conn = google_sign_in(conn, :registration)
 
     assert get_session(conn, :user_token)
 
@@ -238,7 +238,7 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   describe "Google failures" do
     test "a callback denied by the user lands on the sign-in page with a flash and no session",
          %{conn: conn} do
-      started = get(conn, Navigation.google_auth_path(:login))
+      started = start_google(conn)
 
       %{"state" => state} =
         started |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
@@ -261,7 +261,7 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
 
     test "a callback with a forged state lands on the sign-in page with a flash and no session",
          %{conn: conn} do
-      started = get(conn, Navigation.google_auth_path(:login))
+      started = start_google(conn)
 
       %{"nonce" => nonce} =
         started |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
@@ -348,10 +348,19 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
     assert get_session(conn, :user_token)
   end
 
-  # Starts the sign-in from the Google button's link, then returns from Google with
-  # the request's state, and its nonce as the code (see `FakeGoogle`).
-  defp google_sign_in(conn, path \\ Navigation.google_auth_path(:login)) do
-    conn = get(conn, path)
+  # Submits the Google button on the given page, which counts the attempt and then
+  # starts the OAuth flow that sends the browser to Google.
+  defp start_google(conn, page \\ :login) do
+    conn = post(conn, Navigation.google_auth_path(page))
+    assert redirected_to(conn) == ~p"/auth/user/google"
+
+    conn |> recycle() |> get(~p"/auth/user/google")
+  end
+
+  # Starts the sign-in from the Google button, then returns from Google with the
+  # request's state, and its nonce as the code (see `FakeGoogle`).
+  defp google_sign_in(conn, page \\ :login) do
+    conn = start_google(conn, page)
 
     query =
       conn |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()

@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Core
   alias Firmowid.Core.Member
   alias Firmowid.Core.User.Changes.RejectBlockedGoogleAccount.AccessBlocked
+  alias FirmowidWeb.Auth.Utilities.Navigation
   alias FirmowidWeb.Auth.Views.SignInCode
   alias FirmowidWeb.Infrastructure.Plugs.Locale
   alias FirmowidWeb.Infrastructure.UserAuth
@@ -431,6 +432,24 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> Helpers.delete_all_remember_me_cookies(:firmowid)
     |> LiveToast.put_toast(:notice, gettext("Signed out."))
     |> redirect(to: ~p"/")
+  end
+
+  @doc """
+  Counts a Google sign-up or sign-in attempt, then starts the OAuth flow.
+
+  The Google buttons on the sign-up and sign-in pages submit a form here rather than link to
+  the OAuth start: crawlers follow links but do not submit forms, and every crawler visit
+  used to count as an attempt. A direct visit or another Google flow goes straight to the
+  OAuth start and is not counted. Nothing is stored on the visitor's device: the callback
+  is told apart by whether the visitor is already signed in (see `success/4`).
+  """
+  def start_google(conn, %{"strona" => page}) do
+    Analytics.capture_google_auth_started(
+      %{page: Navigation.google_auth_page(page)},
+      PosthogVisitor.from_conn(conn)
+    )
+
+    redirect(conn, to: ~p"/auth/user/google")
   end
 
   @doc """
