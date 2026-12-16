@@ -715,14 +715,24 @@ jobs:
   # pushes this job only refreshes main's deps, build and PLT caches. Content cannot change
   # its result or those caches, so content-only changes skip it.
   dialyzer:
-    name: Dialyzer
+    # The pull request and merge queue check keeps its plain name (a required check).
+    name: ${{ github.event_name == 'push' && format('Dialyzer ({0})', matrix.runner) || 'Dialyzer' }}
     if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
     needs: [changes, translations]
     # Pull requests and the merge queue take the first free runner on selenge or on the
-    # office Macs (linux-any: x86_64 or arm64). A push to main stays on selenge: it commits
-    # main's build to selenge's runner build cache below. Caches are keyed by runner.arch,
-    # so the two architectures never share a PLT or a build.
-    runs-on: ${{ github.event_name == 'push' && 'selenge' || 'linux-any' }}
+    # office Macs (linux-any: x86_64 or arm64). A push to main runs once per runner host
+    # that keeps a build cache (selenge, and each Mac's Linux VM by its linux-arm64-<mac>
+    # label) and commits main's build, PLTs included, to that host's cache below. The
+    # cache identity names runner.arch, so the two architectures never share a PLT or a
+    # build. A Mac that is down leaves its push job queued until GitHub drops it after a
+    # day; nothing waits for it, and its failure does not fail main's run (so
+    # needs.dialyzer.result says nothing about the Macs' legs).
+    continue-on-error: ${{ matrix.runner != 'selenge' && matrix.runner != 'linux-any' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(github.event_name == 'push' && '["selenge", "linux-arm64-vistula", "linux-arm64-elbe"]' || '["linux-any"]') }}
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       # Proves to the runner host that a build cache comes from a push to main.
@@ -820,8 +830,9 @@ jobs:
             _build/plts/local/*.plt
             _build/plts/local/*.plt.hash
 
+      # On a push the Macs' legs only build PLTs and the cache; selenge's leg checks main.
       - name: Run dialyzer
-        if: github.event_name != 'push' || github.actor != 'github-merge-queue[bot]'
+        if: github.event_name != 'push' || (github.actor != 'github-merge-queue[bot]' && matrix.runner == 'selenge')
         # Two formats are included for ease of debugging and it is lightly recommended to use both, see https://github.com/jeremyjh/dialyxir/issues/530 for reasoning
         # --format github is helpful to print the warnings in a way that GitHub understands and can place on the /files page of a PR
         # --format dialyxir allows the raw GitHub actions logs to be useful because they have the full warning printed
@@ -836,12 +847,27 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           IDENTITY: ${{ steps.setup.outputs.build-cache-identity }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           dir=/cache/firmowid
           if [ ! -w "$dir" ]; then
             echo "This runner has no build cache."
             exit 0
+          fi
+          # A Mac that was down runs its queued leg late: it must not replace a later main.
+          cached=$(cat "$dir/COMMIT" 2> /dev/null || true)
+          if [ -n "$cached" ] && [ "$cached" != "$GITHUB_SHA" ]; then
+            status=$(curl -fsS -H "Authorization: bearer $GH_TOKEN" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$cached" | jq -r .status) || status=
+            if [ "$status" = ahead ]; then
+              echo "The build cache already holds a later main ($cached)."
+              exit 0
+            fi
+            if [ -z "$status" ] || [ "$status" = null ]; then
+              echo "::warning::Could not compare with the cached main ($cached); keeping it."
+              exit 0
+            fi
           fi
           if [ "${MIX_BUILD_ROOT:-}" != "$dir/_build" ]; then
             rm -rf "$dir/deps" "$dir/_build" "$dir/hex" "$dir/plts"
