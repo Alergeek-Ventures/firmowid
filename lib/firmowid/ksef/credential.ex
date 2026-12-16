@@ -120,6 +120,7 @@ defmodule Firmowid.Ksef.Credential do
       args: [:certificate, :private_key, :private_key_password]
 
     define :enroll_ksef_certificate, args: [:signed_auth_token_request, :challenge]
+    define :connect_onboarding_draft, args: [:auth_type, :credentials]
   end
 
   actions do
@@ -328,6 +329,28 @@ defmodule Firmowid.Ksef.Credential do
              end)
     end
 
+    create :connect_onboarding_draft do
+      description """
+      Connect the organization founded from an onboarding draft with the certificate the draft's
+      KSeF connection already signed in with (see `Firmowid.Core.OnboardingDraft`).
+      """
+
+      argument :auth_type, :atom,
+        allow_nil?: false,
+        constraints: [one_of: [:certificate, :generated_certificate]]
+
+      argument :credentials, :string, allow_nil?: false, sensitive?: true
+
+      change set_attribute(:auth_type, arg(:auth_type))
+      change set_attribute(:organization_id, tenant())
+      change set_attribute(:credentials, arg(:credentials))
+
+      change after_action(fn _changeset, credential, _context ->
+               with {:ok, _job} <- SessionWorker.enqueue(credential.organization_id),
+                    do: {:ok, credential}
+             end)
+    end
+
     create :enroll_ksef_certificate do
       description "Enqueue externally signed XAdES authentication and KSeF certificate enrollment."
       argument :signed_auth_token_request, :string, allow_nil?: false
@@ -351,6 +374,14 @@ defmodule Firmowid.Ksef.Credential do
 
   policies do
     bypass AshObanInteraction do
+      authorize_if always()
+    end
+
+    # onboarding: the certificate a visitor connected before their company existed moves in
+    bypass [
+      {SystemActorRole, roles: [:onboarding_connection]},
+      action(:connect_onboarding_draft)
+    ] do
       authorize_if always()
     end
 

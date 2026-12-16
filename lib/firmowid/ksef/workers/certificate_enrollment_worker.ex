@@ -315,7 +315,13 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     |> Firmowid.Oban.insert(skip_organization_id: true)
   end
 
-  defp request_certificate(access_token, type) do
+  @doc """
+  Asks KSeF for a certificate of `type` with a fresh key and returns the enrollment's reference
+  number and the PEM key; the certificate itself is issued later (see `retrieve_certificate/2`).
+  """
+  @spec request_certificate(String.t(), :authentication | :offline) ::
+          {:ok, %{reference_number: String.t(), private_key: String.t()}} | {:error, term()}
+  def request_certificate(access_token, type) do
     with {:ok, limits} <- ApiClient.get_certificate_limits(access_token),
          :ok <- validate_limits(limits),
          {:ok, enrollment_data} <- ApiClient.get_certificate_enrollment_data(access_token),
@@ -332,7 +338,10 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     end
   end
 
-  defp retrieve_certificate(access_token, reference_number) do
+  @doc "Returns the certificate of an enrollment, `:pending` while KSeF has not issued it."
+  @spec retrieve_certificate(String.t(), String.t()) ::
+          {:ok, String.t()} | :pending | {:error, term()}
+  def retrieve_certificate(access_token, reference_number) do
     case ApiClient.get_certificate_enrollment_status(access_token, reference_number) do
       :pending -> :pending
       {:ok, serial_number} -> ApiClient.retrieve_certificate(access_token, serial_number)
@@ -342,15 +351,19 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
 
   # A snooze does not use up an attempt; Oban counts snoozes in the job's meta. Past the
   # limit a pending operation fails like any other error of its stage.
-  defp within_poll_limit(:pending, %Oban.Job{meta: meta}) do
+  @doc "Turns a `:pending` poll into a timeout error once the job has been snoozed for an hour."
+  @spec within_poll_limit(term(), Oban.Job.t()) :: term()
+  def within_poll_limit(:pending, %Oban.Job{meta: meta}) do
     if Map.get(meta, "snoozed", 0) < @max_poll_snoozes,
       do: :pending,
       else: {:error, :poll_timeout}
   end
 
-  defp within_poll_limit(result, _job), do: result
+  def within_poll_limit(result, _job), do: result
 
-  defp certificate_credentials(certificate, private_key) do
+  @doc "Returns the credentials JSON a `Credential` stores for a certificate Firmowid generated."
+  @spec certificate_credentials(String.t(), String.t()) :: String.t()
+  def certificate_credentials(certificate, private_key) do
     Jason.encode!(%{
       "certificate" => certificate,
       "private_key" => private_key,

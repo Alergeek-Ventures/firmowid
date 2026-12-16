@@ -50,6 +50,7 @@ defmodule Firmowid.Application do
         Supervisor.child_spec({Cachex, name: :feature_flags}, id: :feature_flags_cache),
         Firmowid.Core.Services.RegisterRateLimiter,
         {Firmowid.Core.Services.SignInCodeRateLimiter, clean_period: to_timeout(minute: 10)},
+        {Firmowid.Core.Services.CompanyLookupRateLimiter, clean_period: to_timeout(minute: 10)},
         Gusex.SessionCache,
         Firmowid.Vault,
         {Oban, Application.fetch_env!(:firmowid, Oban)},

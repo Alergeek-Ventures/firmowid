@@ -654,6 +654,7 @@ expression of the Two Sides of the Ledger Rule.
 ### Toasts
 - **Component:** `FirmowidWeb.Core.Toast` styles LiveToast; Figma's "Toast" (General components, Toasty [DESIGN.md]).
 - **Shape:** 384px wide in the bottom right corner, a 1px `grey-700` border at 10% (rgba(78,78,78,0.1)), 4px radius, the small shadow. Kinds: info (`grey-100`, black text, `grey-700` info icon), success (`moss-200`, `moss-700`, circle check), notice (`teal-200`, `teal-800`, inbox), error (`brick-200`, `brick-700`, alert circle). The icon is 16px, 12px before the text.
+- **Inline on a grey page:** an info notice placed inline on the grey page background, such as in the sign-up flow, is white instead of `grey-100`, so it stands out from the background (`FirmowidWeb.Onboarding.Components.Notice`).
 - **Text:** the icon, the message (14/1.35) and a 20px close button with a 16px cross in the text's colour; one line, 12px by 16px padding, at least 52px tall. For news with nothing to do, such as files being processed.
 - **Text and action:** the same line with an action in place of the close button. Actions are small text links (Geist Medium 14/18, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error): "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports.
 - **Title and text:** 16px padding, at least 76px tall; the title in Geist Medium 14/18, 4px above the message, and the close button at the top right.

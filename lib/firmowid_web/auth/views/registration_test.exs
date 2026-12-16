@@ -7,9 +7,18 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
   alias Firmowid.Core
   alias Firmowid.Core.Terms
   alias Firmowid.Scope
+  alias FirmowidWeb.Auth.Utilities.PendingAuthorization
+
+  # The old sign-up page is only for someone connecting an AI client; everyone else goes to the new flow.
+  defp with_client(conn) do
+    conn
+    |> Plug.Test.init_test_session(%{})
+    |> PendingAuthorization.put(%{name: "ChatGPT", app: :chatgpt}, nil)
+  end
 
   describe "Registration page" do
     test "renders registration page", %{conn: conn} do
+      conn = with_client(conn)
       {:ok, _lv, html} = live(conn, ~p"/zarejestruj")
 
       assert html =~ "Załóż konto"
@@ -27,6 +36,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
     end
 
     test "renders errors for invalid data", %{conn: conn} do
+      conn = with_client(conn)
       {:ok, lv, _html} = live(conn, ~p"/zarejestruj")
 
       result =
@@ -41,6 +51,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
 
   describe "register user" do
     test "creates account with the accepted terms and logs the user in", %{conn: conn} do
+      conn = with_client(conn)
       {:ok, lv, _html} = live(conn, ~p"/zarejestruj")
 
       email = unique_user_email()
@@ -55,6 +66,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
     end
 
     test "renders errors for duplicated email", %{conn: conn} do
+      conn = with_client(conn)
       {:ok, lv, _html} = live(conn, ~p"/zarejestruj")
 
       user = user_fixture(%{email: "test@email.com"})
@@ -70,6 +82,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
     end
 
     test "creates account and organization", %{conn: conn} do
+      conn = with_client(conn)
       # The VAT white list does not know the NIP, so the owner enters the details.
       Req.Test.stub(:nip_api, &Req.Test.json(&1, %{"result" => %{"subject" => nil}}))
 
@@ -85,11 +98,12 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
 
       assert redirected_to(conn) == ~p"/czasosledz"
 
-      {:ok, _start_lv, start_html} = live(conn, ~p"/organizacja")
+      {:ok, _start_lv, start_html} = live(with_client(recycle(conn)), ~p"/organizacja")
 
       assert start_html =~ "Zakładam firmę"
 
-      {:ok, organization_lv, _html} = live(conn, ~p"/organizacja?krok=firma")
+      {:ok, organization_lv, _html} =
+        live(with_client(recycle(conn)), ~p"/organizacja?krok=firma")
 
       organization_lv |> form("#company-form", %{"nip" => "5261040828"}) |> render_change()
       assert render_async(organization_lv) =~ "Nie znaleźliśmy tego NIP-u w rejestrze."
@@ -161,13 +175,13 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
 
       assert_redirect(edit_lv, ~p"/pierwsze-kroki?krok=ksef")
 
-      assert [%{id: organization_id, name: "Nowa Organizacja Sp. z o.o.", industry: :retail}] =
-               Core.list_organizations!(authorize?: false)
-
-      assert organization_id == organization.id
+      # The company of this test, not every company of the database: other tests may leave theirs behind.
+      assert %{name: "Nowa Organizacja Sp. z o.o.", industry: :retail} =
+               Core.get_organization!(organization.id, authorize?: false)
     end
 
     test "creates account and joins organization", %{conn: conn} do
+      conn = with_client(conn)
       admin = admin_fixture()
 
       %{invite_code: invite_code} =
@@ -187,7 +201,8 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
 
       assert redirected_to(conn) == ~p"/czasosledz"
 
-      {:ok, organization_lv, _html} = live(conn, ~p"/organizacja?krok=dolacz")
+      {:ok, organization_lv, _html} =
+        live(with_client(recycle(conn)), ~p"/organizacja?krok=dolacz")
 
       # Typing a valid code shows which company invites before joining.
       code_html =
@@ -220,6 +235,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
 
   describe "registration navigation" do
     test "redirects to login page when the Log in button is clicked", %{conn: conn} do
+      conn = with_client(conn)
       {:ok, lv, _html} = live(conn, ~p"/zarejestruj")
 
       {:ok, _login_live, login_html} =

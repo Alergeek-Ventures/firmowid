@@ -281,6 +281,52 @@ defmodule Firmowid.Core do
       define :list_terms_decisions, action: :read
       define :decide_terms, action: :decide, args: [:decision, :ip_address, :user_agent]
     end
+
+    resource Firmowid.Core.OnboardingDraft do
+      define :start_onboarding_draft, action: :create
+      define :get_onboarding_draft, action: :by_token, args: [:token], not_found_error?: false
+      define :get_onboarding_draft_by_id, action: :by_id, args: [:id], not_found_error?: false
+      define :finalize_onboarding_draft, action: :finalize, args: [:draft_id, :user]
+      define :update_onboarding_draft, action: :update
+      define :request_onboarding_ksef_document, action: :ksef_request_document, args: [:draft]
+
+      define :connect_onboarding_ksef_with_signed_document,
+        action: :ksef_connect_signed_document,
+        args: [:signed_auth_token_request]
+
+      define :connect_onboarding_ksef_with_certificate,
+        action: :ksef_connect_certificate,
+        args: [:certificate, :private_key, {:optional, :private_key_password}]
+
+      define :list_onboarding_banks, action: :bank_institutions, args: [:draft]
+
+      define :start_onboarding_bank,
+        action: :bank_start,
+        args: [:draft, :institution_id, :max_transaction_days, :return_url]
+
+      define :handle_onboarding_bank_return,
+        action: :bank_handle_return,
+        args: [:requisition_id, {:optional, :error}, {:optional, :details}]
+
+      define :get_onboarding_draft_for_connection,
+        action: :for_connection,
+        args: [:id],
+        not_found_error?: false
+
+      define :get_onboarding_draft_by_bank_requisition,
+        action: :by_bank_requisition,
+        args: [:requisition_id],
+        not_found_error?: false
+
+      define :record_onboarding_draft_ksef, action: :record_ksef
+      define :record_onboarding_draft_bank, action: :record_bank
+      define :hand_over_onboarding_draft, action: :hand_over, args: [:organization_id]
+      define :assign_onboarding_draft_user, action: :assign_user, args: [:user_id]
+      define :destroy_onboarding_draft, action: :destroy
+      define :expunge_onboarding_drafts, action: :expunge
+      define :read_onboarding_drafts, action: :read
+      define :list_expired_onboarding_drafts, action: :expired
+    end
   end
 
   authorization do
@@ -406,6 +452,16 @@ defmodule Firmowid.Core do
   def disconnect_connected_app(%User{} = user, %OauthConsent{} = consent) do
     Ash.destroy(consent, action: :disconnect, actor: user)
   end
+
+  @doc """
+  Subscribes the calling process to the changes of an onboarding draft: it receives
+  `{:onboarding_draft_changed, %{id: id, ksef_state: state, ksef_failure: failure, bank_state: state}}`
+  whenever a KSeF or bank connection of the draft, or any of its answers, changes.
+  """
+  @spec subscribe_onboarding_draft(Ash.UUID.t()) :: :ok | {:error, term()}
+  defdelegate subscribe_onboarding_draft(draft_id),
+    to: Firmowid.Core.OnboardingDraft.Changes.Broadcast,
+    as: :subscribe
 
   @doc """
   Joins the user to the organization with the role, restoring an archived

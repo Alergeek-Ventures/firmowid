@@ -10,6 +10,8 @@ defmodule FirmowidWeb.Auth.Views.ForgotPassword do
   def render(assigns) do
     ~H"""
     <.auth_page
+      back={~p"/zaloguj"}
+      steady
       title={gettext("Can't remember your password?")}
       lead={gettext("We will send a password reset link to your inbox")}
     >
@@ -62,12 +64,6 @@ defmodule FirmowidWeb.Auth.Views.ForgotPassword do
           navigate={~p"/zarejestruj"}
           class="font-medium text-black underline"
         >{gettext("Sign up")}</.link>
-        <span class="text-grey-300">|</span>
-        <.link
-          kind="unstyled"
-          navigate={~p"/zaloguj"}
-          class="font-medium text-black underline"
-        >{gettext("Log in")}</.link>
       </p>
     </.auth_page>
     """

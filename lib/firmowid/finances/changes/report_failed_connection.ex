@@ -42,17 +42,12 @@ defmodule Firmowid.Finances.Changes.ReportFailedConnection do
     # A requisition that was no longer pending was handled before and is not reported again.
     Ash.Changeset.after_transaction(changeset, fn
       changeset, {:ok, requisition} ->
-        # Both values arrive in the URL the owner is sent back with, so they are bounded here.
-        error = error_code(Ash.Changeset.get_argument(changeset, :error))
-        details = changeset |> Ash.Changeset.get_argument(:details) |> details()
-
-        Logger.warning("Failed to connect to bank",
-          requisition_id: requisition.id,
-          error_kind: error,
-          details: details
+        report_return_error(
+          requisition.id,
+          requisition.organization_id,
+          Ash.Changeset.get_argument(changeset, :error),
+          Ash.Changeset.get_argument(changeset, :details)
         )
-
-        if error != @owner_cancelled, do: report(requisition, error, details)
 
         {:ok, requisition}
 
@@ -61,8 +56,29 @@ defmodule Firmowid.Finances.Changes.ReportFailedConnection do
     end)
   end
 
-  defp report(requisition, error, details) do
-    remote = remote_requisition(requisition.id)
+  @doc """
+  Logs and reports the error GoCardless sent a requisition's owner back with. The organization is
+  `nil` for a visitor of the sign-up flow, whose company does not exist yet.
+  """
+  @spec report_return_error(String.t(), String.t() | nil, String.t(), String.t() | nil) :: :ok
+  def report_return_error(requisition_id, organization_id, error, details) do
+    # Both values arrive in the URL the owner is sent back with, so they are bounded here.
+    error = error_code(error)
+    details = details(details)
+
+    Logger.warning("Failed to connect to bank",
+      requisition_id: requisition_id,
+      error_kind: error,
+      details: details
+    )
+
+    if error != @owner_cancelled, do: report(requisition_id, organization_id, error, details)
+
+    :ok
+  end
+
+  defp report(requisition_id, organization_id, error, details) do
+    remote = remote_requisition(requisition_id)
 
     Sentry.capture_exception(%BankConnectionError{error: error},
       event_source: :bank_connection,
@@ -72,11 +88,11 @@ defmodule Firmowid.Finances.Changes.ReportFailedConnection do
           action: "connect",
           error_kind: error,
           institution_id: remote[:institution_id],
-          organization_id: requisition.organization_id
+          organization_id: organization_id
         }),
       extra:
         reject_nil(%{
-          requisition_id: requisition.id,
+          requisition_id: requisition_id,
           details: details,
           status: remote[:status],
           agreement_id: remote[:agreement_id],

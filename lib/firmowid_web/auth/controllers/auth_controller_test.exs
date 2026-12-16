@@ -68,6 +68,15 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
     assert_receive %Broadcast{topic: ^topic, event: "disconnect"}
   end
 
+  test "logout deletes the cookie of the onboarding draft", %{conn: conn} do
+    conn = conn |> log_in_user(admin_fixture()) |> get("/rejestracja")
+    assert conn.resp_cookies["_firmowid_onboarding"].max_age > 0
+
+    conn = conn |> recycle() |> delete("/wyloguj")
+
+    assert %{max_age: 0} = conn.resp_cookies["_firmowid_onboarding"]
+  end
+
   test "logout during impersonation revokes both sessions and prevents returning", %{conn: conn} do
     {impersonated, _superuser} = impersonate_owner(conn)
     superuser_token = get_session(impersonated, "impersonator_token")

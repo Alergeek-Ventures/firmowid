@@ -174,7 +174,8 @@ config :firmowid, Oban,
        {"30 3 * * *", Firmowid.Invoicing.Workers.ItemSuggestionsWorker, args: %{}},
        {"0 9 * * *", Firmowid.Billing.Workers.PlanLimitsWorker, args: %{}},
        {"0 10 * * 1-5", Firmowid.Guidance.Workers.Dispatcher, args: %{}},
-       {"0 3 * * *", Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker, args: %{}}
+       {"0 3 * * *", Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker, args: %{}},
+       {"10 3 * * *", Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker, args: %{}}
      ]}
   ]
 
@@ -303,6 +304,7 @@ config :phoenix, :filter_parameters, [
   "token",
   "code",
   "otp",
+  "onboarding_link",
   "client_assertion",
   "mcp_session"
 ]

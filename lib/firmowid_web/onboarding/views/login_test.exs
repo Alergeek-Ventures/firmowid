@@ -1,0 +1,388 @@
+defmodule FirmowidWeb.Onboarding.Views.LoginTest do
+  @moduledoc "The end of the sign-up flow: the code, the account and the company it founds."
+
+  use FirmowidWeb.ConnCase, async: false
+
+  import Firmowid.AccountsFixtures
+  import Phoenix.LiveViewTest
+  import Swoosh.TestAssertions
+
+  alias Firmowid.Core
+  alias FirmowidWeb.Onboarding.Utilities.LoginIntent
+  alias FirmowidWeb.Onboarding.Utilities.SignInLink
+
+  @moduletag capture_log: true
+  @link_salt "onboarding sign-in link"
+
+  setup :set_swoosh_global
+
+  # A visitor who has opened the flow once, so the cookie with their draft's token is in the connection.
+  defp visitor(conn \\ build_conn()) do
+    conn = get(conn, "/rejestracja")
+    {recycle(conn), get_session(conn, "onboarding_draft_token")}
+  end
+
+  defp finished_draft(token, attrs \\ %{}) do
+    Core.start_onboarding_draft!(
+      Map.merge(
+        %{
+          token: token,
+          nip: unique_nip(),
+          name: "Acme Sp. z o.o.",
+          address: "ul. Przykładowa 1, Warszawa",
+          legal_form: :limited_company,
+          is_vat_payer: true,
+          email: unique_email(),
+          industry: :services,
+          bills_hourly: true,
+          last_step: :plan
+        },
+        attrs
+      )
+    )
+  end
+
+  # The code's limit counts per address across the whole run, so every visitor has an address of their own.
+  defp unique_email, do: "jan#{System.unique_integer([:positive])}@acme.pl"
+
+  # The visitor asks for the code on the login screen, and the mail is read as the mailbox owner would:
+  # the button of the mail carries the code, which is what the visitor would type.
+  defp mailed_code(conn) do
+    Firmowid.Test.Support.AuthEmailHelpers.drain_sent_emails()
+    {:ok, view, _html} = live(conn, "/rejestracja/zaloguj")
+    view |> element("#send-link") |> render_click()
+    assert_patch(view, "/rejestracja/sprawdz-skrzynke")
+
+    assert_email_sent(fn email -> send(self(), {:mail, email}) end)
+    assert_received {:mail, %{text_body: body}}
+    [link_token] = Regex.run(~r{/rejestracja/wejdz/(\S+)}, body, capture: :all_but_first)
+    {:ok, %{"code" => code}} = SignInLink.verify(link_token)
+    {code, link_token}
+  end
+
+  # The visitor types the code on the screen of the code, in the browser that holds the draft.
+  defp enter_code(conn, code) do
+    {:ok, view, html} = live(conn, "/rejestracja/sprawdz-skrzynke")
+    [email] = Regex.run(~r/name="user\[email\]" value="([^"]+)"/, html, capture: :all_but_first)
+
+    view
+    |> form("#code-form", %{"user" => %{"email" => email, "otp" => code}})
+    |> submit_form(conn)
+  end
+
+  # What a browser posts when the binding it was given is for the draft, whoever the visitor is.
+  defp post_code(conn, draft, code) do
+    post(conn, ~p"/auth/user/otp/sign_in", %{
+      "user" => %{"email" => to_string(draft.email), "otp" => code},
+      "onboarding_link" => SignInLink.token(to_string(draft.email), draft.id)
+    })
+  end
+
+  defp organizations_with(nip), do: Enum.filter(Core.list_organizations!(authorize?: false), &(&1.nip == nip))
+
+  defp draft_gone?(token), do: match?({:ok, nil}, Core.get_onboarding_draft(token))
+
+  test "a new person logs in with the code and has their company, as its owner, and no draft" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+
+    {code, _link} = mailed_code(conn)
+    conn = enter_code(recycle(conn), code)
+
+    assert [organization] = organizations_with(draft.nip)
+    assert redirected_to(conn) == "/rejestracja/gotowe?firma=#{organization.id}"
+    assert organization.name == "Acme Sp. z o.o."
+    assert organization.legal_form == :limited_company
+    assert organization.industry == :services
+
+    owner = Core.get_user!(organization.owner_id, authorize?: false)
+    assert to_string(owner.email) == to_string(draft.email)
+    assert draft_gone?(token)
+
+    {:ok, _view, html} = live(recycle(conn), redirected_to(conn))
+    assert html =~ "Acme"
+  end
+
+  test "a company of the sign-up flow has its onboarding finished at once, and its owner goes into the app, not to the first steps" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, _link} = mailed_code(conn)
+    conn = enter_code(recycle(conn), code)
+    assert [organization] = organizations_with(draft.nip)
+    assert Core.get_organization!(organization.id, authorize?: false).onboarding_completed_at
+
+    # The last screen only asks where they heard of Firmowid, and the switch of companies leads into the app.
+    {:ok, view, _html} = live(recycle(conn), redirected_to(conn))
+    view |> element("#ready-form") |> render_submit()
+
+    switched = post(recycle(conn), ~p"/organizacja/przelacz", %{"organizacja" => organization.id})
+
+    # Where an ordinary login leads an owner.
+    assert {:error, {:live_redirect, %{to: inbox}}} =
+             live(recycle(switched), redirected_to(switched))
+
+    assert inbox == ~p"/skrzynka"
+    assert {:ok, _inbox, _html} = live(recycle(switched), ~p"/skrzynka")
+  end
+
+  test "the welcome email of a company that finished its onboarding at founding is the one for nothing connected, with settings buttons" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, _link} = mailed_code(conn)
+    enter_code(recycle(conn), code)
+    assert [organization] = organizations_with(draft.nip)
+
+    organization = Core.get_organization!(organization.id, authorize?: false)
+    owner = Core.get_user!(organization.owner_id, authorize?: false)
+    scope = Firmowid.Scope.new!(Core.load_member(owner, organization.id), organization.id)
+
+    # Nothing connected, and the first steps are over: the buttons lead to the settings.
+    assert {:ok, %{variant: :nothing_connected, first_steps?: false}} =
+             Firmowid.Guidance.Emails.Welcome.content(%{organization: organization, scope: scope})
+  end
+
+  test "the button of the mail opens its screen in a browser that has no cookie of the flow" do
+    {conn, token} = visitor()
+    finished_draft(token)
+    {_code, link_token} = mailed_code(conn)
+
+    assert {:ok, view, _html} = live(build_conn(), "/rejestracja/wejdz/#{link_token}")
+    assert has_element?(view, "#code-form")
+  end
+
+  test "a wrong code sent from the button of the mail in another browser goes to the screen that offers a new one" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {_code, link_token} = mailed_code(conn)
+
+    wrong =
+      post(build_conn(), ~p"/auth/user/otp/sign_in", %{
+        "user" => %{"email" => to_string(draft.email), "otp" => "AAAAAA"},
+        "onboarding_link" => link_token
+      })
+
+    assert redirected_to(wrong) == "/rejestracja/link-wygasl/#{link_token}"
+  end
+
+  test "logging in without the company founds nothing and ties the draft to no account" do
+    existing = admin_fixture()
+    {conn, token} = visitor()
+    draft = finished_draft(token, %{email: to_string(existing.email)})
+    {code, _link} = mailed_code(conn)
+
+    # The visitor chose Google from the steps (which marks the session), then turned back.
+    conn = post(recycle(conn), ~p"/rejestracja/logowanie/google?z=nip")
+    assert LoginIntent.fetch(conn)
+
+    conn = post(recycle(conn), ~p"/rejestracja/logowanie/bez-firmy")
+    assert redirected_to(conn) == "/zaloguj"
+    refute LoginIntent.fetch(conn)
+
+    # The ordinary sign-in with the code: no binding, no mark.
+    conn =
+      post(recycle(conn), ~p"/auth/user/otp/sign_in", %{
+        "user" => %{"email" => to_string(existing.email), "otp" => code}
+      })
+
+    assert organizations_with(draft.nip) == []
+    assert {:ok, %{user_id: nil}} = Core.get_onboarding_draft(token)
+    refute redirected_to(conn) =~ "/rejestracja"
+  end
+
+  test "the wordmark of the flow leads to the home page" do
+    {conn, token} = visitor()
+    finished_draft(token)
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zaloguj")
+    assert has_element?(view, ~s(a#onboarding-home[href="/"][aria-label]))
+  end
+
+  test "someone with an account gets the company as another one and keeps the others" do
+    existing = admin_fixture()
+    before = Core.list_active_members(existing)
+    assert [_one] = before
+
+    {conn, token} = visitor()
+    draft = finished_draft(token, %{email: to_string(existing.email)})
+    {code, _link} = mailed_code(conn)
+    conn = enter_code(recycle(conn), code)
+
+    assert [organization] = organizations_with(draft.nip)
+    assert redirected_to(conn) =~ organization.id
+    assert length(Core.list_active_members(existing)) == 2
+
+    assert Enum.all?(before, fn member ->
+             Enum.any?(Core.list_active_members(existing), &(&1.id == member.id))
+           end)
+  end
+
+  test "a wrong code is told on the screen of the code, founds nothing and leaves the draft" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {_code, _link} = mailed_code(conn)
+
+    conn = enter_code(recycle(conn), "AAAAAA")
+
+    assert redirected_to(conn) == "/rejestracja/sprawdz-skrzynke?blad=kod"
+    assert organizations_with(draft.nip) == []
+    refute draft_gone?(token)
+
+    {:ok, view, _html} = live(recycle(conn), "/rejestracja/sprawdz-skrzynke?blad=kod")
+    assert has_element?(view, "#code-notice[data-kind=error]")
+    view |> element("#code-notice button") |> render_click()
+    refute has_element?(view, "#code-notice")
+  end
+
+  test "after five wrong attempts the code is not tried any more, even the right one" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, _link} = mailed_code(conn)
+
+    for _attempt <- 1..5,
+        do: assert(redirected_to(post_code(recycle(conn), draft, "AAAAAA")) =~ "blad=kod")
+
+    limited = post_code(recycle(conn), draft, code)
+
+    assert redirected_to(limited) == "/rejestracja/sprawdz-skrzynke?blad=limit"
+    assert organizations_with(draft.nip) == []
+    refute draft_gone?(token)
+  end
+
+  test "a code used a second time founds no second company" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, _link} = mailed_code(conn)
+
+    first = enter_code(recycle(conn), code)
+    assert redirected_to(first) =~ "/rejestracja/gotowe"
+
+    second = post_code(build_conn(), draft, code)
+
+    # The draft is gone with the company, so the screen that needs it is not the place to tell it.
+    assert redirected_to(second) =~ "/rejestracja/link-wygasl/"
+    assert [_only_one] = organizations_with(draft.nip)
+  end
+
+  test "a code that came to an address the draft no longer has founds nothing" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, _link} = mailed_code(conn)
+    old_email = to_string(draft.email)
+
+    # The screen was drawn for the old address; the visitor changed it after the code went out.
+    {:ok, view, _html} = live(conn, "/rejestracja/sprawdz-skrzynke")
+    Core.update_onboarding_draft!(Core.get_onboarding_draft!(token), %{email: unique_email()})
+
+    conn =
+      view
+      |> form("#code-form", %{"user" => %{"email" => old_email, "otp" => code}})
+      |> submit_form(recycle(conn))
+
+    assert organizations_with(draft.nip) == []
+    refute redirected_to(conn) =~ "/rejestracja/gotowe"
+    refute draft_gone?(token)
+  end
+
+  test "the screen of the code needs the browser that holds the draft; the button of the mail does not" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, link_token} = mailed_code(conn)
+
+    # Typing the code is for the browser that began the steps.
+    assert {:error, {:live_redirect, _}} = live(build_conn(), "/rejestracja/sprawdz-skrzynke")
+
+    # The button of the mail opens the same screen anywhere, with the code in it.
+    other_browser = build_conn()
+    {:ok, view, _html} = live(other_browser, "/rejestracja/wejdz/#{link_token}")
+    assert has_element?(view, "#code-form-input[value='#{code}']")
+
+    conn = view |> form("#code-form") |> submit_form(other_browser)
+
+    assert [organization] = organizations_with(draft.nip)
+    assert redirected_to(conn) =~ organization.id
+  end
+
+  test "the button of a mail whose code is past its time leads to the screen that offers a new code" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+
+    old =
+      Phoenix.Token.sign(
+        FirmowidWeb.Core.Endpoint,
+        @link_salt,
+        %{"email" => to_string(draft.email), "code" => "ABCDEF", "draft_id" => draft.id},
+        signed_at: System.system_time(:second) - 16 * 60
+      )
+
+    assert {:error, {:live_redirect, %{to: "/rejestracja/link-wygasl/" <> _}}} =
+             live(conn, "/rejestracja/wejdz/#{old}")
+
+    {:ok, view, html} = live(build_conn(), "/rejestracja/link-wygasl/#{old}")
+    assert has_element?(view, "#send-link")
+    assert html =~ to_string(draft.email)
+    # The code was chosen: only that way, a new code, and the way back to the choice.
+    assert has_element?(view, "#login-back")
+    refute has_element?(view, "#google")
+    refute has_element?(view, "#password")
+    refute has_element?(view, "#code-form")
+    refute draft_gone?(token)
+  end
+
+  test "another address given on the change screen is the one the link goes to" do
+    {conn, token} = visitor()
+    finished_draft(token)
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zmien-email")
+    new_address = unique_email()
+    view |> form("#email-form", %{email: new_address}) |> render_submit()
+    assert_patch(view, "/rejestracja/sprawdz-skrzynke")
+
+    assert_email_sent(to: [{"", new_address}])
+    assert {:ok, %{email: email}} = Core.get_onboarding_draft(token)
+    assert to_string(email) == new_address
+  end
+
+  test "an address that is not one is refused" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zmien-email")
+    view |> form("#email-form", %{email: "nie-adres"}) |> render_submit()
+
+    assert has_element?(view, "#email-error")
+    assert {:ok, %{email: email}} = Core.get_onboarding_draft(token)
+    assert to_string(email) == to_string(draft.email)
+  end
+
+  test "someone signed in founds another company from the plan step, without the login steps" do
+    user = admin_fixture()
+    {conn, token} = visitor(log_in_user(build_conn(), user))
+    draft = finished_draft(token)
+
+    {:ok, view, _html} = live(conn, "/rejestracja/plan")
+    view |> element("#plan-continue") |> render_click()
+
+    assert [organization] = organizations_with(draft.nip)
+    assert_redirect(view, "/rejestracja/gotowe?firma=#{organization.id}")
+    assert organization.owner_id == user.id
+    assert draft_gone?(token)
+    assert length(Core.list_active_members(user)) == 2
+  end
+
+  test "a company that already exists in Firmowid is founded again, by another person, with the same NIP" do
+    {conn, token} = visitor()
+    existing = admin_fixture()
+    nip = organization_nip(existing)
+    finished_draft(token, %{nip: nip})
+
+    {code, _link} = mailed_code(conn)
+    conn = enter_code(recycle(conn), code)
+
+    assert [_first, _second] = organizations_with(nip)
+    assert %{id: new_id} = Enum.find(organizations_with(nip), &(&1.owner_id != existing.id))
+    assert redirected_to(conn) == "/rejestracja/gotowe?firma=#{new_id}"
+    assert draft_gone?(token)
+  end
+
+  defp organization_nip(user), do: Core.load_member(user).member.organization.nip
+end

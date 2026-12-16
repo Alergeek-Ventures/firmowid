@@ -54,7 +54,7 @@
      squash on landing. The resting angle comes from --stamp-rotate. */
   @keyframes stamp-press {
     0% {
-      opacity: 0.38;
+      opacity: var(--stamp-from, 0.38);
       scale: 1.08;
     }
     55% {
@@ -71,7 +71,7 @@
      change of state still fades. */
   @keyframes stamp-ink {
     0% {
-      opacity: 0.38;
+      opacity: var(--stamp-from, 0.38);
     }
     100% {
       opacity: 1;
@@ -87,6 +87,19 @@
     100% {
       opacity: 1;
       translate: 0 0;
+    }
+  }
+
+  /* Onboarding: a block of the form (a notice, the fields to fill by hand) opening in place: its height
+     grows from nothing, so what stands under it slides down instead of jumping. */
+  @keyframes reveal-in {
+    0% {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    100% {
+      grid-template-rows: 1fr;
+      opacity: 1;
     }
   }
 
@@ -115,6 +128,18 @@
     0% {
       opacity: 0;
       translate: 0 10px;
+    }
+    100% {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  /* Log-in screens: what is under the title coming in, a few pixels from below. */
+  @keyframes auth-step-in {
+    0% {
+      opacity: 0;
+      translate: 0 8px;
     }
     100% {
       opacity: 1;
@@ -161,13 +186,23 @@
   --animate-dissolve: appear 300ms ease-out;
   --animate-arrive: arrive 3s ease-out;
   --animate-stamp-press: stamp-press 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-reveal-in: reveal-in 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-banner-in: banner-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-stamp-ink: stamp-ink 200ms ease-out both;
   --animate-marker: marker 650ms cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-step-in: step-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-drawer-in: drawer-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-auth-step-in: auth-step-in 200ms ease-out both;
   --animate-swap-in: swap-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   /* A faster loader makes the same wait feel shorter (Tailwind's is 1s). */
   --animate-spin: spin 750ms linear infinite;
+}
+
+/* The one number that opens and closes the card drawer of the sign-up flow: 0 closed, 1 open. Registered, so
+   the number itself can be transitioned and everything that is calculated from it moves together. */
+@property --drawer-p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }

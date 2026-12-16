@@ -10,6 +10,7 @@ defmodule Firmowid.Finances.Institution do
     authorizers: [Ash.Policy.Authorizer]
 
   alias Firmowid.Checks.ActorRole
+  alias Firmowid.Checks.SystemActorRole
 
   actions do
     read :for_country do
@@ -23,6 +24,8 @@ defmodule Firmowid.Finances.Institution do
   policies do
     policy action(:for_country) do
       authorize_if {ActorRole, role: :admin}
+      # the sign-up flow's bank step, before the visitor's company exists
+      authorize_if {SystemActorRole, roles: [:onboarding_connection]}
     end
   end
 

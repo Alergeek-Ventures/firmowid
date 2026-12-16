@@ -21,12 +21,14 @@ defmodule FirmowidWeb.Core.Router do
   alias FirmowidWeb.Infrastructure.Hooks.CurrentPath
   alias FirmowidWeb.Infrastructure.Hooks.FeatureFlags
   alias FirmowidWeb.Infrastructure.Hooks.Locale
+  alias FirmowidWeb.Infrastructure.Hooks.OnboardingDraft
   alias FirmowidWeb.Infrastructure.Hooks.RedirectAuthenticated
   alias FirmowidWeb.Infrastructure.Hooks.RequireOrganization
   alias FirmowidWeb.Infrastructure.Hooks.RequireSuperuser
   alias FirmowidWeb.Infrastructure.Hooks.RequireUser
   alias FirmowidWeb.Infrastructure.Hooks.Timezone
   alias FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication
+  alias FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding
   alias Infrastructure.Controllers.AgentDiscovery
   alias Infrastructure.Controllers.LegacyIndex
   alias Invoicing.CostInvoices.Controllers.Pdf, as: CostInvoicePdf
@@ -42,6 +44,10 @@ defmodule FirmowidWeb.Core.Router do
   alias Management.Views.Employees
   alias Management.Views.ProjectForm
   alias Management.Views.Projects
+  alias Onboarding.Controllers.BankController
+  alias Onboarding.Controllers.LoginController
+  alias Onboarding.Views.Flow
+  alias Onboarding.Views.TeamLogin
   alias Timetracker.Controllers.Csv
 
   pipeline :browser do
@@ -61,6 +67,12 @@ defmodule FirmowidWeb.Core.Router do
     plug :restore_live_socket_id
     plug :set_actor, :user
     plug FirmowidWeb.Infrastructure.Plugs.Locale
+  end
+
+  # The sign-up flow of visitors without an account: a draft token for their answers.
+  pipeline :onboarding do
+    plug FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession
+    plug FirmowidWeb.Onboarding.Plugs.ClientAddress
   end
 
   pipeline :api do
@@ -289,6 +301,7 @@ defmodule FirmowidWeb.Core.Router do
       on_mount: [
         Locale,
         {RequireUser, :default},
+        {RedirectToNewOnboarding, :setup},
         {FeatureFlags, :default},
         {CurrentPath, :save_request_uri}
       ] do
@@ -309,7 +322,6 @@ defmodule FirmowidWeb.Core.Router do
     get "/ustawienia/integracje/stripe/polacz", Settings.Controllers.StripeApp, :connect
     get "/obrazy/:id/:width", Infrastructure.Controllers.Picture, :show
     get "/logotypy/:domain", Infrastructure.Controllers.CompanyLogo, :show
-    get "/banki/:id/logotyp", Infrastructure.Controllers.BankLogo, :show
     get "/kosztowe/:id/pobierz", CostInvoicePdf, :pdf
     get "/kosztowe/:id/pdf", CostInvoicePdf, :preview
     get "/kosztowe/:id/pobierz-zestaw", CostInvoicePdf, :archive
@@ -408,6 +420,22 @@ defmodule FirmowidWeb.Core.Router do
     end
   end
 
+  # The old sign-up page: the new flow takes its visitors (see `RedirectToNewOnboarding`).
+  scope "/", FirmowidWeb do
+    pipe_through [:browser, :redirect_if_user_is_authenticated]
+
+    ash_authentication_live_session :registration_entry,
+      on_mount: [
+        Locale,
+        {RedirectToNewOnboarding, :registration},
+        {RedirectAuthenticated, :default},
+        {CurrentPath, :save_request_uri},
+        Timezone
+      ] do
+      live "/zarejestruj", Auth.Views.Registration, :new
+    end
+  end
+
   scope "/", FirmowidWeb do
     pipe_through [:browser, :redirect_if_user_is_authenticated]
 
@@ -418,7 +446,6 @@ defmodule FirmowidWeb.Core.Router do
         {CurrentPath, :save_request_uri},
         Timezone
       ] do
-      live "/zarejestruj", Auth.Views.Registration, :new
       live "/zaloguj", Login, :new
       live "/zaloguj-haslem", Login, :password
       live "/zaloguj-kodem", SignInCode, :new
@@ -426,6 +453,62 @@ defmodule FirmowidWeb.Core.Router do
       live "/resetuj-haslo", Auth.Views.ForgotPassword, :new
       live "/resetuj-haslo/:token", Auth.Views.ResetPassword, :edit
     end
+  end
+
+  scope "/", FirmowidWeb do
+    pipe_through [:browser, :onboarding]
+
+    ash_authentication_live_session :registration,
+      on_mount: [
+        Locale,
+        {CurrentPath, :save_request_uri},
+        {OnboardingDraft, :default}
+      ] do
+      live "/rejestracja", Flow, :start
+      live "/rejestracja/nip", Flow, :company
+      live "/rejestracja/branza", Flow, :industry
+      live "/rejestracja/ksef", Flow, :ksef
+      live "/rejestracja/bank", Flow, :bank
+      live "/rejestracja/bank/polaczono", Onboarding.Views.BankElsewhere, :index
+      live "/rejestracja/plan", Flow, :plan
+      live "/rejestracja/zespol", Flow, :team
+      live "/rejestracja/zespol/logowanie", TeamLogin, :choose
+      live "/rejestracja/zespol/e-mail", TeamLogin, :email
+      live "/rejestracja/zespol/sprawdz-skrzynke", TeamLogin, :sent
+      live "/rejestracja/zespol/wejdz/:token", TeamLogin, :code_link
+      live "/rejestracja/zaloguj", Onboarding.Views.Login, :choose
+      live "/rejestracja/logowanie", Onboarding.Views.Login, :in_steps
+      live "/rejestracja/haslo", Onboarding.Views.Login, :password
+      live "/rejestracja/konto-istnieje", Onboarding.Views.Login, :existing_account
+      live "/rejestracja/sprawdz-skrzynke", Onboarding.Views.Login, :sent
+      live "/rejestracja/zmien-email", Onboarding.Views.Login, :change_email
+      live "/rejestracja/link-wygasl/:token", Onboarding.Views.Login, :expired
+      live "/rejestracja/wejdz/:token", Onboarding.Views.Login, :code_link
+      live "/rejestracja/gotowe", Onboarding.Views.Ready, :index
+    end
+
+    get "/rejestracja/bank/powrot/:institution", BankController, :return
+
+    # The logins that leave the flow are posted from its screens (with the CSRF token), so that no link
+    # can mark someone else's session (see `LoginIntent`).
+    post "/rejestracja/zespol/google", LoginController, :team_google
+    post "/rejestracja/zespol/haslem", LoginController, :team_password
+    post "/rejestracja/google", LoginController, :google
+    post "/rejestracja/logowanie/google", LoginController, :google_in_steps
+
+    post "/rejestracja/logowanie/haslem",
+         LoginController,
+         :password_in_steps
+
+    post "/rejestracja/zaloz-konto", LoginController, :register
+    post "/rejestracja/logowanie/bez-firmy", LoginController, :plain_login
+  end
+
+  # The logo of a bank is public and needs no session of the flow, nor a draft cookie.
+  scope "/", FirmowidWeb do
+    pipe_through [:browser]
+
+    get "/banki/:id/logotyp", Infrastructure.Controllers.BankLogo, :show
   end
 
   scope "/faktura", FirmowidWeb do

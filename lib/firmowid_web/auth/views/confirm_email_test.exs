@@ -12,6 +12,14 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmailTest do
   setup :set_swoosh_global
 
   test "user can confirm email from emailed link", %{conn: conn} do
+    conn =
+      conn
+      |> Plug.Test.init_test_session(%{})
+      |> FirmowidWeb.Auth.Utilities.PendingAuthorization.put(
+        %{name: "ChatGPT", app: :chatgpt},
+        nil
+      )
+
     {:ok, registration_lv, _html} = live(conn, ~p"/zarejestruj")
 
     email = unique_user_email()

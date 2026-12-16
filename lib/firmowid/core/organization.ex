@@ -46,6 +46,10 @@ defmodule Firmowid.Core.Organization do
 
   @welcome_period_days 60
 
+  # One plain address: a comma, a colon (a pasted "mailto:"), a bracket or a quote would make Resend
+  # read another address or none in the Reply-To of every invoice e-mail.
+  @invoice_email_format ~r/^[^\s@,;:<>"()\[\]\\]+@[^\s@,;:<>"()\[\]\\]+\.[^\s@,;:<>"()\[\]\\]+$/
+
   code_interface do
     define :destroy, action: :destroy
   end
@@ -84,7 +88,9 @@ defmodule Firmowid.Core.Organization do
         :vat_exemption_type,
         :vat_exemption_basis,
         :industry,
-        :bills_hourly
+        :bills_hourly,
+        :legal_form,
+        :invoice_email
       ]
 
       argument :owner_name, :string,
@@ -96,6 +102,10 @@ defmodule Firmowid.Core.Organization do
         description: "Whether the owner still takes the first steps, which the app leads them back to."
 
       pipe_through [:company_details]
+
+      validate match(:invoice_email, @invoice_email_format),
+        message: gettext_noop("must be a valid e-mail address")
+
       change set_attribute(:owner_id, actor(:id))
 
       change set_attribute(:onboarding_completed_at, &DateTime.utc_now/0),
@@ -177,11 +187,8 @@ defmodule Firmowid.Core.Organization do
 
       # One plain address: a comma, a colon (a pasted "mailto:"), a bracket or a quote would
       # make Resend read another address or none in the Reply-To of every invoice e-mail.
-      validate match(
-                 :invoice_email,
-                 ~r/^[^\s@,;:<>"()\[\]\\]+@[^\s@,;:<>"()\[\]\\]+\.[^\s@,;:<>"()\[\]\\]+$/
-               ),
-               message: gettext_noop("must be a valid e-mail address")
+      validate match(:invoice_email, @invoice_email_format),
+        message: gettext_noop("must be a valid e-mail address")
 
       change RecalculateForecasts,
         where: any([changing(:legal_form), changing(:is_vat_payer), changing(:is_cash_account)])

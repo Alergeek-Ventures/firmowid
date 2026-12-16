@@ -38,6 +38,11 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     values: [:empty, :full, :compact],
     doc: "the height of the sheet: the blank card, the filled one, or the short one of joining a team"
 
+  attr :steady, :boolean,
+    default: false,
+    doc:
+      "reserves the place of a name of two lines and of a block of rows with a two-line address and PKD, so that nothing on the card moves while the data fills in; a longer name or value wraps on and the card grows"
+
   attr :class, :any, default: nil
   slot :stamps
 
@@ -80,46 +85,83 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         </defs>
       </svg>
 
-      <%= if @name do %>
-        <%!-- A long word breaks rather than leave the card. --%>
-        <h2 class="flex flex-wrap items-baseline gap-3">
-          <span class="text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px] wrap-anywhere text-grey-900">
+      <%= if @steady do %>
+        <%!-- Room for a name of two lines and a legal form under it, whatever is written so far. The
+        legal form is one block: it stands beside the name only when it fits whole, otherwise it goes
+        under it whole. A longer name wraps on and the card grows; nothing is cut. --%>
+        <h2 class="flex min-h-31.75 flex-wrap content-start items-baseline gap-x-3 gap-y-1 text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px]">
+          <span
+            :if={@name}
+            class="min-w-0 wrap-anywhere text-grey-900"
+          >
             {@base_name}
           </span>
-          <span :if={@legal_form} class="text-[1.375rem] font-medium tracking-[-0.5px] text-grey-500">
+          <span
+            :if={@name && @legal_form}
+            class="w-max max-w-full text-xl/[1.2] font-medium tracking-[-0.5px] text-grey-500"
+          >
             {@legal_form}
           </span>
+          <span :if={is_nil(@name)} class="text-grey-300">{gettext("Your company")}</span>
         </h2>
       <% else %>
-        <p class="text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px] text-grey-300">
-          {gettext("Your company")}
-        </p>
+        <%= if @name do %>
+          <%!-- A long word breaks rather than leave the card. --%>
+          <h2 class="flex flex-wrap items-baseline gap-3">
+            <span class="text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px] wrap-anywhere text-grey-900">
+              {@base_name}
+            </span>
+            <span
+              :if={@legal_form}
+              class="text-[1.375rem] font-medium tracking-[-0.5px] text-grey-500"
+            >
+              {@legal_form}
+            </span>
+          </h2>
+        <% else %>
+          <p class="text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px] text-grey-300">
+            {gettext("Your company")}
+          </p>
+        <% end %>
       <% end %>
 
       <dl
         id={"#{@id}-rows"}
         phx-hook=".FilledRows"
-        class={[
-          "mx-5 grid gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center",
-          is_nil(@name) && "sm:auto-rows-[23px]"
-        ]}
+        class={
+          [
+            "mx-5 grid gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center",
+            # Room for the whole block (two-line address and PKD), not for each row, so the rows stand
+            # evenly and what is below them does not move; a longer value grows the card.
+            @steady && "sm:min-h-[186px] sm:content-start sm:items-start",
+            not @steady && is_nil(@name) && "sm:auto-rows-[23px]"
+          ]
+        }
       >
         <%= for {row, index} <- Enum.with_index(@rows) do %>
           <%!-- On a phone the label sits above the value; on a wide screen the row is one grid line. --%>
           <div class="flex flex-col gap-0.5 sm:contents">
-            <dt class={[
-              "text-grey-500",
-              if(is_nil(@name), do: "text-sm/[21px]", else: "text-sm/[18px]")
-            ]}>
+            <dt class={
+              [
+                "text-grey-500",
+                if(is_nil(@name) and not @steady, do: "text-sm/[21px]", else: "text-sm/[18px]"),
+                # the label stands level with the first line of the value
+                @steady && "sm:pt-[3.5px]"
+              ]
+            }>
               {row.label}
             </dt>
             <%!-- The value and the blank bar share one cell: a value can then fade in
                  over the bar it replaces without the rows jumping. --%>
             <dd class={[
               "grid text-[1.125rem]/[1.5625rem] font-medium text-grey-900",
-              if(not is_nil(@name), do: "min-h-[25px] items-center")
+              if(not is_nil(@name) or @steady, do: "min-h-[25px] items-center"),
+              @steady && "sm:items-start"
             ]}>
-              <div :if={row.value} class="col-start-1 row-start-1 min-w-0">
+              <div
+                :if={row.value}
+                class="col-start-1 row-start-1 min-w-0 wrap-break-word"
+              >
                 <%!-- Inline and cloned per line, so a value that wraps is marked on every line. --%>
                 <span
                   class={[
@@ -211,6 +253,10 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     default: false,
     doc: "the faint stamp still to be pressed: no ink, so it reads as not there yet"
 
+  attr :faint, :boolean,
+    default: false,
+    doc: "a fainter preview, and a press that starts from it (the sign-up flow); the first steps keep theirs"
+
   attr :class, :any, default: nil
 
   # sobelow_skip ["XSS.Raw"]
@@ -230,11 +276,11 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         viewBox="0 0 150 150"
         class={[
           "absolute inset-0 size-full",
-          @preview && "opacity-[.38]",
+          @preview && if(@faint, do: "opacity-[.16]", else: "opacity-[.38]"),
           if(@pressed, do: "motion-safe:animate-stamp-press motion-reduce:animate-stamp-ink"),
           @class
         ]}
-        style={"--stamp-rotate: #{@rotate}deg; rotate: var(--stamp-rotate); translate: 2px 1px"}
+        style={"--stamp-rotate: #{@rotate}deg; rotate: var(--stamp-rotate); translate: 2px 1px#{if @faint, do: "; --stamp-from: .16", else: ""}"}
         role="img"
         aria-label={@text}
       >
@@ -277,6 +323,10 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     default: false,
     doc: "the faint stamp still to be pressed: no ink, so it reads as not there yet"
 
+  attr :faint, :boolean,
+    default: false,
+    doc: "a fainter preview, and a press that starts from it (the sign-up flow); the first steps keep theirs"
+
   attr :class, :any, default: nil
 
   def done_stamp(assigns) do
@@ -290,11 +340,11 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         viewBox="0 0 145.328 145.328"
         class={[
           "absolute inset-0 size-full",
-          @preview && "opacity-[.38]",
+          @preview && if(@faint, do: "opacity-[.16]", else: "opacity-[.38]"),
           if(@pressed, do: "motion-safe:animate-stamp-press motion-reduce:animate-stamp-ink"),
           @class
         ]}
-        style={"--stamp-rotate: #{@rotate}deg; rotate: var(--stamp-rotate); translate: 2px 1px"}
+        style={"--stamp-rotate: #{@rotate}deg; rotate: var(--stamp-rotate); translate: 2px 1px#{if @faint, do: "; --stamp-from: .16", else: ""}"}
         role="img"
         aria-label={"#{@label}: #{if @preview, do: gettext("waiting for a stamp"), else: @done}"}
       >

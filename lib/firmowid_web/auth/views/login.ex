@@ -13,7 +13,12 @@ defmodule FirmowidWeb.Auth.Views.Login do
   # password has its own page behind the faded last button, so the first one asks for little.
   def render(%{live_action: :password} = assigns) do
     ~H"""
-    <.auth_page connecting_client={@connecting_client} title={gettext("Log in with a password")}>
+    <.auth_page
+      connecting_client={@connecting_client}
+      title={gettext("Log in with a password")}
+      back={~p"/zaloguj"}
+      steady
+    >
       <.form
         for={@form}
         id="login_form"
@@ -47,6 +52,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
           <.link
             kind="unstyled"
             redirect={~p"/resetuj-haslo"}
+            data-auth-step
             class="text-sm/normal font-medium text-black underline"
           >{gettext("Forgot your password?")}</.link>
         </div>
@@ -57,16 +63,6 @@ defmodule FirmowidWeb.Auth.Views.Login do
           </.button>
         </div>
       </.form>
-
-      <hr class="border-grey-200" />
-
-      <p class="text-sm/normal">
-        <.link
-          kind="unstyled"
-          navigate={~p"/zaloguj"}
-          class="font-medium text-black underline"
-        >{gettext("Log in with a code instead")}</.link>
-      </p>
     </.auth_page>
     """
   end
@@ -75,6 +71,9 @@ defmodule FirmowidWeb.Auth.Views.Login do
     ~H"""
     <.auth_page
       connecting_client={@connecting_client}
+      back={~p"/zaloguj"}
+      steady
+      back_hidden={!@email_open}
       title={gettext("Go to Firmowid")}
       lead={
         @connecting_client &&
@@ -83,17 +82,12 @@ defmodule FirmowidWeb.Auth.Views.Login do
           )
       }
     >
-      <%!-- Above the buttons, as the email and Google ways in create the account when
-      there is none, so that whenever they can be seen (also above the cookie banner) the
-      sentence can too. --%>
-      <.terms_acceptance />
-
       <div class="flex flex-col gap-3">
         <%!-- The address is asked for only once this way in is chosen; it stays open when
         the page comes back with one, after a failed request. Styled like the Google
         button, the other way in. --%>
         <.button
-          :if={!@email}
+          :if={!@email_open}
           id="email_option"
           type="button"
           variant="outline"
@@ -109,6 +103,11 @@ defmodule FirmowidWeb.Auth.Views.Login do
               this.el.addEventListener("click", () => {
                 const form = document.getElementById("sign_in_code_request_form");
                 // Recorded through LiveView first, so its updates keep the form open.
+                const content = document.querySelector("[data-auth-content]");
+                const heightBefore = content.offsetHeight;
+                document.getElementById("login-back")?.classList.remove("invisible");
+                document.getElementById("other-ways")?.classList.replace("flex", "hidden");
+                document.getElementById("signup-hint")?.classList.replace("block", "hidden");
                 this.js().hide(this.el);
                 this.js().show(form, {display: "flex"});
                 // JS.show only shows it in the next frame, too late for the focus to
@@ -116,6 +115,20 @@ defmodule FirmowidWeb.Auth.Views.Login do
                 this.el.style.display = "none";
                 form.style.display = "flex";
                 form.querySelector("input[type=email]").focus();
+                // The form comes in as the screens do: a short fade and a few pixels up, the height running to the new one (not with reduced motion).
+                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                  form.animate(
+                    [{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],
+                    { duration: 200, easing: "ease-out" }
+                  );
+                  content.style.overflow = "clip";
+                  content
+                    .animate([{ height: heightBefore + "px" }, { height: content.offsetHeight + "px" }], {
+                      duration: 200,
+                      easing: "ease-out"
+                    })
+                    .finished.then(() => (content.style.overflow = ""), () => {});
+                }
               });
             }
           }
@@ -127,7 +140,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
           action={~p"/auth/user/otp/request"}
           phx-update="ignore"
           method="post"
-          class={["flex-col gap-3", if(@email, do: "flex", else: "hidden")]}
+          class={["flex-col gap-3", if(@email_open, do: "flex", else: "hidden")]}
         >
           <.auth_field
             id={@form[:email].id}
@@ -144,22 +157,48 @@ defmodule FirmowidWeb.Auth.Views.Login do
           </.button>
         </.form>
 
-        <.google_button label={gettext("Log in with Google")} page={:login} />
+        <%!-- The other ways in are only for choosing from: once the e-mail is chosen, the page shows
+        that way alone (and the way back to the choice). --%>
+        <div id="other-ways" class={["flex-col gap-3", if(@email_open, do: "hidden", else: "flex")]}>
+          <.google_button label={gettext("Log in with Google")} page={:login} />
 
-        <%!-- The same shape as the ways in above, faded: the password is the fallback. --%>
-        <.link
-          kind="button"
-          variant="outline"
-          navigate={~p"/zaloguj-haslem"}
-          class="w-full text-base/none font-medium"
-        >
-          <%!-- The variant sets the text colour on the link itself. --%>
-          <span class="flex items-center gap-1.5 text-grey-500">
-            <Lucideicons.lock class="size-5" aria-hidden="true" />
-            {gettext("Log in with a password")}
-          </span>
-        </.link>
+          <%!-- The same shape as the ways in above, faded: the password is the fallback. --%>
+          <.link
+            kind="button"
+            variant="outline"
+            navigate={~p"/zaloguj-haslem"}
+            data-auth-step
+            class="w-full text-base/none font-medium"
+          >
+            <%!-- The variant sets the text colour on the link itself. --%>
+            <span class="flex items-center gap-1.5 text-grey-500">
+              <Lucideicons.lock class="size-5" aria-hidden="true" />
+              {gettext("Log in with a password")}
+            </span>
+          </.link>
+        </div>
       </div>
+
+      <%!-- Under the three ways in, which is where this page's design has it. --%>
+      <.terms_acceptance kind={:log_in} />
+
+      <%!-- Only on the choice of the way in; a way chosen shows that way and the way back, nothing else. --%>
+      <p
+        id="signup-hint"
+        class={[
+          "text-sm/normal text-grey-600",
+          if(@email_open, do: "hidden", else: "block")
+        ]}
+      >
+        {pgettext("registration", "Don't have an account yet?")}
+        <%!-- On a phone the touch area grows to 48px without changing how it looks. --%>
+        <.link
+          kind="unstyled"
+          navigate={~p"/zarejestruj"}
+          data-auth-step
+          class="font-semibold text-black max-md:relative max-md:after:absolute max-md:after:-inset-x-2 max-md:after:inset-y-[-15px] max-md:after:content-['']"
+        >{gettext("Sign up")}</.link>
+      </p>
     </.auth_page>
     """
   end
@@ -172,6 +211,8 @@ defmodule FirmowidWeb.Auth.Views.Login do
       socket
       |> assign(form: form)
       |> assign(:email, email)
+      # The e-mail form is open when the page comes back with an address, after a failed request.
+      |> assign(:email_open, not is_nil(email))
       |> assign(:connecting_client, PendingAuthorization.client(session))
       |> assign(no_padding: true)
       |> assign(:page_title, gettext("Log in"))

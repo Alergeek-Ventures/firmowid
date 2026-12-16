@@ -24,6 +24,23 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
   @spec onboarding_header(map()) :: Rendered.t()
   attr :exit_path, :string, default: nil
 
+  attr :account, :atom,
+    default: nil,
+    values: [nil, :guest, :none],
+    doc:
+      "the sign-up flow's visitor: `:guest` offers `login_path` where the exit would be, `:none` offers nothing; without it the exit or the logout"
+
+  attr :login_path, :string, default: nil
+
+  attr :home, :boolean,
+    default: false,
+    doc: "whether the wordmark leads to the home page of the site (the sign-up flow); the old first steps keep it plain"
+
+  attr :centered, :boolean,
+    default: false,
+    doc:
+      "from the desktop, keeps the progress in the middle of the page whatever stands on either side (the sign-up flow); without it the progress stands between the two sides"
+
   attr :back, :any,
     default: nil,
     doc:
@@ -89,8 +106,20 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
       phx-hook=".ScrolledHeader"
       class="sticky top-0 z-20 w-full bg-grey-100"
     >
-      <div class="mx-auto flex w-full max-w-[1440px] flex-col px-1 sm:px-4 lg:h-[105px] lg:justify-center lg:py-0 lg:pr-(--onboarding-gutter-right) lg:pl-(--onboarding-gutter-left)">
-        <div class="flex h-12 w-full items-center justify-between gap-2 lg:h-[41px] lg:gap-3">
+      <div class={
+        [
+          "mx-auto flex w-full max-w-[1440px] flex-col px-1 sm:px-4 lg:h-[105px] lg:justify-center lg:py-0 lg:pr-(--onboarding-gutter-right) lg:pl-(--onboarding-gutter-left)",
+          # the same margin on both sides, so the progress is in the middle of the page, as in Figma
+          @centered && "lg:pr-(--onboarding-gutter-left)!",
+          # The phone header of the sign-up flow (Figma "Onboarding / Nagłówek – mobile"): 4px from the
+          # top and the sides, the same up to the desktop.
+          @centered && "max-lg:px-1! max-lg:pt-1"
+        ]
+      }>
+        <div class={[
+          "flex h-12 w-full items-center justify-between gap-2 lg:h-[41px] lg:gap-3",
+          @centered && "lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+        ]}>
           <%!-- A phone trades the wordmark for the way back; from the desktop the wordmark always
           stands on the left and the way back sits above the title, in the page. --%>
           <.link
@@ -105,12 +134,21 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
           </.link>
           <%!-- Where there is nothing to go back to, the wordmark stands in the chevron's
           place at every width; its own margin below 1024px lines it up with the page content. --%>
-          <span class={[
-            "font-logo text-[24px] leading-none font-extrabold tracking-[-0.6px] text-grey-900 max-lg:ms-3 sm:w-[124px] sm:text-[1.6875rem]/[2.53125rem] sm:font-bold sm:tracking-[-0.68px]",
-            if(@back, do: "hidden lg:inline", else: "inline")
-          ]}>
-            Firmowid
-          </span>
+          <%!-- The phone header of the sign-up flow has three places of 48px, as in Figma: the arrow, the
+          progress and the way out. The arrow takes the wordmark's place: it goes back to the previous step,
+          and where the desktop has no way back it leads to the home page, so the progress is the same
+          width and in the same place on every screen. --%>
+          <.link
+            :if={@centered && !@back}
+            id="onboarding-header-home"
+            kind="unstyled"
+            redirect={~p"/"}
+            aria-label={pgettext("registration", "Firmowid - home page")}
+            class="group flex size-12 shrink-0 items-center justify-center rounded text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-(--focus-ring) lg:hidden"
+          >
+            <Lucideicons.chevron_left class="size-5" aria-hidden="true" />
+          </.link>
+          <.wordmark home={@home} back={@back} centered={@centered} />
 
           <p
             :if={@step}
@@ -124,7 +162,10 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
                 :for={number <- 1..@step_count}
                 class={[
                   "h-1 flex-1 rounded-full lg:h-2 lg:w-10 lg:flex-none",
-                  if(@step == :done or number <= @step, do: "bg-black", else: "bg-grey-200")
+                  if(@step == :done or number <= @step,
+                    do: ["bg-black", @centered && "max-lg:bg-grey-900"],
+                    else: "bg-grey-200"
+                  )
                 ]}
               ></span>
             </span>
@@ -145,40 +186,73 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
                 </span>
             <% end %>
           </p>
-          <div class="shrink-0">
-            <%= if @exit_path do %>
-              <.link
-                kind="unstyled"
-                navigate={@exit_path}
-                class="text-sm text-grey-900 underline underline-offset-4 max-sm:inline-flex max-sm:h-10.5 max-sm:items-center max-sm:rounded max-sm:border max-sm:border-grey-200 max-sm:bg-white max-sm:px-3 max-sm:font-medium max-sm:no-underline"
-              >
-                {gettext("Go to Firmowid")}
-              </.link>
-            <% else %>
-              <.form
-                for={%{}}
-                id="organization-logout-form"
-                class="flex"
-                action={~p"/wyloguj"}
-                method="delete"
-                data-posthog-reset-on-submit="true"
-              >
-                <.tooltip
-                  id="organization-logout-tooltip"
-                  title={pgettext("organization onboarding", "Log out")}
-                  text={gettext("You will come back here after logging in again.")}
-                  placement="bottom"
+          <div class={[
+            "shrink-0",
+            @centered && "max-lg:size-12 lg:col-start-3 lg:flex lg:justify-end"
+          ]}>
+            <%= cond do %>
+              <% @account == :none -> %>
+              <% @account == :guest -> %>
+                <.link
+                  :if={@centered}
+                  kind="unstyled"
+                  navigate={@login_path}
+                  aria-label={pgettext("registration", "Log in")}
+                  class="flex size-12 items-center justify-center rounded text-grey-900 transition-opacity hover:opacity-60 focus-visible:outline-2 focus-visible:outline-(--focus-ring) lg:hidden"
                 >
-                  <.button
-                    variant="unstyled"
-                    type="submit"
-                    aria-label={pgettext("organization onboarding", "Log out")}
-                    class="flex size-6 items-center justify-center rounded text-grey-900 transition-opacity hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) max-lg:size-12"
+                  <Lucideicons.log_in class="size-[18px]" aria-hidden="true" />
+                </.link>
+                <p class={[
+                  "flex items-center gap-1 text-sm text-grey-600",
+                  @centered && "max-lg:hidden"
+                ]}>
+                  <span class="max-sm:sr-only">
+                    {pgettext("registration", "Already have an account?")}
+                  </span>
+                  <.link
+                    kind="text"
+                    size="small"
+                    navigate={@login_path}
+                    class="max-sm:min-h-12 max-sm:min-w-12 max-sm:px-2"
                   >
-                    <Lucideicons.log_out class="size-[18px]" aria-hidden="true" />
-                  </.button>
-                </.tooltip>
-              </.form>
+                    {pgettext("registration", "Log in")}
+                  </.link>
+                </p>
+              <% true -> %>
+                <%= if @exit_path do %>
+                  <.link
+                    kind="unstyled"
+                    navigate={@exit_path}
+                    class="text-sm text-grey-900 underline underline-offset-4 max-sm:inline-flex max-sm:h-10.5 max-sm:items-center max-sm:rounded max-sm:border max-sm:border-grey-200 max-sm:bg-white max-sm:px-3 max-sm:font-medium max-sm:no-underline"
+                  >
+                    {gettext("Go to Firmowid")}
+                  </.link>
+                <% else %>
+                  <.form
+                    for={%{}}
+                    id="organization-logout-form"
+                    class="flex"
+                    action={~p"/wyloguj"}
+                    method="delete"
+                    data-posthog-reset-on-submit="true"
+                  >
+                    <.tooltip
+                      id="organization-logout-tooltip"
+                      title={pgettext("organization onboarding", "Log out")}
+                      text={gettext("You will come back here after logging in again.")}
+                      placement="bottom"
+                    >
+                      <.button
+                        variant="unstyled"
+                        type="submit"
+                        aria-label={pgettext("organization onboarding", "Log out")}
+                        class="flex size-6 items-center justify-center rounded text-grey-900 transition-opacity hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) max-lg:size-12"
+                      >
+                        <Lucideicons.log_out class="size-[18px]" aria-hidden="true" />
+                      </.button>
+                    </.tooltip>
+                  </.form>
+                <% end %>
             <% end %>
           </div>
         </div>
@@ -241,4 +315,34 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
 
   defp back_link({:navigate, path}), do: %{navigate: path}
   defp back_link(path), do: %{patch: path}
+
+  attr :home, :boolean, required: true
+  attr :back, :any, default: nil
+  attr :centered, :boolean, default: false
+
+  defp wordmark(assigns) do
+    ~H"""
+    <%= if @home do %>
+      <.link
+        id="onboarding-home"
+        kind="unstyled"
+        redirect={~p"/"}
+        aria-label={pgettext("registration", "Firmowid - home page")}
+        class={[
+          "rounded font-logo text-[24px] leading-none font-extrabold tracking-[-0.6px] text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:ms-3 sm:w-[124px] sm:text-[1.6875rem]/[2.53125rem] sm:font-bold sm:tracking-[-0.68px]",
+          if(@back || @centered, do: "hidden lg:inline", else: "inline")
+        ]}
+      >
+        Firmowid
+      </.link>
+    <% else %>
+      <span class={[
+        "font-logo text-[24px] leading-none font-extrabold tracking-[-0.6px] text-grey-900 max-lg:ms-3 sm:w-[124px] sm:text-[1.6875rem]/[2.53125rem] sm:font-bold sm:tracking-[-0.68px]",
+        if(@back, do: "hidden lg:inline", else: "inline")
+      ]}>
+        Firmowid
+      </span>
+    <% end %>
+    """
+  end
 end

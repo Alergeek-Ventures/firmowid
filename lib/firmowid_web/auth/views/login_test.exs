@@ -10,7 +10,8 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
     test "shows the terms sentence and every way in from the sign-in page", %{conn: conn} do
       {:ok, lv, html} = live(conn, ~p"/zaloguj")
 
-      assert html =~ "Zakładając konto, akceptujesz"
+      assert html =~ "Logując się, akceptujesz"
+      refute html =~ "Zakładając konto"
       assert has_element?(lv, ~s|a[href="/regulamin"]|)
       assert has_element?(lv, ~s|a[href="/polityka-prywatnosci"]|)
       assert has_element?(lv, "#email_option")

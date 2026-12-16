@@ -105,6 +105,7 @@ defmodule Firmowid.Finances.Requisition do
     define :destroy, action: :destroy
     define :read_global, action: :read_global
     define :persist, action: :persist
+    define :adopt_from_onboarding, action: :adopt_from_onboarding
     define :check_status, action: :check_status
     define :auto_reject, action: :auto_reject
     define :delete_remote, action: :delete_remote
@@ -160,6 +161,21 @@ defmodule Firmowid.Finances.Requisition do
     create :persist do
       description "Persist a requisition record created by the external requisition flow."
       accept [:id]
+    end
+
+    create :adopt_from_onboarding do
+      description """
+      Persist the requisition a visitor of the sign-up flow was sent to the bank with, once the
+      organization founded from their draft exists, and check its status like a freshly created one.
+      """
+
+      accept [:id]
+
+      change after_action(fn _changeset, requisition, _context ->
+               AshOban.run_trigger(requisition, :check_status, tenant: requisition.organization_id)
+
+               {:ok, requisition}
+             end)
     end
 
     update :check_now do
@@ -247,6 +263,14 @@ defmodule Firmowid.Finances.Requisition do
     end
 
     bypass AshObanInteraction do
+      authorize_if always()
+    end
+
+    # onboarding: the requisition of a visitor's draft moves into the company founded from it
+    bypass [
+      {SystemActorRole, roles: [:onboarding_connection]},
+      action(:adopt_from_onboarding)
+    ] do
       authorize_if always()
     end
 

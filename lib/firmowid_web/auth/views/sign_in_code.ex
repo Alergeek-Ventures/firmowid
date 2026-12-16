@@ -22,6 +22,8 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
     ~H"""
     <.auth_page
       connecting_client={@connecting_client}
+      back={~p"/zaloguj"}
+      steady
       title={gettext("Enter the code from the email")}
       lead={gettext("We sent a sign-in code to %{email}. It is valid for 15 minutes.", email: @email)}
     >
