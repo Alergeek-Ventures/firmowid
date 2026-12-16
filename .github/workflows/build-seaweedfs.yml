@@ -55,6 +55,10 @@ jobs:
         with:
           context: .
           file: ./deployment/Containerfile.seaweedfs
+          # Build and Test runs on selenge (amd64) and on the office Macs (arm64). The
+          # Containerfile only sets CMD on the multi-arch upstream image, so neither
+          # platform needs emulation.
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ghcr.io/alergeek-ventures/firmowid-new/seaweedfs-s3:main
