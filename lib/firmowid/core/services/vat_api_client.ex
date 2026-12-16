@@ -7,6 +7,10 @@ defmodule Firmowid.Core.Services.VatApiClient do
 
   alias Firmowid.Core.Services.RegisterRateLimiter
 
+  # The white list answers 400 also for other reasons, e.g. `WL-196` while its database is
+  # being updated; only these codes mean the NIP itself is wrong.
+  @invalid_nip_codes ~w(WL-113 WL-114 WL-115)
+
   @doc "Returns the VAT registry response for one NIP."
   @spec fetch_by_nip(String.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def fetch_by_nip(nip, options \\ []), do: request(:mf_search, "api/search/nip/#{nip}", options)
@@ -59,10 +63,20 @@ defmodule Firmowid.Core.Services.VatApiClient do
       |> Keyword.put(:retry, false)
 
     case Req.get(options) do
-      {:ok, %{status: 200, body: body}} -> {:ok, body}
-      {:ok, %{status: 400}} -> {:error, :invalid_nip}
-      {:ok, %{status: status}} -> {:error, "HTTP error: #{status}"}
-      {:error, _reason} = error -> error
+      {:ok, %{status: 200, body: body}} ->
+        {:ok, body}
+
+      {:ok, %{status: 400, body: %{"code" => code}}} when code in @invalid_nip_codes ->
+        {:error, :invalid_nip}
+
+      {:ok, %{status: status, body: %{"code" => code}}} ->
+        {:error, "HTTP error: #{status} #{code}"}
+
+      {:ok, %{status: status}} ->
+        {:error, "HTTP error: #{status}"}
+
+      {:error, _reason} = error ->
+        error
     end
   end
 end
