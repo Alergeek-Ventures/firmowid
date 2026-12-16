@@ -42,9 +42,9 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
     month = Date.new!(record.year, record.month, 1)
     url = employee_url(record.member_id, month)
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> reply_to_employee(employee_email)
       |> subject(gettext("Hours record change request"))

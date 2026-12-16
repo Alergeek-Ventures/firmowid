@@ -33,7 +33,7 @@ defmodule Firmowid.Billing.PlanLimitEmails do
     switch_off_on = Date.add(decision_on, PlanLimits.decision_days())
     url = url(~p"/limit-planu")
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       assigns = %{
         plan: plan_name(organization.billing_plan),
         rows:
@@ -54,7 +54,7 @@ defmodule Firmowid.Billing.PlanLimitEmails do
       }
 
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(
         gettext("%{company} uses more than the %{plan} plan includes",
@@ -79,7 +79,7 @@ defmodule Firmowid.Billing.PlanLimitEmails do
     company = organization.display_name
     url = url(~p"/ustawienia/abonament")
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       assigns = %{
         plan: plan_name(organization.billing_plan),
         rows:
@@ -95,7 +95,7 @@ defmodule Firmowid.Billing.PlanLimitEmails do
       }
 
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(
         gettext("%{company}: we switched off what exceeds the %{plan} plan",

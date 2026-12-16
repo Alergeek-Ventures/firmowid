@@ -30,7 +30,7 @@ defmodule Firmowid.Invoicing.StripeEmails do
     company = organization.display_name
     url = url(~p"/ustawienia/integracje/stripe")
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       assigns = %{
         company: company,
         rows: Enum.map(sorted, &row/1),
@@ -41,7 +41,7 @@ defmodule Firmowid.Invoicing.StripeEmails do
       }
 
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(subject_line(company, length(assigns.rows)))
       |> html_body(html(assigns))

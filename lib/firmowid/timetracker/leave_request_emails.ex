@@ -26,9 +26,9 @@ defmodule Firmowid.Timetracker.LeaveRequestEmails do
     employee_name = employee_name(employee)
     url = leave_tab_url(employee.id)
 
-    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+    Mailer.deliver_to_each(admins, fn lang, address ->
       new()
-      |> to(addresses)
+      |> to(address)
       |> Mailer.from_notifications()
       |> subject(subject_line(leave_request.category, employee_name))
       |> html_body(render_html(employee_name, leave_request, url, lang))
