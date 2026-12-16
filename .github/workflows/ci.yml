@@ -832,9 +832,14 @@ jobs:
 
   # On main this build also exports the layer cache. Content-only changes skip it: content
   # cannot break the image build, and Coolify builds the deployed image itself.
+  # Pull requests skip it too, and the merge queue checks the image before merging: on
+  # 2026-12-14 the pull request builds took 6.4 of the 50 busy-hours (13-18 UTC) on the
+  # selenge runners, whose CPU is the bottleneck then. The skipped required check passes.
   docker:
     name: Docker image build
-    if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
+    if: >-
+      ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' &&
+          github.event_name != 'pull_request' }}
     needs: [changes, translations]
     runs-on: selenge
     steps:

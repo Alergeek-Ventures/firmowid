@@ -675,13 +675,14 @@ Sekrety CI utrzymujemy w Infisicalu.
 
 Job `Docker image build` w `ci.yml` używa Buildx `gha` cache o zakresie
 `firmowid-app`, w trybie `max`, obejmującym również pośrednie warstwy zależności.
-Cache eksportuje tylko `main`; PR-y i merge queue go tylko odczytują. Kosztowne `mix deps.compile` jest wykonywane przed
+Cache eksportuje tylko `main`, a merge queue go tylko odczytuje. PR-y pomijają ten job,
+więc obraz sprawdza dopiero merge queue: odciąża to współdzielone runnery `selenge`. Kosztowne `mix deps.compile` jest wykonywane przed
 kopiowaniem źródeł npm i assetów; `npm ci` zależy tylko od manifestów. Pełne
 źródła assetów są kopiowane po `mix compile`, przed budowaniem assetów.
 
 Eksport cache jest opcjonalny (`ignore-error`): błędy eksportu nie przerywają
 jobu, ale błędy samego builda nadal są fatalne. Cache jest izolowany między
-branchami: PR-y i merge queue korzystają z cache `main`.
+branchami: merge queue korzysta z cache `main`.
 
 Zmierzony przypadek dla PR #38 — ten sam SHA i artefakt, drugi przebieg:
 
