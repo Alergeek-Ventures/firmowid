@@ -744,8 +744,31 @@ jobs:
         id: setup
         uses: ./.github/actions/elixir-setup
 
+      # PLTs sit in the workspace _build/plts, outside MIX_BUILD_ROOT, so the sticky
+      # cache holds its own copy (plts/); restore those first and skip the GitHub PLT
+      # cache entirely when they were used. A stale PLT is fine: `mix dialyzer --plt`
+      # below rehashes and updates it.
+      - name: Restore PLTs from the runner's build cache
+        id: sticky_plts
+        if: steps.setup.outputs.build-cache-hit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=/cache/firmowid/plts
+          # Both sides or neither, so a partial copy never mixes with the GitHub cache's.
+          if [ -n "$(compgen -G "$dir/core/*.plt" || true)" ] && [ -n "$(compgen -G "$dir/local/*.plt" || true)" ]; then
+            mkdir -p _build/plts/core _build/plts/local
+            cp -a --reflink=auto "$dir"/core/. _build/plts/core/
+            cp -a --reflink=auto "$dir"/local/. _build/plts/local/
+            echo "used=true" >> "$GITHUB_OUTPUT"
+            echo "Using PLTs from the runner's build cache."
+          else
+            echo "No PLTs in the runner's build cache; using the GitHub PLT cache."
+          fi
+
       - name: Restore core PLT cache
         id: core_plt_cache
+        if: steps.sticky_plts.outputs.used != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: plt-core-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.MIX_ENV }}-${{ steps.setup.outputs.otp-version }}-${{ steps.setup.outputs.elixir-version }}
@@ -755,6 +778,7 @@ jobs:
 
       - name: Restore PLT cache
         id: plt_cache
+        if: steps.sticky_plts.outputs.used != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: plt-v5-${{ runner.os }}-${{ runner.arch }}-${{ env.MIX_ENV }}-${{ steps.setup.outputs.otp-version }}-${{ steps.setup.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}-${{ hashFiles('mix.exs', 'config/**/*.exs') }}
@@ -779,7 +803,7 @@ jobs:
       # that no later run can read. PRs keep saving PLTs, which their next pushes reuse.
       - name: Save core PLT cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name != 'merge_group' && steps.core_plt_cache.outputs.cache-hit != 'true' && steps.plt_create.outcome == 'success'
+        if: github.event_name != 'merge_group' && steps.sticky_plts.outputs.used != 'true' && steps.core_plt_cache.outputs.cache-hit != 'true' && steps.plt_create.outcome == 'success'
         with:
           key: ${{ steps.core_plt_cache.outputs.cache-primary-key }}
           path: |
@@ -789,7 +813,7 @@ jobs:
       - name: Save PLT cache
         id: plt_cache_save
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.event_name != 'merge_group' && steps.plt_cache.outputs.cache-hit != 'true' && steps.plt_create.outcome == 'success'
+        if: github.event_name != 'merge_group' && steps.sticky_plts.outputs.used != 'true' && steps.plt_cache.outputs.cache-hit != 'true' && steps.plt_create.outcome == 'success'
         with:
           key: ${{ steps.plt_cache.outputs.cache-primary-key }}
           path: |
@@ -803,7 +827,7 @@ jobs:
         # --format dialyxir allows the raw GitHub actions logs to be useful because they have the full warning printed
         run: mix dialyzer --format github --format dialyxir
 
-      # Leaves main's deps, _build and Hex in this runner's clone of the build cache; a job
+      # Leaves main's deps, _build, PLTs and Hex in this runner's clone of the build cache; a job
       # that started from the cache built them there already. When the runner is gone,
       # the host makes the clone the cache every later job restores,
       # but only after checking the OIDC token: GitHub signs it for a push to main of this
@@ -820,9 +844,22 @@ jobs:
             exit 0
           fi
           if [ "${MIX_BUILD_ROOT:-}" != "$dir/_build" ]; then
-            rm -rf "$dir/deps" "$dir/_build" "$dir/hex"
+            rm -rf "$dir/deps" "$dir/_build" "$dir/hex" "$dir/plts"
             cp -a --reflink=auto deps _build "$dir/"
             cp -a --reflink=auto ~/.hex "$dir/hex"
+            # The PLTs go under plts/ below; nothing reads them from the cache's _build.
+            rm -rf "$dir/_build/plts"
+          fi
+          # PLTs live in the workspace _build/plts, outside MIX_BUILD_ROOT, so even a job
+          # that built in the clone has to copy them in (after --plt may have updated them).
+          # Only a complete pair replaces the cache's PLTs; otherwise the clone keeps the ones it
+          # has (a stale pair is fine: --plt updates it).
+          if [ -n "$(compgen -G '_build/plts/core/*.plt' || true)" ] && [ -n "$(compgen -G '_build/plts/local/*.plt' || true)" ]; then
+            rm -rf "$dir/plts"
+            mkdir -p "$dir/plts"
+            cp -a --reflink=auto _build/plts/core _build/plts/local "$dir/plts/"
+          else
+            echo "No complete PLT pair to keep in the build cache."
           fi
           printf '%s\n' "$IDENTITY" > "$dir/IDENTITY"
           printf '%s\n' "$GITHUB_SHA" > "$dir/COMMIT"
