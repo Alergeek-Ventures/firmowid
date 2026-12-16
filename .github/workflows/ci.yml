@@ -176,7 +176,10 @@ jobs:
           set -euo pipefail
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           hash=$(sha256sum deployment/Containerfile.seaweedfs | cut -d ' ' -f 1)
-          if docker manifest inspect "ghcr.io/alergeek-ventures/firmowid-new/seaweedfs-s3:containerfile-$hash" > /dev/null 2>&1; then
+          # Build and Test runs on amd64 (selenge) and arm64 (the office Macs), so the image
+          # counts as published only with both; an amd64-only one is published again.
+          if docker manifest inspect "ghcr.io/alergeek-ventures/firmowid-new/seaweedfs-s3:containerfile-$hash" 2> /dev/null |
+            jq -e '[.manifests[]?.platform.architecture] | index("amd64") and index("arm64")' > /dev/null; then
             echo "publish-required=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish-required=true" >> "$GITHUB_OUTPUT"
