@@ -5,14 +5,8 @@ defmodule Firmowid.Billing.PlanLimitEmails do
   `Firmowid.Billing.PlanLimits`).
   """
 
-  use Phoenix.Component
-
-  use Phoenix.VerifiedRoutes,
-    endpoint: FirmowidWeb.Core.Endpoint,
-    router: FirmowidWeb.Core.Router
-
-  import Firmowid.Mailer.Components
-  import Swoosh.Email
+  use Firmowid.Mailer.Letter
+  use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Billing.PlanLimits
@@ -31,24 +25,46 @@ defmodule Firmowid.Billing.PlanLimitEmails do
           PlanCatalog.usage(),
           [PlanCatalog.limited()],
           Date.t()
-        ) :: {:ok, Swoosh.Email.t()} | {:error, term()}
+        ) :: {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_limit_exceeded(admins, organization, usage, exceeded, decision_on) do
     limits = PlanCatalog.plan!(organization.billing_plan).limits
+    company = organization.display_name
+    decision_today? = Date.compare(decision_on, LocalDate.today()) != :gt
+    switch_off_on = Date.add(decision_on, PlanLimits.decision_days())
+    url = url(~p"/limit-planu")
 
-    assigns = %{
-      company: organization.display_name,
-      plan: plan_name(organization.billing_plan),
-      rows: Enum.map(exceeded, &{label(&1), "#{usage[&1]}, plan obejmuje #{limits[&1]}"}),
-      decision_today?: Date.compare(decision_on, LocalDate.today()) != :gt,
-      decision_on: format_date(decision_on),
-      switch_off_on: format_date(Date.add(decision_on, PlanLimits.decision_days())),
-      url: url(~p"/limit-planu")
-    }
+    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+      assigns = %{
+        plan: plan_name(organization.billing_plan),
+        rows:
+          Enum.map(exceeded, fn limited ->
+            {label(limited),
+             gettext("%{usage}, the plan includes %{limit}",
+               usage: usage[limited],
+               limit: limits[limited]
+             )}
+          end),
+        decision_today?: decision_today?,
+        decision_on: format_date(decision_on),
+        switch_off_on: format_date(switch_off_on),
+        url: url,
+        lang: lang,
+        home_url: url(~p"/"),
+        help_url: url(~p"/pomoc")
+      }
 
-    deliver(admins, "#{assigns.company} korzysta z więcej, niż obejmuje plan #{assigns.plan}", %{
-      html: limit_exceeded_html(assigns),
-      text: limit_exceeded_text(assigns)
-    })
+      new()
+      |> to(addresses)
+      |> Mailer.from_notifications()
+      |> subject(
+        gettext("%{company} uses more than the %{plan} plan includes",
+          company: company,
+          plan: assigns.plan
+        )
+      )
+      |> html_body(limit_exceeded_html(assigns))
+      |> text_body(limit_exceeded_text(assigns))
+    end)
   end
 
   @doc """
@@ -58,123 +74,190 @@ defmodule Firmowid.Billing.PlanLimitEmails do
   @spec deliver_excess_switched_off([User.t()], Organization.t(), %{
           PlanCatalog.limited() => non_neg_integer()
         }) ::
-          {:ok, Swoosh.Email.t()} | {:error, term()}
+          {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_excess_switched_off(admins, organization, switched_off) do
-    assigns = %{
-      company: organization.display_name,
-      plan: plan_name(organization.billing_plan),
-      rows:
-        for(
-          limited <- PlanCatalog.limited(),
-          switched_off[limited] > 0,
-          do: {label(limited), "#{switched_off[limited]}"}
-        ),
-      url: url(~p"/ustawienia/abonament")
-    }
+    company = organization.display_name
+    url = url(~p"/ustawienia/abonament")
 
-    deliver(
-      admins,
-      "#{assigns.company}: wyłączyliśmy to, co wykracza poza plan #{assigns.plan}",
-      %{
-        html: switched_off_html(assigns),
-        text: switched_off_text(assigns)
+    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+      assigns = %{
+        plan: plan_name(organization.billing_plan),
+        rows:
+          for(
+            limited <- PlanCatalog.limited(),
+            switched_off[limited] > 0,
+            do: {label(limited), "#{switched_off[limited]}"}
+          ),
+        url: url,
+        lang: lang,
+        home_url: url(~p"/"),
+        help_url: url(~p"/pomoc")
       }
-    )
-  end
 
-  defp deliver(admins, subject, %{html: html, text: text}) do
-    email =
       new()
-      |> to(Enum.map(admins, &to_string(&1.email)))
+      |> to(addresses)
       |> Mailer.from_notifications()
-      |> subject(subject)
-      |> html_body(html)
-      |> text_body(text)
-
-    with {:ok, _metadata} <- Mailer.deliver(email) do
-      {:ok, email}
-    end
+      |> subject(
+        gettext("%{company}: we switched off what exceeds the %{plan} plan",
+          company: company,
+          plan: assigns.plan
+        )
+      )
+      |> html_body(switched_off_html(assigns))
+      |> text_body(switched_off_text(assigns))
+    end)
   end
 
   defp limit_exceeded_html(assigns) do
+    assigns = Map.put(assigns, :title, exceeded_title(assigns))
+
     to_html(~H"""
-    <.email preheader={"Wszystko działa normalnie. Decyzja od #{@decision_on}."}>
-      <:headline>Twoja firma korzysta z więcej, niż obejmuje plan {@plan}</:headline>
-      <:lead :if={!@decision_today?}>Wszystko działa normalnie do {@decision_on}.</:lead>
-      <:lead :if={@decision_today?}>Wszystko działa, ale potrzebujemy Twojej decyzji.</:lead>
-      <.detail_row :for={{label, value} <- @rows} label={label} value={value} />
-      <div style="height:24px; line-height:24px; font-size:0;">&nbsp;</div>
-      <.paragraph :if={!@decision_today?}>
-        Od {@decision_on} wybierzesz: wyższy plan albo to, co zostaje włączone w planie {@plan}.
+    <.letter
+      title={@title}
+      preheader={preheader(@decision_today?, @decision_on)}
+      lang={@lang}
+    >
+      <.paragraph :if={!@decision_today?} margin_bottom={16}>
+        {gettext("Everything works normally until %{date}.", date: @decision_on)}
       </.paragraph>
-      <.paragraph :if={@decision_today?}>
-        Wybierz wyższy plan albo to, co zostaje włączone w planie {@plan}.
+      <.paragraph :if={@decision_today?} margin_bottom={16}>
+        {gettext("Everything works, but we need your decision.")}
+      </.paragraph>
+      <.detail_row :for={{label, value} <- @rows} label={label} value={value} />
+      <.paragraph :if={!@decision_today?} margin_top={24} margin_bottom={16}>
+        {gettext(
+          "From %{date} you will need to choose: a higher plan or what stays switched on in the %{plan} plan.",
+          date: @decision_on,
+          plan: @plan
+        )}
+      </.paragraph>
+      <.paragraph :if={@decision_today?} margin_top={24} margin_bottom={16}>
+        {gettext(
+          "Choose a higher plan or what stays switched on in the %{plan} plan.",
+          plan: @plan
+        )}
       </.paragraph>
       <.paragraph>
-        Jeśli nie wybierzesz, {@switch_off_on} wyłączymy najnowsze osoby, banki i projekty ponad limit.
-        Niczego nie usuwamy, a wyższy plan od razu je przywróci.
+        {gettext(
+          "If you do not choose, on %{date} we will switch off the most recently added people, banks and projects above the limit. Nothing is deleted, and a higher plan brings them back right away.",
+          date: @switch_off_on
+        )}
       </.paragraph>
-      <.button href={@url}>{if @decision_today?, do: "Wybierz teraz", else: "Zobacz możliwości"}</.button>
+      <.action href={@url}>
+        {if @decision_today?,
+          do: gettext("Choose now"),
+          else: gettext("See your options")}
+      </.action>
       <:footer>
-        <.fallback_link href={@url} />
+        <.fallback_line href={@url} lang={@lang} />
+        <.company_line home_url={@home_url} help_url={@help_url} lang={@lang} />
+        <.footer_line margin_bottom={0}>
+          {gettext("You receive this email as an organization administrator in Firmowid.")}
+        </.footer_line>
       </:footer>
-    </.email>
+    </.letter>
     """)
   end
 
+  defp preheader(true, _decision_on), do: gettext("Everything works, but we need your decision.")
+
+  defp preheader(false, decision_on),
+    do: gettext("Everything works normally. A choice is needed from %{date}.", date: decision_on)
+
+  defp exceeded_title(assigns) do
+    gettext("Your company uses more than the %{plan} plan includes", plan: assigns.plan)
+  end
+
   defp limit_exceeded_text(assigns) do
+    choice =
+      if assigns.decision_today? do
+        gettext(
+          "Choose a higher plan or what stays switched on in the %{plan} plan.",
+          plan: assigns.plan
+        )
+      else
+        gettext(
+          "Everything works normally until %{date}. From that day you will need to choose: a higher plan or what stays switched on in the %{plan} plan.",
+          date: assigns.decision_on,
+          plan: assigns.plan
+        )
+      end
+
     """
-    Twoja firma korzysta z więcej, niż obejmuje plan #{assigns.plan}.
+    #{exceeded_title(assigns)}
 
     #{Enum.map_join(assigns.rows, "\n", fn {label, value} -> "#{label}: #{value}" end)}
 
-    #{if assigns.decision_today?, do: "Wybierz wyższy plan albo to, co zostaje włączone w planie #{assigns.plan}.", else: "Wszystko działa normalnie do #{assigns.decision_on}. Od tego dnia wybierzesz: wyższy plan albo to, co zostaje włączone w planie #{assigns.plan}."}
+    #{choice}
 
-    Jeśli nie wybierzesz, #{assigns.switch_off_on} wyłączymy najnowsze osoby, banki i projekty ponad limit. Niczego nie usuwamy, a wyższy plan od razu je przywróci.
+    #{gettext("If you do not choose, on %{date} we will switch off the most recently added people, banks and projects above the limit. Nothing is deleted, and a higher plan brings them back right away.",
+    date: assigns.switch_off_on)}
 
+    #{if assigns.decision_today?,
+      do: gettext("Choose now"),
+      else: gettext("See your options")}:
     #{assigns.url}
     """
   end
 
   defp switched_off_html(assigns) do
+    assigns = Map.put(assigns, :title, switched_off_title(assigns))
+
     to_html(~H"""
-    <.email preheader="Niczego nie usunęliśmy. Wyższy plan wszystko przywróci.">
-      <:headline>Wyłączyliśmy to, co wykracza poza plan {@plan}</:headline>
-      <:lead>Nie było decyzji, więc zostały najstarsze osoby, banki i projekty.</:lead>
-      <.detail_row :for={{label, value} <- @rows} label={label} value={value} />
-      <div style="height:24px; line-height:24px; font-size:0;">&nbsp;</div>
-      <.paragraph>
-        Niczego nie usunęliśmy. Osoby i projekty są w archiwum, a konta w wyłączonych bankach zachowały historię, tylko się nie synchronizują.
-        Wyższy plan od razu je przywróci.
+    <.letter
+      title={@title}
+      preheader={gettext("We did not delete anything. A higher plan will restore everything.")}
+      lang={@lang}
+    >
+      <.paragraph margin_bottom={16}>
+        {gettext(
+          "No choice was made, so we switched off the most recently added people, banks and projects above the limit:"
+        )}
       </.paragraph>
-      <.button href={@url}>Zobacz abonament</.button>
+      <.detail_row :for={{label, value} <- @rows} label={label} value={value} />
+      <.paragraph margin_top={24}>
+        {gettext(
+          "We did not delete anything. People and projects are in the archive, and accounts in switched-off banks kept their history but no longer sync. A higher plan will restore them right away."
+        )}
+      </.paragraph>
+      <.action href={@url}>{gettext("See the subscription")}</.action>
       <:footer>
-        <.fallback_link href={@url} />
+        <.fallback_line href={@url} lang={@lang} />
+        <.company_line home_url={@home_url} help_url={@help_url} lang={@lang} />
+        <.footer_line margin_bottom={0}>
+          {gettext("You receive this email as an organization administrator in Firmowid.")}
+        </.footer_line>
       </:footer>
-    </.email>
+    </.letter>
     """)
+  end
+
+  defp switched_off_title(assigns) do
+    gettext("We switched off what exceeds the %{plan} plan", plan: assigns.plan)
   end
 
   defp switched_off_text(assigns) do
     """
-    Wyłączyliśmy to, co wykracza poza plan #{assigns.plan}.
+    #{switched_off_title(assigns)}
 
+    #{gettext("No choice was made, so we switched off the most recently added people, banks and projects above the limit:")}
     #{Enum.map_join(assigns.rows, "\n", fn {label, value} -> "#{label}: #{value}" end)}
 
-    Niczego nie usunęliśmy. Osoby i projekty są w archiwum, a konta w wyłączonych bankach zachowały historię, tylko się nie synchronizują. Wyższy plan od razu je przywróci.
+    #{gettext("We did not delete anything. People and projects are in the archive, and accounts in switched-off banks kept their history but no longer sync. A higher plan will restore them right away.")}
 
+    #{gettext("See the subscription")}:
     #{assigns.url}
     """
   end
 
-  defp label(:users), do: "Osoby"
-  defp label(:bank_institutions), do: "Banki"
-  defp label(:active_projects), do: "Projekty"
+  defp label(:users), do: gettext("Users")
+  defp label(:bank_institutions), do: gettext("Banks")
+  defp label(:active_projects), do: gettext("Projects")
 
-  defp plan_name(:free), do: "Darmowy"
-  defp plan_name(:mini), do: "Mini"
-  defp plan_name(:przedsiebiorca), do: "Przedsiębiorca"
-  defp plan_name(:firma), do: "Firma"
+  defp plan_name(:free), do: gettext("Free")
+  defp plan_name(:mini), do: gettext("Mini")
+  defp plan_name(:przedsiebiorca), do: gettext("Entrepreneur")
+  defp plan_name(:firma), do: gettext("Company")
 
-  defp format_date(date), do: Firmowid.Cldr.Date.to_string!(date, format: :long, locale: "pl")
+  defp format_date(date), do: Firmowid.Cldr.Date.to_string!(date, format: :long)
 end

@@ -6,14 +6,8 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
   contract is submitted.
   """
 
-  use Phoenix.Component
-
-  use Phoenix.VerifiedRoutes,
-    endpoint: FirmowidWeb.Core.Endpoint,
-    router: FirmowidWeb.Core.Router
-
-  import Firmowid.Mailer.Components
-  import Swoosh.Email
+  use Firmowid.Mailer.Letter
+  use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Core.Member
   alias Firmowid.Core.User
@@ -24,24 +18,29 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
   Notifies the employee that a new pending_signature contract awaits signing.
   """
   @spec deliver_pending_signature(Member.t() | map(), UserEmploymentContract.t()) ::
-          {:ok, Swoosh.Email.t()} | {:error, term()}
+          {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_pending_signature(member, contract) do
-    recipient = to_string(member.user.email)
     url = profile_url()
-    html = render_pending_signature_html(member, contract, url)
-    text = render_pending_signature_text(member, contract, url)
 
-    email =
+    Mailer.deliver_in_languages([member.user], fn lang, addresses ->
+      assigns = %{
+        signed_at: format_date(contract.signed_at),
+        starts_at: format_date(contract.starts_at),
+        contract_type: contract_type_label(contract.contract_type),
+        position: contract.position || "—",
+        url: url,
+        lang: lang,
+        home_url: url(~p"/"),
+        help_url: url(~p"/pomoc")
+      }
+
       new()
-      |> to(recipient)
+      |> to(addresses)
       |> Mailer.from_notifications()
-      |> subject("Nowa umowa do podpisu")
-      |> html_body(html)
-      |> text_body(text)
-
-    with {:ok, _metadata} <- Mailer.deliver(email) do
-      {:ok, email}
-    end
+      |> subject(gettext("Your employment contract is waiting for your signature"))
+      |> html_body(render_pending_signature_html(assigns))
+      |> text_body(render_pending_signature_text(assigns))
+    end)
   end
 
   @doc """
@@ -52,105 +51,130 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
           UserEmploymentContract.t(),
           Member.t() | map()
         ) ::
-          {:ok, Swoosh.Email.t()} | {:error, term()}
+          {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_signed_submitted_to_admins(admins, contract, employee) do
     employee_name = user_name(employee)
     url = employee_profile_url(employee)
-    recipients = Enum.map(admins, &to_string(&1.email))
 
-    html = render_admin_signed_html(employee_name, contract, url)
-    text = render_admin_signed_text(employee_name, contract, url)
+    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+      assigns = %{
+        employee_name: employee_name,
+        signed_at: format_date(contract.signed_at),
+        starts_at: format_date(contract.starts_at),
+        contract_type: contract_type_label(contract.contract_type),
+        position: contract.position || "—",
+        url: url,
+        lang: lang,
+        home_url: url(~p"/"),
+        help_url: url(~p"/pomoc")
+      }
 
-    email =
       new()
-      |> to(recipients)
+      |> to(addresses)
       |> Mailer.from_notifications()
-      |> subject("Podpisana umowa: #{employee_name}")
-      |> html_body(html)
-      |> text_body(text)
-
-    with {:ok, _metadata} <- Mailer.deliver(email) do
-      {:ok, email}
-    end
+      |> subject(gettext("Signed contract: %{employee}", employee: employee_name))
+      |> html_body(render_admin_signed_html(assigns))
+      |> text_body(render_admin_signed_text(assigns))
+    end)
   end
 
-  defp render_pending_signature_html(member, contract, url) do
-    assigns = %{
-      user_name: user_name(member),
-      signed_at: format_date(contract.signed_at),
-      starts_at: format_date(contract.starts_at),
-      contract_type: contract_type_label(contract.contract_type),
-      position: contract.position || "—",
-      url: url
-    }
-
+  defp render_pending_signature_html(assigns) do
     to_html(~H"""
-    <.email preheader={"#{@contract_type}, od #{@starts_at}"} figure={:invoice}>
-      <:headline>Nowa umowa do podpisu</:headline>
-      <:lead>{@user_name}, pobierz umowę z profilu i prześlij podpisaną wersję.</:lead>
-      <.detail_row label="Data podpisania" value={@signed_at} />
-      <.detail_row label="Data rozpoczęcia" value={@starts_at} />
-      <.detail_row label="Rodzaj umowy" value={@contract_type} />
-      <.detail_row label="Stanowisko" value={@position} />
-      <.button href={@url}>Otwórz profil w Firmowidzie</.button>
+    <.letter
+      title={gettext("Your employment contract is waiting for your signature")}
+      preheader={
+        gettext("%{contract_type}, from %{starts_at}",
+          contract_type: @contract_type,
+          starts_at: @starts_at
+        )
+      }
+      lang={@lang}
+    >
+      <.paragraph margin_bottom={16}>
+        {gettext(
+          "Download the contract from your profile, sign it and upload the signed version there."
+        )}
+      </.paragraph>
+      <.detail_row label={gettext("Contract date")} value={@signed_at} />
+      <.detail_row label={gettext("Start date")} value={@starts_at} />
+      <.detail_row label={gettext("Contract type")} value={@contract_type} />
+      <.detail_row label={gettext("Position")} value={@position} />
+      <.action href={@url}>{gettext("Open your profile in Firmowid")}</.action>
       <:footer>
-        <.fallback_link href={@url} />
+        <.fallback_line href={@url} lang={@lang} />
+        <.company_line home_url={@home_url} help_url={@help_url} lang={@lang} />
+        <.footer_line margin_bottom={0}>
+          {gettext(
+            "You receive this email because a contract in Firmowid is waiting for your signature."
+          )}
+        </.footer_line>
       </:footer>
-    </.email>
+    </.letter>
     """)
   end
 
-  defp render_pending_signature_text(member, contract, url) do
+  defp render_pending_signature_text(assigns) do
     """
-    Nowa umowa do podpisu
-    Pracownik: #{user_name(member)}
-    Data podpisania: #{format_date(contract.signed_at)}
-    Data rozpoczęcia: #{format_date(contract.starts_at)}
-    Rodzaj umowy: #{contract_type_label(contract.contract_type)}
-    Stanowisko: #{contract.position || "—"}
+    #{gettext("Your employment contract is waiting for your signature")}
 
-    Otwórz profil w Firmowidzie:
-    #{url}
+    #{gettext("Download the contract from your profile, sign it and upload the signed version there.")}
+
+    #{gettext("Contract date")}: #{assigns.signed_at}
+    #{gettext("Start date")}: #{assigns.starts_at}
+    #{gettext("Contract type")}: #{assigns.contract_type}
+    #{gettext("Position")}: #{assigns.position}
+
+    #{gettext("Open your profile in Firmowid")}:
+    #{assigns.url}
     """
   end
 
-  defp render_admin_signed_html(employee_name, contract, url) do
-    assigns = %{
-      employee_name: employee_name,
-      signed_at: format_date(contract.signed_at),
-      starts_at: format_date(contract.starts_at),
-      contract_type: contract_type_label(contract.contract_type),
-      position: contract.position || "—",
-      url: url
-    }
-
+  defp render_admin_signed_html(assigns) do
     to_html(~H"""
-    <.email preheader={"#{@contract_type}, od #{@starts_at}"} figure={:invoice}>
-      <:headline>Podpisana umowa: {@employee_name}</:headline>
-      <:lead>Dokument jest w profilu pracownika.</:lead>
-      <.detail_row label="Data podpisania" value={@signed_at} />
-      <.detail_row label="Data rozpoczęcia" value={@starts_at} />
-      <.detail_row label="Rodzaj umowy" value={@contract_type} />
-      <.detail_row label="Stanowisko" value={@position} />
-      <.button href={@url}>Otwórz profil pracownika</.button>
+    <.letter
+      title={gettext("Signed contract: %{employee}", employee: @employee_name)}
+      preheader={
+        gettext("%{contract_type}, from %{starts_at}",
+          contract_type: @contract_type,
+          starts_at: @starts_at
+        )
+      }
+      lang={@lang}
+    >
+      <.paragraph margin_bottom={16}>
+        {gettext("The document is in the employee's profile.")}
+      </.paragraph>
+      <.detail_row label={gettext("Employee")} value={@employee_name} />
+      <.detail_row label={gettext("Contract date")} value={@signed_at} />
+      <.detail_row label={gettext("Start date")} value={@starts_at} />
+      <.detail_row label={gettext("Contract type")} value={@contract_type} />
+      <.detail_row label={gettext("Position")} value={@position} />
+      <.action href={@url}>{gettext("Open the employee's profile in Firmowid")}</.action>
       <:footer>
-        <.fallback_link href={@url} />
+        <.fallback_line href={@url} lang={@lang} />
+        <.company_line home_url={@home_url} help_url={@help_url} lang={@lang} />
+        <.footer_line margin_bottom={0}>
+          {gettext("You receive this email as an organization administrator in Firmowid.")}
+        </.footer_line>
       </:footer>
-    </.email>
+    </.letter>
     """)
   end
 
-  defp render_admin_signed_text(employee_name, contract, url) do
+  defp render_admin_signed_text(assigns) do
     """
-    Podpisana umowa
-    Pracownik: #{employee_name}
-    Data podpisania: #{format_date(contract.signed_at)}
-    Data rozpoczęcia: #{format_date(contract.starts_at)}
-    Rodzaj umowy: #{contract_type_label(contract.contract_type)}
-    Stanowisko: #{contract.position || "—"}
+    #{gettext("Signed contract: %{employee}", employee: assigns.employee_name)}
 
-    Otwórz profil pracownika w Firmowidzie:
-    #{url}
+    #{gettext("The document is in the employee's profile.")}
+
+    #{gettext("Employee")}: #{assigns.employee_name}
+    #{gettext("Contract date")}: #{assigns.signed_at}
+    #{gettext("Start date")}: #{assigns.starts_at}
+    #{gettext("Contract type")}: #{assigns.contract_type}
+    #{gettext("Position")}: #{assigns.position}
+
+    #{gettext("Open the employee's profile in Firmowid")}:
+    #{assigns.url}
     """
   end
 
@@ -164,12 +188,12 @@ defmodule Firmowid.Payroll.EmploymentContractEmails do
 
   defp employee_profile_url(%{id: member_id}), do: url(~p"/zarzadzanie/pracownicy/#{member_id}/profil")
 
-  defp contract_type_label(:uop), do: "Umowa o pracę"
+  defp contract_type_label(:uop), do: gettext("Employment contract")
   defp contract_type_label(:b2b), do: "B2B"
-  defp contract_type_label(:uz), do: "Umowa zlecenie"
-  defp contract_type_label(:uod), do: "Umowa o dzieło"
-  defp contract_type_label(_), do: "—"
+  defp contract_type_label(:uz), do: gettext("Contract of mandate")
+  defp contract_type_label(:uod), do: gettext("Contract for specific work")
+  defp contract_type_label(nil), do: "—"
 
-  defp format_date(%Date{} = date), do: Calendar.strftime(date, "%d-%m-%Y")
-  defp format_date(_), do: "—"
+  defp format_date(nil), do: "—"
+  defp format_date(%Date{} = date), do: Calendar.strftime(date, "%d.%m.%Y")
 end

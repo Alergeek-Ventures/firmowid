@@ -20,9 +20,9 @@ defmodule Firmowid.Payroll.EmploymentContractEmailsTest do
       position: "Programista"
     }
 
-    assert {:ok, email} =
+    assert {:ok, [email]} =
              EmploymentContractEmails.deliver_signed_submitted_to_admins(
-               [%{email: "admin@example.com"}],
+               [%{email: "admin@example.com", locale: nil}],
                contract,
                employee
              )

@@ -1,16 +1,11 @@
 defmodule Firmowid.Timetracker.LeaveRequestEmails do
   @moduledoc """
-  Emails for leave/absence requests. Dispatches notifications to org admins when a new request is submitted.
+  Emails for leave/absence requests. Dispatches notifications to org admins when a new
+  request is submitted, each admin in their own language (Polish when they chose none).
   """
 
-  use Phoenix.Component
-
-  use Phoenix.VerifiedRoutes,
-    endpoint: FirmowidWeb.Core.Endpoint,
-    router: FirmowidWeb.Core.Router
-
-  import Firmowid.Mailer.Components
-  import Swoosh.Email
+  use Firmowid.Mailer.Letter
+  use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Core.Member
   alias Firmowid.Core.User
@@ -18,76 +13,82 @@ defmodule Firmowid.Timetracker.LeaveRequestEmails do
   alias Firmowid.Timetracker.LeaveRequest
 
   @doc """
-  Notifies an admin that a new leave/absence request was submitted.
+  Notifies the admins that a new leave/absence request was submitted.
   """
-
   @spec deliver_new_leave_request(
           [User.t() | map()],
           LeaveRequest.t(),
           Swoosh.Attachment.t() | nil,
           Member.t() | map()
         ) ::
-          {:ok, Swoosh.Email.t()} | {:error, term()}
+          {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_new_leave_request(admins, leave_request, attachment, employee) do
     employee_name = employee_name(employee)
     url = leave_tab_url(employee.id)
-    recipients = Enum.map(admins, &to_string(&1.email))
 
-    html = render_html(employee_name, leave_request, url)
-    text = render_text(employee_name, leave_request, url)
-
-    email =
+    Mailer.deliver_in_languages(admins, fn lang, addresses ->
       new()
-      |> to(recipients)
+      |> to(addresses)
       |> Mailer.from_notifications()
-      |> subject("Nowy wniosek: #{employee_name}")
-      |> html_body(html)
-      |> text_body(text)
+      |> subject(subject_line(leave_request.category, employee_name))
+      |> html_body(render_html(employee_name, leave_request, url, lang))
+      |> text_body(render_text(employee_name, leave_request, url))
       |> then(fn email ->
         if attachment, do: Swoosh.Email.attachment(email, attachment), else: email
       end)
-
-    with {:ok, _metadata} <- Mailer.deliver(email) do
-      {:ok, email}
-    end
+    end)
   end
 
   # sobelow_skip ["XSS.Raw"]
   # format_note/1 HTML-escapes the user's note before adding fixed <br> tags;
   # raw/1 preserves those line breaks without trusting any user-supplied markup.
-  defp render_html(employee_name, leave_request, url) do
+  defp render_html(employee_name, leave_request, url, lang) do
     assigns = %{
+      title: title(leave_request.category),
       employee_name: employee_name,
-      category_label: category_label(leave_request.category),
       reason_label: reason_label(leave_request.reason),
-      starts_on: format_date(leave_request.starts_on),
-      ends_on: format_date(leave_request.ends_on),
+      period: period(leave_request),
       note: format_note(leave_request.note),
-      url: url
+      url: url,
+      lang: lang,
+      home_url: url(~p"/"),
+      help_url: url(~p"/pomoc")
     }
 
     to_html(~H"""
-    <.email preheader={"#{@employee_name}, #{@starts_on} – #{@ends_on}"} figure={:hourglass}>
-      <:headline>Nowy wniosek: {@category_label}</:headline>
-      <:lead>{@employee_name}</:lead>
-      <.detail_row label="Powód" value={@reason_label} />
-      <.detail_row label="Okres" value={"#{@starts_on} – #{@ends_on}"} />
-      <.quotation :if={@note != ""} label="Treść">{Phoenix.HTML.raw(@note)}</.quotation>
-      <.button href={@url}>Otwórz wniosek w Firmowidzie</.button>
+    <.letter title={@title} preheader={"#{@employee_name}, #{@period}"} lang={@lang}>
+      <.detail_row label={gettext("Employee")} value={@employee_name} />
+      <.detail_row label={pgettext("leave request", "Type")} value={@reason_label} />
+      <.detail_row label={gettext("Period")} value={@period} />
+      <.quotation :if={@note != ""} label={gettext("Additional information")}>
+        {Phoenix.HTML.raw(@note)}
+      </.quotation>
+      <.action href={@url}>{gettext("Open the request in Firmowid")}</.action>
       <:footer>
-        <.fallback_link href={@url} />
+        <.fallback_line href={@url} lang={@lang} />
+        <.company_line home_url={@home_url} help_url={@help_url} lang={@lang} />
+        <.footer_line margin_bottom={0}>
+          {gettext("You receive this email as an organization administrator in Firmowid.")}
+        </.footer_line>
       </:footer>
-    </.email>
+    </.letter>
     """)
   end
 
   defp render_text(employee_name, leave_request, url) do
+    note =
+      case leave_request.note do
+        note when note in [nil, ""] -> ""
+        note -> "#{gettext("Additional information")}: #{note}\n\n"
+      end
+
     """
-    Nowy wniosek o #{category_label(leave_request.category)}
-    Pracownik: #{employee_name}
-    Powód: #{reason_label(leave_request.reason)}
-    Okres: #{format_date(leave_request.starts_on)} - #{format_date(leave_request.ends_on)}
-    #{note_block(leave_request.note)}Otwórz w Firmowidzie:
+    #{title(leave_request.category)}
+    #{gettext("Employee")}: #{employee_name}
+    #{pgettext("leave request", "Type")}: #{reason_label(leave_request.reason)}
+    #{gettext("Period")}: #{period(leave_request)}
+
+    #{note}#{gettext("Open the request in Firmowid")}:
     #{url}
     """
   end
@@ -98,17 +99,22 @@ defmodule Firmowid.Timetracker.LeaveRequestEmails do
 
   defp leave_tab_url(member_id), do: url(~p"/zarzadzanie/pracownicy/#{member_id}/urlopy")
 
-  defp category_label(:leave), do: "Urlop"
-  defp category_label(:absence), do: "Nieobecność"
-  defp category_label(_), do: "—"
+  defp subject_line(:leave, employee), do: gettext("New leave request: %{employee}", employee: employee)
 
-  defp reason_label(:vacation), do: "Urlop wypoczynkowy"
-  defp reason_label(:sick), do: "Zwolnienie lekarskie"
-  defp reason_label(:unpaid), do: "Urlop bezpłatny"
-  defp reason_label(:indisposition), do: "Niedyspozycja"
-  defp reason_label(:rest), do: "Wypoczynek"
-  defp reason_label(:other), do: "Inne"
-  defp reason_label(_), do: "—"
+  defp subject_line(:absence, employee), do: gettext("New absence request: %{employee}", employee: employee)
+
+  defp title(:leave), do: gettext("New leave request")
+  defp title(:absence), do: gettext("New absence request")
+
+  # The labels of the leave pages (FirmowidWeb.Timetracker.Utilities.LeavePresentation).
+  defp reason_label(:vacation), do: pgettext("leave type", "Annual leave")
+  defp reason_label(:sick), do: pgettext("leave type", "Sick leave")
+  defp reason_label(:unpaid), do: pgettext("leave type", "Unpaid leave")
+  defp reason_label(:indisposition), do: pgettext("leave type", "Indisposition")
+  defp reason_label(:rest), do: pgettext("leave type", "Rest")
+  defp reason_label(:other), do: pgettext("leave type", "Other")
+
+  defp period(leave_request), do: "#{format_date(leave_request.starts_on)} – #{format_date(leave_request.ends_on)}"
 
   defp format_note(note) when note in [nil, ""], do: ""
 
@@ -119,9 +125,5 @@ defmodule Firmowid.Timetracker.LeaveRequestEmails do
     |> String.replace("\n", "<br>")
   end
 
-  defp note_block(note) when note in [nil, ""], do: ""
-  defp note_block(note), do: "Treść: #{note}\n\n"
-
-  defp format_date(%Date{} = date), do: Calendar.strftime(date, "%d-%m-%Y")
-  defp format_date(_), do: "—"
+  defp format_date(date), do: Calendar.strftime(date, "%d.%m.%Y")
 end

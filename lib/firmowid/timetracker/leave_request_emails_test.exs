@@ -20,9 +20,9 @@ defmodule Firmowid.Timetracker.LeaveRequestEmailsTest do
       user: %{email: "jan@example.com"}
     }
 
-    admin = %{email: "admin@example.com"}
+    admin = %{email: "admin@example.com", locale: nil}
 
-    assert {:ok, email} =
+    assert {:ok, [email]} =
              LeaveRequestEmails.deliver_new_leave_request([admin], leave_request, nil, employee)
 
     assert email.html_body =~ "<!doctype html>"
@@ -30,7 +30,7 @@ defmodule Firmowid.Timetracker.LeaveRequestEmailsTest do
     refute email.html_body =~ "&amp;lt;sprawdź&amp;gt;"
     assert email.html_body =~ "Otwórz wniosek w Firmowidzie"
     assert email.html_body =~ "/zarzadzanie/pracownicy/#{member_id}/urlopy"
-    assert email.text_body =~ "Treść: Pilne <sprawdź>"
+    assert email.text_body =~ "Pilne <sprawdź>"
   end
 
   test "links to the member's leave tab even when the member has no account" do
@@ -44,9 +44,9 @@ defmodule Firmowid.Timetracker.LeaveRequestEmailsTest do
 
     member_id = Ash.UUID.generate()
     employee = %{id: member_id, name: nil, user: nil}
-    admin = %{email: "admin@example.com"}
+    admin = %{email: "admin@example.com", locale: nil}
 
-    assert {:ok, email} =
+    assert {:ok, [email]} =
              LeaveRequestEmails.deliver_new_leave_request([admin], leave_request, nil, employee)
 
     assert email.html_body =~ "/zarzadzanie/pracownicy/#{member_id}/urlopy"

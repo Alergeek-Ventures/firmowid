@@ -1,11 +1,8 @@
 defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
-  @moduledoc "Delivers submitted hours record change requests to organization administrators."
+  @moduledoc "Delivers submitted hours record change requests to organization administrators, each in their own language (Polish when they chose none)."
   use Ash.Resource.Actions.Implementation
+  use Firmowid.Mailer.Letter
   use Gettext, backend: Firmowid.Gettext
-  use Phoenix.Component
-
-  import Firmowid.Mailer.Components
-  import Swoosh.Email, except: [assign: 3]
 
   alias Firmowid.Core
   alias Firmowid.Mailer
@@ -26,7 +23,7 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
 
     with {:ok, record} <- HoursRecord.get(signal.hours_record_id, scope: scope),
          {:ok, admins} <- Core.list_users(%{status: :active, role: :admin}, scope: scope),
-         {:ok, _email} <- deliver(record, admins) do
+         {:ok, _emails} <- deliver(record, admins) do
       :ok
     end
   end
@@ -34,51 +31,25 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
   defp deliver(_record, []), do: {:error, :no_organization_admins}
 
   defp deliver(record, admins) do
-    Gettext.with_locale(Firmowid.Gettext, "pl", fn ->
-      employee_email = record.member.user && to_string(record.member.user.email)
+    employee_email = record.member.user && to_string(record.member.user.email)
 
-      employee =
-        case record.member.name do
-          name when is_binary(name) and name != "" -> name
-          _ -> employee_email || ""
-        end
+    employee =
+      case record.member.name do
+        name when is_binary(name) and name != "" -> name
+        _ -> employee_email || ""
+      end
 
-      month = Date.new!(record.year, record.month, 1)
+    month = Date.new!(record.year, record.month, 1)
+    url = employee_url(record.member_id, month)
 
-      url = employee_url(record.member_id, month)
-
-      kind =
-        case record.change_request_kind do
-          :correction -> gettext("Correction")
-          :cancellation -> gettext("Cancellation")
-        end
-
-      body =
-        gettext(
-          "Employee: %{employee}\nPeriod: %{month}/%{year}\nRequest: %{kind}\nReason: %{reason}\n\nReview this request in Firmowid: %{url}\nThis email is a notification only. Accept or reject the request in the application.",
-          employee: employee,
-          month: record.month,
-          year: record.year,
-          kind: kind,
-          reason: record.change_request_reason,
-          url: url
-        )
-
-      assigns = %{
-        headline: headline(record.change_request_kind, employee, month),
-        reason: record.change_request_reason,
-        employee_email: employee_email,
-        url: url
-      }
-
-      Swoosh.Email.new()
-      |> to(Enum.map(admins, &to_string(&1.email)))
+    Mailer.deliver_in_languages(admins, fn lang, addresses ->
+      new()
+      |> to(addresses)
       |> Mailer.from_notifications()
       |> reply_to_employee(employee_email)
       |> subject(gettext("Hours record change request"))
-      |> text_body(body)
-      |> html_body(to_html(html(assigns)))
-      |> Mailer.deliver()
+      |> html_body(render_html(record, employee, employee_email, month, url, lang))
+      |> text_body(render_text(record, employee, employee_email, month, url))
     end)
   end
 
@@ -91,12 +62,59 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
 
   defp reply_to_employee(email, address), do: reply_to(email, address)
 
+  defp render_html(record, employee, employee_email, month, url, lang) do
+    assigns = %{
+      title: headline(record.change_request_kind, employee, month),
+      reason: record.change_request_reason,
+      employee_email: employee_email,
+      url: url,
+      lang: lang,
+      home_url: url(~p"/"),
+      help_url: url(~p"/pomoc")
+    }
+
+    to_html(~H"""
+    <.letter title={@title} preheader={@reason} lang={@lang}>
+      <.quotation label={gettext("Reason")} margin="0 0 24px">{@reason}</.quotation>
+      <.paragraph :if={@employee_email}>
+        {gettext("Replies to this email go to %{email}.", email: @employee_email)}
+      </.paragraph>
+      <.action href={@url}>{gettext("Review the request")}</.action>
+      <:footer>
+        <.fallback_line href={@url} lang={@lang} />
+        <.company_line home_url={@home_url} help_url={@help_url} lang={@lang} />
+        <.footer_line margin_bottom={0}>
+          {gettext("You receive this email as an organization administrator in Firmowid.")}
+        </.footer_line>
+      </:footer>
+    </.letter>
+    """)
+  end
+
+  defp render_text(record, employee, employee_email, month, url) do
+    replies =
+      if employee_email do
+        "\n\n" <> gettext("Replies to this email go to %{email}.", email: employee_email)
+      else
+        ""
+      end
+
+    """
+    #{headline(record.change_request_kind, employee, month)}
+    #{gettext("Employee")}: #{employee}
+    #{gettext("Period")}: #{period(month)}
+    #{gettext("Reason")}: #{record.change_request_reason}#{replies}
+
+    #{gettext("Review the request")}: #{url}
+    """
+  end
+
+  defp period(month) do
+    Firmowid.Cldr.Date.to_string!(month, format: "LLLL y")
+  end
+
   defp headline(kind, employee, month) do
-    period =
-      Firmowid.Cldr.Date.to_string!(month,
-        format: "LLLL y",
-        locale: Gettext.get_locale(Firmowid.Gettext)
-      )
+    period = period(month)
 
     case kind do
       :correction ->
@@ -111,24 +129,5 @@ defmodule Firmowid.Timetracker.Actions.NotifyAdminsAboutHoursRecordChange do
           period: period
         )
     end
-  end
-
-  defp html(assigns) do
-    ~H"""
-    <.email preheader={@reason} figure={:hourglass}>
-      <:headline>{@headline}</:headline>
-      <.quotation label={gettext("Reason")}>{@reason}</.quotation>
-      <.paragraph :if={@employee_email}>
-        {gettext("Replies to this email go to %{email}.", email: @employee_email)}
-      </.paragraph>
-      <.button href={@url}>{gettext("Review the request")}</.button>
-      <:footer>
-        <.note>
-          {gettext("You receive this email as an organization administrator in Firmowid.")}
-        </.note>
-        <.fallback_link href={@url} />
-      </:footer>
-    </.email>
-    """
   end
 end
