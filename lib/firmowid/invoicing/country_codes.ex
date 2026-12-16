@@ -258,6 +258,163 @@ defmodule Firmowid.Invoicing.CountryCodes do
     end
   end
 
+  # The interface languages, whose CLDR country names an address may end with.
+  @address_name_locales [:pl, :en, :uk]
+
+  # Names an address abroad may end with that CLDR has not in the interface languages: the
+  # country's own name, and common names CLDR leaves out. Keys as `Cldr.Territory.normalize_name/1`
+  # gives them.
+  @other_country_names %{
+    "anglia" => "GB",
+    "belgië" => "BE",
+    "belgique" => "BE",
+    "danmark" => "DK",
+    "deutschland" => "DE",
+    "eesti" => "EE",
+    "england" => "GB",
+    "españa" => "ES",
+    "great britain" => "GB",
+    "holland" => "NL",
+    "hrvatska" => "HR",
+    "italia" => "IT",
+    "latvija" => "LV",
+    "lietuva" => "LT",
+    "lëtzebuerg" => "LU",
+    "magyarország" => "HU",
+    "nederland" => "NL",
+    "norge" => "NO",
+    "österreich" => "AT",
+    "românia" => "RO",
+    "schweiz" => "CH",
+    "scotland" => "GB",
+    "slovenija" => "SI",
+    "slovensko" => "SK",
+    "slovenská republika" => "SK",
+    "stany zjednoczone ameryki" => "US",
+    "suisse" => "CH",
+    "suomi" => "FI",
+    "sverige" => "SE",
+    "svizzera" => "CH",
+    "szkocja" => "GB",
+    "the netherlands" => "NL",
+    "walia" => "GB",
+    "wales" => "GB",
+    "česko" => "CZ",
+    "česká republika" => "CZ",
+    "éire" => "IE",
+    "ελλάδα" => "EL",
+    "κύπρος" => "CY",
+    "българия" => "BG"
+  }
+
+  # A Polish postal code, NN-NNN. The word boundaries keep out the Portuguese NNNN-NNN.
+  @polish_postal_code ~r/\b\d{2}-\d{3}\b/
+
+  # City names and the countries of their cities, from GeoNames: the file's header says which.
+  # Each name maps to the country that has by far the largest city of the name, or nil, and to
+  # every country with a city of the name.
+  @cities_path Application.app_dir(:firmowid, "priv/geonames/cities.tsv")
+  @external_resource @cities_path
+  # KSeF codes, with Greece as EL as `normalize/1` gives it; nil for one KSeF does not know.
+  ksef_code = fn
+    "GR" -> "EL"
+    code -> if code in @valid_country_codes, do: code
+  end
+
+  @cities (for line <- File.stream!(@cities_path),
+               not String.starts_with?(line, "#"),
+               [name, largest, others] = line |> String.trim_trailing("\n") |> String.split("\t"),
+               into: %{} do
+             largest = ksef_code.(largest)
+             countries = Enum.map(String.split(others), ksef_code)
+             {name, {largest, Enum.reject([largest | countries], &is_nil/1)}}
+           end)
+
+  @doc """
+  The country an address is in as far as its text says, or nil when it says nothing.
+
+  A country's name as the last line or comma-separated part of the address states it outright. A
+  Polish postal code means Poland. A country's name closing the last part after a number, as in
+  "10115 Berlin Germany", counts only without a Polish postal code, where it may be the name of a
+  Polish town; without the number it may close a name such as "New Jersey". Last comes the city the last part names, as in "10115 Berlin". A city's name that
+  several countries share means `tax_id_country`, the country of the tax ID of the address's
+  party, when it has a city of the name, or else the country whose city of the name is by far the
+  largest.
+  """
+  @spec address_country(String.t() | nil, String.t() | nil) :: String.t() | nil
+  def address_country(address, tax_id_country) when is_binary(address) do
+    words =
+      address
+      |> String.split([",", ";", "\n"])
+      |> Enum.reject(&(String.trim(&1) == ""))
+      |> List.last("")
+      |> String.split()
+
+    cond do
+      country = named_country(Enum.join(words, " ")) -> country
+      Regex.match?(@polish_postal_code, address) -> "PL"
+      country = Enum.any?(words, &String.match?(&1, ~r/\d/)) and named_suffix(words) -> country
+      true -> city_country(words, normalize(tax_id_country))
+    end
+  end
+
+  def address_country(nil, _tax_id_country), do: nil
+
+  @doc """
+  The country an address names, as `address_country/2` finds it, when it is not `country`, the
+  country of the tax ID of the address's party. Nil when the address names no country or that one.
+  """
+  @spec other_address_country(String.t() | nil, String.t() | nil) :: String.t() | nil
+  def other_address_country(address, country) do
+    found = address_country(address, country)
+    if found != normalize(country), do: found
+  end
+
+  # The city follows the postal code, as in "10115 Berlin" or the Dutch "1012 AB Amsterdam", or
+  # stands with no number, as in "London SW1A 1AA", whose number is left out.
+  defp city_country(words, tax_id_country) do
+    {after_number, before} =
+      words |> Enum.reverse() |> Enum.split_while(&(not String.match?(&1, ~r/\d/)))
+
+    after_number = Enum.reverse(after_number)
+
+    after_dutch_code =
+      with [code | _] <- before,
+           true <- String.match?(code, ~r/^\d{4}$/),
+           [letters | city] <- after_number,
+           true <- String.match?(letters, ~r/^[A-Z]{2}$/),
+           do: city,
+           else: (_no_dutch_code -> [])
+
+    without_numbers = Enum.reject(words, &String.match?(&1, ~r/\d/))
+
+    # The first name the list knows is the city, even when several countries share it.
+    [after_number, after_dutch_code, without_numbers]
+    |> Enum.find_value(&@cities[&1 |> Enum.join(" ") |> Cldr.Territory.normalize_name()])
+    |> case do
+      {largest, countries} -> if tax_id_country in countries, do: tax_id_country, else: largest
+      nil -> nil
+    end
+  end
+
+  defp named_suffix(words) do
+    Enum.find_value(min(length(words) - 1, 3)..1//-1, fn count ->
+      words |> Enum.take(-count) |> Enum.join(" ") |> named_country()
+    end)
+  end
+
+  defp named_country(""), do: nil
+
+  defp named_country(name) do
+    @other_country_names[Cldr.Territory.normalize_name(name)] ||
+      Enum.find_value(@address_name_locales, fn locale ->
+        case Territory.to_territory_code(name, locale, as: :binary) do
+          {:ok, code} when code in @valid_country_codes -> normalize(code)
+          _unknown -> nil
+        end
+      end)
+  end
+
   @doc """
   Whether a private individual from the country is identified by PESEL: one in Poland, or one
   whose country is not chosen yet. An individual abroad gives their own country's number.

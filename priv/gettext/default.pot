@@ -1748,6 +1748,11 @@ msgstr ""
 msgid "Address country"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
+#, elixir-autogen, elixir-format
+msgid "Address country: %{country} (recognized from the address)"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
@@ -14692,6 +14697,11 @@ msgstr ""
 msgid "Recipients, payers and units that take part in this buyer's invoices. The invoice wizard suggests them; nothing is added on its own."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
+#, elixir-autogen, elixir-format
+msgid "Recognized from the address"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Reconnect"
@@ -17832,6 +17842,11 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/validate_third_parties.ex
 #, elixir-autogen, elixir-format
 msgid "The additional buyers' shares must add up to less than 100 percent."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
+#, elixir-autogen, elixir-format
+msgid "The address does not say its country. If it is outside Poland, say so below."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex

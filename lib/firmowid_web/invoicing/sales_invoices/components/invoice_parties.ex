@@ -57,6 +57,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   @heading "text-lg/tight font-medium text-grey-900"
 
+  # The fields of the buyer's question whether its address is in another country.
+  @address_country_fields ["different_address_country", "address_country"]
+
   # The buyer's fields of a draft and the fields of a counterparty's card they are saved to.
   @buyer_card_fields [
     buyer_full_name: :full_name,
@@ -80,8 +83,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       buyer_address: counterparty.address,
       buyer_pesel: counterparty.pesel,
       buyer_country: counterparty.country,
-      # A newly picked buyer's address is in the country of its tax ID until said otherwise.
-      buyer_address_country: nil,
+      # A newly picked buyer's address is in the country of its tax ID, unless it names another.
+      buyer_address_country: CountryCodes.other_address_country(counterparty.address, counterparty.country),
       buyer_email: counterparty.email,
       buyer_phone: counterparty.phone,
       buyer_description: counterparty.description
@@ -312,8 +315,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       else: {:noreply, edit(socket, id)}
   end
 
-  def handle_event("edit_change", %{"party" => form}, socket) do
-    {:noreply, update(socket, :editing, &%{&1 | form: Map.merge(&1.form, form)})}
+  def handle_event("edit_change", %{"party" => form} = params, socket) do
+    {:noreply, update(socket, :editing, &change(&1, form, params["_target"], socket.assigns.draft))}
   end
 
   # "Choose another counterparty": the accordion shows the picker in place of the fields.
@@ -322,9 +325,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   end
 
   def handle_event("edit_save", %{"party" => form}, socket) do
-    editing = socket.assigns.editing
-    form = Map.merge(editing.form, form)
-    {:noreply, socket |> update(:editing, &%{&1 | form: form}) |> save(editing.id, form, false)}
+    editing = change(socket.assigns.editing, form, nil, socket.assigns.draft)
+    {:noreply, socket |> assign(:editing, editing) |> save(editing.id, editing.form, false)}
   end
 
   # The save that changes the counterparty too, confirmed or called off in its modal.
@@ -537,7 +539,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     }
 
     assign(socket,
-      editing: %{id: "buyer", form: form, errors: %{}, swap?: false, confirm: nil},
+      editing: %{
+        id: "buyer",
+        form: form,
+        errors: %{},
+        swap?: false,
+        confirm: nil,
+        # Whether the user answered the address country question here, which the address
+        # typed then no longer answers for them.
+        country_chosen?: false,
+        # The answer the draft holds, which stands again when the address no longer names a
+        # country, such as after a town's first letters matched a city abroad.
+        saved_answer: Map.take(form, @address_country_fields)
+      },
       open: nil,
       query: ""
     )
@@ -568,6 +582,52 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       open: nil,
       query: ""
     )
+  end
+
+  # A change in the buyer's accordion. The address answers its question about the address
+  # country until the user does. An answer sent along with another field, or with the save, is
+  # left out: it may have been read from the page before the address changed it.
+  defp change(%{id: "buyer"} = editing, form, ["party", field], _draft) when field in @address_country_fields do
+    %{editing | form: Map.merge(editing.form, form), country_chosen?: true}
+  end
+
+  defp change(%{id: "buyer"} = editing, form, target, draft) do
+    form = Map.merge(editing.form, Map.drop(form, @address_country_fields))
+
+    if target == ["party", "address"] and not editing.country_chosen?,
+      do: %{editing | form: answer_from_address(form, draft.buyer_country, editing.saved_answer)},
+      else: %{editing | form: form}
+  end
+
+  defp change(editing, form, _target, _draft), do: %{editing | form: Map.merge(editing.form, form)}
+
+  # The answer the buyer's address gave the question, until the user gives their own.
+  defp recognized?(%{id: "buyer", country_chosen?: false, form: form}, tax_id_country) do
+    form["different_address_country"] == "true" and
+      form["address_country"] == CountryCodes.address_country(form["address"], tax_id_country)
+  end
+
+  defp recognized?(_editing, _tax_id_country), do: false
+
+  # A Polish buyer's address naming no country may still be abroad: a hint says so.
+  defp address_hint?(%{id: "buyer", form: form}, "PL") do
+    form["different_address_country"] != "true" and String.trim(form["address"]) != "" and
+      is_nil(CountryCodes.address_country(form["address"], "PL"))
+  end
+
+  defp address_hint?(_editing, _tax_id_country), do: false
+
+  # An address naming no country leaves the draft's answer.
+  defp answer_from_address(form, tax_id_country, saved_answer) do
+    case CountryCodes.address_country(form["address"], tax_id_country) do
+      nil ->
+        Map.merge(form, saved_answer)
+
+      country ->
+        if country == CountryCodes.normalize(tax_id_country),
+          do: Map.merge(form, %{saved_answer | "different_address_country" => "false"}),
+          else: Map.merge(form, %{"different_address_country" => "true", "address_country" => country})
+    end
   end
 
   # A party that was just added without what its role needs: its accordion opens on the error.
@@ -1591,6 +1651,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
                 id: "party-form-#{editing.id}"
               )
           ),
+        recognized?: recognized?(editing, assigns.tax_id_country),
+        address_hint?: address_hint?(editing, assigns.tax_id_country),
         focus: if(editing.id == "new", do: "field", else: "identifier"),
         # Only a party of no counterparty states its country here.
         country:
@@ -1702,18 +1764,27 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             {CountryCodes.flag(@tax_id_country)} {CountryCodes.country_name(@tax_id_country)}
           </label>
         </div>
-        <.input
-          id={"#{@dom_id}-address"}
-          type="textarea"
-          name="party[address]"
-          value={@editing.form["address"]}
-          label={gettext("Address")}
-          errors={List.wrap(@editing.errors[:address])}
-          rows="2"
-          class="sm:col-span-2"
-          autocomplete="off"
-          spellcheck="false"
-        />
+        <%!-- The hint stays out of the way while the address is typed. --%>
+        <div class="group sm:col-span-2">
+          <.input
+            id={"#{@dom_id}-address"}
+            type="textarea"
+            name="party[address]"
+            value={@editing.form["address"]}
+            label={gettext("Address")}
+            errors={List.wrap(@editing.errors[:address])}
+            rows="2"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p
+            :if={@address_hint?}
+            id={"#{@dom_id}-address-hint"}
+            class="mt-1 text-sm/snug text-grey-600 group-focus-within:hidden"
+          >
+            {gettext("The address does not say its country. If it is outside Poland, say so below.")}
+          </p>
+        </div>
         <%!-- Off by default: the buyer's address is in the country of its tax ID. Answered yes, the
         country of the address is chosen right by the question. --%>
         <div
@@ -1726,19 +1797,28 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             color="teal"
             class="self-center text-sm/snug"
           />
-          <.searchable_select
-            :if={
-              Phoenix.HTML.Form.normalize_value(
-                "checkbox",
-                @address_country[:different_address_country].value
-              )
-            }
-            field={@address_country[:address_country]}
-            options={CountryCodes.country_options()}
-            prompt={gettext("Choose a country")}
-            aria-label={gettext("Address country")}
-            required
-          />
+          <div :if={
+            Phoenix.HTML.Form.normalize_value(
+              "checkbox",
+              @address_country[:different_address_country].value
+            )
+          }>
+            <.searchable_select
+              field={@address_country[:address_country]}
+              options={CountryCodes.country_options()}
+              prompt={gettext("Choose a country")}
+              aria-label={gettext("Address country")}
+              aria-describedby={@recognized? && "#{@dom_id}-address-country-note"}
+              required
+            />
+            <p
+              :if={@recognized?}
+              id={"#{@dom_id}-address-country-note"}
+              class="mt-1 text-sm/snug text-grey-600"
+            >
+              {gettext("Recognized from the address")}
+            </p>
+          </div>
         </div>
         <.role_select
           :if={@role_options != [] and not @new?}
