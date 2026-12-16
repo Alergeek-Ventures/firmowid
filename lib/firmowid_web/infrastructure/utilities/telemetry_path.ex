@@ -9,7 +9,7 @@ defmodule FirmowidWeb.Infrastructure.Utilities.TelemetryPath do
   reaches PostHog.
   """
 
-  @sensitive_routes ~w(resetuj-haslo potwierdz-email zaloguj-kodem faktura)
+  @sensitive_routes ~w(resetuj-haslo potwierdz-email zaloguj-kodem wejdz link-wygasl faktura)
   @max_length 200
   @uuid ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i
   @hex_id ~r/\A[0-9a-f]{32}\z/i

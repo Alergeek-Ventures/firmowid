@@ -65,8 +65,10 @@ defmodule Firmowid.Core.RegisteredCompany do
       authorize_if {SystemActorRole, roles: [:analysis_classifier, :company_lookup, :item_suggester]}
     end
 
-    # Anyone signed in may look up the company they are about to create.
+    # Anyone signed in may look up the company they are about to create, and so may the
+    # company lookup of the anonymous sign-up flow: it only reads public registers.
     policy action(:look_up) do
+      authorize_if {SystemActorRole, roles: [:company_lookup]}
       authorize_if actor_present()
     end
   end

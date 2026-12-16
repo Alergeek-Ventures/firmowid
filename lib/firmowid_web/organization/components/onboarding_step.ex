@@ -11,6 +11,11 @@ defmodule FirmowidWeb.Organization.Components.OnboardingStep do
   @doc "Renders the step panel; give each step its own `id`, so a new step mounts anew."
   @spec onboarding_step(map()) :: Rendered.t()
   attr :id, :string, required: true
+
+  attr :still_title, :boolean,
+    default: false,
+    doc: "whether only what follows the first block (the title) comes in, so the title stays where it is"
+
   slot :inner_block, required: true
 
   def onboarding_step(assigns) do
@@ -18,7 +23,11 @@ defmodule FirmowidWeb.Organization.Components.OnboardingStep do
     <div
       id={@id}
       phx-hook=".ScrollToTop"
-      class="motion-safe:animate-step-in motion-reduce:animate-fade-in"
+      class={[
+        @still_title &&
+          "[&>div>:not(:first-child)]:motion-safe:animate-step-in [&>div>:not(:first-child)]:motion-reduce:animate-fade-in",
+        !@still_title && "motion-safe:animate-step-in motion-reduce:animate-fade-in"
+      ]}
     >
       {render_slot(@inner_block)}
     </div>

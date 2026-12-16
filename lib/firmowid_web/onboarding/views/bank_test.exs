@@ -1,0 +1,126 @@
+defmodule FirmowidWeb.Onboarding.Views.BankTest do
+  @moduledoc "The bank step of the sign-up flow: skipping, and the return from the bank."
+
+  use FirmowidWeb.ConnCase, async: false
+
+  import Phoenix.LiveViewTest
+
+  alias Firmowid.Core
+
+  @moduletag capture_log: true
+  @requisition_id "0b6c0f6e-5d0e-4b1f-9a5c-3f1f6a9c1d11"
+  @bank "SANDBOXFINANCE_SFIN0000"
+
+  setup do
+    # The list of banks is cached for the whole run, and other tests fill it with their own banks.
+    Cachex.clear!(:institutions)
+    on_exit(fn -> Cachex.clear(:institutions) end)
+
+    Req.Test.stub(:bank_data_institutions, fn conn ->
+      Req.Test.json(conn, [
+        %{
+          "id" => @bank,
+          "name" => "Sandbox Finance",
+          "transaction_total_days" => "90",
+          "logo" => "https://example.com/logo.png",
+          "bic" => "SFIN0000",
+          "countries" => ["PL"]
+        }
+      ])
+    end)
+
+    Req.Test.stub(:bank_data_requisition, fn conn ->
+      case {conn.method, conn.request_path} do
+        {"POST", "/api/v2/agreements/enduser/"} ->
+          Req.Test.json(conn, %{"id" => "agreement-1"})
+
+        {"POST", "/api/v2/requisitions/"} ->
+          Req.Test.json(conn, %{"id" => @requisition_id, "link" => "https://bank.example/login"})
+
+        {"GET", "/api/v2/requisitions/" <> _id} ->
+          Req.Test.json(conn, %{"status" => "LN", "accounts" => []})
+
+        {"DELETE", _path} ->
+          Req.Test.json(conn, %{})
+      end
+    end)
+  end
+
+  defp visitor do
+    conn = get(build_conn(), "/rejestracja")
+    {recycle(conn), get_session(conn, "onboarding_draft_token")}
+  end
+
+  defp draft(token) do
+    Core.start_onboarding_draft!(%{
+      token: token,
+      nip: "9991792098",
+      name: "Acme Sp. z o.o.",
+      address: "ul. Przykładowa 1, Warszawa",
+      legal_form: :limited_company,
+      is_vat_payer: true,
+      email: "biuro@example.com",
+      industry: :services,
+      bills_hourly: false,
+      last_step: :ksef
+    })
+  end
+
+  # The visitor chose the bank and left for it.
+  defp sent_to_bank(draft),
+    do: Core.start_onboarding_bank!(draft, @bank, 90, "https://firmowid.example/rejestracja/bank/powrot/#{@bank}")
+
+  test "skipping the bank is remembered and goes on to the plan with no stamp" do
+    {conn, token} = visitor()
+    draft(token)
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+    assert has_element?(view, "#bank-search")
+
+    view |> element("#bank-skip") |> render_click()
+    assert_patch(view, "/rejestracja/plan")
+
+    assert {:ok, %{bank_state: :skipped, last_step: :bank}} = Core.get_onboarding_draft(token)
+    {:ok, _plan, html} = live(conn, "/rejestracja/plan")
+    refute html =~ "stamp-press"
+  end
+
+  test "coming back from the bank connected puts the stamp and goes on to the plan" do
+    {conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+
+    returned = get(conn, "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
+    assert redirected_to(returned) == "/rejestracja/bank"
+
+    {:ok, view, _html} = live(recycle(returned), "/rejestracja/bank")
+    assert_patch(view, "/rejestracja/plan", 2_000)
+    assert {:ok, %{bank_state: :connected, last_step: :bank}} = Core.get_onboarding_draft(token)
+  end
+
+  test "coming back from the bank with an error shows it and marks the bank that failed" do
+    {conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+
+    returned =
+      get(
+        conn,
+        "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}&error=UserCancelledSession"
+      )
+
+    assert redirected_to(returned) =~ "/rejestracja/bank?blad=#{@bank}"
+
+    {:ok, view, _html} = live(recycle(returned), redirected_to(returned))
+    assert has_element?(view, "#bank-notice[data-kind=error]")
+    assert has_element?(view, "#institution-#{@bank}.border-black")
+    assert {:ok, %{bank_state: :failed}} = Core.get_onboarding_draft(token)
+  end
+
+  test "a return in a browser without the flow's cookie says the bank is saved" do
+    {_conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+
+    returned = get(build_conn(), "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
+    assert redirected_to(returned) == "/rejestracja/bank/polaczono?stan=ok"
+    {:ok, view, _html} = live(recycle(returned), "/rejestracja/bank/polaczono?stan=ok")
+    assert has_element?(view, "#step-bank-elsewhere")
+  end
+end

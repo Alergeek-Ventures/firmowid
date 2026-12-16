@@ -32,6 +32,20 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     values: [:benefits, :plain],
     doc: "what the black panel shows: the benefits of a new account, or the figurine alone"
 
+  attr :back, :string,
+    default: nil,
+    doc: "where the way back to the choice of how to log in leads; it stands above the title"
+
+  attr :steady, :boolean,
+    default: false,
+    doc:
+      "the login screens: the title stands at the same height on every one of them (the place of the way back is kept even when it is not shown, and the content starts at a fixed height instead of in the middle), and what is under it fades out and in with each screen"
+
+  attr :back_hidden, :boolean,
+    default: false,
+    doc:
+      "whether the way back is invisible (its place kept) until a script reveals it (the choice page's own e-mail form)"
+
   slot :inner_block, required: true
 
   def auth_page(assigns) do
@@ -60,14 +74,113 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
         <div class="flex h-[30px] items-center font-logo text-[24px] leading-none font-extrabold text-black">
           Firmowid
         </div>
-        <div class="flex flex-1 items-center justify-center py-10 lg:py-0">
-          <div class="w-full max-w-[400px]">
+        <div class={
+          [
+            "flex flex-1 justify-center",
+            if(@steady,
+              # The block of the choice screen (the way back's place, the title, the three buttons, the
+              # consent and the sign-up link: 335px) stands in the middle of the window like the black
+              # panel's text, but never closer to the logo than the sign-up flow keeps its title (75px);
+              # every login screen uses this same distance, so the title does not move between them.
+              do: "items-start py-10 lg:pt-[max(75px,calc((100svh-335px)/2-70px))] lg:pb-0",
+              else: "items-center py-10 lg:py-0"
+            )
+          ]
+        }>
+          <%!-- The hook is named in full: ".AuthSteps" is only expanded in a plain attribute. --%>
+          <div
+            id={@steady && "auth-steps"}
+            phx-hook={@steady && "FirmowidWeb.Auth.Components.AuthPage.AuthSteps"}
+            class="w-full max-w-[400px]"
+          >
+            <script :if={@steady} :type={Phoenix.LiveView.ColocatedHook} name=".AuthSteps">
+              // The title stays where it is: only what is under it leaves with a short fade and comes in
+              // with the next screen (CSS), while its height runs from the old one to the new one.
+              export default {
+                mounted() {
+                  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  const content = this.el.querySelector("[data-auth-content]");
+                  const from = window.__authStepHeight;
+                  window.__authStepHeight = null;
+
+                  if (!reduced && from && content && content.offsetHeight !== from) {
+                    content.style.overflow = "clip";
+                    content
+                      .animate([{ height: from + "px" }, { height: content.offsetHeight + "px" }], {
+                        duration: 200,
+                        easing: "ease-out"
+                      })
+                      .finished.then(() => (content.style.overflow = ""), () => {});
+                  }
+
+                  // Leaving: the content fades out first, then the click goes through again. LiveView
+                  // links announce themselves with a cancelable event, other links are held at the click.
+                  let clicked = null;
+                  let leaving = false;
+                  const leave = (link) => {
+                    leaving = true;
+                    window.__authStepHeight = content.offsetHeight;
+                    content.animate([{ opacity: 1 }, { opacity: 0 }], {
+                      duration: 100,
+                      easing: "ease-out",
+                      fill: "forwards"
+                    });
+                    setTimeout(() => link.click(), 100);
+                  };
+
+                  this.onClick = (event) => {
+                    const link = event.target.closest("[data-auth-step]");
+                    if (!link || leaving || reduced || !content) return;
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+                    if (link.hasAttribute("data-phx-link")) {
+                      clicked = { link, at: event.timeStamp };
+                    } else {
+                      event.preventDefault();
+                      leave(link);
+                    }
+                  };
+                  this.onBeforeNavigate = (event) => {
+                    if (leaving || !clicked || event.timeStamp - clicked.at > 100) return;
+                    event.preventDefault();
+                    leave(clicked.link);
+                  };
+                  this.el.addEventListener("click", this.onClick, true);
+                  window.addEventListener("phx:before-navigate", this.onBeforeNavigate);
+                },
+                destroyed() {
+                  window.removeEventListener("phx:before-navigate", this.onBeforeNavigate);
+                }
+              }
+            </script>
+            <%!-- Chevron and text, 16px above the title, as on the sign-up flow's login screens. --%>
+            <.link
+              :if={@back}
+              id="login-back"
+              kind="unstyled"
+              navigate={@back}
+              data-auth-step
+              class={[
+                "group mb-4 flex w-fit items-center gap-1 rounded text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:relative max-lg:after:absolute max-lg:after:-inset-x-2 max-lg:after:-inset-y-4 max-lg:after:content-['']",
+                @back_hidden && "invisible"
+              ]}
+            >
+              <Lucideicons.chevron_left class="size-4" aria-hidden="true" />
+              <span>{pgettext("registration", "Back to the choice of login")}</span>
+            </.link>
+            <div :if={@steady and !@back} class="mb-4 h-[18px]" aria-hidden="true"></div>
             <.connection_logos :if={@connecting_client} app={@connecting_client.app} class="mb-6" />
             <div class="flex flex-col gap-2">
               <h1 class="text-2xl/tight font-semibold text-black">{@title}</h1>
               <p :if={@lead} class="max-w-[283px] text-sm/normal text-grey-600">{@lead}</p>
             </div>
-            <div class="mt-6 flex flex-col gap-6">
+            <div
+              data-auth-content
+              class={[
+                "mt-6 flex flex-col gap-6",
+                @steady && "motion-safe:animate-auth-step-in motion-reduce:animate-fade-in"
+              ]}
+            >
               {render_slot(@inner_block)}
             </div>
           </div>
@@ -266,21 +379,26 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   end
 
   @doc """
-  Renders the sentence that creating an account accepts the Terms of Service and the
-  Privacy Policy. Its links open in a new tab, so what the person typed stays.
+  Renders the sentence that creating an account (or, with `kind: :log_in`, logging in) accepts the
+  Terms of Service and the Privacy Policy. Its links open in a new tab, so what the person typed stays.
   """
   @spec terms_acceptance(map()) :: Rendered.t()
   attr :class, :any,
     default: nil,
     doc: "the margins around it, which depend on what it stands between"
 
+  attr :kind, :atom,
+    default: :account,
+    values: [:account, :log_in],
+    doc: "whether the person creates an account or only logs in"
+
   slot :inner_block, doc: "a sentence before the acceptance, in the same paragraph"
 
   def terms_acceptance(assigns) do
     # The link labels are separate messages, inflected to fit the sentence.
     parts =
-      "By creating an account, you accept the %{terms} and confirm that you have read the %{privacy_policy}."
-      |> gettext(terms: "__TERMS__", privacy_policy: "__PRIVACY_POLICY__")
+      assigns.kind
+      |> terms_sentence()
       |> String.split(~r/__TERMS__|__PRIVACY_POLICY__/, include_captures: true)
 
     assigns = assign(assigns, :parts, parts)
@@ -291,6 +409,24 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       <.terms_part :for={part <- @parts} part={part} />
     </p>
     """
+  end
+
+  defp terms_sentence(:account) do
+    gettext(
+      "By creating an account, you accept the %{terms} and confirm that you have read the %{privacy_policy}.",
+      terms: "__TERMS__",
+      privacy_policy: "__PRIVACY_POLICY__"
+    )
+  end
+
+  # The sentence of the sign-up flow's login screens.
+  defp terms_sentence(:log_in) do
+    pgettext(
+      "registration",
+      "By logging in, you accept the %{terms} and confirm that you have read the %{privacy}.",
+      terms: "__TERMS__",
+      privacy: "__PRIVACY_POLICY__"
+    )
   end
 
   attr :part, :string, required: true

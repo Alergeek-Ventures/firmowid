@@ -156,6 +156,12 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The sign-up flow keeps one width whether or not its page scrolls, so its card stays where it is
+   from step to step instead of moving by the width of the scrollbar. */
+html:has([data-onboarding-flow]) {
+  scrollbar-gutter: stable;
+}
+
 /* Prevent text selection on non-button interactive chrome */
 th,
 [role="tab"],

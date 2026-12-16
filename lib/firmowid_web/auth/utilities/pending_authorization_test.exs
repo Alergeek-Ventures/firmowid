@@ -122,8 +122,9 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorizationTest do
     conn = get(conn, long_path)
     assert redirected_to(conn) == ~p"/organizacja"
 
-    {:ok, _wizard, html} = live(recycle(conn), ~p"/organizacja")
-    refute html =~ "ChatGPT"
+    # No client is remembered, so the person goes on in the sign-up flow, which does not promise a return.
+    assert {:error, {:redirect, %{to: "/rejestracja/nip"}}} =
+             live(recycle(conn), ~p"/organizacja")
   end
 
   # Signs up from the sign-in page the OAuth server leads to, which names the client.

@@ -44,7 +44,7 @@ defmodule Firmowid.SystemActor do
     project their client always has.
 
   - `:company_lookup` — reads and caches the public register data of the NIP a
-    signed-in user is creating an organization for.
+    signed-in user or a visitor of the sign-up flow is creating an organization for.
 
   - `:exchange_rate_cache` — persists exchange-rate cache entries for the Money
     exchange-rate backend.
@@ -172,6 +172,18 @@ defmodule Firmowid.SystemActor do
   - `:wizard_state_expunger` — deletes the sales invoice wizard states of every organization
     that nobody has changed for 30 days (see
     `Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker`).
+
+  - `:onboarding_link` — finishes the sign-up flow of a visitor who proved their mailbox with a
+    signed link (see `Firmowid.Core.OnboardingDraft`, action `:finalize`): reads the draft the
+    link names, changes or deletes it, and ties it to the account that logged in.
+
+  - `:onboarding_draft_expunger` — deletes the onboarding drafts that nobody has changed for
+    30 days (see `Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker`).
+
+  - `:onboarding_connection` — connects KSeF and the bank before the visitor's company exists
+    (see `Firmowid.Core.OnboardingDraft`): records the outcome of a connection in the draft,
+    reads the certificate the draft holds, lists the banks and, once the company exists, hands
+    the connection over to it.
   """
 
   @type role ::
@@ -215,6 +227,9 @@ defmodule Firmowid.SystemActor do
           | :support_request
           | :onboarding_tracker
           | :wizard_state_expunger
+          | :onboarding_draft_expunger
+          | :onboarding_link
+          | :onboarding_connection
 
   @enforce_keys [:org_id, :role]
   defstruct [:org_id, :role, :blob_id, :user_id]

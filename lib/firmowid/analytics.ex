@@ -68,6 +68,7 @@ defmodule Firmowid.Analytics do
     onboarding_step_completed: "onboarding_step_completed",
     onboarding_step_viewed: "onboarding_step_viewed",
     onboarding_completed: "onboarding_completed",
+    heard_from_answered: "heard_from_answered",
     leave_request_created: "leave_request_created",
     delegation_created: "delegation_created",
     guidance_email_sent: "guidance_email_sent"
@@ -81,7 +82,7 @@ defmodule Firmowid.Analytics do
   # company reached shows where it stopped, even when the skipped steps left no other trace.
   @onboarding_viewed_steps [:ksef, :bank, :plan, :gotowe]
 
-  # Where the owner finishing the onboarding heard about Firmowid.
+  # Where the owner who signed up heard about Firmowid.
   @heard_from_sources [
     :search,
     :ai_assistant,
@@ -483,6 +484,9 @@ defmodule Firmowid.Analytics do
     do: {:ok, %{"heard_from" => Atom.to_string(source)}}
 
   defp validate_properties(:onboarding_completed, properties) when properties == %{}, do: {:ok, %{}}
+
+  defp validate_properties(:heard_from_answered, %{heard_from: source}) when source in @heard_from_sources,
+    do: {:ok, %{"heard_from" => Atom.to_string(source)}}
 
   defp validate_properties(:payroll_rates_updated, %{changed_employee_count: count})
        when is_integer(count) and count >= 0, do: {:ok, %{"changed_employee_count" => count}}

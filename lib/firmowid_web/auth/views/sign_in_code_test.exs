@@ -169,8 +169,9 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     # A new account has no company yet, so its home page sends it to onboarding.
     assert {:error, {:redirect, %{to: "/organizacja"}}} = live(recycle(conn), redirected_to(conn))
 
-    {:ok, onboarding, _html} = live(recycle(conn), ~p"/organizacja")
-    assert has_element?(onboarding, "#choose-owner")
+    # ...and the old page that creates a company hands it over to the sign-up flow.
+    assert {:error, {:redirect, %{to: "/rejestracja/nip"}}} =
+             live(recycle(conn), ~p"/organizacja")
   end
 
   test "a code works only once", %{conn: conn} do

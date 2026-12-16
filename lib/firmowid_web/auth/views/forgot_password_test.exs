@@ -10,7 +10,7 @@ defmodule FirmowidWeb.Auth.Views.ForgotPasswordTest do
 
       assert html =~ "Nie pamiętasz hasła?"
       assert has_element?(lv, ~s|a[href="#{~p"/zarejestruj"}"]|, "Zarejestruj się")
-      assert has_element?(lv, ~s|a[href="#{~p"/zaloguj"}"]|, "Zaloguj się")
+      assert has_element?(lv, ~s|a[href="#{~p"/zaloguj"}"]|, "Wróć do wyboru logowania")
     end
 
     test "redirects if already logged in", %{conn: conn} do
