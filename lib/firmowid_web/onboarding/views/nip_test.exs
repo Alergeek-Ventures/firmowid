@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
 
   alias Firmowid.AccountsFixtures
   alias Firmowid.Core
+  alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -14,6 +15,9 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
   @unknown_nip "1234563218"
 
   setup do
+    # The visitors of the tests share one address, and its limit.
+    :ets.delete_all_objects(CompanyLookupRateLimiter)
+
     # The activity of the found company is already in the cache, so only the VAT white list is asked.
     scope = %Scope{actor: %SystemActor{org_id: nil, role: :company_lookup}, tenant: nil}
 
@@ -133,6 +137,45 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     view |> element("#nip-form") |> render_submit()
     assert [draft] = drafts()
     assert draft.nip == organization.nip
+  end
+
+  test "an address that already has an account blocks the step, on the screen and on the server" do
+    taken = to_string(AccountsFixtures.admin_fixture().email)
+    {:ok, view, _html} = live(build_conn(), @path)
+    type_nip(view, @found_nip)
+
+    view |> form("#nip-form", %{email: "nikt@example.com"}) |> render_change()
+    refute has_element?(view, "#email-account-notice")
+    refute has_element?(view, "#nip-form button[type=submit][disabled]")
+
+    view |> form("#nip-form", %{email: taken}) |> render_change()
+    assert has_element?(view, "#email-account-notice")
+    assert has_element?(view, ~s(#email-account-notice a[href="/zaloguj"]))
+    assert has_element?(view, "#nip-form button[type=submit][disabled]")
+
+    # The server refuses on its own, whatever the screen shows.
+    view |> element("#nip-form") |> render_submit(%{email: taken})
+    assert drafts() == []
+
+    view |> form("#nip-form", %{email: "nikt@example.com"}) |> render_change()
+    refute has_element?(view, "#email-account-notice")
+    view |> element("#nip-form") |> render_submit()
+    assert [%{nip: @found_nip}] = drafts()
+  end
+
+  test "over the limit of the check before saving, the step is refused whatever the address" do
+    {:ok, view, _html} = live(build_conn(), @path)
+    type_nip(view, @found_nip)
+
+    for _hit <- 1..20,
+        do: CompanyLookupRateLimiter.hit("email_account_save:127.0.0.1", to_timeout(hour: 1), 20)
+
+    view |> form("#nip-form", %{email: "nikt@example.com"}) |> render_change()
+    view |> element("#nip-form") |> render_submit()
+
+    assert has_element?(view, "#email-error")
+    refute has_element?(view, "#email-account-notice")
+    assert drafts() == []
   end
 
   test "what the visitor corrects after Edit goes into the draft, next to the register's snapshot" do

@@ -533,6 +533,12 @@ msgstr ""
 msgid "%{label}: %{count}, the plan includes %{limit}"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/components/account_exists.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "%{log_in} to add another company."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "%{losses} of %{count}"
@@ -8773,6 +8779,7 @@ msgid "General rules"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
+#: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Generate a KSeF certificate"
@@ -8835,6 +8842,7 @@ msgid "Go back to the browser where you started setting up the company - the ste
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
+#: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Go to %{link}, sign in and generate a certificate with the purpose %{purpose}."
@@ -11015,6 +11023,7 @@ msgid "Leave, business trips and team documents in one place."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#: lib/firmowid_web/onboarding/views/industry.ex
 #: lib/firmowid_web/organization/views/index.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
@@ -11153,6 +11162,7 @@ msgstr ""
 msgid "Log in"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/components/account_exists.ex
 #: lib/firmowid_web/organization/components/onboarding_header.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -14417,6 +14427,7 @@ msgstr ""
 #: lib/firmowid/core/organization.ex
 #: lib/firmowid/invoicing/sales_invoice.ex
 #: lib/firmowid/invoicing/wizard_state.ex
+#: lib/firmowid_web/onboarding/views/industry.ex
 #, elixir-autogen, elixir-format
 msgid "Provide the legal basis for the VAT exemption."
 msgstr ""
@@ -20155,6 +20166,13 @@ msgctxt "registration"
 msgid "Trusted Profile signature"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/login.ex
+#: lib/firmowid_web/onboarding/views/nip.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Try again in a moment."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Try for free"
@@ -20695,6 +20713,7 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
+#: lib/firmowid_web/onboarding/views/industry.ex
 #: lib/firmowid_web/organization/views/index.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
@@ -22012,6 +22031,12 @@ msgstr ""
 #: lib/firmowid/core/changes/lock_join_order.ex
 #, elixir-autogen, elixir-format
 msgid "You already belong to this organization."
+msgstr ""
+
+#: lib/firmowid_web/onboarding/components/account_exists.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "You already have an account created for this address."
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
@@ -23560,6 +23585,7 @@ msgstr ""
 msgid "loss %{amount}"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/industry.ex
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "matches PKD %{code}"

@@ -8,6 +8,8 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
   import Swoosh.TestAssertions
 
   alias Firmowid.Core
+  alias Firmowid.Core.Services.CompanyLookupRateLimiter
+  alias Firmowid.Test.Support.AuthEmailHelpers
   alias FirmowidWeb.Onboarding.Utilities.LoginIntent
   alias FirmowidWeb.Onboarding.Utilities.SignInLink
 
@@ -15,6 +17,12 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
   @link_salt "onboarding sign-in link"
 
   setup :set_swoosh_global
+
+  setup do
+    # The visitors of the tests share one address, and its limit.
+    :ets.delete_all_objects(CompanyLookupRateLimiter)
+    :ok
+  end
 
   # A visitor who has opened the flow once, so the cookie with their draft's token is in the connection.
   defp visitor(conn \\ build_conn()) do
@@ -48,7 +56,7 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
   # The visitor asks for the code on the login screen, and the mail is read as the mailbox owner would:
   # the button of the mail carries the code, which is what the visitor would type.
   defp mailed_code(conn) do
-    Firmowid.Test.Support.AuthEmailHelpers.drain_sent_emails()
+    AuthEmailHelpers.drain_sent_emails()
     {:ok, view, _html} = live(conn, "/rejestracja/zaloguj")
     view |> element("#send-link") |> render_click()
     assert_patch(view, "/rejestracja/sprawdz-skrzynke")
@@ -340,6 +348,60 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
     assert_email_sent(to: [{"", new_address}])
     assert {:ok, %{email: email}} = Core.get_onboarding_draft(token)
     assert to_string(email) == new_address
+  end
+
+  test "an address that already has an account gets no code from the change screen" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    taken = to_string(admin_fixture().email)
+    AuthEmailHelpers.drain_sent_emails()
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zmien-email")
+    view |> form("#email-form", %{email: taken}) |> render_change()
+    assert has_element?(view, "#email-account-notice")
+    assert has_element?(view, "#send-link[disabled]")
+
+    # The server refuses on its own, whatever the screen shows.
+    view |> form("#email-form", %{email: taken}) |> render_submit()
+    assert has_element?(view, "#email-account-notice")
+    refute_email_sent(to: [{"", taken}])
+    assert {:ok, %{email: email}} = Core.get_onboarding_draft(token)
+    assert to_string(email) == to_string(draft.email)
+
+    view |> form("#email-form", %{email: unique_email()}) |> render_change()
+    refute has_element?(view, "#email-account-notice")
+  end
+
+  test "the change screen opened from a link of the mail checks the address too" do
+    {_conn, token} = visitor()
+    draft = finished_draft(token)
+    taken = to_string(admin_fixture().email)
+    link = SignInLink.token(to_string(draft.email), draft.id)
+
+    {:ok, view, _html} = live(build_conn(), "/rejestracja/link-wygasl/#{link}")
+    render_patch(view, "/rejestracja/zmien-email")
+    view |> form("#email-form", %{email: taken}) |> render_change()
+
+    assert has_element?(view, "#email-account-notice")
+  end
+
+  test "over the limit of the check before saving, the change screen refuses without saying anything of the address" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    taken = to_string(admin_fixture().email)
+    AuthEmailHelpers.drain_sent_emails()
+
+    for _hit <- 1..20,
+        do: CompanyLookupRateLimiter.hit("email_account_save:127.0.0.1", to_timeout(hour: 1), 20)
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zmien-email")
+    view |> form("#email-form", %{email: taken}) |> render_submit()
+
+    assert has_element?(view, "#email-error")
+    refute has_element?(view, "#email-account-notice")
+    refute_email_sent(to: [{"", taken}])
+    assert {:ok, %{email: email}} = Core.get_onboarding_draft(token)
+    assert to_string(email) == to_string(draft.email)
   end
 
   test "an address that is not one is refused" do

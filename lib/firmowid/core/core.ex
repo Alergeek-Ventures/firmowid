@@ -191,6 +191,8 @@ defmodule Firmowid.Core do
       define :list_users_without_organization, action: :list_without_organization
       define :get_org_user, action: :get_org_user
       define :change_email, action: :change_email
+      define :email_registered?, action: :email_registered?, args: [:email]
+      define :list_users_with_email, action: :with_email, args: [:email]
       define :update_current_profile, action: :update_current_profile
       define :get_shared_birthday, action: :get_shared_birthday
       define :leave_organization, action: :leave_organization, args: [:organization_id]

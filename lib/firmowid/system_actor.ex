@@ -180,6 +180,10 @@ defmodule Firmowid.SystemActor do
   - `:onboarding_draft_expunger` — deletes the onboarding drafts that nobody has changed for
     30 days (see `Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker`).
 
+  - `:account_lookup` — tells the sign-up flow whether an e-mail address has an account (see
+    `Firmowid.Core.User`, action `:email_registered?`). Can run only that action, which reads the id of
+    the account of the address (no other field) and returns a boolean.
+
   - `:onboarding_connection` — connects KSeF and the bank before the visitor's company exists
     (see `Firmowid.Core.OnboardingDraft`): records the outcome of a connection in the draft,
     reads the certificate the draft holds, lists the banks and, once the company exists, hands
@@ -230,6 +234,7 @@ defmodule Firmowid.SystemActor do
           | :onboarding_draft_expunger
           | :onboarding_link
           | :onboarding_connection
+          | :account_lookup
 
   @enforce_keys [:org_id, :role]
   defstruct [:org_id, :role, :blob_id, :user_id]

@@ -10,9 +10,11 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Link
   import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.StepPage
+  import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Core
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
@@ -440,7 +442,37 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
     assigns = assign(assigns, before: before, after_profile: after_profile)
 
     ~H"""
-    {@before}<span class="font-medium text-grey-900">{pgettext("registration", "Trusted Profile (instrumental)")}</span>{@after_profile}
+    {@before}<.link
+      kind="unstyled"
+      external="https://podpis.gov.pl/podpisz-dokument-elektronicznie/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-medium text-grey-900 underline underline-offset-2"
+    >{pgettext("registration", "Trusted Profile (instrumental)")}</.link>{@after_profile}
+    """
+  end
+
+  # How to get the certificate, as the old first steps say it: where to generate it and for what purpose.
+  defp certificate_hint(assigns) do
+    [before, between, after_purpose] =
+      String.split(
+        gettext("Go to %{link}, sign in and generate a certificate with the purpose %{purpose}.",
+          link: "\u0001",
+          purpose: "\u0002"
+        ),
+        ~r/\x{1}|\x{2}/
+      )
+
+    assigns = assign(assigns, before: before, between: between, after_purpose: after_purpose)
+
+    ~H"""
+    {@before}<.link
+      kind="unstyled"
+      external="https://ap.ksef.mf.gov.pl/web/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="font-medium text-grey-900 underline underline-offset-2"
+    >KSeF</.link>{@between}<span class="font-medium text-grey-900">„Uwierzytelnienie w systemie KSeF”</span>{@after_purpose}
     """
   end
 
@@ -565,6 +597,10 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       class="flex flex-col gap-6"
     >
       <div class="flex flex-col gap-4 rounded border border-grey-200 bg-white p-6">
+        <div class="flex flex-col gap-0.5">
+          <p class="text-sm/6 font-medium text-grey-900">{gettext("Generate a KSeF certificate")}</p>
+          <p class="text-sm/5 text-grey-600"><.certificate_hint /></p>
+        </div>
         <p class="text-sm/5 text-grey-600">
           {pgettext(
             "registration",

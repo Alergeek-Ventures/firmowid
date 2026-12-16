@@ -468,6 +468,21 @@ defmodule Firmowid.Core.User do
       change set_attribute(:last_signed_in_at, &DateTime.utc_now/0)
     end
 
+    read :with_email do
+      description "The account of an address; read only to tell whether there is one (see :email_registered?)."
+      argument :email, :ci_string, allow_nil?: false
+      filter expr(email == ^arg(:email))
+    end
+
+    action :email_registered?, :boolean do
+      description """
+      Whether an account exists for the address. Only the answer is returned, never the account.
+      """
+
+      argument :email, :ci_string, allow_nil?: false
+      run Firmowid.Core.User.Actions.EmailRegistered
+    end
+
     action :update_current_profile, :struct do
       description "Update the acting user's member: name and profile details."
       transaction? true
@@ -670,6 +685,15 @@ defmodule Firmowid.Core.User do
       forbid_unless expr(id == ^actor(:id))
       authorize_if expr(not is_nil(hashed_password))
       authorize_if RecentSignIn
+    end
+
+    # The sign-up flow tells a visitor that their address has an account (see the action).
+    bypass [{SystemActorRole, roles: [:account_lookup]}, action(:with_email)] do
+      authorize_if always()
+    end
+
+    policy action(:email_registered?) do
+      authorize_if {SystemActorRole, roles: [:account_lookup]}
     end
 
     policy action(:update_current_profile) do

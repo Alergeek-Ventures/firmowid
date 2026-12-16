@@ -9,13 +9,19 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Inputs, only: [input: 1]
+  import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.Option
+  import FirmowidWeb.Onboarding.Components.Reveal
   import FirmowidWeb.Onboarding.Components.Segmented
   import FirmowidWeb.Onboarding.Components.StepPage
   import FirmowidWeb.Onboarding.Utilities.CardData, only: [industry_name: 1]
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Core
+  alias Firmowid.Invoicing.VatExemption, as: VatExemptionTypes
+  alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CardData
 
@@ -40,9 +46,23 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
            focused: true,
            no_padding: true,
            page_title: pgettext("registration", "Industry"),
-           industry: draft.industry,
-           bills_hourly: draft.bills_hourly || false,
+           # As in the old first steps: the industry the PKD suggests is chosen at first (services when the
+           # register gives none), and billing by the hour follows it until the visitor answers that question.
+           industry: draft.industry || suggested_industry(draft) || :services,
+           pkd: pkd_code(draft),
+           suggested: suggested_industry(draft),
+           bills_hourly:
+             if(draft.industry,
+               do: draft.bills_hourly || false,
+               else: (suggested_industry(draft) || :services) == :services
+             ),
+           hourly_chosen?: not is_nil(draft.industry),
            vat_payer?: draft.is_vat_payer != false,
+           # What the old first steps ask of a company exempt from VAT: the kind of exemption (art. 113
+           # unless another is chosen) and, for "other", its legal basis.
+           exemption_type: draft.vat_exemption_type |> Kernel.||(:art_113) |> Atom.to_string(),
+           exemption_basis: draft.vat_exemption_basis || "",
+           basis_error: nil,
            pressed: [],
            stamping?: false
          )
@@ -52,15 +72,39 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
 
   @impl true
   def handle_event("wybierz-branze", %{"choice" => value}, socket) do
-    {:noreply, socket |> assign(:industry, Map.fetch!(@industries, value)) |> derive()}
+    industry = Map.fetch!(@industries, value)
+    socket = assign(socket, :industry, industry)
+
+    socket =
+      if socket.assigns.hourly_chosen?,
+        do: socket,
+        else: assign(socket, :bills_hourly, industry == :services)
+
+    {:noreply, derive(socket)}
   end
 
   def handle_event("godziny", %{"choice" => value}, socket) do
-    {:noreply, socket |> assign(:bills_hourly, value == "true") |> derive()}
+    {:noreply, socket |> assign(bills_hourly: value == "true", hourly_chosen?: true) |> derive()}
   end
 
   def handle_event("vat", %{"choice" => value}, socket) do
     {:noreply, socket |> assign(:vat_payer?, value == "payer") |> derive()}
+  end
+
+  def handle_event("zwolnienie", params, socket) do
+    type = params["vat_exemption_type"]
+
+    type =
+      if type in Enum.map(VatExemptionTypes.valid_types(), &Atom.to_string/1),
+        do: type,
+        else: socket.assigns.exemption_type
+
+    {:noreply,
+     assign(socket,
+       exemption_type: type,
+       exemption_basis: params["vat_exemption_basis"] || socket.assigns.exemption_basis,
+       basis_error: nil
+     )}
   end
 
   def handle_event("przybij", _params, %{assigns: %{industry: nil}} = socket), do: {:noreply, socket}
@@ -68,19 +112,47 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
   def handle_event("przybij", _params, %{assigns: %{stamping?: true}} = socket), do: {:noreply, socket}
 
   def handle_event("przybij", _params, socket) do
+    if basis_missing?(socket.assigns),
+      do: {:noreply, assign(socket, :basis_error, gettext("Provide the legal basis for the VAT exemption."))},
+      else: save_answers(socket)
+  end
+
+  # The legal basis of the other kind is required, as the company asks it of itself: spaces alone are none.
+  defp basis_missing?(%{vat_payer?: false, exemption_type: "other", exemption_basis: basis}),
+    do: String.trim(basis || "") == ""
+
+  defp basis_missing?(_assigns), do: false
+
+  defp save_answers(socket) do
     assigns = socket.assigns
+    exempt? = not assigns.vat_payer?
 
     draft =
       Core.update_onboarding_draft!(assigns.onboarding_draft, %{
         industry: assigns.industry,
         bills_hourly: assigns.bills_hourly,
         is_vat_payer: assigns.vat_payer?,
+        vat_exemption_type: if(exempt?, do: String.to_existing_atom(assigns.exemption_type)),
+        vat_exemption_basis:
+          if(exempt? and assigns.exemption_type == "other",
+            do: String.trim(assigns.exemption_basis)
+          ),
         last_step: Navigation.advance(assigns.onboarding_draft, :industry)
       })
 
     Process.send_after(self(), :go_on, @stamping_ms)
 
     {:noreply, socket |> assign(onboarding_draft: draft, pressed: [:industry], stamping?: true) |> derive()}
+  end
+
+  # The PKD the register gave stands first in the activity it saved ("62.01.Z Programowanie").
+  defp pkd_code(%{registry_snapshot: %{"activity" => activity}}) when is_binary(activity),
+    do: activity |> String.split(" ", parts: 2) |> hd()
+
+  defp pkd_code(_draft), do: nil
+
+  defp suggested_industry(draft) do
+    if pkd = pkd_code(draft), do: IndustryTemplate.industry_for_pkd(pkd)
   end
 
   @impl true
@@ -136,7 +208,13 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
         </p>
       </div>
 
-      <.form for={%{}} id="industry-form" phx-submit="przybij" class="flex flex-col gap-6">
+      <.form
+        for={%{}}
+        id="industry-form"
+        phx-change="zwolnienie"
+        phx-submit="przybij"
+        class="flex flex-col gap-6"
+      >
         <.tile_group
           id="industry-group"
           label={pgettext("registration", "Industry")}
@@ -149,6 +227,7 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
             icon={icon}
             title={industry_name(industry)}
             description={description}
+            note={@pkd && @suggested == industry && gettext("matches PKD %{code}", code: @pkd)}
             selected={@industry == industry}
             role="radio"
             aria-checked={to_string(@industry == industry)}
@@ -193,15 +272,46 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
           </p>
         </div>
 
-        <.segmented
-          id="vat"
-          label="VAT"
-          event="vat"
-          selected={if @vat_payer?, do: "payer", else: "exempt"}
-        >
-          <:segment value="payer">{pgettext("registration", "Active VAT payer")}</:segment>
-          <:segment value="exempt">{pgettext("registration", "Exempt from VAT")}</:segment>
-        </.segmented>
+        <div class="flex flex-col">
+          <.segmented
+            id="vat"
+            label="VAT"
+            event="vat"
+            selected={if @vat_payer?, do: "payer", else: "exempt"}
+          >
+            <:segment value="payer">{pgettext("registration", "Active VAT payer")}</:segment>
+            <:segment value="exempt">{pgettext("registration", "Exempt from VAT")}</:segment>
+          </.segmented>
+
+          <%!-- What the old first steps show after "Exempt from VAT": the kind of exemption and, for "other", its basis. --%>
+          <.reveal :if={!@vat_payer?} id="reveal-vat-exemption" animate>
+            <div class="flex flex-col">
+              <div class="flex flex-col gap-1.5">
+                <label for="vat-exemption-type" class="text-sm/[1.35] text-grey-700">
+                  {gettext("VAT exemption")}
+                </label>
+                <.input
+                  id="vat-exemption-type"
+                  type="select"
+                  name="vat_exemption_type"
+                  value={@exemption_type}
+                  options={VatExemption.options()}
+                />
+              </div>
+              <.reveal :if={@exemption_type == "other"} id="reveal-vat-basis" animate>
+                <.onboarding_field
+                  id="vat-exemption-basis"
+                  name="vat_exemption_basis"
+                  label={gettext("Legal basis for the VAT exemption")}
+                  value={@exemption_basis}
+                  maxlength="256"
+                  autocomplete="off"
+                  error={@basis_error}
+                />
+              </.reveal>
+            </div>
+          </.reveal>
+        </div>
 
         <.stamp_button industry={@industry} class="max-lg:hidden" />
       </.form>

@@ -23,7 +23,7 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
   attr :id, :string, required: true
   attr :kind, :atom, required: true, values: [:success, :notice, :error, :info]
   attr :title, :string, default: nil
-  attr :body, :string, required: true
+  attr :body, :any, required: true, doc: "text, or markup with a link in it"
   attr :dismiss, :string, default: nil, doc: "the event that closes the notice"
   attr :action_label, :string, default: nil
   attr :action_event, :string, default: nil
