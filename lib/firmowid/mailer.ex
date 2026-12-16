@@ -29,8 +29,10 @@ defmodule Firmowid.Mailer do
   formatted without an explicit locale follow it too. When one of the emails fails, the
   ones before it are already sent.
   """
-  @spec deliver_to_each([%{email: term(), locale: atom() | nil}], (String.t(), String.t() ->
-                                                                     Swoosh.Email.t())) ::
+  @spec deliver_to_each(
+          [%{:email => term(), :locale => atom() | nil, optional(atom()) => term()}],
+          (String.t(), String.t() -> Swoosh.Email.t())
+        ) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver_to_each(users, build) do
     Enum.reduce_while(users, {:ok, []}, fn user, {:ok, sent} ->

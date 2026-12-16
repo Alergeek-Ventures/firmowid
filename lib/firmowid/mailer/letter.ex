@@ -494,7 +494,12 @@ defmodule Firmowid.Mailer.Letter do
   returns the subject, the HTML and the text.
   """
   @spec stanislaw_email(
-          %{email: String.t(), first_name: String.t() | nil, locale: :pl | :en | :uk | nil},
+          %{
+            :email => String.t(),
+            :first_name => String.t() | nil,
+            :locale => :pl | :en | :uk | nil,
+            optional(atom()) => term()
+          },
           (String.t(), String.t() -> {String.t(), String.t(), String.t()})
         ) :: Swoosh.Email.t()
   def stanislaw_email(%{email: email, first_name: first_name, locale: locale}, build) do
