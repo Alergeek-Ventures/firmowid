@@ -14,7 +14,9 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   it (P_15ZK), which must be the advance paid or, after the settlement's charges and deductions,
   what was left to pay.
   A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
-  VAT per line or per group, and both are lawful.
+  VAT per line or per group, and both are lawful. A correction's gross total may then differ by a
+  grosz per rate group with VAT too, as an issuer listing only the lines it changes rounds the VAT
+  of their change rather than of the states before and after it.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
   group's difference and the exchange rates, not the document's totals. A difference
   equals a group's amount only when Firmowid has nothing in that group.
@@ -80,7 +82,13 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
       gross_total = Ash.Changeset.get_argument(changeset, :ksef_gross_total)
       vat = Ash.Changeset.get_argument(changeset, :ksef_vat)
 
-      with :ok <- check_total(invoice, subtracted, gross_total),
+      with :ok <-
+             check_total(
+               invoice,
+               subtracted,
+               gross_total,
+               total_tolerance(invoice, reference, advances, vat)
+             ),
            :ok <- check_vat_groups(invoice, subtracted, vat),
            :ok <- check_vat_pln(invoice, reference, advances, vat),
            :ok <- check_amount_before(invoice, reference, amount_before(changeset)) do
@@ -147,13 +155,13 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
 
   # A correction states the change it makes, and KSeF rounds the gross of each state before
   # subtracting them, so each side is rounded first.
-  defp check_total(invoice, subtracted, gross_total) do
+  defp check_total(invoice, subtracted, gross_total, tolerance) do
     change =
       subtracted
       |> Enum.map(&Decimal.round(&1.gross_value, 2))
       |> Enum.reduce(Decimal.round(invoice.gross_value, 2), &Decimal.sub(&2, &1))
 
-    if Decimal.equal?(change, gross_total),
+    if within?(Decimal.sub(change, gross_total), tolerance),
       do: :ok,
       else:
         error(
@@ -161,6 +169,18 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
           gettext_noop("the recalculated gross amount differs from the invoice in KSeF")
         )
   end
+
+  # A correction listing only the lines it changes may state the VAT of their change, rounded per
+  # rate group, so its gross total may differ by the grosz each group's VAT may. A settlement
+  # invoice and an invoice standing on its own state their whole gross exactly.
+  defp total_tolerance(invoice, %SalesInvoice{} = reference, [], %{groups: groups}) do
+    rates = Enum.map(invoice.sales_invoice_items ++ reference.sales_invoice_items, & &1.vat_rate)
+    taxed_groups = Enum.count(groups, fn group -> Enum.any?(group.rates, &(&1 in rates)) end)
+
+    Decimal.mult(@rounding_tolerance, taxed_groups)
+  end
+
+  defp total_tolerance(_invoice, _reference, _advances, _vat), do: Decimal.new(0)
 
   # Each P_14_x is its rate group's VAT rounded to the grosz; for a correction, the change
   # between the rounded groups after and before it. Rounding the net of each gross-priced line
@@ -312,7 +332,8 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
     end)
   end
 
-  defp within?(difference), do: Decimal.compare(Decimal.abs(difference), @rounding_tolerance) != :gt
+  defp within?(difference, tolerance \\ @rounding_tolerance),
+    do: Decimal.compare(Decimal.abs(difference), tolerance) != :gt
 
   defp accepted?(differences), do: Enum.any?(differences, fn {_name, difference} -> within?(difference) end)
 

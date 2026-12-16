@@ -1860,6 +1860,56 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Decimal.equal?(correction.gross_value, Decimal.new("233.70"))
   end
 
+  test "imports a correction that rounds the VAT of only the line it removes", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    original = "KSEF-VAT-#{suffix}"
+
+    # The invoice's 23% group of 30.06 has VAT of 6.91 and a gross of 36.97. Removing its line of
+    # 10.03 leaves 20.03, VAT of 4.61 and a gross of 24.64, a change of -12.33, while the issuer
+    # states the VAT of the removed line alone, -2.31, and a gross change of -12.34.
+    [
+      {original, sales_invoice_xml("FV/#{suffix}", lines: [{"A", "10.03", false}, {"B", "20.03", false}])},
+      {"KSEF-KOR-#{suffix}",
+       sales_invoice_xml("KOR/#{suffix}",
+         kind: "KOR",
+         corrects: original,
+         rows:
+           "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>1.00</P_8B>" <>
+             "<P_9A>10.03</P_9A><P_11>10.03</P_11><P_12>23</P_12><StanPrzed>1</StanPrzed></FaWiersz>" <>
+             "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>0.00</P_8B>" <>
+             "<P_9A>10.03</P_9A><P_11>0.00</P_11><P_12>23</P_12></FaWiersz>",
+         totals: {"-10.03", "-2.31"},
+         gross_total: "-12.34"
+       )}
+    ]
+    |> Enum.with_index()
+    |> Enum.map(fn {{ksef_number, xml}, second} ->
+      %{
+        ksef_number: ksef_number,
+        xml: xml,
+        permanent_storage_date: "2026-03-08T09:00:0#{second}Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    [correction] =
+      SalesInvoice
+      |> Ash.Query.filter(invoice_number == ^"KOR/#{suffix}")
+      |> Ash.Query.load([:gross_value, sales_invoice_items: [:net_value]])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+
+    assert lines(correction) == [{"A", "0.00"}, {"B", "20.03"}]
+    assert Decimal.equal?(Decimal.round(correction.gross_value, 2), Decimal.new("24.64"))
+  end
+
   test "imports a correction that lists only its differences, and one that restates its lines", %{
     organization_id: organization_id
   } do
