@@ -100,7 +100,10 @@ jobs:
       ${{ !cancelled() &&
           (inputs.catalog-version != '' || needs.translations.result == 'success' || needs.benchmark-translations.result == 'success') }}
 
-    runs-on: selenge
+    # Pull requests and the merge queue take the first free runner on selenge or on the office
+    # Macs' Linux VMs (linux-any: amd64 or arm64; both have Docker and an arm64-capable
+    # SeaweedFS image). A direct push to main and the coverage benchmark stay on selenge.
+    runs-on: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-any' || 'selenge' }}
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 120 || 360 }}
 
     needs:
