@@ -860,6 +860,8 @@ defmodule Firmowid.Analysis.IntroductionEmail do
     """
   end
 
+  # A translation may start the sentence with the amount, which leaves nothing before it.
+  defp lower_first(""), do: ""
   defp lower_first(<<first::utf8, rest::binary>>), do: String.downcase(<<first::utf8>>) <> rest
 
   defp rust_800, do: @rust_800
