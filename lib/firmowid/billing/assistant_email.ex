@@ -639,7 +639,7 @@ defmodule Firmowid.Billing.AssistantEmail do
   end
 
   defp plain_text(content) do
-    sections = Enum.map_join(content.sections, "\n", &"#{&1.title}: #{lower_first(&1.text)}")
+    sections = Enum.map_join(content.sections, "\n\n", &"#{&1.title}\n#{&1.text}")
 
     """
     #{content.greeting}
@@ -663,8 +663,6 @@ defmodule Firmowid.Billing.AssistantEmail do
 
   defp row_border(0), do: ""
   defp row_border(_index), do: "border-top:1px solid #{@grey_200}; "
-
-  defp lower_first(<<first::utf8, rest::binary>>), do: String.downcase(<<first::utf8>>) <> rest
 
   defp grey_200, do: @grey_200
   defp grey_600, do: @grey_600

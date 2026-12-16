@@ -531,7 +531,7 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
 
   defp plain_text(content) do
     prompts = Enum.map_join(content.prompts, "\n", &"- @Firmowid #{&1}")
-    sections = Enum.map_join(content.sections, "\n", &"#{&1.title}: #{lower_first(&1.text)}")
+    sections = Enum.map_join(content.sections, "\n\n", &"#{&1.title}\n#{&1.text}")
 
     """
     #{content.greeting}
@@ -554,8 +554,6 @@ defmodule Firmowid.Core.ChatgptPluginEmail do
     Firmowid · stanislaw@firmowid.pl
     """
   end
-
-  defp lower_first(<<first::utf8, rest::binary>>), do: String.downcase(<<first::utf8>>) <> rest
 
   defp bubble, do: @bubble
   defp mention, do: @mention

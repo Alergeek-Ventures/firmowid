@@ -286,13 +286,23 @@ defmodule Firmowid.Analysis.IntroductionEmail do
     }
   end
 
+  # The sentence the Analysis page shows (PeriodDetails), split around its amount, which
+  # takes the colour of what stayed or of a loss.
   defp sentence(%{kept: kept}) when is_integer(kept) do
-    {gettext("Of every %{hundred} of income, the company kept", hundred: whole_money(100)), whole_money(kept), @teal_600}
+    "Of every %{hundred} of income, %{amount} stayed."
+    |> gettext(hundred: whole_money(100), amount: "__AMOUNT__")
+    |> split_sentence(whole_money(kept), @teal_600)
   end
 
   defp sentence(%{spent: spent}) do
-    {gettext("For every %{hundred} of income, the company spent", hundred: whole_money(100)), whole_money(spent),
-     @brick_700}
+    "For every %{hundred} of income, %{amount} went out."
+    |> gettext(hundred: whole_money(100), amount: "__AMOUNT__")
+    |> split_sentence(whole_money(spent), @brick_700)
+  end
+
+  defp split_sentence(sentence, amount, tone) do
+    [before, rest] = String.split(sentence, "__AMOUNT__", parts: 2)
+    {before, amount, rest, tone}
   end
 
   # An amount in whole złoty, as the Analysis page prints it (its whole_money/1 there).
@@ -331,13 +341,14 @@ defmodule Firmowid.Analysis.IntroductionEmail do
   end
 
   defp html(content) do
-    {before, amount, tone} = sentence(content.strip)
+    {before, amount, rest, tone} = sentence(content.strip)
 
     assigns =
       Map.merge(content, %{
         css: @css,
         before: before,
         amount: amount,
+        rest: rest,
         amount_tone: tone,
         parts: parts(content.strip.segments),
         help_url: url(~p"/pomoc/analiza-podsumowanie-i-trendy"),
@@ -361,7 +372,7 @@ defmodule Firmowid.Analysis.IntroductionEmail do
           style={"margin:0 0 20px; font-family:#{font()}; font-size:20px; line-height:26px; font-weight:500; color:#{ink()};"}
         >
           {@before}
-          <span style={"background:#{@amount_tone}; color:#{teal_50()}; border-radius:4px; padding:0 8px; white-space:nowrap;"}>{@amount}</span>.
+          <span style={"background:#{@amount_tone}; color:#{teal_50()}; border-radius:4px; padding:0 8px; white-space:nowrap;"}>{@amount}</span>{@rest}
         </p>
         <.strip parts={@parts} />
         <p style={"margin:16px 0 0; font-family:#{font()}; font-size:12px; line-height:20px; color:#{meta()};"}>
@@ -822,14 +833,10 @@ defmodule Firmowid.Analysis.IntroductionEmail do
   end
 
   defp plain_text(content) do
-    {before, amount, _tone} = sentence(content.strip)
+    {before, amount, rest, _tone} = sentence(content.strip)
 
-    sections = Enum.map_join(content.sections, "\n", &"#{&1.title}: #{lower_first(&1.text)}")
-
-    figures =
-      if content.variant == :connect,
-        do: "#{content.intro} #{before} #{amount}.",
-        else: "#{content.intro} #{lower_first(before)} #{amount}."
+    sections = Enum.map_join(content.sections, "\n\n", &"#{&1.title}\n#{&1.text}")
+    figures = "#{content.intro} #{lower_first(before)}#{amount}#{rest}"
 
     help =
       if content.variant == :connect,
