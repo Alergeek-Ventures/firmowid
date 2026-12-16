@@ -26,6 +26,9 @@ outputs:
   build-cache-identity:
     description: "What a build in the runner's build cache must have been made with to be reused"
     value: ${{ steps.runner-cache.outputs.identity }}
+  build-cache-hit:
+    description: "Whether the runner's build cache matched that identity and was used"
+    value: ${{ steps.runner-cache.outputs.hit }}
   otp-version:
     description: "Exact OTP version devenv provides"
     value: ${{ steps.beam.outputs.otp-version }}
@@ -100,12 +103,15 @@ runs:
     # with ../deps; not symlinked, since npm's postinstall patches it with git apply, which
     # refuses paths beyond a symlink. The selenge runners' dev user has sudo.
     # Other runners, other toolchains and the isolated coverage benchmark (its own
-    # cache-key) use the GitHub cache below.
+    # cache-key) use the GitHub cache below. The identity names the architecture, so a
+    # volume seeded by one arch (its NIFs and PLTs) can never serve another. PLTs live
+    # outside MIX_BUILD_ROOT (in _build/plts), so main's dialyzer job also keeps a copy
+    # under plts/ in the clone and restores them from there.
     - name: Restore the runner's build cache
       id: runner-cache
       shell: bash
       env:
-        IDENTITY: ${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ env.MIX_ENV || 'dev' }}
+        IDENTITY: ${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ runner.arch }}-${{ env.MIX_ENV || 'dev' }}
         CACHE_KEY: ${{ inputs.cache-key }}
       run: |
         set -euo pipefail
