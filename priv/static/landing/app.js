@@ -115,8 +115,8 @@
     requestAnimationFrame(step);
   }
 
-  /* ---------- language menu: close on a click outside ---------- */
-  document.addEventListener('click', e => $$('details.lang[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+  /* ---------- header menus: close on a click outside or on a page link ---------- */
+  document.addEventListener('click', e => $$('details.lang[open], details.menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('a')) d.open = false; }));
 
   /* ---------- reveal + counters + bars ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => {
