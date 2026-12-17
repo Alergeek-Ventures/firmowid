@@ -720,8 +720,10 @@ jobs:
   # pushes this job only refreshes main's deps, build and PLT caches. Content cannot change
   # its result or those caches, so content-only changes skip it.
   dialyzer:
-    # The pull request and merge queue check keeps its plain name (a required check).
-    name: ${{ github.event_name == 'push' && format('Dialyzer ({0})', matrix.runner) || 'Dialyzer' }}
+    # A required check. The name must not read the matrix: a job skipped by its `if` never
+    # expands the matrix, so it would report under the unexpanded expression instead of
+    # "Dialyzer" and a content-only pull request could never merge.
+    name: Dialyzer
     if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
     needs: [changes, translations]
     # Pull requests and the merge queue take the first free runner on selenge or on the
