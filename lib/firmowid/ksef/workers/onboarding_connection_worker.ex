@@ -164,13 +164,14 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
   end
 
   defp connected(draft, attrs) do
-    with {:ok, draft} <-
-           Core.record_onboarding_draft_ksef(
-             draft,
-             Map.merge(attrs, %{ksef_state: :connected, ksef_failure: nil}),
-             scope: scope()
-           ),
-         do: hand_over(draft)
+    case record_ksef_if_current(
+           draft,
+           Map.merge(attrs, %{ksef_state: :connected, ksef_failure: nil})
+         ) do
+      {:ok, draft} -> hand_over(draft)
+      :stale -> :ok
+      {:error, _error} = error -> error
+    end
   end
 
   # A company founded while this connection was running holds no connection yet: it gets it now.
@@ -201,32 +202,75 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
       nil ->
         Logger.error("KSeF connection of an onboarding draft failed: error_kind=#{ErrorKind.classify(reason)}")
 
-        with :ok <- record_failure(draft, :connection_failed), do: {:error, reason}
+        finish_failure(record_failure(draft, :connection_failed), {:error, reason})
 
       failure ->
-        with :ok <- record_failure(draft, failure), do: {:cancel, reason}
+        finish_failure(record_failure(draft, failure), {:cancel, reason})
     end
   end
 
+  defp finish_failure(:ok, recorded_result), do: recorded_result
+  defp finish_failure(:stale, _recorded_result), do: :ok
+  defp finish_failure({:error, _error} = error, _recorded_result), do: error
+
   defp record_failure(draft, failure) do
-    with {:ok, draft} <-
-           Core.record_onboarding_draft_ksef(
-             draft,
-             %{
-               ksef_state: :failed,
-               ksef_failure: failure,
-               ksef_auth_type: nil,
-               ksef_credentials: nil,
-               ksef_challenge: nil
-             },
-             scope: scope()
-           ) do
-      forget_founded(draft)
+    case record_ksef_if_current(draft, %{
+           ksef_state: :failed,
+           ksef_failure: failure,
+           ksef_auth_type: nil,
+           ksef_credentials: nil,
+           ksef_challenge: nil
+         }) do
+      {:ok, draft} -> forget_founded(draft)
+      :stale -> :stale
+      {:error, _error} = error -> error
+    end
+  end
+
+  # A result is recorded only on the attempt this job started. The draft is re-read under a lock
+  # inside the transaction that records, so a skip landing while KSeF was answering keeps the
+  # draft `:skipped` (its credentials are gone) instead of meeting a late `:connected`/`:failed`.
+  # A stale result is dropped.
+  defp record_ksef_if_current(draft, attrs) do
+    result =
+      Ash.transact(
+        OnboardingDraft,
+        fn ->
+          case Core.get_onboarding_draft_for_connection(draft.id,
+                 scope: scope(),
+                 query: Ash.Query.lock(OnboardingDraft, :for_update)
+               ) do
+            {:ok, %OnboardingDraft{ksef_state: :connecting, nip: nip} = current}
+            when nip == draft.nip ->
+              record_on_current(current, attrs)
+
+            {:ok, _gone_or_changed} ->
+              :stale
+
+            {:error, _error} = error ->
+              error
+          end
+        end,
+        tenant: draft.founded_organization_id
+      )
+
+    case result do
+      {:ok, {:recorded, recorded}} -> {:ok, recorded}
+      {:ok, :stale} -> :stale
+      {:error, _error} = error -> error
+    end
+  end
+
+  defp record_on_current(current, attrs) do
+    case Core.record_onboarding_draft_ksef(current, attrs, scope: scope()) do
+      {:ok, recorded} -> {:recorded, recorded}
+      {:error, _error} = error -> error
     end
   end
 
   # A company founded while this connection was running keeps no draft for a connection that failed.
   defp forget_founded(%OnboardingDraft{founded_organization_id: nil}), do: :ok
+
   defp forget_founded(draft), do: Core.destroy_onboarding_draft(draft, scope: scope())
 
   defp refusal(reason) when reason in @unusable_credential_errors, do: :invalid_credentials

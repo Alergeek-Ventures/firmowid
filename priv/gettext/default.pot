@@ -22320,6 +22320,18 @@ msgctxt "registration"
 msgid "You join as %{role}: you'll see your time tracking, leave and business trips."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/nip.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "You log in with this Google account."
+msgstr ""
+
+#: lib/firmowid_web/onboarding/views/nip.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "You log in with this address."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "You may lodge a complaint with the President of the Personal Data Protection Office (Prezes Urzędu Ochrony Danych Osobowych), ul. Stawki 2, 00-193 Warszawa."

@@ -196,7 +196,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       back={Navigation.previous_path(:bank)}
       back_id="bank-back"
       back_patch
-      login_path={Navigation.header_login_path(@onboarding_draft, :industry)}
+      login_path={Navigation.header_login_path(@onboarding_draft, :bank)}
       card={@card}
       stamped={@stamped}
       pressed={@pressed}

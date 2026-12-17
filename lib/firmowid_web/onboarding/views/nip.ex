@@ -35,7 +35,8 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   alias Phoenix.LiveView.JS
 
   @manual [:corrected, :not_found, :unavailable, :manual]
-  @email_format ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  # As strict as the company's own e-mail (`Firmowid.Core.Organization`), which this address becomes.
+  @email_format ~r/^[^\s@,;:<>"()\[\]\\]+@[^\s@,;:<>"()\[\]\\]+\.[^\s@,;:<>"()\[\]\\]+$/
   @limited_company ["sp. z o.o.", "spółka z ograniczoną odpowiedzialnością"]
   @civil_partnership ["s.c.", "spółka cywilna"]
 
@@ -93,10 +94,14 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
   defp restore_draft(socket), do: socket
 
-  # A signed-in account founding another company has its address already: no field for it.
-  defp assign_signed_in_email(%{assigns: %{user: %{email: email}}} = socket), do: assign(socket, email: to_string(email))
+  # A signed-in account founding a company has its address already: the field shows it, locked, and
+  # says whether it is the address of the Google account the person logged in with.
+  defp assign_signed_in_email(%{assigns: %{user: %{email: email} = user}} = socket) do
+    google? = Core.read_user_identity_for_strategy!(user.id, "google", actor: user) != []
+    assign(socket, email: to_string(email), google?: google?)
+  end
 
-  defp assign_signed_in_email(socket), do: socket
+  defp assign_signed_in_email(socket), do: assign(socket, :google?, false)
 
   defp company_from_snapshot(nip, snapshot) do
     %{
@@ -572,6 +577,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
                 label={pgettext("registration", "Company name")}
                 value={@company_name}
                 autocomplete="organization"
+                maxlength="255"
               />
               <.onboarding_field
                 :if={manual?(@lookup)}
@@ -580,6 +586,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
                 label={pgettext("registration", "Registered office address")}
                 value={@address}
                 autocomplete="street-address"
+                maxlength="255"
               />
             </div>
           </.reveal>
@@ -591,6 +598,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
               label={gettext("E-mail")}
               value={@email}
               autocomplete="email"
+              maxlength="255"
               placeholder="jan@twojafirma.pl"
               error={@email_error}
               invalid={@email_registered?}
@@ -598,6 +606,22 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
               phx-debounce="400"
             />
             <.account_exists id="email-account" show={@email_registered?} animate={@animate?} />
+          </.reveal>
+          <%!-- A signed-in account sees the address the company is founded with, which it cannot change here. --%>
+          <.reveal :if={@user} id="reveal-account-email" animate={@animate?}>
+            <.onboarding_field
+              id="account-email"
+              name="account_email"
+              type="email"
+              label={gettext("E-mail")}
+              value={@email}
+              disabled
+              hint={
+                if @google?,
+                  do: pgettext("registration", "You log in with this Google account."),
+                  else: pgettext("registration", "You log in with this address.")
+              }
+            />
           </.reveal>
         </div>
 

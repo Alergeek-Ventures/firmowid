@@ -158,6 +158,10 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
   @impl true
   def handle_info(:go_on, socket), do: {:noreply, push_patch(socket, to: Navigation.next_path(:industry))}
 
+  # The KSeF and bank steps subscribe the flow to the draft's changes, which also arrive here when the
+  # visitor comes back; this step has nothing to show of them.
+  def handle_info({:onboarding_draft_changed, _state}, socket), do: {:noreply, socket}
+
   # The card shows the VAT status as chosen so far, and the stamp once it is saved.
   defp derive(socket) do
     # The card shows what is chosen so far, before it is saved.

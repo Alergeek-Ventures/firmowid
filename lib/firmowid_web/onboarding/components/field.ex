@@ -27,7 +27,7 @@ defmodule FirmowidWeb.Onboarding.Components.Field do
     doc: "a message under the input, which also marks it invalid"
 
   attr :rest, :global,
-    include: ~w(autocomplete maxlength placeholder required readonly aria-describedby phx-hook phx-debounce)
+    include: ~w(autocomplete disabled maxlength placeholder required readonly aria-describedby phx-hook phx-debounce)
 
   def onboarding_field(assigns) do
     assigns = assign(assigns, :described_by, described_by(assigns))
@@ -44,6 +44,7 @@ defmodule FirmowidWeb.Onboarding.Components.Field do
           type={@type}
           errors={if(@invalid or @error, do: [""], else: [])}
           show_error={false}
+          input_class="disabled:cursor-not-allowed disabled:bg-grey-100 disabled:text-grey-600"
           aria-describedby={@described_by}
           {Map.delete(@rest, :"aria-describedby")}
         />

@@ -20,4 +20,22 @@ defmodule FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSessionTest do
     assert get_session(same, "onboarding_draft_token") == token
     assert get_session(foreign, "onboarding_draft_token") != token
   end
+
+  test "an account gets its own draft back in a browser without its cookie, and only its own",
+       %{conn: conn} do
+    owner = admin_fixture()
+    other = admin_fixture()
+
+    draft =
+      Core.start_onboarding_draft!(%{user_id: owner.id, nip: "1234567890", last_step: :company})
+
+    returning = conn |> log_in_user(owner) |> get("/rejestracja")
+    stranger = build_conn() |> log_in_user(other) |> get("/rejestracja")
+
+    assert {:ok, %{id: id}} =
+             Core.get_onboarding_draft(get_session(returning, "onboarding_draft_token"))
+
+    assert id == draft.id
+    assert {:ok, nil} = Core.get_onboarding_draft(get_session(stranger, "onboarding_draft_token"))
+  end
 end

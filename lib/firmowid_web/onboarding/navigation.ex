@@ -36,7 +36,13 @@ defmodule FirmowidWeb.Onboarding.Navigation do
   def path(:login), do: ~p"/rejestracja/zaloguj"
 
   # The steps a visitor can log in from, as the `z` parameter of the login screens names them.
-  @from %{"nip" => :company, "branza" => :industry, "plan" => :plan}
+  @from %{
+    "nip" => :company,
+    "branza" => :industry,
+    "ksef" => :ksef,
+    "bank" => :bank,
+    "plan" => :plan
+  }
 
   @doc """
   Returns the screen where the visitor types the code that is on its way; `from` is the step a login in
