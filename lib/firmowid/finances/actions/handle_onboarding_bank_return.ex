@@ -3,12 +3,14 @@ defmodule Firmowid.Finances.Actions.HandleOnboardingBankReturn do
   Takes a visitor of the sign-up flow back from the bank and records the outcome in their draft.
 
   The draft is found by the requisition GoCardless sent the visitor back with. Only a draft still
-  `:connecting` its bank answers, so a repeated or late return changes nothing. GoCardless is always asked for the requisition's status, and that status alone decides the
-  outcome: the `error` it sent the visitor back with is only reported, like one of an organization
-  (`Firmowid.Finances.Changes.ReportFailedConnection`), never trusted on its own. While GoCardless
-  is still processing, a bounded re-check is enqueued
-  (Firmowid.Finances.Workers.OnboardingRequisitionCheckWorker). The accounts are created after the company is founded, when the
-  requisition is adopted and its status check runs.
+  `:connecting` its bank answers, so a repeated or late return changes nothing. GoCardless is
+  always asked for the requisition's status: the `error` in the return address, which anyone can
+  edit, never undoes linked accounts. It is reported like one of an organization
+  (`Firmowid.Finances.Changes.ReportFailedConnection`) and fails a requisition GoCardless has not
+  linked, since GoCardless keeps a cancelled consent processing for good. Without an error, a
+  requisition still processing gets a bounded re-check
+  (`Firmowid.Finances.Workers.OnboardingRequisitionCheckWorker`). The accounts are created after
+  the company is founded, when the requisition is adopted and its status check runs.
   """
   use Ash.Resource.Actions.Implementation
 
@@ -31,8 +33,6 @@ defmodule Firmowid.Finances.Actions.HandleOnboardingBankReturn do
     end
   end
 
-  # The error GoCardless appended arrives in the address anyone can edit, so it is reported
-  # as today but never decides: the requisition's own status does, in every case.
   defp handle(draft, error, details) do
     if error,
       do: ReportFailedConnection.report_return_error(draft.bank_requisition_id, nil, error, details)
@@ -42,6 +42,7 @@ defmodule Firmowid.Finances.Actions.HandleOnboardingBankReturn do
          end) do
       {:ok, %{"status" => "LN"}} -> record(draft, %{bank_state: :connected})
       {:ok, %{"status" => status}} when status in ["RJ", "EX"] -> record(draft, failed())
+      {:ok, _processing} when is_binary(error) -> record(draft, failed())
       {:ok, _processing} -> recheck(draft)
       {:error, reason} when reason in [:not_found, :expired_eua] -> record(draft, failed())
       {:error, _reason} = error -> error

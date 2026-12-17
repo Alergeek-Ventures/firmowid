@@ -323,6 +323,7 @@ defmodule Firmowid.Core do
         not_found_error?: false
 
       define :record_onboarding_draft_ksef, action: :record_ksef
+      define :record_onboarding_draft_ksef_result, action: :record_ksef_result
       define :record_onboarding_draft_bank, action: :record_bank
       define :hand_over_onboarding_draft, action: :hand_over, args: [:organization_id]
       define :assign_onboarding_draft_user, action: :assign_user, args: [:user_id]

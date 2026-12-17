@@ -69,6 +69,28 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     assert %{ksef_state: :skipped} = Core.get_onboarding_draft!(@token)
   end
 
+  test "a company founded while KSeF is answering gets the connection" do
+    {certificate, private_key} = company_seal(@nip)
+    draft = complete_draft()
+    user = new_user()
+
+    stub_ksef(fn ->
+      {:ok, %{organization: organization}} =
+        Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+      send(self(), {:founded, organization})
+    end)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+      Oban.drain_queue(queue: :ksef_sessions)
+    end)
+
+    assert_received {:founded, organization}
+    assert %Credential{} = Credential.get_internal!(scope: ksef_scope(organization))
+    assert draft_gone?(draft)
+  end
+
   test "a company that is not a VAT payer starts exempt under art. 113" do
     draft = Core.update_onboarding_draft!(complete_draft(), %{is_vat_payer: false})
     user = new_user()

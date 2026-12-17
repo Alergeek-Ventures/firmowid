@@ -11,7 +11,8 @@ defmodule Firmowid.Finances.Workers.OnboardingRequisitionCheckWorker do
   the founded company is checked by the organization's own status check from then on.
 
   A check works only on the requisition the draft is still connecting with; a draft that has
-  moved on (skipped, connected, or sent to another bank) cancels the chain.
+  moved on (skipped, connected, sent to another bank, or founded, so the company checks the
+  requisition) cancels the chain.
   """
 
   use Oban.Worker,
@@ -45,7 +46,12 @@ defmodule Firmowid.Finances.Workers.OnboardingRequisitionCheckWorker do
     attempt = args["attempt"]
 
     case Core.get_onboarding_draft_for_connection(draft_id, scope: scope()) do
-      {:ok, %OnboardingDraft{bank_state: :connecting, bank_requisition_id: ^requisition_id} = draft} ->
+      {:ok,
+       %OnboardingDraft{
+         bank_state: :connecting,
+         bank_requisition_id: ^requisition_id,
+         founded_organization_id: nil
+       } = draft} ->
         recheck(draft, requisition_id, attempt)
 
       {:ok, _gone_or_moved_on} ->

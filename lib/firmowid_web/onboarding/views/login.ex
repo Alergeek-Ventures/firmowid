@@ -69,16 +69,28 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
     end
   end
 
-  def mount(_params, session, socket) do
+  def mount(params, session, socket) do
     draft = socket.assigns.onboarding_draft
     socket = assign(socket, client_ip: session[ClientAddress.session_key()])
+    in_steps? = Navigation.from_step(params["z"]) != nil
 
     cond do
-      socket.assigns[:current_user] -> {:ok, push_navigate(socket, to: Navigation.path(:plan))}
-      # A login in the middle of the steps needs only the draft, wherever it has got.
-      socket.assigns.live_action == :in_steps and draft -> {:ok, assign_page(socket, draft)}
-      socket.assigns.live_action == :in_steps -> {:ok, push_navigate(socket, to: ~p"/zaloguj")}
-      true -> mount_for_draft(socket, draft, Navigation.guard(draft, :login))
+      socket.assigns[:current_user] ->
+        {:ok, push_navigate(socket, to: Navigation.path(:plan))}
+
+      # A login in the middle of the steps needs only the draft, wherever it has got; so do the
+      # screens it leads to, which carry its step in `z` (a wrong code comes back to the code).
+      socket.assigns.live_action == :in_steps and draft ->
+        {:ok, assign_page(socket, draft)}
+
+      socket.assigns.live_action in [:sent, :change_email] and in_steps? and draft ->
+        {:ok, assign_page(socket, draft)}
+
+      socket.assigns.live_action == :in_steps ->
+        {:ok, push_navigate(socket, to: ~p"/zaloguj")}
+
+      true ->
+        mount_for_draft(socket, draft, Navigation.guard(draft, :login))
     end
   end
 

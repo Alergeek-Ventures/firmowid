@@ -139,28 +139,20 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert draft.nip == organization.nip
   end
 
-  test "an address that already has an account blocks the step, on the screen and on the server" do
+  test "an address that already has an account keeps what was typed and leads to the login" do
     taken = to_string(AccountsFixtures.admin_fixture().email)
     {:ok, view, _html} = live(build_conn(), @path)
     type_nip(view, @found_nip)
 
-    view |> form("#nip-form", %{email: "nikt@example.com"}) |> render_change()
-    refute has_element?(view, "#email-account-notice")
-    refute has_element?(view, "#nip-form button[type=submit][disabled]")
-
     view |> form("#nip-form", %{email: taken}) |> render_change()
     assert has_element?(view, "#email-account-notice")
-    assert has_element?(view, ~s(#email-account-notice a[href="/zaloguj"]))
-    assert has_element?(view, "#nip-form button[type=submit][disabled]")
+    refute has_element?(view, "#nip-form button[type=submit][disabled]")
 
-    # The server refuses on its own, whatever the screen shows.
-    view |> element("#nip-form") |> render_submit(%{email: taken})
-    assert drafts() == []
+    assert {:error, {:live_redirect, %{to: "/rejestracja/logowanie?z=branza"}}} =
+             view |> element("#nip-form") |> render_submit()
 
-    view |> form("#nip-form", %{email: "nikt@example.com"}) |> render_change()
-    refute has_element?(view, "#email-account-notice")
-    view |> element("#nip-form") |> render_submit()
-    assert [%{nip: @found_nip}] = drafts()
+    assert [%{nip: @found_nip, last_step: :company} = draft] = drafts()
+    assert to_string(draft.email) == taken
   end
 
   test "over the limit of the check before saving, the step is refused whatever the address" do
