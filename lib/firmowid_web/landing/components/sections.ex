@@ -73,8 +73,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :banking,
       image: "/images/guides/pomoc/transakcja-sugestie.webp",
-      image_alt:
-        gettext_noop("Bank transfer details in Firmowid with a suggested invoice to confirm"),
+      image_alt: gettext_noop("Bank transfer details in Firmowid with a suggested invoice to confirm"),
       page: "bank"
     },
     %{
@@ -92,8 +91,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :costs,
       image: "/images/guides/funkcje/faktury-zakupowe.webp",
-      image_alt:
-        gettext_noop("Cost invoices in Firmowid grouped by month, each with a status and amount"),
+      image_alt: gettext_noop("Cost invoices in Firmowid grouped by month, each with a status and amount"),
       page: "faktury-kosztowe"
     },
     %{
@@ -132,10 +130,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :time,
       image: "/images/guides/funkcje/czas-formularz.webp",
-      image_alt:
-        gettext_noop(
-          "Time tracker in Firmowid: a running timer and a list of work sessions by project"
-        ),
+      image_alt: gettext_noop("Time tracker in Firmowid: a running timer and a list of work sessions by project"),
       page: "czas-pracy"
     },
     %{
@@ -153,8 +148,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :team,
       image: "/images/guides/funkcje/zespol.webp",
-      image_alt:
-        gettext_noop("Team list in Firmowid with each person's role and hours for the month"),
+      image_alt: gettext_noop("Team list in Firmowid with each person's role and hours for the month"),
       page: "zespol"
     },
     %{
@@ -173,9 +167,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       visual: :inbox,
       image: "/images/guides/funkcje/skrzynka.webp",
       image_alt:
-        gettext_noop(
-          "Firmowid inbox: three urgent matters, a leave request to approve and an overdue cost invoice"
-        ),
+        gettext_noop("Firmowid inbox: three urgent matters, a leave request to approve and an overdue cost invoice"),
       page: "skrzynka"
     }
   ]
