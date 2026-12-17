@@ -1,10 +1,10 @@
-defmodule Firmowid.Delegations.BoundedCommandTest do
+defmodule Firmowid.Blobs.BoundedCommandTest do
   @moduledoc false
   # Not async: the timing bounds below measure process start-up, which a runner busy with
   # the async suite slowed past them.
   use ExUnit.Case, async: false
 
-  alias Firmowid.Delegations.BoundedCommand
+  alias Firmowid.Blobs.BoundedCommand
 
   # Well before any later stop (the 30 s deadline of the output test, the BEAM's fallback
   # 5 s after the deadline), so passing still proves which mechanism stopped the command.

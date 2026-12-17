@@ -1,4 +1,4 @@
-defmodule Firmowid.Delegations.BoundedCommand do
+defmodule Firmowid.Blobs.BoundedCommand do
   @moduledoc """
   Runs a local OS command under a wall-clock deadline and an output byte limit.
 

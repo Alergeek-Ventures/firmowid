@@ -1,7 +1,7 @@
 defmodule Firmowid.Delegations.CommandUpload do
   @moduledoc "Prepares order PDFs locally, keeping the stored file within 8 MB without changing page content."
 
-  alias Firmowid.Delegations.BoundedCommand
+  alias Firmowid.Blobs.BoundedCommand
 
   @max_file_size 8_000_000
   @max_input_size 32_000_000
