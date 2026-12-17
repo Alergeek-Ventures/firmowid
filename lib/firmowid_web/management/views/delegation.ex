@@ -12,6 +12,8 @@ defmodule FirmowidWeb.Management.Views.Delegation do
   import FirmowidWeb.Delegations.Components.Settlement.Documents, only: [document_pill: 1]
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.MonthPicker
+  import FirmowidWeb.Infrastructure.Components.SignatureCheck, only: [signature_check: 1]
+  import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Error.Invalid
@@ -23,6 +25,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
   alias Firmowid.Payroll
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
   alias FirmowidWeb.Delegations.Utilities.SettlementDocument
+  alias FirmowidWeb.Infrastructure.Components.SignatureCheck
   alias FirmowidWeb.Infrastructure.Utilities.ElectronicSignature
   alias FirmowidWeb.Management.Components.DelegationOrderPdf
   alias FirmowidWeb.Management.Utilities.Navigation
@@ -42,13 +45,15 @@ defmodule FirmowidWeb.Management.Views.Delegation do
      |> assign(:generated_advance_amount, nil)
      |> assign(:generated_billing_month, nil)
      |> assign(:current_advance_amount, Money.new(:PLN, 0))
-     |> assign(:command_upload_error, nil)
+     |> assign(command_upload_error: nil, signature_check: nil)
      |> assign(sign_before: sign_before, sign_after: sign_after)
      |> assign(drop_before: drop_before, drop_after: drop_after)
      |> allow_upload(:signed_command,
        accept: ~w(.pdf),
        max_entries: 1,
-       max_file_size: CommandUpload.max_input_size()
+       max_file_size: CommandUpload.max_input_size(),
+       auto_upload: true,
+       progress: guard_upload_progress(&check_signed_command/3, :ash_scope)
      )}
   end
 
@@ -161,10 +166,14 @@ defmodule FirmowidWeb.Management.Views.Delegation do
     end
   end
 
-  def handle_event("validate-upload", _params, socket), do: {:noreply, assign(socket, :command_upload_error, nil)}
+  def handle_event("validate-upload", _params, socket),
+    do: {:noreply, socket |> assign(:command_upload_error, nil) |> SignatureCheck.forget_replaced(:signed_command)}
 
   def handle_event("cancel-upload", %{"ref" => ref}, socket) do
-    {:noreply, socket |> cancel_upload(:signed_command, ref) |> assign(:command_upload_error, nil)}
+    {:noreply,
+     socket
+     |> cancel_upload(:signed_command, ref)
+     |> assign(command_upload_error: nil, signature_check: nil)}
   end
 
   def handle_event("approve", _params, socket) do
@@ -618,6 +627,11 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                   entry={entry}
                   upload={@uploads.signed_command}
                 />
+                <.signature_check
+                  id="signed-command-signature"
+                  result={@signature_check}
+                  class="mbs-3"
+                />
                 <p
                   :for={error <- upload_errors(@uploads.signed_command)}
                   class="mt-2 text-sm text-brick-600"
@@ -651,7 +665,8 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                     disabled={
                       @uploads.signed_command.entries == [] or
                         upload_errors(@uploads.signed_command) != [] or
-                        Enum.any?(@uploads.signed_command.entries, &(!&1.valid?))
+                        Enum.any?(@uploads.signed_command.entries, &(!&1.valid?)) or
+                        is_nil(@signature_check) or match?({:error, _reason}, @signature_check)
                     }
                     phx-disable-with={gettext("Preparing the file...")}
                     class="w-[170px]"
@@ -667,6 +682,18 @@ defmodule FirmowidWeb.Management.Views.Delegation do
     </main>
     """
   end
+
+  # The file stays uploaded for approval; postponing keeps it after the check reads it.
+  defp check_signed_command(:signed_command, %{done?: true} = entry, socket) do
+    result =
+      consume_uploaded_entry(socket, entry, fn %{path: path} ->
+        {:postpone, SignatureCheck.check(path)}
+      end)
+
+    {:noreply, assign(socket, :signature_check, result)}
+  end
+
+  defp check_signed_command(:signed_command, _entry, socket), do: {:noreply, assign(socket, :signature_check, nil)}
 
   # Links sent before the screens moved to membership ids still carry the account id.
   defp find_member(id, scope) do

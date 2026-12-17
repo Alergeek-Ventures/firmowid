@@ -7245,6 +7245,11 @@ msgstr ""
 msgid "Effective today"
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/signature_check.ex
+#, elixir-autogen, elixir-format
+msgid "Electronic signature of %{name} from %{date}. We did not verify who signed it."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/auth/views/forgot_password.ex
 #: lib/firmowid_web/auth/views/login.ex
@@ -16453,6 +16458,11 @@ msgstr ""
 msgid "Signed settlement preview"
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/signature_check.ex
+#, elixir-autogen, elixir-format
+msgid "Signed with a Trusted Profile by %{name} on %{date}."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Signing in with Google, the profile picture and icons of counterparties' websites."
@@ -17755,6 +17765,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The Terms of Service set out the rules for using the Service. They are terms and conditions within the meaning of Article 8 of the Polish Act on Providing Services by Electronic Means."
+msgstr ""
+
+#: lib/firmowid/blobs/pdf_signature.ex
+#, elixir-autogen, elixir-format
+msgid "The Trusted Profile signature in this file is invalid. Sign the downloaded document again and upload the new file."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -19445,6 +19460,16 @@ msgstr ""
 msgid "This file cannot be added."
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/signature_check.ex
+#, elixir-autogen, elixir-format
+msgid "This file has an electronic signature we could not check."
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/components/signature_check.ex
+#, elixir-autogen, elixir-format
+msgid "This file has no electronic signature. Send it only if you signed the document by hand."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
 msgid "This file is already being processed"
@@ -19453,6 +19478,11 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "This file is already saved as a document. Choose another picture."
+msgstr ""
+
+#: lib/firmowid/blobs/pdf_signature.ex
+#, elixir-autogen, elixir-format
+msgid "This file was changed after it was signed with a Trusted Profile. Upload the file exactly as you saved it after signing."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -20951,6 +20981,11 @@ msgstr ""
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "We cannot load the banks right now. Try again in a moment."
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/components/signature_check.ex
+#, elixir-autogen, elixir-format
+msgid "We could not check the electronic signature in this file."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -22811,6 +22846,16 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "an external program or AI assistant that a User connects to the Service through the MCP server or a plugin, for example ChatGPT, Claude or Cursor."
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/components/signature_check.ex
+#, elixir-autogen, elixir-format
+msgid "an unknown date"
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/components/signature_check.ex
+#, elixir-autogen, elixir-format
+msgid "an unknown person"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex

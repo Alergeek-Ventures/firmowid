@@ -4,6 +4,7 @@ defmodule Firmowid.Delegations.DelegationTest do
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.PdfSignatureFixtures
 
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
@@ -882,6 +883,21 @@ defmodule Firmowid.Delegations.DelegationTest do
 
     assert prepared_again.settlement_sequence == prepared.settlement_sequence
     assert prepared_again.status == :awaiting_signature
+
+    blobs_before = Repo.aggregate(Blob, :count)
+
+    assert {:error, %Invalid{errors: [%{field: :upload_path}]}} =
+             Delegations.submit_for_review(
+               prepared_again.id,
+               %{
+                 upload_path: signed_pdf_path(:trusted_profile_forgery),
+                 content_type: "application/pdf",
+                 original_filename: "podpisane-rozliczenie.pdf"
+               },
+               scope: employee_scope
+             )
+
+    assert Repo.aggregate(Blob, :count) == blobs_before
 
     signed_path = Briefly.create!(extname: ".pdf")
     File.write!(signed_path, "%PDF-1.4 signed settlement")

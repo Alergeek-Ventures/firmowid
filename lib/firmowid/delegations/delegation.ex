@@ -21,6 +21,7 @@ defmodule Firmowid.Delegations.Delegation do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Blobs.Validations.PdfSignature
   alias Firmowid.Core.Member
   alias Firmowid.Delegations.Actions.SendDelegationEmail
   alias Firmowid.Delegations.Changes.AssignReference
@@ -134,6 +135,7 @@ defmodule Firmowid.Delegations.Delegation do
 
       # Fails when the order was corrected after it was generated, so the signed PDF is outdated.
       change filter(expr(updated_at == ^arg(:updated_at)))
+      validate PdfSignature
       change CreateSignedCommandBlob
       validate present(:signed_command_filename)
 
@@ -212,6 +214,7 @@ defmodule Firmowid.Delegations.Delegation do
 
       argument :original_filename, :string, allow_nil?: false
 
+      validate PdfSignature
       change CreateSignedSettlementBlob
       change SetSubmittedAt
       change set_attribute(:settlement_return_reason, nil)

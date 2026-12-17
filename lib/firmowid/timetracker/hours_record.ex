@@ -197,6 +197,8 @@ defmodule Firmowid.Timetracker.HoursRecord do
         description "Original filename of the uploaded document."
       end
 
+      validate Firmowid.Blobs.Validations.PdfSignature
+
       # After authorization, so a denied request stores no file.
       change before_transaction(fn changeset, context ->
                upload_path = Ash.Changeset.get_argument(changeset, :upload_path)

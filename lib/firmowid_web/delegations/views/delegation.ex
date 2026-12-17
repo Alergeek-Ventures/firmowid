@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
   alias FirmowidWeb.Delegations.Utilities.SettlementDocument
   alias FirmowidWeb.Delegations.Utilities.SettlementForm
   alias FirmowidWeb.Delegations.Utilities.SettlementPresentation
+  alias FirmowidWeb.Infrastructure.Components.SignatureCheck
   alias Phoenix.HTML.Form
 
   # Expense documents by category, then the related document and the statement of an expense.
@@ -46,10 +47,12 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
       else: settlement_page(assigns)
   end
 
-  def handle_event("validate-signed-settlement", _params, socket), do: {:noreply, socket}
+  # A newly chosen file replaces the checked one, so its result no longer applies.
+  def handle_event("validate-signed-settlement", _params, socket),
+    do: {:noreply, SignatureCheck.forget_replaced(socket, :signed_settlement)}
 
   def handle_event("cancel-signed-settlement", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :signed_settlement, ref)}
+    {:noreply, socket |> cancel_upload(:signed_settlement, ref) |> assign(:signature_check, nil)}
   end
 
   def handle_event("edit-settlement", _params, socket) do
@@ -284,15 +287,29 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
       accept: ~w(.pdf),
       max_entries: 1,
       max_file_size: 10 * 1024 * 1024,
-      auto_upload: true
+      auto_upload: true,
+      progress: guard_upload_progress(&check_signed_settlement/3, :ash_scope)
     )
     |> assign(
       delegation: delegation,
+      signature_check: nil,
       document: document,
       submitting?: false,
       page_title: gettext("Sign the business trip settlement")
     )
   end
+
+  # The file stays uploaded for sending; postponing keeps it after the check reads it.
+  defp check_signed_settlement(:signed_settlement, %{done?: true} = entry, socket) do
+    result =
+      consume_uploaded_entry(socket, entry, fn %{path: path} ->
+        {:postpone, SignatureCheck.check(path)}
+      end)
+
+    {:noreply, assign(socket, :signature_check, result)}
+  end
+
+  defp check_signed_settlement(:signed_settlement, _entry, socket), do: {:noreply, assign(socket, :signature_check, nil)}
 
   defp setup_editor_socket(socket, delegation) do
     sort_active? = socket.assigns[:sort_active?] || false
