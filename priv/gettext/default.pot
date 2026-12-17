@@ -3092,6 +3092,11 @@ msgstr ""
 msgid "Book 15 minutes, and I will show you how to work with the company inbox and answer your questions."
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Book 15 minutes, and I will show you on a demo account what the Assistant on the most capable model does for your company."
+msgstr ""
+
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "Book 15 minutes, and I will show you the Analysis on a demo account and answer your questions."
@@ -20976,6 +20981,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Waiting for the invoice to reach KSeF, then Firmowid corrects it"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Want to see what it can do?"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.html.heex
