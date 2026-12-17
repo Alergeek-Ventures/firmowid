@@ -10,6 +10,7 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
 
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.OnboardingDraft
+  alias Firmowid.Core.OnboardingDraft.Changes.OnlyCurrentKsefAttempt
   alias Firmowid.Core.OnboardingDraft.Token
   alias Firmowid.Finances.Institution
   alias Firmowid.Ksef.Validations.ValidateOnboardingSignedAuthTokenRequest
@@ -62,6 +63,7 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       validate ValidateUploadedCertificate
 
       change set_attribute(:ksef_state, :connecting)
+      change set_attribute(:ksef_attempt, &Ash.UUID.generate/0)
       change set_attribute(:ksef_auth_type, :certificate)
       change set_attribute(:ksef_failure, nil)
       change set_attribute(:ksef_challenge, nil)
@@ -98,6 +100,7 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       validate ValidateOnboardingSignedAuthTokenRequest
 
       change set_attribute(:ksef_state, :connecting)
+      change set_attribute(:ksef_attempt, &Ash.UUID.generate/0)
       change set_attribute(:ksef_auth_type, :generated_certificate)
       change set_attribute(:ksef_failure, nil)
       change set_attribute(:last_activity_at, &DateTime.utc_now/0)
@@ -132,19 +135,19 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
 
     update :record_ksef_result do
       description """
-      Records how the KSeF connection of the draft ended. Run by its connection job. A draft that is
-      no longer `:connecting` the NIP the job read (the visitor skipped KSeF or changed the NIP
-      meanwhile) fails with `StaleRecord`, so a late result never overwrites it.
+      Records how the KSeF connection of the draft ended. Run by its connection job. It is refused
+      (`StaleRecord`) unless the draft is still `:connecting` the NIP the job read and waits for the
+      attempt it names (the visitor skipped KSeF, gave the attempt up, started another or changed the
+      NIP meanwhile), so a late result never overwrites what the visitor did.
       """
 
       require_atomic? false
+      argument :attempt, :uuid
       accept [:ksef_state, :ksef_failure, :ksef_auth_type, :ksef_credentials, :ksef_challenge]
+      change OnlyCurrentKsefAttempt
 
       change fn changeset, _context ->
-        Ash.Changeset.filter(
-          changeset,
-          expr(ksef_state == :connecting and nip == ^changeset.data.nip)
-        )
+        Ash.Changeset.filter(changeset, expr(nip == ^changeset.data.nip))
       end
     end
 

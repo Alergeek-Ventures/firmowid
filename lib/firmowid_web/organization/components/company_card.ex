@@ -5,10 +5,9 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   """
   use FirmowidWeb, :html
 
+  alias Firmowid.Core.LegalForm
   alias FirmowidWeb.Analysis.Utilities.Industry
   alias Phoenix.LiveView.Rendered
-
-  @legal_forms ~r/\s+(spółka z ograniczoną odpowiedzialnością|sp\. z o\.o\.|spółka akcyjna|s\.a\.|prosta spółka akcyjna|spółka komandytowa|sp\. k\.|spółka jawna|sp\. j\.|spółka cywilna|s\.c\.)$/iu
 
   # Lucide icon paths drawn inside the stamps' own SVG.
   @icons %{
@@ -41,7 +40,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   attr :steady, :boolean,
     default: false,
     doc:
-      "reserves the place of a name of two lines and of a block of rows with a two-line address and PKD, so that nothing on the card moves while the data fills in; a longer name or value wraps on and the card grows"
+      "keeps the card as tall as the first steps' one (560px) and what stands on it in its place, so that nothing moves while the data fills in: the name has the room above the rows (two lines and a legal form under them) and the rows the room above the stamps (a two-line address and PKD); a longer name or value takes the free room, and only when there is none the card grows"
 
   attr :class, :any, default: nil
   slot :stamps
@@ -52,13 +51,20 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     ~H"""
     <article
       id={@id}
-      class={[
-        "relative flex w-full flex-col rounded bg-white p-9 shadow-paper lg:origin-top-left lg:rotate-1",
-        @size == :empty && "min-h-[490px] justify-between gap-12",
-        @size == :full && "min-h-[560px] justify-between gap-12",
-        @size == :compact && "gap-10 max-sm:min-h-0 sm:min-h-[400px]",
-        @class
-      ]}
+      class={
+        [
+          "relative w-full rounded bg-white p-9 shadow-paper lg:origin-top-left lg:rotate-1",
+          # The sign-up flow's card is as tall as the first steps' one, and what stands on it keeps its place:
+          # the name has the room above the rows, the rows the room above the stamps (see `steady`).
+          @steady && "min-h-[560px] grid-rows-[minmax(147px,auto)_auto_1fr]",
+          not @steady && @size == :empty && "min-h-[490px] justify-between gap-12",
+          not @steady && @size == :full && "min-h-[560px] justify-between gap-12",
+          not @steady && @size == :compact && "gap-10 max-sm:min-h-0 sm:min-h-[400px]",
+          @steady && "grid",
+          not @steady && "flex flex-col",
+          @class
+        ]
+      }
     >
       <svg width="0" height="0" class="absolute" aria-hidden="true">
         <defs>
@@ -89,7 +95,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         <%!-- Room for a name of two lines and a legal form under it, whatever is written so far. The
         legal form is one block: it stands beside the name only when it fits whole, otherwise it goes
         under it whole. A longer name wraps on and the card grows; nothing is cut. --%>
-        <h2 class="flex min-h-31.75 flex-wrap content-start items-baseline gap-x-3 gap-y-1 text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px]">
+        <h2 class="flex flex-wrap content-start items-baseline gap-x-3 gap-y-1 text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px]">
           <span
             :if={@name}
             class="min-w-0 wrap-anywhere text-grey-900"
@@ -133,7 +139,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
             "mx-5 grid gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center",
             # Room for the whole block (two-line address and PKD), not for each row, so the rows stand
             # evenly and what is below them does not move; a longer value grows the card.
-            @steady && "sm:min-h-[186px] sm:content-start sm:items-start",
+            @steady && "sm:content-start sm:items-start",
             not @steady && is_nil(@name) && "sm:auto-rows-[23px]"
           ]
         }
@@ -231,7 +237,13 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         };
       </script>
 
-      <div :if={@stamps != []} class="grid w-full max-w-[451px] grid-cols-3 gap-2 self-center">
+      <div
+        :if={@stamps != []}
+        class={[
+          "grid w-full max-w-[451px] grid-cols-3 gap-2",
+          if(@steady, do: "self-end justify-self-center", else: "self-center")
+        ]}
+      >
         {render_slot(@stamps, @id)}
       </div>
     </article>
@@ -403,6 +415,10 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   attr :class, :any, default: nil
 
   def stamp_slot(assigns) do
+    # The word "connecting" breathes (not with reduced motion), whatever the card or the sheet it stands on;
+    # the ring of the stamp stays still.
+    assigns = assign(assigns, :breathe?, assigns.hint == gettext("connecting"))
+
     ~H"""
     <div
       class={["relative aspect-square w-full", @class]}
@@ -438,6 +454,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         </span>
         <span class={[
           "max-w-[80%] text-xs/[18px] text-balance",
+          @breathe? && "motion-safe:animate-breathe",
           @state == :pending && "font-medium text-moss-700",
           @state != :pending && "text-grey-600"
         ]}>
@@ -541,20 +558,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         }
   def split_name(nil), do: %{base_name: nil, legal_form: nil}
 
-  # Registered names may hold non-breaking or repeated spaces, which the legal
-  # forms would not match, so the name is split with its spaces made plain.
-  def split_name(name) do
-    name = name |> String.replace(~r/\s+/u, " ") |> String.trim()
-
-    case Regex.run(@legal_forms, name) do
-      [suffix, legal_form] ->
-        %{
-          base_name: binary_part(name, 0, byte_size(name) - byte_size(suffix)),
-          legal_form: legal_form
-        }
-
-      nil ->
-        %{base_name: name, legal_form: nil}
-    end
-  end
+  # Registered names may hold non-breaking or repeated spaces, which the legal forms would not match, so the
+  # name is split with its spaces made plain (see `Firmowid.Core.LegalForm`).
+  def split_name(name), do: LegalForm.split(name)
 end

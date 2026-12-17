@@ -90,8 +90,9 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
     Map.reject(
       %{
         name: draft.name,
-        # The short name the app shows, as the sign-up of the app suggests it: the name without its legal form.
-        display_name: CompanyCard.suggested_display_name(draft.name),
+        # The name the app shows: what the visitor left in the field (blank: the company's full name stands,
+        # as in the old sign-up), or, for a draft that has none, the name without its legal form.
+        display_name: display_name(draft),
         nip: draft.nip,
         address: draft.address,
         legal_form: draft.legal_form,
@@ -107,6 +108,11 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
       fn {_key, value} -> is_nil(value) end
     )
   end
+
+  defp display_name(%{display_name: nil, name: name}), do: CompanyCard.suggested_display_name(name)
+
+  defp display_name(%{display_name: ""}), do: nil
+  defp display_name(%{display_name: display_name}), do: display_name
 
   # A company that is not a VAT payer is exempt, as the first steps of the app assume: without a
   # chosen basis it is the small-business exemption of art. 113, the one they default to.

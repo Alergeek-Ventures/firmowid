@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.CardData do
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Firmowid.Core.LegalForm
   alias Firmowid.Core.Nip
   alias FirmowidWeb.Organization.Components.CompanyCard
 
@@ -36,13 +37,12 @@ defmodule FirmowidWeb.Onboarding.Utilities.CardData do
   defp label(key), do: Atom.to_string(key)
 
   @doc """
-  Writes the full form of a limited company (in any case) as its abbreviation, `sp. z o.o.` (art. 160 § 1 of the Commercial Companies Code allows it);
-  the rest of the name keeps its case. Other legal forms stand as the register gave them.
+  Writes the legal forms a name ends in as their statutory abbreviations (`sp. z o.o.`, `S.A.`, `sp.k.`, ...), whatever
+  the case and the spelling the visitor or the register used, and leaves a note such as `w likwidacji` after them.
+  The rest of the name keeps its case (see `Firmowid.Core.LegalForm`).
   """
   @spec abbreviate_form(String.t() | nil) :: String.t() | nil
-  def abbreviate_form(nil), do: nil
-
-  def abbreviate_form(name), do: String.replace(name, ~r/spółka\s+z\s+ograniczoną\s+odpowiedzialnością/iu, "sp. z o.o.")
+  defdelegate abbreviate_form(name), to: LegalForm, as: :abbreviate
 
   @doc """
   Splits a company's name from its legal form, so the form can stand beside the name in a lighter

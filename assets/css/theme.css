@@ -135,6 +135,17 @@
     }
   }
 
+  /* The word of a stamp whose work goes on in the background ("connecting") breathing, so it reads as alive. */
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
   /* Log-in screens: what is under the title coming in, a few pixels from below. */
   @keyframes auth-step-in {
     0% {
@@ -182,6 +193,7 @@
 
   /* Animations */
   --animate-fade-in: appear 150ms ease-out forwards;
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
   /* Content that replaces other content in place, like the sidebar layers */
   --animate-dissolve: appear 300ms ease-out;
   --animate-arrive: arrive 3s ease-out;

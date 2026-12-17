@@ -28,7 +28,7 @@ defmodule Firmowid.Core.OnboardingDraft.Changes.ResetConnections do
 
   defp forget_ksef(changeset) do
     Enum.reduce(
-      [:ksef_failure, :ksef_auth_type, :ksef_credentials, :ksef_challenge],
+      [:ksef_failure, :ksef_auth_type, :ksef_credentials, :ksef_challenge, :ksef_attempt],
       changeset,
       &Ash.Changeset.force_change_attribute(&2, &1, nil)
     )

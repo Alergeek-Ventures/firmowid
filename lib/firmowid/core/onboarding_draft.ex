@@ -79,6 +79,7 @@ defmodule Firmowid.Core.OnboardingDraft do
     :nip,
     :registry_snapshot,
     :name,
+    :display_name,
     :address,
     :legal_form,
     :is_vat_payer,
@@ -131,6 +132,14 @@ defmodule Firmowid.Core.OnboardingDraft do
             is_nil(founded_organization_id) and last_activity_at > ago(30, :day)
         )
       end
+    end
+
+    read :connecting_for_organization do
+      description "Finds the draft handed to a company whose KSeF connection is still being made."
+      get? true
+      argument :organization_id, :uuid, allow_nil?: false
+
+      filter expr(founded_organization_id == ^arg(:organization_id) and ksef_state == :connecting)
     end
 
     read :by_id do
@@ -249,7 +258,7 @@ defmodule Firmowid.Core.OnboardingDraft do
 
     # A signed link names the draft: whoever holds one proved the draft's mailbox. The login
     # that began in the flow names it too, from the session (see `LoginIntent`).
-    policy action([:by_id, :assign_user]) do
+    policy action([:by_id, :assign_user, :connecting_for_organization]) do
       authorize_if {SystemActorRole, roles: [:onboarding_link]}
     end
 
@@ -278,6 +287,12 @@ defmodule Firmowid.Core.OnboardingDraft do
       public?: true,
       constraints: [max_length: 255, trim?: true, allow_empty?: false],
       description: "The company name as the visitor corrected it, the registers' name until then."
+
+    attribute :display_name, :string,
+      public?: true,
+      constraints: [max_length: 255, trim?: true, allow_empty?: true],
+      description:
+        "The name the app shows for the company, as the visitor wrote it; blank when they cleared it, so the full name stands."
 
     attribute :address, :string,
       public?: true,
@@ -325,6 +340,9 @@ defmodule Firmowid.Core.OnboardingDraft do
     attribute :ksef_credentials, EncryptedBinaryType,
       sensitive?: true,
       description: "The certificate and its key as the credential of the company will hold them, encrypted."
+
+    attribute :ksef_attempt, :uuid,
+      description: "Marks the KSeF attempt under way, so a job of an abandoned attempt cannot record its outcome."
 
     attribute :ksef_challenge, :string,
       description: "The challenge of the Profil Zaufany document the visitor was asked to sign."

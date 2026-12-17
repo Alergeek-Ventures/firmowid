@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Analytics
+  alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CardData
@@ -132,13 +133,17 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
     """
   end
 
+  # The Free plan as the plans' catalog has it, worded as in Figma.
   defp limits do
+    %{limits: limits, monthly_ocr_documents: ocr_documents} = PlanCatalog.plan!(:free)
+
     [
       {pgettext("registration", "Invoices and KSeF"), pgettext("registration", "no limit")},
-      {pgettext("registration", "Users"), "2"},
-      {pgettext("registration", "Bank accounts with transfer matching"), "1"},
-      {pgettext("registration", "Time tracking"), pgettext("registration", "up to 3 projects")},
-      {pgettext("registration", "Document OCR"), pgettext("registration", "10 per month")}
+      {pgettext("registration", "Users"), Integer.to_string(limits.users)},
+      {pgettext("registration", "Bank accounts with transfer matching"), Integer.to_string(limits.bank_institutions)},
+      {pgettext("registration", "Time tracking"),
+       pgettext("registration", "up to %{count} projects", count: limits.active_projects)},
+      {pgettext("registration", "Document OCR"), pgettext("registration", "%{count} per month", count: ocr_documents)}
     ]
   end
 

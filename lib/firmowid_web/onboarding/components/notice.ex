@@ -28,6 +28,10 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
   attr :action_label, :string, default: nil
   attr :action_event, :string, default: nil
 
+  attr :on_white, :boolean,
+    default: false,
+    doc: "an info notice inside a white frame keeps the grey of the toast; on the grey page it is white"
+
   def notice(assigns) do
     assigns = assign(assigns, :close_label, gettext("Close"))
 
@@ -39,7 +43,7 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
         [
           "z-0! items-start!",
           notice_styles(@kind),
-          @kind == :info && "bg-white!",
+          (@kind == :info and not @on_white) && "bg-white!",
           # The icon stands on the first line, whatever the number of lines (a title sets its own).
           is_nil(@title) && "[&>span:first-child]:pt-[1.5px]"
         ]

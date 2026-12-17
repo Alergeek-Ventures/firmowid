@@ -367,6 +367,12 @@ msgid_plural "%{count} pages"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/onboarding/views/plan.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "%{count} per month"
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} person"
@@ -791,12 +797,6 @@ msgstr ""
 #: lib/firmowid/billing/assistant_email.ex
 #, elixir-autogen, elixir-format
 msgid "10 hrs × %{price} net"
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/plan.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
-msgid "10 per month"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/hero.ex
@@ -2721,6 +2721,7 @@ msgstr ""
 msgid "Authenticating with KSeF."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Authorization request sent"
@@ -4754,14 +4755,14 @@ msgstr ""
 msgid "Connect KSeF with a trusted profile or certificate."
 msgstr ""
 
-#: lib/firmowid_web/organization/views/first_steps.ex
-#, elixir-autogen, elixir-format
-msgid "Connect KSeF. Invoices will arrive by themselves."
-msgstr ""
-
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
+msgid "Connect KSeF."
+msgstr ""
+
+#: lib/firmowid_web/organization/views/first_steps.ex
+#, elixir-autogen, elixir-format
 msgid "Connect KSeF. Invoices will arrive by themselves."
 msgstr ""
 
@@ -5341,6 +5342,7 @@ msgstr ""
 msgid "Cost and sales invoices download on their own."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Cost and sales invoices from the last 30 days"
@@ -5383,12 +5385,6 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Cost invoices from the last 30 days will appear in Firmowid, and you will send sales invoices in one click."
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/ksef.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
-msgid "Cost invoices from the last 30 days will appear in Firmowid, and you'll send sales invoices with one click."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -6825,6 +6821,12 @@ msgstr ""
 msgid "Don't see your bank? Add an account manually by entering its IBAN. You can issue invoices with this account, just without automatically importing transfers."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Don't want to wait?"
+msgstr ""
+
 #: lib/firmowid/core/welcome_email.ex
 #: lib/firmowid_web/hours_record/components/document.ex
 #: lib/firmowid_web/organization/components/company_card.ex
@@ -6909,6 +6911,12 @@ msgstr ""
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Download the request"
+msgstr ""
+
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Download the request again and sign it - the previous one will no longer be valid."
 msgstr ""
 
 #: lib/firmowid_web/hours_record/components/document.ex
@@ -8451,6 +8459,12 @@ msgstr ""
 msgid "Firmowid: frequently asked questions"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "First download the access request, sign it and upload the signed file."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
@@ -8904,6 +8918,12 @@ msgstr ""
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Go to another company:"
+msgstr ""
+
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Go to connecting the bank"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -10140,6 +10160,7 @@ msgstr ""
 msgid "Invoices in 33 currencies"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/nip.ex
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices keep the full name from the register."
@@ -10168,6 +10189,12 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices that reach KSeF automatically"
+msgstr ""
+
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Invoices will arrive by themselves: cost invoices from the last 30 days will appear in Firmowid, and you'll send sales invoices with one click."
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
@@ -10783,6 +10810,13 @@ msgstr ""
 msgid "KSeF is connected."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ready.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "KSeF is connecting in the background - the stamp will appear by itself once the invoices arrive."
+msgstr ""
+
+#: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF is issuing a certificate for Firmowid"
@@ -11800,6 +11834,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/nip.ex
 #: lib/firmowid_web/organization/views/index.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
@@ -12098,7 +12133,6 @@ msgstr ""
 msgid "Next you pay with a card on Stripe's page."
 msgstr ""
 
-#: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Next: connect the bank"
@@ -18084,7 +18118,7 @@ msgstr ""
 #: lib/firmowid_web/onboarding/views/ready.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
-msgid "The card has all the stamps. You can finish a skipped step any time in the company settings."
+msgid "The card has all the stamps."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -18137,6 +18171,7 @@ msgstr ""
 msgid "The company has no keys yet."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ready.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "The company is almost ready."
@@ -20159,6 +20194,7 @@ msgstr ""
 msgid "Transfers will be matched with invoices automatically."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ready.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Transfers will be matched with invoices."
@@ -20592,6 +20628,12 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #, elixir-autogen, elixir-format
 msgid "Upload an invoice/receipt"
+msgstr ""
+
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Upload another file"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/profile_tab.ex
@@ -22216,16 +22258,19 @@ msgstr ""
 msgid "You can choose a *flat rate* for accommodation. In that case, you must still have other confirmation that the business trip actually took place, e.g. transport tickets or another document related to the trip. The completed \"Journeys\" section is enough for that."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ready.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "You can connect KSeF and the bank at any time in the settings."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ready.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "You can connect KSeF at any time in the settings."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/ready.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "You can connect the bank at any time in the settings."
@@ -22324,7 +22369,6 @@ msgstr ""
 msgid "You do not have permission to issue sales invoices."
 msgstr ""
 
-#: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "You do not have to wait. Go on to the bank, and the stamp will appear by itself once the invoices arrive."
@@ -23166,6 +23210,7 @@ msgid "company numbers only (NIP, KRS, EU VAT number)"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/components/step_page.ex
+#: lib/firmowid_web/organization/components/company_card.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "connecting"
@@ -24613,6 +24658,12 @@ msgstr ""
 msgid "until the claims become time-barred"
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/plan.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "up to %{count} projects"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "up to 10 projects"
@@ -24621,12 +24672,6 @@ msgstr ""
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
-msgid "up to 3 projects"
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/plan.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
 msgid "up to 3 projects"
 msgstr ""
 

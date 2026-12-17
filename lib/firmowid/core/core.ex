@@ -317,13 +317,18 @@ defmodule Firmowid.Core do
         args: [:id],
         not_found_error?: false
 
+      define :get_connecting_onboarding_draft,
+        action: :connecting_for_organization,
+        args: [:organization_id],
+        not_found_error?: false
+
       define :get_onboarding_draft_by_bank_requisition,
         action: :by_bank_requisition,
         args: [:requisition_id],
         not_found_error?: false
 
       define :record_onboarding_draft_ksef, action: :record_ksef
-      define :record_onboarding_draft_ksef_result, action: :record_ksef_result
+      define :record_onboarding_draft_ksef_result, action: :record_ksef_result, args: [:attempt]
       define :record_onboarding_draft_bank, action: :record_bank
       define :hand_over_onboarding_draft, action: :hand_over, args: [:organization_id]
       define :assign_onboarding_draft_user, action: :assign_user, args: [:user_id]
