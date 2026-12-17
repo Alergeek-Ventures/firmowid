@@ -7,7 +7,11 @@ defmodule Firmowid.Delegations.Changes.CreateSignedCommandBlob do
   alias Firmowid.Blobs
   alias Firmowid.Delegations.CommandUpload
 
+  # A rejected file, such as one with a broken signature, must not be stored. Ash's
+  # bulk update ignores only_when_valid? on changes without a where condition.
   @impl true
+  def change(%{valid?: false} = changeset, _opts, _context), do: changeset
+
   def change(changeset, _opts, context) do
     with upload_path when is_binary(upload_path) <-
            Ash.Changeset.get_argument(changeset, :upload_path),

@@ -9,12 +9,17 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.HoursRecord.Components.Document
-  import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
+  import FirmowidWeb.Infrastructure.Components.SignatureCheck, only: [signature_check: 1]
+
+  import FirmowidWeb.Infrastructure.Hooks.RequireOrganization,
+    only: [attach_access_hook: 2, guard_upload_progress: 2]
+
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.HoursRecord
   alias FirmowidWeb.HoursRecord.Controllers.Record
+  alias FirmowidWeb.Infrastructure.Components.SignatureCheck
   alias FirmowidWeb.Infrastructure.Utilities.ElectronicSignature
 
   @impl true
@@ -22,7 +27,7 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
     socket =
       socket
       |> attach_access_hook(:ash_scope)
-      |> assign(step: 1, file_error?: false, touched?: false)
+      |> assign(step: 1, file_error?: false, touched?: false, signature_check: nil)
       |> assign_split(
         :sign_before,
         :sign_after,
@@ -37,7 +42,8 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
         max_entries: 1,
         max_file_size: 10_000_000,
         accept: ~w(.pdf .jpg .jpeg .png),
-        auto_upload: true
+        auto_upload: true,
+        progress: guard_upload_progress(&check_signature/3, :ash_scope)
       )
 
     {:ok, socket}
@@ -59,12 +65,14 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
   @impl true
   def render(assigns) do
     entry = List.first(assigns.uploads.hours_record.entries)
-    ready? = entry != nil and entry.done?
+    rejected? = match?({:error, _reason}, assigns.signature_check)
+    ready? = entry != nil and entry.done? and assigns.signature_check != nil and not rejected?
 
     assigns =
       assign(assigns,
         entry: entry,
         ready?: ready?,
+        rejected?: rejected?,
         states: %{
           1 => step_state(1, assigns.step, ready?),
           2 => step_state(2, assigns.step, ready?),
@@ -140,7 +148,8 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
           <form id="upload-form" phx-change="upload" phx-submit="send" phx-target={@myself}>
             <.live_file_input upload={@uploads.hours_record} class="sr-only" />
             <%= if @entry do %>
-              <.uploaded_file entry={@entry} ready?={@ready?} target={@myself} />
+              <.uploaded_file entry={@entry} ready?={@ready?} rejected?={@rejected?} target={@myself} />
+              <.signature_check id="hours-record-signature" result={@signature_check} class="mt-3" />
             <% else %>
               <.dropzone
                 upload={@uploads.hours_record}
@@ -256,14 +265,18 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
 
   attr :entry, :any, required: true
   attr :ready?, :boolean, required: true
+  attr :rejected?, :boolean, required: true, doc: "uploaded, but its signature check failed"
   attr :target, :any, required: true
 
   # Figma "Plik / uploading": the progress while the file uploads, then its size
-  # once it is ready to send.
+  # once it is ready to send, or alone when its signature check rejected it.
   defp uploaded_file(assigns) do
     ~H"""
     <div class="flex h-[115px] w-full items-center gap-4 rounded-sm border border-grey-200 bg-grey-50 px-6 py-3 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none starting:translate-y-2 starting:opacity-0">
-      <div class={["flex min-w-0 flex-1 flex-col", if(@ready?, do: "gap-1", else: "gap-2")]}>
+      <div class={[
+        "flex min-w-0 flex-1 flex-col",
+        if(@ready? or @rejected?, do: "gap-1", else: "gap-2")
+      ]}>
         <div class="flex items-start gap-2">
           <Lucideicons.circle_check_big
             :if={@ready?}
@@ -281,7 +294,10 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
         >
           {gettext("%{size} · ready to send", size: file_size(@entry.client_size))}
         </p>
-        <div :if={!@ready?} class="flex flex-col gap-1">
+        <p :if={@rejected?} class="ps-6 text-xs/[17px] font-medium text-grey-500">
+          {file_size(@entry.client_size)}
+        </p>
+        <div :if={!@ready? and !@rejected?} class="flex flex-col gap-1">
           <p class="text-xs/[17px] font-medium text-grey-500">
             {gettext("Uploading… %{progress}%", progress: @entry.progress)}
           </p>
@@ -330,7 +346,9 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
     rejected = Enum.reject(upload.entries, &(upload_errors(upload, &1) == []))
 
     socket =
-      Enum.reduce(rejected, socket, &cancel_upload(&2, :hours_record, &1.ref))
+      rejected
+      |> Enum.reduce(socket, &cancel_upload(&2, :hours_record, &1.ref))
+      |> SignatureCheck.forget_replaced(:hours_record)
 
     {:noreply,
      assign(socket,
@@ -341,7 +359,10 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
   end
 
   def handle_event("cancel-upload", %{"ref" => ref}, socket) do
-    {:noreply, socket |> assign(:touched?, true) |> cancel_upload(:hours_record, ref)}
+    {:noreply,
+     socket
+     |> assign(touched?: true, signature_check: nil)
+     |> cancel_upload(:hours_record, ref)}
   end
 
   def handle_event("send", _params, socket) do
@@ -376,6 +397,18 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
 
     {:noreply, socket}
   end
+
+  # The file stays uploaded for sending; postponing keeps it after the check reads it.
+  defp check_signature(:hours_record, %{done?: true} = entry, socket) do
+    result =
+      consume_uploaded_entry(socket, entry, fn %{path: path} ->
+        {:postpone, SignatureCheck.check(path)}
+      end)
+
+    {:noreply, assign(socket, :signature_check, result)}
+  end
+
+  defp check_signature(:hours_record, _entry, socket), do: {:noreply, assign(socket, :signature_check, nil)}
 
   # A sentence with a link inside is translated whole; the link text is cut out of it.
   defp assign_split(socket, before_key, after_key, sentence) do

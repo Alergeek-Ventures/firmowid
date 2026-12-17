@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Delegations.Components.Delegation
+  import FirmowidWeb.Infrastructure.Components.SignatureCheck, only: [signature_check: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias FirmowidWeb.Delegations.Utilities.Navigation
@@ -150,6 +151,11 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
                   max="100"
                   class="mt-2 h-1 w-full"
                 >{@entry.progress}%</progress>
+                <.signature_check
+                  id="signed-settlement-signature"
+                  result={@signature_check}
+                  class="mt-3"
+                />
               </div>
 
               <p
@@ -191,7 +197,10 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
                 variant="primary"
                 accent="teal"
                 size="big"
-                disabled={is_nil(@entry) or !@entry.done? or @submitting?}
+                disabled={
+                  is_nil(@entry) or !@entry.done? or @submitting? or is_nil(@signature_check) or
+                    match?({:error, _reason}, @signature_check)
+                }
                 phx-disable-with={gettext("Sending...")}
               >{gettext("Send")}</.button>
             </div>
