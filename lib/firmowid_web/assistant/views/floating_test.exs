@@ -24,19 +24,22 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
   @moduletag capture_log: true
 
-  test "a company on the Free plan asks the assistant up to the plan's monthly questions", %{
-    conn: conn
-  } do
+  test "a company on the Free plan asks the assistant up to the plan's monthly questions, more in the welcome period",
+       %{conn: conn} do
     Oban.Testing.with_testing_mode(:manual, fn ->
       owner = admin_fixture()
       scope = Scope.new!(owner, owner.member.organization_id)
-      limit = PlanCatalog.plan!(:free).monthly_assistant_questions
+      rules = PlanCatalog.plan!(:free)
+      start_welcome_period!(scope.tenant, DateTime.shift(DateTime.utc_now(), day: -61))
 
       seed_conversation(
         scope,
         owner,
         :idle,
-        for(n <- 2..limit, do: {:user, [%{"type" => "text", "text" => "Pytanie #{n}"}]})
+        for(
+          n <- 2..rules.monthly_assistant_questions,
+          do: {:user, [%{"type" => "text", "text" => "Pytanie #{n}"}]}
+        )
       )
 
       assert {:ok, _conversation} =
@@ -57,7 +60,22 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
              )
 
       assert [_answer] = all_enqueued(worker: Respond)
+
+      # In the welcome period the plan allows more questions.
+      assert rules.welcome_monthly_assistant_questions > rules.monthly_assistant_questions
+      start_welcome_period!(scope.tenant, DateTime.utc_now())
+
+      assert {:ok, _conversation} =
+               Assistant.start_conversation(%{text: "Pytanie w okresie powitalnym"}, scope: scope)
+
+      assert [_first, _second] = all_enqueued(worker: Respond)
     end)
+  end
+
+  defp start_welcome_period!(organization_id, started_at) do
+    organization_id
+    |> Firmowid.Core.get_organization!(authorize?: false)
+    |> Ash.Seed.update!(%{welcome_period_started_at: started_at})
   end
 
   test "the start screen suggests payment and cost questions only to roles that may see them", %{

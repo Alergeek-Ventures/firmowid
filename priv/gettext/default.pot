@@ -11675,6 +11675,11 @@ msgstr ""
 msgid "More employee details are needed"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "In the Free and Mini plans, more questions on a stronger AI model in the first 60 days."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Most popular"

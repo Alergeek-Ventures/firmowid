@@ -1,7 +1,8 @@
 defmodule Firmowid.Assistant.Changes.EnforceQuestionLimit do
   @moduledoc """
   Refuses a question once the organization's plan has no questions to the assistant left this
-  month (`Firmowid.Billing.PlanCatalog`, `monthly_assistant_questions`).
+  month (`Firmowid.Billing.PlanCatalog`: `welcome_monthly_assistant_questions` in the
+  organization's welcome period, `monthly_assistant_questions` after it).
 
   Runs before the message is stored, so a refused question leaves nothing behind and no
   answer is queued. Parallel questions may overshoot the limit slightly: nothing locks the
@@ -19,9 +20,10 @@ defmodule Firmowid.Assistant.Changes.EnforceQuestionLimit do
   end
 
   defp check(changeset, opts) do
-    plan = changeset.tenant |> Core.get_organization!(opts) |> Map.fetch!(:billing_plan)
+    organization =
+      Core.get_organization!(changeset.tenant, Keyword.put(opts, :load, [:in_welcome_period?]))
 
-    case PlanCatalog.plan!(plan).monthly_assistant_questions do
+    case limit(PlanCatalog.plan!(organization.billing_plan), organization.in_welcome_period?) do
       :unlimited ->
         changeset
 
@@ -35,4 +37,7 @@ defmodule Firmowid.Assistant.Changes.EnforceQuestionLimit do
           else: changeset
     end
   end
+
+  defp limit(rules, true = _welcome?), do: rules.welcome_monthly_assistant_questions
+  defp limit(rules, false = _welcome?), do: rules.monthly_assistant_questions
 end

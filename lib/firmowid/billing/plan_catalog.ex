@@ -17,7 +17,8 @@ defmodule Firmowid.Billing.PlanCatalog do
   @typedoc """
   What only some plans include. `:mcp` is the MCP server (ChatGPT, Claude and other
   clients), `:assistant` the in-app assistant, as many questions a month as
-  `monthly_assistant_questions` allows, `:advanced_assistant` the assistant on the most
+  `monthly_assistant_questions` allows (`welcome_monthly_assistant_questions` in the
+  organization's welcome period), `:advanced_assistant` the assistant on the most
   capable model (`Firmowid.LLM`), `:ksef_invoice_emails` the emails about new purchase
   invoices in KSeF, `:unbranded_invoices` the setting that leaves Firmowid's logo and link
   off the company's invoices.
@@ -39,7 +40,8 @@ defmodule Firmowid.Billing.PlanCatalog do
           limits: %{required(limited()) => limit()},
           features: [feature()],
           monthly_ocr_documents: limit(),
-          monthly_assistant_questions: limit()
+          monthly_assistant_questions: limit(),
+          welcome_monthly_assistant_questions: limit()
         }
 
   @typedoc """
@@ -106,7 +108,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       limits: %{users: 0, bank_institutions: 0, active_projects: 0},
       features: [],
       monthly_ocr_documents: 0,
-      monthly_assistant_questions: 0
+      monthly_assistant_questions: 0,
+      welcome_monthly_assistant_questions: 0
     }
   end
 
@@ -118,7 +121,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       limits: %{users: 2, bank_institutions: 1, active_projects: 3},
       features: @free_features,
       monthly_ocr_documents: 10,
-      monthly_assistant_questions: 30
+      monthly_assistant_questions: 5,
+      welcome_monthly_assistant_questions: 30
     }
   end
 
@@ -130,7 +134,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       limits: %{users: 3, bank_institutions: 2, active_projects: 10},
       features: @mini_features,
       monthly_ocr_documents: 25,
-      monthly_assistant_questions: 60
+      monthly_assistant_questions: 30,
+      welcome_monthly_assistant_questions: 60
     }
   end
 
@@ -142,7 +147,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       limits: %{users: 5, bank_institutions: 3, active_projects: :unlimited},
       features: @przedsiebiorca_features,
       monthly_ocr_documents: 50,
-      monthly_assistant_questions: :unlimited
+      monthly_assistant_questions: :unlimited,
+      welcome_monthly_assistant_questions: :unlimited
     }
   end
 
@@ -154,7 +160,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       limits: %{users: :unlimited, bank_institutions: :unlimited, active_projects: :unlimited},
       features: [:delegations | @przedsiebiorca_features],
       monthly_ocr_documents: :unlimited,
-      monthly_assistant_questions: :unlimited
+      monthly_assistant_questions: :unlimited,
+      welcome_monthly_assistant_questions: :unlimited
     }
   end
 
