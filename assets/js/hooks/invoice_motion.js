@@ -23,6 +23,8 @@ const SETTLE = "cubic-bezier(0.32, 0.72, 0, 1)";
 // The old content stays until the new one is nearly there: never an empty card.
 const FADE_OUT = 180;
 const ARRIVE = 200;
+// How long after a change the card keeps following content that is still being drawn.
+const FOLLOW_TIME = 3000;
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -106,6 +108,49 @@ export const MotionCard = {
     };
   },
 
+  destroyed() {
+    this.stopFollowing();
+  },
+
+  stopFollowing() {
+    this.watch?.disconnect();
+    clearTimeout(this.watchTimer);
+  },
+
+  // A preview reaches its full size after this update (hooks draw the PDF pages and the
+  // KSeF document, and scale the HTML invoice), so the height measured above can be far
+  // too short. While the content settles, the card glides on to its real height instead
+  // of stopping short and snapping.
+  followContent(card, ghost, morph, target) {
+    this.stopFollowing();
+    let animation = morph;
+    let goal = target;
+    // The old content's picture is laid over the card and must not count as content.
+    const natural = () =>
+      [...card.children].reduce(
+        (bottom, child) =>
+          child === ghost ? bottom : Math.max(bottom, child.offsetTop + child.offsetHeight),
+        0
+      ) + parseFloat(getComputedStyle(card).paddingBottom);
+
+    this.watch = new ResizeObserver(() => {
+      const next = natural();
+      if (Math.abs(next - goal) < 2) return;
+      const from = animation.playState === "running" ? card.getBoundingClientRect().height : goal;
+      goal = next;
+      animation.cancel();
+      animation = card.animate(
+        [
+          { height: `${from}px`, overflow: "clip" },
+          { height: `${next}px`, overflow: "clip" },
+        ],
+        { duration: MORPH, easing: SETTLE }
+      );
+    });
+    [...card.children].forEach((child) => child !== ghost && this.watch.observe(child));
+    this.watchTimer = setTimeout(() => this.watch.disconnect(), FOLLOW_TIME);
+  },
+
   updated() {
     const key = this.el.dataset.motionKey;
     const before = this.before;
@@ -123,13 +168,15 @@ export const MotionCard = {
     // new one fading in, and the settlement status glides to its new place.
     const options = { duration: MORPH, delay: MORPH_DELAY, easing: SETTLE, fill: "backwards" };
     // The card is `relative` (InvoicePage.panel), so the ghost below lies on it.
-    card.animate(
+    const morph = card.animate(
       [
         { height: `${before.height}px`, overflow: "clip" },
         { height: `${box.height}px`, overflow: "clip" },
       ],
       options
     );
+    // Only the invoice panel's preview arrives late; other cards (the summary band) settle at once.
+    if (card.hasAttribute("data-motion-follow")) this.followContent(card, before.ghost, morph, box.height);
 
     const ghost = before.ghost;
     // Only what changed cross-fades: a part that reads the same stays still.

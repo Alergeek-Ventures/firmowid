@@ -217,6 +217,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           <InvoicePage.panel
             :if={!@show_timeline}
             id="invoice-details"
+            data-motion-follow
             title={if(@show_document, do: gettext("Invoice"), else: gettext("Details"))}
             motion_key={if(@show_document, do: "document", else: "details")}
           >
@@ -572,9 +573,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             phx-hook="PDFViewer"
             class="h-fit max-h-[80vh] w-full overflow-hidden bg-white"
           >
-            <div class="flex w-full items-center justify-center p-8 font-bold">
-              {gettext("Loading document...")}
-            </div>
+            <.document_status loading>{gettext("Loading document...")}</.document_status>
           </div>
         </.link>
         """
@@ -598,9 +597,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
               phx-hook="FA3Viewer"
               class="pointer-events-none size-full"
             >
-              <div class="flex w-full items-center justify-center p-8 font-bold">
-                {gettext("Loading document...")}
-              </div>
+              <.document_status loading>{gettext("Loading document...")}</.document_status>
             </div>
           </InvoiceDetails.scalable_invoice_preview>
         </.link>
@@ -622,11 +619,26 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
       :none ->
         ~H"""
-        <div class="flex w-full items-center justify-center p-8 font-bold">
-          {gettext("No preview")}
-        </div>
+        <.document_status>{gettext("No preview")}</.document_status>
         """
     end
+  end
+
+  # The quiet line in the preview frame while a document loads, or when there is none:
+  # regular small text in the muted grey, with the app's spinner (DESIGN.md, Motion).
+  attr :loading, :boolean, default: false
+  slot :inner_block, required: true
+
+  defp document_status(assigns) do
+    ~H"""
+    <div
+      role={@loading && "status"}
+      class="flex w-full items-center justify-center gap-2 p-8 text-sm text-grey-600"
+    >
+      <Lucideicons.loader_circle :if={@loading} class="size-4 animate-spin" aria-hidden="true" />
+      {render_slot(@inner_block)}
+    </div>
+    """
   end
 
   defp preview_type(nil), do: :none
