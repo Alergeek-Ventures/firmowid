@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator rentowności projektu: marża, koszty, godziny</title>
+<meta name="description" content="Darmowy kalkulator rentowności projektu. Wpisz przychód, godziny i koszty, a zobaczysz marżę, zysk na godzinę i próg straty. Bez zakładania konta.">
+<link rel="canonical" href="https://firmowid.pl/kalkulator-rentownosci-projektu">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://firmowid.pl/kalkulator-rentownosci-projektu">
+<meta property="og:title" content="Kalkulator rentowności projektu">
+<meta property="og:description" content="Wpisz przychód, godziny i koszty. Zobacz, ile zostaje z projektu i ile godzin dzieli go od straty.">
+<meta property="og:image" content="https://firmowid.pl/images/og/kalkulator.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/images/favicon.png">
+<link rel="stylesheet" href="/landing/styles.css">
+<link rel="stylesheet" href="/landing/ksef.css">
+<link rel="stylesheet" href="/landing/kalkulator.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Jak obliczyć rentowność projektu?", "acceptedAnswer": {"@type": "Answer", "text": "Od przychodu z projektu odejmij wszystkie jego koszty: czas zespołu, wydatki bezpośrednie i część kosztów firmy. Wynik podziel przez przychód i pomnóż przez 100%. Przy przychodzie 24 000 zł i kosztach 17 200 zł zostaje 6800 zł, czyli 28,3%."}}, {"@type": "Question", "name": "Jaka rentowność projektu jest dobra?", "acceptedAnswer": {"@type": "Answer", "text": "Nie ma jednej normy dla wszystkich firm. Z wyniku projektu musisz jeszcze zapłacić podatek dochodowy, pokryć koszty, których tu nie ma, i słabsze miesiące. Najwięcej mówi porównanie własnych projektów policzonych w ten sam sposób."}}, {"@type": "Question", "name": "Czym marża różni się od narzutu?", "acceptedAnswer": {"@type": "Answer", "text": "Marżę liczysz od ceny, a narzut od kosztu. W przykładzie z kalkulatora zysk 6800 zł to 28,3% marży, ale 39,5% narzutu. Rentowność projektu w tym kalkulatorze to marża."}}, {"@type": "Question", "name": "Skąd wziąć koszt godziny pracy?", "acceptedAnswer": {"@type": "Answer", "text": "Podziel roczny koszt osoby, razem ze składkami pracodawcy, przez godziny, które naprawdę przepracuje w roku. Przy kilku osobach o różnych stawkach wpisz średnią ważoną godzinami. Dolicz też własny czas, jeśli pracujesz przy projekcie."}}, {"@type": "Question", "name": "Wpisywać kwoty netto czy brutto?", "acceptedAnswer": {"@type": "Answer", "text": "Jeśli jesteś czynnym podatnikiem VAT, wpisuj przychód i koszty netto. Jeśli korzystasz ze zwolnienia z VAT, przychodem jest kwota z faktury, a koszty wpisuj brutto, bo nie odliczasz z nich podatku."}}, {"@type": "Question", "name": "Czy kalkulator zapisuje moje dane?", "acceptedAnswer": {"@type": "Answer", "text": "Nie. Kalkulator liczy w Twojej przeglądarce i nie zapisuje wpisanych kwot."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Kalkulator rentowności projektu", "url": "https://firmowid.pl/kalkulator-rentownosci-projektu", "description": "Darmowy kalkulator rentowności projektu. Wpisz przychód, godziny i koszty, a zobaczysz marżę, zysk na godzinę i próg straty. Bez zakładania konta.", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "pl-PL", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "PLN"}, "publisher": {"@type": "Organization", "name": "Firmowid", "url": "https://firmowid.pl/"}}</script>
+</head>
+<body class="ks" data-landing-page="true">
+
+<header class="nav" id="nav">
+  <nav class="nav__bar" aria-label="Nawigacja główna">
+    <a class="logo" href="/">Firmowid</a>
+    <div class="nav__links">
+      <a href="/funkcje">Funkcje</a>
+      <a href="/cennik">Cennik</a>
+      <a href="https://github.com/Alergeek-Ventures/firmowid" target="_blank" rel="noopener" data-landing-cta="github">GitHub</a>
+      <a class="btn btn--nav-ghost" href="/zaloguj" data-landing-cta="navbar_login">Zaloguj się</a>
+      <a class="btn btn--nav" href="/zarejestruj" data-landing-cta="navbar_trial">Wypróbuj</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- ============ CALCULATOR ============ -->
+<section class="kr-hero">
+  <div class="wrap">
+    <h1>Kalkulator rentowności projektu</h1>
+    <p class="ks-hero__sub">Wpisz przychód, godziny i&nbsp;koszty. Zobaczysz, ile zostaje z&nbsp;projektu i&nbsp;po ilu godzinach zaczniesz do niego dopłacać.</p>
+    <div class="kr-grid">
+      <form class="kr-form" id="kr-form" novalidate>
+        <div class="krf">
+          <label for="kr-income">Przychód z&nbsp;projektu</label>
+          <span class="krf__in"><input id="kr-income" name="kr-income" type="text" inputmode="decimal" autocomplete="off" value="24 000" aria-describedby="kr-income-hint"><i>zł</i></span>
+          <small id="kr-income-hint">Suma faktur dla klienta, netto.</small>
+        </div>
+        <div class="krf">
+          <label for="kr-hours">Godziny zespołu</label>
+          <span class="krf__in"><input id="kr-hours" name="kr-hours" type="text" inputmode="decimal" autocomplete="off" value="120" aria-describedby="kr-hours-hint"><i>h</i></span>
+          <small id="kr-hours-hint">Cały czas nad projektem, także spotkania i&nbsp;poprawki.</small>
+        </div>
+        <div class="krf">
+          <label for="kr-rate">Koszt godziny pracy</label>
+          <span class="krf__in"><input id="kr-rate" name="kr-rate" type="text" inputmode="decimal" autocomplete="off" value="90" aria-describedby="kr-rate-hint"><i>zł</i></span>
+          <small id="kr-rate-hint">Ile godzina kosztuje Twoją firmę, a&nbsp;nie stawka dla klienta.</small>
+        </div>
+        <div class="krf">
+          <label for="kr-direct">Koszty bezpośrednie</label>
+          <span class="krf__in"><input id="kr-direct" name="kr-direct" type="text" inputmode="decimal" autocomplete="off" value="4000" aria-describedby="kr-direct-hint"><i>zł</i></span>
+          <small id="kr-direct-hint">Podwykonawcy, licencje i&nbsp;wyjazdy tylko dla tego projektu.</small>
+        </div>
+        <div class="krf">
+          <label for="kr-overhead">Część kosztów firmy</label>
+          <span class="krf__in"><input id="kr-overhead" name="kr-overhead" type="text" inputmode="decimal" autocomplete="off" value="2400" aria-describedby="kr-overhead-hint"><i>zł</i></span>
+          <small id="kr-overhead-hint">Biuro, programy, księgowość. Zostaw 0, jeśli ich nie dzielisz.</small>
+        </div>
+        <div class="krf">
+          <label for="kr-target">Docelowa rentowność</label>
+          <span class="krf__in"><input id="kr-target" name="kr-target" type="text" inputmode="decimal" autocomplete="off" value="30" aria-describedby="kr-target-hint"><i>%</i></span>
+          <small id="kr-target-hint">Policzymy, jaka cena ją daje.</small>
+        </div>
+      </form>
+      <div class="kr-out" id="kr-out">
+        <p>Rentowność projektu</p>
+        <strong id="kr-margin">28,3%</strong>
+        <p class="kr-say" id="kr-say" role="status">Z&nbsp;każdych 100&nbsp;zł przychodu zostaje 28,33&nbsp;zł.</p>
+        <dl class="kr-rows">
+          <div><dt>Zysk z&nbsp;projektu</dt><dd id="kr-profit">6800&nbsp;zł</dd></div>
+          <div><dt>Koszty razem</dt><dd id="kr-cost">17&nbsp;200&nbsp;zł</dd></div>
+          <div><dt>Zysk na godzinę pracy</dt><dd id="kr-hourly">56,67&nbsp;zł</dd></div>
+          <div><dt>Próg straty</dt><dd id="kr-limit">195&nbsp;h</dd></div>
+          <div><dt>Cena przy rentowności <span id="kr-goal">30%</span></dt><dd id="kr-price">24&nbsp;572&nbsp;zł</dd></div>
+        </dl>
+        <a class="btn btn--rust" href="/zarejestruj" data-landing-cta="hero_trial">Policz 3 projekty za darmo</a>
+        <p class="kr-fine">Wynik przed podatkiem dochodowym. Liczby na start to przykład.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FORMULAS ============ -->
+<section id="wzor">
+  <div class="wrap">
+    <h2>Wzór na rentowność projektu</h2>
+    <div class="kfree">
+      <div class="kfree__scroll">
+        <table>
+          <thead><tr><th>Co liczysz</th><th>Wzór</th><th>Przykład</th></tr></thead>
+          <tbody>
+          <tr><td>Koszt pracy</td><td>godziny × koszt godziny</td><td>120&nbsp;h × 90&nbsp;zł = 10&nbsp;800&nbsp;zł</td></tr>
+          <tr><td>Koszty razem</td><td>koszt pracy + koszty bezpośrednie + część kosztów firmy</td><td>10&nbsp;800 + 4000 + 2400 = 17&nbsp;200&nbsp;zł</td></tr>
+          <tr><td>Zysk</td><td>przychód − koszty razem</td><td>24&nbsp;000 − 17&nbsp;200 = 6800&nbsp;zł</td></tr>
+          <tr class="us"><td>Rentowność</td><td>zysk ÷ przychód × 100%</td><td>6800 ÷ 24&nbsp;000 = 28,3%</td></tr>
+          <tr><td>Próg straty</td><td>(przychód − koszty bezpośrednie − część kosztów firmy) ÷ koszt godziny</td><td>17&nbsp;600 ÷ 90 = 195&nbsp;h</td></tr>
+          <tr><td>Cena przy docelowej rentowności</td><td>koszty razem ÷ (1 − docelowa rentowność)</td><td>17&nbsp;200 ÷ 0,70 = 24&nbsp;572&nbsp;zł</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ks-src">Próg straty zaokrąglamy w&nbsp;dół do pełnej godziny, a&nbsp;cenę w&nbsp;górę do pełnego złotego.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OVERRUN ============ -->
+<section id="przekroczone-godziny">
+  <div class="wrap">
+    <h2>Jak dodatkowe godziny zjadają zysk</h2>
+    <p class="ks-lead">Ten sam projekt za 24&nbsp;000&nbsp;zł, z&nbsp;tymi samymi kosztami bezpośrednimi. Zmienia się tylko liczba godzin.</p>
+    <div class="kfree">
+      <div class="kfree__scroll">
+        <table>
+          <thead><tr><th>Godziny</th><th>Koszty razem</th><th>Zysk</th><th>Rentowność</th></tr></thead>
+          <tbody>
+          <tr><td>120&nbsp;h, zgodnie z&nbsp;planem</td><td>17&nbsp;200&nbsp;zł</td><td>6800&nbsp;zł</td><td>28,3%</td></tr>
+          <tr><td>150&nbsp;h, o&nbsp;25% więcej</td><td>19&nbsp;900&nbsp;zł</td><td>4100&nbsp;zł</td><td>17,1%</td></tr>
+          <tr><td>180&nbsp;h, o&nbsp;50% więcej</td><td>22&nbsp;600&nbsp;zł</td><td>1400&nbsp;zł</td><td>5,8%</td></tr>
+          <tr><td>210&nbsp;h, o&nbsp;75% więcej</td><td>25&nbsp;300&nbsp;zł</td><td>−1300&nbsp;zł</td><td>−5,4%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ IN FIRMOWID ============ -->
+<section id="w-firmowidzie">
+  <div class="wrap">
+    <h2>Skąd Firmowid bierze te liczby</h2>
+    <p class="ks-lead">Kalkulator liczy jeden projekt z&nbsp;tego, co wpiszesz. Firmowid liczy wynik projektów z&nbsp;faktur, przelewów i&nbsp;godzin, które już w&nbsp;nim masz.</p>
+    <div class="kin">
+      <article><h3>Przychód</h3><p>Opłacone faktury sprzedażowe przypisane do projektu. Nieopłacone widzisz osobno. <a class="ks-link" href="/funkcje/bank">Jak działa bank</a></p></article>
+      <article><h3>Godziny i&nbsp;wynagrodzenia</h3><p>Zespół zapisuje czas przy projektach, a&nbsp;Firmowid dzieli według niego wynagrodzenia. <a class="ks-link" href="/funkcje/czas-pracy">Czas pracy w&nbsp;projektach</a></p></article>
+      <article><h3>Koszty projektu</h3><p>Faktury kosztowe i&nbsp;wydatki oznaczone projektem. Koszty całej firmy zostają poza wynikiem projektu. <a class="ks-link" href="/funkcje/analiza">Analiza przychodów i&nbsp;kosztów</a></p></article>
+    </div>
+    <p class="ks-src">Plan Darmowy obejmuje Analizę i&nbsp;czas pracy do 3&nbsp;projektów.</p>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="faq" id="faq">
+  <div class="wrap faq__grid">
+    <h2>Pytania o&nbsp;rentowność projektu</h2>
+    <div class="faq__list">
+      <div class="faq__col">
+        <details><summary>Jak obliczyć rentowność projektu?</summary><p>Od przychodu z projektu odejmij wszystkie jego koszty: czas zespołu, wydatki bezpośrednie i część kosztów firmy. Wynik podziel przez przychód i pomnóż przez 100%. Przy przychodzie 24 000 zł i kosztach 17 200 zł zostaje 6800 zł, czyli 28,3%.</p></details>
+        <details><summary>Jaka rentowność projektu jest dobra?</summary><p>Nie ma jednej normy dla wszystkich firm. Z wyniku projektu musisz jeszcze zapłacić podatek dochodowy, pokryć koszty, których tu nie ma, i słabsze miesiące. Najwięcej mówi porównanie własnych projektów policzonych w ten sam sposób.</p></details>
+        <details><summary>Czym marża różni się od narzutu?</summary><p>Marżę liczysz od ceny, a narzut od kosztu. W przykładzie z kalkulatora zysk 6800 zł to 28,3% marży, ale 39,5% narzutu. Rentowność projektu w tym kalkulatorze to marża.</p></details>
+      </div>
+      <div class="faq__col">
+        <details><summary>Skąd wziąć koszt godziny pracy?</summary><p>Podziel roczny koszt osoby, razem ze składkami pracodawcy, przez godziny, które naprawdę przepracuje w roku. Przy kilku osobach o różnych stawkach wpisz średnią ważoną godzinami. Dolicz też własny czas, jeśli pracujesz przy projekcie. <a href="/poradnik/rentownosc-projektu-firma-uslugowa#jak-policzyc-koszt-godziny-zespolu">Jak policzyć koszt godziny zespołu</a></p></details>
+        <details><summary>Wpisywać kwoty netto czy brutto?</summary><p>Jeśli jesteś czynnym podatnikiem VAT, wpisuj przychód i koszty netto. Jeśli korzystasz ze zwolnienia z VAT, przychodem jest kwota z faktury, a koszty wpisuj brutto, bo nie odliczasz z nich podatku.</p></details>
+        <details><summary>Czy kalkulator zapisuje moje dane?</summary><p>Nie. Kalkulator liczy w Twojej przeglądarce i nie zapisuje wpisanych kwot.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ CTA / FOOTER ============ -->
+<footer class="end">
+  <div class="wrap end__cta">
+    <p class="hand">TWÓJ RUCH!</p>
+    <h2>Policz następny projekt na prawdziwych liczbach.</h2>
+    <p class="end__sub">Faktury, przelewy i&nbsp;godziny w&nbsp;jednym miejscu.</p>
+    <div class="end__btns"><a class="btn btn--rust btn--big" href="/zarejestruj" data-landing-cta="final_trial">Zacznij za darmo</a></div>
+    <p class="end__note">Bez karty. Plan darmowy na zawsze.</p>
+    <img class="end__fig" src="/images/landing/figurine.webp" alt="" loading="lazy">
+  </div>
+  <div class="wrap end__foot">
+    <div class="end__brand">
+      <span class="logo logo--light">Firmowid</span>
+      <p>Fakturowanie, bank i godziny pracy.<br>Opracowane przez przedsiębiorców dla przedsiębiorców.</p>
+    </div>
+    <div class="end__cols">
+      <div>
+        <p>Produkt</p>
+        <a href="/funkcje">Funkcje</a><a href="/ksef">KSeF</a><a href="/cennik">Cennik</a><a href="/faq">Pytania i odpowiedzi</a><a href="/poradnik">Poradnik</a><a href="/pomoc">Pomoc</a><a href="/open-source">Kod źródłowy</a>
+      </div>
+      <div>
+        <p>Firma</p>
+        <a href="/kontakt">Kontakt</a><a href="/regulamin#top">Regulamin</a><a href="/polityka-prywatnosci#top">Polityka prywatności</a>
+      </div>
+    </div>
+    <div class="end__legal">
+      <p>© 2026 Firmowid · Alergeek Ventures sp. z o.o., ul. Władysława Syrokomli 24/10, 30-102 Kraków · NIP 6793209719 · KRS 0000874932 · REGON 387738728 · Sąd Rejonowy dla Krakowa-Śródmieścia w Krakowie, XI Wydział Gospodarczy KRS · kapitał zakładowy 10 100,00 zł</p>
+      <div><a href="https://github.com/Alergeek-Ventures/firmowid" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://pl.linkedin.com/showcase/firmowid/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="https://x.com/firmowid" target="_blank" rel="noopener noreferrer">Twitter</a></div>
+    </div>
+  </div>
+</footer>
+
+<div class="consent" id="consent" role="region" aria-label="Zgoda na cookies" hidden>
+  <p><span class="consent__always">Zawsze monitorujemy błędy aplikacji, aby utrzymywać niezawodność usługi. </span>Po akceptacji możemy dodatkowo zapisywać cookies analityczne, uruchomić nagrywanie sesji diagnostycznych i powiązać dane z zalogowanym użytkownikiem. Szczegóły w naszej <a href="/polityka-prywatnosci">Polityce Prywatności</a>.</p>
+  <div class="consent__btns"><button type="button" class="btn btn--light" data-consent="rejected">Odrzuć</button><button type="button" class="btn btn--rust" data-consent="accepted">Akceptuję</button></div>
+</div>
+
+<script src="/landing/ksef.js"></script>
+<script src="/landing/kalkulator.js"></script>
+__TELEMETRY_SCRIPT__
+</body>
+</html>

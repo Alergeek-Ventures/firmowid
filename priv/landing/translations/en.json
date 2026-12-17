@@ -96,6 +96,7 @@
     ["<li>Dodaj kontrahenta<small>Firma lub osoba</small></li>", "<li>Add a contact<small>Company or person</small></li>"],
     ["<li>Dodaj projekt<small>Do rozliczania czasu</small></li>", "<li>Add a project<small>For time tracking</small></li>"],
     ["<span class=\"tag tag--teal\">Bank</span><b>+17 473,38 zł</b>", "<span class=\"tag tag--teal\">Bank</span><b>+17,473.38 PLN</b>"],
+    ["Policz rentowność swojego projektu", "Calculate your project’s profitability (in Polish)"],
     ["<p class=\"kicker\">Nasza misja</p>", "<p class=\"kicker\">Our mission</p>"],
     ["firm usługowych nie śledzi rentowności projektów na bieżąco.", "of service companies don’t track project profitability as they go."],
     ["<h2>I&nbsp;my chcemy to <span class=\"ul ul--sm\">zmienić.</span></h2>", "<h2>We want to <span class=\"ul ul--sm\">change that.</span></h2>"],

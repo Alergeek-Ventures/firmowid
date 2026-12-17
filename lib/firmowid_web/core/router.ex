@@ -540,6 +540,7 @@ defmodule FirmowidWeb.Core.Router do
     get "/landing/bonobo", Preview, :landing_bonobo
     get "/historie/bonobo", Preview, :bonobo
     get "/ksef", Preview, :ksef
+    get "/kalkulator-rentownosci-projektu", Preview, :profitability_calculator
 
     ash_authentication_live_session :public,
       on_mount: [

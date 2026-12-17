@@ -34,6 +34,8 @@ Na podstawie rentowności projektów byliśmy w stanie przedstawić klientowi so
 | Rentowność projektu | wynik podzielony przez przychód, w procentach |
 | Koszt godziny       | koszty podzielone przez liczbę godzin         |
 
+Własne liczby podstawisz w [kalkulatorze rentowności projektu](/kalkulator-rentownosci-projektu). Pokazuje też, po ilu godzinach projekt zaczyna przynosić stratę.
+
 ## Co wlicza się do kosztów projektu?
 
 | Koszt         | Przykłady                              |

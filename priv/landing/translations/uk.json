@@ -96,6 +96,7 @@
     ["<li>Dodaj kontrahenta<small>Firma lub osoba</small></li>", "<li>Додати контрагента<small>Фірма або особа</small></li>"],
     ["<li>Dodaj projekt<small>Do rozliczania czasu</small></li>", "<li>Додати проєкт<small>Для обліку часу</small></li>"],
     ["<span class=\"tag tag--teal\">Bank</span><b>+17 473,38 zł</b>", "<span class=\"tag tag--teal\">Банк</span><b>+17 473,38 зл</b>"],
+    ["Policz rentowność swojego projektu", "Порахуйте рентабельність свого проєкту (польською)"],
     ["<p class=\"kicker\">Nasza misja</p>", "<p class=\"kicker\">Наша місія</p>"],
     ["firm usługowych nie śledzi rentowności projektów na bieżąco.", "сервісних компаній не відстежують рентабельність проєктів у&nbsp;реальному часі."],
     ["<h2>I&nbsp;my chcemy to <span class=\"ul ul--sm\">zmienić.</span></h2>", "<h2>І&nbsp;ми хочемо це <span class=\"ul ul--sm\">змінити.</span></h2>"],

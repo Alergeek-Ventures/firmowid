@@ -69,8 +69,30 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     assert build_conn() |> get(~p"/sitemap.xml") |> response(200) =~ "/ksef</loc>"
   end
 
+  test "serves the profitability calculator to search engines", %{conn: conn} do
+    html = conn |> get(~p"/kalkulator-rentownosci-projektu") |> html_response(200)
+
+    assert html =~ "<h1>Kalkulator rentowności projektu</h1>"
+
+    assert html =~
+             ~s(<link rel="canonical" href="https://firmowid.pl/kalkulator-rentownosci-projektu">)
+
+    assert html =~ Endpoint.static_path("/landing/kalkulator.css")
+    assert html =~ Endpoint.static_path("/landing/kalkulator.js")
+    refute html =~ "__TELEMETRY_SCRIPT__"
+    refute html =~ "noindex"
+
+    assert build_conn() |> get(~p"/sitemap.xml") |> response(200) =~
+             "/kalkulator-rentownosci-projektu</loc>"
+  end
+
   test "gives each page its own link preview image", %{conn: conn} do
-    for {path, image} <- [{"/", "home"}, {"/ksef", "ksef"}, {"/historie/bonobo", "bonobo"}] do
+    for {path, image} <- [
+          {"/", "home"},
+          {"/ksef", "ksef"},
+          {"/kalkulator-rentownosci-projektu", "kalkulator"},
+          {"/historie/bonobo", "bonobo"}
+        ] do
       html = conn |> get(path) |> html_response(200)
 
       assert html =~

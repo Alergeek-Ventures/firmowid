@@ -12,6 +12,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [FAQ](https://firmowid.pl/faq): odpowiedzi na pytania o KSeF, integracje bankowe, bezpieczeństwo danych, migrację i plany
 - [Open source](https://firmowid.pl/open-source): kod na licencji AGPL-3.0 i uruchamianie Firmowida na własnym serwerze
 - [Program do faktur KSeF](https://firmowid.pl/ksef): plan Darmowy z wysyłką faktur do KSeF bez limitu, pobieraniem kosztów i porównaniem cen z innymi programami
+- [Kalkulator rentowności projektu](https://firmowid.pl/kalkulator-rentownosci-projektu): marża, zysk na godzinę, próg straty w godzinach i cena przy docelowej rentowności, ze wzorami i przykładem
 - [Poradnik](https://firmowid.pl/poradnik): poradniki o KSeF i fakturowaniu dla JDG i małych firm, ze źródłami i datą aktualizacji
 - [Pomoc](https://firmowid.pl/pomoc): instrukcje krok po kroku do Firmowida, ze zrzutami ekranu
 - [Historia Bonobo](https://firmowid.pl/historie/bonobo): jak księgarnia i kawiarnia z Krakowa prowadzi faktury kosztowe z KSeF, zdjęcia faktur i przelewy w Firmowidzie

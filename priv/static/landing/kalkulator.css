@@ -1,0 +1,32 @@
+/* Project profitability calculator at /kalkulator-rentownosci-projektu, on top of styles.css and ksef.css */
+
+.ks main .kr-hero{padding:clamp(32px,5vw,64px) 0 0}
+.kr-hero h1{max-width:18ch;font-size:clamp(36px,5vw,62px)}
+.kr-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,3vw,40px);align-items:start;margin-top:clamp(28px,4vw,44px)}
+.kr-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px;padding:clamp(20px,3vw,34px);background:#fff;border-radius:4px;box-shadow:0 1px 0 var(--g200),0 26px 50px -30px rgba(87,54,35,.34)}
+.krf{display:flex;flex-direction:column;gap:8px}
+.krf label{font-size:16px;font-weight:600}
+.krf__in{display:flex;align-items:center;border:1px solid var(--g500);border-radius:4px;background:#fff}
+.krf__in:focus-within{outline:2px solid var(--r600);outline-offset:2px}
+.krf__in:has([aria-invalid="true"]){border-color:#B3261E;outline-color:#B3261E}
+.krf input{flex:1;width:100%;min-width:0;height:50px;padding:0 4px 0 14px;font:inherit;font-size:19px;font-variant-numeric:tabular-nums;color:inherit;background:none;border:0;outline:0}
+.krf i{padding-right:14px;font-style:normal;color:var(--g600)}
+.krf small{font-size:13.5px;line-height:1.45;color:var(--g600)}
+.kr-out{position:sticky;top:104px;padding:clamp(24px,3vw,34px);background:var(--ink);color:var(--cream);border-radius:4px}
+.kr-out>p:first-child{font-size:15px;color:rgba(245,241,234,.75)}
+.kr-out>strong{display:block;margin:6px 0 10px;font-size:clamp(48px,5.6vw,72px);line-height:1;letter-spacing:-.04em;color:var(--r500);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kr-say{min-height:3em;font-size:16px;line-height:1.5}
+.kr-rows{margin:18px 0 24px;border-top:1px solid rgba(245,241,234,.2);font-size:15px}
+.kr-rows div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid rgba(245,241,234,.2)}
+.kr-rows dt{color:rgba(245,241,234,.75)}
+.kr-rows dd{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kr-out .btn{width:100%}
+.kr-out .kr-fine{margin-top:14px;font-size:13px;line-height:1.5;color:rgba(245,241,234,.7)}
+
+@media (max-width:860px){
+  .kr-grid{grid-template-columns:1fr}
+  .kr-out{position:static}
+}
+@media (max-width:480px){
+  .kr-form{grid-template-columns:1fr;gap:20px}
+}
