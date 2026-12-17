@@ -9540,6 +9540,11 @@ msgstr ""
 msgid "In the correction's period"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "In the first 60 days, Free and Mini run on a stronger AI model, with %{free} and %{mini} questions a month."
+msgstr ""
+
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "In the last 30 days"
@@ -11662,11 +11667,6 @@ msgstr ""
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "More employee details are needed"
-msgstr ""
-
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
-#, elixir-autogen, elixir-format
-msgid "In the Free and Mini plans, more questions on a stronger AI model in the first 60 days."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex

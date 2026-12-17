@@ -122,7 +122,7 @@ defmodule Firmowid.Billing.PlanCatalog do
       features: @free_features,
       monthly_ocr_documents: 10,
       monthly_assistant_questions: 5,
-      welcome_monthly_assistant_questions: 30
+      welcome_monthly_assistant_questions: 10
     }
   end
 
@@ -135,7 +135,7 @@ defmodule Firmowid.Billing.PlanCatalog do
       features: @mini_features,
       monthly_ocr_documents: 25,
       monthly_assistant_questions: 30,
-      welcome_monthly_assistant_questions: 60
+      welcome_monthly_assistant_questions: 25
     }
   end
 
