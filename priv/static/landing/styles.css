@@ -170,6 +170,8 @@ section{position:relative}
 .sheet__ico svg{width:26px;height:26px;fill:none;stroke:var(--r700);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sheet h3{font-size:21px;font-weight:600;letter-spacing:-.01em}
 .stage__srcs .sheet p{margin-top:4px;font-size:14.5px;color:var(--g700)}
+.sheet__more{display:inline-block;margin-top:10px;font-size:14.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+a.sheet:hover .sheet__more{color:var(--r700)}
 @keyframes blink{50%{opacity:.2}}
 .stage__wires{display:block;width:100%;height:auto;margin:6px 0 -2px}
 .stage__wires>path{stroke:var(--r400);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 9;animation:dash 1.2s linear infinite}
@@ -185,7 +187,7 @@ section{position:relative}
 @media (max-width:640px){
   .stage__srcs{grid-template-columns:1fr;gap:12px}
   .stage__srcs .sheet{rotate:none!important;translate:none!important;display:grid;grid-template-columns:auto 1fr;column-gap:14px;text-align:left;padding:16px}
-  .sheet__ico,.banks{grid-row:span 2;margin:0}.banks{padding-left:10px;justify-content:flex-start}.banks img:nth-child(n+4),.banks span{display:none}
+  .sheet__ico,.banks{grid-row:span 2;margin:0}.sheet__more{grid-column:2;justify-self:start;margin-top:6px}.banks{padding-left:10px;justify-content:flex-start}.banks img:nth-child(n+4),.banks span{display:none}
   .stage__wires{display:none}
   .stage__result{margin-top:40px}
   .stage__result::before{content:"";position:absolute;left:50%;top:-34px;height:28px;border-left:2px dotted var(--r400)}
@@ -340,6 +342,7 @@ section{position:relative}
 .tile--wide{grid-column:span 2}
 .tile>div:first-child{flex:1;position:relative;min-height:128px;margin-bottom:14px;font-family:var(--app);background:var(--g50);border-radius:3px;overflow:hidden}
 .tile h3{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.tile h3::after{content:"→";margin-left:8px;color:var(--r600)}
 .tile p{margin-top:4px;font-size:14px;color:var(--g700);line-height:1.4}
 /* invoice -> plane */
 .t-inv__sheet{position:absolute;left:12%;top:16%;width:112px;height:92px;padding:12px;background:#fff;border:1px solid var(--g200);border-radius:3px;animation:fold 5s var(--ease) infinite}
@@ -548,6 +551,7 @@ summary{list-style:none;cursor:pointer;display:flex;justify-content:space-betwee
 summary::-webkit-details-marker{display:none}
 summary::after{content:"";flex:none;width:20px;height:20px;background:url(/images/landing/icons/chevron-down.svg) center/contain no-repeat;transition:rotate .25s}
 details[open] summary::after{rotate:180deg}
+details p a{text-decoration:underline;text-underline-offset:2px}
 details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1.55;max-width:60ch}
 
 /* ---------- end ---------- */
