@@ -4329,6 +4329,7 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/organization/views/index.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
+#: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr ""
@@ -9378,6 +9379,7 @@ msgstr ""
 msgid "I will do it later"
 msgstr ""
 
+#: lib/firmowid_web/timetracker/components/session.ex
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "I work from home"

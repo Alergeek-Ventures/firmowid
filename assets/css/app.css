@@ -110,3 +110,37 @@ img[data-progressive]:not([data-loaded]) {
 :has(> img[data-progressive][data-loaded="instant"]) > :is(img[data-progressive], .avatar-placeholder) {
   transition: none;
 }
+
+/* ── Session edit popover on iPhones ────────────────────────────────── */
+/* iOS Safari draws date and time inputs as a select-like button: it sets a
+   min-width of the widest value in the device's locale, takes content-box sizing
+   and centres the value, whatever the field's own width. Dropping the native
+   appearance (the picker still opens on tap) lets the field keep its width, and
+   the values are aligned from the left, as in the sheet's fields.
+   Sources: https://github.com/tailwindlabs/tailwindcss-forms/pull/144,
+   https://jwatte.com/downloads/webkit-iphone-form-checklist.md (section 4.1). */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 1023px) {
+    [data-edit-popover] :is(input[type="time"], input[type="date"]) {
+      -webkit-appearance: none;
+      appearance: none;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    [data-edit-popover] input[type="time"]::-webkit-date-and-time-value {
+      margin: 0;
+      text-align: left;
+    }
+    [data-edit-popover] input[type="date"]::-webkit-date-and-time-value {
+      margin: 0;
+      text-align: left;
+    }
+  }
+}
+
+/* The session form is a bottom sheet below 1024px: the page behind it stays put. */
+@media (max-width: 1023px) {
+  body:has([data-edit-popover][style*="display: block"]) {
+    overflow: hidden;
+  }
+}

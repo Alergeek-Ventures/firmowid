@@ -36,7 +36,7 @@
     </.link>
   </div>
 
-  <div class="relative z-30 mbs-4 flex w-full flex-col justify-between gap-10 max-md:gap-0 md:flex-row lg:mbs-6 lg:gap-14">
+  <div class="relative z-30 mbs-4 flex w-full flex-col justify-between gap-10 max-lg:has-[[data-edit-popover][style*='display:_block']]:z-auto max-md:gap-0 lg:mbs-6 lg:gap-14 xl:flex-row">
     <div class="mx-auto w-full max-w-md md:mx-0 md:max-w-100">
       <%= if Enum.empty?(@active_projects) do %>
         <div class="w-full py-8 text-center text-grey-700">
@@ -70,7 +70,7 @@
             end
           }
           for={@form}
-          class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-40 flex w-full flex-col"
+          class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-40 flex w-full flex-col max-lg:[body:has([data-edit-popover][style*='display:_block'])_&]:z-30"
         >
           <div class="flex flex-col gap-4">
             <% is_hours_record_submitted = @is_hours_record_submitted %>
@@ -111,7 +111,7 @@
                   |> JS.focus_first(to: "##{project_list_id}")
                 }
                 class={[
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded border border-grey-200 bg-grey-50 px-3 py-1.5 text-left text-base/[1.35] focus:border-grey-700 focus:outline-hidden disabled:cursor-default disabled:text-grey-300 max-md:h-11",
+                  "flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded border border-grey-200 bg-grey-50 px-3 text-left text-base/[1.35] focus:border-grey-700 focus:outline-hidden disabled:cursor-default disabled:text-grey-300 max-md:h-11",
                   if(chosen_project, do: "text-black", else: "text-grey-500")
                 ]}
               >
@@ -135,6 +135,7 @@
                   reads Escape on the focused element only, so each option closes the list. --%>
                   <.dropdown_option
                     selected={project.id == project_field.value}
+                    title={project.name}
                     phx-keydown={
                       JS.hide(to: "##{project_list_id}") |> JS.focus(to: "#session-form-project")
                     }
@@ -597,7 +598,7 @@
 at the bottom. They step aside while a field is focused, as the keyboard pushes them up. The
 strip behind them is the list's grey down to the screen's edge, which Safari carries into its
 own bar below. --%>
-<div class="fixed inset-x-0 bottom-0 z-30 bg-grey-50 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden [body:has(:is(input,textarea):focus)_&]:hidden">
+<div class="fixed inset-x-0 bottom-0 z-30 bg-grey-50 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden [body:has(:is(input,textarea):focus)_&]:hidden [body:has([data-edit-popover][style*='display:_block'])_&]:hidden">
   <.link
     id="timesheet-bar"
     navigate={Navigation.hours_record_index_path(@timesheet_month.date)}

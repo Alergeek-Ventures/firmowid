@@ -3,6 +3,17 @@ import { computePosition, autoUpdate, flip, offset, shift, size } from "@floatin
 // Distance kept between a popover and the viewport edges.
 const VIEWPORT_PADDING = 16;
 
+// The app sidebar is fixed over the page's left edge from 768px up, so a popover must stay
+// right of it, as it does the other edges.
+const leftPadding = () => {
+  const sidebar = document.getElementById("app-sidebar");
+  const edge =
+    sidebar && window.matchMedia("(min-width: 768px)").matches
+      ? sidebar.getBoundingClientRect().right
+      : 0;
+  return Math.max(VIEWPORT_PADDING, edge + VIEWPORT_PADDING);
+};
+
 export default {
   mounted() {
     // The events bubble, so a popover nested in this one (the session form's menu)
@@ -81,7 +92,14 @@ export default {
           offset(Number(this.el.dataset.offset || 0)),
           flip({ padding: VIEWPORT_PADDING }),
           // Slides a popover wider than the room beside its trigger back into the viewport.
-          shift({ padding: VIEWPORT_PADDING }),
+          shift({
+            padding: {
+              top: VIEWPORT_PADDING,
+              right: VIEWPORT_PADDING,
+              bottom: VIEWPORT_PADDING,
+              left: leftPadding(),
+            },
+          }),
           // Exposes the room left in the viewport, so long content can scroll within it.
           size({
             padding: VIEWPORT_PADDING,
