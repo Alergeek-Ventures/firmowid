@@ -219,11 +219,12 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   @doc """
   Classes of a dropdown panel: field paper (grey-50) with the overlay shadow and the
   dropdown entrance. The caller sets the display (`flex flex-col`, or `hidden` toggled
-  to flex), the width (the field's) and the 4px gap under the field.
+  to flex), the width (the field's) and the 4px gap under the field. A panel never grows past
+  the screen: option text beyond it is cut with an ellipsis.
   """
   @spec dropdown_panel_styles() :: String.t()
   def dropdown_panel_styles do
-    "rounded-sm border border-grey-200 bg-grey-50 p-1 shadow-small transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none starting:scale-95 starting:opacity-0"
+    "max-w-[calc(100vw-2rem)] rounded-sm border border-grey-200 bg-grey-50 p-1 shadow-small transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none starting:scale-95 starting:opacity-0"
   end
 
   @doc """
@@ -243,7 +244,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
       role="option"
       aria-selected={to_string(@selected)}
       class={[
-        "group/option justify-between",
+        "group/option items-center justify-between gap-3",
         menu_item_base_styles(),
         menu_item_tone_styles("default"),
         @class
@@ -276,6 +277,9 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   defp menu_item_layout_styles(nil), do: "items-center gap-2 whitespace-nowrap"
   defp menu_item_layout_styles(_description), do: "flex-col gap-1 py-2"
 
-  defp menu_item_tone_styles("default"), do: "text-grey-900 hover:bg-grey-200"
-  defp menu_item_tone_styles("danger"), do: "text-brick-700 hover:bg-grey-200"
+  defp menu_item_tone_styles("default"),
+    do: "text-grey-900 hover:bg-grey-200 max-md:focus-visible:bg-grey-200 max-md:focus-visible:outline-none"
+
+  defp menu_item_tone_styles("danger"),
+    do: "text-brick-700 hover:bg-grey-200 max-md:focus-visible:bg-grey-200 max-md:focus-visible:outline-none"
 end
