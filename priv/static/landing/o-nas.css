@@ -1,0 +1,29 @@
+/* About page at /o-nas, on top of styles.css and ksef.css */
+
+.ks main .ab-hero{padding:clamp(32px,5vw,72px) 0 clamp(48px,6vw,80px)}
+.ab-hero h1{font-size:clamp(38px,5vw,62px)}
+.ab-lead{margin-top:24px;max-width:44ch;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--g700)}
+
+.ks main .ab-dates{padding:0;border-block:1px solid var(--r200);background:var(--g50)}
+.ab-dates dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0}
+.ab-dates dl>div{padding:24px;border-left:1px solid var(--r200)}
+.ab-dates dl>div:first-child{padding-left:0;border-left:0}
+.ab-dates dt{font-size:17px;font-weight:600}
+.ab-dates dd{margin:6px 0 0;font-size:16px;line-height:1.45;color:var(--g700)}
+
+.ks main .ab-qa{padding:clamp(40px,5vw,72px) 0 0}
+.ab-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:16px clamp(32px,5vw,72px);padding:clamp(28px,3.4vw,44px) 0}
+.ab-row+.ab-row{border-top:1px solid var(--r200)}
+.ks .ab-row h2{margin-bottom:0;font-size:clamp(24px,2.6vw,34px);line-height:1.15}
+.ab-row p{max-width:58ch;font-size:17px;line-height:1.6;color:var(--g700)}
+.ab-row p+p{margin-top:14px}
+.ab-row a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r400)}
+.ab-row a:hover{color:var(--r700)}
+.ab-row .ab-legal{font-size:15px}
+
+@media (max-width:860px){
+  .ab-hero .team__grid,.ab-row{grid-template-columns:1fr}
+  .ab-dates dl{grid-template-columns:1fr}
+  .ab-dates dl>div{padding:16px 0;border-left:0}
+  .ab-dates dl>div+div{border-top:1px solid var(--r200)}
+}

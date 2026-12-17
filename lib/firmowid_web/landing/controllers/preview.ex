@@ -1,23 +1,23 @@
 defmodule FirmowidWeb.Landing.Controllers.Preview do
   @moduledoc """
   Serves the home page at `/`, its case study pages, such as `/historie/bonobo`,
-  the KSeF pricing page at `/ksef` and the project profitability calculator at
-  `/kalkulator-rentownosci-projektu`. `/landing`, the address of the home page
-  while it was a preview, redirects to `/`, and `/landing/bonobo` to
-  `/historie/bonobo`.
+  the KSeF pricing page at `/ksef`, the project profitability calculator at
+  `/kalkulator-rentownosci-projektu` and the page about the company at `/o-nas`.
+  `/landing`, the address of the home page while it was a preview, redirects to
+  `/`, and `/landing/bonobo` to `/historie/bonobo`.
 
   The pages are self-contained static documents kept in `priv/static/landing`,
   written in Polish. The English and Ukrainian versions are built from them at
   compile time with the replacement lists in `priv/landing/translations`, and the
-  page follows the language chosen in the session. The KSeF page and the
-  calculator are Polish only.
+  page follows the language chosen in the session. The KSeF page, the
+  calculator and the about page are Polish only.
 
-  The home page, the KSeF page and the calculator load the `landing_preview.js` telemetry script
-  with the settings the root layout gives the other pages. Before a choice in the
-  cookie banner it counts page views and autocaptured clicks anonymously, like the
-  other public pages; after "accept" it also reports clicks on the calls to action.
-  Whoever refused, including before the deferred script ran, gets no telemetry
-  script.
+  The home page, the KSeF page, the calculator and the about page load the
+  `landing_preview.js` telemetry script with the settings the root layout gives
+  the other pages. Before a choice in the cookie banner it counts page views and
+  autocaptured clicks anonymously, like the other public pages; after "accept"
+  it also reports clicks on the calls to action. Whoever refused, including
+  before the deferred script ran, gets no telemetry script.
   """
   use FirmowidWeb, :controller
 
@@ -29,7 +29,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   @dir Application.app_dir(:firmowid, "priv/static/landing")
   @translations_dir Application.app_dir(:firmowid, "priv/landing/translations")
   @files ["index.html", "bonobo.html"]
-  @polish_only_files ["ksef.html", "kalkulator.html"]
+  @polish_only_files ["ksef.html", "kalkulator.html", "o-nas.html"]
   @locales ["en", "uk"]
 
   for file <- @files ++ @polish_only_files, do: @external_resource(Path.join(@dir, file))
@@ -72,6 +72,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
     "/landing/case-study.css",
     "/landing/ksef.css",
     "/landing/kalkulator.css",
+    "/landing/o-nas.css",
     "/landing/app.js",
     "/landing/case-study.js",
     "/landing/ksef.js",
@@ -117,6 +118,10 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   @doc "Returns the project profitability calculator."
   @spec profitability_calculator(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def profitability_calculator(conn, _params), do: render_page(conn, "kalkulator.html")
+
+  @doc "Returns the page about the company behind Firmowid."
+  @spec about(Plug.Conn.t(), map()) :: Plug.Conn.t()
+  def about(conn, _params), do: render_page(conn, "o-nas.html")
 
   # sobelow_skip ["XSS.HTML"]
   # Each page is built at compile time from our own files. The substitutions are
