@@ -22495,6 +22495,12 @@ msgctxt "registration"
 msgid "You join as %{role}: you'll see your time tracking, leave and business trips."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/start.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "You log in as %{email}. This account has no company yet."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/nip.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"

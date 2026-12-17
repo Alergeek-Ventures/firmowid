@@ -2,6 +2,9 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
   @moduledoc """
   The welcome screen of the sign-up flow (Figma "Test B / 03 – Start"): what the company card is
   for and the choice between setting up a company and joining a team. It needs no account.
+
+  A signed-in account without a company is told which one it is: a login with an address that had
+  no account creates one and comes here, and its owner may have meant another address.
   """
   use FirmowidWeb, :live_view
 
@@ -9,17 +12,29 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
   import FirmowidWeb.Onboarding.Components.StepPage
   import Phoenix.Component, except: [link: 1]
 
+  alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Onboarding.Navigation
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     {:ok,
      assign(socket,
        # A page of its own, without the app's padding.
        focused: true,
        no_padding: true,
-       page_title: pgettext("registration", "Welcome to Firmowid")
+       page_title: pgettext("registration", "Welcome to Firmowid"),
+       account_email: account_without_company(socket.assigns[:current_user], session)
      )}
+  end
+
+  defp account_without_company(nil, _session), do: nil
+
+  defp account_without_company(user, session) do
+    case UserAuth.load_member(user, session) do
+      # A company it cannot open now (no plan, blocked) is still its company.
+      {%{member: nil}, []} -> to_string(user.email)
+      _member_or_invalid -> nil
+    end
   end
 
   # The welcome screen has nothing to answer.
@@ -44,6 +59,11 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
           {pgettext(
             "registration",
             "This is your company's card - the data you enter will appear on it. Every step is another stamp. This way you prepare the company for issuing invoices."
+          )}
+        </p>
+        <p :if={@account_email} id="start-account" class="text-sm/[1.35] wrap-anywhere text-grey-600">
+          {pgettext("registration", "You log in as %{email}. This account has no company yet.",
+            email: @account_email
           )}
         </p>
       </div>

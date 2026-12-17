@@ -70,6 +70,17 @@ defmodule FirmowidWeb.Core.Router do
     plug FirmowidWeb.Infrastructure.Plugs.Locale
   end
 
+  # Runs before :browser on the sign-out. A token the session no longer knows comes from a sign-out
+  # that has already happened (a second quick click, another tab): it only leads home, so the
+  # visitor never meets the CSRF error page, and :browser's protection still guards every
+  # sign-out that changes anything.
+  # sobelow_skip ["Config.CSRF"]
+  # The session is read only to compare the token; :browser's :protect_from_forgery follows.
+  pipeline :sign_out do
+    plug :fetch_session
+    plug :leave_stale_sign_out
+  end
+
   # The sign-up flow of visitors without an account: a draft token for their answers.
   pipeline :onboarding do
     plug FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession
@@ -181,9 +192,14 @@ defmodule FirmowidWeb.Core.Router do
   end
 
   scope "/", FirmowidWeb do
-    pipe_through :browser
+    pipe_through [:sign_out, :browser]
 
     delete "/wyloguj", AuthController, :sign_out
+  end
+
+  scope "/", FirmowidWeb do
+    pipe_through :browser
+
     post "/zaloguj-ponownie", AuthController, :sign_in_again
     delete "/admin/impersonacja", Admin.Controllers.Impersonation, :delete
     post "/jezyk", Infrastructure.Controllers.Locale, :update
@@ -585,4 +601,12 @@ defmodule FirmowidWeb.Core.Router do
   end
 
   defp serve_markdown_home(conn, _opts), do: conn
+
+  # Plug itself judges the token; the request goes on unchanged to :browser, which checks it again.
+  defp leave_stale_sign_out(conn, _opts) do
+    _checked = protect_from_forgery(conn, [])
+    conn
+  rescue
+    Plug.CSRFProtection.InvalidCSRFTokenError -> conn |> redirect(to: "/") |> halt()
+  end
 end
