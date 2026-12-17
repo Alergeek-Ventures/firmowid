@@ -55,6 +55,15 @@
 
 .kfree{margin-top:0}
 .kfree>h3{font-size:clamp(20px,2.2vw,26px);font-weight:600;letter-spacing:-.02em;margin-bottom:18px}
+.kfree__marks th:not(:first-child),.kfree__marks td:not(:first-child){width:21%;text-align:center;vertical-align:middle}
+.kfree__marks .kprice{font-weight:600;white-space:nowrap}
+.kfree__marks tr:not(.us) .kprice{color:var(--g700)}
+.kfree__marks td:first-child{vertical-align:middle}
+.kmark{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:16px;font-weight:700;line-height:1}
+.kmark--y{background:#1f8a4c;color:#fff}
+.kmark--y::before{content:"\2713"}
+.kmark--n{background:var(--g200);color:var(--g600)}
+.kmark--n::before{content:"\2715";font-size:13px}
 .kfree__scroll{overflow-x:auto}
 .kfree table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
 .kfree th{padding:10px 14px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--r700);border-bottom:1px solid var(--g300)}
@@ -128,4 +137,11 @@
 @media (max-width:380px){.ks .nav__links>.btn--nav{display:none}}
 @media (prefers-reduced-motion:reduce){
   .kbar__fill{transition:none}
+}
+@media (max-width:560px){
+  .kfree__marks{font-size:14px}
+  .kfree__marks th,.kfree__marks td{padding:12px 5px}
+  .kfree__marks th{font-size:10px;letter-spacing:.03em}
+  .kfree__marks th:first-child,.kfree__marks td:first-child{padding-left:10px}
+  .kmark{width:24px;height:24px;font-size:14px}
 }
