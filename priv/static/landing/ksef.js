@@ -20,6 +20,12 @@
   revealed.forEach(function (el) { io.observe(el); });
   if (reduce) revealed.forEach(function (el) { el.classList.add('in'); });
 
+  // header menu: close on a click outside or on a page link
+  document.addEventListener('click', function (e) {
+    var menu = document.querySelector('details.menu[open]');
+    if (menu && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
+  });
+
   // monthly or yearly prices on the plan cards
   var buttons = document.querySelectorAll('#billing button');
   buttons.forEach(function (button) {

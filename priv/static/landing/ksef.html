@@ -31,6 +31,14 @@
       <a href="https://github.com/Alergeek-Ventures/firmowid" target="_blank" rel="noopener" data-landing-cta="github">GitHub</a>
       <a class="btn btn--nav-ghost" href="/zaloguj" data-landing-cta="navbar_login">Zaloguj się</a>
       <a class="btn btn--nav" href="/zarejestruj" data-landing-cta="navbar_trial">Wypróbuj</a>
+      <details class="menu">
+        <summary aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></summary>
+        <div class="menu__list">
+          <a href="#ceny">Porównanie cen</a>
+          <a href="#cennik">Cennik</a>
+          <a href="/funkcje">Funkcje</a>
+        </div>
+      </details>
     </div>
   </nav>
 </header>
@@ -51,6 +59,10 @@
       <ul class="hero__ticks">
         <li>Plan darmowy na zawsze</li><li>Bez karty</li><li>Bez okresu próbnego</li>
       </ul>
+      <div class="hero__banks">
+        <div class="banks" aria-hidden="true"><img src="/images/landing/banks/pkobp.png" width="36" height="36" alt=""><img src="/images/landing/banks/mbank.png" width="36" height="36" alt=""><img src="/images/landing/banks/pekao.png" width="36" height="36" alt=""><img src="/images/landing/banks/ing.png" width="36" height="36" alt=""><img src="/images/landing/banks/revolut.png" width="36" height="36" alt=""><img src="/images/landing/banks/wise.png" width="36" height="36" alt=""></div>
+        <p>1 bank w&nbsp;planie darmowym. <a href="/funkcje/bank#banki-i-waluty">Sprawdź listę banków</a></p>
+      </div>
     </div>
     <figure class="ks-shot">
       <img src="/images/guides/funkcje/faktura-sprzedazowa.webp" width="1600" height="1217" alt="Faktura sprzedażowa w Firmowidzie z numerem KSeF i dopasowaną wpłatą" fetchpriority="high">
@@ -104,7 +116,7 @@
       <article><span class="kin__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg></span><h3>Biuro księgowe i&nbsp;zespół</h3><p>Biuro księgowe dostaje własne konto z&nbsp;dostępem do faktur. Osoba od sprzedaży wystawia faktury, ale nie widzi kosztów ani banku.</p></article>
       <article><span class="kin__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.6-3.4 7.9-8 9-4.6-1.1-8-4.4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>Sprawdzony kontrahent</h3><p>NIP sprawdzony na białej liście VAT, w&nbsp;CEIDG i&nbsp;GUS, a&nbsp;dla firm z&nbsp;Unii w&nbsp;VIES.</p></article>
       <article><span class="kin__ico kin__ico--logo" aria-hidden="true"><img src="/images/landing/stripe.svg" width="22" height="22" alt=""></span><h3>Płatności ze Stripe</h3><p>Do każdej udanej płatności w&nbsp;Stripe Firmowid wystawia fakturę, a&nbsp;do zwrotu korektę.</p></article>
-      <article><span class="kin__ico kin__ico--logo" aria-hidden="true"><img src="/images/landing/chatgpt.svg" width="22" height="22" alt=""><img src="/images/landing/claude-color.svg" width="22" height="22" alt=""></span><h3>Firmowid w&nbsp;ChatGPT i&nbsp;Claude</h3><p>Prosisz w&nbsp;czacie o&nbsp;szkic faktury. Do KSeF trafia dopiero po Twoim zatwierdzeniu. <a class="ks-link" href="/funkcje/chatgpt">Plugin w&nbsp;ChatGPT</a> <a class="ks-link" href="/funkcje/claude-chatgpt-mcp">Claude i&nbsp;asystent AI</a></p></article>
+      <article><span class="kin__ico kin__ico--logo" aria-hidden="true"><img src="/images/landing/chatgpt.svg" width="22" height="22" alt=""><img src="/images/landing/claude-color.svg" width="22" height="22" alt=""></span><h3>Firmowid w&nbsp;ChatGPT i&nbsp;Claude</h3><p>W&nbsp;ChatGPT to oficjalny plugin. Prosisz w&nbsp;czacie o&nbsp;szkic faktury, a&nbsp;do KSeF trafia ona dopiero po Twoim zatwierdzeniu. <a class="ks-link" href="https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a" target="_blank" rel="noopener">Dodaj do ChatGPT</a> · <a class="ks-link" href="/funkcje/chatgpt">Jak działa plugin</a> · <a class="ks-link" href="/funkcje/claude-chatgpt-mcp">Claude i&nbsp;asystent AI</a></p></article>
       <article><span class="kin__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span><h3>Publiczne API</h3><p>Sklep albo własny skrypt wystawia fakturę do KSeF bez otwierania aplikacji. <a class="ks-link" href="/funkcje/api">Więcej o&nbsp;API</a></p></article>
       <article><span class="kin__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg></span><h3>Powiadomienia e-mail</h3><p>Mail o&nbsp;nowych fakturach kosztowych w&nbsp;KSeF. Konto za 0&nbsp;zł dostaje je przez pierwsze 60&nbsp;dni.</p></article>
     </div>
