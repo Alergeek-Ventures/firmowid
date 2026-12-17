@@ -375,7 +375,10 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         "taxID" => legal_entity.nip,
         "url" => "https://alergeek.ventures",
         "logo" => base_url <> Endpoint.static_path("/images/landing/alergeek-ventures.png"),
-        "sameAs" => ["https://github.com/Alergeek-Ventures"],
+        "sameAs" => [
+          "https://www.linkedin.com/company/alergeek-ventures/",
+          "https://github.com/Alergeek-Ventures"
+        ],
         "brand" => %{
           "@type" => "Brand",
           "name" => "Firmowid",
