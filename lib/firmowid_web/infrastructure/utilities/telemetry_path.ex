@@ -28,6 +28,33 @@ defmodule FirmowidWeb.Infrastructure.Utilities.TelemetryPath do
 
   def sanitize(_value), do: nil
 
+  @doc """
+  Returns the sanitized path a LiveView was reached from, read from its connect params. After a
+  live navigation document.referrer still points at the first document, so the socket's
+  _live_referer (the page it navigated from) wins when the browser sends one.
+  """
+  @spec referrer_path(map()) :: String.t() | nil
+  def referrer_path(params) do
+    live_referer_path(params["_live_referer"]) || sanitize(params["referrer_path"])
+  end
+
+  defp live_referer_path(url) when is_binary(url) do
+    if String.starts_with?(url, "/") do
+      sanitize(url)
+    else
+      case URI.parse(url) do
+        %URI{scheme: scheme, host: host, path: path}
+        when scheme in ["http", "https"] and is_binary(host) and is_binary(path) ->
+          sanitize(path)
+
+        _uri ->
+          nil
+      end
+    end
+  end
+
+  defp live_referer_path(_url), do: nil
+
   defp redact(pathname) do
     {segments, _redacting?} =
       pathname

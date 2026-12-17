@@ -176,9 +176,15 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp found_company(draft_id, user) do
     case Core.finalize_onboarding_draft(draft_id, user, actor: user) do
-      {:ok, %{organization: organization}} -> {:founded, organization}
-      {:ok, %{error: _other}} -> :none
-      {:error, _error} -> :failed
+      {:ok, %{organization: organization, ksef_state: ksef_state, bank_state: bank_state}} ->
+        Analytics.capture_onboarding_founded(user, organization, ksef_state, bank_state)
+        {:founded, organization}
+
+      {:ok, %{error: _other}} ->
+        :none
+
+      {:error, _error} ->
+        :failed
     end
   end
 

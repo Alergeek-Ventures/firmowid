@@ -209,24 +209,45 @@ defmodule Firmowid.Analytics do
   """
   @spec capture_onboarding_step(atom(), term()) :: :ok
   def capture_onboarding_step(step, organization_id) when step in @onboarding_steps do
-    actor = %SystemActor{org_id: organization_id, role: :onboarding_tracker}
-
-    case Core.get_organization(organization_id, actor: actor) do
-      {:ok, %Organization{owner_id: owner_id, onboarding_completed_at: nil}} ->
-        capture_user_event(:onboarding_step_completed, owner_id, organization_id, %{step: step})
-
-      _ ->
-        :ok
-    end
-  rescue
-    # The step is reported from the action's own job (a KSeF session, a bank status check),
-    # which must not fail and retry because of telemetry.
-    _ -> :ok
-  catch
-    :exit, _ -> :ok
+    capture_owner_onboarding_step(step, organization_id, true)
   end
 
   def capture_onboarding_step(_step, _organization_id), do: :ok
+
+  @doc """
+  Captures a completed step whose connection finished after the company's onboarding was
+  already completed — only the KSeF connection a sign-up-flow draft hands over when KSeF
+  answers (see Firmowid.Ksef.Workers.OnboardingConnectionWorker). The visitor made the
+  connection during sign-up, before the company existed, so it still counts as a step of
+  the setup; a connection made later in the settings never comes through here.
+  """
+  @spec capture_onboarding_step_after_founding(atom(), term()) :: :ok
+  def capture_onboarding_step_after_founding(step, organization_id) when step in @onboarding_steps do
+    capture_owner_onboarding_step(step, organization_id, false)
+  end
+
+  def capture_onboarding_step_after_founding(_step, _organization_id), do: :ok
+
+  @doc """
+  Captures the founding of a company through the sign-up flow: each connection the draft
+  had already verified (:connected) as a completed step, then the completed onboarding.
+
+  Call only after the founding transaction has committed. The onboarding_started
+  notifier is delivered at commit, so capturing inside the transaction would put
+  onboarding_completed ahead of it in PostHog; the same commit is also why the steps
+  are captured here rather than through capture_onboarding_step/2, whose pending-only
+  gate the just-founded company no longer passes. A connection still :connecting at
+  founding counts only when it actually completes (see
+  capture_onboarding_step_after_founding/2 for KSeF).
+  """
+  @spec capture_onboarding_founded(User.t(), Organization.t(), atom(), atom()) :: :ok
+  def capture_onboarding_founded(user, organization, ksef_state, bank_state) do
+    for {step, state} <- [ksef: ksef_state, bank: bank_state], state == :connected do
+      capture_business_event(:onboarding_step_completed, user, organization.id, %{step: step})
+    end
+
+    capture_business_event(:onboarding_completed, user, organization.id)
+  end
 
   @doc """
   Reads the cookie-banner answer from the cookie_consent cookie value (written by
@@ -331,6 +352,28 @@ defmodule Firmowid.Analytics do
   end
 
   def capture_user_signed_in(_user, _method, _visitor), do: :ok
+
+  # Attributes a setup step to the company's owner. With only_while_pending? a company
+  # that already finished reports nothing, so connecting another bank account later is not
+  # a step of the setup.
+  defp capture_owner_onboarding_step(step, organization_id, only_while_pending?) do
+    actor = %SystemActor{org_id: organization_id, role: :onboarding_tracker}
+
+    case Core.get_organization(organization_id, actor: actor) do
+      {:ok, %Organization{owner_id: owner_id, onboarding_completed_at: completed_at}}
+      when not only_while_pending? or is_nil(completed_at) ->
+        capture_user_event(:onboarding_step_completed, owner_id, organization_id, %{step: step})
+
+      _ ->
+        :ok
+    end
+  rescue
+    # The step is reported from the action's own job (a KSeF session, a bank status check),
+    # which must not fail and retry because of telemetry.
+    _ -> :ok
+  catch
+    :exit, _ -> :ok
+  end
 
   # One fresh random ID per event keeps anonymous events unlinkable, and no person profile is
   # created for them. A rejected cookie banner suppresses them entirely.

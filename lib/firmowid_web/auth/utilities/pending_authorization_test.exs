@@ -123,7 +123,7 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorizationTest do
     assert redirected_to(conn) == ~p"/organizacja"
 
     # No client is remembered, so the person goes on in the sign-up flow, which does not promise a return.
-    assert {:error, {:redirect, %{to: "/rejestracja/nip"}}} =
+    assert {:error, {:redirect, %{to: "/rejestracja"}}} =
              live(recycle(conn), ~p"/organizacja")
   end
 

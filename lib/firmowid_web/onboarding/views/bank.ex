@@ -15,9 +15,11 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   import FirmowidWeb.Organization.Components.BankCard
 
   alias Firmowid.Core
+  alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Degradation
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Onboarding.Navigation
+  alias FirmowidWeb.Onboarding.Plugs.ClientAddress
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DraftChanges
 
@@ -39,7 +41,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   @stamping_ms 700
 
   @impl true
-  def mount(params, _session, socket) do
+  def mount(params, session, socket) do
     draft = socket.assigns.onboarding_draft
 
     case Navigation.guard(draft, :bank) do
@@ -50,6 +52,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         {:ok,
          socket
          |> assign(
+           client_ip: session[ClientAddress.session_key()],
            focused: true,
            no_padding: true,
            page_title: pgettext("registration", "Bank"),
@@ -117,22 +120,15 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   def handle_event("polacz", %{"id" => institution_id, "days" => days}, socket) do
     draft = socket.assigns.onboarding_draft
 
-    # GoCardless appends its own query to the redirect, so the bank is named in the path.
-    return_url = Endpoint.url() <> Navigation.bank_return_path(institution_id)
-
-    case Core.start_onboarding_bank(draft, institution_id, String.to_integer(days), return_url) do
-      {:ok, link} ->
-        {:noreply, redirect(socket, external: link)}
-
-      {:error, error} ->
-        Degradation.report(error, :bank_connection)
-
-        {:noreply,
-         LiveToast.put_toast(
-           socket,
-           :error,
-           gettext("An error occurred while connecting the bank account. Try again.")
-         )}
+    if within_limit?(socket) do
+      start(socket, draft, institution_id, days)
+    else
+      {:noreply,
+       LiveToast.put_toast(
+         socket,
+         :error,
+         pgettext("registration", "Too many attempts. Try again in a few minutes.")
+       )}
     end
   end
 
@@ -158,6 +154,40 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   end
 
   def handle_event("zamknij", _params, socket), do: {:noreply, assign(socket, :error_dismissed?, true)}
+
+  # An anonymous visitor may start a requisition only so often, as they may ask KSeF or look
+  # companies up: per address, twenty an hour.
+  @starts_per_hour 20
+  defp within_limit?(socket) do
+    match?(
+      {:allow, _count},
+      CompanyLookupRateLimiter.hit(
+        "bank:#{socket.assigns.client_ip}",
+        to_timeout(hour: 1),
+        @starts_per_hour
+      )
+    )
+  end
+
+  defp start(socket, draft, institution_id, days) do
+    # GoCardless appends its own query to the redirect, so the bank is named in the path.
+    return_url = Endpoint.url() <> Navigation.bank_return_path(institution_id)
+
+    case Core.start_onboarding_bank(draft, institution_id, String.to_integer(days), return_url) do
+      {:ok, link} ->
+        {:noreply, redirect(socket, external: link)}
+
+      {:error, error} ->
+        Degradation.report(error, :bank_connection)
+
+        {:noreply,
+         LiveToast.put_toast(
+           socket,
+           :error,
+           gettext("An error occurred while connecting the bank account. Try again.")
+         )}
+    end
+  end
 
   @impl true
   def handle_info(:go_on, socket), do: {:noreply, push_patch(socket, to: Navigation.next_path(:bank))}

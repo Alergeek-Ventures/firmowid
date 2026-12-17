@@ -24,6 +24,7 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
     queue: :ksef_sessions,
     max_attempts: 3
 
+  alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.OnboardingDraft.Connections
@@ -175,6 +176,9 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
   end
 
   # A company founded while this connection was running holds no connection yet: it gets it now.
+  # The connection was made during sign-up, so it counts as the onboarding's KSeF step even
+  # though the founding already completed the onboarding (see
+  # Firmowid.Analytics.capture_onboarding_step_after_founding/2).
   defp hand_over(%OnboardingDraft{founded_organization_id: nil}), do: :ok
 
   defp hand_over(%OnboardingDraft{founded_organization_id: organization_id} = draft) do
@@ -189,7 +193,9 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
         tenant: organization_id
       )
 
-    with {:ok, :handed_over} <- transaction, do: :ok
+    with {:ok, :handed_over} <- transaction do
+      Analytics.capture_onboarding_step_after_founding(:ksef, organization_id)
+    end
   end
 
   # Exhausted retries and refusals both end the attempt; only a refusal is the visitor's to fix,

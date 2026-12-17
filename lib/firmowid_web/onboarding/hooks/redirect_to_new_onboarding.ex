@@ -5,7 +5,9 @@ defmodule FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding do
     * `:registration` (the old sign-up page): a visitor goes to the start of the flow. A visitor who
       comes to connect an AI client stays, because the new flow does not lead back to the client.
     * `:setup` (the old page that creates a company): a signed-in account with no company at all goes
-      to the company step of the flow, as someone who has an account does. An account that has a company
+      to the start of the flow, which asks whether it founds a company or joins a team, as the old page
+      did: an invited employee who signed up through the login must not be led to found a second
+      company of their employer. An account that has a company
       (adding another one) stays, and so does one that comes to connect an AI client or to join a team
       with a new invitation (`krok=dolacz`).
   """
@@ -32,7 +34,7 @@ defmodule FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding do
          true <- params["krok"] != "dolacz",
          {%{member: nil}, _organizations} <- UserAuth.load_member(user, session),
          true <- is_nil(PendingAuthorization.client(session)) do
-      {:halt, redirect(socket, to: Navigation.nip_path())}
+      {:halt, redirect(socket, to: Navigation.start_path())}
     else
       _stays -> {:cont, socket}
     end

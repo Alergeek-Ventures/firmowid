@@ -170,35 +170,12 @@ defmodule FirmowidWeb.Auth.Views.Registration do
       Analytics.capture_registration_page_viewed(
         %{
           returned_after_error: socket.assigns.returned_after_error,
-          referrer_path: referrer_path(params)
+          referrer_path: TelemetryPath.referrer_path(params)
         },
         socket.assigns.visitor
       )
     end
   end
-
-  # After a live navigation document.referrer still points at the first document, so the
-  # socket's _live_referer (the page it navigated from) wins when the browser sends one.
-  defp referrer_path(params) do
-    live_referer_path(params["_live_referer"]) || TelemetryPath.sanitize(params["referrer_path"])
-  end
-
-  defp live_referer_path(url) when is_binary(url) do
-    if String.starts_with?(url, "/") do
-      TelemetryPath.sanitize(url)
-    else
-      case URI.parse(url) do
-        %URI{scheme: scheme, host: host, path: path}
-        when scheme in ["http", "https"] and is_binary(host) and is_binary(path) ->
-          TelemetryPath.sanitize(path)
-
-        _uri ->
-          nil
-      end
-    end
-  end
-
-  defp live_referer_path(_url), do: nil
 
   # The password argument only has a minimum length (see AshAuthentication's password
   # transformer); a form rejected for anything else counts as other.

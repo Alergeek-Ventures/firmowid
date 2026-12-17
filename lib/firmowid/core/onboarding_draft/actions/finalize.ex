@@ -17,7 +17,6 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
   """
   use Ash.Resource.Actions.Implementation
 
-  alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.OnboardingDraft.Connections
@@ -70,10 +69,12 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
   # The sign-up flow has taken the details, the industry and the connections the first steps ask for, so the
   # onboarding is over once the company exists: the owner goes straight into the app, and what they skipped
   # they connect in the company settings. The welcome email, queued by `start_onboarding`, then leads there.
+  # No analytics here: the caller captures the founding after this transaction commits, so the
+  # onboarding_started notifier (delivered at commit) reaches PostHog first
+  # (see Firmowid.Analytics.capture_onboarding_founded/4).
   defp complete_onboarding(user, organization) do
     scope = Scope.new!(Core.load_member(user, organization.id), organization.id)
     Core.complete_organization_onboarding!(organization, scope: scope)
-    Analytics.capture_business_event(:onboarding_completed, user, organization.id)
   end
 
   defp finish(%OnboardingDraft{ksef_state: :connecting} = draft, organization, scope) do
