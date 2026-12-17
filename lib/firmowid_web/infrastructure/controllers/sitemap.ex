@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
   @public_paths [
     "/",
     "/ksef",
+    "/kalkulator-rentownosci-projektu",
     "/historie/bonobo",
     "/cennik",
     "/funkcje",

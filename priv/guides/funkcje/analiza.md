@@ -82,7 +82,7 @@ Widok „Trendy” pokazuje wynik każdego miesiąca jako słupek: zysk rośnie 
 
 **Jeden projekt.** Przełącznik „Pokaż” zawęża trendy do wybranego projektu. Wynik projektu to jego przychody minus koszty do niego przypisane. Wynagrodzenia Firmowid dzieli na projekty według godzin z czasu pracy, a koszty firmy i podatki zostają w wyniku całej firmy.
 
-Skąd wziąć godziny i koszty projektu: [Czas pracy w projektach](/funkcje/czas-pracy) · [Rentowność projektu w małej firmie](/poradnik/rentownosc-projektu-firma-uslugowa).
+Skąd wziąć godziny i koszty projektu: [Czas pracy w projektach](/funkcje/czas-pracy) · [Rentowność projektu w małej firmie](/poradnik/rentownosc-projektu-firma-uslugowa) · [Kalkulator rentowności projektu](/kalkulator-rentownosci-projektu).
 
 ## Pytania do asystenta AI
 
