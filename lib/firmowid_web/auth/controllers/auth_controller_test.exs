@@ -68,6 +68,23 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
     assert_receive %Broadcast{topic: ^topic, event: "disconnect"}
   end
 
+  # A second quick click on "Log out" carries the token of the session the first click ended.
+  test "a sign-out with a token its session no longer knows leads home and changes nothing", %{
+    conn: conn
+  } do
+    conn = log_in_user(conn, admin_fixture())
+    token = get_session(conn, :user_token)
+
+    stale =
+      conn
+      |> put_private(:plug_skip_csrf_protection, false)
+      |> delete("/wyloguj", %{"_csrf_token" => "a-token-of-an-ended-session"})
+
+    assert redirected_to(stale) == "/"
+    refute TokenResource.token_revoked?(Token, token)
+    refute Map.has_key?(stale.resp_cookies, "remember_me")
+  end
+
   test "logout deletes the cookie of the onboarding draft", %{conn: conn} do
     conn = conn |> log_in_user(admin_fixture()) |> get("/rejestracja")
     assert conn.resp_cookies["_firmowid_onboarding"].max_age > 0
