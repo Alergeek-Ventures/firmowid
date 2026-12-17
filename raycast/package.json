@@ -104,7 +104,7 @@
   ],
   "dependencies": {
     "@formatjs/intl-durationformat": "0.13.3",
-    "@raycast/api": "2.15.1",
+    "@raycast/api": "2.16.1",
     "@raycast/utils": "2.3.3",
     "@tanstack/query-async-storage-persister": "5.108.7",
     "@tanstack/react-query": "5.108.7",
@@ -115,7 +115,7 @@
     "@raycast/eslint-config": "^2.2.0",
     "@raycast/eslint-plugin": "2.2.0",
     "@tanstack/eslint-plugin-query": "5.108.7",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "eslint": "^10.16.0",
     "typescript": "^6.0.3",
