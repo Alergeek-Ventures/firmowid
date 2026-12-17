@@ -23,7 +23,7 @@ img,svg{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 ul{list-style:none;margin:0;padding:0}
-p,h1,h2,h3,h4,figure,blockquote{margin:0}
+p,h1,h2,h3,figure,blockquote{margin:0}
 h1,h2,h3,.hero__sub,blockquote p,summary{text-wrap:balance}
 p{text-wrap:pretty}
 @media (max-width:640px){br.wide{display:none}}
@@ -258,7 +258,7 @@ a.sheet:hover .sheet__more{color:var(--r700)}
 .cmp b{color:var(--ink);font-weight:600}
 .bar100--xs{height:8px;margin:0}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px}
-.cols h4{display:flex;justify-content:space-between;font-size:16px;font-weight:600;padding-bottom:8px}
+.cols__head{display:flex;justify-content:space-between;font-size:16px;font-weight:600;padding-bottom:8px}
 .cats li{display:grid;grid-template-columns:auto minmax(0,1fr) 60px auto;align-items:center;gap:10px;padding:9px 10px;margin-bottom:4px;background:#fff;font-size:12.5px;border-radius:3px}
 .cats span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cats svg{width:60px;height:18px;fill:none;stroke:var(--g500);stroke-width:1.5}
