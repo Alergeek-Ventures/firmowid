@@ -13,7 +13,9 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
   was founded (the draft is then marked with its organization) is handed over right here.
 
   A job works only on the attempt the draft is still waiting for: when the visitor has skipped
-  KSeF, started another attempt or changed the NIP in the meantime, the job is cancelled.
+  KSeF, given the attempt up, started another one or changed the NIP in the meantime, the job is
+  cancelled. Every attempt has its own `ksef_attempt`, which its jobs carry, so the jobs of a
+  given-up attempt are not taken for those of the next one made with the same NIP.
 
   `authenticate` -> `poll_authentication` -> `submit_certificate_enrollment` ->
   `poll_certificate_enrollment` is the Profil Zaufany path; `verify_certificate` is the other.
@@ -65,7 +67,10 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
   def perform(%Oban.Job{args: %{"action" => action, "draft_id" => draft_id, "nip" => nip} = args} = job) do
     case Core.get_onboarding_draft_for_connection(draft_id, scope: scope()) do
       {:ok, %OnboardingDraft{ksef_state: :connecting, nip: ^nip} = draft} ->
-        perform_action(action, draft, args, job)
+        # A job queued before attempts were marked has none, and neither has its draft.
+        if draft.ksef_attempt == args["attempt"],
+          do: perform_action(action, draft, args, job),
+          else: {:cancel, :draft_changed}
 
       {:ok, _gone_or_changed} ->
         {:cancel, :draft_changed}
@@ -239,9 +244,9 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
   # (a skipped draft has no credentials): the late result is dropped. A recorded one is read again,
   # since the company may have been founded while KSeF answered (the founding then holds the
   # draft for `hand_over/1`) or after the result was recorded (the founding took it, and the
-  # draft is gone).
+  # draft is gone). The attempt the draft waits for is the one the job carries (see `perform/1`).
   defp record_ksef_if_current(draft, attrs) do
-    case Core.record_onboarding_draft_ksef_result(draft, attrs, scope: scope()) do
+    case Core.record_onboarding_draft_ksef_result(draft, draft.ksef_attempt, attrs, scope: scope()) do
       {:ok, _recorded} -> Core.get_onboarding_draft_for_connection(draft.id, scope: scope())
       {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Changes.StaleRecord{}]}} -> :stale
       {:error, _error} = error -> error
@@ -261,7 +266,12 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
 
   defp enqueue(action, draft, args) do
     args
-    |> Map.merge(%{"action" => action, "draft_id" => draft.id, "nip" => draft.nip})
+    |> Map.merge(%{
+      "action" => action,
+      "draft_id" => draft.id,
+      "nip" => draft.nip,
+      "attempt" => draft.ksef_attempt
+    })
     |> new()
     |> Firmowid.Oban.insert(skip_organization_id: true)
   end

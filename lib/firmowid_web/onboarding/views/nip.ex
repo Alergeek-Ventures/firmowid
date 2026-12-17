@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Core
+  alias Firmowid.Core.LegalForm
   alias Firmowid.Core.Nip
   alias Firmowid.Degradation
   alias FirmowidWeb.Onboarding.Navigation
@@ -33,13 +34,12 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DevPreview
   alias FirmowidWeb.Onboarding.Utilities.Registry
+  alias FirmowidWeb.Organization.Components.CompanyCard
   alias Phoenix.LiveView.JS
 
   @manual [:corrected, :not_found, :unavailable, :manual]
   # As strict as the company's own e-mail (`Firmowid.Core.Organization`), which this address becomes.
   @email_format ~r/^[^\s@,;:<>"()\[\]\\]+@[^\s@,;:<>"()\[\]\\]+\.[^\s@,;:<>"()\[\]\\]+$/
-  @limited_company ["sp. z o.o.", "spółka z ograniczoną odpowiedzialnością"]
-  @civil_partnership ["s.c.", "spółka cywilna"]
 
   @impl true
   def mount(params, session, socket) do
@@ -56,6 +56,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
        email_registered?: false,
        checked_email: nil,
        company_name: "",
+       display_name: "",
        address: "",
        lookup: :idle,
        company: nil,
@@ -87,6 +88,9 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       stamped: CardData.stamped(draft),
       email: to_string(draft.email || ""),
       company_name: draft.name || "",
+      display_name:
+        draft.display_name || (company && CompanyCard.suggested_display_name(draft.name || "")) ||
+          "",
       address: draft.address || "",
       company: company,
       lookup: restored_lookup(company, draft)
@@ -216,6 +220,8 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
     assign(socket,
       lookup: :found,
+      # As in the old sign-up: the name the app shows starts as the name without the legal form.
+      display_name: CompanyCard.suggested_display_name(abbreviate_form(company.name)),
       company: %{
         nip: nip,
         name: abbreviate_form(company.name),
@@ -240,6 +246,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       stamped: if(changed?, do: [], else: socket.assigns.stamped),
       email: params["email"] || socket.assigns.email,
       company_name: params["company_name"] || socket.assigns.company_name,
+      display_name: params["display_name"] || socket.assigns.display_name,
       address: params["address"] || socket.assigns.address
     )
     |> then(fn socket ->
@@ -259,6 +266,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       lookup: :idle,
       company: nil,
       company_name: "",
+      display_name: "",
       address: "",
       notice_open?: true,
       focus_name?: false
@@ -340,6 +348,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       nip: Nip.normalize_digits(assigns.nip),
       registry_snapshot: company && snapshot(company),
       name: name,
+      display_name: String.trim(assigns.display_name),
       address: address,
       legal_form: legal_form(name),
       is_vat_payer: company && company.vat_payer?,
@@ -357,16 +366,11 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     }
   end
 
-  # The registers do not name the legal form; it can be read only from the end of the name.
+  # The registers do not name the legal form; it can be read only from the end of the name. Only the two kinds the
+  # income tax tells apart are kept as the company's legal form; any other form (or several) stays in its name.
   defp legal_form(name) do
     {_base, form} = split_name(name)
-    form = form && String.downcase(form)
-
-    cond do
-      form in @limited_company -> :limited_company
-      form in @civil_partnership -> :civil_partnership
-      true -> nil
-    end
+    LegalForm.kind(form)
   end
 
   defp derive(socket) do
@@ -597,6 +601,22 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
                 maxlength="255"
               />
             </div>
+          </.reveal>
+          <%!-- The full name from the register stays on the invoices; this one is for the app (as in the old sign-up). --%>
+          <.reveal
+            :if={@lookup == :found or manual?(@lookup)}
+            id="reveal-display-name"
+            animate={@animate?}
+          >
+            <.onboarding_field
+              id="company-display-name"
+              name="display_name"
+              label={gettext("Name in the app")}
+              value={@display_name}
+              hint={gettext("Invoices keep the full name from the register.")}
+              autocomplete="off"
+              maxlength="255"
+            />
           </.reveal>
           <.reveal :if={is_nil(@user)} id="reveal-email" animate={@animate?}>
             <.onboarding_field

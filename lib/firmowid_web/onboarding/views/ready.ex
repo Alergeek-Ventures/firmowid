@@ -13,15 +13,43 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
 
   alias Firmowid.Analytics
   alias Firmowid.Core
+  alias Firmowid.Finances
+  alias Firmowid.Ksef
   alias Firmowid.Scope
+  alias Firmowid.SystemActor
   alias FirmowidWeb.Onboarding.Utilities.CardData
+  alias FirmowidWeb.Onboarding.Utilities.DevPreview
 
   @impl true
-  def mount(%{"firma" => organization_id}, _session, socket) do
+  def mount(params, session, socket) do
+    case DevPreview.ready(params) do
+      nil -> mount_company(params, session, socket)
+      preview -> {:ok, mount_preview(socket, preview)}
+    end
+  end
+
+  # Development only: the screen for an example company, with the connections the `stan` parameter names.
+  defp mount_preview(socket, preview) do
+    assign(socket,
+      focused: true,
+      no_padding: true,
+      page_title: pgettext("registration", "The company is ready"),
+      current_user: nil,
+      organization: preview.organization,
+      card: preview.card,
+      connections: preview.connections,
+      heard_from: nil,
+      trigger?: false
+    )
+  end
+
+  defp mount_company(%{"firma" => organization_id}, _session, socket) do
     user = socket.assigns[:current_user]
 
     with %{} <- user,
          %{} = organization <- own_organization(user, organization_id) do
+      connections = connections(user, organization)
+
       {:ok,
        assign(socket,
          # A page of its own, without the app's padding.
@@ -29,7 +57,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
          no_padding: true,
          page_title: pgettext("registration", "The company is ready"),
          organization: organization,
-         card: card(organization, user),
+         card: card(organization, user, connections),
+         connections: connections,
          heard_from: nil,
          trigger?: false
        )}
@@ -38,7 +67,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
     end
   end
 
-  def mount(_params, _session, socket), do: {:ok, push_navigate(socket, to: ~p"/rejestracja")}
+  defp mount_company(_params, _session, socket), do: {:ok, push_navigate(socket, to: ~p"/rejestracja")}
 
   # Only a company the account belongs to is shown, and only the account's own.
   defp own_organization(user, organization_id) do
@@ -49,7 +78,69 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
     end)
   end
 
-  defp card(organization, user) do
+  # What the steps connected by now: KSeF and the bank each are :done, still :connecting (a bank waiting for its
+  # consent, a KSeF the draft handed to the company is still making) or :none. A KSeF that is still connecting
+  # has no credential yet, and no invoices have been fetched, so none are counted.
+  defp connections(user, organization) do
+    scope = Scope.new!(Core.load_member(user, organization.id), organization.id)
+
+    ksef =
+      cond do
+        ksef_credential?(scope) -> :done
+        ksef_connecting?(organization.id) -> :connecting
+        true -> :none
+      end
+
+    bank =
+      cond do
+        Finances.list_bank_accounts!(scope: scope) != [] -> :done
+        Finances.list_requisitions!(%{status: :pending}, scope: scope) != [] -> :connecting
+        true -> :none
+      end
+
+    %{ksef: ksef, bank: bank}
+  end
+
+  # A company founded with KSeF connected holds its credential at once, while the session worker has yet to sign
+  # in with it: the connection is there as long as the credential is not expired.
+  defp ksef_credential?(scope), do: Ksef.connection_status!(scope: scope).status in [:connected, :connecting]
+
+  # The draft stays after the founding only while KSeF still answers; it is marked with the company.
+  defp ksef_connecting?(organization_id) do
+    link = %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_link}, tenant: nil}
+    not is_nil(Core.get_connecting_onboarding_draft!(organization_id, scope: link))
+  end
+
+  defp all_connected?(%{ksef: :done, bank: :done}), do: true
+  defp all_connected?(_connections), do: false
+
+  # The stamps on the card are those of the steps that are done.
+  defp stamped(connections) do
+    [:industry] ++
+      for({stamp, :done} <- [ksef: connections.ksef, bank: connections.bank], do: stamp)
+  end
+
+  # What is left to say about the steps that are not done, as the old first steps said it.
+  defp connect_later_hint(%{ksef: ksef, bank: bank}) do
+    ksef? = ksef != :none
+    bank? = bank != :none
+
+    cond do
+      not ksef? and not bank? ->
+        gettext("You can connect KSeF and the bank at any time in the settings.")
+
+      not ksef? ->
+        gettext("You can connect KSeF at any time in the settings.")
+
+      not bank? ->
+        gettext("You can connect the bank at any time in the settings.")
+
+      true ->
+        nil
+    end
+  end
+
+  defp card(organization, user, connections) do
     scope = Scope.new!(Core.load_member(user, organization.id), organization.id)
     activity = activity(organization.nip, scope)
     {name, legal_form} = CardData.split_name(organization.name)
@@ -58,6 +149,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
       name: name,
       legal_form: legal_form,
       bills_hourly: organization.bills_hourly,
+      ksef_state: if(connections.ksef == :connecting, do: :connecting),
+      bank_state: if(connections.bank == :connecting, do: :connecting),
       rows:
         CardData.rows(
           NIP: CardData.format_nip(organization.nip),
@@ -106,19 +199,34 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
       bars={:done}
       current_user={@current_user}
       card={@card}
-      stamped={[:industry]}
+      stamped={stamped(@connections)}
+      active={if @connections.ksef == :connecting, do: :ksef}
       industry={@organization.industry}
       register
     >
       <div class="flex flex-col gap-4">
         <h1 class="text-[32px]/9 font-semibold tracking-[-0.6px] text-grey-900 lg:text-[42px]/12 lg:tracking-[-1.05px]">
-          {pgettext("registration", "The company is ready.")}
+          <%= if all_connected?(@connections) do %>
+            {pgettext("registration", "The company is ready.")}
+          <% else %>
+            {gettext("The company is almost ready.")}
+          <% end %>
         </h1>
         <p class="text-base/[22px] text-grey-700">
-          {pgettext(
-            "registration",
-            "The card has all the stamps. You can finish a skipped step any time in the company settings."
-          )}
+          <%= if all_connected?(@connections) do %>
+            {pgettext("registration", "The card has all the stamps.")}
+          <% else %>
+            <span :if={@connections.bank == :done}>
+              {gettext("Transfers will be matched with invoices.")}
+            </span>
+            <span :if={@connections.ksef == :connecting}>
+              {pgettext(
+                "registration",
+                "KSeF is connecting in the background - the stamp will appear by itself once the invoices arrive."
+              )}
+            </span>
+            {connect_later_hint(@connections)}
+          <% end %>
         </p>
       </div>
 

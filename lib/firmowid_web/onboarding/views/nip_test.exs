@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias FirmowidWeb.Onboarding.Utilities.CardData
 
   @moduletag capture_log: true
   @path "/rejestracja/nip"
@@ -187,10 +188,10 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     view |> element("#nip-form") |> render_submit()
 
     assert [draft] = drafts()
-    assert draft.name == "Acme Polska Sp. z o.o."
+    assert draft.name == "Acme Polska sp. z o.o."
     assert draft.legal_form == :limited_company
     assert draft.is_vat_payer
-    assert draft.registry_snapshot["name"] == "Acme Sp. z o.o."
+    assert draft.registry_snapshot["name"] == "Acme sp. z o.o."
     assert to_string(draft.email) == "biuro@example.com"
   end
 
@@ -252,8 +253,64 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
              Core.finalize_onboarding_draft(draft.id, user, actor: user)
 
     assert organization.name == "ACME sp. z o.o."
-    assert organization.display_name == "Acme"
+    # The name in the app was left blank, so the full name stands, as in the old sign-up.
+    assert organization.display_name == "ACME sp. z o.o."
     assert organization.legal_form == :limited_company
+  end
+
+  test "the abbreviation a visitor typed is written as the full form is, in any case and with or without dots" do
+    for typed <- [
+          "Acme Sp. z o.o.",
+          "Acme SP. Z O.O.",
+          "Acme sp z oo",
+          "Acme Sp. z o.o",
+          "Acme sp. z o. o."
+        ] do
+      assert CardData.abbreviate_form(typed) == "Acme sp. z o.o.", typed
+    end
+
+    # A word that only starts like it stays as it is.
+    assert CardData.abbreviate_form("Spzoz") == "Spzoz"
+  end
+
+  test "the name in the app starts as the company's name without its form, and what the visitor writes reaches the company" do
+    {conn, token} = visitor()
+    {:ok, view, _html} = live(conn, @path)
+    type_nip(view, @found_nip)
+
+    assert has_element?(view, ~s(#company-display-name[value="Acme"]))
+    assert render(view) =~ "Na fakturach zostaje pełna nazwa z rejestru."
+
+    view
+    |> form("#nip-form", %{display_name: "Acme Polska", email: "biuro@example.com"})
+    |> render_submit()
+
+    assert {:ok, draft} = Core.get_onboarding_draft(token)
+    assert draft.display_name == "Acme Polska"
+
+    user = AccountsFixtures.user_fixture()
+    Ash.Seed.update!(draft, %{industry: :services, last_step: :plan})
+
+    assert {:ok, %{organization: organization}} =
+             Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+    assert organization.display_name == "Acme Polska"
+    assert organization.name == "Acme sp. z o.o."
+  end
+
+  test "a name the register gives with a capital S is shown and saved as sp. z o.o. everywhere" do
+    {conn, token} = visitor()
+    {:ok, view, _html} = live(conn, @path)
+    html = type_nip(view, @found_nip)
+
+    # The register said "Acme Sp. z o.o."; the notice, the card and the field show the abbreviation.
+    assert html =~ "Acme sp. z o.o."
+    refute html =~ "Sp. z o.o."
+
+    view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
+    assert {:ok, draft} = Core.get_onboarding_draft(token)
+    assert draft.name == "Acme sp. z o.o."
+    assert draft.registry_snapshot["name"] == "Acme sp. z o.o."
   end
 
   test "the e-mail address is required and must look like one" do

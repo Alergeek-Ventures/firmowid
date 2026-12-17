@@ -3,11 +3,32 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
 
   use FirmowidWeb.ConnCase, async: false
 
+  import Firmowid.Ksef.KsefTestHelpers, only: [company_seal: 1, jwt: 1]
   import Phoenix.LiveViewTest
 
   alias Firmowid.Core
+  alias Firmowid.Core.Services.CompanyLookupRateLimiter
 
   @moduletag capture_log: true
+  @nip "9991792098"
+
+  setup do
+    # The visitors of the tests share one address, and its limit.
+    :ets.delete_all_objects(CompanyLookupRateLimiter)
+    original_config = Application.fetch_env!(:firmowid, :ksef)
+
+    Application.put_env(
+      :firmowid,
+      :ksef,
+      Keyword.merge(original_config,
+        base_url: "https://ksef.example",
+        auth_status_max_attempts: 2,
+        auth_status_poll_interval_ms: 0
+      )
+    )
+
+    on_exit(fn -> Application.put_env(:firmowid, :ksef, original_config) end)
+  end
 
   defp draft_at_ksef do
     conn = get(build_conn(), "/rejestracja")
@@ -84,6 +105,108 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     assert_patch(ksef, "/rejestracja/bank", 2_000)
   end
 
+  test "while KSeF connects the steps give way to its progress, and the wrong file can be given up" do
+    {conn, token, draft} = draft_at_ksef()
+
+    Ash.Seed.update!(draft, %{
+      ksef_state: :connecting,
+      ksef_attempt: Ash.UUID.generate(),
+      ksef_auth_type: :generated_certificate
+    })
+
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+
+    assert has_element?(view, "#ksef-connecting ol li", "KSeF wydaje certyfikat dla Firmowida")
+    refute has_element?(view, "#ksef-request-form")
+    assert has_element?(view, "#ksef-submit[disabled]", "Łączymy z KSeF...")
+
+    view |> element("#ksef-reupload") |> render_click()
+
+    assert {:ok, %{ksef_state: :none, ksef_attempt: nil, ksef_auth_type: nil}} =
+             Core.get_onboarding_draft(token)
+
+    assert has_element?(view, "#ksef-request-form")
+    refute has_element?(view, "#ksef-connecting")
+    assert has_element?(view, "#ksef-skip")
+  end
+
+  test "after the wrong file is given up the request is downloaded and signed again, and the step says so" do
+    Req.Test.stub(:ksef_api, fn conn ->
+      Req.Test.json(conn, %{"challenge" => "challenge", "timestamp" => "2026-01-01T00:00:00Z"})
+    end)
+
+    {conn, token, draft} = draft_at_ksef()
+
+    Ash.Seed.update!(draft, %{
+      ksef_state: :connecting,
+      ksef_attempt: Ash.UUID.generate(),
+      ksef_auth_type: :generated_certificate,
+      ksef_challenge: "challenge-of-the-first-request"
+    })
+
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    refute has_element?(view, "#ksef-restart-notice")
+
+    view |> element("#ksef-reupload") |> render_click()
+    assert {:ok, %{ksef_challenge: nil}} = Core.get_onboarding_draft(token)
+
+    assert has_element?(
+             view,
+             "#ksef-restart-notice",
+             "Pobierz wniosek jeszcze raz i podpisz go - poprzedni nie będzie już ważny."
+           )
+
+    view |> element("#download-ksef-request") |> render_click()
+    refute has_element?(view, "#ksef-restart-notice")
+  end
+
+  test "a signed file with no request downloaded is refused with its own words, and KSeF is not asked" do
+    {conn, token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+
+    # No stub: a request to KSeF would fail the test.
+    upload_request(view, "<AuthTokenRequest><Signature/></AuthTokenRequest>")
+
+    assert has_element?(
+             view,
+             "#ksef-notice[data-kind=error]",
+             "Najpierw pobierz wniosek o dostęp, podpisz go i wgraj podpisany plik."
+           )
+
+    refute render(view) =~ "Plik nie ma ważnego podpisu"
+    assert {:ok, %{ksef_state: :none}} = Core.get_onboarding_draft(token)
+  end
+
+  test "after a certificate is given up the files and the key password are to be given again" do
+    {conn, _token, draft} = draft_at_ksef()
+
+    Ash.Seed.update!(draft, %{
+      ksef_state: :connecting,
+      ksef_attempt: Ash.UUID.generate(),
+      ksef_auth_type: :certificate
+    })
+
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    view |> element("#ksef-reupload") |> render_click()
+    view |> element("#ksef-tab-certificate") |> render_click()
+
+    refute has_element?(view, "#ksef-restart-notice")
+    refute has_element?(view, ~s(#ksef-certificate-form [data-part="file-row"]))
+    refute has_element?(view, ~s|#ksef-key-password[value]:not([value=""])|)
+    assert has_element?(view, "#ksef-certificate-form button[disabled]", "Połącz z KSeF")
+  end
+
+  test "an answer that came before the wrong file was given up stands" do
+    {conn, token, draft} = draft_at_ksef()
+    Ash.Seed.update!(draft, %{ksef_state: :connecting, ksef_attempt: Ash.UUID.generate()})
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+
+    Ash.Seed.update!(draft, %{ksef_state: :connected})
+    render_click(view, "wgraj-ponownie", %{})
+
+    assert {:ok, %{ksef_state: :connected}} = Core.get_onboarding_draft(token)
+  end
+
   test "a refusal from KSeF is told on the step, and a new try is open" do
     {conn, _token, draft} = draft_at_ksef()
     {:ok, view, _html} = live(conn, "/rejestracja/ksef")
@@ -91,5 +214,220 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     answer(view, draft, %{ksef_state: :failed, ksef_failure: :invalid_credentials})
     assert has_element?(view, "#ksef-notice[data-kind=error]")
     refute has_element?(view, "#ksef-next")
+  end
+
+  test "a key that is not one and a wrong password are refused on the step, and the right ones connect" do
+    {certificate, key} = company_seal(@nip)
+    key_password = Firmowid.AccountsFixtures.valid_user_password()
+
+    encrypted =
+      key |> X509.PrivateKey.from_pem!() |> X509.PrivateKey.to_pem(password: key_password)
+
+    stub_certificate_login()
+    {conn, token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    view |> element("#ksef-tab-certificate") |> render_click()
+
+    upload_certificate(view, certificate, "this is no key")
+    submit_certificate(view, "")
+    assert has_element?(view, "#ksef-notice[data-kind=error]")
+    assert {:ok, %{ksef_state: :none}} = Core.get_onboarding_draft(token)
+
+    upload_certificate(view, certificate, encrypted)
+    submit_certificate(view, key_password <> "-wrong")
+    assert has_element?(view, "#ksef-notice[data-kind=error]")
+    assert {:ok, %{ksef_state: :none}} = Core.get_onboarding_draft(token)
+
+    upload_certificate(view, certificate, encrypted)
+    submit_certificate(view, key_password)
+    refute has_element?(view, "#ksef-notice[data-kind=error]")
+    assert render(view) =~ "stamp-press"
+
+    assert {:ok, %{ksef_state: :connected, ksef_auth_type: :certificate}} =
+             Core.get_onboarding_draft(token)
+  end
+
+  # KSeF's refusal of a file is worded in Polish, though the validation writes it in English.
+  test "the refusal of a certificate is worded in the language of the step" do
+    {certificate, _key} = company_seal(@nip)
+    {conn, _token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    view |> element("#ksef-tab-certificate") |> render_click()
+
+    upload_certificate(view, certificate, "this is no key")
+    submit_certificate(view, "")
+
+    assert has_element?(view, "#ksef-notice[data-kind=error]", "Nie udało się zalogować do KSeF")
+  end
+
+  test "a request that was not signed is refused on the step, and the signed one goes on" do
+    Req.Test.stub(:ksef_api, fn conn ->
+      case conn.request_path do
+        "/auth/challenge" ->
+          Req.Test.json(conn, %{"challenge" => "challenge", "timestamp" => "2026-01-01T00:00:00Z"})
+
+        "/auth/xades-signature" ->
+          conn
+          |> Plug.Conn.put_status(202)
+          |> Req.Test.json(%{
+            "referenceNumber" => "ref",
+            "authenticationToken" => %{"token" => "temporary"}
+          })
+
+        # KSeF has not finished the authentication: the connection waits.
+        "/auth/ref" ->
+          Req.Test.json(conn, %{"status" => %{"code" => 100}})
+      end
+    end)
+
+    {conn, token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+
+    view |> element("#download-ksef-request") |> render_click()
+    assert_push_event(view, "download-ksef-auth-token-request", %{content: unsigned})
+
+    upload_request(view, unsigned)
+    assert has_element?(view, "#ksef-notice[data-kind=error]")
+    assert {:ok, %{ksef_state: :none}} = Core.get_onboarding_draft(token)
+
+    signed = String.replace(unsigned, "</AuthTokenRequest>", "<Signature/></AuthTokenRequest>")
+    upload_request(view, signed)
+    refute has_element?(view, "#ksef-notice[data-kind=error]")
+    assert has_element?(view, "#ksef-connecting")
+
+    assert {:ok, %{ksef_state: :connecting, ksef_auth_type: :generated_certificate}} =
+             Core.get_onboarding_draft(token)
+  end
+
+  test "two windows on the same draft both follow the connection to its stamp" do
+    {certificate, key} = company_seal(@nip)
+    stub_certificate_login()
+    {conn, token, draft} = draft_at_ksef()
+    {:ok, first, _html} = live(conn, "/rejestracja/ksef")
+    {:ok, second, _html} = live(recycle(conn), "/rejestracja/ksef")
+
+    # The connection starts in the test, so that its job waits there until the answer of KSeF is let in.
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      Core.connect_onboarding_ksef_with_certificate!(draft, certificate, key, nil)
+      assert {:ok, %{ksef_state: :connecting}} = Core.get_onboarding_draft(token)
+
+      for view <- [first, second] do
+        assert has_element?(view, "#ksef-connecting")
+        refute has_element?(view, "#ksef-request-form")
+      end
+
+      Oban.drain_queue(queue: :ksef_sessions)
+    end)
+
+    for view <- [first, second], do: assert(render(view) =~ "stamp-press")
+    for view <- [first, second], do: assert_patch(view, "/rejestracja/bank", 2_000)
+  end
+
+  test "the last screen of a company whose KSeF was connected in the steps does not send them to the settings for it" do
+    {certificate, key} = company_seal(@nip)
+    stub_certificate_login()
+    user = Firmowid.AccountsFixtures.admin_fixture()
+    {_conn, _token, draft} = draft_at_ksef()
+    draft = Core.update_onboarding_draft!(draft, %{last_step: :plan})
+    Core.connect_onboarding_ksef_with_certificate!(draft, certificate, key, nil)
+
+    # The company's credential has only been saved: its session worker has not signed in yet.
+    organization =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        {:ok, %{organization: organization, ksef_state: :connected}} =
+          Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+        organization
+      end)
+
+    {:ok, _view, html} =
+      live(log_in_user(build_conn(), user), "/rejestracja/gotowe?firma=#{organization.id}")
+
+    refute html =~ "KSeF i bank połączysz"
+    refute html =~ "KSeF połączysz"
+  end
+
+  test "over the limit of asking KSeF, the download and the connection are refused and nothing is sent" do
+    {certificate, key} = company_seal(@nip)
+    {conn, token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    for _hit <- 1..20, do: CompanyLookupRateLimiter.hit("ksef:127.0.0.1", to_timeout(hour: 1), 20)
+
+    # No stub: a request to KSeF would fail the test.
+    view |> element("#download-ksef-request") |> render_click()
+    assert render(view) =~ "Nie udało się pobrać dokumentu z KSeF."
+
+    view |> element("#ksef-tab-certificate") |> render_click()
+    upload_certificate(view, certificate, key)
+    html = submit_certificate(view, "")
+
+    assert has_element?(view, "#ksef-notice[data-kind=error]", "Nie udało się zalogować do KSeF")
+    refute html =~ "127.0.0.1"
+    assert {:ok, %{ksef_state: :none, ksef_challenge: nil}} = Core.get_onboarding_draft(token)
+  end
+
+  test "the previews of the states do nothing outside development" do
+    {conn, _token, _draft} = draft_at_ksef()
+
+    for state <- ~w(polaczono laczenie blad) do
+      {:ok, view, html} = live(conn, "/rejestracja/ksef?stan=#{state}")
+      refute html =~ "stamp-press"
+      assert has_element?(view, "#ksef-request-form")
+      refute has_element?(view, "#ksef-connecting")
+    end
+  end
+
+  defp upload_certificate(view, certificate, key) do
+    input =
+      file_input(view, "#ksef-certificate-form", :ksef_credentials, [
+        %{name: "pieczec.crt", content: certificate, type: "application/x-x509-ca-cert"},
+        %{name: "pieczec.key", content: key, type: "application/octet-stream"}
+      ])
+
+    render_upload(input, "pieczec.crt")
+    render_upload(input, "pieczec.key")
+  end
+
+  defp submit_certificate(view, password) do
+    view
+    |> form("#ksef-certificate-form", %{"private_key_password" => password})
+    |> render_submit()
+  end
+
+  defp upload_request(view, xml) do
+    input =
+      file_input(view, "#ksef-request-form", :signed_request, [
+        %{name: "wniosek.xml", content: xml, type: "text/xml"}
+      ])
+
+    render_upload(input, "wniosek.xml")
+    view |> form("#ksef-request-form") |> render_submit()
+  end
+
+  # KSeF signs in whoever presents a certificate: the test environment takes the self-signed seal.
+  defp stub_certificate_login do
+    Req.Test.stub(:ksef_api, fn conn ->
+      case conn.request_path do
+        "/auth/challenge" ->
+          Req.Test.json(conn, %{"challenge" => "challenge", "timestamp" => "2026-01-01T00:00:00Z"})
+
+        "/auth/xades-signature" ->
+          conn
+          |> Plug.Conn.put_status(202)
+          |> Req.Test.json(%{
+            "referenceNumber" => "ref",
+            "authenticationToken" => %{"token" => "temporary"}
+          })
+
+        "/auth/ref" ->
+          Req.Test.json(conn, %{"status" => %{"code" => 200}})
+
+        "/auth/token/redeem" ->
+          Req.Test.json(conn, %{
+            "accessToken" => %{"token" => jwt(900)},
+            "refreshToken" => %{"token" => jwt(86_400)}
+          })
+      end
+    end)
   end
 end

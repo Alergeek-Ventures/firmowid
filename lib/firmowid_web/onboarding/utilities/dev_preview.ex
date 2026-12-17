@@ -9,7 +9,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
 
   @acme %{
     nip: "9991792098",
-    name: "Acme Sp. z o.o.",
+    name: "Acme sp. z o.o.",
     address: "ul. Przykładowa 1, 00-001 Warszawa",
     vat_payer?: true,
     activity: "62.01.Z Programowanie"
@@ -18,7 +18,13 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
   @forced %{
     "ladowanie" => %{nip: "9991792098", lookup: :loading},
     "blad-cyfry" => %{nip: "9991792099", lookup: :idle},
-    "znaleziony" => %{nip: "9991792098", email: "biuro@acme.pl", lookup: :found, company: @acme},
+    "znaleziony" => %{
+      nip: "9991792098",
+      email: "biuro@acme.pl",
+      lookup: :found,
+      company: @acme,
+      display_name: "Acme"
+    },
     "poprawianie" => %{
       nip: "9991792098",
       email: "biuro@acme.pl",
@@ -50,10 +56,89 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
     }
   }
 
+  # The company of the KSeF step and of the last screen, with answers that carry the flow up to them.
+  @sample_draft %{
+    nip: "9991792098",
+    name: "Acme sp. z o.o.",
+    display_name: "Acme",
+    address: "ul. Przykładowa 1, 00-001 Warszawa",
+    legal_form: :limited_company,
+    is_vat_payer: true,
+    email: "biuro@acme.pl",
+    industry: :services,
+    bills_hourly: true,
+    last_step: :industry,
+    registry_snapshot: %{"activity" => "62.01.Z Programowanie"}
+  }
+
+  @ksef_states %{
+    "pusty" => %{ksef_state: :none},
+    "laczenie" => %{ksef_state: :connecting},
+    "blad" => %{ksef_state: :failed, ksef_failure: :invalid_credentials},
+    "polaczono" => %{ksef_state: :connected}
+  }
+
+  @ready_states %{
+    "gotowa" => %{ksef: :done, bank: :done},
+    "bez-ksef" => %{ksef: :none, bank: :done},
+    "bez-banku" => %{ksef: :done, bank: :none},
+    "bez-obu" => %{ksef: :none, bank: :none},
+    "ksef-laczy" => %{ksef: :connecting, bank: :done}
+  }
+
+  @doc """
+  A draft of an example company in the KSeF state the `stan` parameter names (`pusty`, `laczenie`, `blad`, `polaczono`), made
+  only in memory, or `nil`. Outside development it is always `nil`.
+  """
+  @spec ksef_draft(map()) :: struct() | nil
+  def ksef_draft(params) do
+    with true <- dev?(),
+         %{} = state <- Map.get(@ksef_states, params["stan"]) do
+      struct(
+        Firmowid.Core.OnboardingDraft,
+        @sample_draft |> Map.merge(state) |> Map.put(:id, Ash.UUID.generate())
+      )
+    else
+      _no_preview -> nil
+    end
+  end
+
+  @doc """
+  The last screen for an example company with the connections the `stan` parameter names (`gotowa`, `bez-ksef`,
+  `bez-banku`, `bez-obu`, `ksef-laczy`), or `nil`. Outside development it is always `nil`.
+  """
+  @spec ready(map()) :: %{connections: map(), organization: map(), card: map()} | nil
+  def ready(params) do
+    with true <- dev?(),
+         %{} = connections <- Map.get(@ready_states, params["stan"]) do
+      %{
+        connections: connections,
+        organization: %{id: "podglad", industry: :services},
+        card: %{
+          name: "Acme",
+          legal_form: "sp. z o.o.",
+          bills_hourly: true,
+          ksef_state: if(connections.ksef == :connecting, do: :connecting),
+          rows:
+            FirmowidWeb.Onboarding.Utilities.CardData.rows(
+              NIP: "999 179 20 98",
+              Address: @sample_draft.address,
+              PKD: "62.01.Z Programowanie",
+              VAT: "Czynny podatnik VAT"
+            )
+        }
+      }
+    else
+      _no_preview -> nil
+    end
+  end
+
+  defp dev?, do: Application.get_env(:firmowid, :environment) == :dev
+
   @doc "Returns the assigns of the state the `stan` parameter asks for, or an empty map."
   @spec forced_state(map()) :: map()
   def forced_state(params) do
-    if Application.get_env(:firmowid, :environment) == :dev,
+    if dev?(),
       do: Map.get(@forced, params["stan"], %{}),
       else: %{}
   end

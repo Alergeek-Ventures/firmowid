@@ -133,6 +133,43 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
     assert {:ok, _inbox, _html} = live(recycle(switched), ~p"/skrzynka")
   end
 
+  test "the last screen says what is connected: almost ready with a hint, ready once KSeF and the bank are done" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, _link} = mailed_code(conn)
+    conn = enter_code(recycle(conn), code)
+    assert [organization] = organizations_with(draft.nip)
+
+    {:ok, view, _html} = live(recycle(conn), redirected_to(conn))
+    assert has_element?(view, "h1", "Firma jest prawie gotowa.")
+    assert render(view) =~ "KSeF i bank połączysz w każdej chwili w ustawieniach."
+
+    Firmowid.InvoicingFixtures.connect_ksef!(organization.id)
+    Firmowid.FinancesFixtures.bank_account_fixture_for_organization!(organization.id)
+
+    {:ok, view, _html} = live(recycle(conn), redirected_to(conn))
+    assert has_element?(view, "h1", "Firma jest gotowa.")
+    assert render(view) =~ "Karta ma wszystkie pieczątki."
+    refute render(view) =~ "Pominięty krok"
+  end
+
+  test "the last screen of a company whose KSeF is still connecting says so, and does not send them to the settings for it" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    Ash.Seed.update!(draft, %{ksef_state: :connecting})
+    {code, _link} = mailed_code(conn)
+    conn = enter_code(recycle(conn), code)
+
+    {:ok, view, html} = live(recycle(conn), redirected_to(conn))
+    assert has_element?(view, "h1", "Firma jest prawie gotowa.")
+    assert html =~ "KSeF łączy się w tle - pieczątka przybije się sama, kiedy faktury spłyną."
+    refute html =~ "Przejdź do banku"
+    assert html =~ "łączymy"
+    refute html =~ "KSeF i bank połączysz"
+    refute html =~ "KSeF połączysz"
+    assert html =~ "Bank połączysz w każdej chwili w ustawieniach."
+  end
+
   test "the welcome email of a company that finished its onboarding at founding is the one for nothing connected, with settings buttons" do
     {conn, token} = visitor()
     draft = finished_draft(token)

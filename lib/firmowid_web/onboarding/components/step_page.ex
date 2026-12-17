@@ -294,10 +294,11 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
     ]
   end
 
-  defp ksef_sheet_stamp(%{stamped: stamped, active: active}) do
+  defp ksef_sheet_stamp(%{stamped: stamped, active: active, card: card}) do
     {state, hint} =
       cond do
         :ksef in stamped -> {:done, ""}
+        card[:ksef_state] == :connecting -> {:waiting, gettext("connecting")}
         active == :ksef -> {:waiting, gettext("step %{number}", number: 4)}
         true -> {:waiting, gettext("step %{number}", number: 4)}
       end

@@ -3,13 +3,23 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
 
   use Firmowid.DataCase, async: false
 
-  import Firmowid.AccountsFixtures, only: [unique_user_email: 0, valid_user_password: 0]
+  import Ecto.Query
+
+  import Firmowid.AccountsFixtures,
+    only: [admin_fixture: 0, unique_user_email: 0, valid_user_password: 0]
+
   import Firmowid.Ksef.KsefTestHelpers, only: [company_seal: 1, jwt: 1]
 
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Core
+  alias Firmowid.Core.OnboardingDraft
+  alias Firmowid.Core.OnboardingDraft.Token
+  alias Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker
   alias Firmowid.Finances
+  alias Firmowid.InvoicingFixtures
+  alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Repo
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -140,6 +150,65 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     assert draft_gone?(draft)
   end
 
+  test "giving an attempt up drops it, and its job records nothing, not even beside a new attempt with the same NIP" do
+    {certificate, private_key} = company_seal(@nip)
+    stub_ksef()
+    draft = complete_draft()
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      draft = Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+      assert %{ksef_state: :connecting, ksef_attempt: first} = draft
+      assert first
+
+      draft = Core.update_onboarding_draft!(draft, %{ksef_state: :none})
+      assert %{ksef_state: :none, ksef_attempt: nil, ksef_auth_type: nil} = draft
+
+      # The same NIP tried again, while the job of the first attempt still waits: it is told apart.
+      draft = Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+      assert %{ksef_state: :connecting, ksef_attempt: second} = draft
+      refute second == first
+
+      assert %{success: 1, cancelled: 1} = Oban.drain_queue(queue: :ksef_sessions)
+      assert %{ksef_state: :connected, ksef_attempt: ^second} = Core.get_onboarding_draft!(@token)
+    end)
+  end
+
+  test "an outcome that comes in after the attempt was given up is not recorded, nor over a new attempt" do
+    {certificate, private_key} = company_seal(@nip)
+    draft = complete_draft()
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      connect = &Core.connect_onboarding_ksef_with_certificate!(&1, certificate, private_key, nil)
+
+      # KSeF refuses the certificate, but only after the visitor gave the attempt up.
+      Req.Test.stub(:ksef_api, fn conn ->
+        Core.update_onboarding_draft!(Core.get_onboarding_draft!(@token), %{ksef_state: :none})
+        conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{})
+      end)
+
+      connect.(draft)
+      assert %{success: 1} = Oban.drain_queue(queue: :ksef_sessions)
+      assert %{ksef_state: :none, ksef_failure: nil} = Core.get_onboarding_draft!(@token)
+
+      # And after a new attempt was started in its place.
+      Req.Test.stub(:ksef_api, fn conn ->
+        draft =
+          Core.update_onboarding_draft!(Core.get_onboarding_draft!(@token), %{ksef_state: :none})
+
+        connect.(draft)
+        conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{})
+      end)
+
+      first = connect.(Core.get_onboarding_draft!(@token))
+      assert %{success: 1} = Oban.drain_queue(queue: :ksef_sessions)
+
+      assert %{ksef_state: :connecting, ksef_failure: nil, ksef_attempt: attempt} =
+               Core.get_onboarding_draft!(@token)
+
+      refute attempt == first.ksef_attempt
+    end)
+  end
+
   test "KSeF and the bank connected before the login belong to the company founded after it" do
     {certificate, private_key} = company_seal(@nip)
     stub_ksef()
@@ -189,18 +258,239 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     assert draft_gone?(draft)
   end
 
-  defp complete_draft do
-    Core.start_onboarding_draft!(%{
-      token: @token,
-      nip: @nip,
-      name: "Acme Sp. z o.o.",
-      address: "ul. Testowa 1, 00-001 Warszawa",
-      legal_form: :limited_company,
-      email: "kontakt@acme.example",
-      industry: hd(IndustryTemplate.industries()),
-      last_step: :plan
-    })
+  test "the document signed with Profil Zaufany takes the draft to a certificate KSeF issues, and the company gets it" do
+    stub_ksef()
+    draft = complete_draft()
+
+    unsigned = Core.request_onboarding_ksef_document!(draft)
+    draft = Core.get_onboarding_draft!(@token)
+    assert draft.ksef_challenge == "challenge"
+    signed = String.replace(unsigned, "</AuthTokenRequest>", "<Signature/></AuthTokenRequest>")
+
+    Core.connect_onboarding_ksef_with_signed_document!(draft, signed)
+
+    assert %{ksef_state: :connected, ksef_auth_type: :generated_certificate, ksef_failure: nil} =
+             Core.get_onboarding_draft!(@token)
+
+    user = new_user()
+
+    organization =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        {:ok, %{organization: organization, ksef_state: :connected}} =
+          Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+        organization
+      end)
+
+    credential = Credential.get_internal!(scope: ksef_scope(organization))
+    assert credential.auth_type == :generated_certificate
+
+    assert %{"certificate" => certificate, "private_key" => private_key} =
+             Jason.decode!(credential.credentials)
+
+    assert {:ok, _certificate} = X509.Certificate.from_pem(certificate)
+    assert {:ok, _key} = X509.PrivateKey.from_pem(private_key)
+    assert draft_gone?(draft)
   end
+
+  test "a connection that fails after the company was founded leaves the company without a credential and no draft behind" do
+    {certificate, private_key} = company_seal(@nip)
+    draft = complete_draft()
+    user = new_user()
+
+    organization =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        draft =
+          Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+
+        {:ok, %{organization: organization, ksef_state: :connecting}} =
+          Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+        refute draft_gone?(draft)
+
+        # KSeF refuses the certificate, but only after the company stands.
+        Req.Test.stub(:ksef_api, fn conn ->
+          conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{})
+        end)
+
+        assert %{cancelled: 1} = Oban.drain_queue(queue: :ksef_sessions)
+
+        organization
+      end)
+
+    assert Credential.get_internal!(scope: ksef_scope(organization)) == nil
+    assert draft_gone?(draft)
+
+    owner = Scope.new!(Core.load_member(user, organization.id), organization.id)
+    refute Ksef.connected?(owner)
+  end
+
+  test "a signed-in owner adding another company gets KSeF on the new company only" do
+    {certificate, private_key} = company_seal(@nip)
+    stub_ksef()
+    owner = admin_fixture()
+    old_organization = %{id: owner.member.organization_id}
+    InvoicingFixtures.connect_ksef!(old_organization.id)
+    old = Credential.get_internal!(scope: ksef_scope(old_organization))
+
+    draft = complete_draft(%{user_id: owner.id})
+    Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+    assert %{ksef_state: :connected} = Core.get_onboarding_draft!(@token)
+
+    organization =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        {:ok, %{organization: organization}} =
+          Core.finalize_onboarding_draft(draft.id, owner, actor: owner)
+
+        organization
+      end)
+
+    refute organization.id == old_organization.id
+
+    assert %Credential{auth_type: :certificate} =
+             Credential.get_internal!(scope: ksef_scope(organization))
+
+    assert %Credential{id: old_id, auth_type: :token} =
+             Credential.get_internal!(scope: ksef_scope(old_organization))
+
+    assert old_id == old.id
+  end
+
+  test "the draft of one account is not founded by another, and its KSeF goes to no company" do
+    {certificate, private_key} = company_seal(@nip)
+    stub_ksef()
+    owner = admin_fixture()
+    other = new_user()
+
+    draft = complete_draft(%{user_id: owner.id})
+    Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+
+    assert {:ok, %{error: :not_yours}} =
+             Core.finalize_onboarding_draft(draft.id, other, actor: other)
+
+    refute draft_gone?(draft)
+    assert %{ksef_state: :connected} = Core.get_onboarding_draft!(@token)
+
+    refute Repo.exists?(from(credential in "ksef_credentials", where: credential.auth_type == "certificate"))
+  end
+
+  test "a changed NIP voids a connected KSeF with its certificate, and the company founded next has none" do
+    {certificate, private_key} = company_seal(@nip)
+    stub_ksef()
+    draft = complete_draft()
+    Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+    assert %{ksef_state: :connected} = draft = Core.get_onboarding_draft!(@token)
+
+    draft = Core.update_onboarding_draft!(draft, %{nip: "5261040828"})
+    assert %{ksef_state: :none, ksef_attempt: nil, ksef_auth_type: nil, ksef_failure: nil} = draft
+
+    # The certificate itself is gone, not only hidden: the actor that carries it sees nothing.
+    assert {:ok, %{ksef_state: :none, ksef_credentials: nil}} =
+             Core.get_onboarding_draft_for_connection(draft.id, scope: connection_scope())
+
+    # The later answers went with the NIP: the visitor gives them again, and skips KSeF's step this time.
+    draft =
+      Core.update_onboarding_draft!(draft, %{
+        industry: hd(IndustryTemplate.industries()),
+        ksef_state: :skipped,
+        last_step: :plan
+      })
+
+    user = new_user()
+
+    organization =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        {:ok, %{organization: organization, ksef_state: :skipped}} =
+          Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+        organization
+      end)
+
+    assert organization.nip == "5261040828"
+    assert Credential.get_internal!(scope: ksef_scope(organization)) == nil
+  end
+
+  test "a changed NIP voids a connection still under way, and the job of the earlier NIP records nothing" do
+    {certificate, private_key} = company_seal(@nip)
+    stub_ksef()
+    draft = complete_draft()
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      draft = Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+      assert draft.ksef_state == :connecting
+
+      draft = Core.update_onboarding_draft!(draft, %{nip: "5261040828"})
+      assert %{ksef_state: :none, ksef_attempt: nil} = draft
+
+      assert %{cancelled: 1} = Oban.drain_queue(queue: :ksef_sessions)
+      assert %{ksef_state: :none, ksef_failure: nil} = Core.get_onboarding_draft!(@token)
+    end)
+  end
+
+  test "a draft that expires takes the KSeF certificate it held with it" do
+    {certificate, private_key} = company_seal(@nip)
+    stub_ksef()
+    draft = complete_draft()
+    Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+    assert %{ksef_state: :connected} = Core.get_onboarding_draft!(@token)
+
+    Repo.update_all(
+      from(d in OnboardingDraft, where: d.token_hash == ^Token.hash(@token)),
+      set: [last_activity_at: DateTime.shift(DateTime.utc_now(), day: -31)]
+    )
+
+    assert {:ok, nil} = Core.get_onboarding_draft(@token)
+    refute draft_gone?(draft)
+
+    assert :ok = ExpungeExpiredOnboardingDraftsWorker.perform(%Oban.Job{})
+
+    assert draft_gone?(draft)
+  end
+
+  test "the certificate of a draft is read only by the actors that carry it to the company" do
+    {certificate, private_key} = company_seal(@nip)
+    stub_ksef()
+    draft = complete_draft()
+    Core.connect_onboarding_ksef_with_certificate!(draft, certificate, private_key, nil)
+
+    # The visitor, who holds the token, and a system actor of another role see the state, never the certificate.
+    assert {:ok, %{ksef_state: :connected, ksef_credentials: %Ash.ForbiddenField{}}} =
+             Core.get_onboarding_draft(@token)
+
+    other_role = %Scope{actor: %SystemActor{org_id: nil, role: :ksef_session}, tenant: nil}
+
+    assert {:ok, %{ksef_credentials: %Ash.ForbiddenField{}}} =
+             Core.get_onboarding_draft(@token, scope: other_role)
+
+    assert {:ok, %{ksef_credentials: credentials}} =
+             Core.get_onboarding_draft_for_connection(draft.id, scope: connection_scope())
+
+    assert %{"certificate" => _certificate} = Jason.decode!(credentials)
+
+    # Nobody lists the drafts, and no other token opens this one.
+    assert {:error, %Ash.Error.Forbidden{}} = Core.read_onboarding_drafts()
+    assert {:ok, nil} = Core.get_onboarding_draft(String.duplicate("d", 43))
+  end
+
+  defp complete_draft(attrs \\ %{}) do
+    Core.start_onboarding_draft!(
+      Map.merge(
+        %{
+          token: @token,
+          nip: @nip,
+          name: "Acme Sp. z o.o.",
+          address: "ul. Testowa 1, 00-001 Warszawa",
+          legal_form: :limited_company,
+          email: "kontakt@acme.example",
+          industry: hd(IndustryTemplate.industries()),
+          last_step: :plan
+        },
+        attrs
+      )
+    )
+  end
+
+  defp connection_scope, do: %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_connection}, tenant: nil}
 
   defp new_user do
     Core.register_with_password!(%{email: unique_user_email(), password: valid_user_password()},
@@ -244,8 +534,52 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
             "accessToken" => %{"token" => jwt(900)},
             "refreshToken" => %{"token" => jwt(86_400)}
           })
+
+        _certificate_enrollment ->
+          enrollment_response(conn)
       end
     end)
+  end
+
+  # The Profil Zaufany path: the certificate KSeF issues once signed in.
+  defp enrollment_response(conn) do
+    case conn.request_path do
+      "/certificates/limits" ->
+        Req.Test.json(conn, %{
+          "canRequest" => true,
+          "certificate" => %{"remaining" => 1},
+          "enrollment" => %{"remaining" => 1}
+        })
+
+      "/certificates/enrollments/data" ->
+        Req.Test.json(conn, %{
+          "commonName" => "Acme Test",
+          "surname" => "Test",
+          "serialNumber" => "6161525811",
+          "countryName" => "PL",
+          "organizationName" => "Acme",
+          "givenName" => "Kira",
+          "uniqueIdentifier" => "test-id",
+          "organizationIdentifier" => "VATPL-6161525811"
+        })
+
+      "/certificates/enrollments" ->
+        conn |> Plug.Conn.put_status(202) |> Req.Test.json(%{"referenceNumber" => "enrollment"})
+
+      "/certificates/enrollments/enrollment" ->
+        Req.Test.json(conn, %{
+          "status" => %{"code" => 200},
+          "certificateSerialNumber" => "serial"
+        })
+
+      "/certificates/retrieve" ->
+        {issued, _key} = company_seal(@nip)
+
+        der =
+          issued |> X509.Certificate.from_pem!() |> X509.Certificate.to_der() |> Base.encode64()
+
+        Req.Test.json(conn, %{"certificates" => [%{"certificate" => der}]})
+    end
   end
 
   defp stub_gocardless do
