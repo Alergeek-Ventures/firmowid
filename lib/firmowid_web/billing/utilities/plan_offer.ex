@@ -39,7 +39,9 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
 
   # A label that needs a word of explanation on the pricing page, with that word.
   @notes [
-    {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")}
+    {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")},
+    {gettext_noop("Assistant in the app"),
+     gettext_noop("In the Free and Mini plans, more questions on a stronger AI model in the first 60 days.")}
   ]
 
   @sections [

@@ -257,6 +257,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
                   <.comparison_row
                     :for={{label, values} <- rows}
                     label={label}
+                    note={@notes[label]}
                     values={values}
                     plans={@plans}
                   />
