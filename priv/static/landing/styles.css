@@ -82,6 +82,16 @@ h2{font-size:clamp(30px,4.2vw,52px);line-height:1.08;font-weight:700;letter-spac
 .lang__menu span{display:flex;align-items:center;gap:10px}
 .lang__menu span img{border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .lang__menu small{font-size:13px;color:#737373}
+/* page links for narrow screens, where the bar has no room for them */
+.menu{display:none;position:relative;border-bottom:0}
+.menu summary{display:grid;place-content:center;width:40px;height:40px;padding:0;border-radius:4px;list-style:none;cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary::after{content:none}
+.menu summary:hover,.menu[open] summary{background:rgba(0,0,0,.06)}
+.menu svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.menu__list{position:absolute;right:0;top:calc(100% + 10px);z-index:5;display:grid;gap:2px;width:206px;padding:6px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 8px 12px rgba(0,0,0,.1)}
+.menu__list a{padding:12px;border-radius:6px;font-size:16px;font-weight:500}
+.menu__list a:hover{background:#f0f0f0}
 
 /* ---------- hero ---------- */
 .hero{padding:34px 0 64px}
@@ -96,6 +106,11 @@ h2{font-size:clamp(30px,4.2vw,52px);line-height:1.08;font-weight:700;letter-spac
 .hero__cta{margin-top:30px}
 .hero__ticks{margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:13px;color:var(--g600)}
 .hero__ticks li{padding-left:20px;background:url(/images/landing/icons/check.svg) 0 3px/12px no-repeat}
+.hero__banks{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;font-size:14px;color:var(--g700)}
+.hero__banks .banks{margin:0}
+.hero__banks .banks img{display:block;width:36px;height:36px;padding:6px}
+.hero__banks a{font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.hero__banks a:hover{color:var(--r700)}
 .hero .tabs{position:relative;margin-top:clamp(64px,8vw,112px)}
 .hero__fig{position:absolute;right:-150px;bottom:14px;height:330px;width:auto;z-index:3;pointer-events:none;filter:drop-shadow(0 18px 18px rgba(87,54,35,.14))}
 .hero .tabs__cap{text-align:center}
@@ -289,10 +304,16 @@ section{position:relative}
 .assist{background:var(--ink);color:var(--cream);padding:clamp(72px,9vw,128px) 0}
 .assist__grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:48px;align-items:center}
 .assist .kicker{color:var(--r500)}
-.assist__also{margin-top:34px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:15px;color:rgba(245,241,234,.7)}
+.assist__cta{margin-top:34px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.assist__how{font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.assist__how:hover{color:var(--r500)}
+.assist__also{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:15px;color:rgba(245,241,234,.7)}
 .assist__also span,.assist__also a{display:inline-flex;align-items:center;gap:8px;color:var(--cream);font-weight:500}
 .assist__also img{background:#fff;border-radius:6px;padding:3px}
 .chat{font-family:var(--app);background:#1a1a1a;border:1px solid #2c2c2c;border-radius:8px;padding:22px;min-height:380px;display:flex;flex-direction:column;gap:14px}
+.chat__bar{display:flex;align-items:center;gap:10px;margin:-22px -22px 4px;padding:14px 22px;border-bottom:1px solid #2c2c2c;font-size:15px;font-weight:600}
+.chat__bar img{padding:3px;background:#fff;border-radius:6px}
+.chat__bar span{margin-left:auto;padding:4px 10px;background:#2c2c2c;border-radius:4px;font-size:13px;font-weight:500;color:var(--r300)}
 .chat__q{align-self:flex-end;max-width:85%;min-height:42px;padding:11px 15px;background:var(--cream);color:var(--ink);border-radius:14px 14px 3px 14px;font-size:15px}
 .caret{display:inline-block;width:2px;height:1em;background:var(--ink);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(2) infinite}
 .chat__a{display:flex;gap:12px;align-items:flex-start;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s var(--ease)}
@@ -574,6 +595,7 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
 @media (max-width:960px){
   .cursor{display:none}
   .nav__links>a:not(.btn){display:none}
+  .menu{display:block}
   .assist__grid,.calc__grid,.team__grid,.proof__grid{grid-template-columns:1fr}
   .faq__list{grid-template-columns:1fr}.faq__col+.faq__col{border-top:0}
   .app{grid-template-columns:1fr}.app__side{display:none}
@@ -691,6 +713,8 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .hero .hero__cta .btn{width:100%;min-height:56px;padding:0 24px;font-size:17px}
   .hero .hero__ticks{margin-top:18px;font-size:14px;text-align:left}
   .hero .hero__ticks li{background-position:0 4px}
+  .hero .hero__banks{justify-content:flex-start;margin-top:22px}
+  .hero .hero__banks .banks img{display:block}
   .hero .tabs{margin-top:36px}
   /* the first block under the hero shows at once, so the empty gap never appears */
   .js .hero .tabs.reveal:not(.in){opacity:1;transform:none}

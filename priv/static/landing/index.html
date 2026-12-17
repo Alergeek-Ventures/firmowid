@@ -41,6 +41,14 @@
       </details>
       <a class="btn btn--nav-ghost" href="/zaloguj" data-landing-cta="navbar_login">Zaloguj się</a>
       <a class="btn btn--nav" href="/zarejestruj" data-landing-cta="navbar_trial">Wypróbuj</a>
+      <details class="menu">
+        <summary aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></summary>
+        <div class="menu__list">
+          <a href="#cennik">Cennik</a>
+          <a href="/funkcje">Funkcje</a>
+          <a href="/ksef">KSeF</a>
+        </div>
+      </details>
     </div>
   </nav>
 </header>
@@ -61,6 +69,10 @@
       <ul class="hero__ticks">
         <li>Plan darmowy na zawsze</li><li>Bez karty</li><li>Faktury KSeF bez limitu</li>
       </ul>
+      <div class="hero__banks">
+        <div class="banks" aria-hidden="true"><img src="/images/landing/banks/pkobp.png" width="36" height="36" alt=""><img src="/images/landing/banks/mbank.png" width="36" height="36" alt=""><img src="/images/landing/banks/pekao.png" width="36" height="36" alt=""><img src="/images/landing/banks/ing.png" width="36" height="36" alt=""><img src="/images/landing/banks/revolut.png" width="36" height="36" alt=""><img src="/images/landing/banks/wise.png" width="36" height="36" alt=""></div>
+        <p>1 bank w&nbsp;planie darmowym. <a href="/funkcje/bank#banki-i-waluty">Sprawdź listę banków</a></p>
+      </div>
     </div>
     <div class="tabs reveal" id="tabs">
       <div class="tabs__nav" role="tablist">
@@ -242,18 +254,23 @@
 <section class="assist" id="asystent">
   <div class="wrap assist__grid">
     <div>
-      <p class="kicker">Asystent</p>
-      <h2 class="reveal">Zapytaj o&nbsp;finanse firmy.</h2>
+      <p class="kicker">Oficjalny plugin w&nbsp;ChatGPT</p>
+      <h2 class="reveal">Zapytaj ChatGPT o&nbsp;finanse firmy.</h2>
+      <div class="assist__cta reveal">
+        <a class="btn btn--rust btn--big" href="https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a" target="_blank" rel="noopener"><img src="/images/landing/chatgpt.svg" width="22" height="22" alt="">Dodaj do ChatGPT</a>
+        <a class="assist__how" href="/funkcje/chatgpt">Zobacz, jak działa</a>
+      </div>
+      <ul class="assist__facts reveal">
+        <li>Wystarczy darmowy ChatGPT i&nbsp;plan Darmowy Firmowida.</li>
+        <li>Czyta te same faktury, przelewy i godziny co <a href="/funkcje/analiza">Analiza</a>.</li>
+        <li>Przygotuje fakturę. Do KSeF trafi dopiero po Twoim kliknięciu.</li>
+      </ul>
       <p class="assist__also reveal">Działa też w
-        <a href="/funkcje/chatgpt"><img src="/images/landing/chatgpt.svg" width="26" height="26" alt=""> ChatGPT</a>
         <a href="/funkcje/claude-chatgpt-mcp"><img src="/images/landing/claude-color.svg" width="26" height="26" alt=""> Claude</a>
       </p>
-      <ul class="assist__facts reveal">
-        <li>Czyta te same faktury, przelewy i godziny co <a href="/funkcje/analiza">Analiza</a>.</li>
-        <li>Wystawi fakturę albo dopasuje przelew. Każdą zmianę zatwierdzasz sam.</li>
-      </ul>
     </div>
-    <div class="chat reveal" id="chat" aria-label="Przykładowa rozmowa z asystentem">
+    <div class="chat reveal" id="chat" aria-label="Przykładowa rozmowa w ChatGPT">
+      <div class="chat__bar"><img src="/images/landing/chatgpt.svg" width="24" height="24" alt="">ChatGPT<span>@Firmowid</span></div>
       <div class="chat__q"><span id="chat-q"></span><i class="caret"></i></div>
       <div class="chat__a" id="chat-a">
         <img src="/images/landing/character-head.png" width="35" height="52" alt="">
@@ -308,6 +325,44 @@
       <article class="tile tile--wide reveal">
         <div class="t-zip" aria-hidden="true"><span>PDF</span><span>PDF</span><span>PDF</span><b>ZIP</b></div>
         <h3>Paczka dla Twojego biura księgowego</h3><p>ZIP z&nbsp;fakturami za miesiąc.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRICING ============ -->
+<section class="pricing" id="cennik">
+  <div class="wrap">
+    <h2 class="reveal">Uczciwy cennik. Bez gwiazdek.</h2>
+    <div class="toggle" id="billing" role="group" aria-label="Okres rozliczeniowy">
+      <button class="on" data-b="m" aria-pressed="true">Miesięcznie</button><button data-b="y" aria-pressed="false">Rocznie <em>−20%</em></button>
+    </div>
+    <p class="pricing__fine">Pierwsze 60 dni płatnego planu jest bez opłat.</p>
+    <div class="plans">
+      <article class="plan reveal">
+        <h3>Darmowy</h3>
+        <p class="plan__price"><b>0</b> zł <span>na zawsze</span></p>
+        <ul><li>Faktury i KSeF bez limitu</li><li>1 bank z parowaniem przelewów</li><li>Czas pracy do 3 projektów</li><li>2 użytkowników</li><li>Firmowid w ChatGPT i Claude</li></ul>
+        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_free">Załóż darmowe konto</a>
+      </article>
+      <article class="plan reveal">
+        <h3>Mini</h3>
+        <p class="plan__price"><b data-m="9" data-y="7">9</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 24 zł rocznie</em></p>
+        <ul><li>2 banki, 3 użytkowników</li><li>Czas pracy do 10 projektów</li><li>Powiadomienia mailowe</li><li>OCR 25 dokumentów miesięcznie</li></ul>
+        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_mini">Wypróbuj za darmo</a>
+      </article>
+      <article class="plan plan--top reveal">
+        <span class="plan__badge">Najczęściej wybierany</span>
+        <h3>Przedsiębiorca</h3>
+        <p class="plan__price"><b data-m="29" data-y="23">29</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 72 zł rocznie</em></p>
+        <ul><li>3 banki, 5 użytkowników</li><li>Projekty bez limitu</li><li>Urlopy i dokumenty zespołu</li><li>Asystent AI w aplikacji</li></ul>
+        <a class="btn btn--rust" href="/zarejestruj" data-landing-cta="pricing_przedsiebiorca">Wypróbuj za darmo</a>
+      </article>
+      <article class="plan reveal">
+        <h3>Firma</h3>
+        <p class="plan__price"><b data-m="149" data-y="119">149</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 360 zł rocznie</em></p>
+        <ul><li>Wszystko bez limitu</li><li>Delegacje</li></ul>
+        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_firma">Wypróbuj za darmo</a>
       </article>
     </div>
   </div>
@@ -397,44 +452,6 @@
           <p class="calc__fine">Szacunek z&nbsp;Twoich danych, nie gwarancja. Zakładamy, że odzyskasz połowę tego czasu.</p>
         </div>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ PRICING ============ -->
-<section class="pricing" id="cennik">
-  <div class="wrap">
-    <h2 class="reveal">Uczciwy cennik. Bez gwiazdek.</h2>
-    <div class="toggle" id="billing" role="group" aria-label="Okres rozliczeniowy">
-      <button class="on" data-b="m" aria-pressed="true">Miesięcznie</button><button data-b="y" aria-pressed="false">Rocznie <em>−20%</em></button>
-    </div>
-    <p class="pricing__fine">Pierwsze 60 dni płatnego planu jest bez opłat.</p>
-    <div class="plans">
-      <article class="plan reveal">
-        <h3>Darmowy</h3>
-        <p class="plan__price"><b>0</b> zł <span>na zawsze</span></p>
-        <ul><li>Faktury i KSeF bez limitu</li><li>1 bank z parowaniem przelewów</li><li>Czas pracy do 3 projektów</li><li>2 użytkowników</li><li>Firmowid w ChatGPT i Claude</li></ul>
-        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_free">Załóż darmowe konto</a>
-      </article>
-      <article class="plan reveal">
-        <h3>Mini</h3>
-        <p class="plan__price"><b data-m="9" data-y="7">9</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 24 zł rocznie</em></p>
-        <ul><li>2 banki, 3 użytkowników</li><li>Czas pracy do 10 projektów</li><li>Powiadomienia mailowe</li><li>OCR 25 dokumentów miesięcznie</li></ul>
-        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_mini">Wypróbuj za darmo</a>
-      </article>
-      <article class="plan plan--top reveal">
-        <span class="plan__badge">Najczęściej wybierany</span>
-        <h3>Przedsiębiorca</h3>
-        <p class="plan__price"><b data-m="29" data-y="23">29</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 72 zł rocznie</em></p>
-        <ul><li>3 banki, 5 użytkowników</li><li>Projekty bez limitu</li><li>Urlopy i dokumenty zespołu</li><li>Asystent AI w aplikacji</li></ul>
-        <a class="btn btn--rust" href="/zarejestruj" data-landing-cta="pricing_przedsiebiorca">Wypróbuj za darmo</a>
-      </article>
-      <article class="plan reveal">
-        <h3>Firma</h3>
-        <p class="plan__price"><b data-m="149" data-y="119">149</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 360 zł rocznie</em></p>
-        <ul><li>Wszystko bez limitu</li><li>Delegacje</li></ul>
-        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_firma">Wypróbuj za darmo</a>
-      </article>
     </div>
   </div>
 </section>
