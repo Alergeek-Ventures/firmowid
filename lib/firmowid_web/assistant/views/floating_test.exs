@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Assistant.Conversation.Worker.Respond
   alias Firmowid.Assistant.Message
   alias Firmowid.Assistant.Prompt
+  alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -23,18 +24,40 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
   @moduletag capture_log: true
 
-  test "a company on the Free plan cannot start a conversation and sees the notice instead of the assistant",
-       %{conn: conn} do
-    owner = admin_fixture()
-    scope = Scope.new!(owner, owner.member.organization_id)
+  test "a company on the Free plan asks the assistant up to the plan's monthly questions", %{
+    conn: conn
+  } do
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      owner = admin_fixture()
+      scope = Scope.new!(owner, owner.member.organization_id)
+      limit = PlanCatalog.plan!(:free).monthly_assistant_questions
 
-    assert {:error, %Ash.Error.Forbidden{}} =
-             Assistant.start_conversation(%{text: "Hello"}, scope: scope)
+      seed_conversation(
+        scope,
+        owner,
+        :idle,
+        for(n <- 2..limit, do: {:user, [%{"type" => "text", "text" => "Pytanie #{n}"}]})
+      )
 
-    {:ok, view, _html} = conn |> log_in_user(owner) |> live(~p"/asystent")
-    assert render(view) =~ "Przedsiębiorca"
-    refute has_element?(view, "#firmowid-assistant")
-    refute has_element?(view, "#assistant-launcher")
+      assert {:ok, _conversation} =
+               Assistant.start_conversation(%{text: "Ostatnie pytanie"}, scope: scope)
+
+      assert [_answer] = all_enqueued(worker: Respond)
+
+      {:ok, invoices, _html} = conn |> log_in_user(owner) |> live(~p"/fakturowanie?filtr=faktury")
+      assistant = find_live_child(invoices, "floating-assistant-#{scope.tenant}")
+      render_click(assistant, "new_conversation", %{"path" => "/fakturowanie"})
+
+      render_submit(assistant, "send", %{"message" => "Jedno za dużo", "conversation_id" => "new"})
+
+      assert has_element?(
+               assistant,
+               "#assistant-form [role='alert']",
+               Gettext.gettext(Firmowid.Gettext, Assistant.question_limit_message())
+             )
+
+      assert [_answer] = all_enqueued(worker: Respond)
+    end)
   end
 
   test "the start screen suggests payment and cost questions only to roles that may see them", %{

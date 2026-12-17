@@ -1183,14 +1183,20 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   # The Free plan as the pricing page offers it.
   defp free_plan_limits do
-    %{limits: limits, monthly_ocr_documents: ocr_documents} = PlanCatalog.plan!(:free)
+    %{
+      limits: limits,
+      monthly_ocr_documents: ocr_documents,
+      monthly_assistant_questions: questions
+    } =
+      PlanCatalog.plan!(:free)
 
     [
       {gettext("Invoices and KSeF"), gettext("unlimited")},
       {gettext("Users"), Integer.to_string(limits.users)},
       {gettext("Bank accounts with transfer matching"), Integer.to_string(limits.bank_institutions)},
       {gettext("Time tracking"), gettext("up to 3 projects")},
-      {gettext("Document OCR"), ngettext("%{count} document a month", "%{count} documents a month", ocr_documents)}
+      {gettext("Document OCR"), ngettext("%{count} document a month", "%{count} documents a month", ocr_documents)},
+      {gettext("Assistant in the app"), ngettext("%{count} question a month", "%{count} questions a month", questions)}
     ]
   end
 

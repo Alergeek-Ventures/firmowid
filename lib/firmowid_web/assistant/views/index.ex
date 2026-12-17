@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Assistant.Views.Index do
     """
   end
 
-  # The assistant is paid, but the same tools work in Claude and ChatGPT on every plan.
+  # Without the assistant, the same tools work in Claude and ChatGPT on every plan.
   defp mcp_offer(assigns) do
     ~H"""
     <.alert title={gettext("Claude and ChatGPT work in every plan")}>

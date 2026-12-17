@@ -656,6 +656,24 @@ defmodule Firmowid.AssistantTest do
     assert llm_opts[:provider_options][:openrouter_usage] == %{include: true}
   end
 
+  test "below the plans with the most capable model, the assistant's model follows the welcome period" do
+    owner = admin_fixture(%{plan: :mini})
+    organization_id = owner.member.organization_id
+    identity = %{user_id: owner.id, organization_id: organization_id}
+
+    assert {:ok, scope} = ToolPolicy.fresh_scope(identity)
+    assert {"openrouter:anthropic/claude-sonnet-5.5", _llm_opts} = LLM.assistant_choice(scope)
+
+    organization_id
+    |> Core.get_organization!(authorize?: false)
+    |> Ash.Seed.update!(%{
+      welcome_period_started_at: DateTime.shift(DateTime.utc_now(), day: -61)
+    })
+
+    assert {:ok, scope} = ToolPolicy.fresh_scope(identity)
+    assert {"openrouter:openai/gpt-6-luna", _llm_opts} = LLM.assistant_choice(scope)
+  end
+
   defp conversation_subjects(owner, scope) do
     account = bank_account_fixture!(owner)
 

@@ -531,7 +531,17 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
      |> push_event("assistant-sent", %{conversation_id: conversation.id, source_id: source_id})}
   end
 
-  defp operation_error(%Invalid{}, socket), do: {:noreply, changed_conversation(socket)}
+  defp operation_error(%Invalid{} = error, socket) do
+    if Assistant.question_limit_error?(error),
+      do:
+        {:noreply,
+         assign(
+           socket,
+           :form_error,
+           Gettext.gettext(Firmowid.Gettext, Assistant.question_limit_message())
+         )},
+      else: {:noreply, changed_conversation(socket)}
+  end
 
   defp operation_error(%Forbidden{}, socket) do
     {:noreply, assign(socket, :form_error, Presentation.failure_message("access_revoked"))}

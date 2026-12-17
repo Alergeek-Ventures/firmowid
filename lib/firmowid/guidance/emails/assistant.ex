@@ -15,7 +15,7 @@ defmodule Firmowid.Guidance.Emails.Assistant do
 
   @impl true
   def due?(organization, today) do
-    PlanCatalog.includes?(organization.billing_plan, :assistant) and
+    PlanCatalog.includes?(organization.billing_plan, :advanced_assistant) and
       Guidance.days_since_signup(organization, today) >= 14
   end
 
@@ -23,10 +23,11 @@ defmodule Firmowid.Guidance.Emails.Assistant do
   def audience, do: :admin
 
   # The plan may have changed since the dispatcher queued it: a company whose plan no longer
-  # includes the assistant waits, as it gets the email once it chooses such a plan again.
+  # includes the assistant on the most capable model waits, as it gets the email once it
+  # chooses such a plan again.
   @impl true
   def content(%{organization: %{billing_plan: plan}}) do
-    if PlanCatalog.includes?(plan, :assistant), do: {:ok, %{variant: plan}}, else: :later
+    if PlanCatalog.includes?(plan, :advanced_assistant), do: {:ok, %{variant: plan}}, else: :later
   end
 
   @impl true

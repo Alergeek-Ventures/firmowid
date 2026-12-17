@@ -389,6 +389,14 @@ msgid_plural "%{count} projects"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} question a month"
+msgid_plural "%{count} questions a month"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} remaining"
@@ -2620,6 +2628,7 @@ msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/landing/utilities/integrations.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Assistant in the app"
 msgstr ""
@@ -17884,6 +17893,11 @@ msgstr ""
 msgid "The assistant on Claude, with memory"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "The assistant on the most capable AI model"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant's notes on earlier conversations"
@@ -22597,6 +22611,11 @@ msgstr ""
 #: lib/firmowid/blobs/changes/enforce_ocr_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Your plan's monthly limit of documents for OCR is used up."
+msgstr ""
+
+#: lib/firmowid/assistant/assistant.ex
+#, elixir-autogen, elixir-format
+msgid "Your plan's monthly limit of questions to the assistant is used up. A higher plan has more questions."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex

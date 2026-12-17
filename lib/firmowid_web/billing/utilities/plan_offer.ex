@@ -81,7 +81,8 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
     {gettext_noop("ChatGPT and integrations"),
      [
        {gettext_noop("Integration with AI assistants (Claude, ChatGPT, Cursor, Grok and others)"), :mcp},
-       {gettext_noop("Assistant in the app"), :assistant},
+       {gettext_noop("Assistant in the app"), :monthly_assistant_questions},
+       {gettext_noop("The assistant on the most capable AI model"), :advanced_assistant},
        {gettext_noop("REST API"), [true, true, true, true]}
      ]},
     {gettext_noop("Data and security"), [{gettext_noop("Self-host, open source (AGPL-3.0)"), [true, true, true, true]}]}
@@ -161,6 +162,11 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
 
   defp catalog_value(%{monthly_ocr_documents: limit}, :monthly_ocr_documents),
     do: ngettext("%{count} document", "%{count} documents", limit)
+
+  defp catalog_value(%{monthly_assistant_questions: :unlimited}, :monthly_assistant_questions), do: gettext("unlimited")
+
+  defp catalog_value(%{monthly_assistant_questions: limit}, :monthly_assistant_questions),
+    do: ngettext("%{count} question a month", "%{count} questions a month", limit)
 
   defp catalog_value(%{limits: limits}, limited) when is_map_key(limits, limited) do
     case limits[limited] do

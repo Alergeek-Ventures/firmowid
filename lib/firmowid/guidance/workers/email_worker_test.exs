@@ -115,7 +115,7 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     assert [%{email: :chatgpt, variant: :plugin}] = deliveries(organization_id)
   end
 
-  test "the assistant email waits while the plan does not include the assistant", %{
+  test "the assistant email waits while the plan lacks the most capable assistant", %{
     admin: admin,
     organization_id: organization_id
   } do

@@ -1,6 +1,16 @@
 defmodule Firmowid.Assistant do
   @moduledoc "Durable, organization-scoped assistant conversations and approval decisions."
   use Ash.Domain
+  use Gettext, backend: Firmowid.Gettext
+
+  alias Firmowid.Assistant.Message
+  alias Firmowid.Billing.Month
+
+  require Ash.Query
+
+  @question_limit_message gettext_noop(
+                            "Your plan's monthly limit of questions to the assistant is used up. A higher plan has more questions."
+                          )
 
   resources do
     resource Firmowid.Assistant.Conversation do
@@ -13,7 +23,7 @@ defmodule Firmowid.Assistant do
       define :respond_to_plan, action: :respond_to_plan
     end
 
-    resource Firmowid.Assistant.Message do
+    resource Message do
       define :list_messages, action: :list
     end
   end
@@ -43,6 +53,36 @@ defmodule Firmowid.Assistant do
   end
 
   defp local_date(datetime), do: datetime |> DateTime.shift_zone!("Europe/Warsaw") |> DateTime.to_date()
+
+  @doc """
+  The questions the organization's people asked the assistant this billing month, which the
+  plan's `monthly_assistant_questions` limits: their messages, not the answers or approvals.
+  `opts` carry the actor and the organization as the tenant.
+  """
+  @spec count_questions_this_month(keyword()) :: non_neg_integer()
+  def count_questions_this_month(opts) do
+    {from, to} = Month.utc_bounds(Month.current())
+
+    # Only the organization's number is read, so everyone's questions count, not only the
+    # actor's, though the actor may read only their own messages.
+    Message
+    |> Ash.Query.filter(role == :user and inserted_at >= ^from and inserted_at < ^to)
+    |> Ash.count!(Keyword.put(opts, :authorize?, false))
+  end
+
+  @doc "The refusal of a question once the plan's questions of the month are used up."
+  @spec question_limit_message() :: String.t()
+  def question_limit_message, do: @question_limit_message
+
+  @doc """
+  Whether an error of `start_conversation` or `send_message` says the plan's questions of
+  this month are used up.
+  """
+  @spec question_limit_error?(term()) :: boolean()
+  def question_limit_error?(%Ash.Error.Invalid{errors: errors}), do: Enum.any?(errors, &question_limit_error?/1)
+
+  def question_limit_error?(%{message: @question_limit_message}), do: true
+  def question_limit_error?(_error), do: false
 
   @doc "PubSub topic carrying canonical updates and ephemeral response tokens."
   @spec topic(String.t()) :: String.t()
