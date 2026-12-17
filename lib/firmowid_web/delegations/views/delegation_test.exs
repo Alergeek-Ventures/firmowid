@@ -1113,6 +1113,95 @@ defmodule FirmowidWeb.Delegations.Views.DelegationTest do
     {user, delegation}
   end
 
+  test "fills the empty expense fields from a related document", %{conn: conn} do
+    {user, delegation} = approved_delegation()
+    scope = %Scope{actor: user, tenant: user.member.organization_id}
+    upload_fixture = Path.expand("../../../test/fixtures/receipt.png", __DIR__)
+
+    # An invoice without a route: the employee typed only the departure city.
+    expense =
+      Ash.Seed.seed!(
+        DelegationExpense,
+        %{
+          delegation_id: delegation.id,
+          organization_id: user.member.organization_id,
+          blob_id: seed_blob(user).id,
+          kind: :transport,
+          original_filename: "faktura.pdf",
+          document_number: "",
+          expense_amount: Money.new(:PLN, 0),
+          details: %{
+            type: "transport",
+            transport_type: :other,
+            trips: [%{departure_city: "Legnica", arrival_city: ""}]
+          }
+        },
+        tenant: user.member.organization_id
+      )
+
+    stub_openai_document_extraction(
+      {:ok,
+       %{
+         "document_number" => "PKP/2026/7",
+         "expense_amount" => 89.9,
+         "details" => %{
+           "type" => "transport",
+           "transport_type" => "railway",
+           "trips" => [
+             %{
+               "departure_city" => "Wrocław",
+               "departure_datetime" => "2026-08-10T08:15:00",
+               "arrival_city" => "Kraków",
+               "arrival_datetime" => "2026-08-10T11:30:00"
+             }
+           ]
+         }
+       }}
+    )
+
+    {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/delegacje/#{delegation.reference}")
+    view |> element("#add-related-document-#{expense.id}") |> render_click()
+
+    view
+    |> file_input("#related-document-upload-form", :related_document, [
+      %{name: "bilet.png", content: File.read!(upload_fixture), type: "image/png"}
+    ])
+    |> render_upload("bilet.png")
+
+    expense = Delegations.get_expense!(expense.id, scope: scope)
+    [trip] = expense.details.value.trips
+
+    assert expense.document_number == "PKP/2026/7"
+    assert Money.equal?(expense.expense_amount, Money.new(:PLN, "89.9"))
+    assert expense.details.value.transport_type == :railway
+    assert trip.departure_city == "Legnica"
+    assert trip.arrival_city == "Kraków"
+    assert trip.departure_local_datetime == ~N[2026-08-10 08:15:00]
+    assert trip.arrival_local_datetime == ~N[2026-08-10 11:30:00]
+
+    # The second document finds nothing empty and changes nothing.
+    stub_openai_document_extraction(
+      {:ok,
+       %{
+         "document_number" => "INNY/1",
+         "expense_amount" => 5,
+         "details" => %{"type" => "transport", "transport_type" => "bus", "trips" => []}
+       }}
+    )
+
+    view |> element("#add-related-document-#{expense.id}") |> render_click()
+
+    view
+    |> file_input("#related-document-upload-form", :related_document, [
+      %{name: "potwierdzenie.png", content: File.read!(upload_fixture), type: "image/png"}
+    ])
+    |> render_upload("potwierdzenie.png")
+
+    unchanged = Delegations.get_expense!(expense.id, scope: scope)
+    assert unchanged.document_number == "PKP/2026/7"
+    assert unchanged.details.value.transport_type == :railway
+  end
+
   defp approved_delegation do
     user = user_fixture(%{plan: :firma})
     admin = admin_fixture(%{organization_id: user.member.organization_id})
