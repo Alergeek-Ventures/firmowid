@@ -186,7 +186,7 @@ Szersze zestawienia, z kilkudziesięcioma programami, przygotował Wojciech Matu
 
 Firmowid jest w obu rankingach. Opisy są pisane w tym samym układzie dla każdego programu, więc łatwo zestawić cenniki i limity obok siebie.
 
-Jeśli chcesz porównać tylko plany za 0 zł, zobacz nasz poradnik [Darmowe programy do faktur KSeF](/poradnik/darmowe-programy-ksef). Jeśli nie wiesz, czy program jest Ci w ogóle potrzebny, przeczytaj [Czy trzeba kupować program do KSeF?](/poradnik/ksef-w-banku-aplikacja-mf-czy-program).
+Jeśli chcesz porównać tylko plany za 0 zł, zobacz nasz poradnik [Darmowe programy do faktur KSeF](/poradnik/darmowe-programy-ksef). Jeśli nie wiesz, czy program jest Ci w ogóle potrzebny, przeczytaj [porównanie aplikacji MF, banku i programu](/poradnik/ksef-w-banku-aplikacja-mf-czy-program).
 
 ## Gdzie w tej liście jest Firmowid
 
