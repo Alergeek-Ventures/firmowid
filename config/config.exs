@@ -112,9 +112,20 @@ config :firmowid, Firmowid.Currencies.Converter, rates_provider: :mock
 config :firmowid, Firmowid.LLM,
   routing: %{only: ["anthropic", "openai"], data_collection: "deny"},
   features: [
+    # The assistant of the plans with `:advanced_assistant`.
     assistant: [
       model: "anthropic/claude-opus-5.5",
       fallbacks: ["anthropic/claude-sonnet-5.5", "openai/gpt-6.3-astra"]
+    ],
+    # The other plans' assistant in the organization's welcome period.
+    welcome_assistant: [
+      model: "anthropic/claude-sonnet-5.5",
+      fallbacks: ["openai/gpt-6-luna"]
+    ],
+    # The other plans' assistant after the welcome period.
+    basic_assistant: [
+      model: "openai/gpt-6-luna",
+      fallbacks: ["anthropic/claude-haiku-5.5"]
     ]
   ]
 

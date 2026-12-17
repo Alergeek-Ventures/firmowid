@@ -367,7 +367,11 @@ defmodule Firmowid.Core do
   @spec list_active_members(User.t()) :: [Member.t()]
   def list_active_members(%User{id: id}) do
     actor = %SystemActor{org_id: nil, role: :actor_member_loader, user_id: id}
-    Member.list_active!(id, actor: actor, load: [organization: [:terms_accepted?]])
+
+    Member.list_active!(id,
+      actor: actor,
+      load: [organization: [:terms_accepted?, :in_welcome_period?]]
+    )
   end
 
   @doc """

@@ -47,7 +47,7 @@ defmodule Firmowid.GuidanceTest do
     assert Guidance.due([organization], [], today) == [{"org", [Emails.Analysis]}]
   end
 
-  test "the assistant email is due from the fourteenth day to companies whose plan includes the assistant" do
+  test "the assistant email is due from the fourteenth day to companies whose plan has the most capable assistant" do
     others = sent([:chatgpt, :analysis])
 
     assert Guidance.due([organization(13, %{billing_plan: :przedsiebiorca})], others, @today) ==

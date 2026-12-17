@@ -9,6 +9,7 @@ defmodule Firmowid.Assistant.Conversation do
 
   alias Firmowid.Assistant
   alias Firmowid.Assistant.Changes.AppendMessage
+  alias Firmowid.Assistant.Changes.EnforceQuestionLimit
   alias Firmowid.Assistant.Changes.MarkImpersonation
   alias Firmowid.Assistant.Changes.RecordApproval
   alias Firmowid.Assistant.Changes.SetAnalysisSubject
@@ -117,6 +118,7 @@ defmodule Firmowid.Assistant.Conversation do
       argument :text, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 20_000]
       change relate_actor(:user)
       change transition_state(:running)
+      change EnforceQuestionLimit
       change AppendMessage, only_when_valid?: true
       change set_attribute(:run_id, &Ash.UUID.generate/0)
       change MarkImpersonation
@@ -162,6 +164,7 @@ defmodule Firmowid.Assistant.Conversation do
       argument :expected_version, :integer, allow_nil?: false
       validate compare(:expected_version, is_equal: :version), message: "stale_conversation"
       change transition_state(:running)
+      change EnforceQuestionLimit
       change AppendMessage, only_when_valid?: true
       change set_attribute(:approvals, %{})
       change set_attribute(:error, nil)
@@ -261,8 +264,9 @@ defmodule Firmowid.Assistant.Conversation do
   end
 
   policies do
-    # Starting or continuing a conversation belongs to the plans with AI; reading earlier
-    # ones and the jobs finishing a started turn stay open.
+    # Starting or continuing a conversation belongs to the plans with the assistant, within
+    # their monthly questions (`EnforceQuestionLimit`); reading earlier ones and the jobs
+    # finishing a started turn stay open.
     policy action([:start, :for_subject, :for_analysis, :send_message, :respond_to_plan]) do
       forbid_unless {PlanIncludes, feature: :assistant}
       authorize_if always()

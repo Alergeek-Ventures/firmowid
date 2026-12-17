@@ -16,13 +16,16 @@ defmodule Firmowid.Billing.PlanCatalog do
 
   @typedoc """
   What only some plans include. `:mcp` is the MCP server (ChatGPT, Claude and other
-  clients), `:assistant` the in-app assistant, `:ksef_invoice_emails` the emails about
-  new purchase invoices in KSeF, `:unbranded_invoices` the setting that leaves Firmowid's
-  logo and link off the company's invoices.
+  clients), `:assistant` the in-app assistant, as many questions a month as
+  `monthly_assistant_questions` allows, `:advanced_assistant` the assistant on the most
+  capable model (`Firmowid.LLM`), `:ksef_invoice_emails` the emails about new purchase
+  invoices in KSeF, `:unbranded_invoices` the setting that leaves Firmowid's logo and link
+  off the company's invoices.
   """
   @type feature ::
           :mcp
           | :assistant
+          | :advanced_assistant
           | :leave_requests
           | :ksef_invoice_emails
           | :employee_contracts
@@ -35,7 +38,8 @@ defmodule Firmowid.Billing.PlanCatalog do
           yearly_price_pln: money_amount(),
           limits: %{required(limited()) => limit()},
           features: [feature()],
-          monthly_ocr_documents: limit()
+          monthly_ocr_documents: limit(),
+          monthly_assistant_questions: limit()
         }
 
   @typedoc """
@@ -55,9 +59,15 @@ defmodule Firmowid.Billing.PlanCatalog do
 
   @limited [:users, :bank_institutions, :active_projects]
 
-  @mini_features [:mcp, :ksef_invoice_emails, :unbranded_invoices]
+  @free_features [:mcp, :assistant]
 
-  @przedsiebiorca_features [:assistant, :leave_requests, :employee_contracts | @mini_features]
+  @mini_features [:ksef_invoice_emails, :unbranded_invoices | @free_features]
+
+  @przedsiebiorca_features [
+    :advanced_assistant,
+    :leave_requests,
+    :employee_contracts | @mini_features
+  ]
 
   @vat_percent 23
 
@@ -95,7 +105,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       yearly_price_pln: decimal("0"),
       limits: %{users: 0, bank_institutions: 0, active_projects: 0},
       features: [],
-      monthly_ocr_documents: 0
+      monthly_ocr_documents: 0,
+      monthly_assistant_questions: 0
     }
   end
 
@@ -105,8 +116,9 @@ defmodule Firmowid.Billing.PlanCatalog do
       monthly_price_pln: decimal("0"),
       yearly_price_pln: decimal("0"),
       limits: %{users: 2, bank_institutions: 1, active_projects: 3},
-      features: [:mcp],
-      monthly_ocr_documents: 10
+      features: @free_features,
+      monthly_ocr_documents: 10,
+      monthly_assistant_questions: 30
     }
   end
 
@@ -117,7 +129,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       yearly_price_pln: decimal("84"),
       limits: %{users: 3, bank_institutions: 2, active_projects: 10},
       features: @mini_features,
-      monthly_ocr_documents: 25
+      monthly_ocr_documents: 25,
+      monthly_assistant_questions: 60
     }
   end
 
@@ -128,7 +141,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       yearly_price_pln: decimal("276"),
       limits: %{users: 5, bank_institutions: 3, active_projects: :unlimited},
       features: @przedsiebiorca_features,
-      monthly_ocr_documents: 50
+      monthly_ocr_documents: 50,
+      monthly_assistant_questions: :unlimited
     }
   end
 
@@ -139,7 +153,8 @@ defmodule Firmowid.Billing.PlanCatalog do
       yearly_price_pln: decimal("1428"),
       limits: %{users: :unlimited, bank_institutions: :unlimited, active_projects: :unlimited},
       features: [:delegations | @przedsiebiorca_features],
-      monthly_ocr_documents: :unlimited
+      monthly_ocr_documents: :unlimited,
+      monthly_assistant_questions: :unlimited
     }
   end
 

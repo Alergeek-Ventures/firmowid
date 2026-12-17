@@ -9,8 +9,10 @@ defmodule Firmowid.LLM do
   as sub-processors, none that keeps data for training.
   """
 
+  alias Firmowid.Billing.PlanCatalog
+
   @typedoc "An AI feature with its own entry in the configuration."
-  @type feature :: :assistant
+  @type feature :: :assistant | :welcome_assistant | :basic_assistant
 
   @doc "The ReqLLM model specification of `feature`."
   @spec model(feature()) :: String.t()
@@ -34,18 +36,32 @@ defmodule Firmowid.LLM do
   end
 
   @doc """
-  The assistant's model and request options in `scope`: Claude through OpenRouter once the
-  company has accepted the current legal texts, which name OpenRouter and Anthropic, and the
-  previous direct OpenAI model until then. Once the version is in effect a company without
-  acceptance is suspended, so the OpenAI branch can go.
+  The assistant's model and request options in `scope`, through OpenRouter once the company
+  has accepted the current legal texts, which name OpenRouter and Anthropic: the most capable
+  model on the plans with `:advanced_assistant`, and on the other plans a stronger model in the
+  welcome period than after it. Until the acceptance it is the previous direct OpenAI model.
+  Once the version is in effect a company without acceptance is suspended, so the OpenAI
+  branch can go.
   """
   @spec assistant_choice(Firmowid.Scope.t()) :: {String.t(), keyword()}
-  def assistant_choice(%{actor: %{member: %{organization: %{terms_accepted?: accepted?}}}, tenant: _tenant})
+  def assistant_choice(%{
+        actor: %{member: %{organization: %{terms_accepted?: accepted?} = organization}},
+        tenant: _tenant
+      })
       when is_boolean(accepted?) do
     if accepted? do
-      {model(:assistant), request_options(:assistant)}
+      feature = assistant_feature(organization)
+      {model(feature), request_options(feature)}
     else
       {"openai:gpt-6-luna", [provider_options: [store: false]]}
+    end
+  end
+
+  defp assistant_feature(%{billing_plan: plan, in_welcome_period?: welcome?}) when is_boolean(welcome?) do
+    cond do
+      PlanCatalog.includes?(plan, :advanced_assistant) -> :assistant
+      welcome? -> :welcome_assistant
+      true -> :basic_assistant
     end
   end
 
