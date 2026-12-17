@@ -15,7 +15,8 @@
 .ks-hero__sub{margin-top:24px;max-width:46ch;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--g700)}
 .ks-hero__cta{margin-top:30px;display:flex;flex-wrap:wrap;gap:14px 20px}
 .ks-hero__cta .btn{min-height:60px;padding:0 34px;font-size:17px}
-.ks-hero .hero__ticks{justify-content:flex-start}
+.ks-hero .hero__ticks,.ks-hero .hero__banks{justify-content:flex-start}
+.ks-hero .hero__banks .banks img{display:block}
 .ks-shot{position:relative;margin:0;padding:10px;background:#fff;border-radius:4px;box-shadow:0 1px 0 var(--g200),0 26px 50px -26px rgba(87,54,35,.38);rotate:1.5deg}
 .ks-shot img{width:100%;height:auto;border-radius:2px}
 .ks-shot__note{position:absolute;right:8px;bottom:-34px;font-family:var(--hand);font-size:22px;color:var(--r600);rotate:-3deg}
@@ -130,6 +131,8 @@
   .kquote__score{width:auto}
   .ks-hero__cta .btn{flex:1 1 100%}
 }
+/* no room for the trial button next to the menu; the hero has the same call to action */
+@media (max-width:380px){.ks .nav__links>.btn--nav{display:none}}
 @media (prefers-reduced-motion:reduce){
   .kbar__fill{transition:none}
 }
