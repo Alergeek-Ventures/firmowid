@@ -86,12 +86,26 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
              "/kalkulator-rentownosci-projektu</loc>"
   end
 
+  test "GET /o-nas returns the indexable about page linked from the home page", %{conn: conn} do
+    html = conn |> get(~p"/o-nas") |> html_response(200)
+
+    assert html =~ "<h1>Firmowida zbudowaliśmy dla własnej firmy.</h1>"
+    assert html =~ ~s(<link rel="canonical" href="https://firmowid.pl/o-nas">)
+    assert html =~ Endpoint.static_path("/landing/o-nas.css")
+    refute html =~ "__TELEMETRY_SCRIPT__"
+    refute html =~ "noindex"
+
+    assert build_conn() |> get(~p"/") |> html_response(200) =~ ~s(<a href="/o-nas">O nas</a>)
+    assert build_conn() |> get(~p"/sitemap.xml") |> response(200) =~ "/o-nas</loc>"
+  end
+
   test "gives each page its own link preview image", %{conn: conn} do
     for {path, image} <- [
           {"/", "home"},
           {"/ksef", "ksef"},
           {"/kalkulator-rentownosci-projektu", "kalkulator"},
-          {"/historie/bonobo", "bonobo"}
+          {"/historie/bonobo", "bonobo"},
+          {"/o-nas", "home"}
         ] do
       html = conn |> get(path) |> html_response(200)
 

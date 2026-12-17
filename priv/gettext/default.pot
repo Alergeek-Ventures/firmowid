@@ -1221,6 +1221,11 @@ msgstr ""
 msgid "About the use of the assistant, we store statistical data: model, number of tokens, cost, time and result. Without questions, answers or data from tools."
 msgstr ""
 
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "About us"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Above the %{plan} plan"
