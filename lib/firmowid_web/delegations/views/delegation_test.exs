@@ -830,11 +830,14 @@ defmodule FirmowidWeb.Delegations.Views.DelegationTest do
 
     view |> element("#add-related-document-#{expense.id}") |> render_click()
 
-    view
-    |> file_input("#related-document-upload-form", :related_document, [
-      %{name: "potwierdzenie.png", content: File.read!(upload_fixture), type: "image/png"}
-    ])
-    |> render_upload("potwierdzenie.png")
+    # Without OpenAI the document is only attached; the extractor logs the failure.
+    capture_log(fn ->
+      view
+      |> file_input("#related-document-upload-form", :related_document, [
+        %{name: "potwierdzenie.png", content: File.read!(upload_fixture), type: "image/png"}
+      ])
+      |> render_upload("potwierdzenie.png")
+    end)
 
     assert has_element?(view, "a", "potwierdzenie.png")
 

@@ -3,6 +3,7 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
   Extracts document number and amount from delegation expense uploads.
   """
 
+  alias Firmowid.Delegations.DelegationExpense
   alias Firmowid.Invoicing.Services.OpenAIDocumentExtraction
 
   require Logger
@@ -85,19 +86,40 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
   @spec extract(Path.t(), String.t(), :transport | :accommodation | :other, Date.t(), Date.t()) ::
           {:ok, map()} | {:error, term()}
   def extract(file_path, content_type, expense_type, start_date, end_date) do
-    schema = put_in(@schema, [:properties, :details], details_schema(expense_type))
-
-    with {:ok, data} <- read_upload(file_path),
-         {:ok, metadata} <-
-           OpenAIDocumentExtraction.extract(
-             %{data: data, content_type: content_type},
-             schema,
-             system_prompt(expense_type, start_date, end_date)
-           ),
+    with {:ok, metadata} <-
+           read_document(file_path, content_type, expense_type, start_date, end_date),
          {:ok, details} <- extracted_details(metadata, expense_type) do
       {:ok, details}
     else
       {:error, reason} -> extraction_error(reason)
+    end
+  end
+
+  @doc """
+  Reads a supporting document, such as a ticket attached to an invoice, and returns the update
+  params for the expense fields that are still empty. Fields the employee filled in stay as they are.
+  """
+  @spec missing_details(DelegationExpense.t(), Path.t(), String.t(), Date.t(), Date.t()) ::
+          {:ok, map()} | {:error, term()}
+  def missing_details(expense, file_path, content_type, start_date, end_date) do
+    with {:ok, metadata} <-
+           read_document(file_path, content_type, expense.kind, start_date, end_date),
+         {:ok, found} <- found_details(metadata, expense.kind) do
+      {:ok, missing_params(expense, found)}
+    else
+      {:error, reason} -> extraction_error(reason)
+    end
+  end
+
+  defp read_document(file_path, content_type, expense_type, start_date, end_date) do
+    schema = put_in(@schema, [:properties, :details], details_schema(expense_type))
+
+    with {:ok, data} <- read_upload(file_path) do
+      OpenAIDocumentExtraction.extract(
+        %{data: data, content_type: content_type},
+        schema,
+        system_prompt(expense_type, start_date, end_date)
+      )
     end
   end
 
@@ -137,6 +159,133 @@ defmodule Firmowid.Delegations.DelegationExpenseExtractor do
   end
 
   defp extracted_details(_metadata, _expense_type), do: {:error, :invalid_response}
+
+  # A supporting document may carry only part of the data, e.g. a route without a number.
+  defp found_details(
+         %{"document_number" => document_number, "expense_amount" => amount, "details" => details},
+         expense_type
+       )
+       when is_map(details) do
+    with {:ok, details} <- normalize_details(drop_nil_values(details), expense_type) do
+      {:ok,
+       %{
+         document_number: if(present?(document_number), do: document_number),
+         expense_amount:
+           case decimal(amount) do
+             {:ok, amount} -> Money.new(:PLN, amount)
+             :error -> nil
+           end,
+         details: details
+       }}
+    end
+  end
+
+  defp found_details(_metadata, _expense_type), do: {:error, :invalid_response}
+
+  defp missing_params(expense, found) do
+    %Ash.Union{type: kind, value: value} = expense.details
+    current = details_params(kind, value)
+    details = fill_details(kind, current, found.details)
+
+    %{}
+    |> fill(:document_number, blank?(expense.document_number), found.document_number)
+    |> fill(:expense_amount, Money.zero?(expense.expense_amount), found.expense_amount)
+    |> fill(:details, details != current, details)
+  end
+
+  defp details_params(:transport, details) do
+    %{
+      "type" => "transport",
+      "transport_type" => details.transport_type,
+      "trips" => Enum.map(details.trips, &trip_params/1)
+    }
+  end
+
+  defp details_params(:accommodation, details) do
+    %{
+      "type" => "accommodation",
+      "locality" => details.locality,
+      "arrival_date" => details.arrival_date,
+      "departure_date" => details.departure_date,
+      "description" => details.description
+    }
+  end
+
+  defp details_params(:other, details), do: %{"type" => "other", "description" => details.description}
+
+  defp trip_params(trip) do
+    trip
+    |> Map.take(
+      ~w(id departure_city departure_local_datetime departure_datetime arrival_city arrival_local_datetime arrival_datetime description)a
+    )
+    |> Map.new(fn {key, value} -> {Atom.to_string(key), value} end)
+  end
+
+  defp fill_details(:transport, current, found) do
+    found_type = found["transport_type"]
+
+    current
+    |> fill(
+      "transport_type",
+      current["transport_type"] == :other,
+      if(found_type != "other", do: found_type)
+    )
+    |> Map.put("trips", fill_trips(current["trips"], Map.get(found, "trips", [])))
+  end
+
+  defp fill_details(_kind, current, found) do
+    Enum.reduce(~w(locality arrival_date departure_date description), current, fn key, details ->
+      if Map.has_key?(details, key),
+        do: fill(details, key, blank?(details[key]), found[key]),
+        else: details
+    end)
+  end
+
+  # A ticket fills a route only where its cities and times are still empty. A document without
+  # any route yet takes all the routes the ticket shows.
+  defp fill_trips(trips, []), do: trips
+
+  defp fill_trips(trips, found_trips) do
+    if Enum.all?(trips, &blank_trip?/1) do
+      found_trips
+    else
+      trips
+      |> Enum.with_index()
+      |> Enum.map(fn {trip, index} -> fill_trip(trip, Enum.at(found_trips, index)) end)
+    end
+  end
+
+  defp fill_trip(trip, nil), do: trip
+
+  defp fill_trip(trip, found) do
+    trip
+    |> fill("departure_city", blank?(trip["departure_city"]), found["departure_city"])
+    |> fill("arrival_city", blank?(trip["arrival_city"]), found["arrival_city"])
+    |> fill_time(found, "departure_local_datetime", "departure_datetime")
+    |> fill_time(found, "arrival_local_datetime", "arrival_datetime")
+  end
+
+  # The wall clock and its UTC time come from one reading, so they are taken together.
+  defp fill_time(trip, found, local, utc) do
+    if is_nil(trip[local]) and is_nil(trip[utc]) and not is_nil(found[local]),
+      do: Map.merge(trip, Map.take(found, [local, utc])),
+      else: trip
+  end
+
+  defp blank_trip?(trip) do
+    blank?(trip["departure_city"]) and blank?(trip["arrival_city"]) and
+      Enum.all?(
+        ~w(departure_local_datetime departure_datetime arrival_local_datetime arrival_datetime),
+        &is_nil(trip[&1])
+      )
+  end
+
+  defp fill(params, key, true, value) when not is_nil(value) and value != "", do: Map.put(params, key, value)
+
+  defp fill(params, _key, _empty?, _value), do: params
+
+  defp present?(value), do: is_binary(value) and value != ""
+  defp blank?(value), do: value in [nil, ""]
 
   defp normalize_details(%{"trips" => trips} = details, :transport) when is_list(trips) do
     trips

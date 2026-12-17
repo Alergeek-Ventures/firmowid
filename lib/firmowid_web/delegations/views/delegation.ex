@@ -581,7 +581,7 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
       socket,
       entry,
       :related_expense_id,
-      &Delegations.add_related_document/3,
+      &add_related_document(&1, &2, &3, socket.assigns.delegation),
       gettext("Could not add the related document.")
     )
   end
@@ -636,6 +636,24 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
     case result do
       {:ok, _expense} -> refresh_delegation(socket)
       {:error, _reason} -> put_flash(socket, :error, error_message)
+    end
+  end
+
+  # A ticket or confirmation attached to a document can fill the fields the employee left empty.
+  defp add_related_document(expense, upload, opts, delegation) do
+    with {:ok, expense} <- Delegations.add_related_document(expense, upload, opts) do
+      case DelegationExpenseExtractor.missing_details(
+             expense,
+             upload.upload_path,
+             MIME.from_path(upload.original_filename),
+             delegation.start_date,
+             delegation.end_date
+           ) do
+        {:ok, params} when params == %{} -> {:ok, expense}
+        {:ok, params} -> Delegations.update_expense(expense, params, opts)
+        # The extractor logs the failure; the document stays attached for the employee to read.
+        {:error, _reason} -> {:ok, expense}
+      end
     end
   end
 
