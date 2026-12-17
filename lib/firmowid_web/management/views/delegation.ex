@@ -299,8 +299,21 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         {gettext("Employee's business trips")}
       </.back>
 
-      <small class="mt-10 block text-grey-500">{@delegation.title}</small>
-      <h1 class="mt-1 text-2xl/tight font-medium">{gettext("Business trip settlement")}</h1>
+      <div class="mt-10 flex max-w-[1120px] flex-wrap items-end justify-between gap-4">
+        <div>
+          <small class="block text-grey-500">{@delegation.title}</small>
+          <h1 class="mt-1 text-2xl/tight font-medium">{gettext("Business trip settlement")}</h1>
+        </div>
+        <.link
+          kind="button"
+          variant="tertiary"
+          size="small"
+          redirect={Navigation.employee_delegation_archive_path(@member.id, @delegation.reference)}
+          download
+        >
+          {gettext("Download all documents (ZIP)")}
+        </.link>
+      </div>
       <p
         :if={@delegation.status == :submitted}
         class="mt-4 max-w-2xl text-base text-balance text-grey-700"

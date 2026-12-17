@@ -339,6 +339,10 @@ defmodule FirmowidWeb.Core.Router do
         Management.Controllers.DelegationOrder,
         :pdf
 
+    get "/zarzadzanie/pracownicy/:employee_id/delegacje/:reference/pobierz-zestaw",
+        Management.Controllers.DelegationArchive,
+        :download
+
     if Mix.env() == :dev do
       get "/development/mcp", Development.Controllers.Mcp, :index
     end

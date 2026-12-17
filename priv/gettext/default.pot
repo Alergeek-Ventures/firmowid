@@ -6862,6 +6862,11 @@ msgstr ""
 msgid "Download ZIP"
 msgstr ""
 
+#: lib/firmowid_web/management/views/delegation.ex
+#, elixir-autogen, elixir-format
+msgid "Download all documents (ZIP)"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Download all invoices issued or with a sale date in this month"
@@ -16207,6 +16212,7 @@ msgid "Settlement no. %{number} is awaiting your employer's review."
 msgstr ""
 
 #: lib/firmowid_web/delegations/controllers/settlement.ex
+#: lib/firmowid_web/management/controllers/delegation_archive.ex
 #, elixir-autogen, elixir-format
 msgid "Settlement not found."
 msgstr ""
