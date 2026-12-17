@@ -4,14 +4,13 @@
 // Before a choice in the cookie banner PostHog counts page views and autocaptured clicks
 // anonymously, as on the other public pages: in memory only, without ad click ids, and without
 // location while the server switch is off (see telemetry/posthog-privacy.js). Only the named
-// calls to action and the cost calculator are reported after "accept". Whoever refused gets no
+// calls to action are reported after "accept". Whoever refused gets no
 // telemetry script at all, including when the refusal came before this deferred script ran.
 
 import { consentRejected } from "./telemetry/consent";
 import {
   acceptPosthog,
   bootPosthog,
-  installLandingCalculatorTracking,
   installLandingCtaTracking,
   optOutPosthog,
 } from "./telemetry/posthog";
@@ -19,7 +18,6 @@ import {
 if (!consentRejected()) {
   bootPosthog();
   installLandingCtaTracking();
-  installLandingCalculatorTracking();
 }
 
 // The static page's own banner announces the visitor's choice.
