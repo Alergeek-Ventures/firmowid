@@ -307,6 +307,30 @@ jobs:
             exit 1
           fi
 
+      # A warning, not a failure: a fix inside a primitive may leave its documented
+      # look and its story unchanged. Agents learn the design system from DESIGN.md and
+      # the storybook, and Doop's library is generated from the stories, so a change to
+      # how a primitive looks or behaves should land together with them.
+      - name: Warn when the design system changes without DESIGN.md or a story
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")
+          primitives=$(grep -E '^lib/(firmowid_web/design_system|firmowid_ui/components)/.+\.ex$|^lib/firmowid_ui/utilities/button_styles\.ex$' <<< "$changed" | paste -sd ' ' || true)
+          styles=$(grep -Ex 'assets/css/(theme|shared)\.css' <<< "$changed" | paste -sd ' ' || true)
+          design_system=$(printf '%s %s' "$primitives" "$styles" | sed 's/^ *//; s/ *$//')
+
+          if [ -n "$design_system" ] && ! grep -Fqx 'DESIGN.md' <<< "$changed"; then
+            echo "::warning title=DESIGN.md not updated::The design system changed but DESIGN.md did not. If a primitive now looks or behaves differently, describe it there. Changed: $design_system"
+          fi
+
+          if [ -n "$primitives" ] && ! grep -q '^storybook/' <<< "$changed"; then
+            echo "::warning title=Story not updated::Primitives changed but nothing under storybook/ did. Add or update the primitive's story in storybook/components/ (the convention is in FirmowidWeb.Development.Doop). Changed: $primitives"
+          fi
+
       - name: Ensure current commit is not a merge commit
         if: github.event_name == 'push'
         run: |

@@ -132,6 +132,44 @@ to validate the behavior, not just compilation or automated tests.
   incognito session, so PostHog marks your browser as internal traffic and
   excludes it from analytics.
 
+## Design and UI work
+
+These hold the design context of the application UI (the landing page has its
+own visual language, see DESIGN.md). Read the parts your task needs before
+changing what users see:
+
+- `PRODUCT.md`: who uses Firmowid, what for, and the product principles.
+- `DESIGN.md`: the visual system (colours by ledger side, type scale, radii,
+  motion) and the table of primitives with their variants.
+- The storybook at `/development/storybook` (development only): the primitives
+  that have a story in `storybook/components/`, rendered with their variants by
+  the real components. Not every primitive has one yet (modals are on
+  `/development/modale`), so check `lib/firmowid_web/design_system/components`
+  and `lib/firmowid_ui/components` before concluding that one is missing.
+
+For craft (layout, hierarchy, copy density, critique, polish) use the
+impeccable skill. For exploring a new solution, prototypes, variants and work
+on Doop, the design canvas, use the
+[design-iteration skill](.agents/skills/design-iteration/SKILL.md).
+
+- Build from the primitives in DESIGN.md. A hand-rolled copy of one is drift,
+  and so is an arbitrary value outside the scales (`text-[15px]`, `bg-[#…]`).
+  When the design needs something the system lacks, say so and extend the
+  primitive or the scale instead of working around it.
+- The design system grows only through code, and improves as features use it:
+  a fixed input, a better border, a missing variant. A new or changed
+  primitive, its story in `storybook/components/<name>.story.exs` (the
+  convention is in `FirmowidWeb.Development.Doop`) and its DESIGN.md row go in
+  the same commit; `mix doop.sync` carries it to Doop's library canvas. CI warns
+  on a pull request that changes primitives without DESIGN.md or a story.
+- When the work settles a durable fact about users, their context or a product
+  principle, update PRODUCT.md in the same pull request.
+- A lesson from the user's design feedback that applies beyond the current
+  screen belongs in DESIGN.md (usually Do's and Don'ts), not only in the
+  conversation.
+- One-off UI for a single feature stays in that feature (see the
+  repository-organization skill) until another feature needs it.
+
 ## Automated Tests
 
 They have value, and we have these in our codebase, as part of our validation suite.

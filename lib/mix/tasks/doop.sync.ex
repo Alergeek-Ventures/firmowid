@@ -14,7 +14,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
         DOOP_KEY=... mix doop.sync --canvas CANVAS_ID [Name ...]
 
-    `DOOP_URL` names another Doop than https://doop.alergeek.me.
+    `DOOP_URL` names another Doop than https://doop.alergeek.cloud.
     """
 
     use Mix.Task
