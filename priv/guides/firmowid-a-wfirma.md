@@ -1,6 +1,6 @@
 ---
 title: "Firmowid a wFirma: ceny, kadry, bank i projekty"
-description: "wFirma czy Firmowid? Ceny pakietów ze stanu na 9.12.2026, KSeF, bank, kadry, urlopy, projekty, KPiR i AI. Kiedy lepsza jest wFirma, a kiedy Firmowid."
+description: "wFirma czy Firmowid? Ceny pakietów ze stanu na 17.12.2026, KSeF, bank, kadry, urlopy, projekty, KPiR i AI. Kiedy lepsza jest wFirma, a kiedy Firmowid."
 published: 2026-12-25
 updated: 2026-12-25
 category: wybor-programu
@@ -8,7 +8,7 @@ category: wybor-programu
 
 > **Najważniejsze wnioski**
 >
-> - wFirma to system z płatnych pakietów od 40 do 139 zł netto miesięcznie. Faktury i CRM są w cenie pakietu, np. Księgowości za 60 zł.
+> - wFirma to system z płatnych pakietów od 25 do 139 zł netto miesięcznie. Samo Fakturowanie i CRM kosztuje 25 zł, Księgowość 60 zł.
 > - W kadrach wFirma idzie dalej: listy płac, PPK, e-akta i rozliczanie urlopów są w pakiecie za 60 zł netto.
 > - Firmowid wiąże godziny i wynagrodzenia z projektami, więc pokazuje zysk z każdego zlecenia.
 > - Bank wFirma daje w pakiecie Księgowość, Firmowid w planie za 0 zł. Oficjalny plugin w ChatGPT i serwer MCP ma Firmowid.
@@ -21,7 +21,7 @@ wFirma zbiera w jednym systemie księgowość, kadry i magazyn, a Firmowid skła
 
 |                                 | wFirma                             | Firmowid                                   |
 | ------------------------------- | ---------------------------------- | ------------------------------------------ |
-| Faktury z wysyłką do KSeF       | z pakietem Księgowość, 60 zł netto | plan Darmowy, bez limitu faktur            |
+| Faktury z wysyłką do KSeF       | Fakturowanie i CRM, 25 zł netto    | plan Darmowy, bez limitu faktur            |
 | Pobieranie przelewów z banku    | w pakiecie Księgowość, 60 zł netto | od 0 zł, jeden bank                        |
 | Mierzenie czasu                 | kadrowa ewidencja w pakiecie Kadry | Czasośledź przy projektach, od 0 zł        |
 | Urlopy                          | rozliczanie w pakiecie Kadry       | wnioski z akceptacją od 29 zł netto        |
@@ -31,11 +31,11 @@ wFirma zbiera w jednym systemie księgowość, kadry i magazyn, a Firmowid skła
 
 ## Ile kosztuje wFirma, a ile Firmowid?
 
-Stan na 9.12.2026, ceny netto; wFirma przy rozliczeniu rocznym.
+Stan na 17.12.2026, ceny netto; wFirma przy rozliczeniu rocznym.
 
 | Pakiet albo plan                    | Netto za miesiąc       | Co zawiera                                                                   |
 | ----------------------------------- | ---------------------- | ---------------------------------------------------------------------------- |
-| wFirma Fakturowanie i CRM           | w każdym pakiecie      | faktury, CRM, projekty i zadania, magazyn mini, KSeF, użytkownicy bez limitu |
+| wFirma Fakturowanie i CRM           | 25 zł                  | faktury, CRM, projekty i zadania, magazyn mini, KSeF, użytkownicy bez limitu |
 | wFirma Księgowość                   | 60 zł                  | KPiR, ryczałt, OCR, JPK_V7, e-Deklaracje, „Płatności i Bank”                 |
 | wFirma Kadry, płace i ubezpieczenia | 60 zł                  | listy płac, ewidencja czasu pracy, urlopy, PPK, panel pracownika             |
 | wFirma Magazyn                      | 40 zł                  | osobny moduł magazynu                                                        |
@@ -47,7 +47,7 @@ Stan na 9.12.2026, ceny netto; wFirma przy rozliczeniu rocznym.
 
 Źródła: [cennik wFirmy](https://wfirma.pl/cennik) i [cennik Firmowida](/cennik).
 
-Bank i urlopy są w wFirmie w dwóch różnych pakietach po 60 zł netto, a w Firmowidzie w jednym planie Przedsiębiorca za 29 zł netto. Pakiety wFirmy obejmują przy tym KPiR i listy płac. Na próbę wFirma daje 30 dni, Firmowid 60 dni płatnego planu.
+Bank i urlopy są w wFirmie w dwóch różnych pakietach po 60 zł netto, a w Firmowidzie w jednym planie Przedsiębiorca za 29 zł netto. Te dwa pakiety wFirmy obejmują przy tym KPiR i listy płac, a fakturowanie jest w nich w cenie. Na próbę wFirma daje 30 dni, Firmowid 60 dni płatnego planu.
 
 ## Jak każda z platform obsługuje faktury i KSeF?
 
@@ -94,7 +94,7 @@ Za Firmowidem przemawia sytuacja, w której:
 - połączenie z bankiem ma działać bez dokupowania pakietu księgowego;
 - właściciel chce pytać o finanse firmy w ChatGPT albo Claude.
 
-![Tabela porównawcza Firmowida i wFirmy: faktury z KSeF wFirma daje z pakietem Księgowość za 60 zł, Firmowid za 0 zł; bank wFirma ma w pakiecie Księgowość za 60 zł, Firmowid od planu Darmowego; urlopy wFirma rozlicza w pakiecie Kadry, a Firmowid przyjmuje wnioski urlopowe od 29 zł; KPiR i pełną księgowość ma wFirma; czas pracy w projektach i zysk z projektu ma Firmowid; plugin w ChatGPT i serwer MCP ma Firmowid.](/images/guides/firmowid-a-wfirma.webp)
+![Tabela porównawcza Firmowida i wFirmy: faktury z KSeF wFirma daje w pakiecie Fakturowanie i CRM za 25 zł netto, Firmowid za 0 zł; bank wFirma ma w pakiecie Księgowość za 60 zł, Firmowid od planu Darmowego; urlopy wFirma rozlicza w pakiecie Kadry, a Firmowid przyjmuje wnioski urlopowe od 29 zł; KPiR i pełną księgowość ma wFirma; czas pracy w projektach i zysk z projektu ma Firmowid; plugin w ChatGPT i serwer MCP ma Firmowid.](/images/guides/firmowid-a-wfirma.webp)
 
 ## Najczęstsze pytania
 
@@ -104,7 +104,7 @@ Dla firmy, która chce samodzielnie prowadzić księgowość i kadry, tak. Zespo
 
 ### Ile kosztuje wFirma?
 
-Samego pakietu Fakturowanie i CRM wFirma nie sprzedaje, faktury są w cenie innych pakietów. Księgowość oraz Kadry kosztują po 60 zł netto miesięcznie, Magazyn 40 zł, a Pełna księgowość 139 zł, przy rozliczeniu rocznym.
+Pakiet Fakturowanie i CRM kosztuje 25 zł netto miesięcznie. Księgowość oraz Kadry kosztują po 60 zł, Magazyn 40 zł, a Pełna księgowość 139 zł, przy rozliczeniu rocznym. W tych czterech pakietach fakturowanie jest w cenie.
 
 ### inFakt czy wFirma?
 
@@ -116,7 +116,8 @@ Wysyłkę do KSeF mają oba programy, ale za 0 zł tylko Firmowid. Decyduje resz
 
 ## Źródła
 
-- wFirma: [cennik](https://wfirma.pl/cennik), [KSeF](https://pomoc.wfirma.pl/-import-faktur-zakupu-z-ksef-w-systemie-wfirma-pl), [przerwy](https://pomoc.wfirma.pl/-pobieranie-faktur-z-ksef-w-wfirma-jak-uniknac-przerw), [bank](https://pomoc.wfirma.pl/-bezposredni-import-transakcji-w-module-bank), [parowanie](https://pomoc.wfirma.pl/-automatyczne-parowanie-transakcji-bankowych), [projekty](https://wfirma.pl/projekty-zadania), [płatne zadania](https://wfirma.pl/platne-zadania), [AI](https://pomoc.wfirma.pl/-ai-w-systemie-wfirma-pl-poznaj-moc-sztucznej-inteligencji), dostęp 9.12.2026.
+- wFirma: [cennik](https://wfirma.pl/cennik), dostęp 17.12.2026.
+- wFirma: [KSeF](https://pomoc.wfirma.pl/-import-faktur-zakupu-z-ksef-w-systemie-wfirma-pl), [przerwy](https://pomoc.wfirma.pl/-pobieranie-faktur-z-ksef-w-wfirma-jak-uniknac-przerw), [bank](https://pomoc.wfirma.pl/-bezposredni-import-transakcji-w-module-bank), [parowanie](https://pomoc.wfirma.pl/-automatyczne-parowanie-transakcji-bankowych), [projekty](https://wfirma.pl/projekty-zadania), [płatne zadania](https://wfirma.pl/platne-zadania), [AI](https://pomoc.wfirma.pl/-ai-w-systemie-wfirma-pl-poznaj-moc-sztucznej-inteligencji), dostęp 9.12.2026.
 - [Firmowid: cennik](/cennik), [czas pracy w projektach](/funkcje/czas-pracy), dostęp 9.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._
