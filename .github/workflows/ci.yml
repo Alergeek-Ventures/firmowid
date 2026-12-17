@@ -716,6 +716,20 @@ jobs:
           key: ${{ steps.extraction_cache.outputs.cache-primary-key }}
           path: _build/gettext-extraction/verified
 
+  # The dialyzer job below names itself from its matrix. Skipped by its `if`, it never expands
+  # the matrix and reports under the unexpanded expression, so the required "Dialyzer" check
+  # would never arrive for a content-only change. This job reports it then. When it is
+  # skipped itself it takes another name, so it never stands beside the real check.
+  dialyzer-content-only:
+    name: ${{ needs.changes.outputs.content-only == 'true' && github.event_name != 'push' && 'Dialyzer' || 'Dialyzer (content-only stand-in)' }}
+    if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only == 'true' && github.event_name != 'push' }}
+    needs: [changes, translations]
+    runs-on: linux-any-small
+    permissions: {}
+    steps:
+      - name: Report that Dialyzer has nothing to check
+        run: echo "Content-only change, so Dialyzer does not run."
+
   # PLTs take ~10 min to build, so dialyzer runs alongside the other checks. On merge queue
   # pushes this job only refreshes main's deps, build and PLT caches. Content cannot change
   # its result or those caches, so content-only changes skip it.
