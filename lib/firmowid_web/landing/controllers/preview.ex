@@ -15,9 +15,9 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   The home page, the KSeF page and the calculator load the `landing_preview.js` telemetry script
   with the settings the root layout gives the other pages. Before a choice in the
   cookie banner it counts page views and autocaptured clicks anonymously, like the
-  other public pages; after "accept" it also reports clicks on the calls to action
-  and, on the home page, the steps and result of the cost calculator. Whoever
-  refused, including before the deferred script ran, gets no telemetry script.
+  other public pages; after "accept" it also reports clicks on the calls to action.
+  Whoever refused, including before the deferred script ran, gets no telemetry
+  script.
   """
   use FirmowidWeb, :controller
 
