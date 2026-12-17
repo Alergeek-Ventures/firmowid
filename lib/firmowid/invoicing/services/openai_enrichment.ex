@@ -1,19 +1,20 @@
 defmodule Firmowid.Invoicing.Services.OpenAIEnrichment do
   @moduledoc """
-  Generates short descriptions for cost invoices using OpenAI,
-  based on seller name, its display name and activity, and line items.
+  Generates short descriptions for cost invoices with a model, through
+  OpenRouter, based on seller name, its display name and activity, and line
+  items.
   """
 
+  alias Firmowid.LLM
+
   defmodule EmptyAnswerError do
-    @moduledoc "OpenAI answered a cost invoice description request without text."
-    defexception message: "OpenAI returned an empty cost invoice description"
+    @moduledoc "The model answered a cost invoice description request without text."
+    defexception message: "The model returned an empty cost invoice description"
   end
 
   @doc "Returns the generated description, or the error of the request or of an empty answer."
   @spec generate_description(map()) :: {:ok, String.t()} | {:error, Exception.t()}
   def generate_description(document) do
-    model = ReqLLM.model!(%{provider: :openai, id: "gpt-6-luna"})
-
     messages = [
       ReqLLM.Context.system(
         "Jesteś asystentem dla osób zajmujących się dokumentami " <>
@@ -23,61 +24,25 @@ defmodule Firmowid.Invoicing.Services.OpenAIEnrichment do
       ReqLLM.Context.user(user_prompt(document))
     ]
 
-    {:ok, provider_module} = ReqLLM.provider(model.provider)
-
-    {:ok, request} =
-      provider_module.prepare_request(
-        :chat,
-        model,
-        messages,
-        openai_options()
+    options =
+      Keyword.merge(
+        [max_tokens: 1200, reasoning_effort: :low],
+        LLM.request_options(:cost_description)
       )
 
-    case Req.request(request, request_options()) do
-      {:ok, response} -> description(ReqLLM.Response.text(response.body))
-      {:error, _error} = error -> error
+    case ReqLLM.generate_text(LLM.model(:cost_description), messages, options) do
+      {:ok, response} -> description(ReqLLM.Response.text(response))
+      {:error, error} -> {:error, LLM.without_data(error)}
     end
   rescue
-    # Preparing the request raises too, e.g. without an API key; the caller decides how to fail.
-    error -> {:error, error}
+    # Preparing the request raises, e.g. without an API key; the caller decides how to fail.
+    error in ReqLLM.Error.Invalid.Parameter -> {:error, error}
   end
 
   defp description(text) do
     case String.trim(text || "") do
       "" -> {:error, %EmptyAnswerError{}}
       description -> {:ok, description}
-    end
-  end
-
-  defp request_options do
-    :firmowid
-    |> Application.get_env(:openai_enrichment, [])
-    |> Keyword.get(:request_options, [])
-  end
-
-  defp openai_base_url do
-    :firmowid
-    |> Application.get_env(:openai_enrichment, [])
-    |> Keyword.get(:base_url)
-  end
-
-  defp openai_options do
-    maybe_put_base_url(
-      api_key: Application.get_env(:firmowid, :openai_api_key),
-      max_completion_tokens: 1200,
-      reasoning_effort: :low,
-      # Nothing is kept on OpenAI's side beyond its abuse-monitoring logs.
-      provider_options: [store: false]
-    )
-  end
-
-  defp maybe_put_base_url(options) do
-    case openai_base_url() do
-      base_url when is_binary(base_url) and base_url != "" ->
-        Keyword.put(options, :base_url, base_url)
-
-      _ ->
-        options
     end
   end
 

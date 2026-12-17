@@ -402,16 +402,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
 
   describe "cost invoice upload with mocked OpenAI" do
     setup do
-      previous_openai = Application.get_env(:firmowid, :openai_enrichment)
-      {:ok, openai_ex_base_url} = stub_openai_document_extraction({:ok, cost_invoice_document()})
-
-      Application.put_env(
-        :firmowid,
-        :openai_enrichment,
-        base_url: openai_ex_base_url
-      )
-
-      on_exit(fn -> restore_env(:openai_enrichment, previous_openai) end)
+      stub_openai_document_extraction({:ok, cost_invoice_document()})
 
       user = admin_fixture()
 
@@ -871,7 +862,4 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
       ]
     }
   end
-
-  defp restore_env(key, nil), do: Application.delete_env(:firmowid, key)
-  defp restore_env(key, value), do: Application.put_env(:firmowid, key, value)
 end

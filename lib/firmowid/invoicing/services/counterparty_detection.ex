@@ -336,7 +336,8 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
       |> Enum.take(@generation_limit)
       |> Task.async_stream(
         fn {key, input} ->
-          with %{} = cleaned <- CounterpartyProposalCleanup.clean(input) do
+          with %{} = cleaned <-
+                 CounterpartyProposalCleanup.clean(input, %{organization_id: scope.tenant}) do
             Invoicing.record_counterparty_proposal!(
               Map.merge(cleaned, %{group_key: key, source_hash: source_hash(input)}),
               scope: scope

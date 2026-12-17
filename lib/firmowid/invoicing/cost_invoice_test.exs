@@ -4,7 +4,6 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
-  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
   alias Ash.Error.Invalid
   alias Firmowid.Blobs
@@ -18,20 +17,6 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
   defmodule FailingSellerDisplayNameGenerator do
     @moduledoc false
     def generate_display_name(_document, _opts), do: {:error, RuntimeError.exception("OpenAI is down")}
-  end
-
-  setup do
-    original_openai_enrichment = Application.get_env(:firmowid, :openai_enrichment)
-
-    Application.put_env(
-      :firmowid,
-      :openai_enrichment,
-      request_options: [plug: {Req.Test, :openai_enrichment}]
-    )
-
-    stub_openai_enrichment_request()
-
-    on_exit(fn -> restore_env(:openai_enrichment, original_openai_enrichment) end)
   end
 
   describe "destroy_cost_invoice/2" do
