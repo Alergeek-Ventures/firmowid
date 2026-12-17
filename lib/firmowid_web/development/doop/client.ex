@@ -2,10 +2,10 @@ if Code.ensure_loaded?(PhoenixStorybook) do
   defmodule FirmowidWeb.Development.Doop.Client do
     @moduledoc """
     Doop's MCP server over streamable HTTP, as the Doop tasks use it: `DOOP_URL` (default
-    #{inspect("https://doop.alergeek.me")}) and the agent key in `DOOP_KEY`.
+    #{inspect("https://doop.alergeek.cloud")}) and the agent key in `DOOP_KEY`.
     """
 
-    @default_url "https://doop.alergeek.me"
+    @default_url "https://doop.alergeek.cloud"
     @agent "firmowid"
 
     @enforce_keys [:url, :key]
