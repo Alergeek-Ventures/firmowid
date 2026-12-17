@@ -1,6 +1,9 @@
 defmodule FirmowidWeb.Landing.Views.GuidesTest do
   use FirmowidWeb.ConnCase, async: true
 
+  import SweetXml
+
+  alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Landing.Utilities.Guides
 
   defp title(html) do
@@ -280,6 +283,20 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
 
     sitemap = build_conn() |> get(~p"/sitemap.xml") |> response(200)
     refute sitemap =~ "/poradnik/faktury-ksef-chatgpt-claude-mcp"
+  end
+
+  test "the RSS feed lists the published guides and the guide pages announce it", %{conn: conn} do
+    conn = conn |> put_req_header("accept", "application/rss+xml") |> get(~p"/poradnik/rss.xml")
+    feed = response(conn, 200)
+
+    assert get_resp_header(conn, "content-type") == ["application/rss+xml; charset=utf-8"]
+
+    assert xpath(feed, ~x"//item/link/text()"ls) ==
+             Enum.map(Guides.all(), &(Endpoint.url() <> &1.path))
+
+    for path <- [~p"/poradnik", ~p"/poradnik/tryb-offline-ksef"] do
+      assert build_conn() |> get(path) |> html_response(200) =~ ~s(href="/poradnik/rss.xml")
+    end
   end
 
   test "an unknown guide is not found", %{conn: conn} do

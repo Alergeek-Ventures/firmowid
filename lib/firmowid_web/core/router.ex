@@ -34,6 +34,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Invoicing.CostInvoices.Controllers.Pdf, as: CostInvoicePdf
   alias Invoicing.SalesInvoices.Controllers.Pdf
   alias Invoicing.SalesInvoices.Controllers.Shared
+  alias Landing.Controllers.GuidesFeed
   alias Landing.Controllers.Preview
   alias Landing.Views.Guides
   alias Management.Controllers.EmploymentContract
@@ -155,6 +156,8 @@ defmodule FirmowidWeb.Core.Router do
     get "/.well-known/security.txt", Infrastructure.Controllers.SecurityTxt, :show
     # Served here, not from priv/static, so pages before their publish date stay out.
     get "/llms.txt", AgentDiscovery, :llms_txt
+    # Outside `:browser`, whose `accepts ["html"]` answers 406 to feed readers asking for RSS.
+    get "/poradnik/rss.xml", GuidesFeed, :index
     get "/.well-known/ai-catalog.json", AgentDiscovery, :ai_catalog
     get "/.well-known/api-catalog", AgentDiscovery, :api_catalog
     get "/.well-known/agent-skills/index.json", AgentDiscovery, :agent_skills

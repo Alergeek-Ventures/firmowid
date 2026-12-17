@@ -27,6 +27,13 @@
       href="/llms.txt"
       title="llms.txt"
     />
+    <link
+      :if={assigns[:public_marketing?] && guides_page?(assigns)}
+      rel="alternate"
+      type="application/rss+xml"
+      href={~p"/poradnik/rss.xml"}
+      title={guides_feed_title()}
+    />
     <meta
       :if={assigns[:public_marketing?]}
       property="og:type"
