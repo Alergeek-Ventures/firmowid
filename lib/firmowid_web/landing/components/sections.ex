@@ -62,7 +62,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
           "Firmowid downloads transfers from your bank and matches them to invoices on its own. You check only the matches it is not sure about."
         ),
       bullets: [
-        gettext_noop("29 banks and fintechs, including Revolut and Wise"),
+        gettext_noop("27 banks and fintechs, including Revolut and Wise"),
         gettext_noop("Up to 90 days of history on the first connection"),
         gettext_noop("New transfers every other day"),
         gettext_noop("Read-only bank connection: Firmowid does not order transfers")

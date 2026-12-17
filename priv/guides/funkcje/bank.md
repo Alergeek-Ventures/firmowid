@@ -2,7 +2,7 @@
 title: "Program do faktur z integracją bankową i dopasowaniem przelewów"
 description: "Firmowid pobiera przelewy z banku i sam przypina je do faktur. Jak to wygląda u nas na co dzień, co obsługuje i czego nie robi."
 published: 2026-11-18
-updated: 2026-12-14
+updated: 2026-12-17
 landing:
   kicker: "Funkcje · Bank"
   note: "przelew sam trafia do faktury"
@@ -11,7 +11,7 @@ landing:
     - label: "Cena"
       value: "0 zł z jednym bankiem"
     - label: "Banki"
-      value: "29 banków i fintechów"
+      value: "27 banków i fintechów"
     - label: "Dopasowanie"
       value: "samo, bez wgrywania plików"
   match:
@@ -64,8 +64,9 @@ Krok po kroku: [Jak podłączyć konto bankowe](/pomoc/podlaczenie-konta-bankowe
 - Bank Millennium
 - BNP Paribas
 - Nest Bank
-- Erste Bank Polska
+- Erste Bank Polska (dawniej Santander)
 - Inteligo
+- Ikano Bank
 - Revolut
 - Wise
 - Stripe
@@ -74,6 +75,14 @@ Krok po kroku: [Jak podłączyć konto bankowe](/pomoc/podlaczenie-konta-bankowe
 - N26
 - Airwallex
 - Finom
+- Vivid Money
+- Monese
+- Swan
+- Soldo
+- Skrill
+- Neteller
+- Ebury
+- HSBCnet
 
 Możesz podłączyć kilka banków, także rachunki walutowe. Przelewy między własnymi rachunkami nie trafiają do analizy.
 
@@ -100,7 +109,7 @@ Limit liczy banki, a nie rachunki. Konta dodane ręcznie się do niego nie wlicz
 
 ## Porównanie z innymi programami
 
-W cennikach, które sprawdziliśmy, plan za 0 zł daje zwykle wgranie pliku z wyciągiem albo obsługę jednego banku. W Firmowidzie w planie za 0 zł jest stałe połączenie z jednym z 29 banków i fintechów.
+W cennikach, które sprawdziliśmy, plan za 0 zł daje zwykle wgranie pliku z wyciągiem albo obsługę jednego banku. W Firmowidzie w planie za 0 zł jest stałe połączenie z jednym z 27 banków i fintechów.
 
 | Program                   | Skąd biorą się przelewy                          | Dopasowanie do faktur                | Bank w planie za 0 zł | Najtańszy plan z bankiem            |
 | ------------------------- | ------------------------------------------------ | ------------------------------------ | --------------------- | ----------------------------------- |

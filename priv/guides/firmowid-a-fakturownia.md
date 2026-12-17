@@ -58,7 +58,7 @@ W Firmowidzie liczba faktur sprzedaży i wysyłek do KSeF nie ma limitu w żadny
 
 „Połączenie z bankiem” Fakturownia ma w planach Standard, Pro i Pro Plus. Transakcje trafiają do zakładki Płatności, a system przypisuje je do dokumentów i oznacza faktury jako opłacone. W planie Start zostaje import płatności z pliku.
 
-Firmowid łączy się z bankiem przez Open Banking od planu za 0 zł. Lista obejmuje 29 banków i fintechów, także Revolut, Wise i Stripe. Pewne pary przelewu i faktury łączą się bez udziału człowieka, a przy pozostałych pojawia się propozycja z przyciskiem „Zatwierdź”. Szczegóły: [bank w Firmowidzie](/funkcje/bank).
+Firmowid łączy się z bankiem przez Open Banking od planu za 0 zł. Lista obejmuje 27 banków i fintechów, także Revolut, Wise i Stripe. Pewne pary przelewu i faktury łączą się bez udziału człowieka, a przy pozostałych pojawia się propozycja z przyciskiem „Zatwierdź”. Szczegóły: [bank w Firmowidzie](/funkcje/bank).
 
 ## Czy program obsłuży zespół: czas pracy, urlopy, projekty?
 
