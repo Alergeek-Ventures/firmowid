@@ -15,6 +15,7 @@
 .ks-hero__sub{margin-top:24px;max-width:46ch;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--g700)}
 .ks-hero__cta{margin-top:30px;display:flex;flex-wrap:wrap;gap:14px 20px}
 .ks-hero__cta .btn{min-height:60px;padding:0 34px;font-size:17px}
+.ks-hero__why{margin-top:18px;font-size:15px;line-height:1.5;color:var(--g700)}
 .ks-hero .hero__ticks,.ks-hero .hero__banks{justify-content:flex-start}
 .ks-hero .hero__banks .banks img{display:block}
 .ks-shot{position:relative;margin:0;padding:10px;background:#fff;border-radius:4px;box-shadow:0 1px 0 var(--g200),0 26px 50px -26px rgba(87,54,35,.38);rotate:1.5deg}
@@ -84,20 +85,6 @@
 .ksteps p{margin-top:8px;font-size:15px;line-height:1.5;color:var(--g700)}
 .ksteps small{display:block;margin-top:14px;font-family:var(--hand);font-size:20px;color:var(--r600)}
 
-/* 2027 checker */
-.kcheck{display:grid;gap:18px;max-width:760px;padding:clamp(22px,3vw,36px);background:#fff;border-radius:4px;box-shadow:0 1px 0 var(--g200),0 26px 50px -30px rgba(87,54,35,.34)}
-.kcheck fieldset{display:grid;gap:10px;margin:0;padding:0;border:0}
-.kcheck fieldset[hidden],.kcheck [data-result][hidden]{display:none}
-.kcheck legend{margin-bottom:10px;font-size:18px;font-weight:600;line-height:1.35}
-.kcheck label{display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:16px;border:1px solid var(--g200);border-radius:4px;cursor:pointer}
-.kcheck label:hover{border-color:var(--r400)}
-.kcheck label:has(input:checked){border-color:var(--ink);background:var(--r100)}
-.kcheck input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
-.kcheck__result [data-result]{padding:20px 22px;background:var(--ink);color:var(--cream);border-radius:4px}
-.kcheck__result h3{font-size:20px;font-weight:600}
-.kcheck__result p{margin-top:8px;font-size:15px;line-height:1.55;color:rgba(245,241,234,.8)}
-.kcheck__result .ks-link{color:var(--cream)}
-
 /* quote */
 .kquote{display:grid;grid-template-columns:auto 1fr;gap:clamp(24px,4vw,48px);align-items:center;padding:clamp(28px,4.4vw,56px);background:var(--ink);color:var(--cream);border-radius:4px}
 .kquote__score{display:grid;gap:12px;width:clamp(150px,19vw,210px)}
@@ -111,6 +98,12 @@
 .kquote footer a:hover{color:var(--cream)}
 
 .ks main .pricing{padding-top:var(--sec)}
+/* four cards fit the narrower page instead of running past its right edge */
+@media (min-width:1181px){
+  .ks .plans{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ks .plan{padding-inline:20px}
+  .ks .plan .btn{padding-inline:10px}
+}
 .ks main .faq{padding:var(--sec) 0}
 .ks details p a{text-decoration:underline;text-underline-offset:2px}
 
