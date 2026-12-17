@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
 
   alias Firmowid.Billing.PlanCatalog
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Landing.Utilities.Guides
   alias FirmowidWeb.Landing.Utilities.GuideStructuredData
 
   embed_templates "layouts/*"
@@ -277,6 +278,11 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         end
     end
   end
+
+  # The guide list and the guides, which announce the RSS feed.
+  defp guides_page?(assigns), do: String.starts_with?(canonical_path(assigns), "/poradnik")
+
+  defp guides_feed_title, do: Guides.index_page().heading
 
   defp meta_description(assigns) do
     assigns[:meta_description] ||
