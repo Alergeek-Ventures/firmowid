@@ -288,6 +288,8 @@ defmodule Firmowid.Core do
       define :start_onboarding_draft, action: :create
       define :get_onboarding_draft, action: :by_token, args: [:token], not_found_error?: false
       define :get_onboarding_draft_by_id, action: :by_id, args: [:id], not_found_error?: false
+      define :get_own_onboarding_draft, action: :own, not_found_error?: false
+      define :rekey_onboarding_draft, action: :rekey, args: [:token]
       define :finalize_onboarding_draft, action: :finalize, args: [:draft_id, :user]
       define :update_onboarding_draft, action: :update
       define :request_onboarding_ksef_document, action: :ksef_request_document, args: [:draft]

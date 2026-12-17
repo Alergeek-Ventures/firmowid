@@ -352,7 +352,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       back={Navigation.previous_path(:ksef)}
       back_id="ksef-back"
       back_patch
-      login_path={Navigation.header_login_path(@onboarding_draft, :industry)}
+      login_path={Navigation.header_login_path(@onboarding_draft, :ksef)}
       card={@card}
       stamped={@stamped}
       pressed={@pressed}

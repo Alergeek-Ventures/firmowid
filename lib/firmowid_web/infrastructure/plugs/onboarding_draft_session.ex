@@ -29,7 +29,9 @@ defmodule FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession do
 
   A cookie whose draft belongs to another account than the signed-in one is dropped for a new
   token, so a browser shared by two accounts never opens the first one's draft (signing out
-  deletes the cookie, see `forget/1`).
+  deletes the cookie, see `forget/1`). A signed-in account whose cookie opens no draft of its own
+  gets its unfinished draft back (`Core.get_own_onboarding_draft/1`) under a new token: after
+  signing out and in again, or in another browser, it goes on where it stopped.
 
   The plug only mints a token, which opens nothing until a draft is created with it. Only a
   visitor's first save creates the row, because a LiveView cannot set the cookie then.
@@ -40,6 +42,7 @@ defmodule FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession do
   import Plug.Conn
 
   alias Firmowid.Core
+  alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.OnboardingDraft.Token
 
   @cookie "_firmowid_onboarding"
@@ -62,12 +65,7 @@ defmodule FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession do
   @spec call(Plug.Conn.t(), term()) :: Plug.Conn.t()
   def call(conn, _opts) do
     conn = fetch_cookies(conn, signed: [@cookie])
-    cookie = conn.cookies[@cookie]
-
-    token =
-      if cookie && !foreign_draft?(cookie, conn.assigns[:current_user]),
-        do: cookie,
-        else: Token.generate()
+    token = token(conn.cookies[@cookie], conn.assigns[:current_user])
 
     conn
     |> put_resp_cookie(@cookie, token,
@@ -80,12 +78,26 @@ defmodule FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession do
     |> put_session(@session_key, token)
   end
 
-  defp foreign_draft?(token, %{id: user_id}) do
-    match?(
-      {:ok, %{user_id: other}} when not is_nil(other) and other != user_id,
-      Core.get_onboarding_draft(token)
-    )
+  defp token(cookie, nil), do: cookie || Token.generate()
+
+  defp token(cookie, user) do
+    case cookie && Core.get_onboarding_draft(cookie) do
+      {:ok, %OnboardingDraft{user_id: owner}} when owner in [nil, user.id] -> cookie
+      {:ok, %OnboardingDraft{}} -> own_draft_token(user) || Token.generate()
+      _no_draft -> own_draft_token(user) || cookie || Token.generate()
+    end
   end
 
-  defp foreign_draft?(_token, _anonymous), do: false
+  # The draft's old token, in another browser or a deleted cookie, opens it no more.
+  defp own_draft_token(user) do
+    case Core.get_own_onboarding_draft(actor: user) do
+      {:ok, %OnboardingDraft{} = draft} ->
+        token = Token.generate()
+        Core.rekey_onboarding_draft!(draft, token, actor: user)
+        token
+
+      {:ok, nil} ->
+        nil
+    end
+  end
 end
