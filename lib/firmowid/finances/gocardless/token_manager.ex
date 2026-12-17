@@ -66,12 +66,11 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
       access_expires: nil,
       refresh_token: nil,
       refresh_expires: nil,
-      fetch_failures: 0
+      fetch_failures: 0,
+      refresh_timer: nil
     }
 
-    schedule_token_refresh(nil)
-
-    {:ok, state}
+    {:ok, schedule_token_refresh(state, nil)}
   end
 
   @impl true
@@ -79,8 +78,7 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
     if is_nil(state.access_token) do
       case do_full_token_refresh(state) do
         {:ok, new_state} ->
-          schedule_token_refresh(new_state.access_expires)
-          {:reply, new_state.access_token, new_state}
+          {:reply, new_state.access_token, schedule_token_refresh(new_state, new_state.access_expires)}
 
         {:error, _reason, new_state} ->
           {:reply, nil, new_state}
@@ -94,8 +92,7 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
   def handle_call(:refresh_now, _from, state) do
     case do_full_token_refresh(state) do
       {:ok, new_state} ->
-        schedule_token_refresh(new_state.access_expires)
-        {:reply, new_state.access_token, new_state}
+        {:reply, new_state.access_token, schedule_token_refresh(new_state, new_state.access_expires)}
 
       {:error, _reason, new_state} ->
         {:reply, nil, new_state}
@@ -106,8 +103,7 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
   def handle_info(:refresh_token, state) do
     case do_full_token_refresh(state) do
       {:ok, new_state} ->
-        schedule_token_refresh(new_state.access_expires)
-        {:noreply, new_state}
+        {:noreply, schedule_token_refresh(new_state, new_state.access_expires)}
 
       {:error, _reason, new_state} ->
         if new_state.fetch_failures < @max_fetch_failures do
@@ -116,8 +112,7 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
               "retrying in #{@retry_interval_seconds}s"
           )
 
-          schedule_token_refresh_after(@retry_interval_seconds)
-          {:noreply, new_state}
+          {:noreply, schedule_token_refresh_after(new_state, @retry_interval_seconds)}
         else
           Logger.error(
             "Token refresh failed after #{@max_fetch_failures} consecutive attempts; " <>
@@ -125,8 +120,7 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
           )
 
           # Schedule a long retry (1 hour) as a last resort
-          schedule_token_refresh_after(3600)
-          {:noreply, new_state}
+          {:noreply, schedule_token_refresh_after(new_state, 3600)}
         end
     end
   end
@@ -201,11 +195,12 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
          ) do
       {:ok, %{status: 200, body: body}} ->
         new_state = %{
-          access_token: body["access"],
-          access_expires: body["access_expires"],
-          refresh_token: body["refresh"],
-          refresh_expires: body["refresh_expires"],
-          fetch_failures: 0
+          state
+          | access_token: body["access"],
+            access_expires: body["access_expires"],
+            refresh_token: body["refresh"],
+            refresh_expires: body["refresh_expires"],
+            fetch_failures: 0
         }
 
         Logger.debug("New token pair obtained via /token/new/")
@@ -227,17 +222,21 @@ defmodule Firmowid.Finances.GoCardless.TokenManager do
 
   # --- Scheduling ---
 
-  defp schedule_token_refresh(nil) do
+  # Keeps a single pending refresh: a refresh on demand (refresh_now/0, get_access_token/0)
+  # replaces the scheduled one instead of starting another refresh cycle next to it.
+  defp schedule_token_refresh(state, nil) do
     # No access_expires known — fetch immediately
-    Process.send_after(self(), :refresh_token, 1)
+    schedule_refresh_in(state, 1)
   end
 
-  defp schedule_token_refresh(access_expires) when is_integer(access_expires) do
-    interval_ms = max((access_expires - @refresh_buffer) * 1000, 1)
-    Process.send_after(self(), :refresh_token, interval_ms)
+  defp schedule_token_refresh(state, access_expires) when is_integer(access_expires) do
+    schedule_refresh_in(state, max((access_expires - @refresh_buffer) * 1000, 1))
   end
 
-  defp schedule_token_refresh_after(seconds) do
-    Process.send_after(self(), :refresh_token, seconds * 1000)
+  defp schedule_token_refresh_after(state, seconds), do: schedule_refresh_in(state, seconds * 1000)
+
+  defp schedule_refresh_in(state, interval_ms) do
+    if state.refresh_timer, do: Process.cancel_timer(state.refresh_timer, info: false)
+    %{state | refresh_timer: Process.send_after(self(), :refresh_token, interval_ms)}
   end
 end
