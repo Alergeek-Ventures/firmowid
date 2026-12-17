@@ -811,7 +811,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
-msgid "29 banks and fintechs, including Revolut and Wise"
+msgid "27 banks and fintechs, including Revolut and Wise"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex

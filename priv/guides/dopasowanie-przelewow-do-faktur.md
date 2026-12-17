@@ -2,7 +2,7 @@
 title: "Które programy dopasowują przelewy do faktur: import to nie Open Banking"
 description: "Jak automatycznie sprawdzać, które faktury są opłacone: import MT940 a Open Banking, porównanie programów, które łączą przelewy z fakturami, i ich darmowych planów."
 published: 2026-11-06
-updated: 2026-12-15
+updated: 2026-12-17
 category: bank-i-platnosci
 ---
 
@@ -29,12 +29,12 @@ _Numer KSeF potwierdza przyjęcie faktury, nie zapłatę. Informacja o wpłacie 
 
 ## Porównanie programów
 
-![Osiem programów do faktur w kolejności alfabetycznej, z podziałem na połączenie z bankiem i import pliku. Open Banking przez GoCardless mają Firmowid (29 banków i fintechów) i Mobilna Faktura (2300+ banków UE). Afaktury i Fakturoza importują MT940 (Fakturoza w planie Darmowym 1 wyciąg miesięcznie), a wFirma CSV, MT940 i XML.](/images/guides/jak-transakcje-trafiaja-do-programu-do-faktur.webp)
+![Osiem programów do faktur w kolejności alfabetycznej, z podziałem na połączenie z bankiem i import pliku. Open Banking przez GoCardless mają Firmowid (27 banków i fintechów) i Mobilna Faktura (2300+ banków UE). Afaktury i Fakturoza importują MT940 (Fakturoza w planie Darmowym 1 wyciąg miesięcznie), a wFirma CSV, MT940 i XML.](/images/guides/jak-transakcje-trafiaja-do-programu-do-faktur.webp)
 _Źródła: strony producentów, dostęp 22.10–5.11.2026._
 
 | Program                   | Jak wchodzą transakcje                                               | Jak łączy z fakturą                                              | Tani albo darmowy próg                                      | Główne ograniczenie                                                    |
 | ------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [Firmowid](/funkcje/bank) | Open Banking (GoCardless); strona podaje 29 banków i fintechów       | automatyczne parowanie przelewów                                 | Darmowy: 1 konto bankowe, faktury i KSeF bez limitu         | brak księgowości i magazynu                                            |
+| [Firmowid](/funkcje/bank) | Open Banking (GoCardless); strona podaje 27 banków i fintechów       | automatyczne parowanie przelewów                                 | Darmowy: 1 konto bankowe, faktury i KSeF bez limitu         | brak księgowości i magazynu                                            |
 | wFirma                    | integracja z bankiem oraz import CSV, MT940 i XML                    | automatyczne parowanie i sugestie, ręcznie albo nocą             | stały plan 0 zł niepotwierdzony; test 30 dni                | odbiór KSeF dopiero w pakiecie księgowym; cena dynamiczna              |
 | Fakturownia               | Kontomatik albo import pliku                                         | automatyczne łączenie płatności z fakturami                      | Micro: 3 faktury sprzedażowe / mies.                        | powyżej 3 faktur plan płatny                                           |
 | Mobilna Faktura           | Open Banking PSD2 przez GoCardless, 2300+ banków UE; także CSV/MT940 | automatyczne dopasowanie transakcji do faktur                    | Free: 3 faktury / mies., bez połączenia z bankiem           | oficjalny cennik opisuje znacznie szerszy system niż samo fakturowanie |

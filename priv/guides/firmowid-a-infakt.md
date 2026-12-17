@@ -11,7 +11,7 @@ category: wybor-programu
 > - inFakt wygrywa tam, gdzie firma chce księgowości w jednym abonamencie: samodzielnej z AutoKsięgowaniem albo z biurem księgowym od około 200 zł netto miesięcznie.
 > - Firmowid wygrywa w firmie usługowej z zespołem, bo liczy czas pracy w projektach, przyjmuje wnioski urlopowe i pokazuje wynik każdego projektu.
 > - Oba programy dają AI prawo zapisu w ChatGPT i Claude. W Firmowidzie fakturę zatwierdza się przyciskiem pod podglądem.
-> - Firmowid łączy przelewy z 29 banków i fintechów z fakturami już w planie za 0 zł.
+> - Firmowid łączy przelewy z 27 banków i fintechów z fakturami już w planie za 0 zł.
 
 inFakt czy Firmowid? inFakt, gdy firma chce zamknąć podatki w jednym abonamencie: od pakietu dla samodzielnej JDG po biuro księgowe i doradcę podatkowego. Firmowid, gdy prowadzi firmę usługową, w której liczą się godziny zespołu, przelewy i marża na projekcie.
 
@@ -22,7 +22,7 @@ inFakt łączy faktury z księgowością i biurem księgowym, a Firmowid łączy
 |                         | inFakt                                     | Firmowid                                    |
 | ----------------------- | ------------------------------------------ | ------------------------------------------- |
 | KSeF                    | od planu Mini, 9,90 zł netto               | bez limitu faktur od planu Darmowego        |
-| Przelewy                | konto UniCredit w inFakcie, połączenie AIS | 29 banków i fintechów, dopasowanie od 0 zł  |
+| Przelewy                | konto UniCredit w inFakcie, połączenie AIS | 27 banków i fintechów, dopasowanie od 0 zł  |
 | Ewidencja czasu, urlopy | brak w opisie oferty                       | licznik w projektach, wnioski z akceptacją  |
 | Projekty                | integracje Centrium i Mantreo              | wynik projektu z wynagrodzeniami            |
 | Księgowość              | samodzielna albo z biurem księgowym        | nie, biuro z rolą „księgowość” i paczka ZIP |
@@ -93,7 +93,7 @@ Firmowid jest lepszym wyborem, gdy:
 - wpływy przychodzą przez Stripe, Revolut albo Wise;
 - firma ma już swoje biuro księgowe i chce mu oddawać uporządkowane dokumenty.
 
-![Tabela porównawcza Firmowida i inFaktu: KSeF inFakt ma od planu Mini za 9,90 zł, Firmowid za 0 zł; księgowość samodzielna i z biurem ma inFakt; czas pracy, urlopy i wynik projektu ma Firmowid; przelewy z 29 banków i fintechów Firmowid łączy z fakturami w planie za 0 zł; AI z zapisem w ChatGPT i Claude inFakt ma od planu Plus, Firmowid w każdym planie.](/images/guides/firmowid-a-infakt.webp)
+![Tabela porównawcza Firmowida i inFaktu: KSeF inFakt ma od planu Mini za 9,90 zł, Firmowid za 0 zł; księgowość samodzielna i z biurem ma inFakt; czas pracy, urlopy i wynik projektu ma Firmowid; przelewy z 27 banków i fintechów Firmowid łączy z fakturami w planie za 0 zł; AI z zapisem w ChatGPT i Claude inFakt ma od planu Plus, Firmowid w każdym planie.](/images/guides/firmowid-a-infakt.webp)
 
 ## Najczęstsze pytania
 
