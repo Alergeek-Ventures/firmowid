@@ -52,6 +52,10 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :invoices,
       image: "/images/guides/funkcje/faktury-lista.webp",
+      image_alt:
+        gettext_noop(
+          "Invoice list in Firmowid: sales and cost invoices for December with the contractor, dates, status and amount"
+        ),
       path: "/ksef"
     },
     %{
@@ -69,6 +73,8 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :banking,
       image: "/images/guides/pomoc/transakcja-sugestie.webp",
+      image_alt:
+        gettext_noop("Bank transfer details in Firmowid with a suggested invoice to confirm"),
       page: "bank"
     },
     %{
@@ -86,6 +92,8 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :costs,
       image: "/images/guides/funkcje/faktury-zakupowe.webp",
+      image_alt:
+        gettext_noop("Cost invoices in Firmowid grouped by month, each with a status and amount"),
       page: "faktury-kosztowe"
     },
     %{
@@ -103,6 +111,10 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :analysis,
       image: "/images/guides/funkcje/analiza-podsumowanie.webp",
+      image_alt:
+        gettext_noop(
+          "Analysis summary in Firmowid: 7 PLN left from every 100 PLN of revenue, with costs and revenue below"
+        ),
       page: "analiza"
     },
     %{
@@ -120,6 +132,10 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :time,
       image: "/images/guides/funkcje/czas-formularz.webp",
+      image_alt:
+        gettext_noop(
+          "Time tracker in Firmowid: a running timer and a list of work sessions by project"
+        ),
       page: "czas-pracy"
     },
     %{
@@ -137,6 +153,8 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :team,
       image: "/images/guides/funkcje/zespol.webp",
+      image_alt:
+        gettext_noop("Team list in Firmowid with each person's role and hours for the month"),
       page: "zespol"
     },
     %{
@@ -154,6 +172,10 @@ defmodule FirmowidWeb.Landing.Components.Sections do
       ],
       visual: :inbox,
       image: "/images/guides/funkcje/skrzynka.webp",
+      image_alt:
+        gettext_noop(
+          "Firmowid inbox: three urgent matters, a leave request to approve and an overdue cost invoice"
+        ),
       page: "skrzynka"
     }
   ]
@@ -327,7 +349,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
           </div>
           <img
             src={feature.image}
-            alt={feature.title}
+            alt={feature.image_alt}
             width="1600"
             height={if feature.visual == :inbox, do: "1000", else: "1217"}
             loading="lazy"
@@ -804,6 +826,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
         | tags: Enum.map(feature.tags, &Gettext.gettext(Firmowid.Gettext, &1)),
           title: Gettext.gettext(Firmowid.Gettext, feature.title),
           description: Gettext.gettext(Firmowid.Gettext, feature.description),
+          image_alt: Gettext.gettext(Firmowid.Gettext, feature.image_alt),
           bullets: Enum.map(feature.bullets, &Gettext.gettext(Firmowid.Gettext, &1))
       }
     end)

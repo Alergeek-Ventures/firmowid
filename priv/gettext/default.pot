@@ -2258,6 +2258,11 @@ msgctxt "main navigation"
 msgid "Analysis"
 msgstr ""
 
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Analysis summary in Firmowid: 7 PLN left from every 100 PLN of revenue, with costs and revenue below"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/analysis_context.ex
 #, elixir-autogen, elixir-format
 msgid "Analysis the conversation is about"
@@ -2954,6 +2959,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "Bank transfer"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Bank transfer details in Firmowid with a suggested invoice to confirm"
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
@@ -5391,6 +5401,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Cost invoices imported from KSeF automatically"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Cost invoices in Firmowid grouped by month, each with a status and amount"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -8289,6 +8304,11 @@ msgstr ""
 msgid "Firmowid hesitates. Which category fits?"
 msgstr ""
 
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid inbox: three urgent matters, a leave request to approve and an overdue cost invoice"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/hero.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid is %{open_source}"
@@ -10022,6 +10042,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice items"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice list in Firmowid: sales and cost invoices for December with the contractor, dates, status and amount"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/views/index.ex
@@ -17323,6 +17348,11 @@ msgstr ""
 msgid "Team and working time"
 msgstr ""
 
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Team list in Firmowid with each person's role and hours for the month"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Technical data about the error, the page and the action, the browser, the identifiers of the user and the company, and log entries. Errors carry an IP address from our own infrastructure or from Cloudflare rather than yours; Sentry determines the country and city from that address and keeps them, not the address itself. After you accept analytics, also a recording of the moments around an error, with text, form fields and media masked. The data is in the EU; errors and recordings are kept for 90 days, logs for 30 days."
@@ -19811,6 +19841,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "page title"
 msgid "Time tracker"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Time tracker in Firmowid: a running timer and a list of work sessions by project"
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
