@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
   import FirmowidWeb.Onboarding.Components.StepPage
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Analytics
   alias Firmowid.Core
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CardData
@@ -50,7 +51,8 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
 
   defp found_company(socket, draft, user) do
     case Core.finalize_onboarding_draft(draft.id, user, actor: user) do
-      {:ok, %{organization: organization}} ->
+      {:ok, %{organization: organization, ksef_state: ksef_state, bank_state: bank_state}} ->
+        Analytics.capture_onboarding_founded(user, organization, ksef_state, bank_state)
         push_navigate(socket, to: Navigation.ready_path(organization.id))
 
       {:ok, %{error: _other}} ->

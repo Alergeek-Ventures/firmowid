@@ -2,10 +2,12 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
   @moduledoc "The bank step of the sign-up flow: skipping, and the return from the bank."
 
   use FirmowidWeb.ConnCase, async: false
+  use Oban.Testing, repo: Firmowid.Repo, prefix: "oban"
 
   import Phoenix.LiveViewTest
 
   alias Firmowid.Core
+  alias Firmowid.Finances.Workers.OnboardingRequisitionCheckWorker
 
   @moduletag capture_log: true
   @requisition_id "0b6c0f6e-5d0e-4b1f-9a5c-3f1f6a9c1d11"
@@ -96,9 +98,29 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert {:ok, %{bank_state: :connected, last_step: :bank}} = Core.get_onboarding_draft(token)
   end
 
+  # GoCardless rarely answers on the first question; the stub then speaks with another status.
+  defp restub_status(status) do
+    Req.Test.stub(:bank_data_requisition, fn conn ->
+      case {conn.method, conn.request_path} do
+        {"POST", "/api/v2/agreements/enduser/"} ->
+          Req.Test.json(conn, %{"id" => "agreement-1"})
+
+        {"POST", "/api/v2/requisitions/"} ->
+          Req.Test.json(conn, %{"id" => @requisition_id, "link" => "https://bank.example/login"})
+
+        {"GET", "/api/v2/requisitions/" <> _id} ->
+          Req.Test.json(conn, %{"status" => status, "accounts" => []})
+
+        {"DELETE", _path} ->
+          Req.Test.json(conn, %{})
+      end
+    end)
+  end
+
   test "coming back from the bank with an error shows it and marks the bank that failed" do
     {conn, token} = visitor()
     token |> draft() |> sent_to_bank()
+    restub_status("RJ")
 
     returned =
       get(
@@ -112,6 +134,45 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert has_element?(view, "#bank-notice[data-kind=error]")
     assert has_element?(view, "#institution-#{@bank}.border-black")
     assert {:ok, %{bank_state: :failed}} = Core.get_onboarding_draft(token)
+  end
+
+  # The error in the address alone must not fail a requisition GoCardless has linked.
+  test "an error parameter does not fail a linked requisition" do
+    {conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+
+    returned =
+      get(
+        conn,
+        "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}&error=UserCancelledSession"
+      )
+
+    assert redirected_to(returned) == "/rejestracja/bank"
+    assert {:ok, %{bank_state: :connected}} = Core.get_onboarding_draft(token)
+  end
+
+  test "a requisition still processing at the return is checked again until it is linked" do
+    {conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+    draft = Core.get_onboarding_draft!(token)
+    restub_status("GC")
+
+    returned =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        get(conn, "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
+      end)
+
+    assert redirected_to(returned) == "/rejestracja/bank"
+    assert {:ok, %{bank_state: :connecting}} = Core.get_onboarding_draft(token)
+
+    [job] = all_enqueued(worker: OnboardingRequisitionCheckWorker)
+
+    assert job.args["draft_id"] == draft.id
+    assert job.args["requisition_id"] == @requisition_id
+
+    restub_status("LN")
+    assert :ok = OnboardingRequisitionCheckWorker.perform(job)
+    assert {:ok, %{bank_state: :connected}} = Core.get_onboarding_draft(token)
   end
 
   test "a return in a browser without the flow's cookie says the bank is saved" do

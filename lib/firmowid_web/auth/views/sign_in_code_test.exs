@@ -170,7 +170,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     assert {:error, {:redirect, %{to: "/organizacja"}}} = live(recycle(conn), redirected_to(conn))
 
     # ...and the old page that creates a company hands it over to the sign-up flow.
-    assert {:error, {:redirect, %{to: "/rejestracja/nip"}}} =
+    assert {:error, {:redirect, %{to: "/rejestracja"}}} =
              live(recycle(conn), ~p"/organizacja")
   end
 
