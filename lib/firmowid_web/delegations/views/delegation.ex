@@ -22,6 +22,10 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
   # Expense documents by category, then the related document and the statement of an expense.
   @document_uploads [:transport, :accommodation, :other, :related_document, :statement_document]
 
+  # The categories take several files at once; a related document or a statement belongs to one expense.
+  @expense_uploads [:transport, :accommodation, :other]
+  @max_expense_files 10
+
   @impl true
   def mount(%{"reference" => reference}, _session, socket) do
     case load_delegation(reference, socket) do
@@ -115,7 +119,8 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
   end
 
   @impl true
-  def handle_event("upload", _params, socket), do: {:noreply, assign(socket, :uploading?, true)}
+  def handle_event("upload", _params, socket),
+    do: {:noreply, socket |> cancel_excess_entries() |> assign(:uploading?, true)}
 
   def handle_event("upload-related-document", _params, socket), do: {:noreply, assign(socket, :uploading?, true)}
 
@@ -357,7 +362,7 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
   defp allow_document_upload(socket, name) do
     allow_upload(socket, name,
       accept: ~w(.pdf .png .jpg .jpeg),
-      max_entries: 1,
+      max_entries: if(name in @expense_uploads, do: @max_expense_files, else: 1),
       auto_upload: true,
       progress: guard_upload_progress(&handle_upload_progress/3, :ash_scope)
     )
@@ -700,6 +705,15 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
   defp assign_complete_form(socket, form) do
     %{expense_forms: expense_forms, trip_forms: trip_forms} = SettlementForm.nested_forms(form)
     assign(socket, complete_form: form, expense_forms: expense_forms, trip_forms: trip_forms)
+  end
+
+  # LiveView keeps the files over the limit without ever uploading them, which would leave the page waiting.
+  defp cancel_excess_entries(socket) do
+    Enum.reduce(@expense_uploads, socket, fn name, socket ->
+      socket.assigns.uploads[name].entries
+      |> Enum.drop(@max_expense_files)
+      |> Enum.reduce(socket, &cancel_upload(&2, name, &1.ref))
+    end)
   end
 
   defp uploads_in_progress?(socket) do
