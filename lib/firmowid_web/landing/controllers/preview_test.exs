@@ -143,7 +143,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
 
     for path <- [
           "/ksef",
-          "/funkcje/bank",
+          "/funkcje/bank#banki-i-waluty",
           "/funkcje/czas-pracy",
           "/funkcje/analiza",
           "/funkcje/claude-chatgpt-mcp"
@@ -163,15 +163,14 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     @ctas %{
       "navbar_login" => ["Zaloguj się"],
       "navbar_trial" => ["Wypróbuj"],
-      "hero_trial" => ["Policz 3 projekty za darmo"],
+      "hero_trial" => ["Zacznij za darmo"],
       "pricing_free" => ["Załóż darmowe konto"],
       "pricing_mini" => ["Wypróbuj za darmo"],
       "pricing_przedsiebiorca" => ["Wypróbuj za darmo"],
       "pricing_firma" => ["Wypróbuj za darmo"],
-      "final_trial" => ["Zacznij za darmo", "Zacznij za darmo"],
+      "final_trial" => ["Zacznij za darmo"],
       "demo_booking" => ["Umów 15-minutową rozmowę"],
-      "case_study_request" => ["Wyślijcie mi case study"],
-      "github" => ["GitHub", "open source", "Zobacz na GitHubie"],
+      "github" => ["GitHub", "Zobacz na GitHubie"],
       "open_source" => ["Więcej o open source"]
     }
 

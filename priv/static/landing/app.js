@@ -11,94 +11,39 @@
   document.documentElement.classList.add('js');
 
   /* ---------- texts in the page language (<html lang>) ---------- */
-  const slavic = (one, few, many) => n => {
-    const d = n % 10, t = n % 100;
-    return n + ' ' + (n === 1 ? one : d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many);
-  };
   const TEXTS = {
     pl: {
-      num: 'pl-PL', cur: 'zł', dec: ',', h: 'h',
+      num: 'pl-PL', cur: 'zł', dec: ',',
       months: ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'],
-      tip: '<b>Lipiec 2026</b><span>Wynik <i>−4 210 zł</i></span><span>Przychody <i>52 300 zł</i></span><span>Wydatki <i>56 510 zł</i></span>',
       whole: 'Cała firma', show: 'Pokaż: ', left: n => `zostało ${n} zł`,
-      caps: [
-        'Liczą się tylko opłacone faktury. Nieopłacone widzisz osobno, poza sumą.',
-        'Miesiąc pojawia się na wykresie, gdy się skończy i najwyżej dwie jego faktury czekają na zapłatę.',
-        'Koszt projektu to godziny zespołu razy stawka plus jego udział w kosztach firmy.',
-        'Przelew z banku sam przypina się do faktury. Niepewne dopasowania zatwierdzasz jednym kliknięciem.',
-      ],
       qa: [
         ['Który miesiąc był najsłabszy i dlaczego?', '<b>Lipiec: strata 4 210 zł.</b> Przychody spadły o 31%, a koszt podwykonawców został bez zmian.'],
         ['Na co idzie najwięcej moich pieniędzy?', '<b>Wynagrodzenia i ZUS: 41 zł</b> z każdych 100 zł przychodu. Dalej podwykonawcy, 18 zł.'],
         ['Które koszty odbiegają od zwykłych?', '<b>Oprogramowanie i IT: 7 200 zł</b>, zwykle 5 100 zł (+41%). Doszły licencje dla dwóch osób.'],
       ],
       cmp: ['Październik · 7 200 zł', 'Zwykle · 5 100 zł'],
-      people: slavic('osoba', 'osoby', 'osób'), things: slavic('rzecz', 'rzeczy', 'rzeczy'),
-      swap: [
-        ['Program do faktur', 'Faktury i KSeF bez limitu'],
-        ['Program do czasu pracy', 'Czasośledź'],
-        ['Wpłaty sprawdzane ręcznie', 'Przelew sam przypina się do faktury'],
-        ['Wynik w Excelu', 'Analiza: ile zostaje ze 100 zł'],
-        ['Urlopy w mailach', 'Wnioski z akceptacją'],
-      ],
-      plans: ['Darmowy', 'Mini', 'Przedsiębiorca', 'Firma'],
-      perYear: ' / rok', perHour: ' za godzinę', weekly: ' tygodniowo', say: 'Z Firmowidem oszczędzasz rocznie ',
     },
     en: {
-      num: 'en-US', cur: 'PLN', dec: '.', h: 'h',
+      num: 'en-US', cur: 'PLN', dec: '.',
       months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-      tip: '<b>July 2026</b><span>Result <i>−4,210 PLN</i></span><span>Revenue <i>52,300 PLN</i></span><span>Expenses <i>56,510 PLN</i></span>',
       whole: 'Whole company', show: 'Show: ', left: n => `${n} PLN left`,
-      caps: [
-        'Only paid invoices count. Unpaid ones are shown separately, outside the total.',
-        'A month appears on the chart once it ends and no more than two of its invoices are still waiting for payment.',
-        'A project’s cost is the team’s hours times the rate, plus its share of company costs.',
-        'A transfer from the bank attaches itself to the invoice. You approve uncertain matches with one click.',
-      ],
       qa: [
         ['Which month was the weakest and why?', '<b>July: a loss of 4,210 PLN.</b> Revenue fell by 31%, while subcontractor costs stayed the same.'],
         ['Where does most of my money go?', '<b>Salaries and ZUS: 41 PLN</b> of every 100 PLN of revenue. Next come subcontractors, 18 PLN.'],
         ['Which costs are out of the ordinary?', '<b>Software and IT: 7,200 PLN</b>, usually 5,100 PLN (+41%). Licences for two more people were added.'],
       ],
       cmp: ['October · 7,200 PLN', 'Usually · 5,100 PLN'],
-      people: n => n === 1 ? '1 person' : n + ' people', things: n => n === 1 ? '1 thing' : n + ' things',
-      swap: [
-        ['Invoicing software', 'Unlimited invoices and KSeF'],
-        ['Time tracking software', 'Time tracker'],
-        ['Payments checked by hand', 'The transfer attaches itself to the invoice'],
-        ['Result in Excel', 'Analysis: what’s left of every 100 PLN'],
-        ['Leave by email', 'Requests with approval'],
-      ],
-      plans: ['Free', 'Mini', 'Entrepreneur', 'Company'],
-      perYear: ' / year', perHour: ' an hour', weekly: ' a week', say: 'With Firmowid you save per year ',
     },
     uk: {
-      num: 'uk-UA', cur: 'зл', dec: ',', h: 'год',
+      num: 'uk-UA', cur: 'зл', dec: ',',
       months: ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'],
-      tip: '<b>Липень 2026</b><span>Результат <i>−4 210 зл</i></span><span>Доходи <i>52 300 зл</i></span><span>Витрати <i>56 510 зл</i></span>',
       whole: 'Уся фірма', show: 'Показати: ', left: n => `залишилося ${n} зл`,
-      caps: [
-        'Враховуються лише оплачені рахунки. Неоплачені видно окремо, поза сумою.',
-        'Місяць зʼявляється на графіку, коли він закінчився і щонайбільше два його рахунки чекають на оплату.',
-        'Вартість проєкту складається з годин команди, помножених на ставку, і його частки у витратах фірми.',
-        'Переказ із банку сам привʼязується до рахунку. Непевні зіставлення ви затверджуєте одним кліком.',
-      ],
       qa: [
         ['Який місяць був найслабшим і чому?', '<b>Липень: збиток 4 210 зл.</b> Доходи впали на 31%, а витрати на субпідрядників не змінилися.'],
         ['На що йде найбільше моїх грошей?', '<b>Зарплати і ZUS: 41 зл</b> з кожних 100 зл доходу. Далі субпідрядники, 18 зл.'],
         ['Які витрати відрізняються від звичайних?', '<b>Софт і IT: 7 200 зл</b>, зазвичай 5 100 зл (+41%). Додалися ліцензії для двох осіб.'],
       ],
       cmp: ['Жовтень · 7 200 зл', 'Зазвичай · 5 100 зл'],
-      people: slavic('особа', 'особи', 'осіб'), things: slavic('річ', 'речі', 'речей'),
-      swap: [
-        ['Програма для рахунків', 'Рахунки й KSeF без ліміту'],
-        ['Програма для обліку часу', 'Облік часу'],
-        ['Надходження перевіряються вручну', 'Переказ сам привʼязується до рахунку'],
-        ['Результат в Excel', 'Аналіз: скільки залишається зі 100 зл'],
-        ['Відпустки в листах', 'Заявки з погодженням'],
-      ],
-      plans: ['Безкоштовний', 'Міні', 'Підприємець', 'Компанія'],
-      perYear: ' / рік', perHour: ' за годину', weekly: ' на тиждень', say: 'З Firmowid ви заощаджуєте за рік ',
     },
   };
   const T = TEXTS[document.documentElement.lang] || TEXTS.pl;
@@ -140,7 +85,6 @@
     };
     draw(); setInterval(() => { s++; draw(); }, 1000);
   }
-  tick($('#timer2'), 51 * 60 + 12);
 
   /* ---------- charts ---------- */
   const LABS = T.months;
@@ -170,11 +114,6 @@
   function zeroChart(cols) { cols.forEach(c => { const b = $('.col__bar', c); b.style.transitionDelay = '0ms'; b.style.height = 0; $('.col__val', c).style.opacity = 0; }); }
 
   const firm = [12.4, 9.8, 15.1, 6.2, 11.9, 14.3, -4.2, 10.6, 21.6, 18.4, null, null];
-  const c1 = buildChart($('#chart1'));
-  const tip = document.createElement('div');
-  tip.className = 'tip';
-  tip.innerHTML = T.tip;
-  $('#chart1').append(tip);
 
   const projects = [
     { name: 'CODEXA', v: [7.1, 6.4, 8.8, 5.2, 7.9, 9.6, 2.1, 6.8, 11.2, 9.8, null, null], rev: 214000, cost: 139100, keep: 35 },
@@ -207,31 +146,32 @@
     at(4300, () => { hit.classList.add('gone'); cnt.textContent = '2'; });
   }
 
+  /* ---------- invoices: one goes to KSeF, a cost invoice comes in ---------- */
+  let invoicesT = [];
+  function playInvoices() {
+    const sent = $('#invhit'), cost = $('#costnew');
+    invoicesT.forEach(clearTimeout);
+    sent.className = 'due'; cost.className = 'due hit gone';
+    invoicesT = [setTimeout(() => sent.classList.add('hit'), 1300), setTimeout(() => cost.classList.remove('gone'), 2900)];
+  }
+
   /* ---------- auto tabs ---------- */
   const tabs = $$('.tab'), panels = $$('.panel'), side = $$('.app__side li');
   let cur = -1, tabsOn = false, advanceTimer;
-  const CAPS = T.caps;
-  $('#tabcap').textContent = CAPS[0];
   function go(i) {
     clearTimeout(advanceTimer);
     cur = i;
     tabs.forEach((t, k) => { t.classList.remove('on'); if (k === i) { void t.offsetWidth; t.classList.add('on'); } t.setAttribute('aria-selected', k === i); });
     panels.forEach((p, k) => p.classList.toggle('on', k === i));
     side.forEach(li => li.classList.toggle('act', (li.dataset.m || '').includes(String(i))));
-    $('#tabcap').textContent = CAPS[i];
-    clearInterval(pjTimer); tip.classList.remove('show');
-    if (i === 1) { zeroChart(c1); setTimeout(() => drawChart(c1, firm), 60); setTimeout(() => {
-      if (cur !== 1) return;
-      const col = c1[6], r = col.getBoundingClientRect(), R = $('#chart1').getBoundingClientRect();
-      tip.style.left = Math.min(R.width - 184, Math.max(4, r.left - R.left + r.width + 6)) + 'px';
-      tip.style.top = '34%';
-      tip.classList.add('show');
-    }, 1700); }
+    clearInterval(pjTimer);
     if (i === 2) { pj = 0; pjPrev = { rev: 0, cost: 0 }; zeroChart(c2); setTimeout(() => showProject(0, true), 60);
       if (!reduce) pjTimer = setInterval(() => { pj = (pj + 1) % projects.length; showProject(pj); }, 2300); }
-    if (i === 3) playInbox();
-    if (i === 0) setTimeout(() => { if (cur === 0) point($('.panel.on .bar100--app .seg--keep')); }, 1500);
-    if (i === 3) setTimeout(() => { if (cur === 3) point($('#duehit .due__ok')); }, 2600);
+    if (i === 0) playInvoices();
+    if (i === 1) playInbox();
+    if (i === 3) setTimeout(() => { if (cur === 3) point($('.panel.on .bar100--app .seg--keep')); }, 1500);
+    if (i === 0) setTimeout(() => { if (cur === 0) point($('#invhit .due__ok')); }, 1700);
+    if (i === 1) setTimeout(() => { if (cur === 1) point($('#duehit .due__ok')); }, 2600);
   }
 
   /* cursor that "uses" the app between tabs */
@@ -246,10 +186,10 @@
   }
   // what the cursor clicks to get to panel n
   const clickFor = n => [
-    () => side.find(li => (li.dataset.m || '').includes('0')),
-    () => $$('.panel.on .pill')[1],
-    () => $('.panel.on .chip'),
-    () => side.find(li => li.dataset.m === '3'),
+    () => side.find(li => li.dataset.m === '0'),
+    () => side.find(li => li.dataset.m === '1'),
+    () => side.find(li => li.dataset.m === '23'),
+    () => $('.panel.on .pill'),
   ][n]();
   function advance(n) {
     if (point(clickFor(n), true)) advanceTimer = setTimeout(() => go(n), 820); else go(n);
@@ -294,85 +234,6 @@
     $('.plans').classList.toggle('yearly', b.dataset.b === 'y');
     $$('.plan__price b[data-m]').forEach(p => tween(p, +p.textContent, +p.dataset[b.dataset.b], 450));
   }));
-
-  /* ---------- cost calculator ---------- */
-  const cmpf = $('#cmpf'), cmpout = $('#cmpout');
-  if (cmpf) {
-    const v = id => +$('#' + id).value || 0, on = id => $('#' + id).checked;
-    const people = T.people;
-    const zl = n => (n < 0 ? '−' : '') + fmt(Math.abs(n)) + ' ' + T.cur;
-    // what each ticked habit turns into in Firmowid
-    const SWAP = ['q-inv', 'q-time', 'q-bank', 'q-sheet', 'q-leave'].map((id, i) => [id, ...T.swap[i]]);
-    let shown = 0, sayTimer, last = {};
-    const calc = () => {
-      const team = v('q-team'), h = v('q-h'), r = v('q-r'), share = 0.5; // half of the time comes back; Bonobo got back 9 of 10 hours
-      // plan from the public price list, yearly billing
-      const plan = team <= 2 && !on('q-leave') ? [T.plans[0], 0]
-        : team <= 3 && !on('q-leave') ? [T.plans[1], 84]
-        : team <= 5 ? [T.plans[2], 276] : [T.plans[3], 1428];
-      const now = ((on('q-inv') ? v('q-inv-p') : 0) + (on('q-time') ? v('q-time-p') : 0)) * 12;
-      const hours = h * 52 * share, time = hours * r, total = now - plan[1] + time;
-      $('#q-team-out').textContent = people(team);
-      $('#q-h-out').textContent = String(h).replace('.', T.dec) + ' ' + T.h;
-      $('#q-r-out').textContent = r + ' ' + T.cur;
-      $('#r-now').textContent = zl(now) + T.perYear;
-      $('#r-plan').textContent = plan[0];
-      $('#r-fw').textContent = zl(plan[1]) + T.perYear;
-      $('#r-hours').textContent = fmt(hours);
-      $('#r-rate').textContent = r + ' ' + T.cur;
-      $('#r-time').textContent = zl(time);
-      $('#r-swap').innerHTML = SWAP.filter(s => on(s[0])).map(s => `<li><s>${s[1]}</s><i>→</i><b>${s[2]}</b></li>`).join('');
-      tween($('#r-total'), shown, total, 350, n => (n < 0 ? '−' : '') + fmt(Math.abs(n)));
-      shown = total;
-      last = { team_size: team, tools_cost_per_year: now, hours_per_week: h, hourly_cost: r, savings_per_year: Math.round(total) };
-      clearTimeout(sayTimer);
-      sayTimer = setTimeout(() => { if (!cmpout.classList.contains('is-waiting')) $('#r-say').textContent = T.say + zl(total); }, 600);
-    };
-    // The page only announces what happened in the calculator. The telemetry script
-    // listens and sends it when the visitor has accepted analytics.
-    const announce = detail => document.dispatchEvent(new CustomEvent('firmowid:calculator', { detail }));
-    const seen = new Set();
-    const step = n => { if (!seen.has(n)) { seen.add(n); announce({ type: 'step', step: n }); } };
-    let reached = 0, doneTimer, completed = false;
-    // the result counts as read once the last question is open and the answers stay put for 3 s
-    const settle = () => {
-      if (completed || reached < 2) return;
-      clearTimeout(doneTimer);
-      doneTimer = setTimeout(() => { completed = true; announce({ type: 'completed', ...last }); }, 3000);
-    };
-    cmpf.addEventListener('input', () => { calc(); step(1); settle(); });
-    cmpf.addEventListener('submit', e => e.preventDefault());
-    calc();
-
-    // one question at a time: later steps stay blurred until the earlier one is answered
-    const steps = $$('.step', cmpf);
-    const things = T.things;
-    const summary = [
-      () => $('#q-team-out').textContent,
-      () => things($$('.opt > input:checked', cmpf).length),
-      () => $('#q-h-out').textContent + T.weekly + ' · ' + $('#q-r-out').textContent + T.perHour,
-    ];
-    // the result stays blurred until all three questions are on screen, so nobody reads a number built on defaults
-    const openStep = n => {
-      reached = Math.max(reached, n);
-      const waiting = reached < steps.length - 1;
-      cmpout.classList.toggle('is-waiting', waiting);
-      $('.calc__reveal', cmpout).inert = waiting;
-      if (!waiting) calc();
-      steps.forEach((s, i) => {
-        s.classList.toggle('is-open', i === n);
-        s.classList.toggle('is-locked', i > reached);
-        s.classList.toggle('is-done', i < reached || (i <= reached && i !== n));
-        $('.step__sum', s).textContent = i !== n && i <= reached ? summary[i]() : '';
-      });
-    };
-    steps.forEach((s, i) => {
-      const next = $('.step__next', s);
-      if (next) next.addEventListener('click', () => { step(1); openStep(i + 1); step(i + 2); settle(); });
-      $('legend', s).addEventListener('click', () => { if (i <= reached) openStep(i); });
-    });
-    openStep(0);
-  }
 
   /* ---------- cookie consent: the banner stays until the visitor chooses. The choice is the same
      cookie the rest of the site reads, and the telemetry script hears it as an event. ---------- */
