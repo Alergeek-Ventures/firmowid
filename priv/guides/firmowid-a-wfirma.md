@@ -47,7 +47,7 @@ Stan na 9.12.2026, ceny netto; wFirma przy rozliczeniu rocznym.
 
 Źródła: [cennik wFirmy](https://wfirma.pl/cennik) i [cennik Firmowida](/cennik).
 
-Bank i urlopy są w wFirmie w dwóch różnych pakietach po 60 zł netto, a w Firmowidzie w jednym planie Przedsiębiorca za 29 zł netto. Pakiety wFirmy obejmują przy tym KPiR i listy płac. Na próbę wFirma daje 30 dni, Firmowid 60 dni płatnego planu.
+Bank i urlopy są w wFirmie w dwóch różnych pakietach po 60 zł netto, a w Firmowidzie w jednym planie Przedsiębiorca za 29 zł netto. Pakiety wFirmy obejmują przy tym KPiR i listy płac. Na próbę wFirma daje 30 dni, Firmowid 60 dni płatnego planu. Inne programy z KSeF za 0 zł opisujemy w poradniku [darmowe programy do KSeF](/poradnik/darmowe-programy-ksef).
 
 ## Jak każda z platform obsługuje faktury i KSeF?
 
@@ -100,7 +100,11 @@ Za Firmowidem przemawia sytuacja, w której:
 
 ### Czy wFirma to dobry program?
 
-Dla firmy, która chce samodzielnie prowadzić księgowość i kadry, tak. Zespołowi, który rozlicza projekty i godziny, moduł projektów wFirmy da listę zadań bez wyniku finansowego.
+Dla firmy, która chce samodzielnie prowadzić księgowość i kadry, tak. Zespołowi, który rozlicza projekty i godziny, moduł projektów wFirmy da listę zadań bez wyniku finansowego. W rozmowach z przedsiębiorcami słyszymy też, że wFirma bywa mało intuicyjna i przeciążona: sam pakiet Księgowość ma w cenniku 15 pozycji, od KPiR po miękką windykację.
+
+### Czy można używać wFirmy i Firmowida razem?
+
+Tak. Faktury mogą trafiać do KSeF z obu programów, księgowość zostaje w wFirmie, a w Firmowidzie są czas pracy i wynik projektów. Po połączeniu z KSeF Firmowid pobiera faktury z ostatnich 30 dni, a potem sprawdza system co 2 godziny.
 
 ### Ile kosztuje wFirma?
 
