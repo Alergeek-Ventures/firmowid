@@ -94,6 +94,12 @@ defmodule Firmowid.Billing.AssistantEmail do
             count: PlanCatalog.plan!(plan).monthly_assistant_questions
           ),
         plans_label: gettext("See the plans"),
+        booking_heading: gettext("Want to see what it can do?"),
+        booking_text:
+          gettext(
+            "Book 15 minutes, and I will show you on a demo account what the Assistant on the most capable model does for your company."
+          ),
+        booking_label: gettext("Pick a time"),
         # The pricing page, as the subscription settings open for the owner only.
         plans_url: url(~p"/cennik")
       }
@@ -251,9 +257,14 @@ defmodule Firmowid.Billing.AssistantEmail do
     """
   end
 
-  # The welcome period's goodbye: a short note with a link to the plans.
+  # The welcome period's goodbye: a short note with a link to the plans and a booking.
   defp welcome_end_html(content) do
-    assigns = Map.merge(content, %{home_url: url(~p"/"), pomoc_url: url(~p"/pomoc")})
+    assigns =
+      Map.merge(content, %{
+        booking_url: @booking_url,
+        home_url: url(~p"/"),
+        pomoc_url: url(~p"/pomoc")
+      })
 
     ~H"""
     <.letter title={@greeting} preheader={@heading} lang={@lang}>
@@ -261,6 +272,13 @@ defmodule Firmowid.Billing.AssistantEmail do
       <.paragraph>
         {typeset(@text)}
         <.text_link href={@plans_url}>{@plans_label}</.text_link>
+      </.paragraph>
+
+      <.divider margin="40px 0" />
+      <.heading margin="0 0 12px">{@booking_heading}</.heading>
+      <.paragraph>
+        {typeset(@booking_text)}
+        <.text_link href={@booking_url}>{@booking_label}</.text_link>
       </.paragraph>
       <.signature />
 
@@ -280,6 +298,8 @@ defmodule Firmowid.Billing.AssistantEmail do
     #{content.text}
 
     #{content.plans_label}: #{content.plans_url}
+
+    #{content.booking_heading} #{content.booking_text}\n#{content.booking_label}: #{@booking_url}
 
     Stanisław Madej
     Firmowid · stanislaw@firmowid.pl
