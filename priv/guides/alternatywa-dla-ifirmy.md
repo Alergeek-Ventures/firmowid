@@ -2,7 +2,7 @@
 title: "Alternatywa dla iFirmy: więcej niż 3 faktury za darmo"
 description: "iFirma jest darmowa do trzech faktur miesięcznie, potem kosztuje 12,50 zł netto. Programy z KSeF bez limitu faktur i to, co warto zostawić w iFirmie."
 published: 2026-12-01
-updated: 2026-12-15
+updated: 2026-12-17
 category: wybor-programu
 ---
 
@@ -22,16 +22,15 @@ Na górze strony producent pisze: „Pełna integracja z KSeF w każdym pakiecie
 
 ## Jaki program do faktur jest bez limitu?
 
-| Program                       | Faktury za 0 zł   | Stan na    |
-| ----------------------------- | ----------------- | ---------- |
-| Firmowid Darmowy              | bez limitu        | 23.11.2026 |
-| Aplikacja Podatnika KSeF (MF) | bez limitu        | 23.11.2026 |
-| ProFak, na komputer           | bez limitu        | 11.11.2026 |
-| KsefInvoice, na komputer      | bez limitu        | 11.11.2026 |
-| Fakturownia Micro             | 3 miesięcznie     | 11.11.2026 |
-| wFirma, Fakturowanie i CRM    | limitu nie podano | 23.11.2026 |
+| Program                       | Faktury za 0 zł | Stan na    |
+| ----------------------------- | --------------- | ---------- |
+| Firmowid Darmowy              | bez limitu      | 23.11.2026 |
+| Aplikacja Podatnika KSeF (MF) | bez limitu      | 23.11.2026 |
+| ProFak, na komputer           | bez limitu      | 11.11.2026 |
+| KsefInvoice, na komputer      | bez limitu      | 11.11.2026 |
+| Fakturownia Micro             | 3 miesięcznie   | 11.11.2026 |
 
-O wFirmie producent pisze tylko: „Wystawiaj i wysyłaj do KSeF faktury sprzedaży bez dodatkowych kosztów i limitów”. Plany na 5 i 10 dokumentów: [alternatywa dla Fakturowni](/poradnik/alternatywa-dla-fakturowni).
+wFirmy w tej tabeli nie ma, bo planu za 0 zł nie sprzedaje: pakiet Fakturowanie i CRM kosztuje 25 zł netto miesięcznie, a nowe konto ma 30 dni próbnych. Plany na 5 i 10 dokumentów: [alternatywa dla Fakturowni](/poradnik/alternatywa-dla-fakturowni).
 
 ## Czym różni się Firmowid?
 
@@ -78,7 +77,7 @@ Tak, oczywiście. Można mieć KSeF, z którego korzystają oba programy. Rozlic
 ## Źródła
 
 - [iFirma: cennik](https://www.ifirma.pl/cennik/), dostęp 23.11.2026.
-- [wFirma: cennik](https://wfirma.pl/cennik) i [program do fakturowania](https://wfirma.pl/program-do-fakturowania), dostęp 23.11.2026.
+- [wFirma: cennik](https://wfirma.pl/cennik), dostęp 17.12.2026.
 - Fakturownia, ProFak, KsefInvoice: stan 11.11.2026, za tekstem [darmowe programy do faktur z KSeF](/poradnik/darmowe-programy-ksef).
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 23.11.2026.
 - [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 30.11.2026.

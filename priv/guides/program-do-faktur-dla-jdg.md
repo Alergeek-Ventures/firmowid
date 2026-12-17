@@ -2,7 +2,7 @@
 title: "Najprostszy program do faktur dla JDG: jak wybrać z KSeF"
 description: "Najprostszy program do faktur dla nowej JDG: konto bez karty, połączenie z KSeF w kilka minut i brak limitu faktur. Który program dla kogo, z cenami."
 published: 2026-11-06
-updated: 2026-12-15
+updated: 2026-12-17
 category: wybor-programu
 ---
 
@@ -89,7 +89,7 @@ Ryczałt również nie. Forma opodatkowania decyduje o ewidencji, którą prowad
 | Aplikacja Podatnika KSeF (MF) | jedyny                     | 0 zł                  | nie                            | nie dotyczy           | nie                   | 23.11.2026 |
 | Firmowid                      | Darmowy, bez limitu faktur | 0 zł                  | 1 konto w planie Darmowym      | 60 dni płatnego planu | nie                   | 1.12.2026  |
 | Fakturownia                   | Micro, 3 faktury           | 0 zł                  | od planu Standard              | 30 dni                | od planu Pro          | 1.12.2026  |
-| wFirma                        | Księgowość, z fakturami    | 60 zł                 | w pakiecie Księgowość          | 30 dni                | w tym pakiecie        | 9.12.2026  |
+| wFirma                        | Fakturowanie i CRM         | 25 zł                 | w pakiecie Księgowość, 60 zł   | 30 dni                | pakiet Księgowość     | 17.12.2026 |
 | iFirma                        | do 3 faktur                | 0 zł, potem 12,50 zł  | integracja z kontami bankowymi | cennik nie podaje     | osobny pakiet, 149 zł | 1.12.2026  |
 | inFakt                        | Mini                       | od 9,90 zł            | własne konto firmowe           | 30 dni                | od planu Standard     | 1.12.2026  |
 
@@ -177,5 +177,6 @@ Do samych faktur często tak. Porównanie jest w tekście [KSeF w banku, aplikac
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 24.11.2026.
 - [iFirma: cennik](https://www.ifirma.pl/cennik/), dostęp 1.12.2026.
 - Firmowid, [cennik](https://firmowid.pl/cennik), dostęp 1.12.2026.
-- [Fakturownia: cennik](https://fakturownia.pl/cennik), [wFirma: cennik](https://wfirma.pl/cennik) i [inFakt: program do KSeF](https://www.infakt.pl/program-do-ksef/), dostęp 1.12.2026.
+- [Fakturownia: cennik](https://fakturownia.pl/cennik) i [inFakt: program do KSeF](https://www.infakt.pl/program-do-ksef/), dostęp 1.12.2026.
+- [wFirma: cennik](https://wfirma.pl/cennik), dostęp 17.12.2026.
 - Ustawa o podatku dochodowym od osób fizycznych, art. 24a; ustawa o zryczałtowanym podatku dochodowym, art. 15; ustawa o VAT, art. 109 ust. 3b.

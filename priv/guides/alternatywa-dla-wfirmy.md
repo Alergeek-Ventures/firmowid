@@ -2,23 +2,23 @@
 title: "Alternatywa dla wFirmy: faktury i KSeF bez księgowości"
 description: "wFirma to księgowość online za 60 zł netto miesięcznie. Kto potrzebuje faktur z KSeF, czasu pracy i rentowności projektów, ma też inne programy."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-17
 category: wybor-programu
 ---
 
-W cenniku wFirmy z 23 listopada 2026 r. pakiet Księgowość kosztuje 60 zł netto miesięcznie. Pakiet Fakturowanie i CRM ma cenę 0 zł.
+W cenniku wFirmy z 17 grudnia 2026 r. pakiet Księgowość kosztuje 60 zł netto miesięcznie. Pakiet Fakturowanie i CRM kosztuje 25 zł, a planu za 0 zł nie ma.
 
 ## Ile kosztuje wFirma?
 
 | Pakiet                       | Cena netto za miesiąc | Co zawiera według cennika                                     |
 | ---------------------------- | --------------------- | ------------------------------------------------------------- |
-| Fakturowanie i CRM           | 0 zł                  | fakturowanie, CRM, projekty i zadania, magazyn mini           |
+| Fakturowanie i CRM           | 25 zł                 | fakturowanie, KSeF, CRM, projekty i zadania, magazyn mini     |
 | Księgowość                   | 60 zł                 | KPiR, ryczałt, JPK_V7, e-Deklaracje i e-ZUS, Płatności i Bank |
 | Kadry, płace i ubezpieczenia | 60 zł                 | kadry, płace, deklaracje do ZUS                               |
 | Magazyn                      | 40 zł                 | stany magazynowe online                                       |
 | Pełna księgowość             | 139 zł                | księga handlowa                                               |
 
-Ceny dotyczą rozliczenia rocznego. Nowe konto ma „30 dni za darmo”. O KSeF producent pisze: „Wystawiaj i wysyłaj do KSeF faktury sprzedaży bez dodatkowych kosztów i limitów”.
+Ceny dotyczą rozliczenia rocznego, a Fakturowanie i CRM kosztuje tyle samo przy miesięcznym. Nowe konto ma „30 dni za darmo”. O KSeF producent pisze: „Wystawiaj i wysyłaj do KSeF faktury sprzedaży bez dodatkowych kosztów i limitów”.
 
 ## Jakie programy zamiast wFirmy?
 
@@ -73,11 +73,11 @@ Firmowid po połączeniu z KSeF pobiera faktury z ostatnich 30 dni. Potem sprawd
 
 Firmowid tego nie robi.
 
-![Programy z fakturami i KSeF zamiast wFirmy, ceny netto za miesiąc. Aplikacja Podatnika KSeF ministerstwa: wysyłka i odbiór, bezpłatna. iFirma: KSeF w każdym pakiecie, 0 zł do 3 faktur, potem 12,50 zł. Fakturownia Micro: 0 zł, 3 faktury miesięcznie. inFakt: 9,90 zł przy płatności rocznej. Firmowid Darmowy: 0 zł, bez limitu. W wFirmie pakiet Fakturowanie i CRM ma cenę 0 zł, a Księgowość 60 zł netto miesięcznie przy rozliczeniu rocznym.](/images/guides/alternatywa-dla-wfirmy-programy.webp)
+![Programy z fakturami i KSeF zamiast wFirmy, ceny netto za miesiąc. Aplikacja Podatnika KSeF ministerstwa: wysyłka i odbiór, bezpłatna. iFirma: KSeF w każdym pakiecie, 0 zł do 3 faktur, potem 12,50 zł. Fakturownia Micro: 0 zł, 3 faktury miesięcznie. inFakt: 9,90 zł przy płatności rocznej. Firmowid Darmowy: 0 zł, bez limitu. W wFirmie pakiet Fakturowanie i CRM kosztuje 25 zł, a Księgowość 60 zł netto miesięcznie przy rozliczeniu rocznym.](/images/guides/alternatywa-dla-wfirmy-programy.webp)
 
 ## Źródła
 
-- [wFirma: cennik](https://wfirma.pl/cennik), dostęp 23.11.2026.
+- [wFirma: cennik](https://wfirma.pl/cennik), dostęp 17.12.2026.
 - [wFirma: program do fakturowania](https://wfirma.pl/program-do-fakturowania), dostęp 23.11.2026.
 - [wFirma: API, interfejs dla programistów](https://pomoc.wfirma.pl/-api-interfejs-dla-programistow), dostęp 1.12.2026.
 - [iFirma: cennik](https://www.ifirma.pl/cennik/), dostęp 23.11.2026.
