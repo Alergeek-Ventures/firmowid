@@ -33,7 +33,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 ## Pomoc
 
 - [Jak połączyć Firmowid z KSeF: krok po kroku](https://firmowid.pl/pomoc/polaczenie-z-ksef): Połączenie Firmowida z KSeF Profilem Zaufanym, certyfikatem albo tokenem, ze zrzutem ekranu przy każdym kroku. Trwa kilka minut.
-- [Pobieranie faktur z KSeF w Firmowidzie: co, kiedy i z jakiego okresu](https://firmowid.pl/pomoc/pobieranie-faktur-z-ksef): Firmowid sam pobiera z KSeF faktury kosztowe i sprzedażowe: 30 dni wstecz po połączeniu, potem co 2 godziny. Co trafia na listę, a co jest pomijane.
+- [Pobieranie faktur z KSeF w Firmowidzie: co, kiedy i z jakiego okresu](https://firmowid.pl/pomoc/pobieranie-faktur-z-ksef): Firmowid sam pobiera z KSeF faktury kosztowe i sprzedażowe: od 1 lutego 2026 r. po połączeniu, potem co 2 godziny. Co trafia na listę, a co jest pomijane.
 - [Jak podłączyć konto bankowe do Firmowida: krok po kroku](https://firmowid.pl/pomoc/podlaczenie-konta-bankowego): Podłączenie banku przez Open Banking w kilka kliknięć, ze zrzutem ekranu przy każdym kroku. Do tego odnawianie zgody co 90 dni i konto dodane ręcznie.
 - [Jak działa dopasowanie przelewów do faktur w Firmowidzie](https://firmowid.pl/pomoc/dopasowanie-przelewow): Kiedy Firmowid sam łączy przelew z fakturą, co bierze pod uwagę, skąd biorą się propozycje i jak zatwierdzić, cofnąć albo pominąć dopasowanie.
 - [Jak przekazać faktury biuru księgowemu: paczka dokumentów za miesiąc](https://firmowid.pl/pomoc/paczka-dla-biura-ksiegowego): Jeden plik ZIP z fakturami sprzedażowymi i kosztowymi za wybrany miesiąc. Co zawiera, jak nazywają się pliki i co ustawić przed pobraniem.
