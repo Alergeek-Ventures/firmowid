@@ -685,6 +685,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           <InvoicePage.panel
             :if={!@show_timeline}
             id="invoice-details"
+            data-motion-follow
             title={if(@show_document, do: gettext("Invoice"), else: gettext("Details"))}
             motion_key={if(@show_document, do: "document", else: "details")}
           >
