@@ -31,11 +31,17 @@ defmodule Firmowid.Core.LegalForm do
            ~S"s\.a\.|sp\.j\.|sp\. j\.|sp\.p\.|sp\.k\.|sp\. k\.|s\.c\."
 
   # The patterns are compiled where they are used: a compiled pattern cannot be kept in a module attribute.
+  # sobelow_skip ["DOS.Regex"]
+  # The patterns are built from the module's own constants (@forms, @note, @known), never from input.
   defp tails,
     do: for({abbreviation, spellings} <- @forms, do: {abbreviation, Regex.compile!("\\s+(?:" <> spellings <> ")$", "iu")})
 
+  # sobelow_skip ["DOS.Regex"]
+  # Built from the module's own constant, not from input.
   defp note_tail, do: Regex.compile!(@note <> "$", "iu")
 
+  # sobelow_skip ["DOS.Regex"]
+  # Built from the module's own constants, not from input.
   defp known_tail,
     do: Regex.compile!("\\s+((?:" <> @known <> ")(?:\\s+(?:" <> @known <> "))*(?:" <> @note <> ")?)$", "iu")
 
