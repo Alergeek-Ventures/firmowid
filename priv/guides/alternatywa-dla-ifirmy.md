@@ -31,7 +31,7 @@ Na górze strony producent pisze: „Pełna integracja z KSeF w każdym pakiecie
 | Fakturownia Micro             | 3 miesięcznie     | 11.11.2026 |
 | wFirma, Fakturowanie i CRM    | limitu nie podano | 23.11.2026 |
 
-O wFirmie producent pisze tylko: „Wystawiaj i wysyłaj do KSeF faktury sprzedaży bez dodatkowych kosztów i limitów”. Plany na 5 i 10 dokumentów: [alternatywa dla Fakturowni](/poradnik/alternatywa-dla-fakturowni).
+O wFirmie producent pisze tylko: „Wystawiaj i wysyłaj do KSeF faktury sprzedaży bez dodatkowych kosztów i limitów”. Plany na 5 i 10 dokumentów: [darmowe programy do KSeF](/poradnik/darmowe-programy-ksef).
 
 ## Czym różni się Firmowid?
 

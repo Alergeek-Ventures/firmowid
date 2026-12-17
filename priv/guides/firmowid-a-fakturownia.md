@@ -48,6 +48,8 @@ Stan na 9.12.2026, ceny netto. Fakturownia podaje kwoty przy planie na 12 miesi�
 
 Pięć osób zapłaci rocznie 599,88 zł netto za Fakturownię Pro i 276 zł za Firmowid Przedsiębiorca. W cenie planu Pro jest też samodzielna księgowość dla jednej firmy. Fakturownia daje 30 dni testu, Firmowid pierwsze 60 dni płatnego planu bez opłat.
 
+Darmowy plan Micro Fakturowni obejmuje trzy faktury sprzedaży miesięcznie. Inne plany za 0 zł z wysyłką do KSeF porównujemy w poradniku [darmowe programy do KSeF](/poradnik/darmowe-programy-ksef).
+
 ## Jak oba programy obsługują faktury i KSeF?
 
 Integracja Fakturowni z KSeF działa w każdym planie. Po konfiguracji faktura sprzedaży trafia do systemu zaraz po wystawieniu. Faktury kosztowe pobiera się ręcznie albo automatycznie, a od planu Start można je opłacić online.
