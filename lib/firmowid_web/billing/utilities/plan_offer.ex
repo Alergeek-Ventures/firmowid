@@ -39,11 +39,7 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
 
   # A label that needs a word of explanation on the pricing page, with that word.
   @notes [
-    {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")},
-    {gettext_noop("Assistant in the app"),
-     gettext_noop(
-       "In the first 60 days, Free and Mini run on a stronger AI model, with %{free} and %{mini} questions a month."
-     )}
+    {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")}
   ]
 
   @sections [
@@ -107,14 +103,8 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
   @doc "Returns the explanations that go under some row labels, keyed by the label."
   @spec notes() :: %{required(String.t()) => String.t()}
   def notes do
-    # The welcome period's questions come from the catalog; a note without them ignores them.
-    bindings = %{
-      free: PlanCatalog.plan!(:free).welcome_monthly_assistant_questions,
-      mini: PlanCatalog.plan!(:mini).welcome_monthly_assistant_questions
-    }
-
     Map.new(@notes, fn {label, note} ->
-      {Gettext.gettext(Firmowid.Gettext, label), Gettext.gettext(Firmowid.Gettext, note, bindings)}
+      {Gettext.gettext(Firmowid.Gettext, label), Gettext.gettext(Firmowid.Gettext, note)}
     end)
   end
 

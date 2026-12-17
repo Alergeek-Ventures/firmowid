@@ -20,7 +20,7 @@ defmodule Firmowid.Guidance.Workers.Dispatcher do
     # each email then goes out under an actor bound to its organization.
     scope = %Scope{actor: %SystemActor{org_id: nil, role: :cross_tenant_reader}, tenant: nil}
 
-    [scope: scope]
+    [scope: scope, load: [:welcome_period_ends_at]]
     |> Core.list_organizations!()
     |> Guidance.due(Guidance.list_deliveries!(scope: scope), LocalDate.today())
     |> Enum.each(fn {organization_id, emails} ->

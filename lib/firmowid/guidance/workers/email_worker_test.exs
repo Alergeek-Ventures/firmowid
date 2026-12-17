@@ -115,23 +115,20 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     assert [%{email: :chatgpt, variant: :plugin}] = deliveries(organization_id)
   end
 
-  test "the assistant email waits while the plan lacks the most capable assistant", %{
-    admin: admin,
-    organization_id: organization_id
-  } do
-    job = %{organization_id: organization_id, emails: ["assistant"]}
+  test "the assistant email tells a Free company in its welcome period the questions of both periods",
+       %{
+         admin: admin,
+         organization_id: organization_id
+       } do
+    assert :ok =
+             perform_job(EmailWorker, %{organization_id: organization_id, emails: ["assistant"]})
 
-    assert :ok = perform_job(EmailWorker, job)
-    assert sent() == []
-    assert deliveries(organization_id) == []
-
-    organization_id
-    |> Firmowid.Core.get_organization!(authorize?: false)
-    |> Ash.Seed.update!(%{billing_plan: :przedsiebiorca})
-
-    assert :ok = perform_job(EmailWorker, job)
-    assert recipients(sent()) == [to_string(admin.email)]
-    assert [%{email: :assistant, variant: :przedsiebiorca}] = deliveries(organization_id)
+    assert [email] = sent()
+    assert recipients([email]) == [to_string(admin.email)]
+    assert email.text_body =~ "Przez pierwsze 60 dni"
+    assert email.html_body =~ "limitem 10 pytań miesięcznie"
+    assert email.html_body =~ "limitem 5 pytań miesięcznie"
+    assert [%{email: :assistant, variant: :free}] = deliveries(organization_id)
   end
 
   test "does nothing for a deleted organization" do

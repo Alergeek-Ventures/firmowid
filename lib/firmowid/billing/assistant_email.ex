@@ -1,15 +1,18 @@
 defmodule Firmowid.Billing.AssistantEmail do
   @moduledoc """
   The email from Stanisław that shows the assistant to the admins of a company whose plan
-  includes it (Przedsiębiorca and Firma), and leads them to it.
+  includes it, and leads them to it. Below the plans with the most capable model it also says
+  which model and how many questions the plan has. `build_welcome_end/2` is the goodbye to the
+  stronger model once the welcome period is over.
 
   It opens with an example conversation drawn as the assistant shows it (the user's bubble,
   the answer and the invoice card of `FirmowidWeb.Assistant.Components.Invoice`, without its
   buttons, so the email keeps one action). It is in the recipient's language
   (locale), Polish when they chose none.
 
-  `build/2` returns the email without sending it; the guidance email
-  `Firmowid.Guidance.Emails.Assistant` says who gets it and when. The layout follows the
+  `build/2` and `build_welcome_end/2` return the email without sending it; the guidance emails
+  `Firmowid.Guidance.Emails.Assistant` and `Firmowid.Guidance.Emails.AssistantWelcomeEnd` say
+  who gets them and when. The layout follows the
   welcome email (`Firmowid.Mailer.Letter`).
   """
 
@@ -17,6 +20,8 @@ defmodule Firmowid.Billing.AssistantEmail do
   use Firmowid.Mailer.Letter
 
   import FirmowidUI.Components.Link
+
+  alias Firmowid.Billing.PlanCatalog
 
   @booking_url "https://cal.com/stanislawmadej/firmowid-onboarding"
 
@@ -46,17 +51,77 @@ defmodule Firmowid.Billing.AssistantEmail do
   }
   """
 
-  @doc "Builds the email for `recipient`."
-  @spec build(%{
+  @typedoc "A member who gets the email."
+  @type recipient :: %{
           required(:email) => String.t(),
           required(:first_name) => String.t() | nil,
           required(:locale) => :pl | :en | :uk | nil
-        }) :: Swoosh.Email.t()
-  def build(recipient) do
+        }
+
+  @doc """
+  Builds the email for `recipient` of a company on `plan`. Below the plans with the most
+  capable model it says which model and how many questions the plan has, in the welcome
+  period (`welcome?`) and after it.
+  """
+  @spec build(recipient(), %{variant: PlanCatalog.plan(), welcome?: boolean()}) ::
+          Swoosh.Email.t()
+  def build(recipient, %{variant: plan, welcome?: welcome?} \\ %{variant: :przedsiebiorca, welcome?: false}) do
     stanislaw_email(recipient, fn lang, greeting ->
-      content = greeting |> content() |> Map.put(:lang, lang)
+      content =
+        greeting
+        |> content()
+        |> Map.merge(%{lang: lang, plan_note: plan_note(PlanCatalog.plan!(plan), welcome?)})
+
       {subject(), content |> html() |> to_html(), plain_text(content)}
     end)
+  end
+
+  @doc """
+  Builds the goodbye to the stronger assistant for `recipient` of a company on `plan`, once
+  its welcome period is over: the assistant now runs on a simpler model with the plan's
+  questions, and a higher plan brings the most capable one back.
+  """
+  @spec build_welcome_end(recipient(), PlanCatalog.plan()) :: Swoosh.Email.t()
+  def build_welcome_end(recipient, plan) do
+    stanislaw_email(recipient, fn lang, greeting ->
+      content = %{
+        lang: lang,
+        greeting: greeting,
+        heading: gettext("Your first 60 days with the Assistant are over"),
+        text:
+          gettext(
+            "For the first 60 days, the Assistant answered on a stronger AI model. From now on, on your plan it runs on a simpler model, with a limit of %{count} questions a month. The Przedsiębiorca plan gives it the most capable model, without a limit.",
+            count: PlanCatalog.plan!(plan).monthly_assistant_questions
+          ),
+        plans_label: gettext("See the plans"),
+        # The pricing page, as the subscription settings open for the owner only.
+        plans_url: url(~p"/cennik")
+      }
+
+      {gettext("The Assistant moves to a simpler AI model"), content |> welcome_end_html() |> to_html(),
+       welcome_end_text(content)}
+    end)
+  end
+
+  # Below the plans with the most capable model, the email tells what the plan gives.
+  defp plan_note(%{features: features} = rules, welcome?) do
+    cond do
+      :advanced_assistant in features ->
+        nil
+
+      welcome? ->
+        gettext(
+          "For the first 60 days, the Assistant runs on a stronger AI model, with a limit of %{welcome} questions a month. After that it moves to a simpler model, with a limit of %{after} questions a month. The Przedsiębiorca plan gives it the most capable model, without a limit.",
+          welcome: rules.welcome_monthly_assistant_questions,
+          after: rules.monthly_assistant_questions
+        )
+
+      true ->
+        gettext(
+          "On your plan, the Assistant runs on a simpler AI model, with a limit of %{count} questions a month. The Przedsiębiorca plan gives it the most capable model, without a limit.",
+          count: rules.monthly_assistant_questions
+        )
+    end
   end
 
   @doc "The email's subject."
@@ -134,8 +199,6 @@ defmodule Firmowid.Billing.AssistantEmail do
         css: @css,
         booking_url: @booking_url,
         assistant_icon_url: static_url("images/email/asystent.png"),
-        signature_url: static_url("images/email/podpis-stanislaw.png"),
-        signature_dark_url: static_url("images/email/podpis-stanislaw-ciemny.png"),
         home_url: url(~p"/"),
         pomoc_url: url(~p"/pomoc")
       })
@@ -143,6 +206,7 @@ defmodule Firmowid.Billing.AssistantEmail do
     ~H"""
     <.letter title={@greeting} preheader={@preheader} css={@css} lang={@lang}>
       <.paragraph>{typeset(@intro)}</.paragraph>
+      <.paragraph :if={@plan_note} margin_top={16}>{typeset(@plan_note)}</.paragraph>
 
       <div style="padding:32px 0 0;">
         <p style={"margin:0 0 12px; font-family:#{font()}; font-size:12px; line-height:17px; font-weight:500; color:#{meta()};"}>
@@ -178,44 +242,92 @@ defmodule Firmowid.Billing.AssistantEmail do
         <.text_link href={@booking_url}>{@booking_label}</.text_link>
       </.paragraph>
 
-      <%!-- Spacing sits on the wrapper: Apple Mail drops margins on images. --%>
-      <div style="padding:32px 0 8px; font-size:0; line-height:0;">
-        <img
-          class="light-only"
-          src={@signature_url}
-          width="115"
-          height="27"
-          alt="Stanisław"
-          style="display:inline-block; width:115px; height:27px; border:0;"
-        />
-        <img
-          class="dark-only"
-          src={@signature_dark_url}
-          width="115"
-          height="27"
-          alt="Stanisław"
-          style="width:115px; height:27px; border:0; mso-hide:all;"
-        />
-      </div>
-      <p
-        class="ink"
-        style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; font-weight:500; color:#{ink()};"}
-      >
-        Stanisław Madej
-      </p>
-      <p style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; color:#{meta()};"}>
-        Firmowid ·
-        <.link
-          kind="unstyled"
-          mailto="stanislaw@firmowid.pl"
-          style={"color:#{meta()}; text-decoration:none;"}
-        >stanislaw@firmowid.pl</.link>
-      </p>
+      <.signature />
 
       <:footer>
         <.company_line home_url={@home_url} help_url={@pomoc_url} lang={@lang} />
       </:footer>
     </.letter>
+    """
+  end
+
+  # The welcome period's goodbye: a short note with a link to the plans.
+  defp welcome_end_html(content) do
+    assigns = Map.merge(content, %{home_url: url(~p"/"), pomoc_url: url(~p"/pomoc")})
+
+    ~H"""
+    <.letter title={@greeting} preheader={@heading} lang={@lang}>
+      <.heading margin="0 0 12px">{@heading}</.heading>
+      <.paragraph>
+        {typeset(@text)}
+        <.text_link href={@plans_url}>{@plans_label}</.text_link>
+      </.paragraph>
+      <.signature />
+
+      <:footer>
+        <.company_line home_url={@home_url} help_url={@pomoc_url} lang={@lang} />
+      </:footer>
+    </.letter>
+    """
+  end
+
+  defp welcome_end_text(content) do
+    """
+    #{content.greeting}
+
+    #{content.heading}
+
+    #{content.text}
+
+    #{content.plans_label}: #{content.plans_url}
+
+    Stanisław Madej
+    Firmowid · stanislaw@firmowid.pl
+    """
+  end
+
+  # Stanisław's handwritten signature, light and dark, with his name and address.
+  defp signature(assigns) do
+    assigns =
+      Map.merge(assigns, %{
+        signature_url: static_url("images/email/podpis-stanislaw.png"),
+        signature_dark_url: static_url("images/email/podpis-stanislaw-ciemny.png")
+      })
+
+    ~H"""
+    <%!-- Spacing sits on the wrapper: Apple Mail drops margins on images. --%>
+    <div style="padding:32px 0 8px; font-size:0; line-height:0;">
+      <img
+        class="light-only"
+        src={@signature_url}
+        width="115"
+        height="27"
+        alt="Stanisław"
+        style="display:inline-block; width:115px; height:27px; border:0;"
+      />
+      <img
+        class="dark-only"
+        src={@signature_dark_url}
+        width="115"
+        height="27"
+        alt="Stanisław"
+        style="width:115px; height:27px; border:0; mso-hide:all;"
+      />
+    </div>
+    <p
+      class="ink"
+      style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; font-weight:500; color:#{ink()};"}
+    >
+      Stanisław Madej
+    </p>
+    <p style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; color:#{meta()};"}>
+      Firmowid ·
+      <.link
+        kind="unstyled"
+        mailto="stanislaw@firmowid.pl"
+        style={"color:#{meta()}; text-decoration:none;"}
+      >stanislaw@firmowid.pl</.link>
+    </p>
     """
   end
 
@@ -645,6 +757,7 @@ defmodule Firmowid.Billing.AssistantEmail do
     #{content.greeting}
 
     #{content.intro}
+    #{if content.plan_note, do: "\n" <> content.plan_note <> "\n"}
 
     #{gettext("For example")}:\n#{content.you_label}: #{content.question}\n#{content.assistant_label}: #{content.answer}
 

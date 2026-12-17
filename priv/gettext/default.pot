@@ -8585,6 +8585,16 @@ msgstr ""
 msgid "For the amount"
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "For the first 60 days, the Assistant answered on a stronger AI model. From now on, on your plan it runs on a simpler model, with a limit of %{count} questions a month. The Przedsiębiorca plan gives it the most capable model, without a limit."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "For the first 60 days, the Assistant runs on a stronger AI model, with a limit of %{welcome} questions a month. After that it moves to a simpler model, with a limit of %{after} questions a month. The Przedsiębiorca plan gives it the most capable model, without a limit."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "For the term of the Agreement, the Service Provider grants the Customer a non-exclusive and non-transferable right to use the Service within the scope of the Plan."
@@ -9538,11 +9548,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "In the correction's period"
-msgstr ""
-
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
-#, elixir-autogen, elixir-format
-msgid "In the first 60 days, Free and Mini run on a stronger AI model, with %{free} and %{mini} questions a month."
 msgstr ""
 
 #: lib/firmowid_web/admin/views/organizations.ex
@@ -12933,6 +12938,11 @@ msgstr ""
 msgid "On the right you can see your company card, which will show the data you enter. Every step is another stamp. This is how you will prepare the company to issue invoices."
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "On your plan, the Assistant runs on a simpler AI model, with a limit of %{count} questions a month. The Przedsiębiorca plan gives it the most capable model, without a limit."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "On-site sales"
@@ -15722,6 +15732,7 @@ msgstr ""
 msgid "See in analysis."
 msgstr ""
 
+#: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "See the plans"
@@ -17334,6 +17345,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The Agreement with the Customer is concluded when the Organization is created. It is concluded for an indefinite period."
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "The Assistant moves to a simpler AI model"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -22581,6 +22597,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Your employment contract is waiting for your signature"
+msgstr ""
+
+#: lib/firmowid/billing/assistant_email.ex
+#, elixir-autogen, elixir-format
+msgid "Your first 60 days with the Assistant are over"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex

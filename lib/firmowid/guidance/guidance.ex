@@ -29,7 +29,13 @@ defmodule Firmowid.Guidance do
   alias Firmowid.Guidance.Workers.EmailWorker
   alias Firmowid.LocalDate
 
-  @emails [Emails.Welcome, Emails.Chatgpt, Emails.Analysis, Emails.Assistant]
+  @emails [
+    Emails.Welcome,
+    Emails.Chatgpt,
+    Emails.Analysis,
+    Emails.Assistant,
+    Emails.AssistantWelcomeEnd
+  ]
 
   # The days an organization rests after each guidance email it got.
   @rest_days 3

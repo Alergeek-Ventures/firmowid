@@ -134,7 +134,7 @@ defmodule Firmowid.Billing.PlanCatalog do
       limits: %{users: 3, bank_institutions: 2, active_projects: 10},
       features: @mini_features,
       monthly_ocr_documents: 25,
-      monthly_assistant_questions: 30,
+      monthly_assistant_questions: 25,
       welcome_monthly_assistant_questions: 25
     }
   end

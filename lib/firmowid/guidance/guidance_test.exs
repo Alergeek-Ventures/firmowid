@@ -11,9 +11,19 @@ defmodule Firmowid.GuidanceTest do
   # Noon in Poland, `days` before `today`.
   defp days_ago(days, today \\ @today), do: DateTime.new!(Date.add(today, -days), ~T[11:00:00], "Etc/UTC")
 
-  # An organization on the Free plan, so the assistant email is not due unless asked for.
-  defp organization(days, attributes \\ %{}),
-    do: Map.merge(%{id: "org", inserted_at: days_ago(days), billing_plan: :free}, attributes)
+  # An organization without a plan that has the assistant, so the assistant emails are not due
+  # unless asked for. Its welcome period started when it was created.
+  defp organization(days, attributes \\ %{}) do
+    Map.merge(
+      %{
+        id: "org",
+        inserted_at: days_ago(days),
+        welcome_period_ends_at: DateTime.shift(days_ago(days), day: 60),
+        billing_plan: :no_plan
+      },
+      attributes
+    )
+  end
 
   defp delivery(email, outcome, days),
     do: %Delivery{organization_id: "org", email: email, outcome: outcome, inserted_at: days_ago(days)}
@@ -47,21 +57,34 @@ defmodule Firmowid.GuidanceTest do
     assert Guidance.due([organization], [], today) == [{"org", [Emails.Analysis]}]
   end
 
-  test "the assistant email is due from the fourteenth day to companies whose plan has the most capable assistant" do
+  test "the assistant email is due from the fourteenth day on every plan with the assistant" do
     others = sent([:chatgpt, :analysis])
 
-    assert Guidance.due([organization(13, %{billing_plan: :przedsiebiorca})], others, @today) ==
-             []
+    assert Guidance.due([organization(13, %{billing_plan: :free})], others, @today) == []
 
-    for plan <- [:przedsiebiorca, :firma] do
+    for plan <- [:free, :mini, :przedsiebiorca, :firma] do
       assert Guidance.due([organization(14, %{billing_plan: plan})], others, @today) == [
                {"org", [Emails.Assistant]}
              ]
     end
 
-    for plan <- [:free, :mini] do
-      assert Guidance.due([organization(100, %{billing_plan: plan})], others, @today) == []
+    assert Guidance.due([organization(100)], others, @today) == []
+  end
+
+  test "the goodbye to the stronger assistant is due in the two weeks after the welcome period, below Przedsiębiorca" do
+    others = sent([:chatgpt, :analysis, :assistant])
+
+    for days <- [61, 74], plan <- [:free, :mini] do
+      assert Guidance.due([organization(days, %{billing_plan: plan})], others, @today) == [
+               {"org", [Emails.AssistantWelcomeEnd]}
+             ]
     end
+
+    assert Guidance.due([organization(60, %{billing_plan: :free})], others, @today) == []
+    assert Guidance.due([organization(75, %{billing_plan: :free})], others, @today) == []
+
+    assert Guidance.due([organization(61, %{billing_plan: :przedsiebiorca})], others, @today) ==
+             []
   end
 
   test "the welcome email is never dispatched; the organization's creation queues it" do
