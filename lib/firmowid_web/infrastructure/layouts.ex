@@ -349,6 +349,12 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   defp offer_name(plan, :monthly), do: @plan_names[plan] <> ", płatność miesięczna"
   defp offer_name(plan, :yearly), do: @plan_names[plan] <> ", płatność roczna"
 
+  @product_profiles [
+    "https://github.com/Alergeek-Ventures/firmowid",
+    "https://pl.linkedin.com/showcase/firmowid/",
+    "https://x.com/firmowid"
+  ]
+
   # sobelow_skip ["XSS.Raw"]
   # Jason's html_safe encoding escapes closing script tags before marking JSON-LD as safe HTML.
   defp structured_data(assigns) do
@@ -368,10 +374,14 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         "address" => legal_entity.address,
         "taxID" => legal_entity.nip,
         "url" => "https://alergeek.ventures",
+        "logo" => base_url <> Endpoint.static_path("/images/landing/alergeek-ventures.png"),
+        "sameAs" => ["https://github.com/Alergeek-Ventures"],
         "brand" => %{
           "@type" => "Brand",
           "name" => "Firmowid",
-          "logo" => base_url <> Endpoint.static_path("/images/favicon.png")
+          "url" => base_url <> "/",
+          "logo" => base_url <> Endpoint.static_path("/images/favicon.png"),
+          "sameAs" => @product_profiles
         }
       },
       %{
@@ -407,11 +417,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         "operatingSystem" => "Web",
         "inLanguage" => "pl-PL",
         "publisher" => %{"@id" => organization_id},
-        "sameAs" => [
-          "https://github.com/Alergeek-Ventures/firmowid",
-          "https://pl.linkedin.com/showcase/firmowid/",
-          "https://x.com/firmowid"
-        ],
+        "sameAs" => @product_profiles,
         "isAccessibleForFree" => true,
         "license" => "https://www.gnu.org/licenses/agpl-3.0.html",
         "offers" => offers(base_url <> "/cennik")
