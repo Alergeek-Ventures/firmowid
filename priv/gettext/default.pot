@@ -8846,6 +8846,12 @@ msgctxt "registration"
 msgid "Go back to the browser where you started setting up the company - the step goes on there by itself."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/nip.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Go on and log in to it to finish setting up your company."
+msgstr ""
+
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -19905,6 +19911,7 @@ msgid "Too many attempts. Request a new code in a few minutes."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/components/code_entry.ex
+#: lib/firmowid_web/onboarding/views/bank.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Too many attempts. Try again in a few minutes."
@@ -22049,6 +22056,7 @@ msgid "You already belong to this organization."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/components/account_exists.ex
+#: lib/firmowid_web/onboarding/views/nip.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "You already have an account created for this address."

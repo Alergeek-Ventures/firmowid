@@ -241,6 +241,14 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
     refute has_element?(view, "#code-notice")
   end
 
+  test "a login begun in the middle of the steps keeps its screen of the code before the plan" do
+    {conn, token} = visitor()
+    finished_draft(token, %{last_step: :company})
+
+    {:ok, view, _html} = live(conn, "/rejestracja/sprawdz-skrzynke?z=branza&blad=kod")
+    assert has_element?(view, "#code-notice[data-kind=error]")
+  end
+
   test "after five wrong attempts the code is not tried any more, even the right one" do
     {conn, token} = visitor()
     draft = finished_draft(token)

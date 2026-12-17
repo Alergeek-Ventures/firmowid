@@ -169,7 +169,8 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
            draft,
            Map.merge(attrs, %{ksef_state: :connected, ksef_failure: nil})
          ) do
-      {:ok, draft} -> hand_over(draft)
+      {:ok, %OnboardingDraft{} = draft} -> hand_over(draft)
+      {:ok, nil} -> :ok
       :stale -> :ok
       {:error, _error} = error -> error
     end
@@ -188,7 +189,7 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
         fn ->
           with :ok <- Connections.attach_ksef(draft, organization_id),
                :ok <- Core.destroy_onboarding_draft(draft, scope: scope()),
-               do: {:ok, :handed_over}
+               do: :handed_over
         end,
         tenant: organization_id
       )
@@ -227,49 +228,22 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
            ksef_credentials: nil,
            ksef_challenge: nil
          }) do
-      {:ok, draft} -> forget_founded(draft)
+      {:ok, %OnboardingDraft{} = draft} -> forget_founded(draft)
+      {:ok, nil} -> :ok
       :stale -> :stale
       {:error, _error} = error -> error
     end
   end
 
-  # A result is recorded only on the attempt this job started. The draft is re-read under a lock
-  # inside the transaction that records, so a skip landing while KSeF was answering keeps the
-  # draft `:skipped` (its credentials are gone) instead of meeting a late `:connected`/`:failed`.
-  # A stale result is dropped.
+  # A skip or another NIP landing while KSeF was answering keeps the draft as the visitor left it
+  # (a skipped draft has no credentials): the late result is dropped. A recorded one is read again,
+  # since the company may have been founded while KSeF answered (the founding then holds the
+  # draft for `hand_over/1`) or after the result was recorded (the founding took it, and the
+  # draft is gone).
   defp record_ksef_if_current(draft, attrs) do
-    result =
-      Ash.transact(
-        OnboardingDraft,
-        fn ->
-          case Core.get_onboarding_draft_for_connection(draft.id,
-                 scope: scope(),
-                 query: Ash.Query.lock(OnboardingDraft, :for_update)
-               ) do
-            {:ok, %OnboardingDraft{ksef_state: :connecting, nip: nip} = current}
-            when nip == draft.nip ->
-              record_on_current(current, attrs)
-
-            {:ok, _gone_or_changed} ->
-              :stale
-
-            {:error, _error} = error ->
-              error
-          end
-        end,
-        tenant: draft.founded_organization_id
-      )
-
-    case result do
-      {:ok, {:recorded, recorded}} -> {:ok, recorded}
-      {:ok, :stale} -> :stale
-      {:error, _error} = error -> error
-    end
-  end
-
-  defp record_on_current(current, attrs) do
-    case Core.record_onboarding_draft_ksef(current, attrs, scope: scope()) do
-      {:ok, recorded} -> {:recorded, recorded}
+    case Core.record_onboarding_draft_ksef_result(draft, attrs, scope: scope()) do
+      {:ok, _recorded} -> Core.get_onboarding_draft_for_connection(draft.id, scope: scope())
+      {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Changes.StaleRecord{}]}} -> :stale
       {:error, _error} = error -> error
     end
   end

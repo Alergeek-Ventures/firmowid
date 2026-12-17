@@ -9,13 +9,14 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
   The lookup (`FirmowidWeb.Onboarding.Utilities.Registry`) runs in the background, so a visitor
   who types another NIP meanwhile is not answered with the old one. "This is my company" saves
-  the answers in the visitor's onboarding draft and goes on to the industry. Coming back to the page restores them. In development
+  the answers in the visitor's onboarding draft and goes on to the industry; for an address that
+  already has an account it saves them too and leads to the login in the steps, after which the
+  account goes on with the industry. Coming back to the page restores them. In development
   `FirmowidWeb.Onboarding.Utilities.DevPreview` can force each state with made-up data.
   """
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
-  import FirmowidWeb.Onboarding.Components.AccountExists
   import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.Reveal
@@ -161,11 +162,18 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
           :free ->
             save_and_continue(socket)
 
+          # Nothing typed is lost: the draft is saved and the visitor logs in to their account,
+          # which takes it over and goes on with the industry.
           :registered ->
             {:noreply,
              socket
-             |> assign(checked_email: String.trim(socket.assigns.email), email_registered?: true)
-             |> derive()}
+             |> assign(
+               checked_email: String.trim(socket.assigns.email),
+               email_registered?: true,
+               email_error: nil
+             )
+             |> save_draft()
+             |> push_navigate(to: Navigation.in_steps_path(:industry))}
 
           :limited ->
             {:noreply, assign(socket, :email_error, pgettext("registration", "Try again in a moment."))}
@@ -373,7 +381,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       invalid_nip?: invalid?,
       card: card(assigns, digits),
       notice: notice_for(assigns, invalid?),
-      can_continue?: can_continue?(assigns) and not assigns.email_registered?
+      can_continue?: can_continue?(assigns)
     )
   end
 
@@ -601,11 +609,26 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
               maxlength="255"
               placeholder="jan@twojafirma.pl"
               error={@email_error}
-              invalid={@email_registered?}
               hint={pgettext("registration", "We'll send a login code to this address.")}
               phx-debounce="400"
             />
-            <.account_exists id="email-account" show={@email_registered?} animate={@animate?} />
+            <div id="email-account" role="status">
+              <.reveal :if={@email_registered?} id="reveal-email-account" animate={@animate?}>
+                <.notice
+                  id="email-account-notice"
+                  kind={:info}
+                  title={
+                    pgettext("registration", "You already have an account created for this address.")
+                  }
+                  body={
+                    pgettext(
+                      "registration",
+                      "Go on and log in to it to finish setting up your company."
+                    )
+                  }
+                />
+              </.reveal>
+            </div>
           </.reveal>
           <%!-- A signed-in account sees the address the company is founded with, which it cannot change here. --%>
           <.reveal :if={@user} id="reveal-account-email" animate={@animate?}>

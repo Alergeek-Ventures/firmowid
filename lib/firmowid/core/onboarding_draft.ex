@@ -47,7 +47,7 @@ defmodule Firmowid.Core.OnboardingDraft do
     domain: Firmowid.Core,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    fragments: [Firmowid.Core.OnboardingDraft.Integrations]
+    fragments: [Firmowid.Core.OnboardingDraft.Account, Firmowid.Core.OnboardingDraft.Integrations]
 
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Checks.SystemActorRole
@@ -144,18 +144,6 @@ defmodule Firmowid.Core.OnboardingDraft do
              )
     end
 
-    read :own do
-      description "Finds the actor's newest unexpired draft, the one their account left unfinished."
-      get? true
-
-      filter expr(
-               user_id == ^actor(:id) and is_nil(founded_organization_id) and
-                 last_activity_at > ago(30, :day)
-             )
-
-      prepare build(sort: [last_activity_at: :desc], limit: 1)
-    end
-
     create :create do
       description """
       Starts a draft and returns its token once, in the `:token` metadata. A caller that keeps
@@ -219,25 +207,6 @@ defmodule Firmowid.Core.OnboardingDraft do
       change set_attribute(:last_activity_at, &DateTime.utc_now/0)
     end
 
-    update :rekey do
-      description "Gives the draft a new token, which a browser of its account then holds instead of the old one."
-      require_atomic? false
-      accept []
-
-      argument :token, :string,
-        allow_nil?: false,
-        sensitive?: true,
-        constraints: [min_length: 32, max_length: 128]
-
-      change fn changeset, _context ->
-        Ash.Changeset.force_change_attribute(
-          changeset,
-          :token_hash,
-          Token.hash(Ash.Changeset.get_argument(changeset, :token))
-        )
-      end
-    end
-
     action :finalize, :map do
       description """
       Founds the company of a draft for the signed-in actor, which `user` must be, hands it the KSeF and bank connections the draft
@@ -282,11 +251,6 @@ defmodule Firmowid.Core.OnboardingDraft do
     # that began in the flow names it too, from the session (see `LoginIntent`).
     policy action([:by_id, :assign_user]) do
       authorize_if {SystemActorRole, roles: [:onboarding_link]}
-    end
-
-    # The account is the credential of its own draft.
-    policy action([:own, :rekey]) do
-      authorize_if expr(user_id == ^actor(:id))
     end
 
     # Founding the company is the visitor's own act, now signed in.

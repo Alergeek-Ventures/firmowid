@@ -120,7 +120,8 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
   test "coming back from the bank with an error shows it and marks the bank that failed" do
     {conn, token} = visitor()
     token |> draft() |> sent_to_bank()
-    restub_status("RJ")
+    # GoCardless keeps a consent the visitor cancelled processing for good.
+    restub_status("UA")
 
     returned =
       get(

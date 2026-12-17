@@ -130,6 +130,24 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       accept [:ksef_state, :ksef_failure, :ksef_auth_type, :ksef_credentials, :ksef_challenge]
     end
 
+    update :record_ksef_result do
+      description """
+      Records how the KSeF connection of the draft ended. Run by its connection job. A draft that is
+      no longer `:connecting` the NIP the job read (the visitor skipped KSeF or changed the NIP
+      meanwhile) fails with `StaleRecord`, so a late result never overwrites it.
+      """
+
+      require_atomic? false
+      accept [:ksef_state, :ksef_failure, :ksef_auth_type, :ksef_credentials, :ksef_challenge]
+
+      change fn changeset, _context ->
+        Ash.Changeset.filter(
+          changeset,
+          expr(ksef_state == :connecting and nip == ^changeset.data.nip)
+        )
+      end
+    end
+
     action :bank_institutions, {:array, :struct} do
       description "Lists the banks a visitor can connect, with their logos, the way the settings do."
       constraints items: [instance_of: Institution]
@@ -221,7 +239,13 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       authorize_if always()
     end
 
-    policy action([:for_connection, :by_bank_requisition, :record_ksef, :record_bank]) do
+    policy action([
+             :for_connection,
+             :by_bank_requisition,
+             :record_ksef,
+             :record_ksef_result,
+             :record_bank
+           ]) do
       authorize_if {SystemActorRole, roles: [:onboarding_connection]}
     end
 
