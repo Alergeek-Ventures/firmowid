@@ -2,7 +2,7 @@
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-15
+updated: 2026-12-18
 category: ai-api-i-open-source
 ---
 
@@ -139,7 +139,7 @@ Nie połączy też firmy z KSeF. Jeśli firma nie ma tego połączenia, ChatGPT 
 
 Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP dajemy w planie Darmowym, bo uważamy, że na rynku nie ma drugiej takiej możliwości: każdy przedsiębiorca, także bez płatnego planu, może wystawiać faktury przez ChatGPT. Wyższe plany dają w ChatGPT więcej: wnioski urlopowe działają od planu Przedsiębiorca, a każdy kolejny plan ma więcej osób, banków i projektów. W Darmowym są 2 osoby, 1 bank i 3 aktywne projekty.
 
-Asystent AI wbudowany w samą aplikację jest od planu Przedsiębiorca, 29 zł netto miesięcznie. To, w których planach ChatGPT działają pluginy, ustala OpenAI.
+Asystent AI wbudowany w samą aplikację też jest w każdym planie, w Darmowym na 5 pytań miesięcznie, a od planu Przedsiębiorca (29 zł netto miesięcznie) bez limitu. To, w których planach ChatGPT działają pluginy, ustala OpenAI.
 
 ## Firmowid w ChatGPT i Claude
 
