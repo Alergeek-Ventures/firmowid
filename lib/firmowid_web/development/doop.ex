@@ -15,7 +15,9 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
       * `function/0`: the function component.
       * `attributes/0`: the props a designer picks in Doop, one `%Attr{}` each, in the order
-        Doop lists them. The rest of the component's attributes are not offered.
+        Doop lists them, named as the attribute with hyphens and without a trailing `?`
+        (`icon_only` is `icon-only`, `offline?` is `offline`). The rest of the component's
+        attributes are not offered.
         * an enum: an attribute with `values`, from its `attr` declaration or set in the
           `%Attr{}`, which may also narrow them to what a designer should pick from or give
           values to an attribute that has none (Button's `accent`, an `:any` attr);
@@ -27,22 +29,45 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       * a `%Variation{id: :default}`: the sample everything is rendered from. Its attributes give
         the text props' samples and fix every attribute that is not a prop (`type="button"`,
         `name`, a form field as `{:eval, code}`). A plain-text inner block
-        (`slots: ["Zapisz"]`) is offered as the text prop `label`; any other slot markup is
-        kept as it is.
+        (`slots: ["Zapisz"]`) is offered as the text prop `label`, or `text` when the
+        component has a `label` attribute of its own; any other slot markup is kept as it is.
+      * `doop?/0` returning `false`, optionally: the story stays in the storybook but out of Doop,
+        for a component the generator cannot picture. `mix doop.sync` skips it, and naming it
+        reports why.
 
     The other variations are for people browsing the storybook; the generator ignores them.
     `combinations/1` derives what is rendered: the defaults, each enum value and boolean on its
-    own, every cross-product of two or more of them with at most #{40} combinations, and each
+    own, every cross-product of two or more of them with at most #{80} combinations, and each
     text prop changed.
 
     What a component may do for the generator to picture it exactly:
 
-      * Markup that differs between combinations may depend on one prop (an icon per tone,
-        `disabled` on an input): Doop keeps an element by a condition on a single prop.
+      * Markup that differs between combinations (an icon per tone, the error message, an
+        optional child such as Card's `dimmed` overlay) is kept by `data-doop-if`, which takes
+        a condition on one prop. Markup that depends on two props (a status box inside each
+        method's panel) works when the props act at different depths; at the same place the
+        alternatives are split by one prop first, inside a `display: contents` span carrying
+        its condition, which a child or sibling combinator does not reach through
+        (`mix doop.check` shows it). Text that comes and goes is wrapped in a `span`.
+      * An attribute that varies is set by Doop when it follows one prop: one carrying the
+        prop's value (`aria-selected="true"` with `selected`), or a boolean attribute present
+        exactly when a boolean prop that is off by default is on (`disabled`, `checked`). Any
+        other varying attribute below the root makes alternatives; on the root, which cannot be
+        one, it keeps the default's value, with a warning (Alert's `role`). The root carries
+        every enum prop's default as `data-<prop>`, as Doop's main shows the template as
+        written.
       * Classes may depend on any number of props.
-      * The root element's tag and attributes other than `class` must not depend on a prop:
-        Doop sets only `data-<prop>` on it (Alert's `role` keeps the default's, a warning).
-      * A text prop lands in one text node (its element holds nothing else) or in attributes.
+      * A text prop lands in a text node or in attributes. A text node beside other elements
+        is wrapped in a `span` in Doop, so filling it in leaves its siblings in place.
+      * An `<img>` from `priv/static` (`src="/images/…"`) is uploaded to Doop by
+        `mix doop.sync`, as Doop refuses `data:` URIs; so is a font of the app's
+        `@font-face` rules the CSS names, into the canvas's font library, except a family
+        Doop serves itself (Geist). The library takes one file per face, so a face split into
+        unicode-range subsets gets its Basic Latin one (Lexend's other characters fall back).
+      * Text is rendered in Polish: `mix doop.sync` and `mix doop.check` stop when
+        `priv/gettext/pl` is missing (`ensure_polish!/0`).
+      * A JS-only state (an open modal or dropdown) is not pictured: Doop shows the markup the
+        server renders.
     """
 
     alias FirmowidWeb.Development.Doop.Css
@@ -55,7 +80,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     alias PhoenixStorybook.Stories.Variation
     alias PhoenixStorybook.TemplateHelpers
 
-    @max_cross 40
+    @max_cross 80
     @probe "Zmieniony tekst"
 
     @type prop :: %{
@@ -78,33 +103,67 @@ if Code.ensure_loaded?(PhoenixStorybook) do
             attr_defaults: map()
           }
 
-    @doc "The components, one per story under `storybook/components/`, in path order."
-    @spec components() :: [component()]
-    def components do
-      Storybook.leaves()
-      |> Enum.map(& &1.path)
-      |> Enum.filter(&String.starts_with?(&1, "/components/"))
-      |> Enum.sort()
-      |> Enum.map(fn path ->
-        {:ok, story} = Storybook.load_story(path)
-        component(story, path)
-      end)
-    end
+    @doc """
+    The components with these names, or every story under `storybook/components/` for none, in
+    path order. Only those stories are loaded, one by one: a story that fails to load or breaks
+    the convention lands in the failures with its message, so it does not stop the others. A
+    story opted out with `doop?/0` is left out, and a failure when named. A name with no story
+    raises.
+    """
+    @spec components([String.t()]) :: {[component()], [{String.t(), String.t()}]}
+    def components(names \\ []) do
+      paths =
+        Storybook.leaves()
+        |> Enum.map(& &1.path)
+        |> Enum.filter(&String.starts_with?(&1, "/components/"))
+        |> Enum.sort()
 
-    @doc "The components with these names (all for none), raising on a name with no story."
-    @spec components([String.t()]) :: [component()]
-    def components([]), do: components()
+      all = Enum.map(paths, &name/1)
 
-    def components(names) do
-      all = components()
-
-      case Enum.uniq(names) -- Enum.map(all, & &1.name) do
+      case Enum.uniq(names) -- all do
         [] ->
-          Enum.filter(all, &(&1.name in names))
+          :ok
 
         unknown ->
-          Mix.raise("No story for #{Enum.join(unknown, ", ")}; the components are #{Enum.map_join(all, ", ", & &1.name)}")
+          Mix.raise("No story for #{Enum.join(unknown, ", ")}; the components are #{Enum.join(all, ", ")}")
       end
+
+      paths
+      |> Enum.filter(&(names == [] or name(&1) in names))
+      |> Enum.map(&{name(&1), load(&1)})
+      |> Enum.reduce({[], []}, fn
+        {_name, {:ok, component}}, {ok, failed} ->
+          {[component | ok], failed}
+
+        {name, :opted_out}, {ok, failed} when names != [] ->
+          {ok, [{name, "stays out of Doop (doop?/0)"} | failed]}
+
+        {_name, :opted_out}, acc ->
+          acc
+
+        {name, {:error, message}}, {ok, failed} ->
+          {ok, [{name, message} | failed]}
+      end)
+      |> then(fn {ok, failed} -> {Enum.reverse(ok), Enum.reverse(failed)} end)
+    end
+
+    defp name(path), do: path |> Path.basename() |> Macro.camelize()
+
+    defp load(path) do
+      case Storybook.load_story(path) do
+        {:ok, story} ->
+          if function_exported?(story, :doop?, 0) and not story.doop?(),
+            do: :opted_out,
+            else: {:ok, component(story, path)}
+
+        # The details are a formatted exception with its stacktrace; its first line says what broke.
+        {:error, message, details} ->
+          {:error, "#{message}: #{details |> String.split("\n", parts: 2) |> hd()}"}
+      end
+    rescue
+      # A story's own code (doop?/0, its function, its metadata) may raise anything, and one story
+      # must not stop the others.
+      error -> {:error, Exception.message(error)}
     end
 
     defp component(story, path) do
@@ -118,13 +177,22 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       module = Function.info(fun)[:module]
       %{attrs: attrs} = Map.fetch!(module.__components__(), Function.info(fun)[:name])
 
+      props =
+        Enum.map(names, &prop(Map.fetch!(merged, &1), default, path)) ++
+          slot_text(default, attrs, path)
+
+      for {name, [_one, _other | _rest] = same} <- Enum.group_by(props, & &1.name) do
+        raise ArgumentError,
+              "#{path}: #{Enum.map_join(same, " and ", &inspect(&1.attr || :inner_block))} are all the Doop prop #{name}; rename one"
+      end
+
       %{
-        name: path |> Path.basename() |> Macro.camelize(),
+        name: name(path),
         story: story,
         story_path: path,
         function: fun,
         path: Path.relative_to_cwd(to_string(module.__info__(:compile)[:source])),
-        props: Enum.map(names, &prop(Map.fetch!(merged, &1), default, path)) ++ label(default),
+        props: props,
         fixed: Map.drop(default.attributes, names),
         slots: default.slots,
         attr_defaults: Map.new(attrs, &{&1.name, Keyword.get(&1.opts, :default)})
@@ -133,7 +201,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     defp prop(%Attr{id: id, type: :boolean} = attr, default, _path),
       do: %{
-        name: Atom.to_string(id),
+        name: prop_name(id),
         attr: id,
         kind: :boolean,
         options: [false, true],
@@ -142,7 +210,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     defp prop(%Attr{id: id, values: [first | _] = values} = attr, default, _path),
       do: %{
-        name: Atom.to_string(id),
+        name: prop_name(id),
         attr: id,
         kind: :enum,
         options: values,
@@ -152,7 +220,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     defp prop(%Attr{id: id, type: :string}, default, path) do
       case Map.fetch(default.attributes, id) do
         {:ok, text} when is_binary(text) ->
-          %{name: Atom.to_string(id), attr: id, kind: :text, options: [], default: text}
+          %{name: prop_name(id), attr: id, kind: :text, options: [], default: text}
 
         _missing ->
           raise ArgumentError,
@@ -163,14 +231,29 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     defp prop(%Attr{id: id}, _default, path),
       do: raise(ArgumentError, "#{path}: #{id} is neither an enum, a boolean nor a string")
 
-    # A plain-text inner block is the label a designer types.
-    defp label(%Variation{slots: [text]}) when is_binary(text) do
-      if String.contains?(text, "<"),
-        do: [],
-        else: [%{name: "label", attr: nil, kind: :text, options: [], default: text}]
+    # Doop's prop names are lowercase letters, digits and hyphens: icon_only is icon-only, and
+    # offline? is offline (heex/2 writes the attribute, offline?, back).
+    defp prop_name(id), do: id |> Atom.to_string() |> String.trim_trailing("?") |> String.replace("_", "-")
+
+    # A plain-text inner block is the text a designer types: `label`, or `text` beside a label
+    # attribute (FieldRow's), so the prop never shares a name with one.
+    defp slot_text(%Variation{slots: [text]}, attrs, path) when is_binary(text) do
+      taken = MapSet.new(attrs, &prop_name(&1.name))
+
+      cond do
+        String.contains?(text, "<") ->
+          []
+
+        name = Enum.find(~w(label text), &(not MapSet.member?(taken, &1))) ->
+          [%{name: name, attr: nil, kind: :text, options: [], default: text}]
+
+        true ->
+          raise ArgumentError,
+                "#{path}: the inner block's text prop needs a name, but label and text are attributes"
+      end
     end
 
-    defp label(_variation), do: []
+    defp slot_text(_variation, _attrs, _path), do: []
 
     @doc """
     The prop combinations a component is generated from and checked against, in a fixed order.
@@ -226,11 +309,54 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       end
     end
 
+    @doc """
+    Raises unless the app's Polish translations are in: without `priv/gettext/pl` Gettext renders
+    the English msgids, and every component would be synced or checked in the wrong language.
+    One known msgid is enough to tell.
+    """
+    @spec ensure_polish!() :: :ok
+    def ensure_polish! do
+      msgid = "Expected transaction"
+
+      case Gettext.with_locale(Firmowid.Gettext, "pl", fn ->
+             Gettext.gettext(Firmowid.Gettext, msgid)
+           end) do
+        ^msgid ->
+          Mix.raise("Gettext has no Polish for #{inspect(msgid)}: copy priv/gettext/pl into this checkout")
+
+        _polish ->
+          :ok
+      end
+    end
+
     @doc "The app's built stylesheet, which the generated components take their rules from."
     @spec stylesheet() :: Css.t()
     # sobelow_skip ["Traversal.FileModule"]
     # A fixed path in the app's own priv directory.
     def stylesheet, do: :firmowid |> Application.app_dir("priv/static/assets/app.css") |> File.read!() |> Css.parse()
+
+    @doc """
+    `definition/2`, or the message of what it raised: a story's own code (its slots' HEEx, the
+    component it renders) may raise anything, and one story must not stop the others.
+    """
+    @spec build(component(), Css.t()) :: {:ok, Generator.definition()} | {:error, String.t()}
+    def build(component, sheet) do
+      {:ok, definition(component, sheet)}
+    rescue
+      error -> {:error, Exception.message(error)}
+    end
+
+    @doc "The props as Doop offers them and the number of combinations, for a report."
+    @spec signature(component()) :: String.t()
+    def signature(component) do
+      props =
+        Enum.map_join(component.props, ", ", fn
+          %{kind: :text, name: name} -> "#{name}: text"
+          %{name: name, options: options} -> "#{name}: #{Enum.join(options, "|")}"
+        end)
+
+      "(#{props}) #{length(combinations(component))} combinations"
+    end
 
     @doc "The static Doop component generated from every combination's render."
     @spec definition(component(), Css.t()) :: Generator.definition()
@@ -284,10 +410,14 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     end
 
     defp slots(component, args) do
-      if label_slot?(component), do: [Map.fetch!(args, "label")], else: component.slots
+      case slot_prop(component) do
+        nil -> component.slots
+        prop -> [Map.fetch!(args, prop.name)]
+      end
     end
 
-    defp label_slot?(component), do: Enum.any?(component.props, &(&1.name == "label" and &1.attr == nil))
+    # The text prop typed into the inner block, the one prop that is no attribute.
+    defp slot_prop(component), do: Enum.find(component.props, &is_nil(&1.attr))
 
     @doc """
     The HEEx call that renders what a Doop instance with these prop values shows: the handoff
@@ -302,7 +432,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       props =
         for %{attr: attr} = prop <- component.props,
             attr,
-            value = value(prop, values),
+            value <- [value(prop, values)],
             value != component.attr_defaults[attr],
             do: {attr, value}
 
@@ -313,9 +443,10 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         |> Enum.map_join(&(" " <> attr_heex(&1)))
 
       slots =
-        if label_slot?(component),
-          do: [slot_heex(value(Enum.find(component.props, &(&1.name == "label")), values))],
-          else: component.slots
+        case slot_prop(component) do
+          nil -> component.slots
+          prop -> [slot_heex(value(prop, values))]
+        end
 
       case slots do
         [] -> "<.#{name}#{attrs} />"
@@ -324,6 +455,21 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     end
 
     defp value(%{kind: :boolean} = prop, values), do: to_string(Map.get(values, prop.name, prop.default)) == "true"
+
+    # Doop has an enum's options as strings; the call takes the story's own term (:token, a list
+    # of errors), the option whose string Doop's value is.
+    defp value(%{kind: :enum} = prop, values) do
+      case Map.fetch(values, prop.name) do
+        {:ok, value} ->
+          case Enum.find_index(prop.options, &(to_string(&1) == to_string(value))) do
+            nil -> raise ArgumentError, "#{inspect(value)} is no option of #{prop.name}"
+            index -> Enum.at(prop.options, index)
+          end
+
+        :error ->
+          prop.default
+      end
+    end
 
     defp value(prop, values), do: Map.get(values, prop.name, prop.default)
 
@@ -335,7 +481,11 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       if literal?(value), do: ~s(#{name}="#{value}"), else: "#{name}={#{string(value)}}"
     end
 
-    defp attr_heex({name, value}), do: "#{name}={#{inspect(value)}}"
+    defp attr_heex({name, value}), do: "#{name}={#{term(value)}}"
+
+    defp term(value) when is_binary(value), do: string(value)
+    defp term(list) when is_list(list), do: "[" <> Enum.map_join(list, ", ", &term/1) <> "]"
+    defp term(value), do: inspect(value)
 
     defp slot_heex(text), do: if(literal?(text), do: text, else: "{#{string(text)}}")
 

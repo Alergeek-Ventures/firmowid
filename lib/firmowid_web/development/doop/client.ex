@@ -8,6 +8,14 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     @default_url "https://doop.alergeek.cloud"
     @agent "firmowid"
 
+    defmodule Error do
+      @moduledoc """
+      A request to Doop that failed: Req's error (refused, timed out, too many redirects) or an
+      HTTP error status, such as 429 from Doop's rate limit. Mix prints it as its own error.
+      """
+      defexception [:message, mix: true]
+    end
+
     @enforce_keys [:url, :key]
     defstruct [:url, :key, :session, protocol: "2025-03-26"]
 
@@ -90,6 +98,77 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       end
     end
 
+    @doc """
+    Uploads a file as an asset of the canvas and returns its permanent URL: Doop's one-time upload
+    URL takes the file as curl's `-T` would.
+    """
+    @spec upload(t(), String.t(), Path.t()) :: {:ok, String.t()} | {:error, String.t()}
+    def upload(client, canvas, path) do
+      case put_file(client, "upload_asset", %{canvas_id: canvas, local_file: true}, path) do
+        {:ok, %{"url" => url}} ->
+          {:ok, url}
+
+        {:ok, answer} ->
+          {:error, "Doop upload of #{Path.basename(path)}: unexpected answer #{inspect(answer, limit: 5)}"}
+
+        {:error, message} ->
+          {:error, message}
+      end
+    end
+
+    @doc """
+    Uploads a font file into the font library the canvas designs with, where it replaces the file
+    of the same family, weight and style; frames that name the family get its `@font-face`.
+    """
+    @spec upload_font(t(), String.t(), %{path: Path.t(), family: String.t()}) ::
+            :ok | {:error, String.t()}
+    def upload_font(client, canvas, %{path: path, family: family}) do
+      args = %{canvas_id: canvas, local_file: true, file_name: Path.basename(path)}
+
+      # Doop reads the family from the file; one the CSS does not name would picture nothing.
+      case put_file(client, "upload_font", args, path) do
+        {:ok, %{"ok" => true, "family" => ^family}} ->
+          :ok
+
+        {:ok, answer} ->
+          {:error, "Doop upload_font of #{Path.basename(path)}: unexpected answer #{inspect(answer, limit: 5)}"}
+
+        {:error, message} ->
+          {:error, message}
+      end
+    end
+
+    # Doop takes at most 15 uploads a minute per account, so each one is followed by a pause that
+    # keeps a run of them under it.
+    # sobelow_skip ["Traversal.FileModule"]
+    # A development task: the path is a file of the app's priv/static that a component shows.
+    defp put_file(client, tool, args, path) do
+      result =
+        with {:ok, %{json: %{"upload_url" => upload_url}}} <- call(client, tool, args),
+             {:ok, %{status: status, body: body}} when status in 200..299 <-
+               Req.put(upload_url, body: File.read!(path), retry: false, decode_body: false),
+             {:ok, answer} <- Jason.decode(body) do
+          {:ok, answer}
+        else
+          {:ok, %{status: status, body: body}} ->
+            {:error, "#{status} #{String.slice(body, 0, 500)}"}
+
+          {:error, %{__exception__: true} = error} ->
+            {:error, Exception.message(error)}
+
+          {:error, message} ->
+            {:error, message}
+
+          {:ok, answer} ->
+            {:error, "unexpected answer #{inspect(answer, limit: 5)}"}
+        end
+
+      Process.sleep(4_100)
+
+      with {:error, message} <- result,
+           do: {:error, "Doop #{tool} of #{Path.basename(path)}: #{message}"}
+    end
+
     defp json_error?(text), do: match?(%{"error" => _error}, json(text))
 
     defp json(text) do
@@ -114,16 +193,22 @@ if Code.ensure_loaded?(PhoenixStorybook) do
           )
 
       response =
-        Req.post!(client.url,
-          json: Map.put(body, :jsonrpc, "2.0"),
-          headers: headers,
-          decode_body: false,
-          retry: false,
-          receive_timeout: 180_000
-        )
+        case Req.post(client.url,
+               json: Map.put(body, :jsonrpc, "2.0"),
+               headers: headers,
+               decode_body: false,
+               retry: false,
+               receive_timeout: 180_000
+             ) do
+          {:ok, %{status: status} = response} when status < 400 ->
+            response
 
-      if response.status >= 400,
-        do: Mix.raise("Doop MCP #{response.status}: #{String.slice(response.body, 0, 500)}")
+          {:ok, response} ->
+            raise Error, "Doop MCP #{response.status}: #{String.slice(response.body, 0, 500)}"
+
+          {:error, exception} ->
+            raise Error, "Doop MCP: #{Exception.message(exception)}"
+        end
 
       client = %{
         client
