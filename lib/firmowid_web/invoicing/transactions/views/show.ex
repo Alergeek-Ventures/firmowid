@@ -19,10 +19,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias Firmowid.Payroll
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Core.Toast
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Transactions.Components.ShowComponents
   alias FirmowidWeb.Invoicing.Utilities.Navigation
+  alias Phoenix.LiveView.JS
   alias Phoenix.Socket.Broadcast
 
   @sales_invoice_loads [
@@ -78,6 +80,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       |> assign(:salary_admin?, socket.assigns.current_user.member.role == :admin)
       |> assign(:can_upload?, can_upload?)
       |> assign(processing_blobs_count: 0)
+      |> assign(:unlinked_invoices, nil)
 
     socket =
       if can_upload? do
@@ -103,6 +106,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     {:noreply,
      socket
      |> assign(:return_to, return_to)
+     |> assign(:unlinked_invoices, nil)
      |> assign_transaction(transaction)}
   end
 
@@ -196,14 +200,47 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     transaction = socket.assigns.transaction
     scope = socket.assigns.ash_scope
 
+    linked =
+      Enum.map(transaction.cost_invoices, &{:cost, &1.id}) ++
+        Enum.map(transaction.sales_invoices, &{:sales, &1.id})
+
     case Invoicing.disconnect_transaction_from_all_invoices(transaction, scope) do
       {:ok, _transaction} ->
-        {:noreply, assign_transaction(socket, reload_transaction(transaction.id, scope))}
+        socket = assign_transaction(socket, reload_transaction(transaction.id, scope))
+        {:noreply, offer_undo(socket, linked)}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Failed to unlink the invoices"))}
     end
   end
+
+  # Relinks exactly the invoices that were unlinked from this transaction, or none of them.
+  def handle_event(
+        "undo_unlink",
+        _params,
+        %{assigns: %{unlinked_invoices: {transaction_id, [_ | _] = linked}, transaction: %{id: transaction_id}}} = socket
+      ) do
+    transaction = socket.assigns.transaction
+    scope = socket.assigns.ash_scope
+
+    # Something was linked meanwhile: the unlinking is no longer the last word.
+    if transaction.cost_invoices ++ transaction.sales_invoices == [] do
+      case Invoicing.connect_transaction_to_invoices(transaction.id, linked, scope) do
+        {:ok, _invoices} ->
+          {:noreply,
+           socket
+           |> assign(:unlinked_invoices, nil)
+           |> assign_transaction(reload_transaction(transaction.id, scope))}
+
+        {:error, _error} ->
+          {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
+      end
+    else
+      {:noreply, assign(socket, :unlinked_invoices, nil)}
+    end
+  end
+
+  def handle_event("undo_unlink", _params, socket), do: {:noreply, socket}
 
   def handle_event("connect_invoice", %{"invoice_id" => invoice_id}, socket) do
     result =
@@ -224,7 +261,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     case result do
       {:ok, _invoice} ->
         {:noreply,
-         assign_transaction(socket, reload_transaction(socket.assigns.transaction.id, socket.assigns.ash_scope))}
+         socket
+         |> assign(:unlinked_invoices, nil)
+         |> assign_transaction(reload_transaction(socket.assigns.transaction.id, socket.assigns.ash_scope))}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
@@ -370,6 +409,34 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   defp uploads_in_flight(%{file: upload}), do: Enum.count(upload.entries, &(&1.valid? and not &1.done?))
 
   defp uploads_in_flight(_no_upload), do: 0
+
+  # The proposals are only the pairs the matching filter accepts: when an unlinked invoice is not among
+  # them, nothing on the page brings it back, so the toast offers to undo.
+  defp offer_undo(socket, linked) do
+    proposed =
+      MapSet.new(socket.assigns.invoice_suggestions, fn {invoice, _score} -> invoice.id end)
+
+    if Enum.all?(linked, fn {_type, id} -> id in proposed end) do
+      assign(socket, :unlinked_invoices, nil)
+    else
+      LiveToast.send_toast(
+        :info,
+        ngettext(
+          "Invoice unlinked. You can still undo this if you like.",
+          "Invoices unlinked. You can still undo this if you like.",
+          length(linked)
+        ),
+        duration: 10_000,
+        action: fn assigns ->
+          ~H"""
+          <Toast.undo_action on_click={JS.push("undo_unlink")} />
+          """
+        end
+      )
+
+      assign(socket, :unlinked_invoices, {socket.assigns.transaction.id, linked})
+    end
+  end
 
   # Only the files sent from this transaction's page count: another transaction's upload must not lock this one.
   defp assign_upload_counts(socket) do

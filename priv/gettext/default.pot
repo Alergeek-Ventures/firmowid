@@ -10166,6 +10166,13 @@ msgstr ""
 msgid "Invoice type"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice unlinked. You can still undo this if you like."
+msgid_plural "Invoices unlinked. You can still undo this if you like."
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice uploaded"

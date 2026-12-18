@@ -644,6 +644,33 @@ defmodule Firmowid.Invoicing do
   end
 
   @doc """
+  Connects the transaction to the given invoices, `{:cost | :sales, id}` each, all or none: when one of
+  them cannot be connected (the transaction was matched to something else meanwhile, or the actor
+  may not), none stays connected.
+  """
+  @spec connect_transaction_to_invoices(Ash.UUID.t(), [{:cost | :sales, Ash.UUID.t()}], Scope.t()) ::
+          {:ok, [struct()]} | {:error, term()}
+  def connect_transaction_to_invoices(transaction_id, invoice_refs, scope) do
+    Ash.transact(
+      [Transaction, CostInvoice, SalesInvoice],
+      fn -> reduce_invoices(invoice_refs, &connect_invoice(&1, transaction_id, scope)) end,
+      tenant: scope.tenant
+    )
+  end
+
+  defp connect_invoice({:cost, id}, transaction_id, scope) do
+    with {:ok, invoice} <- get_cost_invoice(id, scope: scope) do
+      connect_cost_invoice_transactions(invoice, [transaction_id], scope: scope)
+    end
+  end
+
+  defp connect_invoice({:sales, id}, transaction_id, scope) do
+    with {:ok, invoice} <- get_sales_invoice(id, scope: scope) do
+      connect_sales_invoice_transactions(invoice, [transaction_id], scope: scope)
+    end
+  end
+
+  @doc """
   Auto-connects transactions to a cost invoice and records auto-match metadata.
   """
   @spec connect_cost_invoice_transactions_auto_match!(
