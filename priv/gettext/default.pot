@@ -33,6 +33,11 @@ msgctxt "landing card price"
 msgid "%{amount} PLN"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{amount} gross"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "%{amount} in this period"
@@ -121,6 +126,11 @@ msgid "%{company}: Stripe — %{count} item to handle by hand"
 msgid_plural "%{company}: Stripe — %{count} items to handle by hand"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid/billing/trial_ending_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{company}: the trial of the %{plan} plan ends on %{date}"
+msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
 #, elixir-autogen, elixir-format
@@ -1995,6 +2005,7 @@ msgstr ""
 msgid "Always; this cannot be turned off."
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
@@ -3065,6 +3076,7 @@ msgstr ""
 msgid "Billing month"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #: lib/firmowid_web/landing/components/pricing.ex
 #: lib/firmowid_web/settings/components/subscription_tab.ex
@@ -4462,6 +4474,7 @@ msgid "Companies without an identifier"
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/analysis/components/category_selector.ex
 #: lib/firmowid_web/analysis/views/dashboard.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -7736,6 +7749,7 @@ msgid "Entity and address"
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
@@ -8534,6 +8548,11 @@ msgstr ""
 msgid "First name"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
+#, elixir-autogen, elixir-format
+msgid "First payment"
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -8789,6 +8808,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "From account"
+msgstr ""
+
+#: lib/firmowid/billing/trial_ending_email.ex
+#, elixir-autogen, elixir-format
+msgid "From that day the %{plan} plan is paid, and we charge the first payment."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -11525,6 +11549,7 @@ msgstr ""
 msgid "Manage keys"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Manage subscription"
@@ -11725,6 +11750,7 @@ msgid "Method being phased out"
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
@@ -11771,6 +11797,7 @@ msgstr ""
 msgid "Month by month"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
@@ -13084,6 +13111,11 @@ msgstr ""
 msgid "On"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
+#, elixir-autogen, elixir-format
+msgid "On %{date} the paid subscription starts. You don't need to do anything."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "On every 100 zł of income I lose %{lost}. Each złoty of every 100 is %{amount} in this period. What would get me back above zero?"
@@ -14279,6 +14311,7 @@ msgctxt "session column"
 msgid "Place"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
@@ -22297,6 +22330,7 @@ msgstr ""
 msgid "Year before"
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
@@ -22580,6 +22614,11 @@ msgstr ""
 msgid "You do not want to manage spreadsheets."
 msgstr ""
 
+#: lib/firmowid/billing/trial_ending_email.ex
+#, elixir-autogen, elixir-format
+msgid "You don't need to do anything. To change the plan or the card, or to cancel before the first payment, go to the subscription settings."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "You give us most of the data directly: during registration, in the settings and in correspondence."
@@ -22710,6 +22749,7 @@ msgid "You pay %{amount} gross now, then once a year."
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
+#: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid/delegations/delegation_emails.ex
 #: lib/firmowid/invoicing/stripe_emails.ex
 #: lib/firmowid/payroll/employment_contract_emails.ex
@@ -22923,6 +22963,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Your first and last name"
+msgstr ""
+
+#: lib/firmowid/billing/trial_ending_email.ex
+#, elixir-autogen, elixir-format
+msgid "Your free trial ends on %{date}"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
