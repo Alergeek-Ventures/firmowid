@@ -656,6 +656,53 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
+  # The notifications section of the account tab saves each switch at once.
+  def handle_event("set_payment_reminders", %{"payment_reminders" => %{"enabled" => enabled}}, socket) do
+    %{current_org: organization, ash_scope: scope} = socket.assigns
+
+    case Core.set_organization_payment_reminders(organization, enabled == "true", scope: scope) do
+      {:ok, updated} ->
+        LiveToast.send_toast(:success, gettext("Changes saved"))
+
+        {:noreply,
+         assign(socket, :current_org, %{
+           organization
+           | payment_reminders_enabled: updated.payment_reminders_enabled
+         })}
+
+      {:error, _error} ->
+        LiveToast.send_toast(
+          :error,
+          gettext("Could not save the changes. Refresh the page and try again.")
+        )
+
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("set_guidance_emails", %{"guidance_emails" => %{"enabled" => enabled}}, socket) do
+    %{current_user: user, ash_scope: scope} = socket.assigns
+
+    case Core.set_user_guidance_emails(user, enabled == "true", scope: scope) do
+      {:ok, updated} ->
+        LiveToast.send_toast(:success, gettext("Changes saved"))
+
+        {:noreply,
+         assign(socket, :current_user, %{
+           user
+           | guidance_emails_enabled: updated.guidance_emails_enabled
+         })}
+
+      {:error, _error} ->
+        LiveToast.send_toast(
+          :error,
+          gettext("Could not save the changes. Refresh the page and try again.")
+        )
+
+        {:noreply, socket}
+    end
+  end
+
   # The invoices card saves the Firmowid branding choice at once.
   def handle_event("set_invoice_branding", %{"invoice_branding" => %{"hide_firmowid_branding" => hide}}, socket) do
     %{current_org: organization, ash_scope: scope} = socket.assigns
@@ -1368,6 +1415,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
         <% :account -> %>
           <.account_tab
             current_user={@current_user}
+            current_org={@current_org}
             owned_organizations={@owned_organizations}
             editing_account_name={@editing_account_name}
             member_form={@member_form}

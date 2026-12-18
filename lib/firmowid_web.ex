@@ -63,7 +63,6 @@ defmodule FirmowidWeb do
 
       on_mount FirmowidWeb.Infrastructure.Hooks.SentryContext
       on_mount FirmowidWeb.Infrastructure.Hooks.Locale
-      on_mount FirmowidWeb.Infrastructure.Hooks.AccountMenu
 
       unquote(html_helpers())
     end

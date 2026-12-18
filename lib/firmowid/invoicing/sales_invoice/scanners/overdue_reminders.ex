@@ -29,12 +29,18 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
       tenant: organization_id
     }
 
-    if Core.get_organization!(organization_id, scope: scope).payment_reminders_enabled do
-      scan(organization_id, scope)
-    else
-      Logger.info("Overdue sales invoice reminder scan skipped, reminders turned off org=#{organization_id}")
+    # The tenant list is read before the job runs, so the organization may be gone by now.
+    case Core.get_organization!(organization_id, scope: scope, not_found_error?: false) do
+      %{payment_reminders_enabled: true} ->
+        scan(organization_id, scope)
 
-      {:ok, 0}
+      %{payment_reminders_enabled: false} ->
+        Logger.info("Overdue sales invoice reminder scan skipped, reminders turned off org=#{organization_id}")
+
+        {:ok, 0}
+
+      nil ->
+        {:ok, 0}
     end
   end
 

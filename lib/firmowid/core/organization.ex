@@ -378,10 +378,11 @@ defmodule Firmowid.Core.Organization do
       authorize_if expr(id == ^actor([:member, :organization_id]))
     end
 
-    # Whoever issues an invoice records its cash accounting for the next one.
     policy [action(:set_payment_reminders), {ActorRole, role: :admin}] do
       authorize_if expr(id == ^actor([:member, :organization_id]))
     end
+
+    # Whoever issues an invoice records its cash accounting for the next one.
 
     policy [action(:remember_cash_accounting), {AtLeastRole, role: :accountant}] do
       authorize_if expr(id == ^actor([:member, :organization_id]))
