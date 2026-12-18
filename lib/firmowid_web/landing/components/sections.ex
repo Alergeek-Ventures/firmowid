@@ -144,7 +144,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
         gettext_noop("Leave requests approved in the Inbox"),
         gettext_noop("Business trips: travel order, advance, domestic and foreign allowances"),
         gettext_noop("Employee contracts and documents"),
-        gettext_noop("Four roles: employee, invoicing, accounting, admin")
+        gettext_noop("Five roles: employee, invoice issuing, invoicing, accounting, admin")
       ],
       visual: :team,
       image: "/images/guides/funkcje/zespol.webp",
@@ -268,10 +268,21 @@ defmodule FirmowidWeb.Landing.Components.Sections do
 
   @spec capabilities_section(map()) :: Rendered.t()
   def capabilities_section(assigns) do
+    tile_paths = Enum.map(@features, &feature_href/1)
+
+    more_features =
+      if assigns.heading_tag == "h1" do
+        Enum.reject(Guides.in_section(:feature), &(&1.path in tile_paths))
+      else
+        []
+      end
+
     assigns =
       assign(assigns,
         features: localize_features(@features),
-        link_label: Guides.feature_link_label()
+        link_label: Guides.feature_link_label(),
+        more_heading: Guides.features_more_heading(),
+        more_features: more_features
       )
 
     ~H"""
@@ -288,7 +299,10 @@ defmodule FirmowidWeb.Landing.Components.Sections do
             {gettext("Invoices, bank and team hours.")}<br class="hidden lg:block" />
             {gettext("In one place.")}
           </.dynamic_tag>
-          <p class="mt-6 text-h5/6.75 text-grey-700 lg:hidden lg:max-w-115">
+          <p class={[
+            "mt-6 text-h5/6.75 text-grey-700 lg:max-w-115",
+            @heading_tag != "h1" && "lg:hidden"
+          ]}>
             {gettext(
               "Firmowid connects KSeF invoices, bank transfers and your team's hours, so you can see how much each project leaves."
             )}
@@ -349,6 +363,25 @@ defmodule FirmowidWeb.Landing.Components.Sections do
             class="h-auto w-full min-w-0 rounded-2xl border border-(--landing-line) bg-grey-100 shadow-[0_0.875rem_2.125rem_rgb(80_50_30/8%)]"
           />
         </article>
+        <nav :if={@more_features != []} aria-labelledby="wiecej-funkcji" class="mt-16 lg:mt-26">
+          <h2
+            id="wiecej-funkcji"
+            class="text-[30px] leading-[1.15] font-bold tracking-[-0.03em] text-grey-900 lg:text-[2.25rem]"
+          >
+            {@more_heading}
+          </h2>
+          <ul class="mt-6 grid gap-4 lg:grid-cols-2">
+            <li :for={page <- @more_features}>
+              <a
+                href={page.path}
+                class="block h-full rounded-2xl border border-[#e3b79b] bg-white p-6 hover:border-(--landing-accent)"
+              >
+                <span class="block text-lg leading-[1.2] font-bold text-grey-900">{page.title}</span>
+                <span class="mt-2 block text-base/6.75 text-grey-700">{page.description}</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
       </div>
     </section>
     """
@@ -393,6 +426,14 @@ defmodule FirmowidWeb.Landing.Components.Sections do
                 class="h-3.25 w-3 shrink-0 bg-teal-700 mask-[url('/images/landing/icons/check.svg')] mask-contain mask-center mask-no-repeat"
                 aria-hidden="true"
               ></span>{gettext("Reading sales and cost invoices")}
+            </li>
+            <li>
+              <span
+                class="h-3.25 w-3 shrink-0 bg-teal-700 mask-[url('/images/landing/icons/check.svg')] mask-contain mask-center mask-no-repeat"
+                aria-hidden="true"
+              ></span>{gettext(
+                "The assistant in the app on every plan, with a monthly question limit on Free and Mini"
+              )}
             </li>
           </ul>
           <a
