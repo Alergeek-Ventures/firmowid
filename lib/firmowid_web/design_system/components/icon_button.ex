@@ -5,8 +5,6 @@ defmodule FirmowidWeb.DesignSystem.Components.IconButton do
 
   use FirmowidUI, :html
 
-  alias FirmowidUI.Utilities.ButtonStyles
-
   @doc """
   Renders an icon-only button in the small (30px) or big (36px) control size.
   """
@@ -33,8 +31,9 @@ defmodule FirmowidWeb.DesignSystem.Components.IconButton do
       type={@type}
       aria-label={@label}
       title={@native_title && @label}
+      data-variant={@variant}
       class={[
-        "inline-flex shrink-0 cursor-pointer items-center justify-center border transition duration-100 ease-out select-none active:scale-97 disabled:pointer-events-none disabled:opacity-50 phx-click-loading:opacity-75",
+        "fw-button-variant inline-flex shrink-0 cursor-pointer items-center justify-center border transition duration-100 ease-out select-none active:scale-97 disabled:pointer-events-none disabled:opacity-50 phx-click-loading:opacity-75",
         icon_button_size_styles(@size),
         icon_button_variant_styles(@variant),
         @class
@@ -62,5 +61,6 @@ defmodule FirmowidWeb.DesignSystem.Components.IconButton do
   # No colours of its own: the caller's classes paint it, as for a coloured tile.
   defp icon_button_variant_styles("bare"), do: "border-transparent"
 
-  defp icon_button_variant_styles(variant), do: ButtonStyles.variant_classes(variant, nil)
+  # The shared button variants come from data-variant (FirmowidUI.Utilities.ButtonStyles).
+  defp icon_button_variant_styles(_variant), do: nil
 end

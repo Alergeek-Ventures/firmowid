@@ -37,6 +37,8 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
         {error_message(error)}
       </p>
       <div :if={@warnings == [] and @next_numbers_by_series != %{}} class="flex flex-wrap gap-2">
+        <%!-- TODO(design-review): provisional (DSL migration): chosen series now teal-500 border and teal-700
+          text, others grey-600 text (before: plain tertiary and outline). Alternative: drop the classes. --%>
         <.button
           :for={{_sequence, next_number} <- Enum.sort(@next_numbers_by_series)}
           type="button"

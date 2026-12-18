@@ -18,9 +18,11 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         Doop lists them, named as the attribute with hyphens and without a trailing `?`
         (`icon_only` is `icon-only`, `offline?` is `offline`). The rest of the component's
         attributes are not offered.
-        * an enum: an attribute with `values`, from its `attr` declaration or set in the
-          `%Attr{}`, which may also narrow them to what a designer should pick from or give
-          values to an attribute that has none (Button's `accent`, an `:any` attr);
+        * an enum: a `variant` of a `FirmowidUI.Primitive` (`__doop__/0`), with the values and
+          default the component declares and its `nil` as `none` (Button's `accent`); else an
+          attribute with `values`, from its `attr` declaration or set in the `%Attr{}`, which
+          may also narrow them to what a designer should pick from or give values to an
+          attribute that has none (an `:any` attr);
         * a boolean: `type: :boolean`; Doop offers it as the enum `false|true`;
         * a text: `type: :string` without values; the `:default` variation gives its sample.
 
@@ -82,8 +84,10 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     @max_cross 80
     @probe "Zmieniony tekst"
+    @none "none"
 
     @type prop :: %{
+            optional(:none) => boolean(),
             name: String.t(),
             attr: atom() | nil,
             kind: :enum | :boolean | :text,
@@ -176,9 +180,11 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       fun = story.function()
       module = Function.info(fun)[:module]
       %{attrs: attrs} = Map.fetch!(module.__components__(), Function.info(fun)[:name])
+      doop = primitive(module, Function.info(fun)[:name])
+      check_variants!(doop, default, path)
 
       props =
-        Enum.map(names, &prop(Map.fetch!(merged, &1), default, path)) ++
+        Enum.map(names, &prop(Map.fetch!(merged, &1), default, path, doop)) ++
           slot_text(default, attrs, path)
 
       for {name, [_one, _other | _rest] = same} <- Enum.group_by(props, & &1.name) do
@@ -198,6 +204,55 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         attr_defaults: Map.new(attrs, &{&1.name, Keyword.get(&1.opts, :default)})
       }
     end
+
+    # Every variant the :default variation sets, offered as a prop or fixed, takes a design value:
+    # an unexported one (Button's unstyled) is another component in disguise.
+    defp check_variants!(nil, _default, _path), do: :ok
+
+    defp check_variants!(primitive, default, path) do
+      for variant <- primitive.props,
+          {:ok, value} <- [Map.fetch(default.attributes, variant.name)],
+          value not in variant.options do
+        raise ArgumentError,
+              "#{path}: the :default variation sets #{variant.name} to #{inspect(value)}, which is no design variant (#{Enum.map_join(variant.options, ", ", &inspect/1)})"
+      end
+
+      :ok
+    end
+
+    # A FirmowidUI.Primitive declares its variants (`__doop__/0`): they are its enum props, with
+    # the values and default the component declares, whatever the story's %Attr{} lists.
+    defp primitive(module, name) do
+      if function_exported?(module, :__doop__, 0), do: Map.get(module.__doop__(), name)
+    end
+
+    defp prop(%Attr{id: id} = attr, default, path, primitive) do
+      case primitive && Enum.find(primitive.props, &(&1.name == id)) do
+        nil ->
+          prop(attr, default, path)
+
+        variant ->
+          value = Map.get(default.attributes, id, variant.default)
+
+          %{
+            name: prop_name(id),
+            attr: id,
+            kind: :enum,
+            options: Enum.map(variant.options, &option/1),
+            default: option(value),
+            none: nil in variant.options
+          }
+      end
+    end
+
+    # Doop's enum values are strings: a variant's nil (Button with no accent) is "none", and
+    # rendering or writing the call turns it back into nil. Only such a prop has none: true, so
+    # a text or another enum keeps "none" as it is.
+    defp option(nil), do: @none
+    defp option(value), do: value
+
+    defp arg(%{none: true}, @none), do: nil
+    defp arg(_prop, value), do: value
 
     defp prop(%Attr{id: id, type: :boolean} = attr, default, _path),
       do: %{
@@ -403,10 +458,10 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     end
 
     defp attributes(component, args) do
-      for %{attr: attr, name: name} <- component.props,
+      for %{attr: attr, name: name} = prop <- component.props,
           attr,
           into: component.fixed,
-          do: {attr, Map.fetch!(args, name)}
+          do: {attr, arg(prop, Map.fetch!(args, name))}
     end
 
     defp slots(component, args) do
@@ -463,11 +518,11 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         {:ok, value} ->
           case Enum.find_index(prop.options, &(to_string(&1) == to_string(value))) do
             nil -> raise ArgumentError, "#{inspect(value)} is no option of #{prop.name}"
-            index -> Enum.at(prop.options, index)
+            index -> arg(prop, Enum.at(prop.options, index))
           end
 
         :error ->
-          prop.default
+          arg(prop, prop.default)
       end
     end
 

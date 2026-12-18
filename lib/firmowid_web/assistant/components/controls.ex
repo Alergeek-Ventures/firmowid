@@ -5,7 +5,6 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
   alias FirmowidUI.Components.Button
   alias FirmowidUI.Components.Inputs
   alias FirmowidUI.Components.Link
-  alias FirmowidUI.Utilities.ButtonStyles
   alias FirmowidWeb.Assistant.Utilities.Presentation
   alias Phoenix.LiveView.Rendered
 
@@ -16,8 +15,6 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
   @doc "Renders the panel's bar: history, the conversation subject, a new conversation, full screen and close."
   @spec header(map()) :: Rendered.t()
   def header(assigns) do
-    assigns = assign(assigns, :ghost_classes, ButtonStyles.variant_classes("ghost", nil))
-
     ~H"""
     <header class="flex flex-none items-center gap-0.5 border-be border-grey-200 ps-2 pe-1.5 min-block-12">
       <.history_toggle history_open?={@history_open?} />
@@ -28,11 +25,11 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
         id="assistant-expand"
         kind="unstyled"
         navigate={@page_path}
+        data-variant="ghost"
         aria-label={gettext("Open the assistant in full screen")}
         title={gettext("Open the assistant in full screen")}
         class={[
-          "inline-flex size-8 shrink-0 items-center justify-center rounded-md border transition duration-100 ease-out min-block-9 min-inline-9 pointer-coarse:min-block-11 pointer-coarse:min-inline-11 [&>svg]:size-4",
-          @ghost_classes
+          "fw-button-variant inline-flex size-8 shrink-0 items-center justify-center rounded-md border transition duration-100 ease-out min-block-9 min-inline-9 pointer-coarse:min-block-11 pointer-coarse:min-inline-11 [&>svg]:size-4"
         ]}
       ><Lucideicons.maximize_2 aria-hidden="true" /></Link.link>
       <.icon_button

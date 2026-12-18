@@ -162,6 +162,14 @@ on Doop, the design canvas, use the
   convention is in `FirmowidWeb.Development.Doop`) and its DESIGN.md row go in
   the same commit; `mix doop.sync` carries it to Doop's library canvas. CI warns
   on a pull request that changes primitives without DESIGN.md or a story.
+- Write a primitive's variants with `variant` and `styles`
+  (`FirmowidUI.Primitive`, see DESIGN.md "Adding a primitive"), not as
+  classes picked in the template: then it exports to Doop with its variants by
+  construction. Commit the `assets/css/primitives.css` that `mix compile`
+  rewrites; CI fails when it is stale.
+- Provisional design decisions waiting for the designer carry
+  `TODO(design-review):` (now, alternative); a re-review starts from
+  `git grep -n "TODO(design-review)"`.
 - When the work settles a durable fact about users, their context or a product
   principle, update PRODUCT.md in the same pull request.
 - A lesson from the user's design feedback that applies beyond the current

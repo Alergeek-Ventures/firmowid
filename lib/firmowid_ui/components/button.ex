@@ -7,6 +7,7 @@ defmodule FirmowidUI.Components.Button do
   """
 
   use FirmowidUI, :html
+  use FirmowidUI.Primitive
 
   alias FirmowidUI.Utilities.ButtonStyles
 
@@ -31,48 +32,95 @@ defmodule FirmowidUI.Components.Button do
     values: ["button", "label"],
     doc: "Underlying HTML element used to render the component."
 
-  attr :accent, :any,
-    default: nil,
-    doc: ~s(Accent used by variants that support multiple colorways. Expected values: "rust" or "teal".)
+  variant :accent,
+    from: ButtonStyles,
+    doc: "Accent of the variants that have several colourways."
 
-  attr :size, :string,
-    default: "big",
-    values: ["big", "small"],
-    doc: "Figma-aligned size modifier."
+  variant :size, from: ButtonStyles, doc: "Figma-aligned size modifier."
 
   attr :type, :string,
     default: "submit",
     values: ["submit", "button", "reset"],
     doc: "Native HTML button type."
 
-  attr :variant, :string,
-    default: "primary",
-    values: [
-      "unstyled",
-      "plain",
-      "icon",
-      "special",
-      "primary",
-      "tertiary",
-      "secondary",
-      "outline",
-      "ghost",
-      "link",
-      "destructive",
-      "success",
-      "filter"
-    ],
+  variant :variant,
+    from: ButtonStyles,
+    unexported: ~w(unstyled icon filter),
     doc: "Figma-aligned button variant."
 
   slot :inner_block, required: true
 
-  def button(%{as: "button"} = assigns) do
-    assigns = assign(assigns, :classes, button_classes(assigns))
+  # Not design variants, so not exported to Doop: no classes of its own (the caller's paint it),
+  # Figma's filter chip and a bare icon. Each would be its own component.
+  def button(%{variant: "unstyled"} = assigns) do
+    ~H"""
+    <.dynamic_tag tag_name={@as} {tag_type(@as, @type)} class={@class} {@rest}>
+      {render_slot(@inner_block)}
+    </.dynamic_tag>
+    """
+  end
 
+  def button(%{variant: "filter"} = assigns) do
+    ~H"""
+    <.dynamic_tag
+      tag_name={@as}
+      {tag_type(@as, @type)}
+      class={[
+        "inline-flex h-fit items-center justify-center gap-2 rounded-full border border-grey-200 bg-grey-100 px-2 py-1 text-sm/tight font-medium text-grey-700 transition-colors hover:bg-grey-200 data-active:border-grey-700 data-active:bg-grey-700 data-active:text-white data-active:hover:bg-grey-700",
+        @class
+      ]}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </.dynamic_tag>
+    """
+  end
+
+  # A label keeps a label's base classes and the shared size (data-size), as before the DSL.
+  def button(%{variant: "icon", as: "label"} = assigns) do
+    ~H"""
+    <label
+      data-size={@size}
+      class={[
+        "fw-button-size inline-flex cursor-pointer items-center justify-center rounded-sm border border-transparent bg-transparent whitespace-nowrap text-grey-700 transition-colors duration-100 ease-out select-none hover:border-grey-700 active:scale-97 active:bg-grey-700 active:text-grey-100 phx-click-loading:cursor-default phx-click-loading:opacity-75",
+        @class
+      ]}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </label>
+    """
+  end
+
+  def button(%{variant: "icon"} = assigns) do
+    ~H"""
+    <.dynamic_tag
+      tag_name={@as}
+      {tag_type(@as, @type)}
+      class={[
+        "inline-flex items-center justify-center rounded-sm border border-transparent bg-transparent text-grey-700 transition-colors hover:border-grey-700 active:bg-grey-700 active:text-grey-100",
+        @class
+      ]}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </.dynamic_tag>
+    """
+  end
+
+  # The design variants: the root reflects size, variant and accent, which the shared styles key
+  # on. A label is never disabled nor submitted.
+  def button(%{as: "button"} = assigns) do
     ~H"""
     <button
       type={@type}
-      class={@classes}
+      data-size={@size}
+      data-variant={@variant}
+      data-accent={@accent}
+      class={[
+        "fw-button fw-button-size fw-button-variant inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none active:scale-97 disabled:pointer-events-none disabled:cursor-default phx-click-loading:cursor-default phx-click-loading:opacity-75 phx-submit-loading:opacity-75",
+        @class
+      ]}
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -81,11 +129,15 @@ defmodule FirmowidUI.Components.Button do
   end
 
   def button(%{as: "label"} = assigns) do
-    assigns = assign(assigns, :classes, label_classes(assigns))
-
     ~H"""
     <label
-      class={@classes}
+      data-size={@size}
+      data-variant={@variant}
+      data-accent={@accent}
+      class={[
+        "fw-button fw-button-size fw-button-variant inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none active:scale-97 phx-click-loading:cursor-default phx-click-loading:opacity-75",
+        @class
+      ]}
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -93,33 +145,7 @@ defmodule FirmowidUI.Components.Button do
     """
   end
 
-  defp button_classes(%{variant: "unstyled", class: class}), do: class
-
-  defp button_classes(%{variant: variant, class: class}) when variant in ["filter", "icon"] do
-    [ButtonStyles.variant_classes(variant, nil), class]
-  end
-
-  defp button_classes(assigns) do
-    [
-      "phx-click-loading:cursor-default phx-click-loading:opacity-75 phx-submit-loading:opacity-75 inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none active:scale-97 disabled:pointer-events-none disabled:cursor-default",
-      ButtonStyles.size_classes(assigns.size),
-      ButtonStyles.variant_classes(assigns.variant, assigns.accent),
-      assigns.class
-    ]
-  end
-
-  defp label_classes(%{variant: "unstyled", class: class}), do: class
-
-  defp label_classes(%{variant: "filter", class: class}) do
-    [ButtonStyles.variant_classes("filter", nil), class]
-  end
-
-  defp label_classes(assigns) do
-    [
-      "phx-click-loading:cursor-default phx-click-loading:opacity-75 inline-flex cursor-pointer items-center justify-center border whitespace-nowrap transition duration-100 ease-out select-none active:scale-97",
-      ButtonStyles.size_classes(assigns.size),
-      ButtonStyles.variant_classes(assigns.variant, assigns.accent),
-      assigns.class
-    ]
-  end
+  # A label has no type.
+  defp tag_type("button", type), do: [type: type]
+  defp tag_type("label", _type), do: []
 end

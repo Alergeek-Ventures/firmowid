@@ -44,11 +44,13 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
           )}
         </p>
         <.form for={%{}} action={~p"/admin/impersonacja"} method="delete">
+          <%!-- TODO(design-review): provisional (DSL migration): text-black removed, text stays grey-900
+            as before (with it, pure black). Alternative: restore text-black. --%>
           <.button
             type="submit"
             variant="tertiary"
             size="small"
-            class="bg-white text-black hover:bg-white/90 active:bg-white/80"
+            class="bg-white hover:bg-white/90 active:bg-white/80"
           >
             {gettext("Return to your account")}
           </.button>

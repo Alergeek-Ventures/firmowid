@@ -603,9 +603,18 @@ copy of one of them is drift.
 
 1. Extract only what repeats with the same intent (three or more hand-written
    copies), and only the variants those copies actually use.
-2. Keep the class format Credo enforces: one literal first, then `*_styles`
-   helpers, conditionals and assigns. Accessible names and visible text come
-   from attributes the caller fills with `gettext`; primitives contain no copy.
+2. Write it with `use FirmowidUI.Primitive`: each design variant is a
+   `variant` (the attr with its values and default) and its classes a
+   `styles` map, never a class expression that reads the variant. The root
+   carries the marker class `fw-<component>` and `data-<variant>={@<variant>}`;
+   the compiler checks both and writes the rules to
+   `assets/css/primitives.css`, which is committed. A caller's plain class then
+   beats a variant's resting style, and a variant's hover beats a caller's
+   resting class. Controls that share styles take them `from:` one module
+   (`ButtonStyles`). Keep the class format Credo enforces for the rest: one
+   literal first, then conditionals and assigns. Accessible names and visible
+   text come from attributes the caller fills with `gettext`; primitives
+   contain no copy.
 3. Add its story (`storybook/components/<name>.story.exs`, the convention is in
    `FirmowidWeb.Development.Doop`) and a row to the table below, then migrate
    the existing copies.

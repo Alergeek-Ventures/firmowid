@@ -157,6 +157,8 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.ForeignCurrency do
             filename={@statement_entry.client_name}
             loading?
           />
+          <%!-- TODO(design-review): provisional (DSL migration): border-grey-200 bg-grey-200 removed, looks
+            as before (with them, a lighter 1px ring on hover). Alternative: restore them. --%>
           <.button
             :if={!@statement_blob && !@statement_entry}
             as="label"
@@ -164,7 +166,6 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.ForeignCurrency do
             type="button"
             variant="tertiary"
             size="small"
-            class="border-grey-200 bg-grey-200"
             phx-click="select-statement-expense"
             phx-value-id={@expense.id}
           >{gettext("Upload a document")}</.button>

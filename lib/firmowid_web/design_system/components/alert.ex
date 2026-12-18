@@ -4,15 +4,20 @@ defmodule FirmowidWeb.DesignSystem.Components.Alert do
   """
 
   use FirmowidUI, :html
-
-  @tones ~w(neutral success danger)
+  use FirmowidUI.Primitive
 
   @doc """
   Renders an inline alert. `danger` is announced immediately (`role="alert"`);
   the other tones are polite status messages.
   """
   @spec alert(map()) :: Phoenix.LiveView.Rendered.t()
-  attr :tone, :string, values: @tones, default: "neutral"
+  variant :tone, ~w(neutral success danger), default: "neutral"
+
+  styles :tone,
+    neutral: "border border-grey-200 bg-white text-grey-900",
+    success: "bg-moss-100 text-moss-900",
+    danger: "bg-brick-100 text-brick-900"
+
   attr :title, :string, default: nil
   attr :class, :any, default: nil
   attr :rest, :global
@@ -23,7 +28,8 @@ defmodule FirmowidWeb.DesignSystem.Components.Alert do
     ~H"""
     <div
       role={if(@tone == "danger", do: "alert", else: "status")}
-      class={["flex gap-3 rounded-lg p-4 text-sm/snug", alert_tone_styles(@tone), @class]}
+      data-tone={@tone}
+      class={["fw-alert flex gap-3 rounded-lg p-4 text-sm/snug", @class]}
       {@rest}
     >
       <Lucideicons.info :if={@tone == "neutral"} class="size-5 shrink-0 text-grey-700" />
@@ -37,8 +43,4 @@ defmodule FirmowidWeb.DesignSystem.Components.Alert do
     </div>
     """
   end
-
-  defp alert_tone_styles("neutral"), do: "border border-grey-200 bg-white text-grey-900"
-  defp alert_tone_styles("success"), do: "bg-moss-100 text-moss-900"
-  defp alert_tone_styles("danger"), do: "bg-brick-100 text-brick-900"
 end

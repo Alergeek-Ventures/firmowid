@@ -4,6 +4,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Fields do
   """
 
   use FirmowidUI, :html
+  use FirmowidUI.Primitive
 
   alias Phoenix.LiveView.Rendered
 
@@ -38,27 +39,26 @@ defmodule FirmowidWeb.DesignSystem.Components.Fields do
   attr :name, :string, required: true
   attr :value, :string, default: ""
   attr :placeholder, :string, required: true
-  attr :size, :string, values: ~w(small medium big), default: "big"
+  variant :size, ~w(small medium big), default: "big"
   attr :class, :any, default: nil
   attr :rest, :global, include: ~w(form autofocus autocomplete maxlength)
 
+  styles :size, [small: "h-8 pr-1 pl-8.5", medium: "h-9 pr-2 pl-9", big: "h-10 pr-2 pl-10"], part: "input"
+
+  # Figma "Search bar": the magnifier sits 6px (8px big) from the edge, 8px before the text.
+  styles :size, [small: "left-1.5 size-5", medium: "left-2 size-5", big: "left-2 size-6"], part: "icon"
+
   def search_field(assigns) do
     ~H"""
-    <div class={["relative", @class]}>
-      <.search_icon class={[
-        "pointer-events-none absolute top-1/2 -translate-y-1/2 text-grey-500 transition-colors",
-        search_field_icon_styles(@size)
-      ]} />
+    <div data-size={@size} class={["fw-search-field relative", @class]}>
+      <.search_icon class="fw-search-field-icon pointer-events-none absolute top-1/2 -translate-y-1/2 text-grey-500 transition-colors" />
       <input
         type="search"
         name={@name}
         value={@value}
         placeholder={@placeholder}
         aria-label={@placeholder}
-        class={[
-          "w-full rounded-sm border border-grey-200 bg-grey-100 text-sm text-grey-700 transition-colors placeholder:text-grey-400 hover:placeholder:text-grey-500 focus:border-teal-300 focus:shadow-[inset_0_0_0_1px_var(--color-teal-300)] focus:ring-0 focus:outline-none",
-          search_field_size_styles(@size)
-        ]}
+        class="fw-search-field-input w-full rounded-sm border border-grey-200 bg-grey-100 text-sm text-grey-700 transition-colors placeholder:text-grey-400 hover:placeholder:text-grey-500 focus:border-teal-300 focus:shadow-[inset_0_0_0_1px_var(--color-teal-300)] focus:ring-0 focus:outline-none"
         {@rest}
       />
     </div>
@@ -99,13 +99,4 @@ defmodule FirmowidWeb.DesignSystem.Components.Fields do
 
   defp field_row_label_styles("stacked"), do: "text-sm/snug text-grey-700"
   defp field_row_label_styles("inline"), do: "text-right text-sm/snug text-grey-700"
-
-  # Figma "Search bar": the magnifier sits 6px (8px big) from the edge, 8px before the text.
-  defp search_field_size_styles("small"), do: "h-8 pr-1 pl-8.5"
-  defp search_field_size_styles("medium"), do: "h-9 pr-2 pl-9"
-  defp search_field_size_styles("big"), do: "h-10 pr-2 pl-10"
-
-  defp search_field_icon_styles("small"), do: "left-1.5 size-5"
-  defp search_field_icon_styles("medium"), do: "left-2 size-5"
-  defp search_field_icon_styles("big"), do: "left-2 size-6"
 end

@@ -611,9 +611,9 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     # The attributes that vary between the elements at one position but follow one prop, so
     # Doop sets them (data-doop-prop) instead of keeping alternatives: one that carries the prop's
-    # value (aria-selected="true" with selected=true; the template has the default's), or a
-    # boolean attribute present exactly when a boolean prop that is off by default is on
-    # (disabled, checked; the template leaves it out, Doop sets it to "true"). Returns them as
+    # value (aria-selected="true" with selected=true; the template has the default's; its own
+    # data-<prop> absent for "none"), or a boolean attribute present exactly when a boolean prop that is off by default
+    # is on (disabled, checked; the template leaves it out, Doop sets it to "true"). Returns them as
     # {attribute, prop, :value | :presence} and the names of the varying attributes no prop sets.
     defp attr_bindings(kids, state) do
       elements = for {combo, {_tag, attrs, _children}} <- kids, do: {combo, attrs}
@@ -638,9 +638,15 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       end)
     end
 
+    # The prop's own data-<prop> carries "none", Doop's name for an enum's nil, by being absent
+    # (Button's data-accent); any other attribute carries a value only when present.
     defp carried(values, name, prop) do
+      own? = name == "data-#{prop.name}"
+
       cond do
-        Enum.all?(values, fn {combo, value} -> value == value(combo, prop.name) end) ->
+        Enum.all?(values, fn {combo, value} ->
+          if(own? and is_nil(value), do: "none", else: value) == value(combo, prop.name)
+        end) ->
           {name, prop, :value}
 
         prop.kind == :boolean and prop.default == false and
@@ -915,7 +921,11 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       kept =
         for rule <- sheet.rules,
             rule.layer not in ["theme", "properties"],
-            selectors = Enum.flat_map(rule.selectors, &keep(&1, rule.layer, context)),
+            # The top-level selectors decide, as written; the nesting applies to what they keep.
+            selectors =
+              rule.selectors
+              |> Enum.flat_map(&keep(&1, rule.layer, context))
+              |> Css.nest(rule.nesting),
             selectors != [],
             do: {rule, selectors}
 
@@ -1038,19 +1048,9 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         "#{Enum.join(selectors, ",\n")} {\n#{lines}\n}"
       end
 
-      own = if rule.decls == [], do: [], else: [body.(selectors, rule.decls)]
-
-      # A nested at-rule (`@media …` inside a rule) applies the rule's own selectors under it.
-      nested =
-        for {nested, decls} <- rule.nested do
-          if String.starts_with?(nested, "@"),
-            do: "#{nested} {\n#{body.(selectors, decls)}\n}",
-            else: body.(Enum.map(selectors, &String.replace(nested, "&", &1)), decls)
-        end
-
-      text = Enum.join(own ++ nested, "\n")
-
-      Enum.reduce(Enum.reverse(rule.chain), text, fn prelude, acc -> "#{prelude} {\n#{acc}\n}" end)
+      Enum.reduce(Enum.reverse(rule.chain), body.(selectors, rule.decls), fn prelude, acc ->
+        "#{prelude} {\n#{acc}\n}"
+      end)
     end
 
     # Doop keeps no @property in a component's CSS, so the --tw-* vars get their initial values
