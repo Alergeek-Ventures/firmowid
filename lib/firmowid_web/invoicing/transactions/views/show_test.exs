@@ -827,6 +827,42 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     refute has_element?(view, "#transaction-invoice-upload")
   end
 
+  test "offers to undo an unlinking only when the invoice would not come back as a proposal", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    conn = log_in_user(conn, admin)
+
+    # A payment far from the invoice's amount is never proposed again, so the unlinking is offered back.
+    outside = transaction_fixture!(admin, %{amount: Money.new!("PLN", "-250.00")})
+    far_invoice = cost_invoice_fixture!(admin)
+    link_transaction_to_cost_invoice!(admin, outside, far_invoice)
+
+    {:ok, view, _html} = live(conn, ~p"/transakcje/#{outside.id}")
+    view |> element("[phx-click=unlink_all]") |> render_click()
+
+    assert has_element?(view, "#transaction-matching[data-state=open]")
+    refute has_element?(view, "#invoice-suggestion-#{far_invoice.id}")
+    assert has_element?(view, "[data-part=action]", "Cofnij")
+    assert render(view) =~ "Faktura odłączona. Jeśli chcesz, możesz to jeszcze cofnąć."
+
+    view |> element("[data-part=action]") |> render_click()
+
+    assert has_element?(view, "#transaction-matching[data-state=matched]")
+    assert has_element?(view, "#matched-invoice-#{far_invoice.id}")
+
+    # A pair the proposals bring back needs no undo.
+    inside = transaction_fixture!(admin, %{})
+    near_invoice = cost_invoice_fixture!(admin)
+    link_transaction_to_cost_invoice!(admin, inside, near_invoice)
+
+    {:ok, view, _html} = live(conn, ~p"/transakcje/#{inside.id}")
+    view |> element("[phx-click=unlink_all]") |> render_click()
+
+    assert has_element?(view, "#invoice-suggestion-#{near_invoice.id}")
+    refute has_element?(view, "[data-part=action]", "Cofnij")
+  end
+
   defp salary_candidate_ids(html) do
     html
     |> LazyHTML.from_fragment()
