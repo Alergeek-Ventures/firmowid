@@ -137,10 +137,10 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
           if(exempt? and assigns.exemption_type == "other",
             do: String.trim(assigns.exemption_basis)
           ),
-        last_step: Navigation.advance(assigns.onboarding_draft, :industry)
+        step: :industry
       })
 
-    Process.send_after(self(), :go_on, @stamping_ms)
+    Process.send_after(self(), {:go_on, :industry}, @stamping_ms)
 
     {:noreply, socket |> assign(onboarding_draft: draft, pressed: [:industry], stamping?: true) |> derive()}
   end
@@ -155,11 +155,9 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
     if pkd = pkd_code(draft), do: IndustryTemplate.industry_for_pkd(pkd)
   end
 
-  @impl true
-  def handle_info(:go_on, socket), do: {:noreply, push_patch(socket, to: Navigation.next_path(:industry))}
-
   # The KSeF and bank steps subscribe the flow to the draft's changes, which also arrive here when the
   # visitor comes back; this step has nothing to show of them.
+  @impl true
   def handle_info({:onboarding_draft_changed, _state}, socket), do: {:noreply, socket}
 
   # The card shows the VAT status as chosen so far, and the stamp once it is saved.

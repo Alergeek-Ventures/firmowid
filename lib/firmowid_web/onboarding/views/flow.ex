@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Onboarding.Views.Flow do
   alias Firmowid.Analytics
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Infrastructure.Utilities.TelemetryPath
+  alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Views.Bank
   alias FirmowidWeb.Onboarding.Views.Industry
   alias FirmowidWeb.Onboarding.Views.Ksef
@@ -85,7 +86,14 @@ defmodule FirmowidWeb.Onboarding.Views.Flow do
 
   def handle_async(_name, _result, socket), do: {:noreply, socket}
 
+  # A step that pressed its stamp moves on once it has pressed, unless the visitor has meanwhile
+  # left it: the timer names the step it was set on.
   @impl true
+  def handle_info({:go_on, step}, %{assigns: %{step: step}} = socket),
+    do: {:noreply, push_patch(socket, to: Navigation.next_path(step))}
+
+  def handle_info({:go_on, _left_step}, socket), do: {:noreply, socket}
+
   def handle_info(message, %{assigns: %{step: step}} = socket) when step in [:industry, :ksef, :bank],
     do: Map.fetch!(@steps, step).handle_info(message, socket)
 

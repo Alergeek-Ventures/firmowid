@@ -88,8 +88,8 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       )
 
     if draft.bank_state == :connected and socket.assigns.pressed == [] do
-      draft = Core.update_onboarding_draft!(draft, %{last_step: Navigation.advance(draft, :bank)})
-      Process.send_after(self(), :go_on, @stamping_ms)
+      draft = Core.update_onboarding_draft!(draft, %{step: :bank})
+      Process.send_after(self(), {:go_on, :bank}, @stamping_ms)
       assign(socket, onboarding_draft: draft, pressed: [:bank])
     else
       socket
@@ -134,13 +134,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
 
   # The bank is not on the list: no stamp, and the step is done.
   def handle_event("pomin", _params, socket) do
-    draft = socket.assigns.onboarding_draft
-
-    draft =
-      Core.update_onboarding_draft!(draft, %{
-        bank_state: :skipped,
-        last_step: Navigation.advance(draft, :bank)
-      })
+    draft = Core.skip_onboarding_bank!(socket.assigns.onboarding_draft)
 
     {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:bank))}
   end
@@ -148,17 +142,21 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   # The consent is still being processed: the visitor goes on and the stamp comes by itself.
   def handle_event("dalej", _params, socket) do
     draft = socket.assigns.onboarding_draft
-    draft = Core.update_onboarding_draft!(draft, %{last_step: Navigation.advance(draft, :bank)})
+    draft = Core.update_onboarding_draft!(draft, %{step: :bank})
 
     {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:bank))}
   end
 
   # A visitor who came back from the bank without giving consent picks a bank again. The reset
   # forgets the requisition, so its checks stop and a late answer no longer finds the draft.
-  def handle_event("wybierz-ponownie", _params, socket) do
-    draft = Core.update_onboarding_draft!(socket.assigns.onboarding_draft, %{bank_state: :none})
+  # A second click of the same button finds the list shown already.
+  def handle_event("wybierz-ponownie", _params, %{assigns: %{onboarding_draft: %{bank_state: state}}} = socket)
+      when state in [:connecting, :failed] do
+    draft = Core.restart_onboarding_bank!(socket.assigns.onboarding_draft)
     {:noreply, assign_state(socket, draft)}
   end
+
+  def handle_event("wybierz-ponownie", _params, socket), do: {:noreply, socket}
 
   def handle_event("zamknij", _params, socket), do: {:noreply, assign(socket, :error_dismissed?, true)}
 
@@ -197,8 +195,6 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   end
 
   @impl true
-  def handle_info(:go_on, socket), do: {:noreply, push_patch(socket, to: Navigation.next_path(:bank))}
-
   def handle_info({:onboarding_draft_changed, %{id: id}}, %{assigns: %{onboarding_draft: %{id: id}}} = socket) do
     DraftChanges.reload(socket, &assign_state/2)
   end

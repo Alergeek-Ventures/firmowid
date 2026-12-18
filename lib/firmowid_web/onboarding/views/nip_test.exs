@@ -94,6 +94,8 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     })
     |> render_submit()
 
+    assert_patch(view, "/rejestracja/branza")
+
     assert [
              %{
                nip: @unknown_nip,
@@ -201,12 +203,13 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     type_nip(view, @found_nip)
     view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
 
-    # The visitor went on: industry answered, the bank skipped.
+    # The visitor went on: industry answered, KSeF connected, the bank skipped.
     {:ok, draft} = Core.get_onboarding_draft(token)
 
     Ash.Seed.update!(draft, %{
       industry: :services,
       bills_hourly: true,
+      ksef_state: :connected,
       bank_state: :skipped,
       last_step: :bank
     })
@@ -226,7 +229,34 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert saved.nip == @unknown_nip
     assert is_nil(saved.industry) and is_nil(saved.bills_hourly)
     assert saved.bank_state == :none and saved.last_step == :company
+    assert saved.ksef_state == :none
     assert to_string(saved.email) == "biuro@example.com"
+
+    # The industry step is to be taken again: the later steps send the visitor back to it.
+    for path <- ~w(/rejestracja/ksef /rejestracja/bank /rejestracja/plan) do
+      assert {:error, {:live_redirect, %{to: "/rejestracja/branza"}}} = live(recycle(conn), path)
+    end
+  end
+
+  test "a signed-in account founds the company with its own address, which the step does not let change" do
+    user = AccountsFixtures.user_fixture()
+    conn = get(log_in_user(build_conn(), user), @path)
+    token = get_session(conn, "onboarding_draft_token")
+    {:ok, view, _html} = live(recycle(conn), @path)
+
+    refute has_element?(view, "#email")
+    assert has_element?(view, ~s(#account-email[disabled][value="#{user.email}"]))
+
+    type_nip(view, @unknown_nip)
+
+    view
+    |> form("#nip-form", %{company_name: "Pracownia Nowak", address: "ul. Ogrodowa 5, Kraków"})
+    |> render_submit()
+
+    assert_patch(view, "/rejestracja/branza")
+    assert {:ok, draft} = Core.get_onboarding_draft(token)
+    assert to_string(draft.email) == to_string(user.email)
+    assert draft.user_id == user.id
   end
 
   test "re-submitting the same NIP does not lose the VAT answer of the industry step" do

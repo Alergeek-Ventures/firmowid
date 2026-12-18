@@ -18,13 +18,14 @@ defmodule Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany do
         :vat_exemption_basis,
         :bank_requisition_id
       ])
-      |> Ash.Changeset.force_change_attribute(:bank_state, :none)
-      |> Ash.Changeset.force_change_attribute(:last_step, :company)
+      |> Ash.Changeset.atomic_update(:bank_state, :none)
+      |> Ash.Changeset.atomic_update(:last_step, :company)
     else
       changeset
     end
   end
 
-  defp forget(changeset, attributes),
-    do: Enum.reduce(attributes, changeset, &Ash.Changeset.force_change_attribute(&2, &1, nil))
+  # Written into the update whatever the page read, as `ResetConnections` does: a page left open
+  # while another window went on still takes the draft back.
+  defp forget(changeset, attributes), do: Enum.reduce(attributes, changeset, &Ash.Changeset.atomic_update(&2, &1, nil))
 end

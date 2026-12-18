@@ -19,7 +19,7 @@ defmodule Firmowid.Ksef.Actions.RequestOnboardingDocument do
 
     with {:ok, %{challenge: challenge}} <- ApiClient.get_auth_challenge(),
          {:ok, _draft} <-
-           Core.record_onboarding_draft_ksef(draft, %{ksef_challenge: challenge}, scope: scope) do
+           Core.record_onboarding_draft_ksef_challenge(draft, %{ksef_challenge: challenge}, scope: scope) do
       {:ok, ApiClient.prepare_auth_token_request(draft.nip, challenge)}
     end
   end

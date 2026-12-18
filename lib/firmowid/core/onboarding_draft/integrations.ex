@@ -3,6 +3,17 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
   The KSeF and bank connections of `Firmowid.Core.OnboardingDraft`: the actions of steps 06 and 07
   of the sign-up flow, which run before the visitor's company exists, and the system actions that
   record their outcome and hand them over to the company (see the resource's documentation).
+
+  The states move only by these actions:
+
+    * `ksef_state`: `:none`, `:failed` or `:skipped` → `:connecting` (`:ksef_connect_*`) →
+      `:connected` or `:failed` (`:record_ksef_result`, only for the attempt under way);
+      `:connecting` → `:none` (`:restart_ksef`); any but `:connected` → `:skipped` (`:skip_ksef`).
+    * `bank_state`: any but `:connected` → `:connecting` (`:record_bank_start`) → `:connected`
+      or `:failed` (`:record_bank_result`, only for the requisition under way); `:connecting` or
+      `:failed` → `:none` (`:restart_bank`); any but `:connected` → `:skipped` (`:skip_bank`).
+
+  Another NIP voids both (`ResetConnections`, `ResetForNewCompany`).
   """
   use Spark.Dsl.Fragment,
     of: Ash.Resource,
@@ -10,12 +21,18 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
 
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.OnboardingDraft
+  alias Firmowid.Core.OnboardingDraft.Changes.AsRead
   alias Firmowid.Core.OnboardingDraft.Changes.OnlyCurrentKsefAttempt
+  alias Firmowid.Core.OnboardingDraft.Changes.ReachStep
+  alias Firmowid.Core.OnboardingDraft.Changes.ResetConnections
   alias Firmowid.Core.OnboardingDraft.Token
   alias Firmowid.Finances.Institution
   alias Firmowid.Ksef.Validations.ValidateOnboardingSignedAuthTokenRequest
   alias Firmowid.Ksef.Validations.ValidateUploadedCertificate
   alias Firmowid.Ksef.Workers.OnboardingConnectionWorker
+
+  # A KSeF attempt starts from a step that holds no connection; a connected KSeF stays.
+  @ksef_startable [:none, :failed, :skipped]
 
   actions do
     read :for_connection do
@@ -60,8 +77,10 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       argument :private_key_password, :string, sensitive?: true
 
       validate present(:nip)
+      validate data_one_of(:ksef_state, @ksef_startable)
       validate ValidateUploadedCertificate
 
+      change AsRead
       change set_attribute(:ksef_state, :connecting)
       change set_attribute(:ksef_attempt, &Ash.UUID.generate/0)
       change set_attribute(:ksef_auth_type, :certificate)
@@ -97,8 +116,10 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       require_atomic? false
       argument :signed_auth_token_request, :string, allow_nil?: false, sensitive?: true
 
+      validate data_one_of(:ksef_state, @ksef_startable)
       validate ValidateOnboardingSignedAuthTokenRequest
 
+      change AsRead
       change set_attribute(:ksef_state, :connecting)
       change set_attribute(:ksef_attempt, &Ash.UUID.generate/0)
       change set_attribute(:ksef_auth_type, :generated_certificate)
@@ -127,10 +148,37 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       run Firmowid.Ksef.Actions.RequestOnboardingDocument
     end
 
-    update :record_ksef do
-      description "Records how the KSeF connection of the draft stands. Run by its connection job."
+    update :record_ksef_challenge do
+      description "Keeps the challenge of the Profil Zaufany document the visitor downloads, before an attempt starts."
       require_atomic? false
-      accept [:ksef_state, :ksef_failure, :ksef_auth_type, :ksef_credentials, :ksef_challenge]
+      accept [:ksef_challenge]
+      validate data_one_of(:ksef_state, @ksef_startable)
+      change AsRead
+    end
+
+    update :skip_ksef do
+      description "The visitor goes on without KSeF: an attempt under way is given up (see `ResetConnections`)."
+      require_atomic? false
+      validate data_one_of(:ksef_state, [:none, :connecting, :failed, :skipped])
+      change AsRead
+      change set_attribute(:ksef_state, :skipped)
+      change {ReachStep, step: :ksef}
+      change ResetConnections
+      change set_attribute(:last_activity_at, &DateTime.utc_now/0)
+    end
+
+    update :restart_ksef do
+      description """
+      The visitor gives up the attempt under way (the wrong file went in) to start another; its jobs
+      record nothing (see `OnlyCurrentKsefAttempt`).
+      """
+
+      require_atomic? false
+      validate data_one_of(:ksef_state, [:connecting])
+      change AsRead
+      change set_attribute(:ksef_state, :none)
+      change ResetConnections
+      change set_attribute(:last_activity_at, &DateTime.utc_now/0)
     end
 
     update :record_ksef_result do
@@ -144,6 +192,7 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       require_atomic? false
       argument :attempt, :uuid
       accept [:ksef_state, :ksef_failure, :ksef_auth_type, :ksef_credentials, :ksef_challenge]
+      validate attribute_in(:ksef_state, [:connected, :failed])
       change OnlyCurrentKsefAttempt
 
       change fn changeset, _context ->
@@ -198,10 +247,73 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
       run Firmowid.Finances.Actions.HandleOnboardingBankReturn
     end
 
-    update :record_bank do
-      description "Records how the bank connection of the draft stands. Run by the actions above."
+    update :record_bank_start do
+      description """
+      Records the GoCardless requisition the visitor is sent to the bank with: the bank is
+      `:connecting` until it answers. A requisition started before is forgotten, so its answer finds
+      no draft.
+      """
+
       require_atomic? false
-      accept [:bank_state, :bank_requisition_id]
+      argument :requisition_id, :uuid, allow_nil?: false
+      validate data_one_of(:bank_state, [:none, :connecting, :failed, :skipped])
+      change AsRead
+      change set_attribute(:bank_state, :connecting)
+      change set_attribute(:bank_requisition_id, arg(:requisition_id))
+      change set_attribute(:last_activity_at, &DateTime.utc_now/0)
+    end
+
+    update :record_bank_result do
+      description """
+      Records how the bank answered the requisition `requisition_id`: `:connected`, or `:failed`,
+      which forgets the requisition. It is refused (`StaleRecord`) unless the draft still waits for
+      that requisition, so an answer that comes in after the visitor skipped the bank or chose
+      another never overwrites what they did.
+      """
+
+      require_atomic? false
+      argument :requisition_id, :uuid, allow_nil?: false
+      accept [:bank_state]
+      validate attribute_in(:bank_state, [:connected, :failed])
+
+      change fn changeset, _context ->
+        requisition_id = Ash.Changeset.get_argument(changeset, :requisition_id)
+
+        changeset
+        |> Ash.Changeset.filter(
+          expr(
+            bank_state == :connecting and bank_requisition_id == ^requisition_id and
+              is_nil(founded_organization_id)
+          )
+        )
+        |> then(
+          &if(Ash.Changeset.get_attribute(&1, :bank_state) == :failed,
+            do: Ash.Changeset.force_change_attribute(&1, :bank_requisition_id, nil),
+            else: &1
+          )
+        )
+      end
+    end
+
+    update :skip_bank do
+      description "The visitor goes on without the bank; a requisition under way is forgotten, so its answer finds no draft."
+      require_atomic? false
+      validate data_one_of(:bank_state, [:none, :connecting, :failed, :skipped])
+      change AsRead
+      change set_attribute(:bank_state, :skipped)
+      change {ReachStep, step: :bank}
+      change ResetConnections
+      change set_attribute(:last_activity_at, &DateTime.utc_now/0)
+    end
+
+    update :restart_bank do
+      description "The visitor who came back from the bank without consent, or whose bank refused, picks a bank again."
+      require_atomic? false
+      validate data_one_of(:bank_state, [:connecting, :failed])
+      change AsRead
+      change set_attribute(:bank_state, :none)
+      change ResetConnections
+      change set_attribute(:last_activity_at, &DateTime.utc_now/0)
     end
 
     update :hand_over do
@@ -229,8 +341,12 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
              :ksef_connect_certificate,
              :ksef_connect_signed_document,
              :ksef_request_document,
+             :skip_ksef,
+             :restart_ksef,
              :bank_institutions,
-             :bank_start
+             :bank_start,
+             :skip_bank,
+             :restart_bank
            ]) do
       authorize_if always()
     end
@@ -245,9 +361,10 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
     policy action([
              :for_connection,
              :by_bank_requisition,
-             :record_ksef,
+             :record_ksef_challenge,
              :record_ksef_result,
-             :record_bank
+             :record_bank_start,
+             :record_bank_result
            ]) do
       authorize_if {SystemActorRole, roles: [:onboarding_connection]}
     end

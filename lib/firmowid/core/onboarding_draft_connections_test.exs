@@ -19,6 +19,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
+  alias Firmowid.OnboardingFixtures
   alias Firmowid.Repo
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -47,11 +48,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     draft = complete_draft()
 
     draft =
-      Core.update_onboarding_draft!(draft, %{
-        skipped_steps: [:ksef, :bank],
-        ksef_state: :skipped,
-        bank_state: :skipped
-      })
+      draft |> Core.skip_onboarding_ksef!() |> Core.skip_onboarding_bank!()
 
     user = new_user()
 
@@ -68,7 +65,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     draft = complete_draft()
 
     stub_ksef(fn ->
-      Core.update_onboarding_draft!(draft, %{skipped_steps: [:ksef], ksef_state: :skipped})
+      Core.skip_onboarding_ksef!(Core.get_onboarding_draft!(@token))
     end)
 
     Oban.Testing.with_testing_mode(:manual, fn ->
@@ -76,7 +73,8 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
       Oban.drain_queue(queue: :ksef_sessions)
     end)
 
-    assert %{ksef_state: :skipped} = Core.get_onboarding_draft!(@token)
+    assert {:ok, %{ksef_state: :skipped, ksef_attempt: nil, ksef_auth_type: nil, ksef_credentials: nil}} =
+             Core.get_onboarding_draft_for_connection(draft.id, scope: connection_scope())
   end
 
   test "a company founded while KSeF is answering gets the connection" do
@@ -139,6 +137,10 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
         refute draft_gone?(draft)
         assert Credential.get_internal!(scope: ksef_scope(organization)) == nil
 
+        # A page still open on the draft changes nothing of the attempt that goes to the company.
+        assert {:error, _stale} =
+                 Core.update_onboarding_draft(draft, %{nip: "5261040828", step: :company})
+
         # Only the verification job runs: the session job it leaves is not drained.
         Oban.drain_queue(queue: :ksef_sessions)
         organization
@@ -148,6 +150,17 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
              Credential.get_internal!(scope: ksef_scope(organization))
 
     assert draft_gone?(draft)
+  end
+
+  test "a page left open on the NIP before the draft got another one does not start KSeF for it" do
+    {certificate, private_key} = company_seal(@nip)
+    draft = complete_draft()
+    Core.update_onboarding_draft!(draft, %{nip: "5261040828", step: :company})
+
+    assert {:error, _stale} =
+             Core.connect_onboarding_ksef_with_certificate(draft, certificate, private_key, nil)
+
+    assert %{ksef_state: :none, ksef_attempt: nil} = Core.get_onboarding_draft!(@token)
   end
 
   test "giving an attempt up drops it, and its job records nothing, not even beside a new attempt with the same NIP" do
@@ -160,7 +173,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
       assert %{ksef_state: :connecting, ksef_attempt: first} = draft
       assert first
 
-      draft = Core.update_onboarding_draft!(draft, %{ksef_state: :none})
+      draft = Core.restart_onboarding_ksef!(draft)
       assert %{ksef_state: :none, ksef_attempt: nil, ksef_auth_type: nil} = draft
 
       # The same NIP tried again, while the job of the first attempt still waits: it is told apart.
@@ -182,7 +195,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
 
       # KSeF refuses the certificate, but only after the visitor gave the attempt up.
       Req.Test.stub(:ksef_api, fn conn ->
-        Core.update_onboarding_draft!(Core.get_onboarding_draft!(@token), %{ksef_state: :none})
+        Core.restart_onboarding_ksef!(Core.get_onboarding_draft!(@token))
         conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{})
       end)
 
@@ -193,7 +206,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
       # And after a new attempt was started in its place.
       Req.Test.stub(:ksef_api, fn conn ->
         draft =
-          Core.update_onboarding_draft!(Core.get_onboarding_draft!(@token), %{ksef_state: :none})
+          Core.restart_onboarding_ksef!(Core.get_onboarding_draft!(@token))
 
         connect.(draft)
         conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{})
@@ -390,7 +403,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
 
     # The later answers went with the NIP: the visitor gives them again, and skips KSeF's step this time.
     draft =
-      Core.update_onboarding_draft!(draft, %{
+      OnboardingFixtures.put_onboarding_draft!(draft, %{
         industry: hd(IndustryTemplate.industries()),
         ksef_state: :skipped,
         last_step: :plan
@@ -473,7 +486,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
   end
 
   defp complete_draft(attrs \\ %{}) do
-    Core.start_onboarding_draft!(
+    OnboardingFixtures.onboarding_draft!(
       Map.merge(
         %{
           token: @token,

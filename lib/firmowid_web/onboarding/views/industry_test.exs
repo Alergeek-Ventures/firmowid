@@ -4,8 +4,12 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
   import Phoenix.LiveViewTest
 
   alias Firmowid.Core
+  alias Firmowid.OnboardingFixtures
 
   @moduletag capture_log: true
+
+  # What the stamp's timer sends the step when it has pressed.
+  @go_on {:go_on, :industry}
 
   # A visitor who has opened the flow once, so the cookie with their token is in the connection.
   defp visitor do
@@ -14,7 +18,7 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
   end
 
   defp start_draft(token, attrs) do
-    Core.start_onboarding_draft!(
+    OnboardingFixtures.onboarding_draft!(
       Map.merge(
         %{
           token: token,
@@ -162,6 +166,51 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
              live(conn, "/rejestracja/branza")
 
     assert {:error, {:live_redirect, %{to: "/rejestracja/nip"}}} = live(conn, "/rejestracja/plan")
+  end
+
+  test "back from the industry finds the NIP step as it was saved, and forward again the saved answers" do
+    {conn, token} = visitor()
+
+    start_draft(token, %{
+      email: "biuro@example.com",
+      industry: :gastronomy,
+      bills_hourly: false,
+      last_step: :industry
+    })
+
+    {:ok, view, _html} = live(conn, "/rejestracja/branza")
+
+    view |> element("#industry-back") |> render_click()
+    assert_patch(view, "/rejestracja/nip")
+    assert has_element?(view, ~s(#nip[value="999 179 20 98"]))
+    assert has_element?(view, ~s(#company-name[value="Acme Sp. z o.o."]))
+    assert has_element?(view, "#company-card", "Acme")
+    assert has_element?(view, ~s(#email[value="biuro@example.com"]))
+
+    view |> element("#nip-form") |> render_submit()
+    assert_patch(view, "/rejestracja/branza")
+    assert has_element?(view, ~s(#industry-gastronomy[aria-checked="true"]))
+    assert has_element?(view, ~s(#hourly-no[aria-checked="true"]))
+  end
+
+  test "the stamp's timer moves the visitor on to KSeF once, and not after they went back" do
+    {conn, token} = visitor()
+    start_draft(token, %{email: "biuro@example.com"})
+    {:ok, view, _html} = live(conn, "/rejestracja/branza")
+
+    view |> element("#industry-form") |> render_submit()
+    assert_patch(view, "/rejestracja/ksef", 1_000)
+    assert has_element?(view, "#step-ksef")
+
+    # Stamped again, the visitor goes back before the timer fires: the timer leaves them on the NIP step.
+    view |> element("#ksef-back") |> render_click()
+    assert_patch(view, "/rejestracja/branza")
+    view |> element("#industry-form") |> render_submit()
+    view |> element("#industry-back") |> render_click()
+    assert_patch(view, "/rejestracja/nip")
+
+    send(view.pid, @go_on)
+    assert has_element?(view, "#step-company")
   end
 
   test "the plan step is open once the bank step is behind" do
