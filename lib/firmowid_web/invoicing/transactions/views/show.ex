@@ -129,7 +129,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       )
 
     ~H"""
-    <div id="transaction-show" class="flex flex-col">
+    <div id="transaction-show" class="relative flex flex-1 flex-col">
       <ShowComponents.header transaction={@transaction} />
 
       <InvoicePage.columns phone_flow>
@@ -167,6 +167,18 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
           />
         </:right>
       </InvoicePage.columns>
+
+      <%!-- A file dropped anywhere on the page goes where the upload button sends it, when
+           the page offers the button, and while files are still on their way the page takes
+           no more, as the button does. --%>
+      <CostInvoiceUpload.drop_overlay
+        :if={
+          @can_upload? and @transaction.direction == :expense and
+            ShowComponents.offers_invoice_upload?(@transaction) and @uploading_now == 0
+        }
+        upload={@uploads.file}
+        class="inset-0"
+      />
     </div>
     """
   end

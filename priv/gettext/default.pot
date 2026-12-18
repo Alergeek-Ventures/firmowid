@@ -753,7 +753,7 @@ msgstr[1] ""
 msgid "%{working} of %{count} working"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/views/index.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
 msgid "(max 50 files, PDF, JPG and PNG)"
 msgstr ""
@@ -7043,7 +7043,7 @@ msgstr ""
 msgid "Drag files here to upload them"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/views/index.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
 msgid "Drag invoices here to%{line_break}upload them to Firmowid."
 msgstr ""
