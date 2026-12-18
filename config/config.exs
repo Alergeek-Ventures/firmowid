@@ -64,6 +64,13 @@ config :esbuild,
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => Mix.Project.build_path()}
   ],
+  # The storybook's hooks (development only, built by its dev watcher).
+  storybook: [
+    args:
+      ~w(js/storybook.js --bundle --target=es2022 --outdir=../priv/static/assets --external:/fonts/* --external:/images/* --alias:@=.),
+    cd: Path.expand("../assets", __DIR__),
+    env: %{"NODE_PATH" => Mix.Project.build_path()}
+  ],
   # Public pages (home, pricing, guides, legal pages): LiveView and only the hooks they render.
   landing: [
     args:
@@ -367,6 +374,14 @@ config :tailwind,
     args: ~w(
       --input=css/app.css
       --output=../priv/static/assets/app.css
+    ),
+    cd: Path.expand("../assets", __DIR__)
+  ],
+  # The storybook's stylesheet (development only, built by its dev watcher).
+  storybook: [
+    args: ~w(
+      --input=css/storybook.css
+      --output=../priv/static/assets/storybook.css
     ),
     cd: Path.expand("../assets", __DIR__)
   ],

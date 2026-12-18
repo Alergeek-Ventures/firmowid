@@ -580,9 +580,10 @@ accessible label (`icon_button` requires one).
 
 ## Components
 
-Every primitive below is imported in all web views and shown with its variants
-on `/development/design-system` (development only). Reach for these before
-writing markup by hand; a hand-rolled copy of one of them is drift.
+Every primitive below is imported in all web views. Those with a story in
+`storybook/components/` are shown with their variants in the storybook at
+`/development/storybook` (development only). Reach for these before writing markup by hand; a hand-rolled
+copy of one of them is drift.
 
 ### Where components live
 
@@ -605,8 +606,9 @@ writing markup by hand; a hand-rolled copy of one of them is drift.
 2. Keep the class format Credo enforces: one literal first, then `*_styles`
    helpers, conditionals and assigns. Accessible names and visible text come
    from attributes the caller fills with `gettext`; primitives contain no copy.
-3. Add it to the catalog view (`FirmowidWeb.Development.Views.DesignSystem`) and
-   to the table below, then migrate the existing copies.
+3. Add its story (`storybook/components/<name>.story.exs`, the convention is in
+   `FirmowidWeb.Development.Doop`) and a row to the table below, then migrate
+   the existing copies.
 
 | Need | Primitive | Notes |
 |---|---|---|

@@ -22,6 +22,7 @@
     "*.{heex,ex,exs}",
     "{config,lib,test}/**/*.{heex,ex,exs}",
     "scripts/*.exs",
+    "storybook/**/*.exs",
     "priv/*/seeds.exs"
   ],
   attribute_formatters: %{class: CanonicalTailwind},
