@@ -330,7 +330,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
           )
 
         draft ->
-          Core.update_onboarding_draft!(draft, attrs)
+          Core.update_onboarding_draft!(draft, Map.put(attrs, :step, :company))
       end
 
     assign(socket, :onboarding_draft, draft)
@@ -352,8 +352,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       address: address,
       legal_form: legal_form(name),
       is_vat_payer: vat_payer(assigns),
-      email: String.trim(assigns.email),
-      last_step: Navigation.advance(assigns.onboarding_draft, :company)
+      email: String.trim(assigns.email)
     }
   end
 

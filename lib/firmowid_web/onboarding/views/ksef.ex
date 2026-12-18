@@ -173,8 +173,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       )
 
     if draft.ksef_state == :connected and socket.assigns.pressed == [] do
-      draft = Core.update_onboarding_draft!(draft, %{last_step: Navigation.advance(draft, :ksef)})
-      Process.send_after(self(), :go_on, @stamping_ms)
+      draft = Core.update_onboarding_draft!(draft, %{step: :ksef})
+      Process.send_after(self(), {:go_on, :ksef}, @stamping_ms)
       assign(socket, onboarding_draft: draft, pressed: [:ksef])
     else
       socket
@@ -282,13 +282,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
   # Not now: no stamp, and the step is done.
   def handle_event("pomin", _params, socket) do
-    draft = socket.assigns.onboarding_draft
-
-    draft =
-      Core.update_onboarding_draft!(draft, %{
-        ksef_state: :skipped,
-        last_step: Navigation.advance(draft, :ksef)
-      })
+    draft = Core.skip_onboarding_ksef!(socket.assigns.onboarding_draft)
 
     {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:ksef))}
   end
@@ -315,7 +309,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
     if draft.ksef_state == :connecting do
       # The challenge goes with the attempt: a request signed for it is of no use, and the next one is downloaded.
       restart? = draft.ksef_auth_type == :generated_certificate
-      draft = Core.update_onboarding_draft!(draft, %{ksef_state: :none})
+      draft = Core.restart_onboarding_ksef!(draft)
 
       {:noreply,
        assign(socket,
@@ -335,7 +329,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
   # The connection goes on in the background: the visitor goes on to the bank.
   def handle_event("dalej", _params, socket) do
     draft = socket.assigns.onboarding_draft
-    draft = Core.update_onboarding_draft!(draft, %{last_step: Navigation.advance(draft, :ksef)})
+    draft = Core.update_onboarding_draft!(draft, %{step: :ksef})
 
     {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:ksef))}
   end
@@ -387,8 +381,6 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
   defp error_message(_error), do: gettext("Could not sign in to KSeF. Check the files and the key password.")
 
   @impl true
-  def handle_info(:go_on, socket), do: {:noreply, push_patch(socket, to: Navigation.next_path(:ksef))}
-
   def handle_info({:onboarding_draft_changed, %{id: id}}, %{assigns: %{onboarding_draft: %{id: id}}} = socket) do
     DraftChanges.reload(socket, &assign_state/2)
   end

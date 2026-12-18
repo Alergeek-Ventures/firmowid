@@ -40,11 +40,11 @@ defmodule Firmowid.Finances.Actions.HandleOnboardingBankReturn do
     case ApiClient.with_token_refresh(fn ->
            ApiClient.get_requisition(draft.bank_requisition_id)
          end) do
-      {:ok, %{"status" => "LN"}} -> record(draft, %{bank_state: :connected})
-      {:ok, %{"status" => status}} when status in ["RJ", "EX"] -> record(draft, failed())
-      {:ok, _processing} when is_binary(error) -> record(draft, failed())
+      {:ok, %{"status" => "LN"}} -> record(draft, :connected)
+      {:ok, %{"status" => status}} when status in ["RJ", "EX"] -> record(draft, :failed)
+      {:ok, _processing} when is_binary(error) -> record(draft, :failed)
       {:ok, _processing} -> recheck(draft)
-      {:error, reason} when reason in [:not_found, :expired_eua] -> record(draft, failed())
+      {:error, reason} when reason in [:not_found, :expired_eua] -> record(draft, :failed)
       {:error, _reason} = error -> error
     end
   end
@@ -54,11 +54,19 @@ defmodule Firmowid.Finances.Actions.HandleOnboardingBankReturn do
          do: {:ok, outcome(draft)}
   end
 
-  defp failed, do: %{bank_state: :failed, bank_requisition_id: nil}
-
-  defp record(draft, attrs) do
-    with {:ok, draft} <- Core.record_onboarding_draft_bank(draft, attrs, scope: scope()),
-         do: {:ok, outcome(draft)}
+  # The visitor may have skipped the bank or chosen another while GoCardless answered: the draft
+  # no longer waits for this requisition, and the return is one no draft waits for.
+  defp record(draft, state) do
+    case Core.record_onboarding_draft_bank_result(
+           draft,
+           draft.bank_requisition_id,
+           %{bank_state: state},
+           scope: scope()
+         ) do
+      {:ok, draft} -> {:ok, outcome(draft)}
+      {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Changes.StaleRecord{}]}} -> {:ok, nil}
+      {:error, _error} = error -> error
+    end
   end
 
   defp outcome(draft), do: %{draft_id: draft.id, bank_state: draft.bank_state}

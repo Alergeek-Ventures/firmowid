@@ -8,9 +8,12 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
 
   alias Firmowid.Core
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
+  alias Firmowid.OnboardingFixtures
 
   @moduletag capture_log: true
   @nip "9991792098"
+  # What the stamp sends itself to move on to the next step.
+  @go_on {:go_on, :ksef}
 
   setup do
     # The visitors of the tests share one address, and its limit.
@@ -35,7 +38,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     token = get_session(conn, "onboarding_draft_token")
 
     draft =
-      Core.start_onboarding_draft!(%{
+      OnboardingFixtures.onboarding_draft!(%{
         token: token,
         nip: "9991792098",
         name: "Acme Sp. z o.o.",
@@ -346,7 +349,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     stub_certificate_login()
     user = Firmowid.AccountsFixtures.admin_fixture()
     {_conn, _token, draft} = draft_at_ksef()
-    draft = Core.update_onboarding_draft!(draft, %{last_step: :plan})
+    draft = OnboardingFixtures.put_onboarding_draft!(draft, %{last_step: :plan})
     Core.connect_onboarding_ksef_with_certificate!(draft, certificate, key, nil)
 
     # The company's credential has only been saved: its session worker has not signed in yet.
@@ -393,6 +396,119 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
       assert has_element?(view, "#ksef-request-form")
       refute has_element?(view, "#ksef-connecting")
     end
+  end
+
+  test "a visitor who has not chosen the industry is sent to the step they reached" do
+    {conn, _token, draft} = draft_at_ksef()
+    Ash.Seed.update!(draft, %{last_step: :company})
+
+    assert {:error, {:live_redirect, %{to: "/rejestracja/branza"}}} =
+             live(conn, "/rejestracja/ksef")
+  end
+
+  test "a certificate without its key is not sent, and the step asks for both files" do
+    {certificate, _key} = company_seal(@nip)
+    {conn, token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    view |> element("#ksef-tab-certificate") |> render_click()
+
+    view
+    |> file_input("#ksef-certificate-form", :ksef_credentials, [
+      %{name: "pieczec.crt", content: certificate, type: "application/x-x509-ca-cert"}
+    ])
+    |> render_upload("pieczec.crt")
+
+    assert has_element?(view, "#ksef-certificate-form", "pieczec.crt")
+    assert has_element?(view, "#ksef-certificate-form button[disabled]", "Połącz z KSeF")
+
+    # No stub: a request to KSeF would fail the test.
+    submit_certificate(view, "")
+    assert has_element?(view, "#ksef-notice", "Wybierz certyfikat i klucz prywatny.")
+    assert {:ok, %{ksef_state: :none}} = Core.get_onboarding_draft(token)
+  end
+
+  test "a step skipped after a refusal is clean when the visitor comes back to it" do
+    {conn, token, draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    answer(view, draft, %{ksef_state: :failed, ksef_failure: :invalid_credentials})
+    assert has_element?(view, "#ksef-notice[data-kind=error]")
+
+    view |> element("#ksef-skip") |> render_click()
+    assert_patch(view, "/rejestracja/bank")
+    assert {:ok, %{ksef_state: :skipped, ksef_failure: nil}} = Core.get_onboarding_draft(token)
+
+    view |> element("#bank-back") |> render_click()
+    assert_patch(view, "/rejestracja/ksef")
+    refute has_element?(view, "#ksef-notice")
+    refute has_element?(view, "#ksef-connecting")
+    refute render(view) =~ "stamp-press"
+    assert has_element?(view, "#ksef-request-form")
+    assert has_element?(view, "#ksef-skip")
+  end
+
+  test "another NIP gives up the connection under way, and the step is open again" do
+    {conn, token, draft} = draft_at_ksef()
+
+    Ash.Seed.update!(draft, %{
+      ksef_state: :connecting,
+      ksef_attempt: Ash.UUID.generate(),
+      ksef_auth_type: :certificate
+    })
+
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    assert has_element?(view, "#ksef-connecting")
+
+    # The NIP is changed on its own step, in another window of the same draft.
+    {:ok, draft} = Core.get_onboarding_draft(token)
+    Core.update_onboarding_draft!(draft, %{nip: "1234563218"})
+
+    assert {:ok, %{ksef_state: :none, ksef_attempt: nil}} = Core.get_onboarding_draft(token)
+    refute has_element?(view, "#ksef-connecting")
+    refute render(view) =~ "stamp-press"
+    assert has_element?(view, "#ksef-request-form")
+    assert has_element?(view, "#ksef-skip")
+  end
+
+  test "back from KSeF leads to the industry, and back from the bank to KSeF" do
+    {conn, _token, draft} = draft_at_ksef()
+    Ash.Seed.update!(draft, %{ksef_state: :skipped, last_step: :ksef})
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+
+    view |> element("#bank-back") |> render_click()
+    assert_patch(view, "/rejestracja/ksef")
+    assert has_element?(view, "#ksef-request-form")
+
+    view |> element("#ksef-back") |> render_click()
+    assert_patch(view, "/rejestracja/branza")
+    assert has_element?(view, "#industry-form")
+  end
+
+  test "a visitor who goes back before the stamp moves on stays where they went" do
+    {conn, _token, draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    answer(view, draft, %{ksef_state: :connected})
+    assert render(view) =~ "stamp-press"
+
+    view |> element("#ksef-back") |> render_click()
+    assert_patch(view, "/rejestracja/branza")
+
+    send(view.pid, @go_on)
+    assert has_element?(view, "#industry-form")
+  end
+
+  test "after KSeF connects, the stamp takes the visitor on to the bank once" do
+    {conn, token, draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+
+    answer(view, draft, %{ksef_state: :connected})
+    # Another word of the connected draft does not press the stamp again.
+    send(view.pid, {:onboarding_draft_changed, %{id: draft.id}})
+    assert render(view) =~ "stamp-press"
+    assert {:ok, %{last_step: :ksef}} = Core.get_onboarding_draft(token)
+
+    send(view.pid, @go_on)
+    assert_patch(view, "/rejestracja/bank")
+    assert has_element?(view, "#bank-back")
   end
 
   defp upload_certificate(view, certificate, key) do

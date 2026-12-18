@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginControllerTest do
 
   alias Assent.HTTPAdapter.HTTPResponse
   alias Firmowid.Core
+  alias Firmowid.OnboardingFixtures
 
   @moduletag capture_log: true
 
@@ -102,7 +103,7 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginControllerTest do
   end
 
   defp draft(token, attrs) do
-    Core.start_onboarding_draft!(
+    OnboardingFixtures.onboarding_draft!(
       Map.merge(
         %{
           token: token,

@@ -40,7 +40,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
   @impl true
   def handle_event("kontynuuj", _params, socket) do
     draft = socket.assigns.onboarding_draft
-    draft = Core.update_onboarding_draft!(draft, %{last_step: Navigation.advance(draft, :plan)})
+    draft = Core.update_onboarding_draft!(draft, %{step: :plan})
     socket = assign(socket, :onboarding_draft, draft)
 
     case socket.assigns[:current_user] do

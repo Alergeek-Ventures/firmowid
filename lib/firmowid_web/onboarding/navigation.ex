@@ -2,21 +2,18 @@ defmodule FirmowidWeb.Onboarding.Navigation do
   @moduledoc """
   Canonical paths and order of the sign-up flow that starts with the anonymous company card.
 
-  `@flow` lists the steps that exist. The draft's `last_step` says how far a visitor got, and
-  a step that the visitor has not reached sends them to the one they have.
+  `@flow` lists the steps that exist: the draft's steps (`Firmowid.Core.OnboardingDraft.Steps`)
+  and the login after them. The draft's `last_step` says how far a visitor got, and a step that
+  the visitor has not reached sends them to the one they have.
   """
   use FirmowidWeb, :verified_routes
 
   alias Firmowid.Core.OnboardingDraft
+  alias Firmowid.Core.OnboardingDraft.Steps
 
   @type step :: :company | :industry | :ksef | :bank | :plan | :login
 
-  # Every step of the draft, in the order of the design; the flow below is the part built so far.
-  @order [:company, :industry, :ksef, :bank, :plan]
-
-  # KSeF (06) and bank (07) go between the industry and the plan once they are designed: add
-  # them here and in `path/1`, and nothing else has to change.
-  @flow [:company, :industry, :ksef, :bank, :plan, :login]
+  @flow Steps.all() ++ [:login]
 
   @doc "Returns the welcome screen, where a person says whether they set up a company or join a team."
   @spec start_path() :: String.t()
@@ -193,25 +190,17 @@ defmodule FirmowidWeb.Onboarding.Navigation do
         :ok
 
       index ->
-        if rank(draft) >= rank(Enum.at(@flow, index - 1)),
+        if Steps.reached?(draft, Enum.at(@flow, index - 1)),
           do: :ok,
           else: {:redirect, resume_path(draft)}
     end
   end
 
-  @doc "Returns `step` if it is further than the draft's last step, otherwise the last step, so going back never loses progress."
-  @spec advance(OnboardingDraft.t() | nil, step()) :: step()
-  def advance(draft, step), do: if(rank(step) > rank(draft), do: step, else: draft.last_step)
-
-  @doc "Returns the first step the visitor has not been through, which is where they pick up again."
+  @doc "Returns the first step the visitor has not been through, which is where they pick up again; the login once all are behind."
   @spec resume_path(OnboardingDraft.t() | nil) :: String.t()
   def resume_path(draft) do
-    @flow |> Enum.find(&(rank(&1) > rank(draft))) |> Kernel.||(:plan) |> path()
+    Steps.all()
+    |> Enum.find(:login, &(not Steps.reached?(draft, &1)))
+    |> path()
   end
-
-  defp rank(nil), do: -1
-  defp rank(%{last_step: nil}), do: -1
-  defp rank(%{last_step: step}), do: rank(step)
-  defp rank(:login), do: length(@order)
-  defp rank(step), do: Enum.find_index(@order, &(&1 == step))
 end

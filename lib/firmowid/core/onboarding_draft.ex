@@ -36,6 +36,10 @@ defmodule Firmowid.Core.OnboardingDraft do
       `bank_requisition_id` names it, and `:bank_handle_return` finds the draft by that
       reference when GoCardless sends the visitor back, so it works in another browser too.
 
+  `:update` saves the visitor's answers and never a state: `last_step` moves as
+  `Firmowid.Core.OnboardingDraft.Steps` says, `ksef_state` and `bank_state` only by the actions of
+  `Firmowid.Core.OnboardingDraft.Integrations`.
+
   Every change of a state broadcasts `{:onboarding_draft_changed, %{id: ..., ksef_state: ...}}`
   (see `Firmowid.Core.subscribe_onboarding_draft/1`).
 
@@ -52,9 +56,12 @@ defmodule Firmowid.Core.OnboardingDraft do
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core
+  alias Firmowid.Core.OnboardingDraft.Changes.AsRead
   alias Firmowid.Core.OnboardingDraft.Changes.Broadcast
+  alias Firmowid.Core.OnboardingDraft.Changes.ReachStep
   alias Firmowid.Core.OnboardingDraft.Changes.ResetConnections
   alias Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany
+  alias Firmowid.Core.OnboardingDraft.Steps
   alias Firmowid.Core.OnboardingDraft.Token
   alias Firmowid.Core.User
   alias Firmowid.Invoicing.VatExemption
@@ -66,7 +73,6 @@ defmodule Firmowid.Core.OnboardingDraft do
   require Ash.Query
   require Resource
 
-  @steps [:company, :industry, :ksef, :bank, :plan]
   @connection_states [:none, :connecting, :connected, :failed, :skipped]
   @ksef_failures [
     :invalid_credentials,
@@ -75,7 +81,8 @@ defmodule Firmowid.Core.OnboardingDraft do
     :connection_failed
   ]
 
-  @fields [
+  # The visitor's answers; the states and the steps move only by the named actions below.
+  @answers [
     :nip,
     :registry_snapshot,
     :name,
@@ -87,11 +94,7 @@ defmodule Firmowid.Core.OnboardingDraft do
     :vat_exemption_basis,
     :email,
     :industry,
-    :bills_hourly,
-    :ksef_state,
-    :bank_state,
-    :skipped_steps,
-    :last_step
+    :bills_hourly
   ]
 
   postgres do
@@ -160,7 +163,7 @@ defmodule Firmowid.Core.OnboardingDraft do
       """
 
       primary? true
-      accept @fields ++ [:user_id]
+      accept @answers ++ [:user_id]
 
       argument :token, :string, sensitive?: true, constraints: [min_length: 32, max_length: 128]
 
@@ -171,6 +174,8 @@ defmodule Firmowid.Core.OnboardingDraft do
 
         changeset
         |> Ash.Changeset.force_change_attribute(:token_hash, Token.hash(token))
+        # The first answer is the company's, the first step.
+        |> Ash.Changeset.force_change_attribute(:last_step, :company)
         # A cookie outlives its draft by up to a day: the expired row would still hold the
         # token's hash, so the first answer of the returning visitor replaces it.
         |> Ash.Changeset.before_action(fn changeset ->
@@ -195,15 +200,19 @@ defmodule Firmowid.Core.OnboardingDraft do
     end
 
     update :update do
-      description "Saves the answers of a step and counts as activity."
+      description """
+      Saves the answers of a step and counts as activity; `step` names the step they finish (see
+      `ReachStep`).
+      """
+
       primary? true
       require_atomic? false
-      accept @fields
+      accept @answers
 
-      # Only the connection actions below say a connection works or is under way.
-      validate attribute_in(:ksef_state, [:none, :skipped]), where: changing(:ksef_state)
-      validate attribute_in(:bank_state, [:none, :skipped]), where: changing(:bank_state)
+      argument :step, :atom, constraints: [one_of: Steps.all()]
 
+      change AsRead
+      change ReachStep
       change ResetConnections
       change ResetForNewCompany
       change set_attribute(:last_activity_at, &DateTime.utc_now/0)
@@ -359,13 +368,11 @@ defmodule Firmowid.Core.OnboardingDraft do
     attribute :founded_organization_id, :uuid,
       description: "The company founded while the KSeF connection was still running."
 
-    attribute :skipped_steps, {:array, :atom},
+    attribute :last_step, :atom,
       public?: true,
-      allow_nil?: false,
-      default: [],
-      constraints: [items: [one_of: @steps]]
-
-    attribute :last_step, :atom, public?: true, constraints: [one_of: @steps]
+      constraints: [one_of: Steps.all()],
+      description:
+        "The furthest step the visitor has been through; it moves on only from the step before it (see `ReachStep`)."
 
     attribute :last_activity_at, :utc_datetime_usec,
       public?: true,

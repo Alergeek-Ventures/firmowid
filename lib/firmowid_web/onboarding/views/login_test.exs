@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
 
   alias Firmowid.Core
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
+  alias Firmowid.OnboardingFixtures
   alias Firmowid.Test.Support.AuthEmailHelpers
   alias FirmowidWeb.Onboarding.Utilities.LoginIntent
   alias FirmowidWeb.Onboarding.Utilities.SignInLink
@@ -31,7 +32,7 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
   end
 
   defp finished_draft(token, attrs \\ %{}) do
-    Core.start_onboarding_draft!(
+    OnboardingFixtures.onboarding_draft!(
       Map.merge(
         %{
           token: token,

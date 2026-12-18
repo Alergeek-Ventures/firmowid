@@ -28,11 +28,7 @@ defmodule Firmowid.Finances.Actions.StartOnboardingRequisition do
 
     with {:ok, requisition} <- ApiClient.create_requisition(institution_id, max_days, return_url),
          {:ok, _draft} <-
-           Core.record_onboarding_draft_bank(
-             draft,
-             %{bank_state: :connecting, bank_requisition_id: requisition["id"]},
-             scope: scope
-           ) do
+           Core.record_onboarding_draft_bank_start(draft, requisition["id"], scope: scope) do
       Logger.info("Created requisition",
         requisition_id: requisition["id"],
         institution_id: institution_id
