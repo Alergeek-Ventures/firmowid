@@ -39,6 +39,8 @@ defmodule FirmowidWeb.Onboarding.Views.Flow do
     socket =
       assign(socket,
         step: nil,
+        # A reconnect mounts the view again on a step that was already counted.
+        counted_step: if(get_connect_params(socket)["_mounts"] != 0, do: socket.assigns.live_action),
         flow_session: session,
         visitor: PosthogVisitor.from_connect_params(get_connect_params(socket))
       )
@@ -75,7 +77,22 @@ defmodule FirmowidWeb.Onboarding.Views.Flow do
         assign(socket, :step, action)
       )
 
-    {:noreply, socket}
+    {:noreply, capture_step_view(socket, action)}
+  end
+
+  # A step the visitor may not see yet sends them on (`Navigation.guard/2`); the step they land on
+  # counts.
+  defp capture_step_view(%{redirected: redirected} = socket, _step) when not is_nil(redirected), do: socket
+
+  # Every step the visitor enters counts, once each time they enter it, also when they come back
+  # to it. Unlike the browser's pageviews, this does not wait for the cookie banner (see
+  # `Analytics.capture_registration_step_viewed/2`).
+  defp capture_step_view(socket, step) do
+    if connected?(socket) and socket.assigns.counted_step != step do
+      Analytics.capture_registration_step_viewed(%{step: step}, socket.assigns.visitor)
+    end
+
+    assign(socket, :counted_step, step)
   end
 
   @impl true
