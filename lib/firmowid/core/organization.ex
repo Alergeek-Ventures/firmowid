@@ -248,6 +248,11 @@ defmodule Firmowid.Core.Organization do
       accept [:hide_firmowid_branding]
     end
 
+    update :set_payment_reminders do
+      description "Choose whether clients get automatic reminders about the company's overdue invoices."
+      accept [:payment_reminders_enabled]
+    end
+
     update :update_plan_limit_decision do
       description "Record when admins must decide about usage above the plan limits, or that it fits the plan again."
       accept [:plan_limit_decision_on, :plan_limit_free_month_used_at]
@@ -374,6 +379,10 @@ defmodule Firmowid.Core.Organization do
     end
 
     # Whoever issues an invoice records its cash accounting for the next one.
+    policy [action(:set_payment_reminders), {ActorRole, role: :admin}] do
+      authorize_if expr(id == ^actor([:member, :organization_id]))
+    end
+
     policy [action(:remember_cash_accounting), {AtLeastRole, role: :accountant}] do
       authorize_if expr(id == ^actor([:member, :organization_id]))
       authorize_if expr(id == ^actor(:organization_id))
@@ -484,6 +493,12 @@ defmodule Firmowid.Core.Organization do
       allow_nil?: false,
       default: false,
       description: "Whether the company asked to leave Firmowid's logo and link off its invoices."
+
+    attribute :payment_reminders_enabled, :boolean,
+      public?: true,
+      allow_nil?: false,
+      default: true,
+      description: "Whether clients get a reminder every week about the company's overdue invoices sent by e-mail."
 
     attribute :invoice_email, :string,
       public?: true,

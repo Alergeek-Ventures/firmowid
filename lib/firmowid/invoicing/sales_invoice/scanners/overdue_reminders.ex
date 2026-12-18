@@ -1,10 +1,12 @@
 defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
   @moduledoc """
-  Scans overdue sales invoices and dispatches reminder events for eligible invoices.
+  Scans overdue sales invoices and dispatches reminder events for eligible invoices, unless
+  the company turned the reminders off (`payment_reminders_enabled`).
   """
 
   use Ash.Resource.Actions.Implementation
 
+  alias Firmowid.Core
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
   alias Firmowid.Scope
@@ -27,6 +29,16 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
       tenant: organization_id
     }
 
+    if Core.get_organization!(organization_id, scope: scope).payment_reminders_enabled do
+      scan(organization_id, scope)
+    else
+      Logger.info("Overdue sales invoice reminder scan skipped, reminders turned off org=#{organization_id}")
+
+      {:ok, 0}
+    end
+  end
+
+  defp scan(organization_id, scope) do
     Logger.info("Overdue sales invoice reminder scan started org=#{organization_id}")
 
     result =

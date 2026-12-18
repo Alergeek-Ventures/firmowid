@@ -2,11 +2,12 @@ defmodule Firmowid.Guidance.Workers.EmailWorker do
   @moduledoc """
   Sends an organization the first of the guidance emails (`Firmowid.Guidance.Email`) in
   `emails` that applies to it now (`c:Firmowid.Guidance.Email.content/1`), to its active
-  members of the email's audience, in one batch, with its links tagged for PostHog
-  (`Firmowid.Guidance.tag_links/3`). It records the `Firmowid.Guidance.Delivery` and tells
-  PostHog each member got it (`guidance_email_sent`). An email that does not apply to the
-  organization is recorded as skipped, and the next one is tried. An email the organization
-  already has a delivery of, or a deleted organization, needs nothing.
+  members of the email's audience who have not turned the guidance emails off, in one batch,
+  with its links tagged for PostHog (`Firmowid.Guidance.tag_links/3`). It records the
+  `Firmowid.Guidance.Delivery` and tells PostHog each member got it (`guidance_email_sent`).
+  An email that does not apply to the organization is recorded as skipped, and the next one
+  is tried. An email the organization already has a delivery of, or a deleted organization,
+  needs nothing.
 
   One job per organization at a time, so it never gets two emails at once.
   """
@@ -57,7 +58,7 @@ defmodule Firmowid.Guidance.Workers.EmailWorker do
   defp send_first([], _context), do: :ok
 
   defp send_first([email | rest], context) do
-    case Enum.filter(context.members, &UserRole.at_least?(&1.member.role, email.audience())) do
+    case recipients(context.members, email) do
       # Nobody to tell now; the email is due again on the next working day.
       [] ->
         send_first(rest, context)
@@ -81,6 +82,9 @@ defmodule Firmowid.Guidance.Workers.EmailWorker do
         end
     end
   end
+
+  defp recipients(members, email),
+    do: Enum.filter(members, &(&1.guidance_emails_enabled and UserRole.at_least?(&1.member.role, email.audience())))
 
   # One batch request: a rejected batch reached no member, so its retry repeats nothing.
   defp deliver(email, members, content, scope) do

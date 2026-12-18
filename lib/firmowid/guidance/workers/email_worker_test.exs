@@ -5,12 +5,14 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
 
+  alias Firmowid.Core
   alias Firmowid.Core.OauthClient
   alias Firmowid.Core.OauthConsent
   alias Firmowid.Guidance
   alias Firmowid.Guidance.Workers.EmailWorker
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.KsefTestHelpers
+  alias Firmowid.Scope
   alias Firmowid.Test.Support.AuthEmailHelpers
 
   setup do
@@ -21,14 +23,19 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     %{admin: admin, organization_id: organization_id}
   end
 
-  test "sends an email once, to the members of its audience, and records it", %{
-    admin: admin,
-    organization_id: organization_id
-  } do
+  test "sends an email once, to the members of its audience who did not turn it off, and records it",
+       %{
+         admin: admin,
+         organization_id: organization_id
+       } do
     accountant = user_in_org_fixture(organization_id, %{role: :accountant})
     invoicing = user_in_org_fixture(organization_id, %{role: :invoicing})
     employee = user_in_org_fixture(organization_id)
     sales_invoicing = user_in_org_fixture(organization_id, %{role: :sales_invoicing})
+    opted_out = user_in_org_fixture(organization_id, %{role: :accountant})
+
+    Core.set_user_guidance_emails!(opted_out, false, scope: %Scope{actor: opted_out, tenant: organization_id})
+
     AuthEmailHelpers.drain_sent_emails()
 
     assert :ok =
@@ -40,6 +47,7 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     assert to_string(invoicing.email) in sent
     refute to_string(employee.email) in sent
     refute to_string(sales_invoicing.email) in sent
+    refute to_string(opted_out.email) in sent
 
     assert [%{email: :analysis, outcome: :sent, variant: :connect_ksef}] =
              deliveries(organization_id)

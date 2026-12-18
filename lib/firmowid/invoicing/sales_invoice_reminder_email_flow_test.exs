@@ -5,6 +5,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
   import Firmowid.AccountsFixtures
   import Firmowid.Test.Support.SalesInvoiceEmailTestHelpers
 
+  alias Firmowid.Core
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -45,6 +46,35 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
           delivery_type: :reminder,
           recipient_email: counterparty.email
         })
+      end)
+    end
+
+    test "reminders turned off by the admin flow sends no reminder until turned back on" do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        admin = admin_fixture()
+        processor_scope = processor_scope(admin.member.organization_id)
+        counterparty = valid_counterparty_fixture!(admin)
+
+        organization =
+          Core.get_organization!(admin.member.organization_id, scope: scope_for(admin))
+
+        invoice =
+          confirmed_sales_invoice_fixture!(admin, processor_scope, %{
+            counterparty_id: counterparty.id,
+            should_send_emails: true,
+            due_date: Date.add(Date.utc_today(), -1)
+          })
+
+        organization =
+          Core.set_organization_payment_reminders!(organization, false, scope: scope_for(admin))
+
+        assert 0 == run_reminder_scan!(processor_scope)
+        refute_enqueued_email_job(invoice, :reminder)
+
+        Core.set_organization_payment_reminders!(organization, true, scope: scope_for(admin))
+
+        assert 1 == run_reminder_scan!(processor_scope)
+        assert_enqueued_email_job(invoice, :reminder)
       end)
     end
 
