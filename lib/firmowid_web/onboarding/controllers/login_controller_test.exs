@@ -150,6 +150,12 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginControllerTest do
 
   defp draft_gone?(token), do: match?({:ok, nil}, Core.get_onboarding_draft(token))
 
+  defp registration_text(msgid),
+    do:
+      Gettext.with_locale(Firmowid.Gettext, "pl", fn ->
+        Gettext.dpgettext(Firmowid.Gettext, "default", "registration", msgid, %{})
+      end)
+
   test "Google on the address of the draft makes the account, founds the company and leads to the end",
        %{key: key} do
     {conn, token} = visitor()
@@ -307,5 +313,32 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginControllerTest do
     render_click(plan, "kontynuuj")
     assert [organization] = organizations_with(draft.nip)
     assert organization.owner_id == user_id
+  end
+
+  test "logging in in the middle of the steps to another account than the draft's says so and leaves the draft" do
+    owner = admin_fixture()
+    other = admin_fixture()
+    {conn, token} = visitor()
+
+    draft =
+      draft(token, %{industry: nil, bills_hourly: nil, last_step: :company, user_id: owner.id})
+
+    left = post(conn, ~p"/rejestracja/logowanie/haslem?z=branza")
+    assert redirected_to(left) == "/zaloguj-haslem"
+
+    conn =
+      post(recycle(left), ~p"/auth/user/password/sign_in", %{
+        "user" => %{"email" => to_string(other.email), "password" => valid_user_password()}
+      })
+
+    assert redirected_to(conn) == "/rejestracja"
+
+    assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+             registration_text("This company is being set up on another account. Log in with that account to finish it.")
+
+    assert get_session(conn, :user_token)
+    assert organizations_with(draft.nip) == []
+    assert {:ok, %{user_id: owner_id}} = Core.get_onboarding_draft(token)
+    assert owner_id == owner.id
   end
 end

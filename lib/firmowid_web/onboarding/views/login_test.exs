@@ -56,12 +56,15 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
 
   # The visitor asks for the code on the login screen, and the mail is read as the mailbox owner would:
   # the button of the mail carries the code, which is what the visitor would type.
-  defp mailed_code(conn) do
+  defp mailed_code(conn, login \\ "/rejestracja/zaloguj", sent \\ "/rejestracja/sprawdz-skrzynke") do
     AuthEmailHelpers.drain_sent_emails()
-    {:ok, view, _html} = live(conn, "/rejestracja/zaloguj")
+    {:ok, view, _html} = live(conn, login)
     view |> element("#send-link") |> render_click()
-    assert_patch(view, "/rejestracja/sprawdz-skrzynke")
+    assert_patch(view, sent)
+    received_code()
+  end
 
+  defp received_code do
     assert_email_sent(fn email -> send(self(), {:mail, email}) end)
     assert_received {:mail, %{text_body: body}}
     [link_token] = Regex.run(~r{/rejestracja/wejdz/(\S+)}, body, capture: :all_but_first)
@@ -70,8 +73,8 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
   end
 
   # The visitor types the code on the screen of the code, in the browser that holds the draft.
-  defp enter_code(conn, code) do
-    {:ok, view, html} = live(conn, "/rejestracja/sprawdz-skrzynke")
+  defp enter_code(conn, code, sent \\ "/rejestracja/sprawdz-skrzynke") do
+    {:ok, view, html} = live(conn, sent)
     [email] = Regex.run(~r/name="user\[email\]" value="([^"]+)"/, html, capture: :all_but_first)
 
     view
@@ -90,6 +93,15 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
   defp organizations_with(nip), do: Enum.filter(Core.list_organizations!(authorize?: false), &(&1.nip == nip))
 
   defp draft_gone?(token), do: match?({:ok, nil}, Core.get_onboarding_draft(token))
+
+  # The toast a login of the flow leaves for the page it lands on.
+  defp error_toast(conn), do: Phoenix.Flash.get(conn.assigns.flash, :error)
+
+  defp registration_text(msgid),
+    do:
+      Gettext.with_locale(Firmowid.Gettext, "pl", fn ->
+        Gettext.dpgettext(Firmowid.Gettext, "default", "registration", msgid, %{})
+      end)
 
   test "a new person logs in with the code and has their company, as its owner, and no draft" do
     {conn, token} = visitor()
@@ -203,7 +215,7 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
 
     wrong =
       post(build_conn(), ~p"/auth/user/otp/sign_in", %{
-        "user" => %{"email" => to_string(draft.email), "otp" => "AAAAAA"},
+        "user" => %{"email" => to_string(draft.email), "otp" => "IIIIII"},
         "onboarding_link" => link_token
       })
 
@@ -267,7 +279,7 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
     draft = finished_draft(token)
     {_code, _link} = mailed_code(conn)
 
-    conn = enter_code(recycle(conn), "AAAAAA")
+    conn = enter_code(recycle(conn), "IIIIII")
 
     assert redirected_to(conn) == "/rejestracja/sprawdz-skrzynke?blad=kod"
     assert organizations_with(draft.nip) == []
@@ -293,7 +305,7 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
     {code, _link} = mailed_code(conn)
 
     for _attempt <- 1..5,
-        do: assert(redirected_to(post_code(recycle(conn), draft, "AAAAAA")) =~ "blad=kod")
+        do: assert(redirected_to(post_code(recycle(conn), draft, "IIIIII")) =~ "blad=kod")
 
     limited = post_code(recycle(conn), draft, code)
 
@@ -570,6 +582,133 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
     assert_patch(view, "/rejestracja/sprawdz-skrzynke?z=nip")
     assert render(view) =~ "Krok 2 z 5"
     refute render(view) =~ "Krok 5 z 5"
+  end
+
+  test "the screen of the code keeps its address on a reload and sends a new code; the right code after a wrong one lets them in" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {_first, _link} = mailed_code(conn)
+
+    {:ok, view, html} = live(recycle(conn), "/rejestracja/sprawdz-skrzynke")
+    assert html =~ to_string(draft.email)
+
+    view |> element("#send-link") |> render_click()
+    assert render(view) =~ "Wysłaliśmy kod jeszcze raz."
+    assert has_element?(view, "#send-link[disabled]")
+    {code, _link} = received_code()
+
+    wrong = enter_code(recycle(conn), "IIIIII")
+    assert redirected_to(wrong) == "/rejestracja/sprawdz-skrzynke?blad=kod"
+
+    conn = enter_code(recycle(wrong), code)
+    assert [organization] = organizations_with(draft.nip)
+    assert redirected_to(conn) == "/rejestracja/gotowe?firma=#{organization.id}"
+  end
+
+  test "a tampered button of the mail leads to the ordinary login and leaves the draft" do
+    {conn, token} = visitor()
+    finished_draft(token)
+    {_code, link_token} = mailed_code(conn)
+
+    assert {:error, {_redirect, %{to: "/zaloguj"}}} =
+             live(build_conn(), "/rejestracja/wejdz/#{link_token}x")
+
+    refute draft_gone?(token)
+  end
+
+  test "a code for a draft taken back to its first step meanwhile signs in, founds nothing and returns to the step it reached" do
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+    {code, _link} = mailed_code(conn)
+
+    # Another NIP, given in another tab while the screen of the code is open, takes the draft back.
+    Ash.Seed.update!(draft, %{last_step: :company})
+
+    conn = post_code(recycle(conn), draft, code)
+
+    assert redirected_to(conn) == "/rejestracja/branza"
+
+    assert error_toast(conn) ==
+             registration_text("We couldn't set up the company. Check the earlier steps.")
+
+    assert get_session(conn, :user_token)
+    assert organizations_with(draft.nip) == []
+    refute draft_gone?(token)
+
+    {:ok, view, _html} = live(recycle(conn), "/rejestracja/branza")
+    assert has_element?(view, "#industry-form")
+  end
+
+  test "a code at the last step for a company set up on another account signs in, founds nothing and says so" do
+    owner = admin_fixture()
+    {conn, token} = visitor()
+    draft = finished_draft(token, %{user_id: owner.id})
+    {code, _link} = mailed_code(conn)
+
+    conn = enter_code(recycle(conn), code)
+
+    assert redirected_to(conn) == "/rejestracja"
+
+    assert error_toast(conn) ==
+             registration_text("This company is being set up on another account. Log in with that account to finish it.")
+
+    assert get_session(conn, :user_token)
+    assert organizations_with(draft.nip) == []
+    assert {:ok, %{user_id: owner_id}} = Core.get_onboarding_draft(token)
+    assert owner_id == owner.id
+  end
+
+  test "a code login in the middle of the steps returns to that step, and the draft comes back after signing out and in again" do
+    {conn, token} = visitor()
+    draft = finished_draft(token, %{industry: nil, bills_hourly: nil, last_step: :company})
+    email = to_string(draft.email)
+
+    {code, _link} =
+      mailed_code(
+        conn,
+        "/rejestracja/logowanie?z=branza",
+        "/rejestracja/sprawdz-skrzynke?z=branza"
+      )
+
+    conn = enter_code(recycle(conn), code, "/rejestracja/sprawdz-skrzynke?z=branza")
+
+    assert redirected_to(conn) == "/rejestracja/branza"
+    assert organizations_with(draft.nip) == []
+    user = Core.get_user_by_email!(email, authorize?: false)
+    assert {:ok, %{user_id: user_id}} = Core.get_onboarding_draft(token)
+    assert user_id == user.id
+
+    # Signing out forgets the draft in the browser; the ordinary code login brings it back.
+    signed_out = conn |> recycle() |> delete("/wyloguj")
+    AuthEmailHelpers.drain_sent_emails()
+
+    requested =
+      post(recycle(signed_out), ~p"/auth/user/otp/request", %{"user" => %{"email" => email}})
+
+    assert_email_sent(fn mail -> send(self(), {:mail, mail}) end)
+    assert_received {:mail, %{text_body: body}}
+    [link] = Regex.run(~r{/zaloguj-kodem/(\S+)}, body, capture: :all_but_first)
+    {:ok, %{"code" => plain_code}} = FirmowidWeb.Auth.Utilities.SignInCodeLink.verify(link)
+
+    signed_in =
+      post(recycle(requested), ~p"/auth/user/otp/sign_in", %{
+        "user" => %{"email" => email, "otp" => plain_code}
+      })
+
+    assert get_session(signed_in, :user_token)
+
+    {:ok, start, _html} = live(recycle(signed_in), "/rejestracja")
+    assert has_element?(start, "#company-card", "Acme")
+    start |> element("#start-company") |> render_click()
+    assert_patch(start, "/rejestracja/branza")
+  end
+
+  test "someone signed in who opens the login of the flow or its screens of the code goes to the plan" do
+    conn = log_in_user(build_conn(), admin_fixture())
+
+    for path <- ~w(/rejestracja/zaloguj /rejestracja/sprawdz-skrzynke /rejestracja/zmien-email) do
+      assert {:error, {:live_redirect, %{to: "/rejestracja/plan"}}} = live(conn, path), path
+    end
   end
 
   defp organization_nip(user), do: Core.load_member(user).member.organization.nip

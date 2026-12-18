@@ -71,7 +71,7 @@ defmodule Firmowid.Core.User.SignInPoliciesTest do
        %{victim: victim, actors: actors} do
     for {label, actor} <- actors do
       assert {:error, %Forbidden{}} =
-               User.sign_in_with_otp(to_string(victim.email), "AAAAAA", actor: actor),
+               User.sign_in_with_otp(to_string(victim.email), "IIIIII", actor: actor),
              "expected sign_in_with_otp to be forbidden for the #{label} actor"
     end
 

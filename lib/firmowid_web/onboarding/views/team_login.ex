@@ -59,6 +59,10 @@ defmodule FirmowidWeb.Onboarding.Views.TeamLogin do
 
   defp mount_invite(socket, code, email, otp) do
     case TeamInvite.find(code) do
+      # A code used up or withdrawn meanwhile: the team screen, given it, says so.
+      nil when code != "" ->
+        {:ok, push_navigate(socket, to: Navigation.team_path(code))}
+
       nil ->
         {:ok, push_navigate(socket, to: Navigation.team_path())}
 

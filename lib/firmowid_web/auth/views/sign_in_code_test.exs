@@ -90,7 +90,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
 
   test "a crafted address answers with a page, not an error", %{conn: conn} do
     conn =
-      post(conn, ~p"/auth/user/otp/sign_in", %{"user" => %{"email" => ["x"], "otp" => "AAAAAA"}})
+      post(conn, ~p"/auth/user/otp/sign_in", %{"user" => %{"email" => ["x"], "otp" => "IIIIII"}})
 
     assert redirected_to(conn) == ~p"/zaloguj-kodem"
     assert {:error, {:redirect, %{to: "/zaloguj"}}} = live(recycle(conn), ~p"/zaloguj-kodem")
@@ -107,7 +107,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     conn = request_code(conn, email)
     received_code(email)
 
-    conn = sign_in(conn, email, "AAAAAA")
+    conn = sign_in(conn, email, "IIIIII")
 
     assert redirected_to(conn) == ~p"/zaloguj-kodem"
     refute get_session(conn, :user_token)
@@ -133,6 +133,9 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
 
     {:ok, code_page, html} = live(recycle(conn), ~p"/zaloguj-kodem")
     assert html =~ email
+
+    # The page cannot tell whether the address has an account, so it says what the code does without one.
+    assert has_element?(code_page, "#sign-in-code-new-account")
 
     assert has_element?(
              code_page,
@@ -172,6 +175,9 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     # ...and the old page that creates a company hands it over to the sign-up flow.
     assert {:error, {:redirect, %{to: "/rejestracja"}}} =
              live(recycle(conn), ~p"/organizacja")
+
+    {:ok, start, _html} = live(recycle(conn), ~p"/rejestracja")
+    assert has_element?(start, "#start-account", email)
   end
 
   test "a code works only once", %{conn: conn} do
@@ -334,7 +340,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     email = unique_user_email()
     conn = request_code(conn, email)
     code = received_code(email)
-    conn = sign_in(conn, email, "AAAAAA")
+    conn = sign_in(conn, email, "IIIIII")
     assert redirected_to(conn) == ~p"/zaloguj-kodem"
     wrong_code_message = Phoenix.Flash.get(conn.assigns.flash, :error)
     assert is_binary(wrong_code_message) and wrong_code_message != ""
@@ -343,7 +349,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     assert html =~ email
     assert html =~ wrong_code_message
 
-    for _attempt <- 1..4, do: sign_in(conn, email, "AAAAAA")
+    for _attempt <- 1..4, do: sign_in(conn, email, "IIIIII")
 
     conn = sign_in(conn, email, code)
     assert redirected_to(conn) == ~p"/zaloguj-kodem"
@@ -403,7 +409,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
 
     conn = request_code(recycle(conn), email)
     code = received_code(email)
-    conn = sign_in(conn, email, "AAAAAA")
+    conn = sign_in(conn, email, "IIIIII")
     assert redirected_to(conn) == ~p"/zaloguj-kodem"
 
     {:ok, _code_page, code_html} = live(recycle(conn), ~p"/zaloguj-kodem")

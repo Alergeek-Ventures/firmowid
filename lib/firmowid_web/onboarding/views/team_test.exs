@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
   import Swoosh.TestAssertions
 
   alias Firmowid.Core
+  alias Firmowid.Test.Support.AuthEmailHelpers
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.SignInLink
 
@@ -57,7 +58,7 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
              Core.read_invite_by_code(%{invite_code: invite.invite_code}, authorize?: false)
 
     email = "nowy#{System.unique_integer([:positive])}@acme.pl"
-    Firmowid.Test.Support.AuthEmailHelpers.drain_sent_emails()
+    AuthEmailHelpers.drain_sent_emails()
     {:ok, login, _html} = live(build_conn(), path)
 
     # The screen of the login is a choice of three ways; the e-mail has a screen of its own.
@@ -93,7 +94,7 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
 
     wrong =
       post(build_conn(), ~p"/auth/user/otp/sign_in", %{
-        "user" => %{"email" => email, "otp" => "AAAAAA"},
+        "user" => %{"email" => email, "otp" => "IIIIII"},
         "onboarding_link" => SignInLink.team_token(email, invite.invite_code)
       })
 
@@ -108,7 +109,7 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
     # The wrong code is told on its screen and stays in the cells, with no state of the visitor's.
     {:ok, told, _html} = live(recycle(wrong), redirected_to(wrong))
     assert has_element?(told, "#code-notice[data-kind=error]")
-    assert has_element?(told, "#code-form-input[value=AAAAAA]")
+    assert has_element?(told, "#code-form-input[value=IIIIII]")
 
     assert {:ok, [_still_there]} =
              Core.read_invite_by_code(%{invite_code: invite.invite_code}, authorize?: false)
@@ -145,6 +146,61 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
              user |> Core.list_active_members() |> Enum.filter(&(&1.organization_id == tenant))
 
     assert member.role == :admin
+  end
+
+  test "a code used up between its screen and the login signs in, joins nothing and says so on the team screen",
+       %{invite: invite, tenant: tenant} do
+    colleague = user_fixture()
+    email = "nowy#{System.unique_integer([:positive])}@acme.pl"
+    AuthEmailHelpers.drain_sent_emails()
+
+    {:ok, login, _html} = live(build_conn(), Navigation.team_login_path(invite.invite_code))
+    login |> element("#send-link") |> render_click()
+    assert_patch(login)
+    login |> form("#team-email-form", %{email: email}) |> render_submit()
+    assert_patch(login)
+
+    assert_email_sent(fn mail -> send(self(), {:mail, mail}) end)
+    assert_received {:mail, %{text_body: body}}
+    [link_token] = Regex.run(~r{/rejestracja/zespol/wejdz/(\S+)}, body, capture: :all_but_first)
+    {:ok, %{"code" => otp}} = SignInLink.verify(link_token)
+
+    # Someone else joins with the same code while the mail is on its way.
+    {:ok, view, _html} =
+      live(log_in_user(build_conn(), colleague), "/rejestracja/zespol?kod=#{invite.invite_code}")
+
+    view |> form("#team-form", %{code: invite.invite_code}) |> render_submit()
+    assert has_element?(view, "#switch-form input[value='#{tenant}']")
+
+    # The button of the mail now leads to the team screen, which says the code is gone.
+    team_path = "/rejestracja/zespol?" <> URI.encode_query(kod: invite.invite_code)
+
+    assert {:error, {:live_redirect, %{to: ^team_path}}} =
+             live(build_conn(), "/rejestracja/zespol/wejdz/#{link_token}")
+
+    # So do Google and the password, chosen on a screen opened before.
+    for path <- ~w(/rejestracja/zespol/google /rejestracja/zespol/haslem),
+        do: assert(redirected_to(post(build_conn(), path, %{"kod" => invite.invite_code})) == team_path)
+
+    {:ok, team, _html} = live(build_conn(), team_path)
+    assert render(team) =~ "Ten kod jest nieprawidłowy albo wygasł."
+
+    conn =
+      post(build_conn(), ~p"/auth/user/otp/sign_in", %{
+        "user" => %{"email" => email, "otp" => otp},
+        "onboarding_link" => SignInLink.team_token(email, invite.invite_code)
+      })
+
+    assert get_session(conn, :user_token)
+    assert redirected_to(conn) == "/rejestracja/zespol"
+
+    assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+             "Ten kod jest nieprawidłowy albo wygasł. Poproś pracodawcę o nowe zaproszenie."
+
+    user = Core.get_user_by_email!(email, authorize?: false)
+
+    assert user |> Core.list_active_members() |> Enum.filter(&(&1.organization_id == tenant)) ==
+             []
   end
 
   test "the screen of the code survives a reload, with the address it was sent to", %{
