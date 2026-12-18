@@ -11,7 +11,10 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     from `priv/static/assets/app.css`, which the dev server's watcher keeps built. The images a
     component shows are uploaded to Doop when it is created or changed, unless its last version
     already has them (`data-fw-asset`), and so are the app's fonts its CSS names into the canvas's
-    font library (`data-fw-fonts`), except a family Doop serves itself.
+    font library (`data-fw-fonts`), except a family Doop serves itself. A personal canvas designs
+    with its owner's font library, which only the owner can add to: synced by someone else (CI's
+    bot), a family the library has is taken as it is, with a warning, and a component with a
+    family it lacks fails, naming the files the owner is to upload in Doop's Settings → Fonts.
 
     A story that fails to load or to generate is reported and the others go on; the task then
     fails, naming them, and their components on Doop stay as they were.
@@ -75,24 +78,27 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         client: client,
         canvas: canvas,
         web_fonts: json["webFonts"] || [],
-        library: Enum.map(json["fonts"] || [], & &1["family"])
+        # By Doop's familyKey: CSS matches family names case-insensitively.
+        library: Enum.map(json["fonts"] || [], &family_key(&1["family"]))
       }
     end
 
     # Nil when the component is synced, else what failed.
     defp sync(component, target, sheet) do
       with {:ok, definition} <- Doop.build(component, sheet),
-           {:ok, status} <- upsert(target, component.name, definition) do
+           {:ok, status, notes} <- upsert(target, component.name, definition) do
         Mix.shell().info("#{component.name} #{status} #{definition.hash} #{Doop.signature(component)}")
 
-        for warning <- definition.warnings, do: Mix.shell().info("  warning: " <> warning)
+        for warning <- definition.warnings ++ notes,
+            do: Mix.shell().info("  warning: " <> warning)
+
         nil
       else
         {:error, message} -> message
       end
     end
 
-    defp upsert(:dry_run, _name, _definition), do: {:ok, "ok"}
+    defp upsert(:dry_run, _name, _definition), do: {:ok, "ok", []}
 
     # Doop's refusal of one component (an invalid prop name, a refused upload) is that component's
     # failure, and so is a request that fails (refused, timed out, answered 429 by Doop's rate
@@ -103,29 +109,31 @@ if Code.ensure_loaded?(PhoenixStorybook) do
           if Regex.run(~r/data-fw-gen="([^"]+)"/, template, capture: :all_but_first) == [
                definition.hash
              ] do
-            {:ok, "unchanged"}
+            {:ok, "unchanged", []}
           else
-            with {:ok, body} <- body(doop, definition, template),
-                 do:
+            with {:ok, body, notes} <- body(doop, definition, template),
+                 {:ok, status} <-
                    write(
                      client,
                      "update_component",
                      Map.merge(body, %{component: name, expected_rev: rev}),
                      "updated"
-                   )
+                   ),
+                 do: {:ok, status, notes}
           end
 
         {:error, message} ->
           # Doop answers a missing component with "no component “Name” on this canvas".
           if String.contains?(message, "no component “#{name}” on this canvas") do
-            with {:ok, body} <- body(doop, definition, ""),
-                 do:
+            with {:ok, body, notes} <- body(doop, definition, ""),
+                 {:ok, status} <-
                    write(
                      client,
                      "create_component",
                      Map.merge(body, %{name: name, auto_props: false, width: 640, height: 160}),
                      "created"
-                   )
+                   ),
+                 do: {:ok, status, notes}
           else
             {:error, "Doop get_component: #{message}"}
           end
@@ -136,11 +144,11 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     defp body(%{client: client, canvas: canvas} = doop, definition, template) do
       with {:ok, html} <- with_asset_urls(client, canvas, definition, template),
-           :ok <- upload_fonts(doop, definition, template) do
+           {:ok, notes} <- upload_fonts(doop, definition, template) do
         {:ok,
          definition
          |> Map.take([:css, :props, :description, :code])
-         |> Map.merge(%{html: html, canvas_id: canvas})}
+         |> Map.merge(%{html: html, canvas_id: canvas}), notes}
       end
     end
 
@@ -175,7 +183,9 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     # A font goes into the canvas's font library unless Doop serves the family itself (Geist, from
     # Google Fonts, with every unicode-range subset) or the library has the family and the
-    # component's last version the same file, by its hash (data-fw-fonts).
+    # component's last version the same file, by its hash (data-fw-fonts). Doop's answer tells
+    # whether this account may add to the library: get_canvas names neither the canvas's owner
+    # nor who is asking.
     defp upload_fonts(doop, definition, template) do
       last =
         case Regex.run(~r/data-fw-fonts="([^"]*)"/, template, capture: :all_but_first) do
@@ -184,14 +194,54 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         end
 
       definition.fonts
-      |> Enum.reject(&(&1.family in doop.web_fonts or (&1.family in doop.library and &1.hash in last)))
-      |> Enum.reduce_while(:ok, fn font, :ok ->
+      |> Enum.reject(
+        &(&1.family in doop.web_fonts or
+            (family_key(&1.family) in doop.library and &1.hash in last))
+      )
+      |> Enum.reduce_while({[], []}, fn font, {notes, missing} ->
         case Client.upload_font(doop.client, doop.canvas, font) do
-          :ok -> {:cont, :ok}
-          error -> {:halt, error}
+          :ok -> {:cont, {notes, missing}}
+          {:error, message} -> owner_library(message, font, doop.library, {notes, missing})
         end
       end)
+      |> uploaded_fonts()
     end
+
+    defp uploaded_fonts({:error, message}), do: {:error, message}
+    defp uploaded_fonts({notes, []}), do: {:ok, Enum.reverse(notes)}
+
+    defp uploaded_fonts({_notes, missing}) do
+      files = missing |> Enum.reverse() |> Enum.map_join(", ", &static_path/1)
+
+      {:error,
+       "the canvas designs with its owner's font library, which this account cannot add to, " <>
+         "and the library lacks a font: its owner is to upload #{files} in Doop's Settings → Fonts " <>
+         "(only these: another subset of a face would replace its file)"}
+    end
+
+    @owner_library "this personal canvas uses its owner's font library"
+
+    defp owner_library(message, font, library, {notes, missing}) do
+      cond do
+        not String.contains?(message, @owner_library) ->
+          {:halt, {:error, message}}
+
+        family_key(font.family) in library ->
+          note =
+            "#{font.family} comes from the owner's font library, which this account cannot add to, " <>
+              "and may differ from #{static_path(font)}: when that file changes, the canvas's owner " <>
+              "uploads it again in Doop's Settings → Fonts"
+
+          {:cont, {[note | notes], missing}}
+
+        true ->
+          {:cont, {notes, [font | missing]}}
+      end
+    end
+
+    defp family_key(family), do: family |> String.trim() |> String.downcase()
+
+    defp static_path(font), do: Path.relative_to(font.path, Application.app_dir(:firmowid))
 
     defp uploaded_url({:ok, url}, hash, urls), do: {:cont, {:ok, Map.put(urls, hash, url)}}
     defp uploaded_url({:error, message}, _hash, _urls), do: {:halt, {:error, message}}
