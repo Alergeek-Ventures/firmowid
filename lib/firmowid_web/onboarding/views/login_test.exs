@@ -397,22 +397,24 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
 
   test "an address that already has an account gets no code from the change screen" do
     {conn, token} = visitor()
-    draft = finished_draft(token)
+    finished_draft(token)
     taken = to_string(admin_fixture().email)
     AuthEmailHelpers.drain_sent_emails()
 
     {:ok, view, _html} = live(conn, "/rejestracja/zmien-email")
     view |> form("#email-form", %{email: taken}) |> render_change()
     assert has_element?(view, "#email-account-notice")
-    assert has_element?(view, "#send-link[disabled]")
+    refute has_element?(view, "#send-link[disabled]")
 
-    # The server refuses on its own, whatever the screen shows.
+    # The server sends no code on its own either, whatever the screen shows: it saves the address
+    # on the draft and keeps the visitor in the flow, on the screen of the account that has it.
     view |> form("#email-form", %{email: taken}) |> render_submit()
-    assert has_element?(view, "#email-account-notice")
+    assert_redirect(view, "/rejestracja/konto-istnieje")
     refute_email_sent(to: [{"", taken}])
     assert {:ok, %{email: email}} = Core.get_onboarding_draft(token)
-    assert to_string(email) == to_string(draft.email)
+    assert to_string(email) == taken
 
+    {:ok, view, _html} = live(recycle(conn), "/rejestracja/zmien-email")
     view |> form("#email-form", %{email: unique_email()}) |> render_change()
     refute has_element?(view, "#email-account-notice")
   end
@@ -489,6 +491,84 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
     assert %{id: new_id} = Enum.find(organizations_with(nip), &(&1.owner_id != existing.id))
     assert redirected_to(conn) == "/rejestracja/gotowe?firma=#{new_id}"
     assert draft_gone?(token)
+  end
+
+  test "changing to an existing address at the last step stays in the flow and founds the company for that account" do
+    existing = admin_fixture()
+    {conn, token} = visitor()
+    draft = finished_draft(token)
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zmien-email")
+    view |> form("#email-form", %{email: to_string(existing.email)}) |> render_submit()
+    assert_redirect(view, "/rejestracja/konto-istnieje")
+    assert {:ok, %{email: email}} = Core.get_onboarding_draft(token)
+    assert to_string(email) == to_string(existing.email)
+
+    {:ok, page, _html} = live(recycle(conn), "/rejestracja/konto-istnieje")
+    assert has_element?(page, "#password")
+    AuthEmailHelpers.drain_sent_emails()
+    page |> element("#send-link") |> render_click()
+    assert_patch(page, "/rejestracja/sprawdz-skrzynke")
+
+    assert_email_sent(fn email -> send(self(), {:mail, email}) end)
+    assert_received {:mail, %{text_body: body}}
+    [link_token] = Regex.run(~r{/rejestracja/wejdz/(\S+)}, body, capture: :all_but_first)
+    {:ok, %{"code" => code}} = SignInLink.verify(link_token)
+
+    conn = enter_code(recycle(conn), code)
+    assert [organization] = organizations_with(draft.nip)
+    assert organization.owner_id == existing.id
+    assert redirected_to(conn) == "/rejestracja/gotowe?firma=#{organization.id}"
+  end
+
+  test "at the last step the password way signs in an account that has one, and sets a password for a new address" do
+    existing = admin_fixture()
+    {conn, token} = visitor()
+    draft = finished_draft(token, %{email: to_string(existing.email)})
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zaloguj")
+    assert has_element?(view, "#password", "Zaloguj się hasłem")
+
+    html = view |> element("#password") |> render_click()
+    assert html =~ ~s(action="/rejestracja/logowanie/haslem")
+
+    conn = post(recycle(conn), ~p"/rejestracja/logowanie/haslem")
+    assert redirected_to(conn) == "/zaloguj-haslem"
+    assert %{draft_id: draft_id, from: nil} = LoginIntent.fetch(conn)
+    assert draft_id == draft.id
+
+    conn =
+      post(recycle(conn), ~p"/auth/user/password/sign_in", %{
+        "user" => %{"email" => to_string(existing.email), "password" => valid_user_password()}
+      })
+
+    assert [organization] = organizations_with(draft.nip)
+    assert organization.owner_id == existing.id
+    assert redirected_to(conn) == "/rejestracja/gotowe?firma=#{organization.id}"
+    assert draft_gone?(token)
+  end
+
+  test "a new address at the last step is offered setting a password, not signing in" do
+    {conn, token} = visitor()
+    finished_draft(token)
+
+    {:ok, view, _html} = live(conn, "/rejestracja/zaloguj")
+    assert has_element?(view, "#password", "Ustaw hasło")
+    view |> element("#password") |> render_click()
+    assert_redirect(view, "/rejestracja/haslo")
+  end
+
+  test "the code screen of a login begun in the middle of the steps shows that step's bars" do
+    {conn, token} = visitor()
+    finished_draft(token, %{last_step: :company})
+
+    {:ok, view, _html} = live(conn, "/rejestracja/logowanie?z=nip")
+    assert render(view) =~ "Krok 2 z 5"
+
+    view |> element("#send-link") |> render_click()
+    assert_patch(view, "/rejestracja/sprawdz-skrzynke?z=nip")
+    assert render(view) =~ "Krok 2 z 5"
+    refute render(view) =~ "Krok 5 z 5"
   end
 
   defp organization_nip(user), do: Core.load_member(user).member.organization.nip

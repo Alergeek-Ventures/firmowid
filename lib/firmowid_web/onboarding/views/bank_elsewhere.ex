@@ -8,17 +8,27 @@ defmodule FirmowidWeb.Onboarding.Views.BankElsewhere do
 
   import FirmowidWeb.Onboarding.Components.StepPage
 
+  alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CardData
 
   @impl true
   def mount(params, _session, socket) do
-    {:ok,
-     assign(socket,
-       focused: true,
-       no_padding: true,
-       page_title: pgettext("registration", "Connect the company account."),
-       ok?: params["stan"] != "blad"
-     )}
+    # Only the states the bank return sends here say anything: anything else (a missing or
+    # unknown "stan") did not come from the bank, so it must not claim success or failure.
+    # The bank step is where the draft's own state is known, and its guard leads on from there.
+    case params["stan"] do
+      state when state in ["ok", "blad"] ->
+        {:ok,
+         assign(socket,
+           focused: true,
+           no_padding: true,
+           page_title: pgettext("registration", "Connect the company account."),
+           ok?: state == "ok"
+         )}
+
+      _unknown ->
+        {:ok, push_navigate(socket, to: Navigation.path(:bank))}
+    end
   end
 
   @impl true

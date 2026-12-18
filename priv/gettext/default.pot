@@ -4116,6 +4116,12 @@ msgstr ""
 msgid "Choose an issued VAT invoice to correct."
 msgstr ""
 
+#: lib/firmowid_web/onboarding/views/bank.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Choose another bank"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Choose another counterparty"
@@ -11336,7 +11342,7 @@ msgstr ""
 #: lib/firmowid_web/onboarding/views/login.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
-msgid "Log in with a code or with Google - your card will be saved in it."
+msgid "Log in with a code, with a password or with Google - your card will be saved in it."
 msgstr ""
 
 #: lib/firmowid_web/auth/views/login.ex

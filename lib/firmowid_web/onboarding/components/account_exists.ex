@@ -1,8 +1,9 @@
 defmodule FirmowidWeb.Onboarding.Components.AccountExists do
   @moduledoc """
   The message under an e-mail field whose address already has an account (a proposal, not in
-  Figma): it blocks the step and sends the visitor to the ordinary login, where another company
-  is added. It is a notice of the error kind that opens in place (`Reveal`).
+  Figma): its link sends the visitor to log in, where another company is added (`click` when the
+  caller stays in the flow, otherwise the ordinary login). It is a notice of the error kind that
+  opens in place (`Reveal`).
   """
   use FirmowidWeb, :html
 
@@ -18,6 +19,10 @@ defmodule FirmowidWeb.Onboarding.Components.AccountExists do
   attr :id, :string, required: true
   attr :show, :boolean, required: true
   attr :animate, :boolean, default: true
+
+  attr :click, :string,
+    default: nil,
+    doc: "when set, the link sends this event instead of navigating"
 
   def account_exists(assigns) do
     parts =
@@ -44,7 +49,7 @@ defmodule FirmowidWeb.Onboarding.Components.AccountExists do
   # Written without a gap between the pieces: the link stands right against the text that follows.
   defp body(assigns) do
     ~H"""
-    <span :for={part <- @parts} phx-no-format><.link :if={part == "__LOG_IN__"} kind="unstyled" redirect={~p"/zaloguj"} class="font-medium underline underline-offset-2 hover:no-underline">{pgettext("registration", "Log in")}</.link><%= if part != "__LOG_IN__" do %>{part}<% end %></span>
+    <span :for={part <- @parts} phx-no-format><.link :if={part == "__LOG_IN__" && @click} kind="unstyled" phx-click={@click} class="font-medium underline underline-offset-2 hover:no-underline">{pgettext("registration", "Log in")}</.link><.link :if={part == "__LOG_IN__" && is_nil(@click)} kind="unstyled" redirect={~p"/zaloguj"} class="font-medium underline underline-offset-2 hover:no-underline">{pgettext("registration", "Log in")}</.link><%= if part != "__LOG_IN__" do %>{part}<% end %></span>
     """
   end
 end

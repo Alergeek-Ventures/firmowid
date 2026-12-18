@@ -74,7 +74,7 @@ defmodule FirmowidWeb.Onboarding.Navigation do
   def google_path(from), do: with_from(~p"/rejestracja/logowanie/google", from)
 
   @doc "Returns the path that takes a visitor in the middle of the steps to the password sign-in."
-  @spec password_sign_in_path(step()) :: String.t()
+  @spec password_sign_in_path(step() | nil) :: String.t()
   def password_sign_in_path(from), do: with_from(~p"/rejestracja/logowanie/haslem", from)
 
   @doc "Returns the screen where a visitor sets the password of the account."
@@ -101,10 +101,10 @@ defmodule FirmowidWeb.Onboarding.Navigation do
   @spec team_login_path(String.t()) :: String.t()
   def team_login_path(code), do: with_code(~p"/rejestracja/zespol/logowanie", code)
 
-  @doc "Returns the screen where a person joining a team types the code that is on its way."
-  @spec team_sent_path(String.t(), atom() | nil) :: String.t()
-  def team_sent_path(code, error \\ nil),
-    do: with_query(~p"/rejestracja/zespol/sprawdz-skrzynke", kod: code, blad: error_param(error))
+  @doc "Returns the screen where a person joining a team types the code that is on its way; the signed `binding` for the address the code went to lets the screen survive a reload."
+  @spec team_sent_path(String.t(), atom() | nil, String.t() | nil) :: String.t()
+  def team_sent_path(code, error \\ nil, binding \\ nil),
+    do: with_query(~p"/rejestracja/zespol/sprawdz-skrzynke", kod: code, blad: error_param(error), t: binding)
 
   @doc "Returns the path that takes a person joining a team to Google."
   @spec team_google_path(String.t()) :: String.t()

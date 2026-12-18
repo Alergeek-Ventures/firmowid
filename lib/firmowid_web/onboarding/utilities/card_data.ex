@@ -95,9 +95,11 @@ defmodule FirmowidWeb.Onboarding.Utilities.CardData do
   def stamped(nil), do: []
 
   def stamped(draft) do
+    # The industry stamp is earned by saving an industry, whenever the visitor looks at the card:
+    # gating it on the furthest step reached would hide a saved industry on an earlier step.
     Enum.reject(
       [
-        if(draft.industry && draft.last_step in [:industry, :ksef, :bank, :plan], do: :industry),
+        if(draft.industry, do: :industry),
         if(draft.ksef_state == :connected, do: :ksef),
         if(draft.bank_state == :connected, do: :bank)
       ],

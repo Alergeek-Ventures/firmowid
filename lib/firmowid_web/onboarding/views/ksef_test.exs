@@ -247,6 +247,24 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
              Core.get_onboarding_draft(token)
   end
 
+  # A refused attempt is given up whole: as the password is cleared, both files go too, so the
+  # visitor uploads the pair again instead of meeting one file left behind.
+  test "after a refused certificate both files are cleared, like the password" do
+    {conn, _token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+    view |> element("#ksef-tab-certificate") |> render_click()
+
+    upload_certificate(view, "this is no certificate", "this is no key")
+    submit_certificate(view, "junk123")
+
+    assert has_element?(view, "#ksef-notice[data-kind=error]")
+    html = render(view)
+    refute html =~ "pieczec.crt"
+    refute html =~ "pieczec.key"
+    refute has_element?(view, ~s|#ksef-key-password[value]:not([value=""])|)
+    assert has_element?(view, "#ksef-certificate-form button[disabled]", "Połącz z KSeF")
+  end
+
   # KSeF's refusal of a file is worded in Polish, though the validation writes it in English.
   test "the refusal of a certificate is worded in the language of the step" do
     {certificate, _key} = company_seal(@nip)

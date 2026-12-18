@@ -247,7 +247,12 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         end
       end)
 
-    with %{pem: certificate} <- socket.assigns.cert,
+    # The submit consumed the key, so the remembered certificate goes with it: whatever KSeF
+    # answers, another attempt asks for both files (and the password) again.
+    cert = socket.assigns.cert
+    socket = assign(socket, :cert, nil)
+
+    with %{pem: certificate} <- cert,
          {".key", key} <- List.keyfind(files, ".key", 0) do
       connect(
         socket,

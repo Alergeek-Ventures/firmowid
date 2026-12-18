@@ -97,7 +97,13 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
         "onboarding_link" => SignInLink.team_token(email, invite.invite_code)
       })
 
-    assert redirected_to(wrong) == Navigation.team_sent_path(invite.invite_code, :wrong)
+    assert redirected_to(wrong) =~ "blad=kod"
+
+    %{"t" => binding} =
+      wrong |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+    assert {:ok, %{"email" => ^email, "join_code" => join_code}} = SignInLink.binding(binding)
+    assert join_code == invite.invite_code
 
     # The wrong code is told on its screen and stays in the cells, with no state of the visitor's.
     {:ok, told, _html} = live(recycle(wrong), redirected_to(wrong))
@@ -139,5 +145,22 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
              user |> Core.list_active_members() |> Enum.filter(&(&1.organization_id == tenant))
 
     assert member.role == :admin
+  end
+
+  test "the screen of the code survives a reload, with the address it was sent to", %{
+    invite: invite
+  } do
+    email = "nowy#{System.unique_integer([:positive])}@acme.pl"
+    {:ok, login, _html} = live(build_conn(), Navigation.team_login_path(invite.invite_code))
+    login |> element("#send-link") |> render_click()
+    assert_patch(login)
+    login |> form("#team-email-form", %{email: email}) |> render_submit()
+    path = assert_patch(login)
+    assert path =~ "t="
+
+    # A fresh page load of the same address, as after a reload in the browser that holds no draft.
+    {:ok, reloaded, _html} = live(build_conn(), path)
+    assert has_element?(reloaded, "#code-form")
+    assert has_element?(reloaded, "#code-form input[name='user[email]'][value='#{email}']")
   end
 end
