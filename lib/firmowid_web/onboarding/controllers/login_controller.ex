@@ -8,17 +8,19 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
   """
   use FirmowidWeb, :controller
 
+  alias Firmowid.Analytics
   alias Firmowid.Core
   alias FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession
+  alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.LoginIntent
   alias FirmowidWeb.Onboarding.Utilities.TeamInvite
 
   @doc "Sends the visitor to Google; the company is founded when they return."
-  def google(conn, _params), do: leave(conn, nil, ~p"/auth/user/google")
+  def google(conn, _params), do: conn |> count_google(:onboarding) |> leave(nil, ~p"/auth/user/google")
 
   @doc "Sends a visitor in the middle of the steps to Google; the draft is tied to the account when they return."
-  def google_in_steps(conn, params), do: leave(conn, from(params), ~p"/auth/user/google")
+  def google_in_steps(conn, params), do: conn |> count_google(:onboarding) |> leave(from(params), ~p"/auth/user/google")
 
   @doc "Sends a visitor in the middle of the steps to the password sign-in of an account they have."
   def password_in_steps(conn, params), do: leave(conn, from(params), ~p"/zaloguj-haslem")
@@ -31,7 +33,8 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
   def plain_login(conn, _params), do: conn |> LoginIntent.delete() |> redirect(to: ~p"/zaloguj")
 
   @doc "Sends a person joining a team to Google; they join when they return."
-  def team_google(conn, params), do: leave_to_join(conn, params["kod"], ~p"/auth/user/google")
+  def team_google(conn, params),
+    do: conn |> count_google(:onboarding_team) |> leave_to_join(params["kod"], ~p"/auth/user/google")
 
   @doc "Sends a person joining a team to the password sign-in of their account."
   def team_password(conn, params), do: leave_to_join(conn, params["kod"], ~p"/zaloguj-haslem")
@@ -76,6 +79,12 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
   end
 
   defp from(params), do: Navigation.from_step(params["z"])
+
+  # As the app's own Google buttons are counted (see `FirmowidWeb.Auth.Controllers.AuthController.start_google/2`).
+  defp count_google(conn, page) do
+    Analytics.capture_google_auth_started(%{page: page}, PosthogVisitor.from_conn(conn))
+    conn
+  end
 
   defp draft(conn) do
     case get_session(conn, OnboardingDraftSession.session_key()) do

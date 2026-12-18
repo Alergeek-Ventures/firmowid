@@ -108,6 +108,8 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
       data-onboarding-flow
       phx-mounted={!@drawer && JS.set_attribute({"data-drawer-seen", "0"}, to: "html")}
     >
+      <%!-- Forwards the cookie banner's answer to the view (see `FirmowidWeb.Infrastructure.Hooks.ConsentSync`). --%>
+      <div id="onboarding-consent-sync" phx-hook="ConsentSync" hidden></div>
       <.onboarding_header
         home
         account={@header_account}

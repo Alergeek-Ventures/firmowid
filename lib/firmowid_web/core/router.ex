@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Core.Router do
   alias FirmowidMcp.Utilities.Authenticate
   alias FirmowidWeb.Core.Telemetry
   alias FirmowidWeb.Inbox.Hooks.LiveQueue
+  alias FirmowidWeb.Infrastructure.Hooks.ConsentSync
   alias FirmowidWeb.Infrastructure.Hooks.CurrentPath
   alias FirmowidWeb.Infrastructure.Hooks.FeatureFlags
   alias FirmowidWeb.Infrastructure.Hooks.Locale
@@ -485,7 +486,8 @@ defmodule FirmowidWeb.Core.Router do
       on_mount: [
         Locale,
         {CurrentPath, :save_request_uri},
-        {OnboardingDraft, :default}
+        {OnboardingDraft, :default},
+        {ConsentSync, :default}
       ] do
       live "/rejestracja", Flow, :start
       live "/rejestracja/nip", Flow, :company

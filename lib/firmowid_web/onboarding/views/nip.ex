@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   import FirmowidWeb.Onboarding.Utilities.CardData, only: [abbreviate_form: 1, split_name: 1]
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.LegalForm
   alias Firmowid.Core.Nip
@@ -204,15 +205,32 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   @impl true
   def handle_async(:look_up, {:ok, {nip, outcome}}, socket) do
     if socket.assigns.lookup == :loading and Nip.normalize_digits(socket.assigns.nip) == nip do
+      capture_nip_checked(socket, outcome)
       {:noreply, socket |> apply_outcome(nip, outcome) |> derive()}
     else
       {:noreply, socket}
     end
   end
 
+  # A lookup for a NIP the visitor changed meanwhile; `look_up/1` has already started the step over.
+  def handle_async(:look_up, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
+
   def handle_async(:look_up, {:exit, reason}, socket) do
     Degradation.report(reason, :company_lookup)
+    capture_nip_checked(socket, :unavailable)
     {:noreply, socket |> assign(lookup: :unavailable, notice_open?: true) |> derive()}
+  end
+
+  # A register that did not answer, or a visitor over the limit of questions, is the step's degraded face.
+  defp capture_nip_checked(socket, outcome) do
+    result =
+      case outcome do
+        {:found, _company} -> :found
+        :not_found -> :not_found
+        :unavailable -> :degraded
+      end
+
+    Analytics.capture_registration_nip_checked(%{result: result}, socket.assigns.visitor)
   end
 
   defp apply_outcome(socket, nip, {:found, company}) do
@@ -272,12 +290,18 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       focus_name?: false
     ]
 
-    if Nip.valid?(digits) do
-      socket
-      |> assign(Keyword.put(reset, :lookup, :loading))
-      |> start_async(:look_up, fn -> {digits, Registry.find(digits, ip)} end)
-    else
-      assign(socket, reset)
+    cond do
+      Nip.valid?(digits) ->
+        socket
+        |> assign(Keyword.put(reset, :lookup, :loading))
+        |> start_async(:look_up, fn -> {digits, Registry.find(digits, ip)} end)
+
+      byte_size(digits) == 10 ->
+        Analytics.capture_registration_nip_checked(%{result: :invalid}, socket.assigns.visitor)
+        assign(socket, reset)
+
+      true ->
+        assign(socket, reset)
     end
   end
 

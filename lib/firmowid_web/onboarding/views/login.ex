@@ -29,10 +29,12 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
 
   alias AshAuthentication.Info
   alias AshAuthentication.Strategy
+  alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.User
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Plugs.ClientAddress
   alias FirmowidWeb.Onboarding.Utilities.AccountCheck
@@ -98,8 +100,22 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
 
   defp mount_for_draft(socket, _draft, {:redirect, path}), do: {:ok, push_navigate(socket, to: path)}
 
+  # Every way to a shown page goes through here, in the mount; the page counts once, on the first
+  # connected mount, as the flow's own steps do (see `FirmowidWeb.Onboarding.Views.Flow`).
   defp assign_page(socket, draft) do
+    visitor = PosthogVisitor.from_connect_params(get_connect_params(socket))
+
+    if connected?(socket) and get_connect_params(socket)["_mounts"] == 0 do
+      case socket.assigns.live_action do
+        :choose -> Analytics.capture_registration_step_viewed(%{step: :login}, visitor)
+        :in_steps -> Analytics.capture_registration_step_viewed(%{step: :login_in_steps}, visitor)
+        :expired -> Analytics.capture_registration_link_expired(%{flow: :company}, visitor)
+        _other_screen -> :ok
+      end
+    end
+
     assign(socket,
+      visitor: visitor,
       # A page of its own, without the app's padding.
       focused: true,
       no_padding: true,
@@ -222,6 +238,7 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
     case deliver(socket) do
       :ok ->
         resent? = socket.assigns.screen == :sent
+        Analytics.capture_registration_code_sent(%{flow: :company}, socket.assigns.visitor)
 
         {:noreply,
          socket

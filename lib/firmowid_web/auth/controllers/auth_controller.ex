@@ -82,7 +82,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
       # The flow could not do what the login was for: the person is signed in, and lands where
       # the flow can go on, told why.
-      {:back_to_flow, return_to, message} ->
+      {:back_to_flow, return_to, message, _reason} ->
         conn
         |> put_session(:return_to, return_to)
         |> LiveToast.put_toast(:error, message)
@@ -128,12 +128,36 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   # settings, not in the flow.
   defp onboarding_outcome(conn, activity, user) do
     case conn |> onboarding_source(activity, user) |> unless_blocked(user) do
-      %{join: code} when is_binary(code) -> join_team(code, user)
-      %{draft_id: draft_id, from: nil} -> found_company(draft_id, user)
-      %{draft_id: draft_id, from: from} -> attach_draft(draft_id, from, user)
-      nil -> :none
+      nil ->
+        :none
+
+      source ->
+        outcome = flow_outcome(source, user)
+
+        Analytics.capture_registration_login_outcome(
+          user,
+          login_method(activity),
+          outcome_properties(outcome),
+          PosthogVisitor.from_conn(conn)
+        )
+
+        outcome
     end
   end
+
+  defp flow_outcome(%{join: code}, user) when is_binary(code), do: join_team(code, user)
+  defp flow_outcome(%{draft_id: draft_id, from: nil}, user), do: found_company(draft_id, user)
+
+  defp flow_outcome(%{draft_id: draft_id, from: from}, user), do: attach_draft(draft_id, from, user)
+
+  # The flow's logins: a sign-in code, Google, or a password (signing in or setting one).
+  defp login_method({:otp, _phase}), do: :email_code
+  defp login_method({provider, _phase}), do: provider
+
+  defp outcome_properties({:back_to_flow, _return_to, _message, reason}), do: %{outcome: :back_to_flow, reason: reason}
+
+  defp outcome_properties({outcome, _detail}), do: %{outcome: outcome, reason: nil}
+  defp outcome_properties(:none), do: %{outcome: :none, reason: nil}
 
   defp onboarding_source(conn, {:otp, :sign_in}, user) do
     with link when is_binary(link) <- conn.params["onboarding_link"],
@@ -170,8 +194,11 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   # meanwhile sends the person back to the team screen, which says so.
   defp join_team(code, user) do
     case TeamInvite.join(code, user) do
-      {:ok, organization_id} -> {:joined, organization_id}
-      {:error, message} -> {:back_to_flow, OnboardingNavigation.team_path(), message}
+      {:ok, organization_id} ->
+        {:joined, organization_id}
+
+      {:error, message} ->
+        {:back_to_flow, OnboardingNavigation.team_path(), message, :join_failed}
     end
   end
 
@@ -188,7 +215,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
       {:ok, %{error: :incomplete}} ->
         case Core.get_onboarding_draft_by_id(draft_id, scope: link_scope()) do
           {:ok, %OnboardingDraft{} = draft} ->
-            not_founded(OnboardingNavigation.resume_path(draft))
+            not_founded(OnboardingNavigation.resume_path(draft), :incomplete)
 
           {:ok, nil} ->
             :none
@@ -196,18 +223,23 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
       # The transaction was rolled back: the answers wait in the draft, and the code is used up.
       {:error, _error} ->
-        not_founded(OnboardingNavigation.path(:plan))
+        not_founded(OnboardingNavigation.path(:plan), :rolled_back)
     end
   end
 
-  defp not_founded(return_to),
-    do: {:back_to_flow, return_to, pgettext("registration", "We couldn't set up the company. Check the earlier steps.")}
+  defp not_founded(return_to, reason),
+    do:
+      {:back_to_flow, return_to, pgettext("registration", "We couldn't set up the company. Check the earlier steps."),
+       reason}
 
   # The draft is tied to another account (that one logged in in the middle of the steps).
   defp not_yours,
     do:
       {:back_to_flow, OnboardingNavigation.start_path(),
-       pgettext("registration", "This company is being set up on another account. Log in with that account to finish it.")}
+       pgettext(
+         "registration",
+         "This company is being set up on another account. Log in with that account to finish it."
+       ), :not_yours}
 
   defp attach_draft(draft_id, from, user) do
     with step when not is_nil(step) <- OnboardingNavigation.from_step(from),
@@ -360,6 +392,11 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     end
   end
 
+  # A binding that does not verify is not the flow's: its code is not counted (see `Analytics`).
+  defp code_flow({_state, %{"join_code" => join_code}}) when is_binary(join_code), do: :team
+  defp code_flow({_state, _payload}), do: :company
+  defp code_flow(:invalid), do: nil
+
   @doc """
   Failure callback when authentication fails
   """
@@ -420,6 +457,13 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
     # The address is the one the binding was signed for, not the one the form says.
     email = with {_state, %{"email" => email}} <- verified, do: email
+
+    if error == :wrong,
+      do:
+        Analytics.capture_registration_code_rejected(
+          %{flow: code_flow(verified)},
+          PosthogVisitor.from_conn(conn)
+        )
 
     # The wrong code stays in the cells, as designed; it is a guess that failed, so it is no secret.
     conn

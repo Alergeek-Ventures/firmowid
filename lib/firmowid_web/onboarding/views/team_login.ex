@@ -18,7 +18,9 @@ defmodule FirmowidWeb.Onboarding.Views.TeamLogin do
 
   alias AshAuthentication.Info
   alias AshAuthentication.Strategy
+  alias Firmowid.Analytics
   alias Firmowid.Core.User
+  alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.SignInLink
   alias FirmowidWeb.Onboarding.Utilities.TeamInvite
@@ -67,8 +69,15 @@ defmodule FirmowidWeb.Onboarding.Views.TeamLogin do
         {:ok, push_navigate(socket, to: Navigation.team_path())}
 
       invite ->
+        visitor = PosthogVisitor.from_connect_params(get_connect_params(socket))
+
+        if connected?(socket) and get_connect_params(socket)["_mounts"] == 0 and
+             socket.assigns.live_action == :choose,
+           do: Analytics.capture_registration_step_viewed(%{step: :team_login}, visitor)
+
         {:ok,
          assign(socket,
+           visitor: visitor,
            focused: true,
            no_padding: true,
            page_title: pgettext("registration", "Log in to Firmowid"),
@@ -125,6 +134,7 @@ defmodule FirmowidWeb.Onboarding.Views.TeamLogin do
       case Strategy.action(strategy, :request, %{"email" => email}, context: %{onboarding_join_code: socket.assigns.code}) do
         :ok ->
           resent? = socket.assigns.screen == :sent
+          Analytics.capture_registration_code_sent(%{flow: :team}, socket.assigns.visitor)
 
           {:noreply,
            socket
