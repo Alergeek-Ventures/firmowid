@@ -172,6 +172,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
 
   @feature_link_label Map.fetch!(features_index, "link_label")
   @features_description Map.fetch!(features_index, "description")
+  @features_more_heading Map.fetch!(features_index, "more_heading")
 
   @feature_page features_index
                 |> Map.fetch!("page")
@@ -388,6 +389,10 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   @doc "Returns the Polish search description of the /funkcje page."
   @spec features_description() :: String.t()
   def features_description, do: @features_description
+
+  @doc "Returns the heading of the /funkcje list of feature pages that have no tile."
+  @spec features_more_heading() :: String.t()
+  def features_more_heading, do: @features_more_heading
 
   @doc "Returns the fixed texts of the feature page layout (links, buttons, quote author)."
   @spec feature_page() :: %{atom() => String.t()}

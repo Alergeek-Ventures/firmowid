@@ -8527,6 +8527,11 @@ msgstr ""
 msgid "First steps"
 msgstr ""
 
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "Five roles: employee, invoice issuing, invoicing, accounting, admin"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/nip.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -8709,11 +8714,6 @@ msgstr ""
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Found a bug or have an idea? Share it with us — we read every message."
-msgstr ""
-
-#: lib/firmowid_web/landing/components/sections.ex
-#, elixir-autogen, elixir-format
-msgid "Four roles: employee, invoicing, accounting, admin"
 msgstr ""
 
 #: lib/firmowid_web/management/components/work_distribution.ex
@@ -18032,6 +18032,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The application's servers, database and files are in Poland (Warsaw)."
+msgstr ""
+
+#: lib/firmowid_web/landing/components/sections.ex
+#, elixir-autogen, elixir-format
+msgid "The assistant in the app on every plan, with a monthly question limit on Free and Mini"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
