@@ -253,10 +253,19 @@ if Code.ensure_loaded?(PhoenixStorybook) do
             "the root's children differ between combinations; wrap the optional part in an element"
           )
 
-      {elem(state.default.tree, 1), state.root_marker, root_warnings(group, state)}
+      {default_props(elem(state.default.tree, 1), state.axes), state.root_marker, root_warnings(group, state)}
     end
 
     defp element_basics(_group, attrs, false, state), do: {attrs, "#{state.root_marker}-#{length(state.elements)}", state}
+
+    # Doop sets data-<prop> on an instance's root, but its main is the template as written: the
+    # root carries every enum prop's default, so the main renders the default combination.
+    defp default_props(attrs, axes) do
+      Enum.reduce(axes, attrs, fn prop, attrs ->
+        name = "data-#{prop.name}"
+        if attr(attrs, name), do: attrs, else: attrs ++ [{name, to_string(prop.default)}]
+      end)
+    end
 
     defp class_attr([]), do: []
     defp class_attr(classes), do: [{"class", Enum.join(classes, " ")}]

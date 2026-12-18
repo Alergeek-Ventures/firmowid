@@ -9,6 +9,8 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         the PATH) with every network request refused.
       * Doop's side: an instance with the same props in the same cells, in a frame per component
         on the canvas (`Doop check: <Name>`, created or rewritten), from `get_frame_screenshot`.
+      * The component's main, which Doop shows as its template is written: the template's root
+        must carry every enum prop's default (`data-<prop>`).
 
     A cell passes when no pixel differs in any channel: both sides run Chromium, so the same
     markup and CSS give the same picture.
@@ -69,10 +71,43 @@ if Code.ensure_loaded?(PhoenixStorybook) do
               Path.join([out, "cells", "#{slug}--#{file(combination.key)}.png"])
             )
           end)
+          |> Enum.concat([main_root(client, canvas, component)])
         end)
 
       File.write!(Path.join(out, "matrix.md"), matrix(results))
       results
+    end
+
+    # Doop's main is the template as written, without the data-<prop> it sets on an instance's
+    # root: the template's root must carry every enum prop's default, which the rules of classes
+    # that depend on a prop select, or the main shows none of them.
+    defp main_root(client, canvas, component) do
+      %{json: %{"template" => template}} =
+        Client.call!(client, "get_component", %{canvas_id: canvas, component: component.name})
+
+      [{_tag, attrs, _children} | _rest] =
+        template
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.to_tree()
+        |> Enum.filter(&match?({_, _, _}, &1))
+
+      missing =
+        for %{kind: kind, name: name, default: default} <- component.props,
+            kind != :text,
+            {"data-#{name}", to_string(default)} not in attrs,
+            do: ~s(data-#{name}="#{default}")
+
+      %{
+        component: component.name,
+        key:
+          if(missing == [],
+            do: "main's root",
+            else: "main: the root lacks #{Enum.join(missing, " ")}"
+          ),
+        diff: length(missing),
+        pass: missing == [],
+        image: ""
+      }
     end
 
     defp chromium! do
