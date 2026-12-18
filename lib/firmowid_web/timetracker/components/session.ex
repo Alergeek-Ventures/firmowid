@@ -1197,7 +1197,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
       class={
         text_like_input_styles([
           "-my-1! ml-0! h-7 max-w-full truncate px-2! py-0! text-sm/7 text-grey-900 hover:bg-grey-100! focus:bg-grey-100! focus-visible:outline-none",
-          "max-md:absolute max-md:inset-y-0 max-md:-left-2 max-md:my-0! max-md:h-full max-md:w-[calc(100%+0.5rem)] max-md:max-w-none max-md:opacity-0 max-md:focus:opacity-100"
+          "max-md:absolute max-md:top-[-6px] max-md:-left-2 max-md:my-0! max-md:h-[calc(100%+12px)] max-md:w-[calc(100%+0.5rem)] max-md:max-w-none max-md:opacity-0 max-md:focus:opacity-100"
         ])
       }
       style="field-sizing: content;"
