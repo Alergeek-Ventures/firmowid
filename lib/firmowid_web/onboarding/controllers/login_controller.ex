@@ -53,11 +53,16 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
     end
   end
 
-  # An invitation that is no longer valid has nothing to join.
+  # An invitation that is no longer valid has nothing to join: the team screen, given its code,
+  # says so.
   defp leave_to_join(conn, code, path) do
-    if TeamInvite.find(code),
-      do: conn |> LoginIntent.put_join(String.trim(code)) |> redirect(to: path),
-      else: redirect(conn, to: Navigation.team_path())
+    code = String.trim(code || "")
+
+    case TeamInvite.find(code) do
+      nil when code != "" -> redirect(conn, to: Navigation.team_path(code))
+      nil -> redirect(conn, to: Navigation.team_path())
+      _invite -> conn |> LoginIntent.put_join(code) |> redirect(to: path)
+    end
   end
 
   defp leave(conn, from, path) do

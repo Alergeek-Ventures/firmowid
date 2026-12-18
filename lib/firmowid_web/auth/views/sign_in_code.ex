@@ -43,6 +43,13 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
         </:actions>
       </.simple_form>
 
+      <%!-- The code goes out whether or not the address has an account, so the page cannot say which: it says what the code does without one. --%>
+      <p id="sign-in-code-new-account" class="mt-6 text-center text-sm text-grey-600">
+        {gettext(
+          "No account for this address yet? The code creates one, and then you set up your company."
+        )}
+      </p>
+
       <form
         id="new_sign_in_code_form"
         action={~p"/auth/user/otp/request"}

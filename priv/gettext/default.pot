@@ -12222,6 +12222,11 @@ msgstr ""
 msgid "No absence requests."
 msgstr ""
 
+#: lib/firmowid_web/auth/views/sign_in_code.ex
+#, elixir-autogen, elixir-format
+msgid "No account for this address yet? The code creates one, and then you set up your company."
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "No advance"
@@ -19553,6 +19558,12 @@ msgstr ""
 #: lib/firmowid/billing/subscription/actions/checkout.ex
 #, elixir-autogen, elixir-format
 msgid "This company already pays for a plan. Change it in the subscription settings."
+msgstr ""
+
+#: lib/firmowid_web/auth/controllers/auth_controller.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "This company is being set up on another account. Log in with that account to finish it."
 msgstr ""
 
 #: lib/firmowid/billing/subscription/actions/checkout.ex

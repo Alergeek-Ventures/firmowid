@@ -19,6 +19,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.Member
+  alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.User.Changes.RejectBlockedGoogleAccount.AccessBlocked
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -79,14 +80,12 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
       {:attached, return_to} ->
         conn |> put_session(:return_to, return_to) |> complete_sign_in(activity, user, token)
 
-      # The company could not be founded: the answers wait in the draft, and the code is used up.
-      :failed ->
+      # The flow could not do what the login was for: the person is signed in, and lands where
+      # the flow can go on, told why.
+      {:back_to_flow, return_to, message} ->
         conn
-        |> put_session(:return_to, OnboardingNavigation.path(:plan))
-        |> LiveToast.put_toast(
-          :error,
-          pgettext("registration", "We couldn't set up the company. Check the earlier steps.")
-        )
+        |> put_session(:return_to, return_to)
+        |> LiveToast.put_toast(:error, message)
         |> complete_sign_in(activity, user, token)
 
       :none ->
@@ -121,8 +120,9 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   end
 
   # What the sign-up flow makes of a login: the company founded, the draft tied to the account
-  # (a login in the middle of the steps, which returns there), or nothing when the login is not
-  # the flow's. The flow's own are the sign-in code that came by its link, whose signed token
+  # (a login in the middle of the steps, which returns there), the team joined, back to the flow
+  # with the reason when that could not be done, or nothing when the login is not the flow's or
+  # its draft is gone (founded in another window). The flow's own are the sign-in code that came by its link, whose signed token
   # names the draft, and a Google or password login begun in the flow, marked in the session (see
   # `LoginIntent`) by the visitor's own cookie. A visitor who is signed in already is in the
   # settings, not in the flow.
@@ -166,11 +166,12 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp sent_to_draft_address?(_team_link), do: true
 
-  # The code is used up only now, with the account that logged in.
+  # The code is used up only now, with the account that logged in. A code used or withdrawn
+  # meanwhile sends the person back to the team screen, which says so.
   defp join_team(code, user) do
     case TeamInvite.join(code, user) do
       {:ok, organization_id} -> {:joined, organization_id}
-      {:error, _message} -> :none
+      {:error, message} -> {:back_to_flow, OnboardingNavigation.team_path(), message}
     end
   end
 
@@ -180,26 +181,52 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
         Analytics.capture_onboarding_founded(user, organization, ksef_state, bank_state)
         {:founded, organization}
 
-      {:ok, %{error: _other}} ->
-        :none
+      {:ok, %{error: :not_yours}} ->
+        not_yours()
 
+      # A draft that has not got through the steps goes on at the step it reached.
+      {:ok, %{error: :incomplete}} ->
+        case Core.get_onboarding_draft_by_id(draft_id, scope: link_scope()) do
+          {:ok, %OnboardingDraft{} = draft} ->
+            not_founded(OnboardingNavigation.resume_path(draft))
+
+          {:ok, nil} ->
+            :none
+        end
+
+      # The transaction was rolled back: the answers wait in the draft, and the code is used up.
       {:error, _error} ->
-        :failed
+        not_founded(OnboardingNavigation.path(:plan))
     end
   end
+
+  defp not_founded(return_to),
+    do: {:back_to_flow, return_to, pgettext("registration", "We couldn't set up the company. Check the earlier steps.")}
+
+  # The draft is tied to another account (that one logged in in the middle of the steps).
+  defp not_yours,
+    do:
+      {:back_to_flow, OnboardingNavigation.start_path(),
+       pgettext("registration", "This company is being set up on another account. Log in with that account to finish it.")}
 
   defp attach_draft(draft_id, from, user) do
-    scope = %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_link}, tenant: nil}
-
     with step when not is_nil(step) <- OnboardingNavigation.from_step(from),
-         {:ok, %{user_id: owner} = draft} when owner in [nil, user.id] <-
-           Core.get_onboarding_draft_by_id(draft_id, scope: scope),
-         {:ok, _draft} <- Core.assign_onboarding_draft_user(draft, user.id, scope: scope) do
-      {:attached, OnboardingNavigation.path(step)}
+         {:ok, %OnboardingDraft{user_id: owner} = draft} <-
+           Core.get_onboarding_draft_by_id(draft_id, scope: link_scope()) do
+      attach_draft(draft, owner, step, user)
     else
-      _not_attached -> :none
+      _no_step_or_draft -> :none
     end
   end
+
+  defp attach_draft(draft, owner, step, user) when owner in [nil, user.id] do
+    Core.assign_onboarding_draft_user!(draft, user.id, scope: link_scope())
+    {:attached, OnboardingNavigation.path(step)}
+  end
+
+  defp attach_draft(_draft, _owner, _step, _user), do: not_yours()
+
+  defp link_scope, do: %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_link}, tenant: nil}
 
   defp sign_in_or_deny(conn, activity, user, token, visitor) do
     case user.access_block do
