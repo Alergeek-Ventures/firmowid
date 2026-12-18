@@ -3,6 +3,7 @@ defmodule FirmowidWeb.Core.Router do
   use AshAuthentication.Phoenix.Router
   use AshAuthentication.Phoenix.Oauth2Server.Router
 
+  import FirmowidWeb.Development.StorybookRoutes
   import FirmowidWeb.Infrastructure.Plugs.RedirectTrailing
   import FirmowidWeb.Infrastructure.UserAuth
   import Oban.Web.Router
@@ -312,6 +313,8 @@ defmodule FirmowidWeb.Core.Router do
 
       forward "/mailbox", Plug.Swoosh.MailboxPreview, csp_nonce_assign_key: %{script: :csp_nonce, style: :csp_nonce}
     end
+
+    storybook_routes("/development/storybook")
   end
 
   scope "/", FirmowidWeb do
@@ -437,7 +440,6 @@ defmodule FirmowidWeb.Core.Router do
 
       if Mix.env() == :dev do
         live "/development", Development.Views.Index, :index
-        live "/development/design-system", Development.Views.DesignSystem, :index
         live "/development/skrzynka", Development.Views.InboxScenarios, :index
         live "/development/modale", Development.Views.Modals, :index
       end

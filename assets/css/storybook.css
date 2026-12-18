@@ -1,0 +1,15 @@
+/* The storybook's stylesheet (development only): the app's own, so components render exactly as
+   in the app, plus the stories as a Tailwind source. */
+@import "./app.css";
+@source "../../storybook";
+
+/* What an app page's html element gives components to inherit (Tailwind's preflight), in place of
+   the storybook UI's font: every container that renders a story carries the sandbox class. */
+.fw-sandbox {
+  font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
+  font-feature-settings: var(--default-font-feature-settings, normal);
+  font-variation-settings: var(--default-font-variation-settings, normal);
+  line-height: 1.5;
+  tab-size: 4;
+  color: #000;
+}

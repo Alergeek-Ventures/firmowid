@@ -163,6 +163,7 @@ defmodule Firmowid.MixProject do
       {:oban_web, "~> 2.11"},
       {:igniter, "~> 0.5", only: [:dev]},
       {:tidewave, "~> 0.2", only: :dev},
+      {:phoenix_storybook, "~> 1.5", only: :dev},
       {:lazy_html, ">= 0.1.0"},
       {:erlsom, "~> 1.5"},
       {:styler, "~> 1.5", only: [:dev, :test], runtime: false},

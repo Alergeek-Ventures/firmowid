@@ -19,13 +19,16 @@ config :firmowid, Endpoint,
     landing_preview_js: {Esbuild, :install_and_run, [:landing_preview, ~w(--sourcemap=inline --watch)]},
     landing_css: {Tailwind, :install_and_run, [:landing, ~w(--watch)]},
     mcp_js: {Esbuild, :install_and_run, [:mcp, ~w(--watch)]},
-    mcp_dev_host_js: {Esbuild, :install_and_run, [:mcp_dev_host, ~w(--watch)]}
+    mcp_dev_host_js: {Esbuild, :install_and_run, [:mcp_dev_host, ~w(--watch)]},
+    storybook_js: {Esbuild, :install_and_run, [:storybook, ~w(--sourcemap=inline --watch)]},
+    storybook_css: {Tailwind, :install_and_run, [:storybook, ~w(--watch)]}
   ],
   live_reload: [
     patterns: [
       ~r"priv/static/(?!uploads/).*(js|css|png|jpeg|jpg|gif|svg)$",
       ~r"priv/gettext/.*(po)$",
-      ~r"lib/(firmowid_web|firmowid_ui|firmowid_mcp)/.*(ex|heex)$"
+      ~r"lib/(firmowid_web|firmowid_ui|firmowid_mcp)/.*(ex|heex)$",
+      ~r"storybook/.*\.exs$"
     ]
   ]
 
