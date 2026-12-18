@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias Ash.Notifier.Notification
   alias Firmowid.Blobs.Blob
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -24,6 +25,22 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
 
+  @sales_invoice_loads [
+    :effective_amount_due,
+    :effective_buyer_display_name_label,
+    :issue_date,
+    :invoice_number,
+    sales_invoice_items: [:name]
+  ]
+
+  @cost_invoice_loads [
+    :invoice_source,
+    :effective_amount,
+    :effective_seller_display_name,
+    :issue_date,
+    :invoice_identifier
+  ]
+
   @transaction_loads [
     :bank_account,
     :direction,
@@ -31,20 +48,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     :has_salary?,
     :reconciliation_status,
     :counterparty_display_name,
-    cost_invoices: [
-      :invoice_source,
-      :effective_amount,
-      :effective_seller_display_name,
-      :issue_date,
-      :invoice_identifier
-    ],
-    sales_invoices: [
-      :effective_amount_due,
-      :effective_buyer_display_name_label,
-      :issue_date,
-      :invoice_number,
-      sales_invoice_items: [:name]
-    ]
+    # An expected payment, such as a tax forecast or an invoice paid on issue, fulfilled by this transaction.
+    expected_transactions: [sales_invoices: @sales_invoice_loads]
   ]
 
   @impl true
@@ -56,6 +61,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       Endpoint.subscribe("transaction:updated:#{organization_id}")
       Endpoint.subscribe("sales_invoice:updated:#{organization_id}")
       Endpoint.subscribe("cost_invoice:updated:#{organization_id}")
+      Endpoint.subscribe("expected_transaction:updated:#{organization_id}")
 
       if can_upload? do
         Endpoint.subscribe("cost_invoice:created:#{organization_id}")
@@ -71,16 +77,16 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       |> assign(:return_to, nil)
       |> assign(:salary_admin?, socket.assigns.current_user.member.role == :admin)
       |> assign(:can_upload?, can_upload?)
+      |> assign(processing_blobs_count: 0)
 
     socket =
       if can_upload? do
-        socket
-        |> allow_upload(
+        allow_upload(
+          socket,
           :file,
           [progress: guard_upload_progress(&handle_progress/3, :ash_scope)] ++
             CostInvoiceUpload.upload_options()
         )
-        |> CostInvoiceUpload.assign_counts()
       else
         socket
       end
@@ -110,6 +116,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
           assigns.transaction.reconciliation_status in [:matched, :skipped]
       )
 
+    # :uploads exists only for members who may upload.
+    assigns =
+      assign(
+        assigns,
+        :uploading_now,
+        assigns.processing_blobs_count + uploads_in_flight(assigns[:uploads])
+      )
+
     ~H"""
     <div id="transaction-show" class="flex flex-col">
       <ShowComponents.header transaction={@transaction} />
@@ -120,6 +134,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             transaction={@transaction}
             scope={@ash_scope}
             category?={@category?}
+            uploading={@uploading_now}
           />
         </:left>
         <:right>
@@ -131,14 +146,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             invoice_suggestions={@invoice_suggestions}
             salary_suggestions={@salary_suggestions}
             salary_admin?={@salary_admin?}
+            gross_salary_amount={@gross_salary_amount}
             expected_salary_amount={@expected_salary_amount}
             payout_variant={@salary_payout_variant}
           >
             <:invoice_upload :if={@can_upload? and @transaction.direction == :expense}>
               <ShowComponents.invoice_upload
                 upload={@uploads.file}
-                uploading={@currently_uploading_count}
-                processing={@processing_blobs_count}
+                locked?={@uploading_now > 0}
               />
             </:invoice_upload>
           </ShowComponents.matching>
@@ -181,9 +196,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     transaction = socket.assigns.transaction
     scope = socket.assigns.ash_scope
 
-    result = Invoicing.disconnect_transaction_from_all_invoices(transaction, scope)
-
-    case result do
+    case Invoicing.disconnect_transaction_from_all_invoices(transaction, scope) do
       {:ok, _transaction} ->
         {:noreply, assign_transaction(socket, reload_transaction(transaction.id, scope))}
 
@@ -211,10 +224,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     case result do
       {:ok, _invoice} ->
         {:noreply,
-         assign_transaction(
-           socket,
-           reload_transaction(socket.assigns.transaction.id, socket.assigns.ash_scope)
-         )}
+         assign_transaction(socket, reload_transaction(socket.assigns.transaction.id, socket.assigns.ash_scope))}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
@@ -225,7 +235,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     {:noreply,
      socket
      |> CostInvoiceUpload.cancel_rejected()
-     |> CostInvoiceUpload.assign_counts()}
+     |> assign_upload_counts()}
   end
 
   def handle_event("connect_salary", %{"member_id" => member_id, "month" => month}, socket) do
@@ -278,22 +288,51 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
      )}
   end
 
+  # The assistant fulfils an expected payment with a transaction (which one the notification does
+  # not say), or takes one back: only the expected payments shown here matter then.
+  def handle_info(
+        %Broadcast{payload: %Notification{resource: ExpectedTransaction, action: %{name: :connect_transactions}}},
+        socket
+      ) do
+    {:noreply,
+     assign_transaction(
+       socket,
+       reload_transaction(socket.assigns.transaction.id, socket.assigns.ash_scope)
+     )}
+  end
+
+  def handle_info(
+        %Broadcast{payload: %Notification{resource: ExpectedTransaction, action: %{name: action}, data: %{id: id}}},
+        socket
+      )
+      when action in [:disconnect_transactions, :destroy] do
+    if id in Enum.map(socket.assigns.transaction.expected_transactions, & &1.id) do
+      {:noreply,
+       assign_transaction(
+         socket,
+         reload_transaction(socket.assigns.transaction.id, socket.assigns.ash_scope)
+       )}
+    else
+      {:noreply, socket}
+    end
+  end
+
   # A new invoice, such as one uploaded here, may be among the suggestions.
   def handle_info(%Broadcast{payload: %Notification{resource: CostInvoice, action: %{type: :create}}}, socket) do
-    {:noreply,
-     socket
-     |> assign_transaction(socket.assigns.transaction)
-     |> CostInvoiceUpload.assign_counts()}
+    {:noreply, assign_transaction(socket, socket.assigns.transaction)}
   end
 
   def handle_info(%Broadcast{payload: %Notification{resource: Blob} = notification}, socket) do
     CostInvoiceUpload.toast_failure(notification)
-    {:noreply, CostInvoiceUpload.assign_counts(socket)}
+    {:noreply, assign_upload_counts(socket)}
   end
 
   def handle_info(%Broadcast{}, socket), do: {:noreply, socket}
 
   defp handle_progress(:file, _entry, socket) do
+    # A file that failed in the browser would otherwise hold back the others and keep the upload locked.
+    socket = CostInvoiceUpload.cancel_rejected(socket)
+
     socket =
       case uploaded_entries(socket, :file) do
         {[_ | _] = entries, []} ->
@@ -310,7 +349,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             )
           end
 
-          CostInvoiceUpload.assign_counts(socket)
+          assign_upload_counts(socket)
 
         _in_progress ->
           socket
@@ -327,9 +366,30 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     Invoicing.connect_sales_invoice_transactions(invoice, [transaction_id], scope: scope)
   end
 
+  # The files still on their way from this page: one that failed or was rejected does not hold the upload.
+  defp uploads_in_flight(%{file: upload}), do: Enum.count(upload.entries, &(&1.valid? and not &1.done?))
+
+  defp uploads_in_flight(_no_upload), do: 0
+
+  # Only the files sent from this transaction's page count: another transaction's upload must not lock this one.
+  defp assign_upload_counts(socket) do
+    CostInvoiceUpload.assign_counts(socket, transaction_id: socket.assigns.transaction.id)
+  end
+
+  # The linked invoices also tell how each came to be linked to this very transaction.
+  defp transaction_loads(id) do
+    match = [transaction_match: %{transaction_id: id}]
+
+    [
+      {:cost_invoices, @cost_invoice_loads ++ match},
+      {:sales_invoices, @sales_invoice_loads ++ match}
+      | @transaction_loads
+    ]
+  end
+
   defp reload_transaction(id, scope) do
     Finances.get_transaction!(id,
-      load: [{:salary_member, [:user, :display_name]} | @transaction_loads],
+      load: [{:salary_member, [:user, :display_name]} | transaction_loads(id)],
       scope: scope
     )
   end
@@ -337,30 +397,28 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   defp assign_transaction(socket, transaction) do
     scope = socket.assigns.ash_scope
 
-    estimate =
+    salary =
       if socket.assigns.salary_admin? and transaction.salary_member_id do
-        salary =
-          %{
-            member_id: transaction.salary_member_id,
-            active_at: Date.end_of_month(transaction.salary_month)
-          }
-          |> Payroll.list_salaries!(
-            load: [
-              monthly_amount: [month: transaction.salary_month],
-              payout_estimates: [month: transaction.salary_month]
-            ],
-            scope: scope
-          )
-          |> List.first()
-
-        if salary do
-          Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates.closest(
-            salary.payout_estimates,
-            transaction.amount
-          ) ||
-            %{amount: salary.monthly_amount, variant: nil}
-        end
+        %{
+          member_id: transaction.salary_member_id,
+          active_at: Date.end_of_month(transaction.salary_month)
+        }
+        |> Payroll.list_salaries!(
+          load: [
+            monthly_amount: [month: transaction.salary_month],
+            payout_estimates: [month: transaction.salary_month]
+          ],
+          scope: scope
+        )
+        |> List.first()
       end
+
+    estimate =
+      salary &&
+        Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates.closest(
+          salary.payout_estimates,
+          transaction.amount
+        )
 
     salary_suggestions =
       if socket.assigns.salary_admin? do
@@ -371,6 +429,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
     socket
     |> assign(:transaction, transaction)
+    |> assign(:gross_salary_amount, if(salary, do: salary.monthly_amount))
     |> assign(:expected_salary_amount, if(estimate, do: estimate.amount))
     |> assign(:salary_payout_variant, if(estimate, do: estimate.variant))
     |> assign(
@@ -378,5 +437,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       InvoiceMatching.get_potential_invoices_for_transaction(transaction, scope)
     )
     |> assign(:salary_suggestions, salary_suggestions)
+    |> then(&if(&1.assigns.can_upload?, do: assign_upload_counts(&1), else: &1))
   end
 end

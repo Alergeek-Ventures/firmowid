@@ -943,6 +943,11 @@ defmodule Firmowid.Invoicing.CostInvoice do
   end
 
   calculations do
+    calculate :transaction_match, :map, Firmowid.Invoicing.Calculations.TransactionMatch do
+      description "How the invoice came to be connected to a transaction: its source and, when automatic, the model's score."
+      argument :transaction_id, :uuid, allow_nil?: false
+    end
+
     calculate :is_ksef_imported,
               :boolean,
               expr(

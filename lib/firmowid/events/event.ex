@@ -17,6 +17,9 @@ defmodule Firmowid.Events.Event do
     extensions: [AshEvents.EventLog]
 
   alias Firmowid.Checks.ActorRole
+  alias Firmowid.Checks.AtLeastRole
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.SalesInvoice
 
   postgres do
     table "ash_events"
@@ -41,6 +44,21 @@ defmodule Firmowid.Events.Event do
 
   actions do
     defaults [:read]
+
+    read :list do
+      description "List the events of given records of one resource, for the given actions."
+
+      argument :record_ids, {:array, :uuid}, allow_nil?: false
+      argument :resource, :atom, allow_nil?: false
+      argument :actions, {:array, :atom}, allow_nil?: false
+
+      filter expr(
+               record_id in ^arg(:record_ids) and resource == ^arg(:resource) and
+                 action in ^arg(:actions)
+             )
+
+      prepare build(sort: [occurred_at: :desc])
+    end
 
     read :latest_successful_sync do
       description "Read successful sync events for event-log lookups."
@@ -75,9 +93,24 @@ defmodule Firmowid.Events.Event do
       forbid_if always()
     end
 
-    # Only admins can read events
-    policy action_type(:read) do
+    # Only admins read the event log as a whole
+    policy action([:read, :latest_successful_sync]) do
       authorize_if {ActorRole, role: :admin}
+    end
+
+    policy action(:list) do
+      description "The roles that read transactions see only the events that connect invoices and transactions."
+
+      forbid_unless {AtLeastRole, role: :invoicing}
+
+      authorize_if expr(
+                     resource in [^CostInvoice, ^SalesInvoice] and
+                       action in [
+                         :connect_transactions,
+                         :disconnect_transactions,
+                         :disconnect_all_transactions
+                       ]
+                   )
     end
   end
 

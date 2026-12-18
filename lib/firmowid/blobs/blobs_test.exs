@@ -115,6 +115,51 @@ defmodule Firmowid.Blobs.BlobsTest do
     end
   end
 
+  describe "get_processing_blobs_count" do
+    test "the roles that read cost invoices count their organization's cost invoice files, scoped to a transaction on request",
+         %{user: admin} do
+      org_id = admin.member.organization_id
+      transaction_id = Ash.UUIDv7.generate()
+
+      seed = fn organization_id, target, metadata ->
+        unique = System.unique_integer([:positive])
+
+        Ash.Seed.seed!(Blob, %{
+          organization_id: organization_id,
+          blob_path: "#{organization_id}/count-#{unique}.pdf",
+          blob_checksum: "count-#{unique}",
+          original_filename: "count.pdf",
+          processing_target: target,
+          processing_state: :pending,
+          processing_metadata: metadata
+        })
+      end
+
+      seed.(org_id, :cost_invoice, %{"transaction_id" => transaction_id})
+      seed.(org_id, :cost_invoice, %{})
+      seed.(org_id, :employment_contract, %{})
+      seed.(admin_fixture().member.organization_id, :cost_invoice, %{})
+
+      count = fn user, target, transaction_id ->
+        Blobs.get_processing_blobs_count(
+          target,
+          Firmowid.Scope.new!(user, org_id),
+          transaction_id
+        )
+      end
+
+      for role <- [:accountant, :invoicing] do
+        user = user_in_org_fixture(org_id, %{role: role})
+        assert count.(user, :cost_invoice, nil) == 2
+        assert count.(user, :cost_invoice, transaction_id) == 1
+        assert count.(user, :employment_contract, nil) == 0
+      end
+
+      assert count.(admin, :cost_invoice, nil) == 2
+      assert count.(user_in_org_fixture(org_id, %{role: :employee}), :cost_invoice, nil) == 0
+    end
+  end
+
   describe "read policy" do
     test "a member reads a file only through a record they may read", %{user: admin} do
       org_id = admin.member.organization_id

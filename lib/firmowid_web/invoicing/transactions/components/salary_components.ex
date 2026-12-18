@@ -74,6 +74,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
   end
 
   attr :transaction, Transaction, required: true
+  attr :gross_amount, Money, default: nil
   attr :expected_amount, Money, default: nil
   attr :payout_variant, :atom, default: nil
   attr :admin?, :boolean, required: true
@@ -130,14 +131,19 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
         />
         <InvoicePage.detail_row
           :if={@admin?}
-          label={
-            if @payout_variant,
-              do: pgettext("transaction page", "Estimated take-home pay"),
-              else: gettext("Gross")
-          }
-          value={expected_value(@expected_amount, @payout_variant)}
-          note={@payout_variant && PayoutEstimates.variant_label(@payout_variant)}
-          extra_note={estimate_note(@payout_variant)}
+          label={gettext("Gross")}
+          value={@gross_amount || gettext("Unavailable")}
+          compact
+          closed
+          stacked
+        />
+        <%!-- A B2B estimate equals the gross amount, so a second row would only repeat it. --%>
+        <InvoicePage.detail_row
+          :if={(@admin? and @expected_amount) && @payout_variant not in [nil, :b2b]}
+          label={pgettext("transaction page", "Estimated take-home pay")}
+          value={"≈ #{@expected_amount}"}
+          note={PayoutEstimates.variant_label(@payout_variant)}
+          extra_note={estimate_note()}
           compact
           closed
           stacked
@@ -161,14 +167,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
     """
   end
 
-  defp expected_value(nil, _variant), do: gettext("Unavailable")
-  defp expected_value(amount, variant) when variant in [nil, :b2b], do: amount
-  defp expected_value(amount, _variant), do: "≈ #{amount}"
-
-  defp estimate_note(variant) when variant in [nil, :b2b], do: nil
-
-  defp estimate_note(_variant),
-    do: gettext("Estimate only — excludes employee declarations and earlier payments this year.")
+  defp estimate_note, do: gettext("Estimate only — excludes employee declarations and earlier payments this year.")
 
   defp month_label(month) do
     month

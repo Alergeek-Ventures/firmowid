@@ -26,10 +26,11 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   @doc """
   Assigns how many files of the `:file` upload are still being sent
   (`currently_uploading_count`) and how many cost invoice files the
-  organization is still reading (`processing_blobs_count`).
+  organization is still reading (`processing_blobs_count`), or, with a `transaction_id`,
+  how many of those an upload on that transaction's page sent.
   """
-  @spec assign_counts(LiveView.Socket.t()) :: LiveView.Socket.t()
-  def assign_counts(socket) do
+  @spec assign_counts(LiveView.Socket.t(), keyword()) :: LiveView.Socket.t()
+  def assign_counts(socket, opts \\ []) do
     currently_uploading_count =
       case socket.assigns do
         %{uploads: %{file: upload}} -> Enum.count(upload.entries, &(!&1.done?))
@@ -38,7 +39,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
 
     assign(socket,
       currently_uploading_count: currently_uploading_count,
-      processing_blobs_count: Blobs.get_processing_blobs_count(:cost_invoice, socket.assigns.ash_scope)
+      processing_blobs_count:
+        Blobs.get_processing_blobs_count(
+          :cost_invoice,
+          socket.assigns.ash_scope,
+          opts[:transaction_id]
+        )
     )
   end
 

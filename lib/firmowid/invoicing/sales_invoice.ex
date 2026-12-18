@@ -2163,6 +2163,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       description "Tax ID type for the buyer based on country, PESEL, buyer type and its other tax ID mark."
     end
 
+    calculate :transaction_match, :map, Firmowid.Invoicing.Calculations.TransactionMatch do
+      description "How the invoice came to be connected to a transaction: its source and, when automatic, the model's score."
+      argument :transaction_id, :uuid, allow_nil?: false
+    end
+
     calculate :is_editable, :boolean, Firmowid.Invoicing.Calculations.IsEditable do
       description "Whether the invoice can be edited. KOR: only if latest correction. VAT: only if no corrections exist."
     end

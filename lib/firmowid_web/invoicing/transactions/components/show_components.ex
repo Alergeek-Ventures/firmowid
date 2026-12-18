@@ -17,9 +17,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.LocalDate
   alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.DesignSystem.Components.Tooltip
-  alias FirmowidWeb.Infrastructure.Components.UploadBadge
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
@@ -74,6 +74,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :scope, :map, required: true
   attr :category?, :boolean, default: false, doc: "whether the category row shows"
 
+  attr :uploading, :integer,
+    default: 0,
+    doc: "files uploaded from this transaction's page that are still being sent or read"
+
   @doc "Renders the details panel: category, counterparty, title, dates and own account."
   @spec details(map()) :: Rendered.t()
   def details(assigns) do
@@ -81,6 +85,21 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
     ~H"""
     <InvoicePage.panel id="transaction-details" title={gettext("Details")} class="max-lg:order-2">
+      <:aside :if={@uploading > 0}>
+        <%!-- A proposal: Figma shows only the singular, the count for several files is ours. --%>
+        <p
+          id="transaction-upload-status"
+          role="status"
+          class="flex items-center gap-1.5 text-xs/[1.4] font-medium whitespace-nowrap text-grey-700"
+        >
+          <%!-- The upload badge's pulse (rust-600, Tailwind's pulse); it stands still under reduced motion. --%>
+          <span
+            class="size-2 shrink-0 rounded-full bg-rust-600 motion-safe:animate-pulse"
+            aria-hidden="true"
+          ></span>
+          {ngettext("Uploading a document…", "Uploading %{count} documents…", @uploading)}
+        </p>
+      </:aside>
       <div class="flex flex-col">
         <InvoicePage.detail_row :if={@category?} label={gettext("Category")} closed stacked>
           <:label_extra>
@@ -175,6 +194,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :invoice_suggestions, :list, default: []
   attr :salary_suggestions, :list, default: []
   attr :salary_admin?, :boolean, default: false
+  attr :gross_salary_amount, :any, default: nil
   attr :expected_salary_amount, :any, default: nil
   attr :payout_variant, :atom, default: nil
   slot :invoice_upload, doc: "the control for uploading the invoice for this transaction"
@@ -190,6 +210,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     ~H"""
     <SalaryComponents.matched
       transaction={@transaction}
+      gross_amount={@gross_salary_amount}
       expected_amount={@expected_salary_amount}
       payout_variant={@payout_variant}
       admin?={@salary_admin?}
@@ -221,7 +242,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   defp matching_state(%{state: state} = assigns) when state in [:matched, :expected] do
     assigns =
-      assign(assigns, :cards, linked_invoice_cards(assigns.transaction, assigns.return_to))
+      assign(assigns, :cards, linked_cards(assigns.transaction, assigns.return_to))
 
     ~H"""
     <InvoicePage.panel
@@ -240,7 +261,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         />
       </:action>
       <InvoicePage.panel_text :if={@cards != []}>
-        {matched_sentence(@transaction, @cards)}
+        {matched_sentence(@state, @transaction, @cards)}
       </InvoicePage.panel_text>
       <div :if={@cards != []} class="flex flex-col gap-2">
         <.matched_card
@@ -407,11 +428,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   end
 
   attr :upload, Phoenix.LiveView.UploadConfig, required: true
-  attr :uploading, :integer, required: true, doc: "files still being sent"
 
-  attr :processing, :integer,
+  attr :locked?, :boolean,
     required: true,
-    doc: "cost invoice files the organization is still reading"
+    doc: "files uploaded from this transaction's page are still being sent or read"
 
   @doc "The control of an invoice upload on a transaction's page."
   @spec invoice_upload(map()) :: Rendered.t()
@@ -422,22 +442,54 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       class="relative flex"
       phx-change="upload"
       phx-submit="upload"
-      phx-drop-target={@upload.ref}
+      phx-drop-target={!@locked? && @upload.ref}
     >
       <div class="hidden">
-        <.live_file_input upload={@upload} />
+        <.live_file_input upload={@upload} disabled={@locked?} />
       </div>
-      <.button as="label" for={@upload.ref} variant="outline" size="small">
+      <.button :if={!@locked?} as="label" for={@upload.ref} variant="outline" size="small">
         {gettext("Upload invoice")}
       </.button>
-      <UploadBadge.upload_badge
-        id="transaction-invoice-upload-indicator"
-        uploading={@uploading}
-        processing={@processing}
-      />
+      <%!-- Figma's Outline button, State=Disabled: the same border, the label in grey-500, no reaction. --%>
+      <span
+        :if={@locked?}
+        id="transaction-invoice-upload-disabled"
+        aria-disabled="true"
+        class="inline-flex h-7.5 cursor-default items-center justify-center rounded-sm border border-grey-200 px-1.75 py-1.5 text-sm/none font-medium whitespace-nowrap text-grey-500 select-none"
+      >
+        {gettext("Upload invoice")}
+      </span>
     </form>
     """
   end
+
+  attr :id, :string, required: true
+
+  attr :match, :map,
+    required: true,
+    doc: "how the invoice was linked: source and, when automatic, the score"
+
+  # "98% · matched automatically" with the model's score bars, or just how it was matched.
+  defp match_origin(%{match: %{source: :auto_match, confidence_score: score}} = assigns) when is_number(score) do
+    ~H"""
+    <p class="flex min-w-0 items-center text-xs/[1.4] font-medium text-grey-500">
+      <InvoicePage.match_score id={@id} score={@match.confidence_score} highest_green />
+      <span class="truncate whitespace-pre"> · {pgettext("transaction page", "matched automatically")}</span>
+    </p>
+    """
+  end
+
+  defp match_origin(%{match: %{source: source}} = assigns) do
+    assigns = assign(assigns, :text, origin_text(source))
+
+    ~H"""
+    <p id={@id} class="truncate text-xs/[1.4] font-medium text-grey-500">{@text}</p>
+    """
+  end
+
+  defp origin_text(:manual), do: pgettext("transaction page", "Matched manually")
+  # Matched by the history reconciliation or by an automatic match without a score.
+  defp origin_text(_automatic), do: pgettext("transaction page", "Matched automatically")
 
   attr :card, :map, required: true
   attr :accent, :string, required: true
@@ -451,17 +503,22 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     >
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <.link
+          :if={@card.navigate}
           kind="unstyled"
           navigate={@card.navigate}
           class="truncate text-sm/normal font-medium text-grey-900 group-hover:underline after:absolute after:inset-0 after:content-['']"
         >
           {@card.title}
         </.link>
+        <p :if={!@card.navigate} class="truncate text-sm/normal font-medium text-grey-900">
+          {@card.title}
+        </p>
         <div class="flex min-w-0 flex-col gap-0.5">
           <p class="truncate text-xs/[1.4] font-medium text-grey-500">{@card.meta}</p>
           <p :if={@card.note} class="truncate text-xs/[1.4] font-medium text-grey-500">
             {@card.note}
           </p>
+          <.match_origin :if={@card.match} id={"match-origin-#{@card.id}"} match={@card.match} />
         </div>
       </div>
       <p class={[
@@ -489,13 +546,31 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   defp matched_title(:matched, [_one]), do: gettext("Matched invoice")
   defp matched_title(:matched, _cards), do: gettext("Matched invoices")
 
-  defp matched_sentence(transaction, [_one]) do
+  defp matched_sentence(:expected, transaction, _cards) do
+    count = length(transaction.expected_transactions)
+
+    if income?(transaction),
+      do:
+        ngettext(
+          "This payment meets the expected payment below.",
+          "This payment meets the expected payments below.",
+          count
+        ),
+      else:
+        ngettext(
+          "This transfer meets the expected payment below.",
+          "This transfer meets the expected payments below.",
+          count
+        )
+  end
+
+  defp matched_sentence(:matched, transaction, [_one]) do
     if income?(transaction),
       do: gettext("This payment paid the invoice below. Not the right one? Undo the matching."),
       else: gettext("This transfer paid the invoice below. Not the right one? Undo the matching.")
   end
 
-  defp matched_sentence(transaction, _cards) do
+  defp matched_sentence(:matched, transaction, _cards) do
     if income?(transaction),
       do: gettext("This payment paid the invoices below. Not the right ones? Undo the matching."),
       else: gettext("This transfer paid the invoices below. Not the right ones? Undo the matching.")
@@ -576,18 +651,63 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   defp bank_account_name(_transaction), do: gettext("Bank account")
 
-  defp linked_invoice_cards(transaction, return_to) do
+  defp linked_cards(transaction, return_to) do
     invoice_return_to = Navigation.transaction_show_path(transaction, return_to)
 
     Enum.map(transaction.sales_invoices, &sales_invoice_card(&1, invoice_return_to)) ++
-      Enum.map(transaction.cost_invoices, &cost_invoice_card(&1, invoice_return_to))
+      Enum.map(transaction.cost_invoices, &cost_invoice_card(&1, invoice_return_to)) ++
+      Enum.flat_map(transaction.expected_transactions, fn expected ->
+        [
+          expected_card(expected, income?(transaction))
+          | Enum.map(expected.sales_invoices, fn invoice ->
+              # Linked to the expected payment, not to the transaction: how it was matched is not told.
+              invoice
+              |> sales_invoice_card(invoice_return_to)
+              |> Map.merge(%{id: "#{expected.id}-#{invoice.id}", match: nil})
+            end)
+        ]
+      end)
   end
+
+  # An expected payment is no document to open: its card has no link.
+  defp expected_card(expected, income?) do
+    description = expected.description
+
+    %{
+      id: "expected-#{expected.id}",
+      navigate: nil,
+      title:
+        if(income?,
+          do: pgettext("transaction page", "Expected income · %{description}", description: description),
+          else: pgettext("transaction page", "Expected payment · %{description}", description: description)
+        ),
+      meta:
+        invoice_information(
+          expected_kind(expected),
+          pgettext("transaction page", "expected %{date}", date: expected.date)
+        ),
+      note: pgettext("transaction page", "Linked by the assistant"),
+      match: nil,
+      amount: expected.amount
+    }
+  end
+
+  defp expected_kind(%{forecast_key: key}) when is_binary(key), do: pgettext("transaction page", "Tax forecast")
+
+  defp expected_kind(%{sales_invoices: [_ | _]}), do: pgettext("transaction page", "Invoice paid on issue")
+
+  defp expected_kind(_expected), do: nil
 
   defp invoice_candidate(%CostInvoice{} = invoice, score) do
     %{
       id: invoice.id,
       name: invoice.effective_seller_display_name,
-      meta: invoice_information(invoice.invoice_identifier, issued(invoice.issue_date)),
+      meta:
+        invoice_information(
+          invoice.invoice_identifier,
+          cost_invoice_source(invoice),
+          due_note(invoice.effective_due_date)
+        ),
       meta_extra: blank_to_nil(invoice.description),
       amount: invoice.effective_amount,
       score: score
@@ -598,7 +718,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     %{
       id: invoice.id,
       name: invoice.effective_buyer_display_name_label,
-      meta: invoice_information(invoice.invoice_number, issued(invoice.issue_date)),
+      meta: invoice_information(invoice.invoice_number, due_note(invoice.effective_due_date)),
       meta_extra: blank_to_nil(first_sales_item_name(invoice)),
       amount: invoice.effective_amount_due,
       score: score
@@ -614,6 +734,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   defp blank_to_nil(value) when value in [nil, "", "—"], do: nil
   defp blank_to_nil(value), do: value
 
+  # "due <date>" until the due date has passed (strictly before today, as on the invoice pages).
+  defp due_note(nil), do: nil
+
+  defp due_note(date) do
+    if Date.before?(date, LocalDate.today()),
+      do: pgettext("transaction page", "overdue"),
+      else: gettext("due %{date}", date: date)
+  end
+
   defp issued(nil), do: nil
   defp issued(date), do: gettext("issued %{date}", date: date)
 
@@ -624,6 +753,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       title: card_title(invoice.invoice_number, invoice.effective_buyer_display_name_label),
       meta: invoice_information(gettext("Sales invoice"), issued(invoice.issue_date)),
       note: sales_item_note(invoice),
+      match: invoice.transaction_match,
       amount: invoice.effective_amount_due
     }
   end
@@ -640,6 +770,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           issued(invoice.issue_date)
         ),
       note: nil,
+      match: invoice.transaction_match,
       amount: invoice.effective_amount
     }
   end

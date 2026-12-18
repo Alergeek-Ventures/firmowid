@@ -49,7 +49,8 @@ defmodule Firmowid.Events do
 
   resources do
     resource Event do
-      define :list_events, action: :read
+      define :read_events, action: :read
+      define :list_events, action: :list
     end
   end
 

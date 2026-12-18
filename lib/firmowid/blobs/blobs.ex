@@ -252,9 +252,15 @@ defmodule Firmowid.Blobs do
   def ocr_limit_error?(%InvalidAttribute{field: :processing_target}), do: true
   def ocr_limit_error?(_error), do: false
 
-  def get_processing_blobs_count(processing_target, scope) do
+  @doc """
+  How many files of the target are still being read, or, with a `transaction_id`, how many of them an
+  upload on that transaction's page sent.
+  """
+  @spec get_processing_blobs_count(atom(), Scope.t(), Ecto.UUID.t() | nil) ::
+          non_neg_integer()
+  def get_processing_blobs_count(processing_target, scope, transaction_id \\ nil) do
     processing_target
-    |> Blob.query_to_list_processing(scope: scope)
+    |> Blob.query_to_list_processing(transaction_id, scope: scope)
     |> Ash.count!(scope: scope)
   end
 end
