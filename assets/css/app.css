@@ -116,7 +116,9 @@ img[data-progressive]:not([data-loaded]) {
    min-width of the widest value in the device's locale, takes content-box sizing
    and centres the value, whatever the field's own width. Dropping the native
    appearance (the picker still opens on tap) lets the field keep its width, and
-   the values are aligned from the left, as in the sheet's fields.
+   the values are aligned from the left, as in the sheet's fields. Without the
+   native appearance WebKit draws the value from the top of the box, so the input is a
+   flex container that centres it (https://github.com/AndreyRainchik/fitness-app/pull/20).
    Sources: https://github.com/tailwindlabs/tailwindcss-forms/pull/144,
    https://jwatte.com/downloads/webkit-iphone-form-checklist.md (section 4.1). */
 @supports (-webkit-touch-callout: none) {
@@ -126,14 +128,13 @@ img[data-progressive]:not([data-loaded]) {
       appearance: none;
       box-sizing: border-box;
       min-width: 0;
+      display: flex;
+      align-items: center;
     }
-    [data-edit-popover] input[type="time"]::-webkit-date-and-time-value {
+    [data-edit-popover] :is(input[type="time"], input[type="date"])::-webkit-date-and-time-value {
       margin: 0;
       text-align: left;
-    }
-    [data-edit-popover] input[type="date"]::-webkit-date-and-time-value {
-      margin: 0;
-      text-align: left;
+      min-height: 1lh;
     }
   }
 }
