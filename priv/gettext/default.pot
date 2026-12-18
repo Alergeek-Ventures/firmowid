@@ -7936,9 +7936,21 @@ msgstr ""
 msgid "Existing counterparty"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Expected income · %{description}"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Expected payment has not arrived: %{description}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Expected payment · %{description}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -10113,6 +10125,12 @@ msgstr ""
 msgid "Invoice number is required."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Invoice paid on issue"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_preview.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
@@ -11211,6 +11229,12 @@ msgstr ""
 msgid "Linked account"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Linked by the assistant"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "List of MCP tools"
@@ -11586,6 +11610,12 @@ msgstr ""
 msgid "Match transfers"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Matched automatically"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Matched incoming payment"
@@ -11599,6 +11629,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Matched invoices"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Matched manually"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -17308,6 +17344,12 @@ msgstr ""
 msgid "Tax costs"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Tax forecast"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #, elixir-autogen, elixir-format
@@ -19782,6 +19824,13 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
+msgid "This payment meets the expected payment below."
+msgid_plural "This payment meets the expected payments below."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
 msgid "This payment paid the invoice below. Not the right one? Undo the matching."
 msgstr ""
 
@@ -19831,6 +19880,13 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "This transaction paid several invoices from the previous month"
 msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "This transfer meets the expected payment below."
+msgid_plural "This transfer meets the expected payments below."
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
@@ -20838,6 +20894,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Uploaded documents"
 msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Uploading a document…"
+msgid_plural "Uploading %{count} documents…"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
@@ -23463,6 +23526,7 @@ msgstr ""
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "due %{date}"
 msgstr ""
@@ -23566,6 +23630,12 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
+msgid "expected %{date}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
 msgid "expected %{date}"
 msgstr ""
 
@@ -23897,6 +23967,12 @@ msgstr ""
 msgid "loss %{amount}"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "matched automatically"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/industry.ex
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
@@ -24177,6 +24253,12 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
 msgid "outside KSeF"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "overdue"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/organizations.ex

@@ -73,8 +73,17 @@ defmodule Firmowid.Blobs.Blob.Policies do
       authorize_if expr(id == ^actor(:blob_id))
     end
 
-    policy action([:read_global, :list_processing]) do
+    policy action(:read_global) do
       forbid_if always()
+    end
+
+    policy action(:list_processing) do
+      description "The roles that read cost invoices count the cost invoice files still being read, as in :read."
+
+      authorize_if expr(
+                     processing_target == :cost_invoice and
+                       ^actor([:member, :role]) in [:invoicing, :accountant]
+                   )
     end
 
     # Other system actors: no access

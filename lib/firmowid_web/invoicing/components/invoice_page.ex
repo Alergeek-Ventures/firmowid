@@ -228,6 +228,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   attr :rest, :global
   slot :title_extra
   slot :action
+
+  slot :aside,
+    doc: "a short status text on the right of the title; it does not change the title's height"
+
   slot :inner_block, required: true
 
   def panel(assigns) do
@@ -251,6 +255,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           {render_slot(@title_extra)}
         </div>
         {render_slot(@action)}
+        {render_slot(@aside)}
       </div>
       {render_slot(@inner_block)}
     </section>
@@ -421,7 +426,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   attr :meta_extra, :string,
     default: nil,
-    doc: "follows the meta line and gives way to it when short of room"
+    doc: "a line of its own under the meta line, which must stay readable"
 
   attr :amount, :any, required: true
   attr :score, :float, default: nil
@@ -445,15 +450,9 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <p class="truncate text-sm font-medium text-grey-900">{@name}</p>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <p
-            :if={@meta && is_nil(@meta_extra)}
-            class="truncate text-xs/[1.4] font-medium text-grey-500"
-          >
-            {@meta}
-          </p>
-          <p :if={@meta_extra} class="flex min-w-0 text-xs/[1.4] font-medium text-grey-500">
-            <span class="truncate whitespace-pre">{@meta}</span>
-            <span class="truncate whitespace-pre">{if @meta not in [nil, ""], do: " · "}{@meta_extra}</span>
+          <p :if={@meta} class="truncate text-xs/[1.4] font-medium text-grey-500">{@meta}</p>
+          <p :if={@meta_extra} class="truncate text-xs/[1.4] font-medium text-grey-500">
+            {@meta_extra}
           </p>
           <.match_score
             :if={@score || @level}

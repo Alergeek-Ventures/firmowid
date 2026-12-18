@@ -58,6 +58,18 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert has_element?(view, candidate, "Zlecenie — tylko zdrowotna")
     view |> element("#{candidate} button", "Potwierdź") |> render_click()
     assert has_element?(view, "#salary-confirmation", "Zlecenie — tylko zdrowotna")
+    assert has_element?(view, "#salary-confirmation", "Brutto")
+    assert has_element?(view, "#salary-confirmation", "Szacowana kwota na rękę")
+
+    # The payroll amounts stay with administrators.
+    accountant = user_in_org_fixture(scope.tenant, %{role: :accountant})
+
+    {:ok, accountant_view, _html} =
+      conn |> log_in_user(accountant) |> live(~p"/transakcje/#{alternative.id}")
+
+    assert has_element?(accountant_view, "#salary-confirmation")
+    refute has_element?(accountant_view, "#salary-confirmation", "Brutto")
+    refute has_element?(accountant_view, "#salary-confirmation", "Szacowana kwota na rękę")
 
     assert [%{expected_amount: gross, payout_estimates: estimates}] =
              Finances.list_monthly_salaries!(~D[2025-12-01], scope: scope)
@@ -680,6 +692,139 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       live(conn, ~p"/transakcje/#{transaction.id}?#{[powrot_do: "https://example.com"]}")
 
     refute html =~ "https://example.com"
+  end
+
+  test "shows the expected payment a transaction fulfils, completed without an undo", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, "-1773.96")})
+
+    expected =
+      Finances.create_expected_transaction!(
+        %{
+          date: ~D[2026-01-20],
+          amount: Money.new!(:PLN, "-1773.96"),
+          description: "Social security for December"
+        },
+        scope: scope,
+        private_arguments: %{forecast_key: "zus:2025-12:acme"}
+      )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+    refute has_element?(view, "#transaction-matching[data-state=expected]")
+
+    # The assistant fulfils the expectation while the page is open.
+    Finances.connect_expected_transaction_transactions!(expected, [transaction.id], scope: scope)
+
+    panel = "#transaction-matching[data-state=expected]"
+    assert has_element?(view, panel, "Oczekiwana płatność · Social security for December")
+    assert has_element?(view, panel, "Prognoza podatków")
+    assert has_element?(view, panel, "Połączona przez asystenta")
+    assert has_element?(view, panel, "Komplet")
+    refute has_element?(view, "#transaction-matching [phx-click=unlink_all]")
+  end
+
+  test "shows the invoice an expected income was paid on issue with, next to its expectation", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    invoice = sales_invoice_fixture!(admin)
+    transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, 2460)})
+
+    expected =
+      Finances.create_expected_transaction!(
+        %{
+          date: ~D[2026-01-22],
+          amount: Money.new!(:PLN, 2460),
+          description: invoice.invoice_number,
+          sales_invoice_ids: [invoice.id]
+        },
+        scope: scope
+      )
+
+    Finances.connect_expected_transaction_transactions!(expected, [transaction.id], scope: scope)
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+
+    panel = "#transaction-matching[data-state=expected]"
+    assert has_element?(view, panel, "Oczekiwana wpłata · #{invoice.invoice_number}")
+    assert has_element?(view, panel, "Faktura zapłacona przy wystawieniu")
+    assert has_element?(view, "#{panel} [id$='#{invoice.id}']", "Faktura sprzedażowa")
+  end
+
+  test "tells how each linked invoice came to be linked: automatically with a score, manually, or not at all",
+       %{conn: conn} do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    transaction = transaction_fixture!(admin, %{})
+    automatic = cost_invoice_fixture!(admin)
+    manual = cost_invoice_fixture!(admin)
+    unrecorded = cost_invoice_fixture!(admin)
+
+    Invoicing.connect_cost_invoice_transactions_auto_match!(
+      automatic,
+      [transaction.id],
+      0.98,
+      scope
+    )
+
+    Invoicing.connect_cost_invoice_transactions!(manual, [transaction.id], scope: scope)
+    link_transaction_to_cost_invoice!(admin, transaction, unrecorded)
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+
+    card = &"#matched-invoice-#{&1.id}"
+    assert has_element?(view, card.(automatic), "98%")
+    assert has_element?(view, card.(automatic), "dopasowano automatycznie")
+    assert has_element?(view, card.(manual), "Dopasowano ręcznie")
+    refute has_element?(view, card.(manual), "%")
+    refute has_element?(view, card.(unrecorded), "Dopasowano")
+    refute has_element?(view, card.(unrecorded), "dopasowano")
+  end
+
+  test "locks the upload only while files sent from this transaction's page are being read", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    org_id = admin.member.organization_id
+    transaction = transaction_fixture!(admin, %{})
+    other = transaction_fixture!(admin, %{})
+
+    Ash.Seed.seed!(Blob, %{
+      organization_id: org_id,
+      blob_path: "#{org_id}/lock-test.pdf",
+      blob_checksum: "lock-test",
+      original_filename: "lock-test.pdf",
+      processing_target: :cost_invoice,
+      processing_state: :pending,
+      processing_metadata: %{"transaction_id" => transaction.id}
+    })
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, locked, _html} = live(conn, ~p"/transakcje/#{transaction.id}")
+    assert has_element?(locked, "#transaction-upload-status", "Wgrywanie dokumentu…")
+    assert has_element?(locked, "#transaction-invoice-upload-disabled", "Wgraj fakturę")
+    refute has_element?(locked, "#transaction-invoice-upload label")
+
+    {:ok, free, _html} = live(conn, ~p"/transakcje/#{other.id}")
+    refute has_element?(free, "#transaction-upload-status")
+    refute has_element?(free, "#transaction-invoice-upload-disabled")
+    assert has_element?(free, "#transaction-invoice-upload label", "Wgraj fakturę")
+  end
+
+  test "a member who may not upload still opens the page", %{conn: conn} do
+    admin = admin_fixture()
+    transaction = transaction_fixture!(admin, %{})
+    invoicing = user_in_org_fixture(admin.member.organization_id, %{role: :invoicing})
+
+    {:ok, view, _html} = conn |> log_in_user(invoicing) |> live(~p"/transakcje/#{transaction.id}")
+
+    assert has_element?(view, "#transaction-matching")
+    refute has_element?(view, "#transaction-invoice-upload")
   end
 
   defp salary_candidate_ids(html) do

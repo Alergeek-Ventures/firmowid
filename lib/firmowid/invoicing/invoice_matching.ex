@@ -83,7 +83,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     case Decimal.compare(Money.to_decimal(transaction.amount), Decimal.new(0)) do
       :lt ->
         Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
-          load: [:effective_amount, :effective_seller_display_name],
+          load: [:effective_amount, :effective_seller_display_name, :effective_due_date],
           scope: scope
         )
 
@@ -94,6 +94,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           load: [
             :effective_amount_due,
             :effective_buyer_display_name_label,
+            :effective_due_date,
             sales_invoice_items: [:name]
           ],
           scope: scope

@@ -107,7 +107,11 @@ defmodule Firmowid.Blobs.Blob do
 
   code_interface do
     define :read_global, action: :read_global
-    define :list_processing, action: :list_processing, args: [:processing_target]
+
+    define :list_processing,
+      action: :list_processing,
+      args: [:processing_target, {:optional, :transaction_id}]
+
     define :mark_processing, action: :mark_processing
     define :mark_processing_pending, action: :mark_processing_pending
     define :mark_processing_succeeded, action: :mark_processing_succeeded
@@ -156,13 +160,9 @@ defmodule Firmowid.Blobs.Blob do
         constraints: [one_of: [:cost_invoice, :employment_contract]],
         allow_nil?: false
 
-      prepare build(
-                filter:
-                  expr(
-                    processing_target == ^arg(:processing_target) and
-                      (processing_state == :pending or processing_state == :processing)
-                  )
-              )
+      argument :transaction_id, :uuid, description: "Only the files an upload on this transaction's page sent."
+
+      prepare Firmowid.Blobs.Preparations.StillProcessing
     end
 
     read :ocr_documents do
