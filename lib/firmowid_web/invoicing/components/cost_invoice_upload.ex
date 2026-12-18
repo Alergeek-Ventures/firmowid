@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   alias FirmowidWeb.Infrastructure.Components.BlobProcessingToasts
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.LiveView
+  alias Phoenix.LiveView.Rendered
 
   @doc """
   What `Phoenix.LiveView.allow_upload/3` accepts as a cost invoice: a PDF or an
@@ -22,6 +23,47 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   """
   @spec upload_options() :: keyword()
   def upload_options, do: [max_entries: 50, accept: ~w(.pdf .png .jpg .jpeg .webp .gif), auto_upload: true]
+
+  attr :upload, Phoenix.LiveView.UploadConfig, required: true
+  attr :class, :any, default: nil, doc: "where the overlay sits over its positioned parent"
+
+  @doc """
+  Renders the overlay that takes cost invoice files dropped anywhere on the page:
+  it covers its positioned parent while a file is dragged over the page.
+  """
+  @spec drop_overlay(map()) :: Rendered.t()
+  def drop_overlay(assigns) do
+    [drop_before, drop_after] =
+      "Drag invoices here to%{line_break}upload them to Firmowid."
+      |> gettext(line_break: "__BREAK__")
+      |> String.split("__BREAK__", parts: 2)
+
+    assigns = assign(assigns, drop_before: drop_before, drop_after: drop_after)
+
+    ~H"""
+    <div
+      id="file-drop-overlay"
+      class={[
+        "absolute z-20 hidden rounded-lg border-2 border-teal-200 bg-[#EDF5F599] opacity-60 transition-opacity",
+        @class
+      ]}
+      phx-hook="FileUploadDragNDrop"
+      phx-drop-target={@upload.ref}
+    >
+      <div class="sticky top-0 flex size-full max-h-dvh items-center justify-center">
+        <div class="flex w-fit flex-col items-center gap-6 rounded-sm bg-teal-200 px-10 pt-6 pb-8 text-teal-700">
+          <.icon name="hero-cloud-arrow-up" class="size-16" />
+          <p class="text-center text-xl font-medium">
+            {@drop_before}<br />{@drop_after}
+          </p>
+          <p class="max-w-sm text-center text-sm text-teal-600">
+            {gettext("(max 50 files, PDF, JPG and PNG)")}
+          </p>
+        </div>
+      </div>
+    </div>
+    """
+  end
 
   @doc """
   Assigns how many files of the `:file` upload are still being sent

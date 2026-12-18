@@ -171,13 +171,6 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   @impl true
   def render(assigns) do
-    [drop_before, drop_after] =
-      "Drag invoices here to%{line_break}upload them to Firmowid."
-      |> gettext(line_break: "__BREAK__")
-      |> String.split("__BREAK__", parts: 2)
-
-    assigns = assign(assigns, drop_before: drop_before, drop_after: drop_after)
-
     ~H"""
     <%!-- From md the action labels show as the bar has room for them, which depends on the
          sidebar, the month and the filters shown: the hook folds them one by one until the bar
@@ -361,25 +354,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         expanded_group_ids={@expanded_group_ids}
       />
 
-      <div
-        :if={@can_upload?}
-        id="file-drop-overlay"
-        class="absolute -inset-3 z-20 hidden rounded-lg border-2 border-teal-200 bg-[#EDF5F599] opacity-60 transition-opacity"
-        phx-hook="FileUploadDragNDrop"
-        phx-drop-target={@uploads.file.ref}
-      >
-        <div class="sticky top-0 flex size-full max-h-dvh items-center justify-center">
-          <div class="flex w-fit flex-col items-center gap-6 rounded-sm bg-teal-200 px-10 pt-6 pb-8 text-teal-700">
-            <.icon name="hero-cloud-arrow-up" class="size-16" />
-            <p class="text-center text-xl font-medium">
-              {@drop_before}<br />{@drop_after}
-            </p>
-            <p class="max-w-sm text-center text-sm text-teal-600">
-              {gettext("(max 50 files, PDF, JPG and PNG)")}
-            </p>
-          </div>
-        </div>
-      </div>
+      <CostInvoiceUpload.drop_overlay :if={@can_upload?} upload={@uploads.file} class="-inset-3" />
     </div>
     """
   end
