@@ -15,8 +15,8 @@ if Code.ensure_loaded?(PhoenixStorybook) do
             layer: String.t() | nil,
             chain: [String.t()],
             selectors: [String.t()],
-            decls: [String.t()],
-            nested: [{String.t(), [String.t()]}]
+            nesting: [String.t()],
+            decls: [String.t()]
           }
     @type t :: %{
             rules: [rule()],
@@ -147,28 +147,58 @@ if Code.ensure_loaded?(PhoenixStorybook) do
             else: []
 
         {:block, selector, children} ->
-          [
-            %{
-              layer: layer,
-              chain: chain,
-              selectors: split_list(selector),
-              decls: for({:decl, decl} <- children, do: decl),
-              nested:
-                for(
-                  {:block, nested, body} <- children,
-                  do: {nested, for({:decl, decl} <- body, do: decl)}
-                )
-            }
-          ]
+          style_rules(
+            %{layer: layer, chain: chain, selectors: split_list(selector), nesting: []},
+            children
+          )
 
         {:decl, _statement} ->
           []
       end)
     end
 
+    # A style rule and what it nests, flattened in order: Tailwind's development build keeps the
+    # nesting `@apply` writes (`&:hover` inside `@media` inside the rule, `&::before`). Each run of
+    # declarations is a rule in its place between the nested blocks, so the cascade order holds.
+    # A rule keeps its top-level selectors, which decide whether it applies to a component, and the
+    # path of nested selectors (`nesting`, joined by `nest/2`); a nested `@media`/`@supports`
+    # joins the chain.
+    defp style_rules(scope, children) do
+      children
+      |> Enum.chunk_by(&match?({:decl, _decl}, &1))
+      |> Enum.flat_map(fn
+        [{:decl, _decl} | _rest] = decls ->
+          [Map.put(scope, :decls, for({:decl, decl} <- decls, do: decl))]
+
+        blocks ->
+          Enum.flat_map(blocks, fn
+            {:block, "@" <> _at = prelude, kids} ->
+              style_rules(%{scope | chain: scope.chain ++ [prelude]}, kids)
+
+            {:block, nested, kids} ->
+              style_rules(%{scope | nesting: scope.nesting ++ [nested]}, kids)
+          end)
+      end)
+    end
+
+    @doc """
+    Selectors with a nesting path applied: each nested selector takes each parent for its `&`, or
+    has it as its ancestor.
+    """
+    @spec nest([String.t()], [String.t()]) :: [String.t()]
+    def nest(selectors, nesting) do
+      Enum.reduce(nesting, selectors, fn nested, parents ->
+        for parent <- parents, selector <- split_list(nested) do
+          if String.contains?(selector, "&"),
+            do: String.replace(selector, "&", parent),
+            else: "#{parent} #{selector}"
+        end
+      end)
+    end
+
     # Theme tokens: the custom properties :root declares outside @media and @supports.
     defp theme(rules) do
-      for %{chain: [], selectors: selectors, decls: decls} <- rules,
+      for %{chain: [], nesting: [], selectors: selectors, decls: decls} <- rules,
           ":root" in selectors,
           decl <- decls,
           String.starts_with?(decl, "--"),
@@ -225,7 +255,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     def inherited(%{rules: rules, theme: theme}) do
       declared =
         for element <- [["html", ":host"], ["body"]],
-            %{chain: [], selectors: selectors, decls: decls} <- rules,
+            %{chain: [], nesting: [], selectors: selectors, decls: decls} <- rules,
             Enum.any?(selectors, &(&1 in element)),
             decl <- decls,
             {name, value} = split_decl(decl),

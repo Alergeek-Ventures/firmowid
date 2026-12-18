@@ -703,6 +703,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       <div class="flex h-full flex-1 items-center justify-center rounded-sm bg-moss-200 text-moss-700">
         <.figma_icon name="invoice_full" class="size-4" />
       </div>
+      <%!-- TODO(design-review): provisional (DSL migration): px-0 now applies, undo and the tile are
+        equal halves (before: undo wider). Alternative: drop px-0. --%>
       <.button
         type="button"
         variant="tertiary"
@@ -786,6 +788,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   def ksef_history_button(assigns) do
     ~H"""
+    <%!-- TODO(design-review): provisional (DSL migration): text-brick-700 now applies, a failed send
+      turns label and icon red (before: grey-900, only the dot red). Alternative: drop it. --%>
     <.button
       id="invoice-history-button"
       type="button"

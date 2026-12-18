@@ -23,9 +23,9 @@ defmodule FirmowidUI.Components.Link do
 
   use FirmowidUI, :html
 
-  alias FirmowidUI.Utilities.ButtonStyles
-
   @button_variants ~w(special primary tertiary secondary outline ghost destructive success plain)
+  # The variants the shared button rules style (link too, though no caller uses it on a link).
+  @styled_variants FirmowidUI.Utilities.ButtonStyles.__primitive_variant__(:variant).values
   @accents ~w(rust teal)
   @kinds ~w(unstyled text button)
   @sizes ~w(big small)
@@ -91,6 +91,7 @@ defmodule FirmowidUI.Components.Link do
       navigate={@navigate}
       patch={@patch}
       href={@href}
+      {button_data(assigns)}
       class={[@link_classes, @class]}
       {@rest}
     >{render_slot(@inner_block)}</Phoenix.Component.link>
@@ -122,13 +123,19 @@ defmodule FirmowidUI.Components.Link do
     ]
   end
 
-  defp link_classes(%{kind: "button", size: size, variant: variant, accent: accent}) do
-    [
-      "inline-flex items-center justify-center whitespace-nowrap select-none border transition duration-100 ease-out cursor-pointer active:scale-97 disabled:pointer-events-none disabled:cursor-default phx-click-loading:opacity-75 phx-click-loading:cursor-default",
-      ButtonStyles.size_classes(size),
-      ButtonStyles.variant_classes(variant || "primary", accent)
-    ]
+  # The shared button styles (FirmowidUI.Utilities.ButtonStyles) key on the markers and data-*.
+  # Any other variant or size, or an accent the primary and link variants lack, has no clause, as
+  # the moduledoc promises (ButtonStyles raised on them before the styles moved to CSS).
+  defp link_classes(%{kind: "button", variant: variant, size: size, accent: accent})
+       when variant in [nil | @styled_variants] and size in @sizes and
+              (variant not in [nil, "primary", "link"] or accent in [nil | @accents]) do
+    "fw-button-size fw-button-variant inline-flex items-center justify-center whitespace-nowrap select-none border transition duration-100 ease-out cursor-pointer active:scale-97 disabled:pointer-events-none disabled:cursor-default phx-click-loading:opacity-75 phx-click-loading:cursor-default"
   end
+
+  defp button_data(%{kind: "button"} = assigns),
+    do: ["data-size": assigns.size, "data-variant": assigns.variant || "primary", "data-accent": assigns.accent]
+
+  defp button_data(_assigns), do: []
 
   defp text_size_classes("big"), do: "text-base/[21px]"
   defp text_size_classes("small"), do: "text-sm/4.5"

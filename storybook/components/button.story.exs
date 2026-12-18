@@ -14,13 +14,7 @@ defmodule Storybook.Components.Button do
     [
       %Attr{id: :size, type: :string},
       %Attr{id: :variant, type: :string, values: @variants},
-      %Attr{
-        id: :accent,
-        type: :string,
-        values: ~w(rust teal),
-        default: "rust",
-        doc: "Colourway of the primary and tertiary variants."
-      }
+      %Attr{id: :accent, type: :string, doc: "Colourway of the primary and tertiary variants."}
     ]
   end
 

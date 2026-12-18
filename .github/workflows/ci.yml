@@ -664,6 +664,13 @@ jobs:
         run: mix compile
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
+      # mix compile writes the primitives' variant styles; assets builds read the committed file.
+      - name: Check the primitives' stylesheet is current
+        run: |
+          git ls-files --error-unmatch assets/css/primitives.css > /dev/null || (echo "::error::assets/css/primitives.css is not committed: run mix compile and commit it" && exit 1)
+          git diff --exit-code assets/css/primitives.css || (echo "::error::assets/css/primitives.css is stale: run mix compile and commit it" && exit 1)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+
       - name: Check Credo
         run: mix credo --strict
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

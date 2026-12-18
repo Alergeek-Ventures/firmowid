@@ -17,6 +17,8 @@
     :phoenix_live_view
   ],
   subdirectories: ["priv/*/migrations"],
+  # FirmowidUI.Primitive and FirmowidUI.Primitive.Styles
+  locals_without_parens: [variant: 2, variant: 3, styles: 2, styles: 3, shared: 3],
   plugins: [Phoenix.LiveView.HTMLFormatter, Spark.Formatter, Styler],
   inputs: [
     "*.{heex,ex,exs}",

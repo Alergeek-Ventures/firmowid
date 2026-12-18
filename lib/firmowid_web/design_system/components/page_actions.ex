@@ -69,6 +69,8 @@ defmodule FirmowidWeb.DesignSystem.Components.PageActions do
       >
         {render_slot(@action)}
       </div>
+      <%!-- TODO(design-review): provisional (DSL migration): size-14 px-0! now apply, no visible change
+        (the phone layout already sizes the FAB 56px). Alternative: drop them. --%>
       <.button
         :if={length(@action) > 1}
         type="button"

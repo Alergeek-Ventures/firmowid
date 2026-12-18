@@ -56,12 +56,14 @@ defmodule FirmowidWeb.Landing.Components.CookieConsent do
               >
                 {gettext("Reject")}
               </FirmowidUI.Components.Button.button>
+              <%!-- TODO(design-review): provisional (DSL migration): text-black removed, text stays
+                grey-900 as before (with it, pure black). Alternative: restore text-black. --%>
               <FirmowidUI.Components.Button.button
                 id="cookie-consent-accept"
                 type="button"
                 variant="tertiary"
                 size="small"
-                class="bg-white text-black ring-white/60 ring-offset-2 ring-offset-black hover:bg-white/90 active:bg-white/80 aria-pressed:ring-2"
+                class="bg-white ring-white/60 ring-offset-2 ring-offset-black hover:bg-white/90 active:bg-white/80 aria-pressed:ring-2"
               >
                 {gettext("Accept")}
               </FirmowidUI.Components.Button.button>

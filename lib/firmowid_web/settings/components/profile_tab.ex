@@ -674,6 +674,8 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               {gettext("Type of absence:")}
             </p>
             <div class="flex flex-wrap gap-2">
+              <%!-- TODO(design-review): provisional (DSL migration): unselected chips now borderless,
+                grey-700 text (before: grey-200 border, grey-900). Alternative: drop the classes. --%>
               <.button
                 :for={reason <- leave_reasons()}
                 type="button"

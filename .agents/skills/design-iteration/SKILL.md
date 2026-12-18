@@ -27,6 +27,8 @@ on it.
   code cannot answer.
 - Look at the current screen in the running app, if one exists. A redesign
   starts from what is there.
+- When the screen or a component is re-reviewed, `git grep -n "TODO(design-review)"`
+  lists the provisional decisions waiting for the designer's call there.
 
 ## Rounds
 
