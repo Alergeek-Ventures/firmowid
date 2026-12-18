@@ -21,7 +21,8 @@ defmodule Firmowid.Billing.PlanCatalog do
   organization's welcome period), `:advanced_assistant` the assistant on the most
   capable model (`Firmowid.LLM`), `:ksef_invoice_emails` the emails about new purchase
   invoices in KSeF, `:unbranded_invoices` the setting that leaves Firmowid's logo and link
-  off the company's invoices.
+  off the company's invoices, `:payment_reminders` the emails reminding clients about the
+  company's overdue invoices.
   """
   @type feature ::
           :mcp
@@ -32,6 +33,7 @@ defmodule Firmowid.Billing.PlanCatalog do
           | :employee_contracts
           | :delegations
           | :unbranded_invoices
+          | :payment_reminders
 
   @type plan_rules :: %{
           plan: plan(),
@@ -63,7 +65,7 @@ defmodule Firmowid.Billing.PlanCatalog do
 
   @free_features [:mcp, :assistant]
 
-  @mini_features [:ksef_invoice_emails, :unbranded_invoices | @free_features]
+  @mini_features [:ksef_invoice_emails, :unbranded_invoices, :payment_reminders | @free_features]
 
   @przedsiebiorca_features [
     :advanced_assistant,

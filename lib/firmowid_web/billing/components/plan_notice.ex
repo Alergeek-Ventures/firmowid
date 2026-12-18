@@ -133,4 +133,7 @@ defmodule FirmowidWeb.Billing.Components.PlanNotice do
 
   defp title(:unbranded_invoices, plan),
     do: gettext("Hiding the Firmowid logo on invoices is available in the %{plan} plan.", plan: plan)
+
+  defp title(:payment_reminders, plan),
+    do: gettext("Payment reminders to clients are available in the %{plan} plan.", plan: plan)
 end
