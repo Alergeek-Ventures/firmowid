@@ -67,6 +67,27 @@ export function startLiveSocket(hooks) {
     });
   });
 
+  // A patch link clicked after the socket connects but before the main view joins would make
+  // LiveView push the patch to a channel that cannot take it yet; it then reloads the current
+  // page instead of opening the link. Until the view joins, keep LiveView's link handler out
+  // and let the browser follow the href, as it does before the socket connects. Only clicks
+  // LiveView would take over are stopped (its window click listener in live_socket.ts, which
+  // connect() binds after this one); a new tab or a download goes on as before.
+  window.addEventListener("click", (event) => {
+    const main = liveSocket.main;
+    if (!main || main.isConnected() || !liveSocket.isConnected()) return;
+    if (event.ctrlKey || event.shiftKey || event.metaKey || event.button === 1) return;
+    if (!(event.target instanceof Element)) return;
+
+    const link = event.target.closest('[data-phx-link="patch"]');
+    if (!link || link.hasAttribute("download")) return;
+
+    const target = link.getAttribute("target") || "";
+    if (target.toLowerCase() === "_blank" || (target !== "" && !target.startsWith("_"))) return;
+
+    event.stopImmediatePropagation();
+  });
+
   // connect if there are any LiveViews on the page
   liveSocket.connect();
 
