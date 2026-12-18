@@ -12,11 +12,14 @@ defmodule Firmowid.Billing.StripeEvents do
 
   Firmowid's own payments are invoiced by the seller organization's own Stripe integration
   (`Firmowid.Invoicing.StripeConnection`), not here: the plan follows the subscription events.
-  Stripe sends the emails about failed payments, ending trials and receipts.
+  A trialing subscription also schedules the reminder that its trial ends
+  (`Firmowid.Billing.Workers.TrialEndingWorker`). Stripe sends the emails about failed payments
+  and the receipts.
   """
 
   alias Firmowid.Billing
   alias Firmowid.Billing.StripeTerms
+  alias Firmowid.Billing.Workers.TrialEndingWorker
   alias Firmowid.Core
 
   @subscription_events ~w(customer.subscription.created customer.subscription.updated customer.subscription.deleted)
@@ -46,14 +49,22 @@ defmodule Firmowid.Billing.StripeEvents do
     with {:ok, stripe} <-
            StripeTerms.request(:get, "/v1/subscriptions/#{stripe_id}", %{expand: ["customer"]}),
          # `{:ok, :foreign}` does not match and is returned as it is.
-         {:ok, %{id: _id} = organization} <- organization(organization_id(stripe)) do
-      Core.follow_organization_stripe_subscription(
-        organization,
-        stripe,
-        scope: Billing.scope(organization.id)
-      )
+         {:ok, %{id: _id} = organization} <- organization(organization_id(stripe)),
+         {:ok, organization} <-
+           Core.follow_organization_stripe_subscription(
+             organization,
+             stripe,
+             scope: Billing.scope(organization.id)
+           ),
+         {:ok, _job} <- remind_of_trial_end(organization.id, stripe) do
+      {:ok, organization}
     end
   end
+
+  defp remind_of_trial_end(organization_id, %{"status" => "trialing"} = stripe),
+    do: TrialEndingWorker.schedule(organization_id, stripe)
+
+  defp remind_of_trial_end(_organization_id, _stripe), do: {:ok, nil}
 
   # A subscription bought in Checkout names its organization itself, which a customer deleted at
   # Stripe no longer does; one created in the Stripe Dashboard is found through its customer.
