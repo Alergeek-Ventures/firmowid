@@ -4,16 +4,25 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     The fidelity check behind `mix doop.check`: every combination of every component, rendered by
     this code and by Doop, compared pixel by pixel.
 
-      * This code's side: the combinations' HTML in fixed cells on a page with the app's built
-        stylesheet and fonts, screenshotted by headless Chromium (`CHROMIUM`, else `chromium` on
-        the PATH) with every network request refused.
-      * Doop's side: an instance with the same props in the same cells, in a frame per component
-        on the canvas (`Doop check: <Name>`, created or rewritten), from `get_frame_screenshot`.
-      * The component's main, which Doop shows as its template is written: the template's root
-        must carry every enum prop's default (`data-<prop>`).
+      * This code's side: the combinations' HTML in cells on a page with the app's built
+        stylesheet, fonts and images, screenshotted by headless Chromium (`CHROMIUM`, else
+        `chromium` on the PATH, with a profile of its own per run) with every network request
+        refused. A component's cells are as tall as its tallest combination, measured on that
+        page first.
+      * Doop's side: an instance with the same props in cells of the same size, in a frame per
+        component and width on the canvas (`Doop check: <Name> @<width>`, created or
+        rewritten), from `get_frame_screenshot`.
+      * The component's main, which Doop shows as the template is written, without data-<prop>
+        on its root or data-doop-if applied (`main`): its root must carry every enum prop's
+        default, and it must look like an instance without props in a frame like its own.
+
+    Cells are as wide as the page a component is checked at (1280px by default, above the
+    `md` and `lg` breakpoints; 390px for a phone), plus a margin all round for what a
+    component paints outside its box. Both sides run no animation or transition, as Doop's
+    screenshot takes no reduced-motion setting.
 
     A cell passes when no pixel differs in any channel: both sides run Chromium, so the same
-    markup and CSS give the same picture.
+    markup and CSS give the same picture. The main may differ by one level in a channel.
     """
 
     alias FirmowidWeb.Development.Doop
@@ -21,68 +30,263 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     alias FirmowidWeb.Development.Doop.Css
     alias Vix.Vips.Operation
 
-    @width 640
-    @height 96
+    # Around each cell's content, so what a component paints outside its box (a shadow, an
+    # outline) is compared too.
+    @margin 16
+
+    # Doop's main frame lays the main out in this much padding.
+    @main_padding 24
+
+    # The same on both sides: no animation runs and a transition shows its end.
+    @still "*,::before,::after{animation:none!important;transition:none!important}"
+
+    # Headless Chromium lays a page out and paints it in the window less its hidden browser UI
+    # (87px in Chromium 156), which the measuring pass finds in a window this tall. The
+    # screenshot's window leaves a viewport exactly as tall as the cells, as Doop's frame is:
+    # Chromium rasterises some antialiased edges a shade differently in a taller viewport.
+    @measure_window 1000
 
     @type result :: %{
             component: String.t(),
             key: String.t(),
-            diff: non_neg_integer(),
+            diff: non_neg_integer() | nil,
             pass: boolean(),
-            image: String.t()
+            image: String.t() | nil
           }
 
-    @doc "Checks the components, writing the screenshots, per-cell comparisons and matrix.md to `out`."
-    @spec run(Client.t(), String.t(), [Doop.component()], Path.t()) :: [result()]
+    @doc """
+    Checks the components on a page `width` pixels wide, writing the screenshots, per-cell
+    comparisons and matrix.md to `out`.
+    """
+    @spec run(Client.t(), String.t(), [Doop.component()], Path.t(), pos_integer()) :: [result()]
     # sobelow_skip ["Traversal.FileModule"]
     # A development task: `out` is the developer's own --out argument.
-    def run(client, canvas, components, out) do
+    def run(client, canvas, components, out, width) do
       File.mkdir_p!(Path.join(out, "cells"))
-      chromium = chromium!()
-      sheet = Doop.stylesheet()
-      frames = frames(client, canvas)
 
-      results =
-        Enum.flat_map(components, fn component ->
-          combinations = Doop.combinations(component)
-          slug = Macro.underscore(component.name)
-          phoenix = phoenix(component, combinations, chromium, Path.join(out, slug <> ".phoenix"))
+      profile =
+        Path.join(
+          System.tmp_dir!(),
+          "doop-check-chromium-#{System.pid()}-#{System.unique_integer([:positive])}"
+        )
 
-          doop =
-            doop(
-              client,
-              canvas,
-              frames,
-              component,
-              combinations,
-              sheet,
-              Path.join(out, slug <> ".doop.png")
-            )
+      context = %{
+        client: client,
+        canvas: canvas,
+        frames: frames(client, canvas),
+        sheet: Doop.stylesheet(),
+        chromium: {chromium!(), profile},
+        out: out,
+        width: width
+      }
 
-          combinations
-          |> Enum.with_index()
-          |> Enum.map(fn {combination, i} ->
-            compare(
-              component.name,
-              combination.key,
-              phoenix,
-              doop,
-              i,
-              Path.join([out, "cells", "#{slug}--#{file(combination.key)}.png"])
-            )
-          end)
-          |> Enum.concat([main_root(client, canvas, component)])
-        end)
-
-      File.write!(Path.join(out, "matrix.md"), matrix(results))
-      results
+      try do
+        results = Enum.flat_map(components, &check(&1, context))
+        File.write!(Path.join(out, "matrix.md"), matrix(results, width))
+        results
+      after
+        File.rm_rf(profile)
+      end
     end
 
-    # Doop's main is the template as written, without the data-<prop> it sets on an instance's
-    # root: the template's root must carry every enum prop's default, which the rules of classes
-    # that depend on a prop select, or the main shows none of them.
-    defp main_root(client, canvas, component) do
-      %{json: %{"template" => template}} =
+    defp check(component, context) do
+      combinations = Doop.combinations(component)
+      slug = Macro.underscore(component.name)
+      base = Path.join(context.out, slug)
+      {phoenix, height} = phoenix(component, combinations, context, base <> ".phoenix")
+      doop = doop(context, component, combinations, height, base <> ".doop.png")
+      {width, cell_height} = {cell_width(context.width), cell_height(height)}
+
+      cells =
+        combinations
+        |> Enum.with_index()
+        |> Enum.map(fn {combination, i} ->
+          path = Path.join([context.out, "cells", "#{slug}--#{file(combination.key)}.png"])
+          rect = {0, i * cell_height, width, cell_height}
+          compare(component.name, combination.key, {phoenix, rect}, {doop, rect}, path, 0)
+        end)
+
+      cells ++ [main(context, component, height, base)]
+    rescue
+      # A story's own code may raise anything; the other components still get checked.
+      error ->
+        message = error |> Exception.message() |> String.replace(~r/\s+/, " ")
+
+        [
+          %{
+            component: component.name,
+            key: "error: " <> message,
+            diff: nil,
+            pass: false,
+            image: nil
+          }
+        ]
+    end
+
+    defp chromium! do
+      System.get_env("CHROMIUM") || System.find_executable("chromium") ||
+        Mix.raise("Set CHROMIUM to a Chromium or Chrome binary for this code's side of the check.")
+    end
+
+    defp cells(combinations, fun), do: Enum.map_join(combinations, &~s(<div class="fw-cell">#{fun.(&1)}</div>))
+
+    # Without a height the cells take their content's, for measuring.
+    defp cell_css(width, nil), do: "#{@still}body{margin:0;background:#fff}.fw-cell{display:flow-root;width:#{width}px}"
+
+    defp cell_css(width, height),
+      do:
+        "#{@still}body{margin:0;background:#fff}.fw-cell{display:flow-root;box-sizing:border-box;width:#{cell_width(width)}px;height:#{cell_height(height)}px;padding:#{@margin}px;overflow:hidden}"
+
+    # A cell's size around content of this width and height.
+    defp cell_width(width), do: width + 2 * @margin
+    defp cell_height(height), do: height + 2 * @margin
+
+    # The tallest cell, overflow included, once the fonts are in.
+    @measure """
+    <script>document.fonts.ready.then(() => { document.body.dataset.viewport = window.innerHeight; document.body.dataset.cellHeight = Math.max(1, ...Array.from(document.querySelectorAll(".fw-cell"), (cell) => Math.ceil(Math.max(cell.getBoundingClientRect().height, cell.scrollHeight)))) })</script>
+    """
+
+    # sobelow_skip ["Traversal.FileModule"]
+    # A development task: the paths are under the app's priv directory and the developer's --out
+    # directory.
+    defp phoenix(component, combinations, %{chromium: chromium, width: width}, base) do
+      static = Application.app_dir(:firmowid, "priv/static")
+
+      # The app's own files, as the app serves them, from priv/static.
+      css =
+        Regex.replace(
+          ~r/url\((["']?)\//,
+          File.read!(Path.join(static, "assets/app.css")),
+          "url(\\1file://#{static}/"
+        )
+
+      cells =
+        Regex.replace(
+          ~r/(<img\b[^>]*?\ssrc=")\//,
+          cells(combinations, &Doop.render(component, &1.args)),
+          "\\1file://#{static}/"
+        )
+
+      page = fn height, extra ->
+        ~s(<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><style>#{css}</style><style>#{cell_css(width, height)}</style></head><body>#{cells}#{extra}</body></html>)
+      end
+
+      File.write!(base <> ".measure.html", page.(nil, @measure))
+
+      dom =
+        chromium!(
+          chromium,
+          ["--window-size=#{cell_width(width)},#{@measure_window}", "--dump-dom"],
+          base <> ".measure.html"
+        )
+
+      {height, browser_ui} =
+        case {Regex.run(~r/data-cell-height="(\d+)"/, dom, capture: :all_but_first),
+              Regex.run(~r/data-viewport="(\d+)"/, dom, capture: :all_but_first)} do
+          {[height], [viewport]} ->
+            {String.to_integer(height), @measure_window - String.to_integer(viewport)}
+
+          _missing ->
+            Mix.raise("Chromium measured no cell height for #{component.name}")
+        end
+
+      File.write!(base <> ".html", page.(height, ""))
+      png = base <> ".png"
+      File.rm(png)
+
+      window =
+        "--window-size=#{cell_width(width)},#{length(combinations) * cell_height(height) + browser_ui}"
+
+      output = chromium!(chromium, [window, "--screenshot=" <> png], base <> ".html")
+      File.exists?(png) || Mix.raise("Chromium wrote no screenshot: #{output}")
+      {png, height}
+    end
+
+    # sobelow_skip ["CI.System"]
+    # `chromium` is the browser the developer names in CHROMIUM, run without a shell on a page
+    # under their --out directory.
+    defp chromium!({chromium, profile}, args, page) do
+      {output, _status} =
+        System.cmd(
+          chromium,
+          [
+            "--headless",
+            "--hide-scrollbars",
+            "--no-first-run",
+            "--disable-gpu",
+            "--force-device-scale-factor=1",
+            "--host-resolver-rules=MAP * ~NOTFOUND",
+            "--user-data-dir=" <> profile,
+            "--virtual-time-budget=5000"
+          ] ++ args ++ ["file://" <> Path.expand(page)],
+          stderr_to_stdout: true
+        )
+
+      output
+    end
+
+    defp frames(client, canvas) do
+      %{json: json} = Client.call!(client, "get_canvas", %{canvas_id: canvas})
+      Map.new(json["frames"] || [], &{&1["name"], &1["id"]})
+    end
+
+    defp doop(context, component, combinations, height, png) do
+      %{sheet: sheet, width: width} = context
+
+      # The cells sit in what an app page gives them, so an inline component lands on the same baseline.
+      html_css = Enum.map_join(Css.inherited(sheet), fn {name, value} -> "#{name}:#{value};" end)
+
+      html =
+        ~s(<!doctype html><html><head><meta charset="utf-8"><style>html{#{html_css}}#{cell_css(width, height)}</style></head><body>) <>
+          cells(combinations, &instance(component, &1.args)) <> "</body></html>"
+
+      size = %{width: cell_width(width), height: length(combinations) * cell_height(height)}
+      frame = put_frame(context, "Doop check: #{component.name} @#{width}", html, size)
+      screenshot(context, frame, png)
+    end
+
+    # A frame of the check's on the canvas, created or rewritten.
+    defp put_frame(%{client: client, canvas: canvas, frames: frames}, name, html, size) do
+      case Map.fetch(frames, name) do
+        {:ok, id} ->
+          Client.call!(client, "set_frame_html", %{frame_id: id, html: html})
+          Client.call!(client, "update_frame", Map.put(size, :frame_id, id))
+          id
+
+        :error ->
+          %{json: json} =
+            Client.call!(
+              client,
+              "create_frame",
+              Map.merge(size, %{canvas_id: canvas, name: name, html: html})
+            )
+
+          get_in(json, ["frame", "id"]) || json["id"]
+      end
+    end
+
+    # sobelow_skip ["Traversal.FileModule"]
+    # A development task: `png` is under the developer's --out directory.
+    defp screenshot(%{client: client}, frame, png) do
+      %{images: [image | _rest]} =
+        Client.call!(client, "get_frame_screenshot", %{frame_id: frame, delay_ms: 600})
+
+      File.write!(png, image)
+      png
+    end
+
+    # The main, the template as written on the Components page: what Doop shows of a component
+    # before an instance sets its props. Doop sets data-<prop> on an instance's root only and
+    # applies no data-doop-if to the main, so the template's root must carry every enum prop's
+    # default, and with it the main must look like an instance without props: one in a frame of
+    # the same size and document as the main's own (Doop's padding, no app page around it),
+    # `Doop check: <Name> main @<width>`. The main is pictured from a copy of its frame's document
+    # without Doop's component markers, `Doop check: <Name> main copy @<width>`: Doop renders it
+    # as plain HTML, as it does the main, and the copy takes the still CSS, which the main's own
+    # frame could only take as an edit of the component. Doop draws some antialiased edges of the
+    # two a level apart (a checkbox's rounded corners), so a channel may differ by one.
+    defp main(%{client: client, canvas: canvas, width: width} = context, component, height, base) do
+      %{json: %{"template" => template, "main_frame_id" => main}} =
         Client.call!(client, "get_component", %{canvas_id: canvas, component: component.name})
 
       [{_tag, attrs, _children} | _rest] =
@@ -97,122 +301,45 @@ if Code.ensure_loaded?(PhoenixStorybook) do
             {"data-#{name}", to_string(default)} not in attrs,
             do: ~s(data-#{name}="#{default}")
 
-      %{
-        component: component.name,
-        key:
-          if(missing == [],
-            do: "main's root",
-            else: "main: the root lacks #{Enum.join(missing, " ")}"
-          ),
-        diff: length(missing),
-        pass: missing == [],
-        image: ""
-      }
-    end
+      if missing == [] do
+        size = %{width: width + 2 * @main_padding, height: height + 2 * @main_padding}
 
-    defp chromium! do
-      System.get_env("CHROMIUM") || System.find_executable("chromium") ||
-        Mix.raise("Set CHROMIUM to a Chromium or Chrome binary for this code's side of the check.")
-    end
+        html =
+          ~s(<!doctype html><html><head><meta charset="utf-8"><style>#{@still}</style></head><body style="margin:0;padding:#{@main_padding}px;background:transparent"><doop-use component="#{component.name}"></doop-use></body></html>)
 
-    defp cells(combinations, fun), do: Enum.map_join(combinations, &~s(<div class="fw-cell">#{fun.(&1)}</div>))
+        instance =
+          screenshot(
+            context,
+            put_frame(context, "Doop check: #{component.name} main @#{width}", html, size),
+            base <> ".instance.png"
+          )
 
-    defp cell_css(length),
-      do:
-        "body{margin:0;background:#fff}.fw-cell{display:flow-root;width:#{@width}px;height:#{@height}px;overflow:hidden}" <>
-          "/* #{length} */"
+        %{json: %{"html" => main_html}} = Client.call!(client, "get_frame", %{frame_id: main})
 
-    # sobelow_skip ["Traversal.FileModule", "CI.System"]
-    # A development task: the paths are under the app's priv directory and the developer's --out
-    # directory, and `chromium` is the browser the developer names in CHROMIUM, run without a shell.
-    defp phoenix(component, combinations, chromium, base) do
-      static = Application.app_dir(:firmowid, "priv/static")
+        copy =
+          main_html
+          |> String.replace(~r/ data-doop-(component|component-source|part)="[^"]*"/, "")
+          |> String.replace("</head>", "<style>#{@still}</style></head>", global: false)
 
-      css =
-        Regex.replace(
-          ~r/url\((["']?)\//,
-          File.read!(Path.join(static, "assets/app.css")),
-          "url(\\1file://#{static}/"
-        )
+        main =
+          screenshot(
+            context,
+            put_frame(context, "Doop check: #{component.name} main copy @#{width}", copy, size),
+            base <> ".main.png"
+          )
 
-      html =
-        ~s(<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><style>#{css}</style><style>#{cell_css(length(combinations))}</style></head><body>#{cells(combinations, &Doop.render(component, &1.args))}</body></html>)
-
-      File.write!(base <> ".html", html)
-      png = base <> ".png"
-      File.rm(png)
-
-      {output, _status} =
-        System.cmd(
-          chromium,
-          [
-            "--headless",
-            "--hide-scrollbars",
-            "--no-first-run",
-            "--disable-gpu",
-            "--force-device-scale-factor=1",
-            "--host-resolver-rules=MAP * ~NOTFOUND",
-            "--user-data-dir=" <> Path.join(System.tmp_dir!(), "doop-check-chromium"),
-            "--virtual-time-budget=5000",
-            "--window-size=#{@width},#{length(combinations) * @height}",
-            "--screenshot=" <> png,
-            "file://" <> Path.expand(base <> ".html")
-          ],
-          stderr_to_stdout: true
-        )
-
-      File.exists?(png) || Mix.raise("Chromium wrote no screenshot: #{output}")
-      png
-    end
-
-    defp frames(client, canvas) do
-      %{json: json} = Client.call!(client, "get_canvas", %{canvas_id: canvas})
-      Map.new(json["frames"] || [], &{&1["name"], &1["id"]})
-    end
-
-    # sobelow_skip ["Traversal.FileModule"]
-    # A development task: `png` is under the developer's --out directory.
-    defp doop(client, canvas, frames, component, combinations, sheet, png) do
-      # The cells sit in what an app page gives them, so an inline component lands on the same baseline.
-      html_css = Enum.map_join(Css.inherited(sheet), fn {name, value} -> "#{name}:#{value};" end)
-
-      html =
-        ~s(<!doctype html><html><head><meta charset="utf-8"><style>html{#{html_css}}#{cell_css(length(combinations))}</style></head><body>) <>
-          cells(combinations, &instance(component, &1.args)) <> "</body></html>"
-
-      name = "Doop check: #{component.name}"
-
-      frame =
-        case Map.fetch(frames, name) do
-          {:ok, id} ->
-            Client.call!(client, "set_frame_html", %{frame_id: id, html: html})
-
-            Client.call!(client, "update_frame", %{
-              frame_id: id,
-              width: @width,
-              height: length(combinations) * @height
-            })
-
-            id
-
-          :error ->
-            %{json: json} =
-              Client.call!(client, "create_frame", %{
-                canvas_id: canvas,
-                name: name,
-                html: html,
-                width: @width,
-                height: length(combinations) * @height
-              })
-
-            get_in(json, ["frame", "id"]) || json["id"]
-        end
-
-      %{images: [image | _rest]} =
-        Client.call!(client, "get_frame_screenshot", %{frame_id: frame, delay_ms: 600})
-
-      File.write!(png, image)
-      png
+        path = Path.join([context.out, "cells", "#{Macro.underscore(component.name)}--main.png"])
+        rect = {0, 0, size.width, size.height}
+        compare(component.name, "main", {instance, rect}, {main, rect}, path, 1)
+      else
+        %{
+          component: component.name,
+          key: "main: the root lacks #{Enum.join(missing, " ")}",
+          diff: length(missing),
+          pass: false,
+          image: nil
+        }
+      end
     end
 
     defp instance(component, args) do
@@ -224,21 +351,24 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     defp escape(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
-    defp compare(name, key, phoenix, doop, i, path) do
+    # The two screenshots' regions, each {png, {x, y, width, height}}, pixel by pixel: a pixel
+    # differs when a channel differs by more than `tolerance`.
+    defp compare(name, key, phoenix, doop, path, tolerance) do
       [a, b] =
-        Enum.map(
-          [phoenix, doop],
-          &(&1 |> Image.open!() |> opaque() |> Image.crop!(0, i * @height, @width, @height))
-        )
+        Enum.map([phoenix, doop], fn {png, {x, y, width, height}} ->
+          png |> Image.open!() |> opaque() |> Image.crop!(x, y, width, height)
+        end)
+
+      {_png, {_x, _y, cell_width, cell_height}} = phoenix
 
       mask =
         a
         |> Operation.subtract!(b)
         |> Operation.abs!()
-        |> Operation.relational_const!(:VIPS_OPERATION_RELATIONAL_MORE, [0.0])
+        |> Operation.relational_const!(:VIPS_OPERATION_RELATIONAL_MORE, [tolerance / 1])
         |> Operation.bandbool!(:VIPS_OPERATION_BOOLEAN_OR)
 
-      diff = round(Operation.avg!(mask) * @width * @height / 255)
+      diff = round(Operation.avg!(mask) * cell_width * cell_height / 255)
       mask = Operation.cast!(Operation.bandjoin!([mask, mask, mask]), :VIPS_FORMAT_UCHAR)
       side = Operation.arrayjoin!([a, b, mask], across: 3, shim: 2, background: [136.0])
       Image.write!(side, path)
@@ -256,7 +386,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     defp file(key), do: key |> String.replace(~r/[^a-zA-Z0-9]+/, "_") |> String.trim("_")
 
-    defp matrix(results) do
+    defp matrix(results, width) do
       rows =
         Enum.map_join(
           results,
@@ -269,7 +399,8 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       """
       # Doop fidelity: #{passed}/#{length(results)} cells pass
 
-      Pixels differing in any channel, per #{@width}x#{@height} cell; a cell passes at 0.
+      Pixels differing in any channel, per cell (#{width}px wide and as tall as the component's
+      tallest combination, plus a #{@margin}px margin all round); a cell passes at 0.
 
       | Component | Combination | Result |
       |---|---|---|

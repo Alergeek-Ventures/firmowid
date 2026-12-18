@@ -3,8 +3,8 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     @moduledoc """
     The app's built stylesheet (`priv/static/assets/app.css`, Tailwind's output) read as far as
     a Doop component needs it: its rules in order with the layer and the `@media`/`@supports`
-    they sit in, the theme tokens `:root` declares, the `@property` initial values, and what the
-    page's root elements give a component to inherit.
+    they sit in, the theme tokens `:root` declares, the `@property` initial values, the
+    `@font-face` descriptors, and what the page's root elements give a component to inherit.
 
     The reader handles CSS as Tailwind writes it: blocks, declarations, strings, comments,
     escapes and parentheses. It is not a general CSS parser.
@@ -21,7 +21,8 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     @type t :: %{
             rules: [rule()],
             theme: %{String.t() => String.t()},
-            properties: %{String.t() => String.t()}
+            properties: %{String.t() => String.t()},
+            fonts: [%{String.t() => String.t()}]
           }
 
     @inherited ~w(font-family font-size font-weight font-style line-height letter-spacing word-spacing color
@@ -60,6 +61,11 @@ if Code.ensure_loaded?(PhoenixStorybook) do
             {:block, "@property " <> name, body} <- items,
             into: %{},
             do: {String.trim(name), initial_value(body)}
+          ),
+        fonts:
+          for(
+            {:block, "@font-face", body} <- items,
+            do: Map.new(for({:decl, decl} <- body, do: split_decl(decl)))
           )
       }
     end
