@@ -20,7 +20,6 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
   """
   @spec account_tab(map()) :: Rendered.t()
   attr :current_user, :map, required: true
-  attr :current_org, :map, required: true
   attr :owned_organizations, :list, required: true
   attr :editing_account_name, :boolean, required: true
   attr :member_form, :map, required: true
@@ -55,7 +54,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
 
         <.language_section />
 
-        <.notifications_section current_user={@current_user} current_org={@current_org} />
+        <.notifications_section current_user={@current_user} />
 
         <.account_closure_section
           current_user={@current_user}
@@ -437,17 +436,12 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
   end
 
   attr :current_user, :map, required: true
-  attr :current_org, :map, required: true
 
-  # Each switch saves at once, like the invoices card of the company tab. The payment
-  # reminders are the company's, so only its admins see them; the guide emails are the user's own.
+  # Saves at once, like the invoices card of the company tab. The guide emails are the user's
+  # own choice; the company's payment reminders are on that card.
   defp notifications_section(assigns) do
     assigns =
       assign(assigns,
-        reminders:
-          to_form(%{"enabled" => assigns.current_org.payment_reminders_enabled},
-            as: :payment_reminders
-          )[:enabled],
         guidance:
           to_form(%{"enabled" => assigns.current_user.guidance_emails_enabled},
             as: :guidance_emails
@@ -459,25 +453,6 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
       <Helpers.settings_display_field>
         <div class="flex flex-col gap-6">
           <%!-- Not replayed on reconnect: a recovered value would save again. --%>
-          <form
-            :if={@current_user.member.role == :admin}
-            id="payment-reminders-form"
-            phx-change="set_payment_reminders"
-            phx-auto-recover="ignore"
-            class="flex flex-col gap-2"
-          >
-            <.switch
-              field={@reminders}
-              label={pgettext("account settings", "Payment reminders to clients")}
-              color="teal"
-            />
-            <p class="text-sm/snug text-grey-600">
-              {pgettext(
-                "account settings",
-                "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue. Applies to the whole company."
-              )}
-            </p>
-          </form>
           <form
             id="guidance-emails-form"
             phx-change="set_guidance_emails"
