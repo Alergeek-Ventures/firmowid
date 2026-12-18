@@ -178,48 +178,43 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
           <.figma_icon name="feedback" class="size-4.5" />
           <span data-label class={label_styles()}>{pgettext("sidebar", "Feedback")}</span>
         </.button>
-        <%!-- Clicks inside the open menu, such as its switches, keep it open. --%>
-        <div
-          class="contents"
+        <.button
+          variant="unstyled"
+          type="button"
+          phx-click={
+            JS.toggle(
+              to: "#app-sidebar-account",
+              display: "flex",
+              out: account_menu_out(),
+              time: 100
+            )
+            |> JS.toggle_class("bg-grey-900 text-white")
+          }
           phx-click-away={
             JS.hide(to: "#app-sidebar-account", transition: account_menu_out(), time: 100)
-            |> JS.remove_class("bg-grey-900 text-white", to: "#app-sidebar-account-button")
+            |> JS.remove_class("bg-grey-900 text-white")
           }
+          id="app-sidebar-account-button"
+          class={link_styles(false)}
+          phx-hook="TippyWhenTruncated"
+          data-tippy-content={@current_user.email}
+          data-tippy-placement="right"
+          data-tippy-delay="[300, 0]"
+          data-tippy-truncate-selector="[data-label]"
         >
-          <.button
-            variant="unstyled"
-            type="button"
-            phx-click={
-              JS.toggle(
-                to: "#app-sidebar-account",
-                display: "flex",
-                out: account_menu_out(),
-                time: 100
-              )
-              |> JS.toggle_class("bg-grey-900 text-white")
-            }
-            id="app-sidebar-account-button"
-            class={link_styles(false)}
-            phx-hook="TippyWhenTruncated"
-            data-tippy-content={@current_user.email}
-            data-tippy-placement="right"
-            data-tippy-delay="[300, 0]"
-            data-tippy-truncate-selector="[data-label]"
-          >
-            <.figma_icon name="user_circle" class="size-4.5" />
-            <span data-label class={label_styles()}>{@current_user.email}</span>
-          </.button>
-          <div
-            id="app-sidebar-account"
-            style="display: none"
-            class="fixed bottom-14 left-3 z-50 w-58 origin-bottom flex-col rounded-[8px] bg-grey-950 p-2 shadow-small ring-1 ring-grey-800 transition-[opacity,scale] duration-150 ease-out ring-inset motion-reduce:transition-none max-md:inset-x-3 max-md:w-auto starting:scale-95 starting:opacity-0"
-          >
-            <Layouts.account_menu
-              current_user={@current_user}
-              current_org={@current_org}
-              organizations={@organizations}
-            />
-          </div>
+          <.figma_icon name="user_circle" class="size-4.5" />
+          <span data-label class={label_styles()}>{@current_user.email}</span>
+        </.button>
+        <div
+          id="app-sidebar-account"
+          style="display: none"
+          class="fixed bottom-14 left-3 z-50 w-58 origin-bottom flex-col rounded-[8px] bg-grey-950 p-2 shadow-small ring-1 ring-grey-800 transition-[opacity,scale] duration-150 ease-out ring-inset motion-reduce:transition-none max-md:inset-x-3 max-md:w-auto starting:scale-95 starting:opacity-0"
+        >
+          <Layouts.account_menu
+            current_user={@current_user}
+            current_org={@current_org}
+            organizations={@organizations}
+          />
         </div>
       </div>
     </aside>

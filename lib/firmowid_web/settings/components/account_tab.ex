@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
   """
   @spec account_tab(map()) :: Rendered.t()
   attr :current_user, :map, required: true
+  attr :current_org, :map, required: true
   attr :owned_organizations, :list, required: true
   attr :editing_account_name, :boolean, required: true
   attr :member_form, :map, required: true
@@ -53,6 +54,8 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         />
 
         <.language_section />
+
+        <.notifications_section current_user={@current_user} current_org={@current_org} />
 
         <.account_closure_section
           current_user={@current_user}
@@ -429,6 +432,78 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
           </.segmented_control>
         </Helpers.settings_display_field>
       </.form>
+    </.settings_section>
+    """
+  end
+
+  attr :current_user, :map, required: true
+  attr :current_org, :map, required: true
+
+  # Each switch saves at once, like the invoices card of the company tab. The payment
+  # reminders are the company's, so only its admins see them; the guide emails are the user's own.
+  defp notifications_section(assigns) do
+    assigns =
+      assign(assigns,
+        reminders:
+          to_form(%{"enabled" => assigns.current_org.payment_reminders_enabled},
+            as: :payment_reminders
+          )[:enabled],
+        guidance:
+          to_form(%{"enabled" => assigns.current_user.guidance_emails_enabled},
+            as: :guidance_emails
+          )[:enabled]
+      )
+
+    ~H"""
+    <.settings_section title={pgettext("account settings", "Notifications and privacy")}>
+      <Helpers.settings_display_field>
+        <div class="flex flex-col gap-6">
+          <%!-- Not replayed on reconnect: a recovered value would save again. --%>
+          <form
+            :if={@current_user.member.role == :admin}
+            id="payment-reminders-form"
+            phx-change="set_payment_reminders"
+            phx-auto-recover="ignore"
+            class="flex flex-col gap-2"
+          >
+            <.switch
+              field={@reminders}
+              label={pgettext("account settings", "Payment reminders to clients")}
+              color="teal"
+            />
+            <p class="text-sm/snug text-grey-600">
+              {pgettext(
+                "account settings",
+                "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue. Applies to the whole company."
+              )}
+            </p>
+          </form>
+          <form
+            id="guidance-emails-form"
+            phx-change="set_guidance_emails"
+            phx-auto-recover="ignore"
+            class="flex flex-col gap-2"
+          >
+            <.switch
+              field={@guidance}
+              label={pgettext("account settings", "Guide emails")}
+              color="teal"
+            />
+            <p class="text-sm/snug text-grey-600">
+              {pgettext(
+                "account settings",
+                "Tips on what else Firmowid can do for you. Applies only to you."
+              )}
+            </p>
+          </form>
+          <%!-- Reopens the consent banner with the current choice (see the CookieConsent hook). --%>
+          <div>
+            <.button type="button" variant="secondary" size="small" data-cookie-settings>
+              {gettext("Cookie settings")}
+            </.button>
+          </div>
+        </div>
+      </Helpers.settings_display_field>
     </.settings_section>
     """
   end

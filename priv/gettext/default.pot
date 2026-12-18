@@ -5148,8 +5148,8 @@ msgstr ""
 msgid "Convert at the NBP rate"
 msgstr ""
 
-#: lib/firmowid_web/infrastructure/layouts.ex
 #: lib/firmowid_web/landing/components/primitives.ex
+#: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Cookie settings"
 msgstr ""
@@ -7816,6 +7816,12 @@ msgstr ""
 msgid "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form becomes a ticket in PostHog with its text and your account's e-mail address; a note only our team sees adds your role, the company, the page you sent it from, your browser and a link to your session recording. Screenshots and files you add to the message stay in Firmowid's storage, and the note links them for our team. The data is in the EU; events are kept for 7 years and recordings for 30 days."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/account_tab.ex
+#, elixir-autogen, elixir-format
+msgctxt "account settings"
+msgid "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue. Applies to the whole company."
+msgstr ""
+
 #: lib/firmowid_web/admin/views/accounts_without_organization.ex
 #, elixir-autogen, elixir-format
 msgid "Every account belongs to a company."
@@ -9077,9 +9083,9 @@ msgstr ""
 msgid "Gross value"
 msgstr ""
 
-#: lib/firmowid_web/infrastructure/layouts.ex
+#: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
-msgctxt "avatar menu"
+msgctxt "account settings"
 msgid "Guide emails"
 msgstr ""
 
@@ -12885,9 +12891,9 @@ msgctxt "toast title"
 msgid "Notice"
 msgstr ""
 
-#: lib/firmowid_web/infrastructure/layouts.ex
+#: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
-msgctxt "avatar menu"
+msgctxt "account settings"
 msgid "Notifications and privacy"
 msgstr ""
 
@@ -14015,10 +14021,10 @@ msgstr ""
 msgid "Payment reminder sent"
 msgstr ""
 
-#: lib/firmowid_web/infrastructure/layouts.ex
+#: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
-msgctxt "avatar menu"
-msgid "Payment reminders"
+msgctxt "account settings"
+msgid "Payment reminders to clients"
 msgstr ""
 
 #: lib/firmowid_web/management/components/profile_tab.ex
@@ -19936,10 +19942,10 @@ msgctxt "team month"
 msgid "Timesheets submitted"
 msgstr ""
 
-#: lib/firmowid_web/infrastructure/layouts.ex
+#: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
-msgctxt "avatar menu"
-msgid "Tips on using the app"
+msgctxt "account settings"
+msgid "Tips on what else Firmowid can do for you. Applies only to you."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -19987,12 +19993,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "To choose the seller's display name, OpenAI receives the seller's name, tax identifier and address and up to five invoice items, with up to 20 display names your company already uses for sellers with the same tax identifier or name; for a seller that has no display name yet, the model also searches the web. To write the description, OpenAI receives the seller's name, display name and activity, and all the invoice items."
-msgstr ""
-
-#: lib/firmowid_web/infrastructure/layouts.ex
-#, elixir-autogen, elixir-format
-msgctxt "avatar menu"
-msgid "To clients with overdue invoices"
 msgstr ""
 
 #: lib/firmowid_web/auth/views/confirm_email.ex
