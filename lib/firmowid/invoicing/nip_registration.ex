@@ -48,7 +48,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
   end
 
   defp white_list(nip) do
-    case VatApiClient.fetch_status(nip) do
+    case nip |> VatApiClient.fetch_status() |> from_register(:white_list) do
       {:ok, "C"} -> {:ok, :active}
       {:ok, "Z"} -> {:ok, :exempt}
       {:ok, "N"} -> {:ok, :not_registered}
@@ -77,7 +77,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
   # The white list's search keeps subjects removed from the VAT register, with their KRS
   # number; its daily limit is low, so it is asked only for such NIPs.
   defp krs(nip, %{white_list: :not_registered} = registers, nil) do
-    case VatApiClient.fetch_by_nip(nip) do
+    case nip |> VatApiClient.fetch_by_nip() |> from_register(:white_list_search) do
       {:ok, %{"result" => %{"subject" => %{"krs" => number}}}} when number not in [nil, ""] ->
         krs_lookup(nip, registers, number)
 
@@ -92,7 +92,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
   defp krs(_nip, registers, nil), do: {:ok, registers}
 
   defp krs_lookup(nip, registers, number) do
-    with {:ok, extract} <- KrsApiClient.fetch_current(number),
+    with {:ok, extract} <- number |> KrsApiClient.fetch_current() |> from_register(:krs),
          {:ok, result} <- krs_result(extract, nip, number) do
       {:ok, %{registers | krs_number: number, krs: result}}
     end
@@ -101,7 +101,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
   # A struck-off entry's current extract is empty, so its NIP comes from the full one;
   # a mistyped number must not mark the company as struck off.
   defp krs_result(:struck_off, nip, number) do
-    with {:ok, nips} <- KrsApiClient.fetch_past_nips(number),
+    with {:ok, nips} <- number |> KrsApiClient.fetch_past_nips() |> from_register(:krs),
          do: {:ok, if(nip in nips, do: :struck_off, else: :other_nip)}
   end
 
@@ -114,7 +114,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
   end
 
   defp ceidg(nip, registers) do
-    case CeidgApiClient.fetch_businesses(nip) do
+    case nip |> CeidgApiClient.fetch_businesses() |> from_register(:ceidg) do
       {:ok, []} ->
         {:ok, %{registers | ceidg: :absent}}
 
@@ -142,7 +142,7 @@ defmodule Firmowid.Invoicing.NipRegistration do
 
   # GUS knows the companies and foundations outside VAT that KRS cannot be searched for.
   defp gus(nip, registers) do
-    case GusApiClient.find_by_nip(nip) do
+    case nip |> GusApiClient.find_by_nip() |> from_register(:gus) do
       {:ok, nil} ->
         {:ok, %{registers | gus: :absent}}
 
@@ -156,6 +156,12 @@ defmodule Firmowid.Invoicing.NipRegistration do
         error
     end
   end
+
+  # A timeout looks the same from every register, so the reported error kind names the one
+  # that failed. An unconfigured register is no failure and stays as it is.
+  defp from_register({:error, reason}, register) when reason != :not_configured, do: {:error, {register, reason}}
+
+  defp from_register(result, _register), do: result
 
   defp status(%{white_list: :active}), do: :active
   defp status(%{white_list: :exempt}), do: :exempt
