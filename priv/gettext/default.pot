@@ -5148,6 +5148,7 @@ msgstr ""
 msgid "Convert at the NBP rate"
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/layouts.ex
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Cookie settings"
@@ -9076,6 +9077,12 @@ msgstr ""
 msgid "Gross value"
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/layouts.ex
+#, elixir-autogen, elixir-format
+msgctxt "avatar menu"
+msgid "Guide emails"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Guides"
@@ -12878,6 +12885,12 @@ msgctxt "toast title"
 msgid "Notice"
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/layouts.ex
+#, elixir-autogen, elixir-format
+msgctxt "avatar menu"
+msgid "Notifications and privacy"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgctxt "month name after 'in'"
@@ -14000,6 +14013,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Payment reminder sent"
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/layouts.ex
+#, elixir-autogen, elixir-format
+msgctxt "avatar menu"
+msgid "Payment reminders"
 msgstr ""
 
 #: lib/firmowid_web/management/components/profile_tab.ex
@@ -19917,6 +19936,12 @@ msgctxt "team month"
 msgid "Timesheets submitted"
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/layouts.ex
+#, elixir-autogen, elixir-format
+msgctxt "avatar menu"
+msgid "Tips on using the app"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/timetracker/controllers/csv.ex
@@ -19962,6 +19987,12 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "To choose the seller's display name, OpenAI receives the seller's name, tax identifier and address and up to five invoice items, with up to 20 display names your company already uses for sellers with the same tax identifier or name; for a seller that has no display name yet, the model also searches the web. To write the description, OpenAI receives the seller's name, display name and activity, and all the invoice items."
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/layouts.ex
+#, elixir-autogen, elixir-format
+msgctxt "avatar menu"
+msgid "To clients with overdue invoices"
 msgstr ""
 
 #: lib/firmowid_web/auth/views/confirm_email.ex

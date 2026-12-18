@@ -462,6 +462,11 @@ defmodule Firmowid.Core.User do
       accept [:locale]
     end
 
+    update :set_guidance_emails do
+      description "Choose whether the current user gets the guidance emails (`Firmowid.Guidance`)."
+      accept [:guidance_emails_enabled]
+    end
+
     update :record_sign_in do
       description "Record that the account was just signed in."
       accept []
@@ -726,7 +731,7 @@ defmodule Firmowid.Core.User do
       authorize_if expr(id == ^actor(:user_id))
     end
 
-    bypass action(:set_locale) do
+    bypass action([:set_locale, :set_guidance_emails]) do
       authorize_if expr(id == ^actor(:id))
     end
 
@@ -781,6 +786,13 @@ defmodule Firmowid.Core.User do
 
     # The interface language the user chose; nil until they choose one.
     attribute :locale, :atom, public?: true, constraints: [one_of: [:pl, :en, :uk]]
+
+    # The user's own choice, the same in every organization they belong to.
+    attribute :guidance_emails_enabled, :boolean,
+      public?: true,
+      allow_nil?: false,
+      default: true,
+      description: "Whether the user gets the guidance emails about using Firmowid."
 
     # When the account accepted the Terms of Service and the Privacy Policy, on its
     # creation, and which version (see `Firmowid.Core.Terms`); nil for accounts created

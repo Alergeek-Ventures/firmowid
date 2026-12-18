@@ -63,7 +63,8 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
 
   @doc """
   The sidebar's account menu (Figma "Menu konta"): who is logged in, the
-  organization switcher, settings and logging out.
+  organization switcher, settings, the notification switches with the cookie
+  settings, and logging out.
   """
   def account_menu(assigns) do
     ~H"""
@@ -167,6 +168,36 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
       </.link>
     </div>
     <.account_menu_separator />
+    <div id="account-menu-notifications" class="flex flex-col gap-0.5">
+      <div class="truncate px-2 pt-1 pb-1.5 text-caps-sm/[14px] font-semibold tracking-[0.04em] text-grey-500 uppercase">
+        {pgettext("avatar menu", "Notifications and privacy")}
+      </div>
+      <.account_menu_switch
+        :if={@current_user.member.role == :admin}
+        id="account-menu-payment-reminders"
+        event="set_payment_reminders"
+        checked={@current_org.payment_reminders_enabled}
+        label={pgettext("avatar menu", "Payment reminders")}
+        hint={pgettext("avatar menu", "To clients with overdue invoices")}
+      />
+      <.account_menu_switch
+        id="account-menu-guidance-emails"
+        event="set_guidance_emails"
+        checked={@current_user.guidance_emails_enabled}
+        label={pgettext("avatar menu", "Guide emails")}
+        hint={pgettext("avatar menu", "Tips on using the app")}
+      />
+      <%!-- Reopens the consent banner (see the CookieConsent hook). --%>
+      <FirmowidUI.Components.Button.button
+        type="button"
+        variant="unstyled"
+        data-cookie-settings
+        class={["w-full cursor-pointer", account_menu_item_styles()]}
+      >
+        {gettext("Cookie settings")}
+      </FirmowidUI.Components.Button.button>
+    </div>
+    <.account_menu_separator />
     <.form
       for={%{}}
       id="app-logout-form"
@@ -184,6 +215,42 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         <.figma_icon name="wyloguj" class="size-4.5" />
       </FirmowidUI.Components.Button.button>
     </.form>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :event, :string, required: true
+  attr :checked, :boolean, required: true
+  attr :label, :string, required: true
+  attr :hint, :string, required: true
+
+  # Saved at once by `FirmowidWeb.Infrastructure.Hooks.AccountMenu`; the menu stays open.
+  defp account_menu_switch(assigns) do
+    ~H"""
+    <FirmowidUI.Components.Button.button
+      type="button"
+      variant="unstyled"
+      id={@id}
+      role="switch"
+      aria-checked={to_string(@checked)}
+      phx-click={@event}
+      phx-value-enabled={to_string(not @checked)}
+      class={[
+        "group flex w-full cursor-pointer items-center gap-3 rounded-[2px] px-2 py-1.5 text-left transition-colors duration-100 motion-reduce:transition-none",
+        account_menu_hover_styles()
+      ]}
+    >
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-sm/[18px]">{@label}</span>
+        <span class="text-xs/[15px] text-grey-500">{@hint}</span>
+      </span>
+      <span
+        class="relative h-4 w-7 shrink-0 rounded-full bg-grey-700 transition-colors duration-100 group-aria-checked:bg-white motion-reduce:transition-none"
+        aria-hidden="true"
+      >
+        <span class="absolute top-0.5 left-0.5 size-3 rounded-full bg-grey-400 transition-[translate,background-color] duration-100 group-aria-checked:translate-x-3 group-aria-checked:bg-grey-950 motion-reduce:transition-none"></span>
+      </span>
+    </FirmowidUI.Components.Button.button>
     """
   end
 

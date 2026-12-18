@@ -174,6 +174,10 @@ defmodule Firmowid.Core do
         action: :update_invoice_branding,
         args: [:hide_firmowid_branding]
 
+      define :set_organization_payment_reminders,
+        action: :set_payment_reminders,
+        args: [:payment_reminders_enabled]
+
       define :record_organization_nip_check, action: :record_nip_check
 
       define :remember_cash_accounting,
@@ -199,6 +203,11 @@ defmodule Firmowid.Core do
       define :unlink_google_account, action: :unlink_google
       define :change_password, action: :change_password
       define :set_user_locale, action: :set_locale, args: [:locale]
+
+      define :set_user_guidance_emails,
+        action: :set_guidance_emails,
+        args: [:guidance_emails_enabled]
+
       define :record_user_sign_in, action: :record_sign_in
     end
 
