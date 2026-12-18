@@ -1,0 +1,114 @@
+name: Doop sync
+
+# Keeps the Doop library canvas in step with main: `mix doop.sync` makes a static Doop component
+# of each design-system story in storybook/components/ and creates or updates it on the canvas.
+# It leaves the components whose generated content did not change alone, so it runs on every
+# push to main without a path filter: its output also depends on the Accent catalog, on the
+# stylesheet Tailwind builds from all of lib/firmowid_web and on dependencies, which no path list
+# covers. A manual run from main syncs main again.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One sync of main writes to the canvas at a time. A newer push replaces the run still waiting
+# for it and leaves the running one to finish; a manual run from another branch has its own group.
+concurrency:
+  group: doop-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Reading the canvas takes a Doop login, so its id is not a secret.
+  DOOP_CANVAS: AVrVB7ohaE
+
+jobs:
+  # Job conditions cannot read secrets, so this job decides whether to sync: forks and a
+  # repository without DOOP_KEY skip it. A GitHub-hosted runner lets forks run it too. The canvas
+  # mirrors the head of main, so a manual run from another branch and a re-run of an older commit
+  # sync nothing. Expression comparisons ignore case, so the ref is compared in the shell.
+  key:
+    name: Check for the Doop key and the head of main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sync: ${{ steps.key.outputs.sync }}
+    steps:
+      - name: Check for the Doop key and the head of main
+        id: key
+        env:
+          DOOP_KEY: ${{ secrets.DOOP_KEY }}
+        run: |
+          set -o pipefail
+          sync=
+          if [ -n "$DOOP_KEY" ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            head="$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | awk '$2 == "refs/heads/main" { print $1 }')"
+            test -n "$head"
+            if [ "$head" = "$GITHUB_SHA" ]; then
+              sync=true
+            else
+              echo "::notice::main is at $head, not $GITHUB_SHA; the run for the newer commit syncs it"
+            fi
+          fi
+          echo "sync=$sync" >> "$GITHUB_OUTPUT"
+
+  translations:
+    name: Prepare translations
+    needs: key
+    if: needs.key.outputs.sync == 'true'
+    uses: ./.github/workflows/translations-prepare.yml
+    with:
+      version: ${{ github.sha }}
+    secrets:
+      ACCENT_API_KEY: ${{ secrets.ACCENT_API_KEY }}
+
+  sync:
+    name: Sync the library canvas
+    needs: translations
+    runs-on: selenge
+    # Without the Mix caches it compiles all of dev from scratch: 30 minutes on 4 busy cores.
+    timeout-minutes: 45
+    env:
+      # phoenix_storybook, and with it the doop.sync task, is a dev-only dependency (mix.exs).
+      MIX_ENV: dev
+      # config/runtime.exs requires these in dev. The sync starts no endpoint and stores nothing.
+      PHX_URL: http://localhost:4000
+      MCP_RESOURCE_URL: http://localhost:4000/mcp
+      KSEF_ENV: test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Without the Polish catalog the components would carry the English source texts;
+      # the action fails when a catalog is missing.
+      - name: Download generated PO catalog
+        uses: ./.github/actions/download-translations
+        with:
+          catalog-version: ${{ needs.translations.outputs.catalog-version }}
+
+      - name: Generate throwaway keys for the runtime config
+        run: |
+          secret_key_base="$(openssl rand -base64 48)"
+          cloak_vault_key="$(openssl rand -base64 32)"
+          oauth2_signing_secret="$(openssl rand -base64 48)"
+          printf '%s\n' "SECRET_KEY_BASE=$secret_key_base" "CLOAK_VAULT_KEY=$cloak_vault_key" "OAUTH2_SIGNING_SECRET=$oauth2_signing_secret" >> "$GITHUB_ENV"
+
+      - name: Setup Elixir Project
+        uses: ./.github/actions/elixir-setup
+
+      - name: Install npm asset dependencies
+        run: npm ci --prefix assets
+
+      # The sync takes its CSS rules from this stylesheet, built unminified as the dev watcher does.
+      - name: Build the stylesheet
+        run: mix tailwind firmowid
+
+      - name: Sync the stories to the library canvas
+        env:
+          DOOP_KEY: ${{ secrets.DOOP_KEY }}
+        run: mix doop.sync --canvas "$DOOP_CANVAS"
