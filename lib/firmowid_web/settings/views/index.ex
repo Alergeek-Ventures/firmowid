@@ -656,7 +656,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
-  # The notifications section of the account tab saves each switch at once.
+  # The invoices card of the company tab saves the payment reminders at once.
   def handle_event("set_payment_reminders", %{"payment_reminders" => %{"enabled" => enabled}}, socket) do
     %{current_org: organization, ash_scope: scope} = socket.assigns
 
@@ -680,6 +680,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
+  # The notifications section of the account tab saves the guide emails at once.
   def handle_event("set_guidance_emails", %{"guidance_emails" => %{"enabled" => enabled}}, socket) do
     %{current_user: user, ash_scope: scope} = socket.assigns
 
@@ -1415,7 +1416,6 @@ defmodule FirmowidWeb.Settings.Views.Index do
         <% :account -> %>
           <.account_tab
             current_user={@current_user}
-            current_org={@current_org}
             owned_organizations={@owned_organizations}
             editing_account_name={@editing_account_name}
             member_form={@member_form}

@@ -19,6 +19,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Landing.Utilities.Guides
   alias FirmowidWeb.Landing.Utilities.GuideStructuredData
+  alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   embed_templates "layouts/*"
 
@@ -61,9 +62,15 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   attr :current_org, :map, required: true
   attr :organizations, :list, required: true
 
+  attr :layer, :atom,
+    required: true,
+    values: [:company, :me],
+    doc: "The sidebar layer the menu opens from."
+
   @doc """
   The sidebar's account menu (Figma "Menu konta"): who is logged in, the
-  organization switcher, settings and logging out.
+  organization switcher, settings and logging out. Settings open the company's
+  details from the company layer and the user's account from their own.
   """
   def account_menu(assigns) do
     ~H"""
@@ -146,7 +153,11 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     </div>
     <.account_menu_separator />
     <div class="flex flex-col gap-0.5">
-      <.link kind="unstyled" navigate={~p"/ustawienia"} class={account_menu_item_styles()}>
+      <.link
+        kind="unstyled"
+        navigate={settings_path(@layer, @current_user)}
+        class={account_menu_item_styles()}
+      >
         {pgettext("avatar menu", "Settings")}
       </.link>
       <.link
@@ -186,6 +197,11 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     </.form>
     """
   end
+
+  # Only an admin may open the company's details; anyone else gets their own account.
+  defp settings_path(:company, %{member: %{role: :admin}}), do: SettingsNavigation.canonical_path(:organization)
+
+  defp settings_path(_layer, _user), do: SettingsNavigation.canonical_path(:account)
 
   defp account_menu_separator(assigns) do
     ~H"""

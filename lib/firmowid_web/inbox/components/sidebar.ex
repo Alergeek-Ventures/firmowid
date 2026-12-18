@@ -214,6 +214,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
             current_user={@current_user}
             current_org={@current_org}
             organizations={@organizations}
+            layer={@layer}
           />
         </div>
       </div>

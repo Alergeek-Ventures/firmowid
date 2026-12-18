@@ -260,8 +260,9 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :current_org, :map, required: true
   attr :current_user, :map, required: true
 
-  # Saved at once, like the legal form: the switch is the whole card. On a plan without
-  # the feature it stays in place, off and disabled, with the plan that has it.
+  # Saved at once, like the legal form: the switches are the whole card. On a plan without
+  # unbranded invoices their switch stays in place, off and disabled, with the plan that has
+  # them. The payment reminders are the company's, so the admin sets them here.
   defp invoice_branding_section(assigns) do
     assigns =
       assigns
@@ -304,6 +305,28 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           current_org={@current_org}
           current_user={@current_user}
         />
+      </form>
+      <form
+        id="payment-reminders-form"
+        phx-change="set_payment_reminders"
+        phx-auto-recover="ignore"
+        class="flex flex-col gap-2"
+      >
+        <.switch
+          field={
+            to_form(%{"enabled" => @current_org.payment_reminders_enabled}, as: :payment_reminders)[
+              :enabled
+            ]
+          }
+          label={pgettext("company settings", "Payment reminders to clients")}
+          color="teal"
+        />
+        <p class="text-sm/snug text-grey-600">
+          {pgettext(
+            "company settings",
+            "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue."
+          )}
+        </p>
       </form>
     </section>
     """
