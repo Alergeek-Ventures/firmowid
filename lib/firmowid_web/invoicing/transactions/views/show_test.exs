@@ -56,7 +56,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{alternative.id}")
     candidate = "#salary-suggestion-#{admin.member.id}-2025-12-01"
     assert has_element?(view, candidate, "Zlecenie — tylko zdrowotna")
-    view |> element("#{candidate} button", "Zatwierdź") |> render_click()
+    view |> element("#{candidate} button", "Potwierdź") |> render_click()
     assert has_element?(view, "#salary-confirmation", "Zlecenie — tylko zdrowotna")
 
     assert [%{expected_amount: gross, payout_estimates: estimates}] =
@@ -96,7 +96,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert salary_candidate_ids(html) == ["salary-suggestion-#{admin.member.id}-2025-12-01"]
 
     first_view
-    |> element("#salary-suggestion-#{admin.member.id}-2025-12-01 button", "Zatwierdź")
+    |> element("#salary-suggestion-#{admin.member.id}-2025-12-01 button", "Potwierdź")
     |> render_click()
 
     {:ok, second_view, _html} = live(conn, ~p"/transakcje/#{second.id}")
@@ -421,7 +421,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       refute has_element?(view, "#salary-suggestion-#{admin.member.id}-2026-02-01")
 
       view
-      |> element("#salary-suggestion-#{admin.member.id}-#{expected_month} button", "Zatwierdź")
+      |> element("#salary-suggestion-#{admin.member.id}-#{expected_month} button", "Potwierdź")
       |> render_click()
 
       assert has_element?(view, "#salary-confirmation")
@@ -522,12 +522,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
     {:ok, view, html} = live(conn, ~p"/transakcje/#{transaction.id}")
 
-    assert has_element?(view, "#transaction-show", "Brak rekomendacji")
+    assert has_element?(view, "#transaction-show", "Brak propozycji")
 
     assert has_element?(
              view,
              "#transaction-show",
-             "Firmowid nie znalazł jeszcze żadnych faktur, które potencjalnie pasowałyby do tej transakcji."
+             "Firmowid nie znalazł jeszcze faktur, które mogłyby pasować do tej transakcji."
            )
 
     assert has_element?(view, "#transaction-show button[phx-click='toggle-invoicing']", "Pomiń")
@@ -548,12 +548,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert has_element?(
              view,
              "#transaction-show",
-             "Transakcja została pominięta w dopasowywaniu. Przywróć ją, jeśli jednak chcesz połączyć ją z dokumentem."
+             "Firmowid nie szuka dokumentu dla tej transakcji."
            )
 
     assert has_element?(view, "#transaction-show button[phx-click='toggle-invoicing']")
 
-    refute html =~ "Brak rekomendacji"
+    refute html =~ "Brak propozycji"
     refute html =~ "Dopasowanie"
   end
 
@@ -571,14 +571,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
     {:ok, view, html} = live(conn, ~p"/transakcje/#{transaction.id}")
 
-    assert has_element?(view, "#transaction-show", "Dopasowanie")
+    assert has_element?(view, "#transaction-show", "Dopasowana faktura")
     assert has_element?(view, "#transaction-show", "Komplet")
     assert has_element?(view, "#transaction-show", invoice.invoice_identifier)
     assert has_element?(view, "#transaction-show", invoice.seller_display_name)
     assert has_element?(view, "#transaction-show", "Faktura kosztowa")
     assert has_element?(view, "#transaction-show button[phx-click='unlink_all']")
 
-    refute html =~ "Brak rekomendacji"
+    refute html =~ "Brak propozycji"
     refute html =~ "Transakcja pominięta"
   end
 
@@ -597,10 +597,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert has_element?(view, "#invoice-suggestions", invoice.invoice_identifier)
     refute has_element?(view, "#invoice-suggestion-#{skipped.id}")
     refute has_element?(view, "#invoice-suggestion-#{foreign.id}")
-    refute has_element?(view, "#transaction-show", "Brak rekomendacji")
+    refute has_element?(view, "#transaction-show", "Brak propozycji")
 
     view
-    |> element("#invoice-suggestion-#{invoice.id} button", "Zatwierdź")
+    |> element("#invoice-suggestion-#{invoice.id} button", "Dopasuj")
     |> render_click()
 
     assert has_element?(view, "#transaction-show", "Komplet")
@@ -638,7 +638,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     refute has_element?(view, "#invoice-suggestion-#{draft.id}")
 
     view
-    |> element("#invoice-suggestion-#{invoice.id} button", "Zatwierdź")
+    |> element("#invoice-suggestion-#{invoice.id} button", "Dopasuj")
     |> render_click()
 
     assert has_element?(view, "#transaction-show", "Komplet")
@@ -648,27 +648,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
              Invoicing.get_sales_invoice!(invoice.id, load: [:transactions], scope: scope)
 
     assert transaction_id == transaction.id
-  end
-
-  test "uses an allowlisted return_to path for back navigation", %{conn: conn} do
-    admin = admin_fixture()
-
-    transaction =
-      transaction_fixture!(admin, %{
-        remittance_information_unstructured: "Back navigation payment"
-      })
-
-    conn = log_in_user(conn, admin)
-    raw_return_to = "/fakturowanie?miesiac=2026-01-15&filtr=faktury"
-    origin_return_to = Navigation.return_to_path(raw_return_to)
-
-    {:ok, _view, html} =
-      live(
-        conn,
-        ~p"/transakcje/#{transaction.id}?#{[powrot_do: raw_return_to]}"
-      )
-
-    assert html =~ ~s(href="#{String.replace(origin_return_to, "&", "&amp;")}")
   end
 
   test "preserves transaction return context in linked invoice navigation", %{conn: conn} do
@@ -692,7 +671,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert html =~ ~s(href="#{expected_invoice_path}")
   end
 
-  test "ignores a non-allowlisted return_to path for back navigation", %{conn: conn} do
+  test "ignores a non-allowlisted return_to path", %{conn: conn} do
     admin = admin_fixture()
     transaction = transaction_fixture!(admin, %{booking_date: ~D[2026-01-10]})
     conn = log_in_user(conn, admin)
@@ -700,7 +679,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     {:ok, _view, html} =
       live(conn, ~p"/transakcje/#{transaction.id}?#{[powrot_do: "https://example.com"]}")
 
-    assert html =~ ~s(href="#{Navigation.transactions_list_path()}")
     refute html =~ "https://example.com"
   end
 

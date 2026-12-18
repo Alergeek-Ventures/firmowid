@@ -131,11 +131,12 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   @spec summary_amount(map()) :: Rendered.t()
   attr :accent, :string, values: ~w(rust teal), required: true
   attr :amount, :any, required: true
+  attr :id, :string, default: "total-amount"
 
   def summary_amount(assigns) do
     ~H"""
     <p
-      id="total-amount"
+      id={@id}
       class={[
         "text-2xl/tight font-semibold whitespace-nowrap",
         if(@accent == "rust", do: "text-rust-700", else: "text-teal-700")
@@ -183,16 +184,28 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     )
   end
 
-  @doc "Renders the two columns under the band."
+  @doc """
+  Renders the two columns under the band. With `phone_flow` the columns dissolve
+  below `lg` into one flow of panels, so the panels can take their own `order`
+  and the 16px spacing of the transaction page's phone frames.
+  """
   @spec columns(map()) :: Rendered.t()
+  attr :phone_flow, :boolean, default: false
   slot :left, required: true
   slot :right, required: true
 
   def columns(assigns) do
     ~H"""
-    <div class="flex flex-col gap-6 px-4 pt-6 pb-12 lg:flex-row lg:items-start lg:px-8">
-      <div class="flex min-w-0 flex-1 flex-col gap-6">{render_slot(@left)}</div>
-      <div class="flex min-w-0 flex-1 flex-col gap-6">{render_slot(@right)}</div>
+    <div class={[
+      "flex flex-col gap-6 px-4 pt-6 pb-12 lg:flex-row lg:items-start lg:px-8",
+      @phone_flow && "max-lg:gap-4 max-lg:pt-4 max-lg:pb-6"
+    ]}>
+      <div class={["flex min-w-0 flex-1 flex-col gap-6", @phone_flow && "max-lg:contents"]}>
+        {render_slot(@left)}
+      </div>
+      <div class={["flex min-w-0 flex-1 flex-col gap-6", @phone_flow && "max-lg:contents"]}>
+        {render_slot(@right)}
+      </div>
     </div>
     """
   end
@@ -244,26 +257,60 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     """
   end
 
-  @doc "Renders a label and value row of the details panel, with an optional note under the value."
+  @doc """
+  Renders a label and value row of the details panel, with an optional note under the
+  value. The inner block replaces the plain value, for a control such as a selector.
+  """
   @spec detail_row(map()) :: Rendered.t()
   attr :label, :string, required: true
-  attr :value, :any, required: true
+  attr :value, :any, default: nil
   attr :note, :string, default: nil
   attr :piece_id, :string, default: nil
   attr :mono, :boolean, default: false, doc: "long identifiers (KSeF number, account) at 13px"
 
+  attr :extra_note, :string, default: nil, doc: "a second line of the note"
+
+  attr :compact, :boolean,
+    default: false,
+    doc: "6px above and below and a grey-200 rule, as in the salary rows of the transaction page"
+
+  attr :closed, :boolean, default: false, doc: "keeps the rule under the last row"
+
+  attr :stacked, :boolean,
+    default: false,
+    doc: "the label above the value below `md`, as on the transaction page's phone frames"
+
+  slot :label_extra, doc: "beside the label, such as an info icon"
+  slot :inner_block
+
   def detail_row(assigns) do
     ~H"""
-    <div class="flex gap-4 border-b border-grey-100 py-2 last:border-b-0">
-      <label for={@piece_id} class="w-38 shrink-0 text-sm text-grey-500">{@label}</label>
+    <div class={[
+      "flex gap-4 border-b",
+      if(@compact, do: "border-grey-200 py-1.5", else: "border-grey-100 py-2"),
+      !@closed && "last:border-b-0",
+      @stacked && "max-md:flex-col max-md:gap-0.5"
+    ]}>
+      <div class={["flex w-38 shrink-0 items-start gap-1", @stacked && "max-md:w-full"]}>
+        <label for={@piece_id} class="text-sm text-grey-500">{@label}</label>
+        {render_slot(@label_extra)}
+      </div>
       <div class="flex min-w-0 flex-1 flex-col">
-        <p
-          id={@piece_id}
-          class={["wrap-anywhere text-grey-900", if(@mono, do: "text-[13px]/[1.5]", else: "text-sm")]}
-        >
-          {@value}
-        </p>
+        <%= if @inner_block != [] do %>
+          {render_slot(@inner_block)}
+        <% else %>
+          <p
+            id={@piece_id}
+            class={[
+              "wrap-anywhere text-grey-900",
+              if(@mono, do: "text-[13px]/[1.5]", else: "text-sm")
+            ]}
+          >
+            {@value}
+          </p>
+        <% end %>
         <p :if={@note} class="text-xs/[1.4] font-medium text-grey-500">{@note}</p>
+        <p :if={@extra_note} class="text-xs/[1.4] font-medium text-grey-500">{@extra_note}</p>
       </div>
     </div>
     """
@@ -275,18 +322,29 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   """
   @spec match_score(map()) :: Rendered.t()
   attr :id, :string, required: true
-  attr :score, :float, required: true
+  attr :score, :float, default: nil
   attr :highest_green, :boolean, default: false
 
+  attr :level, :atom,
+    values: [nil, :high, :mid, :low],
+    default: nil,
+    doc: "the level of a match without an AI score, such as a salary: the bars show it"
+
+  attr :text, :string, default: nil, doc: "replaces the percent, for a match without an AI score"
+  attr :text_class, :any, default: nil, doc: "the colour of `text`, when it differs from the bars"
+
   def match_score(assigns) do
-    level = RecommendationThresholds.prediction_level(assigns.score, assigns.highest_green)
+    level =
+      assigns.level ||
+        RecommendationThresholds.prediction_level(assigns.score, assigns.highest_green)
+
     filled = %{high: 3, mid: 2, low: 1}[level]
 
     assigns =
       assign(assigns,
         level: level,
         filled: filled,
-        percent: round(100 * assigns.score)
+        percent: assigns.score && round(100 * assigns.score)
       )
 
     ~H"""
@@ -296,7 +354,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         "inline-flex items-center gap-1.5",
         score_color_styles(@level)
       ]}
-      title={gettext("AI score: %{percent}% confidence", percent: @percent)}
+      title={@percent && gettext("AI score: %{percent}% confidence", percent: @percent)}
     >
       <span class="flex items-end gap-0.5" aria-hidden="true">
         <span
@@ -308,7 +366,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           ]}
         />
       </span>
-      <span class="text-xs/[1.4] font-medium">{@percent}%</span>
+      <span :if={@text} class={["text-xs/[1.4] font-medium", @text_class]}>{@text}</span>
+      <span :if={is_nil(@text)} class="text-xs/[1.4] font-medium">{@percent}%</span>
     </span>
     """
   end
@@ -334,28 +393,88 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   def transfer_card(assigns) do
     ~H"""
-    <div id={@id} class="flex items-center gap-4 rounded-sm border border-grey-200 py-3 pr-3 pl-4">
+    <.proposal_card
+      id={@id}
+      accent={@accent}
+      name={@name}
+      meta={transfer_meta(@transaction)}
+      amount={@transaction.amount}
+      score={@score}
+      score_id={"match-prediction-score-#{@transaction.id}"}
+      highest_green={@highest_green}
+    >
+      <:action>{render_slot(@action)}</:action>
+    </.proposal_card>
+    """
+  end
+
+  @doc """
+  Renders one proposal as a bordered card: the name, a meta line, how sure the match is,
+  the amount in the ledger colour and the action. With `stack` the amount and the action
+  drop under the text on phones.
+  """
+  @spec proposal_card(map()) :: Rendered.t()
+  attr :id, :string, required: true
+  attr :accent, :string, values: ~w(rust teal), required: true
+  attr :name, :string, default: nil
+  attr :meta, :string, default: nil
+
+  attr :meta_extra, :string,
+    default: nil,
+    doc: "follows the meta line and gives way to it when short of room"
+
+  attr :amount, :any, required: true
+  attr :score, :float, default: nil
+  attr :score_id, :string, default: nil
+  attr :highest_green, :boolean, default: false
+  attr :level, :atom, default: nil
+  attr :score_text, :string, default: nil
+  attr :score_text_class, :any, default: nil
+  attr :stack, :boolean, default: false
+  slot :action
+
+  def proposal_card(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={[
+        "flex items-center gap-4 rounded-sm border border-grey-200 py-3 pr-3 pl-4",
+        @stack && "max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
+      ]}
+    >
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <p class="truncate text-sm font-medium text-grey-900">{@name}</p>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <p class="truncate text-xs/[1.4] font-medium text-grey-500">
-            {transfer_meta(@transaction)}
+          <p
+            :if={@meta && is_nil(@meta_extra)}
+            class="truncate text-xs/[1.4] font-medium text-grey-500"
+          >
+            {@meta}
+          </p>
+          <p :if={@meta_extra} class="flex min-w-0 text-xs/[1.4] font-medium text-grey-500">
+            <span class="truncate whitespace-pre">{@meta}</span>
+            <span class="truncate whitespace-pre">{if @meta not in [nil, ""], do: " · "}{@meta_extra}</span>
           </p>
           <.match_score
-            :if={@score}
-            id={"match-prediction-score-#{@transaction.id}"}
+            :if={@score || @level}
+            id={@score_id}
             score={@score}
+            level={@level}
+            text={@score_text}
+            text_class={@score_text_class}
             highest_green={@highest_green}
           />
         </div>
       </div>
-      <p class={[
-        "text-sm font-medium whitespace-nowrap",
-        if(@accent == "rust", do: "text-rust-700", else: "text-teal-700")
-      ]}>
-        {@transaction.amount}
-      </p>
-      {render_slot(@action)}
+      <div class={["flex items-center gap-4", @stack && "max-sm:justify-between"]}>
+        <p class={[
+          "text-sm font-medium whitespace-nowrap",
+          if(@accent == "rust", do: "text-rust-700", else: "text-teal-700")
+        ]}>
+          {@amount}
+        </p>
+        {render_slot(@action)}
+      </div>
     </div>
     """
   end
@@ -541,6 +660,102 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           {gettext("Skip")}
         </span>
       </.button>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders the Figma "Status buttony" Type=Komplet: the green "Complete" tile and, to undo,
+  a grey icon button beside it. Without `undo` the tile fills the 128px and ends with a check.
+  The rest attributes (`phx-click`, `aria-label`, `title`) go to the undo button.
+  """
+  @spec complete_status(map()) :: Rendered.t()
+  attr :undo, :boolean, default: false
+  attr :rest, :global, include: ~w(phx-click aria-label title)
+
+  def complete_status(assigns) do
+    ~H"""
+    <div class="flex h-7.5 w-32 shrink-0 gap-2">
+      <div class={[
+        "flex h-full items-center rounded-sm bg-moss-200 text-sm/none font-medium text-moss-700",
+        if(@undo, do: "w-[87px] justify-center", else: "w-full justify-between px-2")
+      ]}>
+        <span>{gettext("Complete")}</span>
+        <.figma_icon :if={!@undo} name="check" class="size-4" />
+      </div>
+      <.button :if={@undo} type="button" variant="tertiary" size="small" class="w-[33px] px-0" {@rest}>
+        <.figma_icon name="return" class="size-4" />
+      </.button>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders the Figma "Status buttony" Type=Dokument: the document tile and the "Skip" button,
+  or, once skipped, the green tile and the undo button (two equal halves). The rest attributes (`phx-click`) go to the button.
+  """
+  @spec document_status(map()) :: Rendered.t()
+  attr :skipped, :boolean, default: false
+  attr :rest, :global, include: ~w(phx-click)
+
+  def document_status(%{skipped: true} = assigns) do
+    ~H"""
+    <div class="flex h-7.5 w-32 shrink-0 gap-2">
+      <div class="flex h-full flex-1 items-center justify-center rounded-sm bg-moss-200 text-moss-700">
+        <.figma_icon name="invoice_full" class="size-4" />
+      </div>
+      <.button
+        type="button"
+        variant="tertiary"
+        size="small"
+        class="flex-1 px-0"
+        aria-label={gettext("Undo skipping")}
+        title={gettext("Undo skipping")}
+        {@rest}
+      >
+        <.figma_icon name="return" class="size-4" />
+      </.button>
+    </div>
+    """
+  end
+
+  def document_status(assigns) do
+    ~H"""
+    <div class="flex h-7.5 w-32 shrink-0 gap-2">
+      <div class="flex h-full w-[33px] items-center justify-center rounded-sm bg-grey-200 text-grey-900">
+        <.figma_icon name="invoice_full" class="size-4" />
+      </div>
+      <.button type="button" variant="tertiary" size="small" class="flex-1" {@rest}>
+        {gettext("Skip")}
+      </.button>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders one row of "What else can you do?": the text and its control, side by side, or
+  stacked on phones.
+  """
+  @spec option_row(map()) :: Rendered.t()
+  attr :fixed_text, :boolean, default: false, doc: "the text keeps Figma's 325px"
+  slot :inner_block, required: true
+  slot :control
+
+  def option_row(assigns) do
+    ~H"""
+    <div class={[
+      "flex gap-4 max-md:flex-col max-md:items-start max-md:gap-2",
+      if(@fixed_text, do: "items-start justify-between", else: "items-center")
+    ]}>
+      <p class={[
+        "text-sm text-grey-700",
+        if(@fixed_text, do: "w-81.25 max-md:w-full", else: "min-w-0 flex-1 max-md:flex-none")
+      ]}>
+        {render_slot(@inner_block)}
+      </p>
+      <div :if={@control != []} class="flex shrink-0">
+        {render_slot(@control)}
+      </div>
     </div>
     """
   end

@@ -19,8 +19,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
-  alias FirmowidWeb.Invoicing.Components.InvoiceDetails
-  alias FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents
+  alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Transactions.Components.ShowComponents
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
@@ -103,75 +102,52 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
   @impl true
   def render(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :category?,
+        not assigns.transaction.has_salary? and
+          assigns.transaction.reconciliation_status in [:matched, :skipped]
+      )
+
     ~H"""
     <div id="transaction-show" class="flex flex-col">
-      <ShowComponents.header transaction={@transaction} return_to={@return_to} />
+      <ShowComponents.header transaction={@transaction} />
 
-      <div class="flex min-w-0 flex-col bg-white lg:flex-row">
-        <ShowComponents.details_sidebar
-          transaction={@transaction}
-          can_write={Ash.can?({Transaction, :update_internal_note}, @current_user)}
-        />
-
-        <InvoiceDetails.main>
-          <.live_component
-            :if={
-              not @transaction.has_salary? and
-                @transaction.reconciliation_status in [:matched, :skipped]
-            }
-            module={FirmowidWeb.Analysis.Components.EntryCategories}
-            id="transaction-categories"
-            entry={@transaction}
+      <InvoicePage.columns phone_flow>
+        <:left>
+          <ShowComponents.details
+            transaction={@transaction}
             scope={@ash_scope}
+            category?={@category?}
           />
-          <%= cond do %>
-            <% @transaction.has_salary? -> %>
-              <SalaryComponents.confirmation
-                transaction={@transaction}
-                expected_amount={@expected_salary_amount}
-                payout_variant={@salary_payout_variant}
-                admin?={@salary_admin?}
+        </:left>
+        <:right>
+          <ShowComponents.matching
+            transaction={@transaction}
+            return_to={@return_to}
+            assistant?={AssistantNavigation.available?(@current_org)}
+            can_skip?={Ash.can?({Transaction, :set_skip_invoicing}, @current_user)}
+            invoice_suggestions={@invoice_suggestions}
+            salary_suggestions={@salary_suggestions}
+            salary_admin?={@salary_admin?}
+            expected_salary_amount={@expected_salary_amount}
+            payout_variant={@salary_payout_variant}
+          >
+            <:invoice_upload :if={@can_upload? and @transaction.direction == :expense}>
+              <ShowComponents.invoice_upload
+                upload={@uploads.file}
+                uploading={@currently_uploading_count}
+                processing={@processing_blobs_count}
               />
-            <% @transaction.reconciliation_status == :skipped -> %>
-              <ShowComponents.transaction_skipped_view can_write={
-                Ash.can?({Transaction, :set_skip_invoicing}, @current_user)
-              } />
-            <% @transaction.reconciliation_status == :matched -> %>
-              <ShowComponents.linked_state
-                assistant?={AssistantNavigation.available?(@current_org)}
-                transaction={@transaction}
-                return_to={@return_to}
-              >
-                <:invoice_upload :if={@can_upload? and @transaction.direction == :expense}>
-                  <ShowComponents.invoice_upload
-                    upload={@uploads.file}
-                    uploading={@currently_uploading_count}
-                    processing={@processing_blobs_count}
-                  />
-                </:invoice_upload>
-              </ShowComponents.linked_state>
-            <% true -> %>
-              <div class="flex flex-col gap-18">
-                <ShowComponents.invoice_suggestions suggestions={@invoice_suggestions} />
-                <SalaryComponents.suggestions suggestions={@salary_suggestions} />
-                <ShowComponents.empty_state
-                  assistant?={AssistantNavigation.available?(@current_org)}
-                  transaction={@transaction}
-                  can_write={Ash.can?({Transaction, :set_skip_invoicing}, @current_user)}
-                  show_no_recommendations={@invoice_suggestions == [] and @salary_suggestions == []}
-                >
-                  <:invoice_upload :if={@can_upload? and @transaction.direction == :expense}>
-                    <ShowComponents.invoice_upload
-                      upload={@uploads.file}
-                      uploading={@currently_uploading_count}
-                      processing={@processing_blobs_count}
-                    />
-                  </:invoice_upload>
-                </ShowComponents.empty_state>
-              </div>
-          <% end %>
-        </InvoiceDetails.main>
-      </div>
+            </:invoice_upload>
+          </ShowComponents.matching>
+          <ShowComponents.description
+            transaction={@transaction}
+            can_write={Ash.can?({Transaction, :update_internal_note}, @current_user)}
+          />
+        </:right>
+      </InvoicePage.columns>
     </div>
     """
   end

@@ -8,8 +8,6 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
 
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Finances.Transaction
-  alias Firmowid.Invoicing.CostInvoice
-  alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Analysis.Components.CategorySelector
   alias FirmowidWeb.Analysis.Utilities.CategoryColors
   alias FirmowidWeb.Analysis.Utilities.EntryCategoryChanges
@@ -22,7 +20,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
   def update(assigns, socket) do
     {:ok,
      socket
-     |> assign(:compact, false)
+     |> assign(:mode, :compact)
      |> assign(assigns)
      |> load_categories()
      |> load_entry()}
@@ -30,64 +28,73 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
 
   @impl true
   def render(assigns) do
+    entries = category_entries(assigns.entry)
+
     assigns =
       assigns
-      |> assign(:title, category_title(assigns.entry))
-      |> assign(:explanation, category_explanation(assigns.entry))
-      |> assign(:category_entries, category_entries(assigns.entry))
-      |> assign(
+      |> assign(:category_entries, entries)
+      |> assign(:row_entries, if(length(entries) > 1, do: [assigns.entry], else: entries))
+
+    ~H"""
+    <div id={@id} class={[@mode == :compact && "-ml-2 flex min-h-6 items-center"]}>
+      <CategorySelector.cell
+        :for={entry <- @category_entries}
+        :if={@mode == :compact}
+        entry={entry}
+        categories={@categories}
+        colors={@colors}
+        limit={2}
+        can_write={@scope.actor.member.role in [:admin, :accountant]}
+        target={@myself}
+      />
+      <div :if={@mode == :row} class="flex flex-col gap-0.5">
+        <%!-- Several matched invoices: their categories read as one text, each is edited on its invoice. --%>
+        <CategorySelector.cell
+          :for={entry <- @row_entries}
+          entry={entry}
+          categories={@categories}
+          colors={@colors}
+          appearance={if @row_entries != @category_entries, do: "text", else: "row"}
+          can_write={
+            @row_entries == @category_entries and @scope.actor.member.role in [:admin, :accountant]
+          }
+          target={@myself}
+        />
+        <.analysis_link entry={@entry} />
+      </div>
+    </div>
+    """
+  end
+
+  attr :entry, :any, required: true
+
+  # The link to the analysis of the month the transaction was booked in.
+  defp analysis_link(assigns) do
+    assigns =
+      assign(
+        assigns,
         :analysis_path,
         Navigation.dashboard_path(Date.beginning_of_month(entry_date(assigns.entry)))
       )
 
     ~H"""
-    <div id={@id} class={[@compact && "-ml-2 flex min-h-6 items-center"]}>
-      <%= if @compact do %>
-        <CategorySelector.cell
-          :for={entry <- @category_entries}
-          entry={entry}
-          categories={@categories}
-          colors={@colors}
-          limit={2}
-          can_write={@scope.actor.member.role in [:admin, :accountant]}
-          target={@myself}
-        />
-      <% else %>
-        <section class="flex flex-col gap-4 pbe-18">
-          <h2 class="text-lg/tight font-medium">{@title}</h2>
-          <div class="flex flex-wrap items-center gap-6">
-            <div class="flex min-w-0 flex-[2_1_20rem] flex-col items-start gap-1 text-sm/snug text-grey-700">
-              <p>{@explanation}</p>
-              <.link
-                kind="text"
-                size="small"
-                navigate={@analysis_path}
-                class="inline-flex items-center gap-1 underline underline-offset-2"
-              >
-                {gettext("See in analysis.")}
-                <Lucideicons.link class="size-3.5" aria-hidden="true" />
-              </.link>
-            </div>
-            <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-3">
-              <div :for={entry <- @category_entries} class="flex min-w-0 flex-col gap-1">
-                <p :if={length(@category_entries) > 1} class="text-xs text-grey-700">
-                  {invoice_number(entry)}
-                </p>
-                <CategorySelector.cell
-                  entry={entry}
-                  categories={@categories}
-                  colors={@colors}
-                  can_write={@scope.actor.member.role in [:admin, :accountant]}
-                  target={@myself}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-      <% end %>
-    </div>
+    <.link
+      kind="unstyled"
+      navigate={@analysis_path}
+      class="text-xs/[1.4] font-medium text-grey-500 underline hover:text-grey-700"
+    >
+      {gettext("See in analysis")}
+    </.link>
     """
   end
+
+  @doc "Names how the categories of a transaction affect the budget, for the hint beside the label."
+  @spec explanation(Transaction.t()) :: String.t()
+  def explanation(%Transaction{direction: :income}),
+    do: pgettext("transaction page", "Categories help you understand how this income affects your budget.")
+
+  def explanation(%Transaction{}),
+    do: pgettext("transaction page", "Categories help you understand how this expense affects your budget.")
 
   @impl true
   def handle_event(event, params, socket)
@@ -155,23 +162,6 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
   end
 
   defp category_entries(invoice), do: [invoice]
-
-  defp invoice_number(%SalesInvoice{invoice_number: number}), do: number
-  defp invoice_number(%CostInvoice{invoice_identifier: number}), do: number
-
-  defp category_title(%Transaction{}), do: gettext("Transaction categories")
-  defp category_title(_invoice), do: gettext("Invoice categories")
-
-  defp category_explanation(entry) do
-    if Money.positive?(entry_amount(entry)) do
-      gettext("Categories help you understand how this income affects your budget.")
-    else
-      gettext("Categories help you understand how this expense affects your budget.")
-    end
-  end
-
-  defp entry_amount(%Transaction{amount: amount}), do: amount
-  defp entry_amount(invoice), do: invoice.effective_amount
 
   defp entry_date(%Transaction{booking_date: date}), do: date
   defp entry_date(invoice), do: invoice.effective_sale_date
