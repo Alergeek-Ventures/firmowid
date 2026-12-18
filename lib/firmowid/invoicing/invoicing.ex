@@ -873,6 +873,20 @@ defmodule Firmowid.Invoicing do
   end
 
   @doc """
+  Whether clients get reminders about the organization's overdue invoices: only while its
+  plan includes `:payment_reminders` and the company has not turned them off. The choice
+  is kept on a lower plan and applies again after a move up.
+  """
+  @spec payment_reminders?(%{
+          required(:billing_plan) => PlanCatalog.plan(),
+          required(:payment_reminders_enabled) => boolean(),
+          optional(atom()) => term()
+        }) :: boolean()
+  def payment_reminders?(%{billing_plan: plan, payment_reminders_enabled: enabled?}) do
+    enabled? and PlanCatalog.includes?(plan, :payment_reminders)
+  end
+
+  @doc """
   Returns a map of `{format, series}` => next invoice number for every
   numbering sequence worth suggesting on `date`.
 

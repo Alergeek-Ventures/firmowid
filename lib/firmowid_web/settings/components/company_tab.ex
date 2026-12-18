@@ -260,9 +260,8 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :current_org, :map, required: true
   attr :current_user, :map, required: true
 
-  # Saved at once, like the legal form: the switches are the whole card. On a plan without
-  # unbranded invoices their switch stays in place, off and disabled, with the plan that has
-  # them. The payment reminders are the company's, so the admin sets them here.
+  # Saved at once, like the legal form: the switches are the whole card. On a plan without a
+  # feature its switch stays in place, off and disabled, with the plan that has it.
   defp invoice_branding_section(assigns) do
     assigns =
       assigns
@@ -276,6 +275,18 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           %{"hide_firmowid_branding" => not Invoicing.firmowid_branding?(assigns.current_org)},
           as: :invoice_branding
         )[:hide_firmowid_branding]
+      )
+      |> assign(
+        :reminders_included?,
+        PlanCatalog.includes?(assigns.current_org.billing_plan, :payment_reminders)
+      )
+      |> assign(
+        :reminders,
+        to_form(%{"enabled" => Invoicing.payment_reminders?(assigns.current_org)},
+          as: :payment_reminders
+        )[
+          :enabled
+        ]
       )
 
     ~H"""
@@ -306,6 +317,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           current_user={@current_user}
         />
       </form>
+      <%!-- Not replayed on reconnect, like the form above. --%>
       <form
         id="payment-reminders-form"
         phx-change="set_payment_reminders"
@@ -313,13 +325,10 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         class="flex flex-col gap-2"
       >
         <.switch
-          field={
-            to_form(%{"enabled" => @current_org.payment_reminders_enabled}, as: :payment_reminders)[
-              :enabled
-            ]
-          }
+          field={@reminders}
           label={pgettext("company settings", "Payment reminders to clients")}
           color="teal"
+          disabled={not @reminders_included?}
         />
         <p class="text-sm/snug text-grey-600">
           {pgettext(
@@ -327,6 +336,12 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
             "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue."
           )}
         </p>
+        <.plan_note
+          :if={not @reminders_included?}
+          feature={:payment_reminders}
+          current_org={@current_org}
+          current_user={@current_user}
+        />
       </form>
     </section>
     """

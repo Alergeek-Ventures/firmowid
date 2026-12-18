@@ -24,7 +24,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
   describe "sales invoice reminder email flow" do
     test "overdue unpaid latest invoice flow sends the first reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -49,8 +49,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
       end)
     end
 
-    test "reminders turned off by the admin flow sends no reminder until turned back on" do
+    test "reminders outside the plan or turned off by the admin flow sends no reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
+        # A new company is on the free plan, which has no payment reminders.
         admin = admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
@@ -65,8 +66,13 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
             due_date: Date.add(Date.utc_today(), -1)
           })
 
+        assert 0 == run_reminder_scan!(processor_scope)
+        refute_enqueued_email_job(invoice, :reminder)
+
         organization =
-          Core.set_organization_payment_reminders!(organization, false, scope: scope_for(admin))
+          organization
+          |> Ash.Seed.update!(%{billing_plan: :mini})
+          |> Core.set_organization_payment_reminders!(false, scope: scope_for(admin))
 
         assert 0 == run_reminder_scan!(processor_scope)
         refute_enqueued_email_job(invoice, :reminder)
@@ -80,7 +86,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "invoice due today or later flow does not send a reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -108,7 +114,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "sent reminder cadence flow waits seven days before sending another reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -141,7 +147,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "paid invoice flow does not send a reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -162,7 +168,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "invoice without KSeF number flow does not send a reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -181,7 +187,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "skipped invoice flow does not send a reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -201,7 +207,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "correction chain flow sends reminder only for latest invoice" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -233,7 +239,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
     for paid_document <- [:original, :previous_correction] do
       test "correction flow does not send a reminder when #{paid_document} is paid" do
         Oban.Testing.with_testing_mode(:manual, fn ->
-          admin = admin_fixture()
+          admin = mini_admin_fixture()
           processor_scope = processor_scope(admin.member.organization_id)
           counterparty = valid_counterparty_fixture!(admin)
 
@@ -275,7 +281,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "zero-value correction flow does not send a reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -305,7 +311,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "correction flow resets reminder cadence from the original invoice" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -338,7 +344,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
 
     test "latest failed delivery flow blocks reminder email" do
       Oban.Testing.with_testing_mode(:manual, fn ->
-        admin = admin_fixture()
+        admin = mini_admin_fixture()
         processor_scope = processor_scope(admin.member.organization_id)
         counterparty = valid_counterparty_fixture!(admin)
 
@@ -365,6 +371,17 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
   end
 
   defp scope_for(user), do: %Scope{actor: user, tenant: user.member.organization_id}
+
+  # Payment reminders start on the mini plan.
+  defp mini_admin_fixture do
+    admin = admin_fixture()
+
+    admin.member.organization_id
+    |> Core.get_organization!(authorize?: false)
+    |> Ash.Seed.update!(%{billing_plan: :mini})
+
+    admin
+  end
 
   defp processor_scope(organization_id) do
     %Scope{

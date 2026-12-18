@@ -11,7 +11,7 @@ category: ai-api-i-open-source
 > - Asystent AI podłączony do Firmowida zwraca listę faktur po terminie z nabywcą, numerem, terminem i kwotą do zapłaty po korektach.
 > - O tym, czy faktura jest opłacona, decyduje przelew z banku przypięty do faktury. Numer KSeF potwierdza wystawienie, a nie zapłatę.
 > - Przypomnienie o płatności wychodzi do nabywcy e-mailem samo, co 7 dni, dopóki do faktury nie trafi przelew.
-> - Lista zaległości i przypomnienia działają w każdym planie, także Darmowym.
+> - Lista zaległości działa w każdym planie, także Darmowym. Przypomnienia e-mail są od planu Mini.
 
 Czy asystent AI może sprawdzić, którzy klienci nie zapłacili faktur po terminie? Tak, pod warunkiem że ma dostęp do dwóch rzeczy naraz: do faktur z terminami płatności i do wpłat z konta bankowego. Sam ChatGPT albo Claude nie zna rozliczeń firmy. Zna je dopiero wtedy, gdy jest połączony z programem, w którym faktury i przelewy leżą obok siebie. Bez danych z banku model widzi tylko termin, więc każdą fakturę po terminie uzna za zaległą, także tę zapłaconą tydzień temu.
 
@@ -90,7 +90,7 @@ Korekta nie zaburza wyliczenia. Gdy faktura na 12 300 zł dostała korektę zmni
 
 ## Jak działa automatyczne przypomnienie o płatności?
 
-Firmowid upomina się o pieniądze sam, bez udziału asystenta AI. Raz dziennie, rano, przegląda faktury sprzedaży każdej firmy i wysyła e-mail z tematem „Przypomnienie o płatności: numer faktury”. Wiadomość zawiera kwotę do zapłaty, termin, dane do przelewu, link do faktury i PDF w załączniku. Faktura w języku angielskim dostaje przypomnienie po angielsku.
+Firmowid upomina się o pieniądze sam, bez udziału asystenta AI. Raz dziennie, rano, przegląda faktury sprzedaży każdej firmy z planem Mini lub wyższym i wysyła e-mail z tematem „Przypomnienie o płatności: numer faktury”. Wiadomość zawiera kwotę do zapłaty, termin, dane do przelewu, link do faktury i PDF w załączniku. Faktura w języku angielskim dostaje przypomnienie po angielsku.
 
 Przypomnienie wychodzi, gdy faktura spełnia wszystkie warunki:
 
@@ -103,6 +103,8 @@ Przypomnienie wychodzi, gdy faktura spełnia wszystkie warunki:
 To ostatnie pole jest wyłącznikiem. Do faktury wystawionej bez tej zgody program nie wyśle też przypomnienia. O tym, których klientów upomina, decyduje się więc przy każdej fakturze osobno. Wiadomość trafia na adres zapisany przy kontrahencie, a gdy go tam nie ma, na adres nabywcy z faktury. Jeśli na fakturze jest podmiot trzeci z włączoną wysyłką, na przykład odbiorca albo płatnik, dostaje własną kopię.
 
 Kolejne przypomnienie idzie po 7 dniach od poprzedniego. Faktura z terminem 14 grudnia upomni się więc 15, 22 i 29 grudnia, a potem dalej co tydzień. Wysyłka kończy się, gdy do faktury trafi przelew, gdy faktura zostanie oznaczona przyciskiem „Pomiń” albo gdy ostatnia wiadomość do danego odbiorcy nie została doręczona, na przykład przez błędny adres.
+
+Całą wysyłkę przypomnień administrator może wyłączyć w ustawieniach firmy, w karcie „Faktury”.
 
 Przy korektach program patrzy na cały łańcuch. Przypomnienie dotyczy zawsze najnowszego dokumentu, czyli stanu po ostatniej korekcie. Wpłata przypięta do któregokolwiek dokumentu w łańcuchu zatrzymuje wysyłkę.
 
@@ -121,7 +123,7 @@ Każdy z tych sposobów służy do czego innego.
 
 Asystent AI przydaje się przy pytaniach, na które aplikacja nie ma gotowego ekranu. Polecenie „napisz uprzejmą wiadomość do Studia Trzy Okna w sprawie faktury 03/12/2026, z kwotą i terminem” daje gotowy szkic do wklejenia w pocztę. Polecenie „którzy klienci płacili po terminie także w październiku i listopadzie?” pokazuje, czy spóźnienie jest wypadkiem, czy zwyczajem.
 
-W firmie usługowej wystawiona faktura to jeszcze nie pieniądze: rentowność projektu widać dopiero po wpłacie. Połączenie z ChatGPT i Claude jest w każdym planie, także Darmowym, podobnie jak przypomnienia. Kroki instalacji opisuje [instrukcja podłączenia](/pomoc/podlaczenie-claude-chatgpt).
+W firmie usługowej wystawiona faktura to jeszcze nie pieniądze: rentowność projektu widać dopiero po wpłacie. Połączenie z ChatGPT i Claude jest w każdym planie, także Darmowym, a przypomnienia od planu Mini. Kroki instalacji opisuje [instrukcja podłączenia](/pomoc/podlaczenie-claude-chatgpt).
 
 ## Najczęstsze pytania
 

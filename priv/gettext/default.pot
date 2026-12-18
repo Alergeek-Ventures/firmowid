@@ -14027,6 +14027,16 @@ msgctxt "company settings"
 msgid "Payment reminders to clients"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Payment reminders to clients"
+msgstr ""
+
+#: lib/firmowid_web/billing/components/plan_notice.ex
+#, elixir-autogen, elixir-format
+msgid "Payment reminders to clients are available in the %{plan} plan."
+msgstr ""
+
 #: lib/firmowid_web/management/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Payment schedule"
