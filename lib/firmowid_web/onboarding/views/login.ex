@@ -111,6 +111,8 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
       email_error: nil,
       email_registered?: false,
       checked_email: nil,
+      password_log_in?: false,
+      password_checked_email: nil,
       code: "",
       code_error: nil,
       password_error: nil,
@@ -144,9 +146,17 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
         {:noreply, push_navigate(socket, to: Navigation.path(:login))}
 
       true ->
+        {password_log_in?, password_checked_email} = password_kind(socket, screen)
+
         {:noreply,
          socket
-         |> assign(screen: screen, from: from, code_error: Navigation.code_error(params["blad"]))
+         |> assign(
+           screen: screen,
+           from: from,
+           code_error: Navigation.code_error(params["blad"]),
+           password_log_in?: password_log_in?,
+           password_checked_email: password_checked_email
+         )
          |> keep_attempt()
          |> assign_form(screen)}
     end
@@ -163,6 +173,28 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
       :code,
       attempt |> String.upcase() |> String.replace(~r/[^A-Z]/, "") |> String.slice(0, 6)
     )
+  end
+
+  # Whether the password way is a sign-in or setting a new password: an account that has the
+  # draft's address signs in (the existing-account screen is only reached for such an address,
+  # and a login in the middle of the steps is always a sign-in); a new address sets a password.
+  # The check is asked once per address and mount, as the change-screen check is on its submit.
+  defp password_kind(socket, screen) do
+    email = to_string(socket.assigns.draft.email)
+
+    cond do
+      screen in [:existing_account, :in_steps] ->
+        {true, email}
+
+      screen != :choose ->
+        {socket.assigns.password_log_in?, socket.assigns.password_checked_email}
+
+      socket.assigns.password_checked_email == email ->
+        {socket.assigns.password_log_in?, email}
+
+      true ->
+        {AccountCheck.registered?(email, socket.assigns.client_ip), email}
+    end
   end
 
   # The form of the password screen is the app's own registration, as its own page builds it.
@@ -220,6 +252,7 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
 
   def handle_event("zmien-email", %{"email" => email}, socket) do
     email = String.trim(email)
+    socket = forget_other_check(socket, email)
 
     cond do
       email == "" ->
@@ -241,7 +274,17 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
       true ->
         case AccountCheck.before_save(email, socket.assigns.client_ip) do
           :registered ->
-            {:noreply, assign(socket, email: email, checked_email: email, email_registered?: true)}
+            {:noreply,
+             socket
+             |> assign(
+               draft: Core.update_onboarding_draft!(socket.assigns.draft, %{email: email}),
+               email: email,
+               checked_email: email,
+               email_registered?: true,
+               password_log_in?: true,
+               password_checked_email: email
+             )
+             |> push_navigate(to: registered_path(socket.assigns.from))}
 
           :limited ->
             {:noreply,
@@ -261,6 +304,19 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
         end
     end
   end
+
+  # The alert's link: the address it speaks of was checked while typing, so it is saved on the
+  # draft and the visitor goes on inside the flow, as the NIP step does on its submit.
+  def handle_event("konto-istnieje", _params, %{assigns: %{email_registered?: true, checked_email: email}} = socket) do
+    draft = Core.update_onboarding_draft!(socket.assigns.draft, %{email: email})
+
+    {:noreply,
+     socket
+     |> assign(draft: draft, password_log_in?: true, password_checked_email: email)
+     |> push_navigate(to: registered_path(socket.assigns.from))}
+  end
+
+  def handle_event("konto-istnieje", _params, socket), do: {:noreply, socket}
 
   # The address is checked as it is typed, a moment after the last key.
   def handle_event("sprawdz-email", %{"email" => email}, %{assigns: %{screen: :change_email}} = socket) do
@@ -286,12 +342,12 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
     {:noreply, assign(socket, :leave, Navigation.google_path(socket.assigns.from))}
   end
 
-  # The account of the visitor who has one: the app's own password sign-in, which returns here.
-  def handle_event("haslo", _params, %{assigns: %{from: nil}} = socket),
-    do: {:noreply, push_navigate(socket, to: Navigation.password_path())}
-
-  def handle_event("haslo", _params, socket),
+  # The account of the visitor who has one: the app's own password sign-in (at the last step it is
+  # posted without `z`, so the callback founds the company). A new address sets its password instead.
+  def handle_event("haslo", _params, %{assigns: %{password_log_in?: true}} = socket),
     do: {:noreply, assign(socket, :leave, Navigation.password_sign_in_path(socket.assigns.from))}
+
+  def handle_event("haslo", _params, socket), do: {:noreply, push_navigate(socket, to: Navigation.password_path())}
 
   def handle_event("zamknij-kod", _params, socket), do: {:noreply, assign(socket, :code_error, nil)}
 
@@ -325,6 +381,15 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
     assign(socket, :cooldown?, true)
   end
 
+  # A submit may outrun the check as typed: the account notice of an earlier address must not
+  # stay, nor its link save that address.
+  defp forget_other_check(%{assigns: %{checked_email: email}} = socket, email), do: socket
+
+  defp forget_other_check(socket, _email), do: assign(socket, checked_email: nil, email_registered?: false)
+
+  defp registered_path(nil), do: Navigation.existing_account_path()
+  defp registered_path(from), do: Navigation.in_steps_path(from)
+
   # The code is asked for as the sign-in strategy does it, naming the draft for the link.
   defp deliver(socket) do
     draft = socket.assigns.draft
@@ -345,7 +410,7 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
       roomy_back
       still_title
       step_id={"step-login-#{@screen}"}
-      bars={if(@screen == :in_steps, do: Navigation.bars(@from), else: 5)}
+      bars={if(@from, do: Navigation.bars(@from), else: 5)}
       back={back_path(@screen, @from)}
       back_label={back_label(@screen)}
       back_id="login-back"
@@ -391,13 +456,13 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
             invalid={@email_registered?}
             phx-debounce="400"
           />
-          <.account_exists id="email-account" show={@email_registered?} />
+          <.account_exists id="email-account" show={@email_registered?} click="konto-istnieje" />
         </div>
         <.button
           id="send-link"
           variant="special"
           type="submit"
-          disabled={@cooldown? or @email_registered?}
+          disabled={@cooldown?}
           class="h-9 w-full gap-1.5 text-base/none max-md:h-12"
         >
           <Lucideicons.mail class="size-5" aria-hidden="true" />
@@ -463,13 +528,16 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
           {pgettext("registration", "Log in with Google")}
         </.choice>
         <.choice
-          :if={@screen not in [:existing_account, :expired]}
+          :if={@screen != :expired}
           id="password"
           phx-click="haslo"
           muted
         >
           <Lucideicons.lock class="size-5" aria-hidden="true" />
-          {pgettext("registration", "Log in with a password")}
+          {if(@password_log_in?,
+            do: pgettext("registration", "Log in with a password"),
+            else: pgettext("registration", "Set a password")
+          )}
         </.choice>
       </div>
 
@@ -615,7 +683,7 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
         <strong class="font-medium text-grey-900">{@email}</strong>.<br />
         {pgettext(
           "registration",
-          "Log in with a code or with Google - your card will be saved in it."
+          "Log in with a code, with a password or with Google - your card will be saved in it."
         )}
       </p>
     </div>

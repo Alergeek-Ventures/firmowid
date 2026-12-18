@@ -41,7 +41,21 @@ defmodule FirmowidWeb.Onboarding.Views.TeamLogin do
     end
   end
 
-  def mount(params, _session, socket), do: mount_invite(socket, String.trim(params["kod"] || ""), "", "")
+  def mount(params, _session, socket) do
+    code = String.trim(params["kod"] || "")
+    mount_invite(socket, code, bound_email(params["t"], code), "")
+  end
+
+  # The signed binding in the address of the code screen: the address the code went to, so a
+  # reload of that screen still knows it (as the draft cookie does for the company flow).
+  defp bound_email(token, code) when is_binary(token) do
+    case SignInLink.binding(token) do
+      {:ok, %{"join_code" => ^code, "email" => email}} -> email
+      _none -> ""
+    end
+  end
+
+  defp bound_email(_token, _code), do: ""
 
   defp mount_invite(socket, code, email, otp) do
     case TeamInvite.find(code) do
@@ -115,7 +129,15 @@ defmodule FirmowidWeb.Onboarding.Views.TeamLogin do
            |> then(
              &if(resent?,
                do: put_flash(&1, :info, pgettext("registration", "We've sent the code again.")),
-               else: push_patch(&1, to: Navigation.team_sent_path(socket.assigns.code))
+               else:
+                 push_patch(&1,
+                   to:
+                     Navigation.team_sent_path(
+                       socket.assigns.code,
+                       nil,
+                       SignInLink.team_token(email, socket.assigns.code)
+                     )
+                 )
              )
            )}
 

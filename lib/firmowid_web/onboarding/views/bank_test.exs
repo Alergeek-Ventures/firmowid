@@ -176,6 +176,40 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert {:ok, %{bank_state: :connected}} = Core.get_onboarding_draft(token)
   end
 
+  # While the consent is still processed the visitor may start over or skip, instead of only
+  # being able to go on with a connection nobody confirmed.
+  test "while the bank connects the visitor can choose a bank again" do
+    {conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+    assert {:ok, %{bank_state: :connecting}} = Core.get_onboarding_draft(token)
+
+    view |> element("#bank-again") |> render_click()
+
+    assert has_element?(view, "#bank-search")
+
+    assert {:ok, %{bank_state: :none, bank_requisition_id: nil}} =
+             Core.get_onboarding_draft(token)
+  end
+
+  test "while the bank connects the visitor can skip it" do
+    {conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+
+    view |> element("#bank-skip") |> render_click()
+    assert_patch(view, "/rejestracja/plan")
+    assert {:ok, %{bank_state: :skipped, last_step: :bank}} = Core.get_onboarding_draft(token)
+  end
+
+  test "the elsewhere screen without a known state claims nothing" do
+    {conn, _token} = visitor()
+
+    for path <- ["/rejestracja/bank/polaczono", "/rejestracja/bank/polaczono?stan=inne"] do
+      assert {:error, {:live_redirect, %{to: "/rejestracja/bank"}}} = live(conn, path)
+    end
+  end
+
   test "a return in a browser without the flow's cookie says the bank is saved" do
     {_conn, token} = visitor()
     token |> draft() |> sent_to_bank()

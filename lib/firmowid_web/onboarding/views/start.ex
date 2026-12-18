@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
 
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Onboarding.Navigation
+  alias FirmowidWeb.Onboarding.Utilities.CardData
 
   @impl true
   def mount(_params, session, socket) do
@@ -23,6 +24,9 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
        focused: true,
        no_padding: true,
        page_title: pgettext("registration", "Welcome to Firmowid"),
+       card: CardData.from_draft(socket.assigns[:onboarding_draft]),
+       stamped: CardData.stamped(socket.assigns[:onboarding_draft]),
+       company_path: Navigation.resume_path(socket.assigns[:onboarding_draft]),
        account_email: account_without_company(socket.assigns[:current_user], session)
      )}
   end
@@ -49,7 +53,9 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
       drawer={false}
       current_user={assigns[:current_user]}
       bars={1}
-      card={%{name: nil, legal_form: nil, rows: []}}
+      card={@card}
+      stamped={@stamped}
+      industry={(assigns[:onboarding_draft] && @onboarding_draft.industry) || :services}
     >
       <div class="flex flex-col gap-4">
         <h1 class="text-[32px]/9 font-semibold tracking-[-0.6px] text-balance text-grey-900 lg:text-[42px]/[46.2px] lg:tracking-[-1.05px]">
@@ -78,7 +84,7 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
           id="start-company"
           icon="company"
           selected
-          patch={Navigation.nip_path()}
+          patch={@company_path}
           title={pgettext("registration", "I'm setting up a company in Firmowid")}
           description={pgettext("registration", "I run a company or take care of its administration")}
         />

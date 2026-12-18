@@ -351,10 +351,38 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       display_name: String.trim(assigns.display_name),
       address: address,
       legal_form: legal_form(name),
-      is_vat_payer: company && company.vat_payer?,
+      is_vat_payer: vat_payer(assigns),
       email: String.trim(assigns.email),
       last_step: Navigation.advance(assigns.onboarding_draft, :company)
     }
+  end
+
+  # The draft whose company is the one on the form: its later answers (the industry step's) still
+  # hold for it. Another NIP is another company, and its answers start over.
+  defp same_company_draft(%{nip: nip, onboarding_draft: %{nip: saved_nip} = draft}) when is_binary(saved_nip),
+    do: if(Nip.normalize_digits(nip) == saved_nip, do: draft)
+
+  defp same_company_draft(_assigns), do: nil
+
+  # Re-submitting this step for the company the draft already holds must not lose the industry
+  # step's VAT answer: a company the register does not know carries no status of its own, and one
+  # restored from its snapshot carries the register's, which the visitor's answer already replaced.
+  defp vat_payer(%{company: company} = assigns) do
+    case same_company_draft(assigns) do
+      %{industry: industry, is_vat_payer: saved}
+      when not is_nil(industry) and is_boolean(saved) ->
+        saved
+
+      _none ->
+        company && company.vat_payer?
+    end
+  end
+
+  defp bills_hourly(assigns) do
+    case same_company_draft(assigns) do
+      %{bills_hourly: bills_hourly} -> bills_hourly
+      nil -> nil
+    end
   end
 
   defp snapshot(company) do
@@ -391,14 +419,26 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
   defp card(%{lookup: lookup}, _digits) when lookup in [:idle, :loading], do: %{name: nil, legal_form: nil, rows: []}
 
-  defp card(%{lookup: :found, company: company}, _digits) do
+  defp card(%{lookup: :found, company: company} = assigns, _digits) do
     {name, legal_form} = split_name(company.name)
-    %{name: name, legal_form: legal_form, rows: company_rows(company, company.address)}
+
+    %{
+      name: name,
+      legal_form: legal_form,
+      bills_hourly: bills_hourly(assigns),
+      rows: company_rows(assigns, company.address)
+    }
   end
 
-  defp card(%{lookup: :corrected, company: company} = assigns, _digits) do
+  defp card(%{lookup: :corrected} = assigns, _digits) do
     {name, legal_form} = split_name(abbreviate_form(assigns.company_name))
-    %{name: name, legal_form: legal_form, rows: company_rows(company, assigns.address)}
+
+    %{
+      name: name,
+      legal_form: legal_form,
+      bills_hourly: bills_hourly(assigns),
+      rows: company_rows(assigns, assigns.address)
+    }
   end
 
   defp card(%{lookup: lookup} = assigns, digits) when lookup in [:not_found, :unavailable, :manual] do
@@ -407,16 +447,23 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     %{
       name: name,
       legal_form: legal_form,
-      rows: CardData.rows(NIP: CardData.format_nip(digits), Address: assigns.address)
+      bills_hourly: bills_hourly(assigns),
+      rows:
+        CardData.rows(
+          NIP: CardData.format_nip(digits),
+          Address: assigns.address,
+          VAT: CardData.vat_label(vat_payer(assigns))
+        )
     }
   end
 
-  defp company_rows(company, address) do
+  # The VAT row shows the industry step's answer once the draft holds one for this NIP.
+  defp company_rows(%{company: company} = assigns, address) do
     CardData.rows(
       NIP: CardData.format_nip(company.nip),
       Address: address,
       PKD: company.activity,
-      VAT: CardData.vat_label(company.vat_payer?)
+      VAT: CardData.vat_label(vat_payer(assigns))
     )
   end
 
@@ -502,6 +549,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       login_path={Navigation.header_login_path(@onboarding_draft, :company)}
       card={@card}
       stamped={@stamped}
+      industry={(@onboarding_draft && @onboarding_draft.industry) || :services}
       register={@lookup in [:found, :corrected]}
       edit={@lookup == :found && "edytuj"}
     >
@@ -622,7 +670,8 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
             <.onboarding_field
               id="email"
               name="email"
-              type="email"
+              type="text"
+              inputmode="email"
               label={gettext("E-mail")}
               value={@email}
               autocomplete="email"

@@ -153,6 +153,13 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
     {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:bank))}
   end
 
+  # A visitor who came back from the bank without giving consent picks a bank again. The reset
+  # forgets the requisition, so its checks stop and a late answer no longer finds the draft.
+  def handle_event("wybierz-ponownie", _params, socket) do
+    draft = Core.update_onboarding_draft!(socket.assigns.onboarding_draft, %{bank_state: :none})
+    {:noreply, assign_state(socket, draft)}
+  end
+
   def handle_event("zamknij", _params, socket), do: {:noreply, assign(socket, :error_dismissed?, true)}
 
   # An anonymous visitor may start a requisition only so often, as they may ask KSeF or look
@@ -240,7 +247,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         <.picker {assigns} />
       <% end %>
       <:action :if={@onboarding_draft.bank_state == :connecting}>
-        <.next_button />
+        <.next_button button_id={nil} />
       </:action>
     </.step_page>
     """
@@ -267,17 +274,40 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           )}
         <% end %>
       </p>
+      <p :if={@state == :connecting} class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+        <.button
+          id="bank-again"
+          variant="unstyled"
+          type="button"
+          phx-click="wybierz-ponownie"
+          class="cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+        >
+          {pgettext("registration", "Choose another bank")}
+        </.button>
+        <span class="text-grey-400" aria-hidden="true">·</span>
+        <.button
+          id="bank-skip"
+          variant="unstyled"
+          type="button"
+          phx-click="pomin"
+          class="cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+        >
+          {gettext("Skip for now")}
+        </.button>
+      </p>
     </div>
     <.next_button :if={@state == :connecting} class="max-lg:hidden" />
     """
   end
 
   attr :class, :any, default: nil
+  # The step page repeats the button in its action bar for phones; one copy must not take the id.
+  attr :button_id, :any, default: "bank-next"
 
   defp next_button(assigns) do
     ~H"""
     <.button
-      id="bank-next"
+      id={@button_id}
       variant="special"
       type="button"
       phx-click="dalej"

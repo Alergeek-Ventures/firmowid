@@ -229,6 +229,44 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert to_string(saved.email) == "biuro@example.com"
   end
 
+  test "re-submitting the same NIP does not lose the VAT answer of the industry step" do
+    {conn, token} = visitor()
+    {:ok, view, _html} = live(conn, @path)
+    type_nip(view, @unknown_nip)
+
+    view
+    |> form("#nip-form", %{
+      company_name: "Pracownia Nowak",
+      address: "ul. Ogrodowa 5, Kraków",
+      email: "biuro@example.com"
+    })
+    |> render_submit()
+
+    # The visitor went on and answered the industry step as a company exempt from VAT.
+    {:ok, draft} = Core.get_onboarding_draft(token)
+
+    Ash.Seed.update!(draft, %{
+      industry: :gastronomy,
+      bills_hourly: false,
+      is_vat_payer: false,
+      vat_exemption_type: :art_113,
+      last_step: :industry
+    })
+
+    # Coming back and pressing "This is my company" again, with nothing changed.
+    {:ok, view, _html} = live(recycle(conn), @path)
+    view |> element("#nip-form") |> render_submit()
+    assert_patch(view, "/rejestracja/branza", 2_000)
+
+    assert has_element?(view, "#industry-gastronomy.border-teal-400")
+    assert has_element?(view, "#vat button[phx-value-choice=exempt][aria-pressed=true]")
+
+    assert {:ok, saved} = Core.get_onboarding_draft(token)
+    assert saved.industry == :gastronomy
+    assert saved.bills_hourly == false
+    refute saved.is_vat_payer
+  end
+
   test "the full form of a limited company is written as its abbreviation, in the draft and in the company" do
     {conn, token} = visitor()
     {:ok, view, _html} = live(conn, @path)

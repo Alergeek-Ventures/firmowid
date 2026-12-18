@@ -374,7 +374,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     path =
       case verified do
         {_state, %{"join_code" => join_code}} when is_binary(join_code) ->
-          OnboardingNavigation.team_sent_path(join_code, error)
+          OnboardingNavigation.team_sent_path(join_code, error, binding)
 
         # The screen of the code needs the draft of the browser; a browser without it (the button
         # of the mail opened elsewhere) is told on the screen that offers a new code, which needs none.
