@@ -17,6 +17,15 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
   attr :can_write, :boolean, default: false
   attr :target, :any, default: nil
 
+  attr :appearance, :string,
+    values: ~w(table row text),
+    default: "table",
+    doc: """
+    `table` is the right-aligned cell of the lists; `row` is the value of a details row,
+    plain text for one category; `text` is the categories of several matched invoices as one
+    read-only line
+    """
+
   attr :lazy, :boolean,
     default: false,
     doc: "renders the selector only once opened, asking the target with `open-categories`"
@@ -44,7 +53,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
       )
 
     ~H"""
-    <div class="relative flex justify-end">
+    <div class={["relative flex", @appearance == "table" && "justify-end"]}>
       <%= if @can_write and @editable do %>
         <FirmowidUI.Components.Button.button
           id={"#{@popover_id}-trigger"}
@@ -63,9 +72,15 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
                 else: show_popover(js, @popover_id)
             end)
           }
-          class="group/categories flex min-h-9 w-full cursor-pointer items-center justify-end gap-2 rounded-md px-2 py-1 text-left text-grey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-600"
+          class={[
+            "group/categories flex cursor-pointer items-center text-left text-grey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-600",
+            if(@appearance == "table",
+              do: "min-h-9 w-full justify-end gap-2 rounded-md px-2 py-1",
+              else: "min-w-0 gap-2 rounded-sm"
+            )
+          ]}
         >
-          <.badges tags={@tags} colors={@colors} limit={@limit} />
+          <.badges tags={@tags} colors={@colors} limit={@limit} appearance={@appearance} />
           <.icon
             name="hero-chevron-up-down-mini"
             class="size-4 shrink-0 text-grey-500 transition-colors group-hover/categories:text-grey-700"
@@ -76,7 +91,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
           :if={not @lazy or @opened}
           id={@popover_id}
           reference_id={"#{@popover_id}-trigger"}
-          placement="bottom-end"
+          placement={if @appearance == "table", do: "bottom-end", else: "bottom-start"}
           strategy="fixed"
           phx-mounted={@lazy && show_popover(@popover_id)}
         >
@@ -84,7 +99,13 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
                borders included; only the list scrolls. On touch screens the list may fill that room. --%>
           <div
             id={"#{@popover_id}-combobox"}
-            class="flex max-h-(--popover-available-height) origin-top-right flex-col overflow-hidden rounded-lg border border-grey-200 bg-white transition-[opacity,scale] duration-150 ease-out inline-[min(24rem,calc(100vw-2rem))] motion-reduce:transition-none starting:scale-95 starting:opacity-0"
+            class={[
+              "flex max-h-(--popover-available-height) flex-col overflow-hidden rounded-lg border border-grey-200 bg-white transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none starting:scale-95 starting:opacity-0",
+              if(@appearance == "table",
+                do: "origin-top-right inline-[min(24rem,calc(100vw-2rem))]",
+                else: "origin-top-left inline-[min(17.5rem,calc(100vw-2rem))]"
+              )
+            ]}
             phx-hook=".CategoryCombobox"
           >
             <input
@@ -230,9 +251,15 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
       <% else %>
         <%!-- Spaced like the editable trigger, with the chevron's room kept, so read-only
              badges line up with editable ones in the same column. --%>
-        <div class="flex min-h-9 w-full items-center justify-end gap-2 px-2 py-1">
-          <.badges tags={@tags} colors={@colors} limit={@limit} />
-          <span class="size-4 shrink-0" aria-hidden="true"></span>
+        <div class={[
+          "flex items-center",
+          if(@appearance == "table",
+            do: "min-h-9 w-full justify-end gap-2 px-2 py-1",
+            else: "min-w-0 gap-2"
+          )
+        ]}>
+          <.badges tags={@tags} colors={@colors} limit={@limit} appearance={@appearance} />
+          <span :if={@appearance == "table"} class="size-4 shrink-0" aria-hidden="true"></span>
         </div>
       <% end %>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".CategoryCombobox">
@@ -288,6 +315,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
   attr :tags, :list, required: true
   attr :colors, :map, required: true
   attr :limit, :integer, default: 3
+  attr :appearance, :string, values: ~w(table row text), default: "table"
 
   @doc """
   Renders categories on one line: the first `limit` and a count of the rest, with
@@ -300,6 +328,32 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
 
     ~H"""
     <span
+      :if={@appearance == "text" or (@appearance == "row" and length(@tags) <= 1)}
+      class="text-sm/normal font-medium text-grey-900"
+      title={Enum.map_join(@tags, ", ", &tag_label/1)}
+    >
+      {if @tags == [], do: gettext("Unassigned"), else: Enum.map_join(@tags, ", ", &tag_label/1)}
+    </span>
+    <span
+      :if={@appearance == "row" and length(@tags) > 1}
+      class="flex min-w-0 items-center gap-1 overflow-hidden"
+      title={Enum.map_join(@tags, ", ", &tag_label/1)}
+    >
+      <span
+        :for={tag <- Enum.take(@tags, @limit)}
+        class="inline-flex h-6 min-w-0 items-center rounded-sm bg-grey-200 px-2 text-xs/[1.4] font-medium text-grey-700"
+      >
+        <span class="truncate">{tag_label(tag)}</span>
+      </span>
+      <span
+        :if={length(@tags) > @limit}
+        class="inline-flex h-6 shrink-0 items-center rounded-sm bg-grey-200 px-1.5 text-xs/[1.4] font-medium text-grey-700"
+      >
+        +{length(@tags) - @limit}
+      </span>
+    </span>
+    <span
+      :if={@appearance == "table"}
       class="flex min-w-0 items-center gap-1 overflow-hidden"
       title={Enum.map_join(@tags, ", ", &tag_label/1)}
     >

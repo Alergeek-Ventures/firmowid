@@ -12,29 +12,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
 
   import Phoenix.Component, except: [link: 1]
 
-  alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
-  alias FirmowidWeb.Invoicing.Components.MatchingComponents
-
-  slot :inner_block, required: false
-
-  def aside(assigns) do
-    ~H"""
-    <aside class="order-last flex w-full shrink-0 flex-col p-8 lg:order-0 lg:h-[calc(100vh-var(--navbar-height)-128px)] lg:max-w-lg lg:overflow-y-auto xl:max-w-[659px]">
-      {render_slot(@inner_block)}
-    </aside>
-    """
-  end
-
-  slot :inner_block, required: false
-
-  def main(assigns) do
-    ~H"""
-    <main class="mt-8 w-full border-b-2 border-grey-100 px-8 pb-8 lg:border-b-0 lg:border-l-2">
-      {render_slot(@inner_block)}
-    </main>
-    """
-  end
 
   slot :subpreview do
     attr :invoice_number_label, :string, required: true
@@ -160,8 +138,12 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
     default: nil,
     doc: """
     set inside a titled invoice panel: the panel title names the field, and the field
-    takes the design-system Text area look with the ledger colour on focus
+    takes the design-system Text area look; focus is a grey-700 border
     """
+
+  attr :outlined, :boolean,
+    default: false,
+    doc: "keeps a `teal-700` border at rest (the description of an income on the transaction page)"
 
   @doc "Renders an autosaving company-only comment, read-only without write permission."
   @spec internal_note_form(map()) :: Phoenix.LiveView.Rendered.t()
@@ -187,21 +169,25 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
         maxlength="10000"
         readonly={not @can_write}
         phx-debounce="300"
-        class={note_input_styles(@accent)}
+        class={note_input_styles(@accent, @outlined)}
       >{@internal_note || ""}</textarea>
     </.form>
     """
   end
 
-  # The page's panel field takes the ledger colour on focus; elsewhere the older field.
-  defp note_input_styles(nil),
+  defp note_input_styles(nil, _outlined),
     do:
       "w-full resize-y rounded-lg border border-grey-200 px-3 py-2 text-sm text-grey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
 
-  defp note_input_styles(accent) do
+  # The page's panel field: the border goes grey-700 on focus (DESIGN.md, Focus), no ring.
+  defp note_input_styles(_accent, outlined) do
     [
-      "field-sizing-content min-h-16 w-full resize-y rounded-sm border border-grey-200 bg-white px-3 py-2 text-base/[1.35] text-black outline-none read-only:bg-grey-50 read-only:text-grey-700 hover:border-grey-400",
-      if(accent == "rust", do: "focus:border-rust-300", else: "focus:border-teal-300")
+      "field-sizing-content min-h-16 w-full resize-y rounded-sm border bg-white px-3 py-2 text-base/[1.35] text-black outline-none focus:ring-0 read-only:bg-grey-50 read-only:text-grey-700",
+      if(outlined,
+        do: "border-teal-700 hover:not-focus:border-teal-800",
+        else: "border-grey-200 hover:not-focus:border-grey-400"
+      ),
+      "focus:border-grey-700"
     ]
   end
 
@@ -348,34 +334,6 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
         {@value}
       </p>
     </div>
-    """
-  end
-
-  attr :transaction_id, :string, required: true
-  attr :prediction_score, :float, required: true
-  attr :is_highest_green, :boolean, default: false
-
-  def prediction_score_indicator(assigns) do
-    # consult
-    # lib/firmowid/invoicing/matching/training/logisitic-regression.livemd
-    # to retrain and recalculate the thresholds
-
-    prediction_level =
-      RecommendationThresholds.prediction_level(
-        assigns.prediction_score,
-        assigns.is_highest_green
-      )
-
-    assigns = assign(assigns, :prediction_level, prediction_level)
-
-    ~H"""
-    <MatchingComponents.score_indicator
-      id={"match-prediction-score-#{@transaction_id}"}
-      level={@prediction_level}
-      tooltip={
-        gettext("AI score: %{percent}% confidence", percent: Float.round(100 * @prediction_score, 2))
-      }
-    />
     """
   end
 

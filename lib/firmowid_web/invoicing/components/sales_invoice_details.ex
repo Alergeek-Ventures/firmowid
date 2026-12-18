@@ -361,7 +361,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               id="invoice-categories"
               entry={@invoice}
               scope={@scope}
-              compact
             />
           </InvoicePage.summary_item>
           <InvoicePage.summary_item label={gettext("Status")}>
