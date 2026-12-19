@@ -146,8 +146,9 @@ defmodule Firmowid.SystemActor do
     expected transactions that carry a forecast key and no bank transaction fulfils.
 
   - `:billing` — keeps an organization's plan in step with Stripe. Bound to
-    `org_id`, it links the organization's Stripe customer and makes its plan
-    follow its Stripe subscription.
+    `org_id`, it links the organization's Stripe customer, makes its plan
+    follow its Stripe subscription and lists its admins to remind them that the
+    subscription's trial ends.
 
   - `:stripe_invoicing` — invoices the payments of `org_id`'s connected Stripe account
     (see `Firmowid.Invoicing.StripeConnection`). Reads that connection with its key and

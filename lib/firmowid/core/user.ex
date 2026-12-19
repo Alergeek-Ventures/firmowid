@@ -652,6 +652,7 @@ defmodule Firmowid.Core.User do
                       :hours_record_change_notifier,
                       :employment_contract_notifier,
                       :plan_limits,
+                      :billing,
                       :stripe_invoicing,
                       :guidance_mailer
                     ]}
