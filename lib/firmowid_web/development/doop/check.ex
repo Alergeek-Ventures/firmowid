@@ -28,6 +28,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     alias FirmowidWeb.Development.Doop
     alias FirmowidWeb.Development.Doop.Client
     alias FirmowidWeb.Development.Doop.Css
+    alias FirmowidWeb.Development.Doop.Library
     alias Vix.Vips.Operation
 
     # Around each cell's content, so what a component paints outside its box (a shadow, an
@@ -280,13 +281,14 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     # applies no data-doop-if to the main, so the template's root must carry every enum prop's
     # default, and with it the main must look like an instance without props: one in a frame of
     # the same size and document as the main's own (Doop's padding, no app page around it),
-    # `Doop check: <Name> main @<width>`. The main is pictured from a copy of its frame's document
+    # `Doop check: <Name> main @<width>`. The main is pictured from a copy of the document Doop
+    # shows it in, alone (`Doop.Library.main_document/2`: its board's head, its own markup) and
     # without Doop's component markers, `Doop check: <Name> main copy @<width>`: Doop renders it
     # as plain HTML, as it does the main, and the copy takes the still CSS, which the main's own
     # frame could only take as an edit of the component. Doop draws some antialiased edges of the
     # two a level apart (a checkbox's rounded corners), so a channel may differ by one.
     defp main(%{client: client, canvas: canvas, width: width} = context, component, height, base) do
-      %{json: %{"template" => template, "main_frame_id" => main}} =
+      %{json: %{"template" => template, "main_frame_id" => main, "id" => id}} =
         Client.call!(client, "get_component", %{canvas_id: canvas, component: component.name})
 
       [{_tag, attrs, _children} | _rest] =
@@ -318,6 +320,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
         copy =
           main_html
+          |> Library.main_document(id)
           |> String.replace(~r/ data-doop-(component|component-source|part)="[^"]*"/, "")
           |> String.replace("</head>", "<style>#{@still}</style></head>", global: false)
 
