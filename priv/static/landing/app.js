@@ -78,7 +78,7 @@
 
   /* ---------- steps: the step nearest the middle of the screen is the active one,
      and the pinned picture follows it ---------- */
-  const steps = $$('.step'), shots = $$('.shot'), bar = $('.stepbar'), gos = $$('.stepbar__go');
+  const steps = $$('.step'), bar = $('.stepbar'), gos = $$('.stepbar__go');
   if (steps.length) {
     let active = -1, queued = false;
     gos.forEach((g, i) => g.addEventListener('click', () => {
@@ -99,15 +99,12 @@
         bar.classList.toggle('in', head.bottom < innerHeight - bar.offsetHeight - 48 && box.bottom > innerHeight * 0.45);
         const p = Math.min(1, Math.max(0, (mid - box.top) / box.height)).toFixed(3);
         bar.style.setProperty('--p', p);
-        $('.steps__stage').style.setProperty('--p', p);
         bar.style.setProperty('--stepbar-lift', consent && !consent.hidden ? consent.offsetHeight + 8 + 'px' : '0px');
         gos.forEach((g, i) => { g.classList.toggle('on', i === best); g.classList.toggle('done', i < best); });
       }
       if (best === active) return;
       active = best;
       steps.forEach((s, i) => s.classList.toggle('on', i === best));
-      shots.forEach((s, i) => s.classList.toggle('on', i === best));
-      if (best === 4 && !reduce) tween($('#stepnum'), 0, 18400, 1100, fmt);
     };
     addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(pick); } }, { passive: true });
     addEventListener('resize', pick);
