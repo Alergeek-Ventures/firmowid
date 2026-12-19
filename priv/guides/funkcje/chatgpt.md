@@ -6,6 +6,7 @@ updated: 2026-12-14
 landing:
   kicker: "Funkcje · ChatGPT"
   note: "Ty klikasz, nie czat"
+  quote: "end"
   cta:
     label: "Dodaj do ChatGPT"
     href: "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
@@ -32,6 +33,20 @@ landing:
 Wystawianie faktur i analiza rentowności jeszcze nigdy nie były tak wygodne i dostępne.
 
 ![Karta pluginu Firmowid w ChatGPT z trzema gotowymi poleceniami](/images/guides/funkcje/chatgpt-karta.webp)
+
+## Polecenia na start
+
+Kliknij polecenie, a otworzy się w ChatGPT, gotowe do wysłania. Trzy pierwsze czekają też na karcie pluginu.
+
+| Polecenie w ChatGPT                                                                                                   | Co dostaniesz                                       |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| „Które faktury sprzedażowe są po terminie i o ile dni?”                                                               | listę zaległych faktur z liczbą dni po terminie     |
+| „Chcę wystawić fakturę dla firmy. Zapytaj mnie o dane.”                                                               | pytania o nabywcę i pozycje, a potem okno faktury   |
+| „Przeanalizuj finanse mojej firmy: co zmieniło się najbardziej w ostatnich miesiącach i które koszty rosną po cichu?” | porównanie miesięcy i koszty, które rosną           |
+| „Które faktury sprzedaży nie mają przelewu?”                                                                          | faktury, do których nie przyszła jeszcze wpłata     |
+| „Które przelewy z tego miesiąca nie mają faktury?”                                                                    | przelewy bez dokumentu razem z pasującymi fakturami |
+| „Jakie faktury kosztowe przyszły z KSeF w tym tygodniu?”                                                              | nowe koszty ze sprzedawcą i kwotą                   |
+| „Pokaż moje sesje pracy z tego tygodnia”                                                                              | Twój czas pracy z podziałem na projekty             |
 
 ## Jak to działa
 
@@ -72,20 +87,6 @@ Płatne plany Firmowida dodają między innymi więcej banków i asystenta AI w 
 ![Krok 4: pole rozmowy w ChatGPT z oznaczeniem Firmowid i pytaniem o faktury po terminie](/images/guides/funkcje/chatgpt-krok-4-polecenie.webp)
 
 Tę samą kartę otworzysz z aplikacji: Ustawienia → Integracje → „Dodaj do ChatGPT”. Wszystkie ekrany po kolei opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
-
-## Polecenia na start
-
-Kliknij polecenie, a otworzy się w ChatGPT, gotowe do wysłania. Trzy pierwsze czekają też na karcie pluginu.
-
-| Polecenie w ChatGPT                                                                                                   | Co dostaniesz                                       |
-| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| „Które faktury sprzedażowe są po terminie i o ile dni?”                                                               | listę zaległych faktur z liczbą dni po terminie     |
-| „Chcę wystawić fakturę dla firmy. Zapytaj mnie o dane.”                                                               | pytania o nabywcę i pozycje, a potem okno faktury   |
-| „Przeanalizuj finanse mojej firmy: co zmieniło się najbardziej w ostatnich miesiącach i które koszty rosną po cichu?” | porównanie miesięcy i koszty, które rosną           |
-| „Które faktury sprzedaży nie mają przelewu?”                                                                          | faktury, do których nie przyszła jeszcze wpłata     |
-| „Które przelewy z tego miesiąca nie mają faktury?”                                                                    | przelewy bez dokumentu razem z pasującymi fakturami |
-| „Jakie faktury kosztowe przyszły z KSeF w tym tygodniu?”                                                              | nowe koszty ze sprzedawcą i kwotą                   |
-| „Pokaż moje sesje pracy z tego tygodnia”                                                                              | Twój czas pracy z podziałem na projekty             |
 
 ## Faktura nie wyjdzie bez Twojego kliknięcia
 
