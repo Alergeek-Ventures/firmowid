@@ -595,15 +595,16 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 /* ---------- vertical rhythm ----------
    One section gap everywhere: every section brings its own top padding and no
    bottom padding, except where the background changes after it. */
-:root{--sec:clamp(72px,8.4vw,120px);--head:clamp(28px,3.4vw,48px)}
+:root{--sec:120px;--head:48px}
+@media (max-width:860px){:root{--sec:80px;--head:32px}}
 .hero,.flow,.assist,.bento,.cases,.pricing,.faq,.team{padding-top:var(--sec);padding-bottom:0}
-.oss{margin-top:var(--sec);padding:clamp(36px,4.5vw,56px) 0}
+.oss{margin-top:var(--sec);padding:56px 0}
 .hero{padding-top:clamp(16px,4.4vw,64px)}
 .flow,.team,.assist{padding-bottom:var(--sec)}
-.proof{margin-top:var(--sec);padding-block:clamp(48px,5.6vw,80px)}
+.proof{margin-top:var(--sec);padding-block:80px}
 .end__cta{padding-block:var(--sec)}
 .flow h2,.bento h2,.cases h2,.faq__grid h2{margin-bottom:var(--head)}
-.pricing h2{margin-bottom:clamp(20px,2.4vw,28px)}
+.pricing h2{margin-bottom:24px}
 .hero h1{margin-top:clamp(24px,2.4vw,32px)}
 .hero__sub{margin-top:clamp(20px,2vw,28px)}
 .signup,.hero__cta{margin-top:clamp(24px,2.6vw,36px)}
@@ -668,8 +669,9 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
    Each step is its sentence with its own picture beside it; they scroll together.
    Without JavaScript every step is fully visible. */
 .steps{padding-top:var(--sec)}
-.steps__grid{margin-top:clamp(24px,4vw,56px)}
-.step{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding:clamp(56px,9vh,112px) 0;transition:opacity .4s}
+.step{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding:calc(var(--sec) / 2) 0;transition:opacity .4s}
+/* half a section gap above and below each step: 120 px between steps, 120 px to the sections around them */
+.step:first-child{padding-top:0}.step:last-child{padding-bottom:0}
 .step__text{display:flex;flex-direction:column;align-items:flex-start}
 .js .step:not(.on){opacity:.3}
 .step h3{text-wrap:balance;font-size:var(--fs-64);line-height:var(--lh-tight);font-weight:700;letter-spacing:-.04em}
@@ -731,7 +733,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .shot__ask{display:none}
   .shot__q{margin-top:0;font-size:var(--fs-16);padding:8px 16px}.shot__a{font-size:var(--fs-18);padding:12px 16px}
   .shot__num{font-size:48px}.shot__bar{margin-top:16px;height:14px}.shot__foot{font-size:var(--fs-16)}
-  .step h3{font-size:32px}.step{grid-template-columns:1fr;gap:24px;padding:36px 0 48px}
+  .step h3{font-size:32px}.step{grid-template-columns:1fr;gap:24px}
   .js .step:not(.on){opacity:1}
   .step__more{margin-top:16px;font-size:var(--fs-14)}
   .step__cta{margin-top:28px;align-items:stretch;text-align:center}.step__cta .btn{width:100%;min-height:56px;padding:0 24px;font-size:var(--fs-18)}
