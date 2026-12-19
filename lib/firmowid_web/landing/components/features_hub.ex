@@ -1,6 +1,7 @@
 defmodule FirmowidWeb.Landing.Components.FeaturesHub do
   @moduledoc """
-  The Polish /funkcje page: every feature in groups, each with its plan and a link,
+  The Polish /funkcje page: a tile for every group of features that scrolls to it, then
+  every feature in its group with an icon, its plan and a link, most used first; then
   what Firmowid does not do, and questions with FAQPage structured data.
   """
 
@@ -50,13 +51,23 @@ defmodule FirmowidWeb.Landing.Components.FeaturesHub do
         </header>
 
         <nav aria-label={@hub.nav_label} class="mt-10">
-          <ul class="flex flex-wrap gap-2">
+          <ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <li :for={group <- @groups}>
               <a
                 href={"##{group.id}"}
-                class="block rounded-full border border-[#e3b79b] bg-white px-4 py-2 text-sm font-semibold text-grey-900 hover:border-(--landing-accent)"
+                class="flex h-full flex-col rounded-2xl border border-rust-500 bg-white p-7 hover:border-(--landing-accent)"
               >
-                {group.name}
+                <span
+                  class="mb-5 flex size-14 items-center justify-center rounded-2xl bg-rust-700 text-white"
+                  aria-hidden="true"
+                >
+                  <span class={icon_styles(group.icon, "size-7")}></span>
+                </span>
+                <span class="text-xl/[1.2] font-bold text-grey-900">{group.name}</span>
+                <span class="mt-2 grow text-base/6.75 text-grey-700">{group.text}</span>
+                <span class="mt-4 text-xs font-bold tracking-[0.06em] text-rust-700 uppercase">
+                  {count_label(length(group.items), @hub.count_labels)} ↓
+                </span>
               </a>
             </li>
           </ul>
@@ -83,6 +94,12 @@ defmodule FirmowidWeb.Landing.Components.FeaturesHub do
                 href={item.href}
                 class="flex h-full flex-col rounded-2xl border border-[#e3b79b] bg-white p-6 hover:border-(--landing-accent)"
               >
+                <span
+                  class="mb-4 flex size-11 items-center justify-center rounded-xl bg-rust-100 text-rust-700"
+                  aria-hidden="true"
+                >
+                  <span class={icon_styles(item.icon, "size-6")}></span>
+                </span>
                 <h3 class="text-lg leading-[1.2] font-bold text-grey-900">{item.name}</h3>
                 <p class="mt-2 grow text-base/6.75 text-grey-700">{item.text}</p>
                 <p class="mt-4 text-xs font-bold tracking-[0.06em] text-teal-700 uppercase">
@@ -134,6 +151,17 @@ defmodule FirmowidWeb.Landing.Components.FeaturesHub do
     </section>
     """
   end
+
+  # A Heroicons class from index.yml with its size.
+  defp icon_styles(icon, size), do: [size, icon]
+
+  # "6 funkcji", "4 funkcje", "1 funkcja": Polish plural forms.
+  defp count_label(1, labels), do: "1 #{labels.one}"
+
+  defp count_label(count, labels) when rem(count, 10) in 2..4 and rem(count, 100) not in 12..14,
+    do: "#{count} #{labels.few}"
+
+  defp count_label(count, labels), do: "#{count} #{labels.many}"
 
   defp plan_label(%{feature: nil}, hub), do: hub.plan_labels.free
 
