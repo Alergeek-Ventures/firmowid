@@ -88,21 +88,12 @@ ChatGPT widzi tyle, na ile pozwala Twoja rola w firmie. Hasła do KSeF ani do ba
 
 ## Jak dodać Firmowida do ChatGPT
 
-**1. Znajdź plugin.** Otwórz [kartę pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) albo wpisz „Firmowid” w wyszukiwarce w sekcji „Wtyczki” w ChatGPT.
-
-![Krok 1: plugin Firmowid w wyszukiwarce wtyczek w ChatGPT](/images/guides/funkcje/chatgpt-krok-1-szukaj.webp)
-
-**2. Zainstaluj.** Na karcie pluginu kliknij „Zainstaluj wtyczkę”.
-
-![Krok 2: przycisk „Zainstaluj wtyczkę” na karcie pluginu Firmowid](/images/guides/funkcje/chatgpt-krok-2-zainstaluj.webp)
-
-**3. Połącz z kontem.** Kliknij „Połącz aplikację Firmowid” i zaloguj się kontem Firmowida albo załóż nowe. Na ekranie zgody wybierz firmę i kliknij „Zezwól”.
-
-![Krok 3: przyciski „Połącz aplikację Firmowid” i „Anuluj” w oknie pluginu](/images/guides/funkcje/chatgpt-krok-3-polacz.webp)
-
-**4. Napisz polecenie.** W rozmowie wpisz @Firmowid i pytanie, na przykład o faktury po terminie.
-
-![Krok 4: pole rozmowy w ChatGPT z oznaczeniem Firmowid i pytaniem o faktury po terminie](/images/guides/funkcje/chatgpt-krok-4-polecenie.webp)
+| Krok             | Gdzie                     | Co                                                                                                                                                 | Ekran                                                                                                                                           |
+| ---------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Znajdź plugin    | ChatGPT, sekcja „Wtyczki” | wpisz „Firmowid” w wyszukiwarce albo otwórz [kartę pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) | ![Krok 1: plugin Firmowid w wyszukiwarce wtyczek w ChatGPT](/images/guides/funkcje/chatgpt-krok-1-szukaj.webp)                                  |
+| Zainstaluj       | karta pluginu             | kliknij „Zainstaluj wtyczkę”                                                                                                                       | ![Krok 2: przycisk „Zainstaluj wtyczkę” na karcie pluginu Firmowid](/images/guides/funkcje/chatgpt-krok-2-zainstaluj.webp)                      |
+| Połącz z kontem  | okno pluginu              | kliknij „Połącz aplikację Firmowid”, zaloguj się kontem Firmowida albo załóż nowe, wybierz firmę i kliknij „Zezwól”                                | ![Krok 3: przyciski „Połącz aplikację Firmowid” i „Anuluj” w oknie pluginu](/images/guides/funkcje/chatgpt-krok-3-polacz.webp)                  |
+| Napisz polecenie | rozmowa w ChatGPT         | wpisz @Firmowid i pytanie, na przykład o faktury po terminie                                                                                       | ![Krok 4: pole rozmowy w ChatGPT z oznaczeniem Firmowid i pytaniem o faktury po terminie](/images/guides/funkcje/chatgpt-krok-4-polecenie.webp) |
 
 Tę samą kartę otworzysz z aplikacji: Ustawienia → Integracje → „Dodaj do ChatGPT”. Wszystkie ekrany po kolei opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
@@ -118,7 +109,15 @@ Płatne plany Firmowida dodają między innymi więcej banków i asystenta AI w 
 
 ## Firmowid a inne programy w ChatGPT
 
-Fakturę z ChatGPT wystawi też inFakt, ale w płatnym planie i z potwierdzeniem odpowiedzią w rozmowie. Fakturownia daje ChatGPT swoje dane tylko do odczytu. Firmowid wystawia fakturę w planie Darmowym i oddaje ChatGPT także przelewy z banku, czas pracy i zysk z projektu. Pozostałe programy porównuje poradnik [Faktura w ChatGPT: które programy wystawiają ją do KSeF](/poradnik/faktura-w-chatgpt-ksef).
+Fakturę z ChatGPT wystawi też inFakt, ale w płatnym planie i z potwierdzeniem odpowiedzią w rozmowie. Fakturownia daje ChatGPT swoje dane tylko do odczytu.
+
+| Program     | Faktura do KSeF z rozmowy | Jak zatwierdzasz fakturę                   | Przelewy z banku          | Czas pracy i zysk z projektu | Najtańszy plan z AI     |
+| ----------- | ------------------------- | ------------------------------------------ | ------------------------- | ---------------------------- | ----------------------- |
+| Firmowid    | tak                       | przyciskiem pod podglądem faktury w czacie | tak, łączy je z fakturami | tak                          | 0 zł                    |
+| inFakt      | tak                       | odpowiedzią w rozmowie                     | nie                       | nie                          | płatny, brak planu 0 zł |
+| Fakturownia | nie, tylko odczyt         | nie dotyczy                                | nie                       | nie                          | 0 zł, tylko odczyt      |
+
+Pozostałe programy porównuje poradnik [Faktura w ChatGPT: które programy wystawiają ją do KSeF](/poradnik/faktura-w-chatgpt-ksef).
 
 ## Najważniejsze dane
 

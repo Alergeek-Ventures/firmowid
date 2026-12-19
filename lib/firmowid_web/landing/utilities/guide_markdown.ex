@@ -58,7 +58,7 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdown do
   the hero picture, the text before the first `<h2>` the quoted introduction,
   and each `<h2>` a section. Images in sections get their alt text as a caption,
   a table of steps becomes step cards, a table of reports a grid of cards,
-  a table of requests a grid of links that open ChatGPT
+  a table of requests a grid of links that open ChatGPT, a table of tasks a checklist
   and the questions under `#{@faq_heading}` become collapsible entries.
   """
   @spec feature_layout(String.t()) :: feature_layout()
@@ -88,6 +88,7 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdown do
           |> steps()
           |> cards()
           |> prompts()
+          |> checks()
           |> String.replace(~r/<table>.*?<\/table>/s, ~s(<div class="table-scroll">\\0</div>))
           |> then(&if(faq?, do: faq_details(&1), else: &1))
 
@@ -177,6 +178,33 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdown do
           end
 
         ~s(<ul class="feature-prompts">#{items}</ul>)
+      end
+    )
+  end
+
+  # A table whose first column is "Zadanie" becomes a checklist: each task is
+  # ticked when its second cell starts with "tak" and crossed out otherwise, and
+  # what follows the comma is the note (see `.feature-checks` in assets/css/landing.css).
+  defp checks(html) do
+    Regex.replace(
+      ~r/<table>\s*<thead>\s*<tr>\s*<th>Zadanie<\/th>.*?<\/thead>\s*<tbody>(.*?)<\/tbody>\s*<\/table>/s,
+      html,
+      fn _, rows ->
+        items =
+          for [_, row] <- Regex.scan(~r/<tr>(.*?)<\/tr>/s, rows) do
+            [task, answer] = for [_, cell] <- Regex.scan(~r/<td>(.*?)<\/td>/s, row), do: cell
+            class = if String.starts_with?(answer, "tak"), do: "yes", else: "no"
+
+            note =
+              case String.split(answer, ", ", parts: 2) do
+                [_, note] -> "<span>#{note}</span>"
+                [_] -> ""
+              end
+
+            ~s(<li class="#{class}"><b>#{task}</b>#{note}</li>)
+          end
+
+        ~s(<ul class="feature-checks">#{items}</ul>)
       end
     )
   end

@@ -44,16 +44,27 @@
 /* Feature pages: requests as links that open ChatGPT with the request typed in. */
 .feature-prompts { display: grid; gap: 12px; margin-top: 24px; font-family: var(--font-sans); }
 @media (min-width: 640px) { .feature-prompts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.feature-prompts > li > a { position: relative; display: block; height: 100%; border: 1px solid var(--color-grey-200); border-radius: 4px; background: #fff; padding: 20px 52px 20px 20px; text-decoration: none; transition: border-color .2s, transform .2s; }
-.feature-prompts > li > a:hover { border-color: var(--color-rust-500); transform: translateY(-2px); }
-.feature-prompts > li > a::after { content: "↗"; position: absolute; top: 18px; right: 20px; font-size: 18px; line-height: 1; color: var(--color-rust-600); }
+.feature-prompts > li > a { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--color-grey-200); border-radius: 4px; background: #fff; padding: 20px; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.feature-prompts > li > a:hover { border-color: var(--color-rust-500); transform: translateY(-2px); box-shadow: 0 16px 30px -22px rgba(87, 54, 35, .55); }
+.feature-prompts > li > a::after { content: "Otwórz w ChatGPT ↗"; margin-top: auto; padding-top: 16px; font-size: 13px; line-height: 1; font-weight: 600; color: var(--color-rust-700); }
 .feature-prompts > li b { display: block; font-size: 16px; line-height: 1.35; font-weight: 600; color: #0f0f0f; }
 .feature-prompts > li span { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.4; font-weight: 400; color: var(--color-grey-700); }
+
+/* Feature pages: tasks as a checklist, ticked or crossed out, each with a short note. */
+.feature-checks { display: grid; gap: 0 32px; font-family: var(--font-sans); border-top: 1px solid var(--color-grey-200); }
+@media (min-width: 640px) { .feature-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.feature-checks > li { position: relative; border-bottom: 1px solid var(--color-grey-200); padding: 16px 0 16px 38px; }
+.feature-checks > li::before { content: "✓"; position: absolute; top: 16px; left: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--color-teal-700); font-size: 13px; line-height: 1; font-weight: 700; color: #fff; }
+.feature-checks > li.no::before { content: "×"; background: var(--color-grey-300); color: var(--color-grey-700); font-size: 16px; }
+.feature-checks > li > b { display: block; font-size: 16px; line-height: 1.35; font-weight: 600; color: #0f0f0f; }
+.feature-checks > li.no > b { color: var(--color-grey-700); }
+.feature-checks > li > span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--color-grey-600); }
 
 /* Feature pages (/funkcje/<slug>): steps with screenshots. The highlighted step
    and its screen take turns, 3.5 s each; data-steps sets the cycle length. */
 .feature-flow { display: grid; gap: 24px; align-items: center; }
 @media (min-width: 1024px) { .feature-flow { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; } }
+.feature-flow + p { margin-top: 24px; }
 .feature-flow ol.steps { grid-template-columns: 1fr !important; gap: 8px; }
 .feature-flow .steps > li { padding: 14px 18px 14px 60px !important; transition: none; }
 .feature-flow .steps > li::before { top: 14px !important; left: 18px !important; }
