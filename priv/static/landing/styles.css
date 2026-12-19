@@ -689,7 +689,7 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
 .js .shot .shot__pair .to{opacity:0;transition:opacity .5s .7s}
 .js .shot.on .shot__pair .from{transform:none}.js .shot.on .shot__pair .to{opacity:1}
 .shot__proj li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:10px 14px;padding:18px 0}
-.shot__proj b{font-size:17px;letter-spacing:.05em}
+.shot__proj b{font-size:19px;font-weight:600}
 .shot__proj strong{font-size:clamp(26px,3.2vw,40px);line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .shot__proj i{grid-column:1/-1;height:10px;width:calc(var(--w)*1%);background:var(--keep);border-radius:3px;transform-origin:left;transition:transform .9s .3s var(--ease)}
 .shot__proj li:nth-child(2) i{opacity:.55}.shot__proj i.neg{background:var(--r600)}
