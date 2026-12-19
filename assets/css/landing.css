@@ -60,6 +60,18 @@
 .feature-checks > li.no > b { color: var(--color-grey-700); }
 .feature-checks > li > span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--color-grey-600); }
 
+/* Feature pages with `sections: "wide"`: headings above the sections and the
+   content across the whole width, laid out like /ksef. */
+.feature-wide :is(p, ul:not([class]), ol:not([class])) { max-width: 68ch; }
+.feature-wide figure, .feature-wide details, .feature-wide .feature-checks + p { max-width: 860px; }
+@media (min-width: 1024px) {
+  .feature-wide .feature-prompts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feature-wide .feature-checks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.feature-wide :not(.feature-flow) > ol.steps > li { border-color: transparent; background: var(--landing-beige); padding: 64px 24px 24px; }
+.feature-wide :not(.feature-flow) > ol.steps > li::before { top: 24px; left: 24px; background: #0f0f0f; color: #fff; }
+.feature-wide :not(.feature-flow) > ol.steps > li:nth-child(2)::before { background: var(--color-rust-500); color: #0f0f0f; }
+
 /* Feature pages (/funkcje/<slug>): steps with screenshots. The highlighted step
    and its screen take turns, 3.5 s each; data-steps sets the cycle length. */
 .feature-flow { display: grid; gap: 24px; align-items: center; }

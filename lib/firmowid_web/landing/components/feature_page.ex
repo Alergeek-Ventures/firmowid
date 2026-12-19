@@ -57,7 +57,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
     >
       <.landing_navbar />
 
-      <main>
+      <main class={@landing.wide_sections? && "feature-wide"}>
         <section class="pt-28 pb-14 lg:pt-36 lg:pb-24">
           <div class="mx-auto grid w-[min(1140px,calc(100%-32px))] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div>
@@ -366,7 +366,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
           <.intro_quote intro={@layout.intro} author={@author} />
         </section>
 
-        <%= for section <- @layout.sections do %>
+        <%= for {section, number} <- Enum.with_index(@layout.sections, 1) do %>
           <section
             :if={section.faq? && @layout.intro != "" && @landing.quote_before_faq?}
             class="pt-16 lg:pt-24"
@@ -382,13 +382,31 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
           >
             <div class={[
               "mx-auto grid w-[min(1140px,calc(100%-32px))] grid-cols-[minmax(0,1fr)] gap-6 lg:gap-14",
-              if(section.wide?, do: "lg:gap-10", else: "lg:grid-cols-[minmax(0,.34fr)_minmax(0,.66fr)]")
+              cond do
+                @landing.wide_sections? -> "gap-8 lg:gap-12"
+                section.wide? -> "lg:gap-10"
+                true -> "lg:grid-cols-[minmax(0,.34fr)_minmax(0,.66fr)]"
+              end
             ]}>
-              <h2 class={[
-                "text-[clamp(28px,3vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-balance",
-                !section.wide? &&
-                  "lg:sticky lg:top-[calc(var(--landing-nav-height)+24px)] lg:self-start"
-              ]}>
+              <header :if={@landing.wide_sections?}>
+                <p
+                  :if={!section.faq?}
+                  class="mb-3.5 text-[13px] font-semibold tracking-[.08em] text-rust-700 tabular-nums"
+                >
+                  {number |> Integer.to_string() |> String.pad_leading(2, "0")}
+                </p>
+                <h2 class="max-w-[22ch] text-[clamp(32px,4.2vw,52px)] leading-[1.06] font-bold tracking-[-0.035em] text-balance">
+                  {Phoenix.HTML.raw(section.title)}
+                </h2>
+              </header>
+              <h2
+                :if={!@landing.wide_sections?}
+                class={[
+                  "text-[clamp(28px,3vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-balance",
+                  !section.wide? &&
+                    "lg:sticky lg:top-[calc(var(--landing-nav-height)+24px)] lg:self-start"
+                ]}
+              >
                 {Phoenix.HTML.raw(section.title)}
               </h2>
               <div class={section_body_styles()}>

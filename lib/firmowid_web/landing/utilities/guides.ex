@@ -72,6 +72,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           note: String.t() | nil,
           author: :stanislaw | :franek,
           quote_before_faq?: boolean(),
+          wide_sections?: boolean(),
           facts: [%{label: String.t(), value: String.t()}],
           cta: %{label: String.t(), href: String.t()} | nil,
           confirm:
@@ -381,6 +382,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                 author: quote_author.(landing["author"]),
                 # `quote: "faq"` moves the quoted introduction from under the hero to above the questions.
                 quote_before_faq?: landing["quote"] == "faq",
+                # `sections: "wide"` puts every heading above its section, as on /ksef.
+                wide_sections?: landing["sections"] == "wide",
                 facts: facts,
                 cta: cta,
                 confirm: confirm,
