@@ -6,7 +6,7 @@ updated: 2026-12-14
 landing:
   kicker: "Funkcje · ChatGPT"
   note: "Ty klikasz, nie czat"
-  quote: "end"
+  quote: "faq"
   cta:
     label: "Dodaj do ChatGPT"
     href: "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
@@ -134,6 +134,12 @@ Fakturę z ChatGPT wystawi też inFakt, ale w płatnym planie i z potwierdzeniem
 
 Zobacz też: [porównanie programów, które wystawiają faktury z ChatGPT](/poradnik/faktura-w-chatgpt-ksef) · [asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp) · [lista narzędzi](/pomoc/narzedzia-mcp) · [cennik](/cennik)
 
+## Claude, Cursor i inne
+
+Te same dane masz poza ChatGPT. Firmowid działa jako serwer MCP pod adresem `https://firmowid.pl/mcp`.
+
+[Asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp)
+
 ## Najczęstsze pytania
 
 ### Czy ChatGPT może wystawić fakturę w KSeF?
@@ -183,9 +189,3 @@ Nie. Widzi swój czas pracy, urlopy i projekty.
 ### Jak odłączyć plugin?
 
 Zmiana albo reset hasła w Firmowidzie odwołuje wszystkie połączenia, także to z ChatGPT.
-
-## Claude, Cursor i inne
-
-Te same dane masz poza ChatGPT. Firmowid działa jako serwer MCP pod adresem `https://firmowid.pl/mcp`.
-
-[Asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp)
