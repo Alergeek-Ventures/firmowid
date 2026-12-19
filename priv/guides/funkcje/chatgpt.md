@@ -21,7 +21,7 @@ landing:
       - name: "VAT 23%"
         amount: "460,00 zł"
     total: "2 460,00 zł"
-    status: "Przyjęta przez KSeF, numer KSeF wraca do rozmowy"
+    status: "Faktura FV 12/2026 jest w KSeF. Numer KSeF widzisz w rozmowie."
   facts:
     - label: "Plugin"
       value: "oficjalny, w katalogu ChatGPT"

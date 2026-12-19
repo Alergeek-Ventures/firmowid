@@ -62,7 +62,7 @@
 
 /* Feature pages with `sections: "wide"`: headings above the sections and the
    content across the whole width, laid out like /ksef. */
-.feature-wide :is(p, ul:not([class]), ol:not([class])) { max-width: 68ch; }
+.feature-wide section[id] :is(p, ul:not([class]), ol:not([class])) { max-width: 68ch; }
 .feature-wide figure, .feature-wide details, .feature-wide .feature-checks + p { max-width: 860px; }
 @media (min-width: 1024px) {
   .feature-wide .feature-prompts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
