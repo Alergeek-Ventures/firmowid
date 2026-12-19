@@ -64,7 +64,7 @@ defmodule FirmowidWeb.Landing.Views.Guides do
           product: guide.category && guide.category.product,
           product_register: Guides.index_page().product_register,
           share_url: Endpoint.url() <> guide.path,
-          page_title: guide.title,
+          page_title: guide.meta_title,
           meta_description: guide.description
         )
 

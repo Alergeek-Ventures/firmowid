@@ -54,6 +54,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           path: String.t(),
           breadcrumbs: [crumb()],
           title: String.t(),
+          meta_title: String.t(),
           description: String.t(),
           published: Date.t(),
           updated: Date.t(),
@@ -327,6 +328,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                     else: []
                   ),
               title: title,
+              # A shorter <title> for search results, where Google cuts long ones; the heading keeps `title`.
+              meta_title: Map.get(meta, "meta_title", title),
               description: Map.fetch!(meta, "description"),
               published: Date.from_iso8601!(Map.fetch!(meta, "published")),
               updated: Date.from_iso8601!(Map.fetch!(meta, "updated")),

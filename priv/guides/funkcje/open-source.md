@@ -1,5 +1,6 @@
 ---
 title: "Program do faktur KSeF open source na własny serwer"
+meta_title: "Open source: darmowy program do faktur KSeF"
 description: "Firmowid ma otwarty kod na licencji AGPL-3.0. Uruchomisz go na własnym serwerze bez opłaty licencyjnej. Co jest w kodzie i czym różni się od firmowid.pl."
 published: 2026-11-23
 updated: 2026-12-05
