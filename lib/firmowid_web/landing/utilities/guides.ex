@@ -8,7 +8,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   `updated` and, for guides and help articles, `category`; feature pages may add
   `landing` with `kicker`, `note`, `facts`, `cta`, a `label` and an `href` for a
   page whose first hero button leads outside Firmowid, `match`, the transfers paired with
-  invoices drawn in the hero, `split`, the bar showing where each 100 zł of
+  invoices drawn in the hero, `confirm`, the request and the invoice window drawn
+  there, `split`, the bar showing where each 100 zł of
   revenue went, and `timer`, the running timer with the month's
   hours by project drawn there, for their landing layout); the file name is the
   URL slug. Guide categories, in display order, and the guide index heading and
@@ -71,6 +72,16 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           author: :stanislaw | :franek,
           facts: [%{label: String.t(), value: String.t()}],
           cta: %{label: String.t(), href: String.t()} | nil,
+          confirm:
+            %{
+              prompt: String.t(),
+              number: String.t(),
+              buyer: String.t(),
+              items: [%{name: String.t(), amount: String.t()}],
+              total: String.t(),
+              status: String.t()
+            }
+            | nil,
           match: [
             %{
               payer: String.t(),
@@ -255,6 +266,22 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                   %{label: Map.fetch!(cta, "label"), href: Map.fetch!(cta, "href")}
                 end
 
+              confirm =
+                if confirm = landing["confirm"] do
+                  %{
+                    prompt: Map.fetch!(confirm, "prompt"),
+                    number: Map.fetch!(confirm, "number"),
+                    buyer: Map.fetch!(confirm, "buyer"),
+                    items:
+                      Enum.map(
+                        Map.fetch!(confirm, "items"),
+                        &%{name: Map.fetch!(&1, "name"), amount: Map.fetch!(&1, "amount")}
+                      ),
+                    total: Map.fetch!(confirm, "total"),
+                    status: Map.fetch!(confirm, "status")
+                  }
+                end
+
               match =
                 Enum.map(
                   landing["match"] || [],
@@ -309,6 +336,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                 author: quote_author.(landing["author"]),
                 facts: facts,
                 cta: cta,
+                confirm: confirm,
                 match: match,
                 timer: timer,
                 split: split

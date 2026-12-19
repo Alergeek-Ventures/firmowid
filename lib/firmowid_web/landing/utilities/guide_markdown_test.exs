@@ -99,6 +99,34 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdownTest do
       assert body =~ "<figcaption>Faktura kosztowa</figcaption>"
     end
 
+    test "turns a table of ChatGPT requests into links that open the request in ChatGPT" do
+      html = """
+      <h2>Polecenia</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Polecenie w ChatGPT</th>
+      <th>Co dostaniesz</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>„Które faktury są po terminie?”</td>
+      <td>listę faktur</td>
+      </tr>
+      </tbody>
+      </table>
+      """
+
+      [section] = GuideMarkdown.feature_layout(html).sections
+
+      assert section.html =~
+               ~s(<ul class="feature-prompts"><li><a href="https://chatgpt.com/?prompt=Firmowid%2C+kt%C3%B3re+faktury+s%C4%85+po+terminie%3F" target="_blank" rel="noopener noreferrer">) <>
+                 ~s(<b>„Które faktury są po terminie?”</b><span>listę faktur</span></a></li></ul>)
+
+      refute section.html =~ "<table>"
+    end
+
     test "turns step tables into cards, questions into collapsible entries and wraps comparisons" do
       html = """
       <p>Wstęp.</p>

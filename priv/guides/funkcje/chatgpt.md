@@ -9,6 +9,17 @@ landing:
   cta:
     label: "Dodaj do ChatGPT"
     href: "https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a"
+  confirm:
+    prompt: "Firmowid, wystaw fakturę dla Demopolu: 10 h konsultacji po 200 zł."
+    number: "FV 12/2026"
+    buyer: "Demopol sp. z o.o."
+    items:
+      - name: "Konsultacje, 10 h × 200,00 zł"
+        amount: "2 000,00 zł"
+      - name: "VAT 23%"
+        amount: "460,00 zł"
+    total: "2 460,00 zł"
+    status: "Przyjęta przez KSeF, numer KSeF wraca do rozmowy"
   facts:
     - label: "Plugin"
       value: "oficjalny, w katalogu ChatGPT"
@@ -64,9 +75,9 @@ Tę samą kartę otworzysz z aplikacji: Ustawienia → Integracje → „Dodaj d
 
 ## Polecenia na start
 
-Trzy pierwsze czekają na karcie pluginu w ChatGPT, wystarczy je kliknąć.
+Kliknij polecenie, a otworzy się w ChatGPT, gotowe do wysłania. Trzy pierwsze czekają też na karcie pluginu.
 
-| Polecenie                                                                                                             | Co dostaniesz                                       |
+| Polecenie w ChatGPT                                                                                                   | Co dostaniesz                                       |
 | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | „Które faktury sprzedażowe są po terminie i o ile dni?”                                                               | listę zaległych faktur z liczbą dni po terminie     |
 | „Chcę wystawić fakturę dla firmy. Zapytaj mnie o dane.”                                                               | pytania o nabywcę i pozycje, a potem okno faktury   |
