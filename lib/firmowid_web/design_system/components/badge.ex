@@ -4,15 +4,22 @@ defmodule FirmowidWeb.DesignSystem.Components.Badge do
   """
 
   use FirmowidUI, :html
-
-  @tones ~w(neutral success danger cost sales)
+  use FirmowidUI.Primitive
 
   @doc """
   Renders a status badge. `cost` and `sales` follow the ledger side; `success` and
   `danger` mark outcomes; everything else is `neutral`.
   """
   @spec badge(map()) :: Phoenix.LiveView.Rendered.t()
-  attr :tone, :string, values: @tones, default: "neutral"
+  variant :tone, ~w(neutral success danger cost sales), default: "neutral"
+
+  styles :tone,
+    neutral: "bg-grey-200 text-grey-800",
+    success: "bg-moss-200 text-moss-900",
+    danger: "bg-brick-200 text-brick-800",
+    cost: "bg-rust-200 text-rust-900",
+    sales: "bg-teal-200 text-teal-900"
+
   attr :class, :any, default: nil
   attr :rest, :global
   slot :inner_block, required: true
@@ -20,9 +27,9 @@ defmodule FirmowidWeb.DesignSystem.Components.Badge do
   def badge(assigns) do
     ~H"""
     <span
+      data-tone={@tone}
       class={[
-        "inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap [&>svg]:size-3.5",
-        badge_tone_styles(@tone),
+        "fw-badge inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap [&>svg]:size-3.5",
         @class
       ]}
       {@rest}
@@ -31,10 +38,4 @@ defmodule FirmowidWeb.DesignSystem.Components.Badge do
     </span>
     """
   end
-
-  defp badge_tone_styles("neutral"), do: "bg-grey-200 text-grey-800"
-  defp badge_tone_styles("success"), do: "bg-moss-200 text-moss-900"
-  defp badge_tone_styles("danger"), do: "bg-brick-200 text-brick-800"
-  defp badge_tone_styles("cost"), do: "bg-rust-200 text-rust-900"
-  defp badge_tone_styles("sales"), do: "bg-teal-200 text-teal-900"
 end

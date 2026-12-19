@@ -16,15 +16,21 @@ defmodule FirmowidWeb.DesignSystem.Components.Fields do
   @spec field_row(map()) :: Rendered.t()
   attr :label, :string, required: true
   attr :for, :string, default: nil
-  attr :layout, :string, values: ~w(stacked inline), default: "stacked"
+  variant :layout, ~w(stacked inline), default: "stacked"
   attr :class, :any, default: nil
   slot :inner_block, required: true
 
+  styles :layout,
+    stacked: "flex flex-col gap-1",
+    inline: "grid grid-cols-2 items-baseline gap-x-5"
+
+  styles :layout, [inline: "text-right"], part: "label"
+
   def field_row(assigns) do
     ~H"""
-    <div class={[field_row_layout_styles(@layout), @class]}>
-      <label :if={@for} for={@for} class={field_row_label_styles(@layout)}>{@label}</label>
-      <span :if={!@for} class={field_row_label_styles(@layout)}>{@label}</span>
+    <div data-layout={@layout} class={["fw-field-row", @class]}>
+      <label :if={@for} for={@for} class="fw-field-row-label text-sm/snug text-grey-700">{@label}</label>
+      <span :if={!@for} class="fw-field-row-label text-sm/snug text-grey-700">{@label}</span>
       <div class="min-w-0 text-base/snug text-grey-900">{render_slot(@inner_block)}</div>
     </div>
     """
@@ -93,10 +99,4 @@ defmodule FirmowidWeb.DesignSystem.Components.Fields do
     </svg>
     """
   end
-
-  defp field_row_layout_styles("stacked"), do: "flex flex-col gap-1"
-  defp field_row_layout_styles("inline"), do: "grid grid-cols-2 items-baseline gap-x-5"
-
-  defp field_row_label_styles("stacked"), do: "text-sm/snug text-grey-700"
-  defp field_row_label_styles("inline"), do: "text-right text-sm/snug text-grey-700"
 end

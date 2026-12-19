@@ -12,6 +12,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   """
 
   use FirmowidUI, :html
+  use FirmowidUI.Primitive
 
   import FirmowidWeb.DesignSystem.Components.CoreComponents, only: [popover: 1, show_popover: 1]
   import FirmowidWeb.DesignSystem.Components.IconButton
@@ -140,11 +141,13 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   attr :navigate, :string, default: nil
   attr :patch, :string, default: nil
   attr :href, :string, default: nil
-  attr :tone, :string, values: ~w(default danger), default: "default"
+  variant :tone, ~w(default danger), default: "default"
   attr :description, :string, default: nil
   attr :class, :any, default: nil
   attr :rest, :global, include: ~w(disabled)
   slot :inner_block, required: true
+
+  styles :tone, default: "text-grey-900", danger: "text-brick-700"
 
   def menu_item(%{href: href} = assigns) when is_binary(href) do
     ~H"""
@@ -153,10 +156,12 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
       href={@href}
       target="_blank"
       rel="noopener noreferrer"
+      data-tone={@tone}
       class={[
+        "fw-menu-item",
         menu_item_base_styles(),
         menu_item_layout_styles(@description),
-        menu_item_tone_styles(@tone),
+        menu_item_hover_styles(),
         @class
       ]}
       {@rest}
@@ -172,10 +177,12 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
     <button
       type="button"
       role="menuitem"
+      data-tone={@tone}
       class={[
+        "fw-menu-item",
         menu_item_base_styles(),
         menu_item_layout_styles(@description),
-        menu_item_tone_styles(@tone),
+        menu_item_hover_styles(),
         @class
       ]}
       {@rest}
@@ -192,10 +199,12 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
       role="menuitem"
       navigate={@navigate}
       patch={@patch}
+      data-tone={@tone}
       class={[
+        "fw-menu-item",
         menu_item_base_styles(),
         menu_item_layout_styles(@description),
-        menu_item_tone_styles(@tone),
+        menu_item_hover_styles(),
         @class
       ]}
       {@rest}
@@ -246,7 +255,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
       class={[
         "group/option items-center justify-between gap-3",
         menu_item_base_styles(),
-        menu_item_tone_styles("default"),
+        dropdown_option_tone_styles(),
         @class
       ]}
       {@rest}
@@ -277,9 +286,8 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   defp menu_item_layout_styles(nil), do: "items-center gap-2 whitespace-nowrap"
   defp menu_item_layout_styles(_description), do: "flex-col gap-1 py-2"
 
-  defp menu_item_tone_styles("default"),
-    do: "text-grey-900 hover:bg-grey-200 max-md:focus-visible:bg-grey-200 max-md:focus-visible:outline-none"
+  defp menu_item_hover_styles, do: "hover:bg-grey-200 max-md:focus-visible:bg-grey-200 max-md:focus-visible:outline-none"
 
-  defp menu_item_tone_styles("danger"),
-    do: "text-brick-700 hover:bg-grey-200 max-md:focus-visible:bg-grey-200 max-md:focus-visible:outline-none"
+  # An option takes the default menu item tone, which menu_item/1 keys on data-tone.
+  defp dropdown_option_tone_styles, do: "text-grey-900 " <> menu_item_hover_styles()
 end
