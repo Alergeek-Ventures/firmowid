@@ -442,7 +442,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       class="relative flex"
       phx-change="upload"
       phx-submit="upload"
-      phx-drop-target={!@locked? && @upload.ref}
     >
       <div class="hidden">
         <.live_file_input upload={@upload} disabled={@locked?} />
@@ -530,6 +529,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     </div>
     """
   end
+
+  @doc "Whether the matching panel offers the `invoice_upload` slot in the transaction's state."
+  @spec offers_invoice_upload?(Transaction.t()) :: boolean()
+  def offers_invoice_upload?(transaction), do: state(transaction) not in [:salary, :skipped]
 
   defp state(%Transaction{has_salary?: true}), do: :salary
   defp state(%Transaction{reconciliation_status: :skipped}), do: :skipped
