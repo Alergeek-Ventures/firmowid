@@ -112,7 +112,17 @@ defmodule Firmowid.Analytics do
   browser belongs to the team and, when the request carried one, their address (see
   FirmowidWeb.Infrastructure.Utilities.PosthogVisitor).
   """
-  @type visitor :: %{consent: consent(), internal?: boolean(), ip: String.t() | nil}
+  @type visitor :: %{
+          required(:consent) => consent(),
+          required(:internal?) => boolean(),
+          required(:ip) => String.t() | nil,
+          optional(:ad_click) => ad_click() | nil
+        }
+
+  @typedoc "The Google Ads click a visitor arrived from: its parameter, ID and Unix time."
+  @type ad_click :: %{type: String.t(), id: String.t(), clicked_at: integer()}
+
+  @ad_click_cookie ~r/\A(gclid|gbraid|wbraid):([\w-]{1,200}):(\d{10})\z/
 
   @consent_values %{accepted: "accepted", rejected: "rejected", undecided: "undecided"}
   @registration_outcomes [:success, :email_taken, :password_too_short, :other]
@@ -278,16 +288,35 @@ defmodule Firmowid.Analytics do
   def consent_status(_value), do: :undecided
 
   @doc """
+  Reads the Google Ads click from the fw_ad_click cookie value (written by
+  assets/js/telemetry/ad_click.js), or nil when there is none or it is malformed.
+  """
+  @spec ad_click(term()) :: ad_click() | nil
+  def ad_click(value) when is_binary(value) do
+    case Regex.run(@ad_click_cookie, value, capture: :all_but_first) do
+      [type, id, clicked_at] -> %{type: type, id: id, clicked_at: String.to_integer(clicked_at)}
+      nil -> nil
+    end
+  end
+
+  def ad_click(_value), do: nil
+
+  @doc """
   Captures a successful password, Google or sign-in code account registration, without requiring an organization.
 
   The event stays account-linked, so it is sent even after the visitor rejected analytics and
   carries "consent" => "rejected" instead. With geolocation on, that choice does not remove the
   visitor's address from the event: account events keep their `$ip`.
+
+  A visitor who accepted the cookie banner and arrived from a Google Ads click also gets the
+  click (`ad_click_type`, `ad_click_id`, `ad_click_at`), which is uploaded to Google Ads as an
+  offline conversion.
   """
   @spec capture_account_created(map(), :password | :google | :email_code, visitor()) :: :ok
   def capture_account_created(%{id: user_id}, method, visitor)
       when not is_nil(user_id) and method in [:password, :google, :email_code] and is_map(visitor) do
-    capture_account_event("account_created", user_id, method, visitor_properties(visitor))
+    properties = visitor |> visitor_properties() |> put_ad_click(visitor)
+    capture_account_event("account_created", user_id, method, properties)
   end
 
   def capture_account_created(_user, _method, _visitor), do: :ok
@@ -527,6 +556,16 @@ defmodule Firmowid.Analytics do
     |> put_internal(visitor)
     |> put_ip(visitor)
   end
+
+  defp put_ad_click(properties, %{consent: :accepted, ad_click: %{type: type, id: id, clicked_at: clicked_at}}) do
+    Map.merge(properties, %{
+      "ad_click_type" => type,
+      "ad_click_id" => id,
+      "ad_click_at" => clicked_at |> DateTime.from_unix!() |> DateTime.to_iso8601()
+    })
+  end
+
+  defp put_ad_click(properties, _visitor), do: properties
 
   defp put_internal(properties, %{internal?: true}), do: Map.put(properties, "is_internal", true)
   defp put_internal(properties, _visitor), do: properties

@@ -7,6 +7,10 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PosthogVisitor do
   assets/js/telemetry/internal.js). A LiveView cannot read cookies, so its socket gets the
   same values as connect parameters (see assets/js/live_socket.js).
 
+  After consent the fw_ad_click cookie carries the Google Ads click the visitor arrived from
+  (see assets/js/telemetry/ad_click.js). Only requests read it: accounts are created in
+  `FirmowidWeb.Auth.Controllers.AuthController`.
+
   A request also carries the visitor's address, but only from a valid `CF-Connecting-IP`
   (see `FirmowidWeb.Infrastructure.Utilities.ClientIp`). Connect parameters come from the
   browser, so a LiveView event has no address.
@@ -23,7 +27,8 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PosthogVisitor do
     %{
       consent: Analytics.consent_status(conn.cookies["cookie_consent"]),
       internal?: conn.cookies["fw_internal"] == "1",
-      ip: ClientIp.from_conn(conn)
+      ip: ClientIp.from_conn(conn),
+      ad_click: Analytics.ad_click(conn.cookies["fw_ad_click"])
     }
   end
 

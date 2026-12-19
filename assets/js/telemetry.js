@@ -1,3 +1,4 @@
+import { forgetAdClick, rememberAdClick } from "./telemetry/ad_click";
 import { consentAccepted, consentRejected } from "./telemetry/consent";
 import { internalTraffic } from "./telemetry/internal";
 import {
@@ -25,15 +26,18 @@ export function initTelemetry() {
 
   if (consentAccepted()) {
     enableSentryReplay();
+    rememberAdClick();
   }
 }
 
 export function acceptTelemetry() {
   enableSentryReplay();
   acceptPosthog();
+  rememberAdClick();
 }
 
 export function optOutTelemetry() {
   disableSentryReplay();
   optOutPosthog();
+  forgetAdClick();
 }
