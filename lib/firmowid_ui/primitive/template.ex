@@ -49,6 +49,15 @@ defmodule FirmowidUI.Primitive.Template do
 
   defp root_start(template), do: byte_size(template) - byte_size(String.trim_leading(template))
 
+  @doc "The name of a tag (`div`, `.link`, `FirmowidUI.Components.Button.button`), from its opening."
+  @spec tag_name(String.t()) :: String.t() | nil
+  def tag_name(tag) do
+    case Regex.run(~r/\A<([A-Za-z.][\w.]*)/, tag) do
+      [_match, name] -> name
+      nil -> nil
+    end
+  end
+
   @doc "Whether the template starts, after comments and whitespace, with an opening tag."
   @spec starts_with_tag?(String.t()) :: boolean()
   def starts_with_tag?(template), do: template |> String.trim_leading() |> String.match?(~r/\A<[A-Za-z.]/)

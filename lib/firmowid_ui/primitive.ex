@@ -33,7 +33,9 @@ defmodule FirmowidUI.Primitive do
   not Phoenix's private tokenizer) must:
 
     * render one root element, reflect every variant on it as `data-<variant>={@<variant>}` and
-      carry the markers in its `class`;
+      carry the markers in its `class`. A root that is itself a primitive (`<Module.fun>`) may
+      instead pass a variant on as `<variant>={@<variant>}` when that primitive declares the
+      variant with all its values: it reflects it as `data-<variant>` (MonthPicker's Button);
     * not read a variant, directly or through an assign the body computes from it, in a class
       expression, in a root attribute other than `data-*`, `role` and `aria-*` (the tag
       included), in a root spread, nor two variants in one `:if`;
@@ -56,6 +58,7 @@ defmodule FirmowidUI.Primitive do
       Module.register_attribute(__MODULE__, :primitive_pending, accumulate: true)
       Module.register_attribute(__MODULE__, :primitive_components, accumulate: true)
       Module.register_attribute(__MODULE__, :primitive_clauses, accumulate: true)
+      Module.register_attribute(__MODULE__, :primitive_requires, accumulate: true)
       Module.register_attribute(__MODULE__, :primitive_css, persist: true)
       @on_definition FirmowidUI.Primitive
       @before_compile FirmowidUI.Primitive
@@ -230,10 +233,18 @@ defmodule FirmowidUI.Primitive do
 
     Enum.each(components, &check!(env, &1))
 
+    # A root primitive's variants were read at compile time, inside this macro, where the compiler
+    # does not see it. The same read in the module body makes this module compile-depend on that
+    # one, so a change to its values checks this module again.
+    requires =
+      for module <- env.module |> Module.get_attribute(:primitive_requires) |> Enum.uniq(),
+          do: quote(do: _ = unquote(module).__doop__())
+
     doop = Map.new(components, &{&1.name, doop(&1)})
     css = components |> Enum.map(&css(&1, env)) |> Enum.reject(&(&1 == "")) |> Enum.join("\n")
 
     quote do
+      unquote_splicing(requires)
       @primitive_css unquote(css)
 
       @doc """
@@ -385,16 +396,22 @@ defmodule FirmowidUI.Primitive do
     {root_line, root} = Template.root(template, line)
     reads = &reads(&1, clause.derived, names)
     attributes = Template.attributes(root, root_line)
+    inner = inner_variants(env, Template.tag_name(root))
+
+    passed =
+      for {_line, attr, _expr} = attribute <- attributes,
+          Enum.any?(component.variants, &passes?(attribute, &1, inner)),
+          do: attr
 
     check_one_root!(env, component, template, line, root_line, attributes)
 
     for variant <- component.variants,
         reflected = "data-#{dasherize(variant.name)}={@#{variant.name}}",
-        not Enum.any?(attributes, &reflects?(&1, variant.name)) do
+        not Enum.any?(attributes, &(reflects?(&1, variant.name) or passes?(&1, variant, inner))) do
       compile_error!(
         env,
         root_line,
-        "#{component.name}: the root must reflect the variant #{inspect(variant.name)}: add #{reflected}"
+        "#{component.name}: the root must reflect the variant #{inspect(variant.name)}: add #{reflected}#{local_hint(root)}"
       )
     end
 
@@ -411,6 +428,7 @@ defmodule FirmowidUI.Primitive do
     root_reads =
       for {attr_line, attr, refs} <- Template.attribute_refs(root, root_line),
           not exported_attribute?(attr),
+          attr not in passed,
           variant <- reads.(refs),
           do: {attr_line, attr, variant}
 
@@ -453,6 +471,47 @@ defmodule FirmowidUI.Primitive do
     do: attr == "data-#{dasherize(name)}"
 
   defp reflects?(_attribute, _name), do: false
+
+  # A primitive root reflects what it is passed (`size={@size}`) when it declares the variant
+  # with every value of ours: its own data-size then keys our rules too, in Doop as in the app.
+  defp passes?({_line, attr, {:@, _meta, [{name, _m, context}]}}, %{name: name, values: values}, inner)
+       when is_atom(context), do: attr == Atom.to_string(name) and values -- Map.get(inner, name, []) == []
+
+  defp passes?(_attribute, _variant, _inner), do: false
+
+  # A primitive root passes a variant on only in the remote form, which names its module.
+  defp local_hint(root) do
+    if String.starts_with?(Template.tag_name(root) || "", "."),
+      do: ", or render the primitive root in the remote form <Module.fun> to pass it on",
+      else: ""
+  end
+
+  # The variants of a primitive the root renders (`<FirmowidUI.Components.Button.button>`, or
+  # through an alias), by name with their values; none for an element or another component.
+  defp inner_variants(env, tag) do
+    with [_tag, alias_name, fun] <- Regex.run(~r/\A([A-Z][\w.]*)\.([a-z_]\w*)\z/, tag || ""),
+         {:ok, module} <- aliased(env, String.split(alias_name, ".")),
+         {:module, module} <- Code.ensure_compiled(module),
+         true <- function_exported?(module, :__doop__, 0),
+         :ok <- Module.put_attribute(env.module, :primitive_requires, module),
+         {_name, %{props: props}} <-
+           Enum.find(module.__doop__(), &(Atom.to_string(elem(&1, 0)) == fun)) do
+      Map.new(props, &{&1.name, &1.options})
+    else
+      _other -> %{}
+    end
+  end
+
+  # The module a tag names, through the module's aliases; only an existing atom, as the module
+  # it names must exist.
+  defp aliased(env, [first | rest]) do
+    base =
+      Enum.find_value(env.aliases, [first], fn {as, full} -> inspect(as) == first && [full] end)
+
+    {:ok, Module.safe_concat(base ++ rest)}
+  rescue
+    ArgumentError -> :error
+  end
 
   # The variants an expression reads, directly (`@tone`) or through the assigns the body computes
   # from them, transitively (`:classes` from `:color` from `:tone`;

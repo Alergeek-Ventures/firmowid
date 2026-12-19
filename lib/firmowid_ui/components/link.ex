@@ -22,6 +22,9 @@ defmodule FirmowidUI.Components.Link do
   """
 
   use FirmowidUI, :html
+  use FirmowidUI.Primitive
+
+  alias Phoenix.LiveView.Rendered
 
   @button_variants ~w(special primary tertiary secondary outline ghost destructive success plain)
   # The variants the shared button rules style (link too, though no caller uses it on a link).
@@ -46,7 +49,7 @@ defmodule FirmowidUI.Components.Link do
       <.link kind="unstyled" external="https://firmowid.pl">Firmowid</.link>
       <.link kind="unstyled" mailto="contact@alergeek.ventures">Skontaktuj się</.link>
   """
-  @spec link(map()) :: Phoenix.LiveView.Rendered.t()
+  @spec link(map()) :: Rendered.t()
   attr :class, :any, default: nil, doc: "Additional classes merged into the component."
 
   attr :rest, :global,
@@ -80,6 +83,23 @@ defmodule FirmowidUI.Components.Link do
 
   slot :inner_block, required: true
 
+  # The text kind is its own primitive (link_text/1), so its size exports to Doop; a variant, an
+  # accent or another size on it has no clause, as before.
+  def link(%{kind: "text", variant: nil, accent: nil, size: size} = assigns) when size in @sizes do
+    assigns = assign(assigns, :href, href(assigns))
+
+    ~H"""
+    <.link_text
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      size={@size}
+      class={@class}
+      {@rest}
+    >{render_slot(@inner_block)}</.link_text>
+    """
+  end
+
   def link(assigns) do
     assigns =
       assigns
@@ -112,17 +132,6 @@ defmodule FirmowidUI.Components.Link do
 
   defp link_classes(%{kind: "unstyled", variant: nil, accent: nil}), do: nil
 
-  defp link_classes(%{kind: "text", variant: nil, accent: nil, size: size}) do
-    [
-      "inline-flex items-center justify-center gap-1 whitespace-nowrap select-none transition duration-100 ease-out",
-      text_size_classes(size),
-      # Figma's "Link": Geist Medium, grey-700, darker on hover and rust while pressed.
-      "font-medium text-grey-700",
-      "hover:text-grey-900 active:text-rust-700",
-      "[&>svg]:size-4"
-    ]
-  end
-
   # The shared button styles (FirmowidUI.Utilities.ButtonStyles) key on the markers and data-*.
   # Any other variant or size, or an accent the primary and link variants lack, has no clause, as
   # the moduledoc promises (ButtonStyles raised on them before the styles moved to CSS).
@@ -137,6 +146,38 @@ defmodule FirmowidUI.Components.Link do
 
   defp button_data(_assigns), do: []
 
-  defp text_size_classes("big"), do: "text-base/[21px]"
-  defp text_size_classes("small"), do: "text-sm/4.5"
+  @doc """
+  Renders the `kind="text"` link of `link/1` (Figma's "Link": Geist Medium, grey-700, darker on
+  hover and rust while pressed). Pages call `link/1`, which checks the target and builds `href`.
+  """
+  @spec link_text(map()) :: Rendered.t()
+  attr :navigate, :any, default: nil
+  attr :patch, :any, default: nil
+  attr :href, :any, default: nil
+  variant :size, ~w(big small), default: "big", doc: "Figma-aligned size modifier."
+  attr :class, :any, default: nil
+
+  attr :rest, :global,
+    include:
+      ~w(aria-label target rel download phx-click phx-disable-with referrerpolicy style data-landing-cta data-landing-plan data-landing-billing-period)
+
+  slot :inner_block, required: true
+
+  styles :size, big: "text-base/[21px]", small: "text-sm/4.5"
+
+  def link_text(assigns) do
+    ~H"""
+    <Phoenix.Component.link
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      data-size={@size}
+      class={[
+        "fw-link-text inline-flex items-center justify-center gap-1 font-medium whitespace-nowrap text-grey-700 transition duration-100 ease-out select-none hover:text-grey-900 active:text-rust-700 [&>svg]:size-4",
+        @class
+      ]}
+      {@rest}
+    >{render_slot(@inner_block)}</Phoenix.Component.link>
+    """
+  end
 end

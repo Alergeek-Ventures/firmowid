@@ -4,6 +4,7 @@ defmodule FirmowidWeb.DesignSystem.Components.MonthPicker do
   """
 
   use FirmowidWeb, :html
+  use FirmowidUI.Primitive
 
   alias Phoenix.LiveView.Rendered
 
@@ -26,8 +27,13 @@ defmodule FirmowidWeb.DesignSystem.Components.MonthPicker do
     default: nil,
     doc: "label the trigger is sized for, so that its width does not follow the shown month"
 
-  attr :size, :string, values: @sizes, default: "big"
+  variant :size, ~w(big small), default: "big"
   attr :variant, :string, values: @variants, default: "tertiary"
+
+  # The icon has spacing in it, so the end padding compensates. Button reflects the size it is
+  # passed as data-size, which keys these rules too; they come after the shared button rules in
+  # primitives.css (FirmowidUI sorts before FirmowidWeb), so pr-* wins over the size's px-*.
+  styles :size, big: "min-w-42 pr-4", small: "min-w-38 pr-2"
 
   def month_picker(assigns) do
     ~H"""
@@ -35,16 +41,11 @@ defmodule FirmowidWeb.DesignSystem.Components.MonthPicker do
       as="label"
       variant={@variant}
       size={@size}
-      class={
-        [
-          "group has-disabled:bg-grey-100 has-disabled:text-grey-600",
-          !@show_on_mobile && "max-md:hidden",
-          # icon has "spacing" in it, we have to compensate
-          @size == "big" && "min-w-42 pr-4",
-          @size == "small" && "min-w-38 pr-2",
-          @class
-        ]
-      }
+      class={[
+        "fw-month-picker group has-disabled:bg-grey-100 has-disabled:text-grey-600",
+        !@show_on_mobile && "max-md:hidden",
+        @class
+      ]}
     >
       <Lucideicons.calendar_1 />
       <%!-- The hidden widest label shares the input's grid cell, so the cell is as wide as it. --%>
