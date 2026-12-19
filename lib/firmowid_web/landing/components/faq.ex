@@ -48,6 +48,12 @@ defmodule FirmowidWeb.Landing.Components.Faq do
               do: gettext("Questions and answers"),
               else: gettext("Before you ask — we may have already answered.")}
           </.dynamic_tag>
+          <%!-- Google takes the text under the heading for this page's snippet, so it says what the page answers --%>
+          <p :if={@standalone?} class="mt-6 text-h5/6.75 text-grey-700 lg:max-w-115">
+            {gettext(
+              "Answers about KSeF, bank integrations, data security, migration and Firmowid plans."
+            )}
+          </p>
           <p class="mt-6 text-h5/6.75 text-grey-700 lg:max-w-115">
             {gettext("Didn't find your question?")}
             <a

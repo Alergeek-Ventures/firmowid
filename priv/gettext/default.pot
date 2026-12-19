@@ -2343,6 +2343,7 @@ msgstr ""
 msgid "Another role"
 msgstr ""
 
+#: lib/firmowid_web/landing/components/faq.ex
 #: lib/firmowid_web/landing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Answers about KSeF, bank integrations, data security, migration and Firmowid plans."
