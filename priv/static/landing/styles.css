@@ -194,7 +194,7 @@ a.sheet:hover .sheet__more{color:var(--r700)}
 .stage__wires>path{stroke:var(--r400);stroke-width:2;stroke-linecap:round;stroke-dasharray:1 9;animation:dash 1.2s linear infinite}
 .stage__result{position:relative;width:min(100%,520px);margin-inline:auto}
 .sheet--result{padding:32px 32px 28px;container-type:inline-size}
-.stage__brand{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px}.stage__brand img{height:230px;width:auto;filter:drop-shadow(0 18px 18px rgba(87,54,35,.14))}.stage__brand .logo{font-size:var(--fs-40);letter-spacing:-.02em}
+.stage__brand{display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:8px}.stage__brand img{width:64px;height:64px;border-radius:50%;background:#fff;border:1px solid var(--g200)}.stage__brand .logo{font-size:var(--fs-24)}
 .result__cap{margin:0;font-family:var(--app);font-size:var(--fs-12);letter-spacing:.08em;text-transform:uppercase;color:var(--g600);font-weight:600}
 .result__num{margin-top:8px;font-family:var(--app);font-size:var(--fs-64);line-height:var(--lh-tight);font-weight:700;letter-spacing:-.03em;color:var(--keep);font-variant-numeric:tabular-nums}
 .bar100--sm{height:16px;margin-top:16px}
