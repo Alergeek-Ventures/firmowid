@@ -19,6 +19,8 @@
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:96px}
 body{margin:0;background:var(--g100);color:var(--ink);font-family:var(--land);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* the home page sits on white; cards there get a hairline so they do not melt into it */
+body.home{background:#fff}.home .shot,.home .sheet{border:1px solid var(--g200)}
 img,svg{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
