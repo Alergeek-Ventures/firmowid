@@ -52,6 +52,8 @@ Kliknij polecenie, a otworzy się w ChatGPT, gotowe do wysłania. Trzy pierwsze 
 
 Piszesz do ChatGPT tak, jak do człowieka. Firmowid dokłada do rozmowy dane Twojej firmy i okno, w którym zatwierdzasz fakturę.
 
+Nie masz jeszcze pluginu? [Dodasz go w czterech krokach](#jak-dodac-firmowida-do-chatgpt).
+
 | Krok    | Gdzie                   | Co                                                      |
 | ------- | ----------------------- | ------------------------------------------------------- |
 | Napisz  | czat w ChatGPT          | „Chcę wystawić fakturę dla firmy. Zapytaj mnie o dane.” |

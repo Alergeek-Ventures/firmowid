@@ -463,7 +463,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
   defp section_body_styles do
     [
       "min-w-0 text-[17px] leading-[1.65] text-grey-700",
-      "[&_p]:max-w-[62ch] [&_p+p]:mt-4 [&_p:has(+.table-scroll)]:mb-4 [&_.table-scroll+p]:mt-4 [&_.table-scroll+p]:text-[13px] [&_.table-scroll+p]:leading-normal [&_.table-scroll+p]:text-grey-600",
+      "[&_p]:max-w-[62ch] [&_p+p]:mt-4 [&_p:has(+.table-scroll)]:mb-4 [&_p:has(+ol.steps)]:mb-4 [&_.table-scroll+p]:mt-4 [&_.table-scroll+p]:text-[13px] [&_.table-scroll+p]:leading-normal [&_.table-scroll+p]:text-grey-600",
       "[&_a]:text-[#0f0f0f] [&_a]:underline [&_a]:decoration-rust-400 [&_a]:underline-offset-[3px] [&_a:hover]:text-rust-700",
       "[&_strong]:text-[#0f0f0f]",
       "[&_figcaption]:mt-3 [&_figcaption]:text-[13px] [&_figcaption]:text-grey-600 [&_figure]:my-8 [&_figure]:first:mt-0 [&_figure_img]:block [&_figure_img]:h-auto [&_figure_img]:w-full [&_figure_img]:rounded-[4px] [&_figure_img]:bg-white [&_figure_img]:p-2 [&_figure_img]:shadow-[0_1px_0_var(--color-grey-200),0_26px_50px_-30px_rgba(87,54,35,.45)]",
