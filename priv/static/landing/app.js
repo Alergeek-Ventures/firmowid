@@ -76,6 +76,30 @@
   }), { threshold: 0.18 });
   $$('.reveal').forEach(el => io.observe(el));
 
+  /* ---------- steps: the step nearest the middle of the screen is the active one,
+     and the pinned picture follows it ---------- */
+  const steps = $$('.step'), shots = $$('.shot');
+  if (steps.length) {
+    let active = 0, queued = false;
+    const pick = () => {
+      queued = false;
+      const mid = innerHeight * (innerWidth <= 860 ? 0.62 : 0.5);
+      let best = 0, gap = Infinity;
+      steps.forEach((s, i) => {
+        const r = s.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (d < gap) { gap = d; best = i; }
+      });
+      if (best === active) return;
+      active = best;
+      steps.forEach((s, i) => s.classList.toggle('on', i === best));
+      shots.forEach((s, i) => s.classList.toggle('on', i === best));
+      if (best === 4 && !reduce) tween($('#stepnum'), 0, 18400, 1100, fmt);
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(pick); } }, { passive: true });
+    addEventListener('resize', pick);
+    pick();
+  }
+
   /* ---------- timers ---------- */
   function tick(el, start) {
     let s = start;

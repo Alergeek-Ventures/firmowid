@@ -65,8 +65,8 @@
       <p class="hero__meta">
         <span>korzystaj w <img src="/images/landing/claude.svg" width="20" height="20" alt=""><img src="/images/landing/chatgpt.svg" width="20" height="20" alt=""><span class="sr">Claude i ChatGPT</span></span>
       </p>
-      <h1 id="headline">Projekt wygląda na zyskowny, dopóki go nie <span class="ul">policzysz.</span></h1>
-      <p class="hero__sub">Wysyłasz faktury do KSeF, przelewy łączą się z&nbsp;nimi same, a&nbsp;godziny zespołu masz w&nbsp;jednym miejscu. Firmowid sam analizuje każdy miesiąc i&nbsp;projekt.</p>
+      <h1 id="headline">Od wystawienia faktury do analizy <span class="ul">rentowności.</span></h1>
+      <p class="hero__sub">Podłączasz KSeF i&nbsp;bank. Firmowid łączy faktury, przelewy i&nbsp;godziny zespołu i&nbsp;pokazuje, ile zostaje w&nbsp;firmie.</p>
       <div class="hero__cta"><a class="btn btn--dark btn--big" href="/zarejestruj" data-landing-cta="hero_trial">Zacznij za darmo</a></div>
       <ul class="hero__ticks">
         <li>Plan darmowy na zawsze</li><li>Bez karty</li><li><a href="/ksef">Faktury KSeF bez limitu</a></li>
@@ -179,6 +179,68 @@
 </section>
 
 <!-- ============ FLOW ============ -->
+<section class="steps" id="kroki">
+  <div class="wrap">
+    <h2 class="steps__head reveal">Podłączasz KSeF i&nbsp;bank. <span>I&nbsp;masz więcej niż w&nbsp;programie do faktur.</span></h2>
+
+    <div class="steps__grid">
+      <div class="steps__list">
+        <article class="step on" data-step="0">
+          <h3>Faktury do KSeF bez limitu. <span>Za 0&nbsp;zł.</span></h3>
+          <p>W&nbsp;innych programach darmowy plan kończy się po kilku fakturach w&nbsp;miesiącu.</p>
+        </article>
+        <article class="step" data-step="1">
+          <h3>Przelew sam trafia do faktury. <span>Też za 0&nbsp;zł.</span></h3>
+          <p>Automatyczne połączenie z&nbsp;bankiem masz w&nbsp;planie Darmowym.</p>
+        </article>
+        <article class="step" data-step="2">
+          <h3>Wiesz, który projekt <span>zarabia.</span></h3>
+          <p>Godziny zespołu liczą się obok faktur i&nbsp;kosztów. Program do faktur zwykle tego nie ma.</p>
+        </article>
+        <article class="step" data-step="3">
+          <h3>O&nbsp;finanse firmy pytasz <span>ChatGPT albo Claude.</span></h3>
+          <p>Odpowiada z&nbsp;Twoich faktur, przelewów i&nbsp;godzin. Także w&nbsp;planie Darmowym.</p>
+        </article>
+        <article class="step" data-step="4">
+          <h3>I&nbsp;wiesz, ile zostaje <span>w&nbsp;firmie.</span></h3>
+          <p>Bo faktury, bank i&nbsp;godziny są w&nbsp;jednym miejscu.</p>
+        </article>
+      </div>
+
+      <div class="steps__stage" aria-hidden="true">
+        <div class="shot on" data-shot="0">
+          <ul class="shot__rows">
+            <li><b>BC/08/10/2026</b><span>26 568,00 zł</span><em>W&nbsp;KSeF&nbsp;✓</em></li>
+            <li><b>BC/09/10/2026</b><span>1 230,00 €</span><em>W&nbsp;KSeF&nbsp;✓</em></li>
+            <li><b>BC/10/10/2026</b><span>4 305,00 zł</span><em>W&nbsp;KSeF&nbsp;✓</em></li>
+          </ul>
+          <p class="shot__big">0&nbsp;zł<small>148 faktur w&nbsp;tym miesiącu</small></p>
+        </div>
+        <div class="shot" data-shot="1">
+          <div class="shot__pair"><div class="from"><small>Przelew z&nbsp;banku</small><b>+17 473,38 zł</b></div><i>↓</i><div class="to"><small>Faktura BC/09/09/2026</small><b>Opłacona ✓</b></div></div>
+        </div>
+        <div class="shot" data-shot="2">
+          <ul class="shot__proj">
+            <li><b>CODEXA</b><strong class="ok">+74 900&nbsp;zł</strong><i style="--w:100"></i></li>
+            <li><b>QUBIQ</b><strong>+22 600&nbsp;zł</strong><i style="--w:30"></i></li>
+            <li><b>NOVA</b><strong class="late">−8 300&nbsp;zł</strong><i class="neg" style="--w:11"></i></li>
+          </ul>
+        </div>
+        <div class="shot" data-shot="3">
+          <p class="shot__ask"><img src="/images/landing/chatgpt.svg" width="22" height="22" alt="" loading="lazy"><img src="/images/landing/claude-color.svg" width="22" height="22" alt="" loading="lazy"></p>
+          <p class="shot__q">Który projekt zarabia najwięcej?</p>
+          <p class="shot__a"><b>CODEXA.</b> Z&nbsp;każdych 100&nbsp;zł zostaje 35&nbsp;zł.</p>
+        </div>
+        <div class="shot" data-shot="4">
+          <p class="shot__num">+<span id="stepnum">18 400</span>&nbsp;zł</p>
+          <div class="shot__bar"><span style="--w:41"></span><span style="--w:18"></span><span style="--w:9"></span><span style="--w:9"></span><span style="--w:23"></span></div>
+          <p class="shot__foot">Z&nbsp;każdych 100&nbsp;zł przychodu zostało <b>23&nbsp;zł</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="flow" id="jak">
   <div class="wrap">
     <p class="kicker">Skąd są liczby</p>

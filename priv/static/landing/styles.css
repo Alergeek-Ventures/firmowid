@@ -649,3 +649,67 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .hero .hero__ticks{flex-direction:column;align-items:flex-start;gap:8px}
 }
 @media (max-width:380px){.hero h1{font-size:34px}.hero .hero__sub{font-size:15.5px}.hero .tabs{margin-top:28px}}
+
+/* ---------- steps: what sets Firmowid apart, one thing per screen ----------
+   The sentences scroll past, the picture on the right stays pinned and changes with them.
+   Without JavaScript every step is fully visible and the first picture stays. */
+.steps{padding-top:var(--sec)}
+.steps__head{max-width:none;text-align:center;font-size:clamp(34px,5.6vw,76px);line-height:1.03;letter-spacing:-.04em}
+.steps__head span{display:block;color:var(--g500)}
+.steps__grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);margin-top:clamp(8px,2vw,24px)}
+.step{display:flex;flex-direction:column;justify-content:center;min-height:80vh;transition:opacity .5s}
+.js .step:not(.on){opacity:.16}
+.step h3{font-size:clamp(34px,5vw,68px);line-height:1.03;font-weight:700;letter-spacing:-.04em}
+.step h3 span{color:var(--r700)}
+.step p{margin-top:22px;max-width:28ch;font-size:clamp(19px,2vw,26px);line-height:1.35;color:var(--g600)}
+.steps__stage{position:sticky;top:calc(50vh - 200px);align-self:start;height:400px;margin-top:calc(40vh - 200px)}
+.shot{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,3.4vw,44px);background:#fff;border-radius:10px;box-shadow:0 1px 0 var(--g200),0 34px 70px -34px rgba(87,54,35,.45);font-family:var(--app);opacity:0;visibility:hidden;transform:translateY(22px) scale(.975);transition:opacity .45s,transform .6s var(--ease),visibility 0s .45s}
+.shot.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .6s var(--ease)}
+.shot .ok{color:var(--keep)}.shot .late{color:var(--r700)}
+.shot__rows li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--g200);font-size:clamp(13px,1.35vw,17px)}
+.shot__rows b{font-weight:600}
+.shot__rows span{font-variant-numeric:tabular-nums;color:var(--g700);white-space:nowrap}
+.shot__rows b{white-space:nowrap}
+.shot__rows em{font-style:normal;font-weight:600;color:var(--keep);white-space:nowrap}
+.shot__big{margin-top:24px;font-size:clamp(56px,7vw,92px);line-height:1;font-weight:700;letter-spacing:-.04em}
+.shot__big small{display:block;margin-top:10px;font-size:17px;font-weight:400;letter-spacing:0;color:var(--g600)}
+.shot__pair{display:grid;gap:14px;justify-items:stretch}
+.shot__pair>div{padding:22px 26px;background:var(--g50);border:1px solid var(--g200);border-radius:6px}
+.shot__pair small{display:block;font-size:15px;color:var(--g600)}
+.shot__pair b{display:block;margin-top:6px;font-size:clamp(28px,3.4vw,42px);line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.shot__pair i{justify-self:center;font-style:normal;font-size:26px;line-height:1;color:var(--r600)}
+.shot__pair .to{border-color:var(--keep);background:var(--keep-soft)}.shot__pair .to b{color:var(--keep)}
+.js .shot .shot__pair .from{transform:translateY(-14px);transition:transform .7s .25s var(--ease)}
+.js .shot .shot__pair .to{opacity:0;transition:opacity .5s .7s}
+.js .shot.on .shot__pair .from{transform:none}.js .shot.on .shot__pair .to{opacity:1}
+.shot__proj li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:10px 14px;padding:18px 0}
+.shot__proj b{font-size:17px;letter-spacing:.05em}
+.shot__proj strong{font-size:clamp(26px,3.2vw,40px);line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.shot__proj i{grid-column:1/-1;height:10px;width:calc(var(--w)*1%);background:var(--keep);border-radius:3px;transform-origin:left;transition:transform .9s .3s var(--ease)}
+.shot__proj li:nth-child(2) i{opacity:.55}.shot__proj i.neg{background:var(--r600)}
+.js .shot:not(.on) .shot__proj i,.js .shot:not(.on) .shot__bar span{transform:scaleX(0)}
+.shot__ask{display:flex;gap:10px}
+.shot__q{align-self:flex-end;margin-top:22px;padding:14px 20px;background:var(--ink);color:#fff;border-radius:18px 18px 4px 18px;font-size:clamp(17px,1.8vw,21px)}
+.shot__a{align-self:flex-start;margin-top:14px;padding:16px 20px;background:var(--g100);border-radius:18px 18px 18px 4px;font-size:clamp(19px,2.1vw,25px);line-height:1.3}
+.js .shot .shot__a{opacity:0;transform:translateY(8px);transition:opacity .5s .8s,transform .5s .8s var(--ease)}
+.js .shot.on .shot__a{opacity:1;transform:none}
+.shot__num{font-size:clamp(52px,6.6vw,88px);line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--keep);font-variant-numeric:tabular-nums}
+.shot__bar{display:flex;gap:2px;height:20px;margin-top:26px;border-radius:4px;overflow:hidden}
+.shot__bar span{flex:none;width:calc(var(--w)*1% - 2px);background:var(--r600);transform-origin:left;transition:transform .8s .2s var(--ease)}
+.shot__bar span:nth-child(2){background:var(--r400);transition-delay:.3s}.shot__bar span:nth-child(3){background:var(--r300);transition-delay:.4s}.shot__bar span:nth-child(4){background:var(--g300);transition-delay:.5s}.shot__bar span:nth-child(5){background:var(--keep);transition-delay:.6s}
+.shot__foot{margin-top:18px;font-family:var(--land);font-size:19px;color:var(--g700)}.shot__foot b{color:var(--keep)}
+@media (max-width:860px){
+  .steps__head{text-align:left}
+  .steps__grid{display:flex;flex-direction:column-reverse;gap:0;margin-top:20px}
+  .steps__stage{top:70px;z-index:2;width:100%;height:270px;margin:0;background:var(--g100)}
+  .shot{inset:8px 0 12px;padding:20px;box-shadow:0 1px 0 var(--g200),0 14px 28px -18px rgba(87,54,35,.38)}
+  .shot__rows li{padding:8px 0;font-size:14px;gap:10px}
+  .shot__rows li:nth-child(3){display:none}
+  .shot__big{margin-top:14px;font-size:52px}.shot__big small{font-size:14px}
+  .shot__pair{gap:6px}.shot__pair>div{padding:12px 16px}.shot__pair small{font-size:13px}.shot__pair b{font-size:26px}.shot__pair i{font-size:18px}
+  .shot__proj li{padding:9px 0;gap:6px 10px}.shot__proj strong{font-size:24px}.shot__proj i{height:7px}
+  .shot__q{margin-top:14px;font-size:15px;padding:10px 14px}.shot__a{font-size:17px;padding:12px 14px}
+  .shot__num{font-size:50px}.shot__bar{margin-top:16px;height:14px}.shot__foot{font-size:15px}
+  .step{min-height:0;justify-content:flex-start;padding:30px 0 72px}
+}
+@media (prefers-reduced-motion:reduce){.js .step:not(.on){opacity:1}}
