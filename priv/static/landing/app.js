@@ -95,7 +95,8 @@
       });
       if (bar) {
         const box = $('.steps__list').getBoundingClientRect(), consent = $('.consent');
-        bar.classList.toggle('in', box.top < innerHeight * 0.55 && box.bottom > innerHeight * 0.45);
+        const head = steps[0].querySelector('h3').getBoundingClientRect();
+        bar.classList.toggle('in', head.bottom < innerHeight - bar.offsetHeight - 48 && box.bottom > innerHeight * 0.45);
         const p = Math.min(1, Math.max(0, (mid - box.top) / box.height)).toFixed(3);
         bar.style.setProperty('--p', p);
         $('.steps__stage').style.setProperty('--p', p);
