@@ -123,6 +123,7 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     assert hero =~ Guides.feature_page().confirm_button
     refute hero =~ "chatgpt-karta.webp"
     assert html =~ ~s(href="https://chatgpt.com/?prompt=Firmowid%2C+)
+    assert html =~ ~s(<main class="feature-wide">)
 
     bank = build_conn() |> get(~p"/funkcje/bank") |> html_response(200)
     [bank_hero | _] = String.split(bank, ~s(<section class="border-y))

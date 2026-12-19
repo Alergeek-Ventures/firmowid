@@ -171,7 +171,9 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdown do
           for [_, row] <- Regex.scan(~r/<tr>(.*?)<\/tr>/s, rows) do
             [prompt, result] = for [_, cell] <- Regex.scan(~r/<td>(.*?)<\/td>/s, row), do: cell
             {first, rest} = prompt |> String.trim("„") |> String.trim("”") |> String.split_at(1)
-            query = URI.encode_query(%{"prompt" => "Firmowid, " <> String.downcase(first) <> rest})
+
+            query =
+              URI.encode_query(%{"prompt" => "Firmowid, " <> String.downcase(first) <> rest})
 
             ~s(<li><a href="https://chatgpt.com/?#{query}" target="_blank" rel="noopener noreferrer">) <>
               ~s(<b>#{prompt}</b><span>#{result}</span></a></li>)
