@@ -91,7 +91,7 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     html = conn |> get(~p"/funkcje/bank") |> html_response(200)
 
     assert html =~ Guides.feature_page().match_transfer
-    assert html =~ "Północny Kod"
+    assert html =~ "Demopol"
     assert html =~ ~s(<tr class="firmowid">)
     assert html =~ ~s(href="#banki-i-waluty")
     assert html =~ ~s(src="/images/landing/banks/pkobp.png")
