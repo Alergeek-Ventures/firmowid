@@ -41,6 +41,15 @@
 .feature-cards > li > b::before { content: "np. "; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--color-grey-600); }
 .feature-cards > li > p { margin-top: 8px; font-size: 14.5px; line-height: 1.4; }
 
+/* Feature pages: requests as links that open ChatGPT with the request typed in. */
+.feature-prompts { display: grid; gap: 12px; margin-top: 24px; font-family: var(--font-sans); }
+@media (min-width: 640px) { .feature-prompts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.feature-prompts > li > a { position: relative; display: block; height: 100%; border: 1px solid var(--color-grey-200); border-radius: 4px; background: #fff; padding: 20px 52px 20px 20px; text-decoration: none; transition: border-color .2s, transform .2s; }
+.feature-prompts > li > a:hover { border-color: var(--color-rust-500); transform: translateY(-2px); }
+.feature-prompts > li > a::after { content: "↗"; position: absolute; top: 18px; right: 20px; font-size: 18px; line-height: 1; color: var(--color-rust-600); }
+.feature-prompts > li b { display: block; font-size: 16px; line-height: 1.35; font-weight: 600; color: #0f0f0f; }
+.feature-prompts > li span { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.4; font-weight: 400; color: var(--color-grey-700); }
+
 /* Feature pages (/funkcje/<slug>): steps with screenshots. The highlighted step
    and its screen take turns, 3.5 s each; data-steps sets the cycle length. */
 .feature-flow { display: grid; gap: 24px; align-items: center; }

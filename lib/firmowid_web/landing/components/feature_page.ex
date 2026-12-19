@@ -1,7 +1,7 @@
 defmodule FirmowidWeb.Landing.Components.FeaturePage do
   @moduledoc """
   Landing layout of a feature page (`/funkcje/:slug`), in the style of the home
-  page and the case studies: a hero with the screenshot (or transfers paired with invoices, a running timer, or the split of each 100 zł of revenue) on a sheet of paper, the
+  page and the case studies: a hero with the screenshot (or a request and the invoice window it opens, transfers paired with invoices, a running timer, or the split of each 100 zł of revenue) on a sheet of paper, the
   facts strip, the introduction quoted in a dark block, sections with tables and
   captioned screenshots, logo rows, collapsible questions and the closing call to action.
 
@@ -112,9 +112,55 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
             </div>
 
             <figure
-              :if={@layout.hero || @landing.match != [] || @landing.timer || @landing.split}
+              :if={
+                @layout.hero || @landing.confirm || @landing.match != [] || @landing.timer ||
+                  @landing.split
+              }
               class="relative m-0 mb-10 lg:mb-0"
             >
+              <div
+                :if={@landing.confirm}
+                class="rotate-[1.2deg] rounded-[4px] bg-white p-5 font-sans shadow-[0_1px_0_var(--color-grey-200),0_30px_60px_-30px_rgba(87,54,35,.45)] sm:p-7"
+              >
+                <p class="text-caps-sm font-semibold tracking-[.08em] text-grey-600 uppercase">
+                  {@texts.confirm_write}
+                </p>
+                <p class="mt-2.5 rounded-[4px] border border-grey-300 bg-grey-50 px-3.5 py-2.5 text-[15px] font-medium">
+                  {@landing.confirm.prompt}
+                </p>
+                <p class="mt-6 text-caps-sm font-semibold tracking-[.08em] text-grey-600 uppercase">
+                  {@texts.confirm_window}
+                </p>
+                <div class="mt-2.5 rounded-[4px] border border-rust-200 bg-(--landing-beige) p-4 sm:p-5">
+                  <p class="flex items-baseline justify-between gap-3">
+                    <span class="text-[17px] font-semibold">{@texts.confirm_title}</span>
+                    <span class="text-[13px] font-medium text-grey-700 tabular-nums">
+                      {@landing.confirm.number}
+                    </span>
+                  </p>
+                  <p class="mt-1 text-sm text-grey-700">{@landing.confirm.buyer}</p>
+                  <p
+                    :for={item <- @landing.confirm.items}
+                    class="mt-3 flex items-baseline justify-between gap-3 border-t border-rust-200 pt-3 text-sm first-of-type:mt-4"
+                  >
+                    <span class="min-w-0 truncate">{item.name}</span>
+                    <span class="font-medium whitespace-nowrap tabular-nums">{item.amount}</span>
+                  </p>
+                  <p class="mt-3 flex items-baseline justify-between gap-3 border-t border-rust-200 pt-3 text-[15px] font-semibold">
+                    <span>{@texts.confirm_total}</span>
+                    <span class="whitespace-nowrap tabular-nums">{@landing.confirm.total}</span>
+                  </p>
+                  <span class="mt-4 flex min-h-11 items-center justify-center rounded-[4px] bg-[#0f0f0f] px-5 text-[15px] font-semibold text-white">
+                    {@texts.confirm_button}
+                  </span>
+                </div>
+                <p class="mt-4 flex items-center gap-2.5 text-sm font-medium text-teal-800">
+                  <span class="grid size-5 shrink-0 place-items-center rounded-full bg-teal-700 text-caps-sm/none font-bold text-white">
+                    ✓
+                  </span>
+                  {@landing.confirm.status}
+                </p>
+              </div>
               <div
                 :if={@landing.match != []}
                 class="rotate-[1.2deg] rounded-[4px] bg-white p-4 font-sans shadow-[0_1px_0_var(--color-grey-200),0_30px_60px_-30px_rgba(87,54,35,.45)] sm:p-6"
@@ -269,7 +315,10 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
                 </div>
               </div>
               <div
-                :if={@layout.hero && @landing.match == [] && !@landing.timer && !@landing.split}
+                :if={
+                  @layout.hero && !@landing.confirm && @landing.match == [] && !@landing.timer &&
+                    !@landing.split
+                }
                 class="rotate-[1.2deg] rounded-[4px] bg-white p-2.5 shadow-[0_1px_0_var(--color-grey-200),0_30px_60px_-30px_rgba(87,54,35,.45)] sm:p-3.5"
               >
                 <img
