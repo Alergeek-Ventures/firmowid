@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Landing.Views.Index do
   use FirmowidWeb, :live_view
 
   import FirmowidWeb.Landing.Components.Faq
+  import FirmowidWeb.Landing.Components.FeaturesHub
   import FirmowidWeb.Landing.Components.Hero
   import FirmowidWeb.Landing.Components.Pricing
   import FirmowidWeb.Landing.Components.Primitives
@@ -33,7 +34,8 @@ defmodule FirmowidWeb.Landing.Views.Index do
        |> assign(metadata(socket.assigns.live_action))
        |> assign(public_marketing?: true)
        |> assign(billing_period: "monthly")
-       |> assign(open_faq: nil), layout: false}
+       |> assign(open_faq: nil)
+       |> assign(features_hub?: Gettext.get_locale(Firmowid.Gettext) == "pl"), layout: false}
     end
   end
 
@@ -66,11 +68,14 @@ defmodule FirmowidWeb.Landing.Views.Index do
         <.hero_section :if={@live_action == :home} />
         <.top_metrics_section :if={@live_action == :home} />
         <.audience_section :if={@live_action == :home} />
+        <.features_hub :if={@live_action == :features && @features_hub?} />
         <.capabilities_section
-          :if={@live_action in [:home, :features]}
+          :if={@live_action == :home || (@live_action == :features && !@features_hub?)}
           heading_tag={if @live_action == :features, do: "h1", else: "h2"}
         />
-        <.assistants_section :if={@live_action in [:home, :features]} />
+        <.assistants_section :if={
+          @live_action == :home || (@live_action == :features && !@features_hub?)
+        } />
         <.proof_section :if={@live_action == :home} />
         <.how_it_works_section :if={@live_action == :home} />
         <.pricing_section
@@ -116,7 +121,7 @@ defmodule FirmowidWeb.Landing.Views.Index do
 
   defp metadata(:features) do
     [
-      page_title: gettext("Firmowid features: KSeF, banking and your team"),
+      page_title: features_title(Gettext.get_locale(Firmowid.Gettext)),
       meta_description: features_description(Gettext.get_locale(Firmowid.Gettext))
     ]
   end
@@ -135,6 +140,10 @@ defmodule FirmowidWeb.Landing.Views.Index do
       meta_description: gettext("Answers about KSeF, bank integrations, data security, migration and Firmowid plans.")
     ]
   end
+
+  # The Polish title and description live with the feature pages, so changing them waits on no translation.
+  defp features_title("pl"), do: Guides.features_hub().title
+  defp features_title(_locale), do: gettext("Firmowid features: KSeF, banking and your team")
 
   # The Polish description lives with the feature pages, so changing it waits on no translation.
   defp features_description("pl"), do: Guides.features_description()
