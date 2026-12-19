@@ -595,8 +595,8 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 /* ---------- vertical rhythm ----------
    One section gap everywhere: every section brings its own top padding and no
    bottom padding, except where the background changes after it. */
-:root{--sec:120px;--head:48px}
-@media (max-width:860px){:root{--sec:80px;--head:32px}}
+:root{--sec:120px;--head:48px;--gap:40px}
+@media (max-width:860px){:root{--sec:80px;--head:32px;--gap:24px}}
 .hero,.flow,.assist,.bento,.cases,.pricing,.faq,.team{padding-top:var(--sec);padding-bottom:0}
 .oss{margin-top:var(--sec);padding:56px 0}
 .hero{padding-top:clamp(16px,4.4vw,64px)}
@@ -604,12 +604,15 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 .proof{margin-top:var(--sec);padding-block:80px}
 .end__cta{padding-block:var(--sec)}
 .flow h2,.bento h2,.cases h2,.faq__grid h2{margin-bottom:var(--head)}
-.pricing h2{margin-bottom:24px}
-.hero h1{margin-top:40px}
-.hero__sub{margin-top:40px}
-.signup,.hero__cta{margin-top:40px}
-.hero__ticks{margin-top:16px}
-.hero .tabs{margin-top:80px}
+/* Three gaps only. --sec 120: between sections and between separate blocks inside one.
+   --head 48: from a heading to its content. --gap 40: between the pieces of one block (hero lines, a link under a picture).
+   16 is kept only for a kicker over its heading and a control over its caption. */
+.hero h1,.hero__sub,.signup,.hero__cta,.hero__ticks,.hero .tabs{margin-top:var(--gap)}
+.flow__calc{margin-top:var(--gap)}
+.learn{margin-top:var(--sec)}
+.pricing h2{margin-bottom:var(--gap)}
+.toggle{margin-bottom:16px}
+.pricing__fine{margin:0 0 var(--head)}
 .bento__grid,.cases__grid,.plans{gap:16px}
 
 /* case cards in one column: picture beside the text */
@@ -649,21 +652,21 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .hero .hero__meta{justify-content:flex-start;gap:8px 16px;font-size:var(--fs-14)}
   .hero .hero__meta span{padding-left:16px}
   .hero .hero__meta img{width:18px;height:18px}
-  .hero h1{max-width:none;margin:24px 0 0;font-size:40px;line-height:var(--lh-tight);letter-spacing:-.035em;text-wrap:pretty}
+  .hero h1{max-width:none;margin:var(--gap) 0 0;font-size:40px;line-height:var(--lh-tight);letter-spacing:-.035em;text-wrap:pretty}
   .hero .ul::after{right:-8px}
-  .hero .hero__sub{max-width:none;margin-top:24px;font-size:var(--fs-16);line-height:var(--lh-body);text-wrap:pretty}
-  .hero .hero__cta{align-self:stretch;margin-top:24px}
+  .hero .hero__sub{max-width:none;margin-top:var(--gap);font-size:var(--fs-16);line-height:var(--lh-body);text-wrap:pretty}
+  .hero .hero__cta{align-self:stretch;margin-top:var(--gap)}
   .hero .hero__cta .btn{width:100%;min-height:56px;padding:0 24px;font-size:var(--fs-18)}
-  .hero .hero__ticks{margin-top:16px;font-size:var(--fs-14);text-align:left}
+  .hero .hero__ticks{margin-top:var(--gap);font-size:var(--fs-14);text-align:left}
   .hero .hero__ticks li{background-position:0 4px}
-  .hero .hero__banks{justify-content:flex-start;margin-top:24px}
+  .hero .hero__banks{justify-content:flex-start;margin-top:var(--gap)}
   .hero .hero__banks .banks img{display:block}
-  .hero .tabs{margin-top:40px}
+  .hero .tabs{margin-top:var(--gap)}
   /* the first block under the hero shows at once, so the empty gap never appears */
   .js .hero .tabs.reveal:not(.in){opacity:1;transform:none}
   .hero .hero__ticks{flex-direction:column;align-items:flex-start;gap:8px}
 }
-@media (max-width:380px){.hero .hero__sub{font-size:var(--fs-16)}.hero .tabs{margin-top:40px}}
+@media (max-width:380px){.hero .hero__sub{font-size:var(--fs-16)}}
 
 /* ---------- steps: what sets Firmowid apart, one thing per screen ----------
    Each step is its sentence with its own picture beside it; they scroll together.
