@@ -127,6 +127,41 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdownTest do
       refute section.html =~ "<table>"
     end
 
+    test "turns a table of tasks into a checklist" do
+      html = """
+      <h2>Co umie</h2>
+      <table>
+      <thead>
+      <tr>
+      <th>Zadanie</th>
+      <th>W ChatGPT</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Czyta faktury</td>
+      <td>tak</td>
+      </tr>
+      <tr>
+      <td>Mierzy czas pracy</td>
+      <td>tak, tylko Twój</td>
+      </tr>
+      <tr>
+      <td>Łączy konto z bankiem</td>
+      <td>nie, to robisz w aplikacji</td>
+      </tr>
+      </tbody>
+      </table>
+      """
+
+      [section] = GuideMarkdown.feature_layout(html).sections
+
+      assert section.html =~
+               ~s(<ul class="feature-checks"><li class="yes"><b>Czyta faktury</b></li>) <>
+                 ~s(<li class="yes"><b>Mierzy czas pracy</b><span>tylko Twój</span></li>) <>
+                 ~s(<li class="no"><b>Łączy konto z bankiem</b><span>to robisz w aplikacji</span></li></ul>)
+    end
+
     test "turns step tables into cards, questions into collapsible entries and wraps comparisons" do
       html = """
       <p>Wstęp.</p>
