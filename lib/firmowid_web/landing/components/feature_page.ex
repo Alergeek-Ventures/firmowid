@@ -122,13 +122,19 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
                 :if={@landing.confirm}
                 class="rotate-[1.2deg] rounded-[4px] bg-white p-5 font-sans shadow-[0_1px_0_var(--color-grey-200),0_30px_60px_-30px_rgba(87,54,35,.45)] sm:p-7"
               >
-                <p class="text-caps-sm font-semibold tracking-[.08em] text-grey-600 uppercase">
+                <p class="flex items-center gap-2.5 text-[15px] font-semibold">
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full bg-rust-500 text-[13px]/none font-bold text-[#0f0f0f]">
+                    1
+                  </span>
                   {@texts.confirm_write}
                 </p>
                 <p class="mt-2.5 rounded-[4px] border border-grey-300 bg-grey-50 px-3.5 py-2.5 text-[15px] font-medium">
                   {@landing.confirm.prompt}
                 </p>
-                <p class="mt-6 text-caps-sm font-semibold tracking-[.08em] text-grey-600 uppercase">
+                <p class="mt-6 flex items-center gap-2.5 text-[15px] font-semibold">
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full bg-rust-500 text-[13px]/none font-bold text-[#0f0f0f]">
+                    2
+                  </span>
                   {@texts.confirm_window}
                 </p>
                 <div class="mt-2.5 rounded-[4px] border border-rust-200 bg-(--landing-beige) p-4 sm:p-5">
@@ -154,7 +160,13 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
                     {@texts.confirm_button}
                   </span>
                 </div>
-                <p class="mt-4 flex items-center gap-2.5 text-sm font-medium text-teal-800">
+                <p class="mt-6 flex items-center gap-2.5 text-[15px] font-semibold">
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full bg-rust-500 text-[13px]/none font-bold text-[#0f0f0f]">
+                    3
+                  </span>
+                  {@texts.confirm_done}
+                </p>
+                <p class="mt-2.5 flex items-center gap-2.5 rounded-[4px] bg-teal-50 px-3.5 py-2.5 text-sm font-medium text-teal-800">
                   <span class="grid size-5 shrink-0 place-items-center rounded-full bg-teal-700 text-caps-sm/none font-bold text-white">
                     ✓
                   </span>
