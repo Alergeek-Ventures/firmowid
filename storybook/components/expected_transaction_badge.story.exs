@@ -7,12 +7,12 @@ defmodule Storybook.Components.ExpectedTransactionBadge do
 
   def function, do: &FirmowidWeb.DesignSystem.Components.InvoicingBadges.expected_transaction_badge/1
 
-  def attributes, do: [%Attr{id: :income, type: :boolean}]
+  def attributes, do: [%Attr{id: :direction, type: :string}]
 
   def variations do
     [
-      %Variation{id: :default, attributes: %{income: false}},
-      %Variation{id: :income, description: "Wpływ", attributes: %{income: true}}
+      %Variation{id: :default, attributes: %{direction: "expense"}},
+      %Variation{id: :income, description: "Wpływ", attributes: %{direction: "income"}}
     ]
   end
 end

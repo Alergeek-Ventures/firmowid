@@ -8,17 +8,15 @@ defmodule FirmowidWeb.DesignSystem.Components.InvoicingBadges do
   """
 
   use FirmowidWeb, :html
+  use FirmowidUI.Primitive
 
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
-  alias FirmowidUI.Components.InvoiceSourceBadge
   alias FirmowidWeb.DesignSystem.Components.InvoicingBadgeSpecs
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias Phoenix.LiveView.Rendered
 
   @bank_sizes ["full", "mini"]
-  @invoice_source_variants ["cost_external", "cost_ksef", "sales", "sales_draft", "sales_ksef"]
-  @invoice_source_sizes ["small", "big"]
 
   @doc """
   Returns all supported bank badge variants in preview order.
@@ -81,40 +79,27 @@ defmodule FirmowidWeb.DesignSystem.Components.InvoicingBadges do
   end
 
   @doc """
-  Renders an invoice source badge.
-  """
-  @spec invoice_source_badge(map()) :: Rendered.t()
-  attr :variant, :string,
-    required: true,
-    values: @invoice_source_variants,
-    doc: "Visual invoice badge variant."
-
-  attr :size, :string,
-    required: true,
-    values: @invoice_source_sizes,
-    doc: "Size modifier for compact table and larger header contexts."
-
-  attr :class, :any, default: nil, doc: "Additional classes merged into the badge root."
-
-  attr :rest, :global, include: ~w(aria-label title phx-click phx-hook id data-test-id)
-
-  def invoice_source_badge(assigns), do: InvoiceSourceBadge.invoice_source_badge(assigns)
-
-  @doc """
   Renders the badge of an expected transaction, shaped like the small invoice source badge
   and coloured by the side of the books it lands on.
   """
   @spec expected_transaction_badge(map()) :: Rendered.t()
-  attr :income, :boolean, required: true, doc: "Whether the expected money comes in."
+  variant :direction, ~w(income expense),
+    default: "expense",
+    doc: "Whether the expected money comes in (income) or goes out (expense)."
+
   attr :class, :any, default: nil, doc: "Additional classes merged into the badge root."
+
+  styles :direction, income: "bg-teal-200 text-teal-800", expense: "bg-rust-200 text-rust-700"
 
   def expected_transaction_badge(assigns) do
     ~H"""
-    <div class={[
-      "relative inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-[2.286px]",
-      if(@income, do: "bg-teal-200 text-teal-800", else: "bg-rust-200 text-rust-700"),
-      @class
-    ]}>
+    <div
+      data-direction={@direction}
+      class={[
+        "fw-expected-transaction-badge relative inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-[2.286px]",
+        @class
+      ]}
+    >
       <span class="sr-only">{gettext("Expected transaction")}</span>
       <Lucideicons.radar class="size-4" aria-hidden="true" />
     </div>
