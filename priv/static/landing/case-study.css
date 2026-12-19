@@ -157,7 +157,7 @@
 .bridge .hand{font-size:clamp(24px,2.6vw,32px);color:var(--r600);rotate:-2deg}
 .bridge svg{width:34px;margin-top:6px;stroke:var(--r600);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset 1.2s var(--ease) .2s}
 .bridge.in svg{stroke-dashoffset:0}
-.cs-after{margin-top:0!important;padding-top:calc(var(--sec) + 120px)!important;background:linear-gradient(to bottom,var(--g100) 0,var(--ink) 180px,var(--ink) 100%)!important}
+.cs-after{margin-top:0!important;padding-top:calc(var(--sec) + 120px)!important;background:linear-gradient(to bottom,#fff 0,var(--ink) 180px,var(--ink) 100%)!important}
 @media (prefers-reduced-motion:reduce){.prob__done{transition:none}.bridge svg{stroke-dashoffset:0}}
 
 /* first win, its own section */
