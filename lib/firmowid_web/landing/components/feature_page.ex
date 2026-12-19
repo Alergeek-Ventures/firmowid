@@ -362,38 +362,41 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
           </dl>
         </section>
 
-        <section :if={@layout.intro != "" && !@landing.quote_at_end?} class="pt-16 lg:pt-24">
+        <section :if={@layout.intro != "" && !@landing.quote_before_faq?} class="pt-16 lg:pt-24">
           <.intro_quote intro={@layout.intro} author={@author} />
         </section>
 
-        <section
-          :for={section <- @layout.sections}
-          id={section.id}
-          class={[
-            "pt-16 last:pb-24 lg:pt-24",
-            section.band? && "mt-16 border-y border-rust-200 bg-white pb-16 lg:mt-24 lg:pb-24"
-          ]}
-        >
-          <div class={[
-            "mx-auto grid w-[min(1140px,calc(100%-32px))] grid-cols-[minmax(0,1fr)] gap-6 lg:gap-14",
-            if(section.wide?, do: "lg:gap-10", else: "lg:grid-cols-[minmax(0,.34fr)_minmax(0,.66fr)]")
-          ]}>
-            <h2 class={[
-              "text-[clamp(28px,3vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-balance",
-              !section.wide? &&
-                "lg:sticky lg:top-[calc(var(--landing-nav-height)+24px)] lg:self-start"
+        <%= for section <- @layout.sections do %>
+          <section
+            :if={section.faq? && @layout.intro != "" && @landing.quote_before_faq?}
+            class="pt-16 lg:pt-24"
+          >
+            <.intro_quote intro={@layout.intro} author={@author} />
+          </section>
+          <section
+            id={section.id}
+            class={[
+              "pt-16 last:pb-24 lg:pt-24",
+              section.band? && "mt-16 border-y border-rust-200 bg-white pb-16 lg:mt-24 lg:pb-24"
+            ]}
+          >
+            <div class={[
+              "mx-auto grid w-[min(1140px,calc(100%-32px))] grid-cols-[minmax(0,1fr)] gap-6 lg:gap-14",
+              if(section.wide?, do: "lg:gap-10", else: "lg:grid-cols-[minmax(0,.34fr)_minmax(0,.66fr)]")
             ]}>
-              {Phoenix.HTML.raw(section.title)}
-            </h2>
-            <div class={section_body_styles()}>
-              {Phoenix.HTML.raw(section.html)}
+              <h2 class={[
+                "text-[clamp(28px,3vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-balance",
+                !section.wide? &&
+                  "lg:sticky lg:top-[calc(var(--landing-nav-height)+24px)] lg:self-start"
+              ]}>
+                {Phoenix.HTML.raw(section.title)}
+              </h2>
+              <div class={section_body_styles()}>
+                {Phoenix.HTML.raw(section.html)}
+              </div>
             </div>
-          </div>
-        </section>
-
-        <section :if={@layout.intro != "" && @landing.quote_at_end?} class="pt-16 pb-24 lg:pt-24">
-          <.intro_quote intro={@layout.intro} author={@author} />
-        </section>
+          </section>
+        <% end %>
       </main>
 
       <.cta_footer />
