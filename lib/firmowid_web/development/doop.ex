@@ -8,6 +8,12 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     (`Doop.Generator`). `mix doop.check` compares those components with this code's render
     pixel by pixel, and `mix doop.heex` turns the instances in a Doop frame back into HEEx.
 
+    ## The library canvas
+
+    `mix doop.sync` lays the canvas's Components page out in boards, one per category, which
+    `category/1` gives a component (`Doop.Library`): a new component's category goes in the list
+    there.
+
     ## Story convention
 
     Every `storybook/components/<name>.story.exs` is a Doop component named `<Name>`
@@ -363,6 +369,36 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         changed -> Enum.join(changed, ",")
       end
     end
+
+    # The library canvas's boards, in this order, and the components each holds
+    # (`Doop.Library`). The stories' folder is flat, so this is where a component's category is
+    # said; one missing from here goes to the board "Other", with a warning from mix doop.sync.
+    @categories [
+      {"Foundations", ~w(FigmaIcon)},
+      {"Actions", ~w(Button IconButton Link LinkText Back PageActions)},
+      {"Forms and inputs", ~w(InputText InputTextarea InputSelect InputCheckbox InputDate RadioGroup Switch SearchField
+          SearchableSelect SegmentedControl FieldRow SimpleForm FileUpload MonthPicker
+          MonthRangePicker YearPicker)},
+      {"Feedback", ~w(Alert Badge EmptyState Tooltip UploadErrorMessages)},
+      {"Navigation", ~w(Navbar Menu MenuItem Tabs FilterTabs FilterPills)},
+      {"Overlays", ~w(Modal Dropdown DropdownOption Popover)},
+      {"Data display", ~w(Card Avatar BankBadge InvoiceSourceBadge ExpectedTransactionBadge KsefConnection
+          KsefConnectionConnected EntriesTable)},
+      {"Layout", ~w(Header)}
+    ]
+
+    @category_of for {category, names} <- @categories,
+                     name <- names,
+                     into: %{},
+                     do: {name, category}
+
+    @doc "The library canvas's categories, in the order of its boards."
+    @spec categories() :: [String.t()]
+    def categories, do: Enum.map(@categories, &elem(&1, 0))
+
+    @doc ~s(A component's category on the library canvas: "Other" for one the list lacks.)
+    @spec category(String.t()) :: String.t()
+    def category(name), do: Map.get(@category_of, name, "Other")
 
     @doc """
     Raises unless the app's Polish translations are in: without `priv/gettext/pl` Gettext renders

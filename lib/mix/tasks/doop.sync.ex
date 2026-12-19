@@ -16,6 +16,13 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     bot), a family the library has is taken as it is, with a warning, and a component with a
     family it lacks fails, naming the files the owner is to upload in Doop's Settings → Fonts.
 
+    The mains then go in boards, one per category, on the canvas's Components page
+    (`FirmowidWeb.Development.Doop.Library`): a new component lands in its category's board, one
+    whose category changed moves, and a main of its own frame (an earlier sync's) moves into its
+    board, the component, its revision and its instances unchanged. Only the components synced
+    move; the others stay where they are. The library canvas and its boards are the generator's:
+    designers work in canvases of their own, with instances of these components.
+
     A story that fails to load or to generate is reported and the others go on; the task then
     fails, naming them, and their components on Doop stay as they were.
 
@@ -33,6 +40,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     alias FirmowidWeb.Development.Doop
     alias FirmowidWeb.Development.Doop.Client
     alias FirmowidWeb.Development.Doop.Generator
+    alias FirmowidWeb.Development.Doop.Library
 
     @requirements ["app.config"]
 
@@ -58,16 +66,36 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       {components, failed} = Doop.components(names)
       sheet = Doop.stylesheet()
 
+      for %{name: name} <- components,
+          Doop.category(name) == "Other",
+          do: Mix.shell().info("#{name} warning: no category in Doop's @categories; its board is Other")
+
       failed =
         failed ++
           for component <- components,
               message = sync(component, target, sheet),
               do: {component.name, message}
 
+      failed =
+        failed ++ arrange(target, Enum.reject(components, &List.keymember?(failed, &1.name, 0)))
+
       for {name, message} <- failed, do: Mix.shell().error("#{name} FAILED: #{message}")
 
       if failed != [],
         do: Mix.raise("#{length(failed)} components failed: #{Enum.map_join(failed, ", ", &elem(&1, 0))}")
+    end
+
+    defp arrange(:dry_run, _components), do: []
+    defp arrange(_doop, []), do: []
+
+    # The mains in their categories' boards (Doop.Library), once every component is synced.
+    defp arrange(%{client: client, canvas: canvas}, components) do
+      for line <- Library.arrange(client, canvas, Enum.map(components, & &1.name)),
+          do: Mix.shell().info("Layout: " <> line)
+
+      []
+    rescue
+      error in Client.Error -> [{"Layout", Exception.message(error)}]
     end
 
     # The canvas and the fonts it has: the families Doop serves itself and those in its library.
@@ -105,10 +133,12 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     # limit): the other components still sync.
     defp upsert(%{client: client, canvas: canvas} = doop, name, definition) do
       case Client.call(client, "get_component", %{canvas_id: canvas, component: name}) do
-        {:ok, %{json: %{"template" => template, "rev" => rev}}} ->
-          if Regex.run(~r/data-fw-gen="([^"]+)"/, template, capture: :all_but_first) == [
-               definition.hash
-             ] do
+        {:ok, %{json: %{"template" => template, "rev" => rev} = json}} ->
+          # A component that lost its main (a sync stopped mid-move) gets one again by an update.
+          if json["main_frame_id"] &&
+               Regex.run(~r/data-fw-gen="([^"]+)"/, template, capture: :all_but_first) == [
+                 definition.hash
+               ] do
             {:ok, "unchanged", []}
           else
             with {:ok, body, notes} <- body(doop, definition, template),

@@ -33,7 +33,9 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       * CSS: only the rules the renders use, theme tokens resolved, in the app's cascade
         layers (`properties`, `base`, `components`, `utilities`, then the unlayered rules), the
         `@property` initial values declared on every element (Doop drops `@property` from
-        component CSS), and on the root what it inherits on an app page.
+        component CSS), and on the root what it inherits on an app page. Every class rule is
+        kept to the component's own elements (`:where(.root, .root *)`, no specificity added),
+        as the mains of a library board share one document.
 
     The result's `hash` covers everything sent to Doop and rides on the root as `data-fw-gen`,
     so a sync can tell an unchanged component without comparing Doop's normalised copy.
@@ -911,6 +913,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         end)
 
       context = %{
+        root_marker: root_marker,
         tags: tags,
         used: used,
         invariant: invariant,
@@ -1012,17 +1015,26 @@ if Code.ensure_loaded?(PhoenixStorybook) do
         Enum.all?(Css.tags(selector), &MapSet.member?(context.tags, &1))
     end
 
+    # A class every holder has stays, kept to the component's own elements by a :where() that
+    # adds no specificity: several mains share a board's document on the library canvas
+    # (Doop.Library), where another component's copy of a rule (`.flex`) would otherwise follow
+    # this one's later rule (`.max-md\:grid`) and undo it.
     defp utility(selector, classes, context) do
+      root = context.root_marker
+
       if Enum.all?(classes, fn {_offset, _size, name} -> MapSet.member?(context.used, name) end) do
         classes
         |> Enum.map(fn {offset, size, name} ->
-          kept = if MapSet.member?(context.invariant, name), do: [nil], else: []
+          kept =
+            if MapSet.member?(context.invariant, name),
+              do: [binary_part(selector, offset, size) <> ":where(.#{root}, .#{root} *)"],
+              else: []
+
           Enum.map(kept ++ Map.get(context.varying, name, []), &{offset, size, &1})
         end)
         |> cartesian()
         |> Enum.map(fn picks ->
           picks
-          |> Enum.reject(&is_nil(elem(&1, 2)))
           |> Enum.sort_by(&elem(&1, 0), :desc)
           |> Enum.reduce(selector, fn {offset, size, replacement}, acc ->
             binary_part(acc, 0, offset) <>
