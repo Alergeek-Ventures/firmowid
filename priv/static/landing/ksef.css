@@ -136,7 +136,7 @@
    sign-up button below the fold, under the cookie banner */
 @media (min-width:861px) and (max-height:920px){
   .ks main .ks-hero{padding-top:24px}
-  .ks-hero h1{margin-top:16px;font-size:40px}
+  .ks-hero h1{margin-top:16px}
   .ks-hero__sub{margin-top:16px;font-size:var(--fs-18)}
   .ks-hero__cta{margin-top:20px}
   .ks-hero__cta .btn{min-height:52px;padding:0 24px}
