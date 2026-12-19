@@ -155,6 +155,24 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     assert html =~ ~s(<meta name="description" content="#{Guides.features_description()}")
   end
 
+  test "the features page lists every feature with its plan and a link", %{conn: conn} do
+    html = conn |> get(~p"/funkcje") |> html_response(200)
+    hub = Guides.features_hub()
+
+    assert html =~ hub.title
+    assert html =~ ~s("@type":"FAQPage")
+    assert html =~ "od planu Mini"
+    assert html =~ "plan Firma"
+
+    for group <- hub.groups, item <- group.items do
+      assert html =~ ~s(href="#{item.href}")
+    end
+
+    for page <- Guides.in_section(:feature) do
+      assert html =~ ~s(href="#{page.path}"), "/funkcje does not link #{page.path}"
+    end
+  end
+
   test "the KSeF page replaces the invoicing feature pages", %{conn: conn} do
     assert conn |> get("/funkcje/fakturowanie") |> redirected_to(301) == "/ksef"
     assert build_conn() |> get("/funkcje/faktury-ksef") |> redirected_to(301) == "/ksef"

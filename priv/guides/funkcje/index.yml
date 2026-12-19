@@ -5,7 +5,7 @@ link_label: Dowiedz się więcej
 more_heading: Więcej funkcji
 
 # Search description of /funkcje in Polish; English and Ukrainian keep the translated one.
-description: "Funkcje Firmowida: faktury i KSeF, faktury kosztowe, bank z dopasowaniem przelewów, Skrzynka, analiza, czas pracy, zespół, delegacje i asystent AI."
+description: "Wszystkie funkcje Firmowida z planem: faktury i KSeF, bank, czas pracy i rentowność projektów, zespół, delegacje, asystent AI, ChatGPT, Claude i API."
 
 # Fixed texts of the feature page layout (/funkcje/<slug>).
 page:
@@ -24,3 +24,158 @@ page:
   quote_role: "COO, Alergeek Ventures. Firmowida używamy u siebie na co dzień."
   quote_franek_name: "Franek Madej"
   quote_franek_role: "CEO, Alergeek Ventures. Firmowida używamy u siebie na co dzień."
+
+# Polish /funkcje: an index of everything Firmowid does, every entry linked. An entry
+# without `feature` is on every plan; with `feature` its plan comes from
+# Firmowid.Billing.PlanCatalog.plan_with/1, so the labels follow the pricing.
+hub:
+  title: "Funkcje Firmowida: faktury KSeF, bank, czas pracy i zespół"
+  kicker: "Wszystkie funkcje"
+  heading: "Funkcje Firmowida: od faktury do wyniku projektu"
+  intro: "Firmowid to program dla małej firmy, która wystawia faktury, ma konto w banku i pracuje w projektach. Poniżej jest wszystko, co robi, z planem, w którym to dostajesz, i linkiem do opisu."
+  summary:
+    - "Wysyłka do KSeF bez limitu, 1 bank i 3 projekty za 0 zł."
+    - "Cena za firmę, nie za osobę."
+    - "Pierwsze 60 dni wszystkie funkcje bez karty."
+    - "Asystent AI w aplikacji, w ChatGPT i w Claude."
+  plan_labels:
+    free: "każdy plan"
+    mini: "od planu Mini"
+    przedsiebiorca: "od planu Przedsiębiorca"
+    firma: "plan Firma"
+  nav_label: "Przejdź do grupy funkcji"
+  groups:
+    - id: faktury
+      name: "Faktury i KSeF"
+      heading: "Wystawiasz faktury, a KSeF obsługuje się sam"
+      items:
+        - name: "Wysyłka faktur do KSeF"
+          text: "Faktura trafia do KSeF po zatwierdzeniu i dostaje numer KSeF. Bez limitu faktur."
+          href: "/ksef"
+        - name: "Połączenie z KSeF"
+          text: "Profilem Zaufanym, certyfikatem KSeF albo tokenem."
+          href: "/pomoc/polaczenie-z-ksef"
+        - name: "Faktury kosztowe z KSeF"
+          text: "Pobierane co 2 godziny, razem z historią od 1 lutego 2026 r."
+          href: "/funkcje/faktury-kosztowe"
+        - name: "Faktury ze zdjęcia i z PDF"
+          text: "Faktury kosztowe spoza KSeF z odczytem danych. Limit dokumentów zależy od planu."
+          href: "/funkcje/faktury-kosztowe"
+        - name: "Korekty"
+          text: "Korekta stoi pod fakturą pierwotną, z tabelami przed i po."
+          href: "/ksef"
+        - name: "Waluty i klienci z zagranicy"
+          text: "Faktury dwujęzyczne, w walutach obcych, z odwrotnym obciążeniem dla firm z UE."
+          href: "/ksef"
+        - name: "Faktury ze Stripe"
+          text: "Płatność w Stripe zamienia się w opłaconą fakturę w KSeF, a zwrot w korektę."
+          href: "/poradnik/faktury-ze-stripe-ksef"
+        - name: "Powiadomienia o nowych fakturach"
+          text: "E-mail, gdy w KSeF pojawi się faktura kosztowa."
+          href: "/funkcje/faktury-kosztowe"
+          feature: ksef_invoice_emails
+        - name: "Przypomnienia o płatności"
+          text: "Klient dostaje e-mail o fakturze po terminie, bez Twojego udziału."
+          href: "/cennik"
+          feature: payment_reminders
+        - name: "Faktury bez logo Firmowida"
+          text: "Na fakturze jest tylko Twoja firma."
+          href: "/cennik"
+          feature: unbranded_invoices
+        - name: "Paczka dla biura księgowego"
+          text: "Faktury z miesiąca w jednym pliku ZIP."
+          href: "/pomoc/paczka-dla-biura-ksiegowego"
+    - id: bank
+      name: "Bank"
+      heading: "Przelewy same trafiają do faktur"
+      items:
+        - name: "Połączenie z bankiem"
+          text: "27 banków i fintechów, w tym Revolut i Wise. Tylko odczyt: Firmowid nie zleca przelewów. Liczba banków zależy od planu."
+          href: "/pomoc/podlaczenie-konta-bankowego"
+        - name: "Dopasowanie przelewów do faktur"
+          text: "Firmowid przypina przelew do faktury sam, Ty sprawdzasz tylko niepewne."
+          href: "/funkcje/bank"
+        - name: "Historia i nowe przelewy"
+          text: "Do 90 dni wstecz przy pierwszym połączeniu, potem nowe co drugi dzień."
+          href: "/funkcje/bank"
+        - name: "Faktury po terminie"
+          text: "Lista faktur bez dopasowanej płatności w Skrzynce."
+          href: "/funkcje/skrzynka"
+    - id: projekty
+      name: "Projekty i rentowność"
+      heading: "Wiesz, ile zostaje z każdego projektu"
+      items:
+        - name: "Licznik czasu pracy"
+          text: "Start i stop pod projektem albo godziny wpisane ręcznie. Liczba projektów zależy od planu."
+          href: "/funkcje/czas-pracy"
+        - name: "Miesięczna ewidencja godzin"
+          text: "PDF do umowy zlecenia, podpisywany Profilem Zaufanym."
+          href: "/pomoc/ewidencja-godzin"
+        - name: "Koszt projektu"
+          text: "Godziny zespołu zamienione na koszt projektu, z raportem wypłat."
+          href: "/funkcje/czas-pracy"
+        - name: "Analiza"
+          text: "Przychody, koszty i wynik miesiąc po miesiącu, a także ile zostaje ze 100 zł przychodu."
+          href: "/funkcje/analiza"
+        - name: "Kalkulator rentowności projektu"
+          text: "Policz marżę projektu bez zakładania konta."
+          href: "/kalkulator-rentownosci-projektu"
+    - id: zespol
+      name: "Zespół"
+      heading: "Każdy w zespole widzi swoje"
+      items:
+        - name: "Role"
+          text: "Pięć ról: pracownik, wystawianie faktur, fakturowanie, księgowość, admin. Liczba osób zależy od planu."
+          href: "/funkcje/zespol"
+        - name: "Skrzynka"
+          text: "Wszystko, co czeka na Ciebie albo na pracownika, na jednej liście."
+          href: "/funkcje/skrzynka"
+        - name: "Wnioski urlopowe"
+          text: "Pracownik składa wniosek, Ty akceptujesz go w Skrzynce."
+          href: "/funkcje/zespol"
+          feature: leave_requests
+        - name: "Umowy i dokumenty pracowników"
+          text: "Umowy i dokumenty każdej osoby w jednym miejscu."
+          href: "/funkcje/zespol"
+          feature: employee_contracts
+        - name: "Delegacje"
+          text: "Polecenie wyjazdu, zaliczka, diety krajowe i zagraniczne, podpis Profilem Zaufanym."
+          href: "/funkcje/delegacje"
+          feature: delegations
+    - id: ai
+      name: "AI i integracje"
+      heading: "Firmowid w ChatGPT, Claude i Twoich programach"
+      items:
+        - name: "Asystent AI w aplikacji"
+          text: "Przygotowuje faktury i szuka do nich przelewów. W planach Darmowy i Mini z miesięcznym limitem pytań."
+          href: "/funkcje/claude-chatgpt-mcp"
+        - name: "Plugin w ChatGPT"
+          text: "Fakturę przygotowujesz w rozmowie, a do KSeF wysyłasz ją kliknięciem."
+          href: "/funkcje/chatgpt"
+        - name: "Claude, Cursor i inne programy przez MCP"
+          text: "Te same dane i narzędzia w czacie, z którego korzystasz."
+          href: "/funkcje/claude-chatgpt-mcp"
+        - name: "Publiczne API"
+          text: "50 operacji opisanych w OpenAPI, z kluczem zamiast logowania."
+          href: "/funkcje/api"
+        - name: "Open source"
+          text: "Kod na licencji AGPL-3.0. Firmowida uruchomisz na własnym serwerze."
+          href: "/open-source"
+  limits_heading: "Czego Firmowid nie robi"
+  limits:
+    - "Nie prowadzi księgowości: rozliczenia z urzędem zostają w biurze rachunkowym albo u księgowej."
+    - "Nie prowadzi magazynu."
+    - "Nie zleca przelewów w banku."
+    - "Faktury pro forma i faktury cykliczne są niedługo dostępne."
+  faq_heading: "Pytania o funkcje"
+  faqs:
+    - question: "Co jest w planie Darmowym?"
+      answer: "Wysyłka faktur do KSeF bez limitu, faktury kosztowe z KSeF, 1 bank z dopasowaniem przelewów, 3 aktywne projekty, 2 osoby, Skrzynka, Analiza, asystent AI z limitem pytań i połączenie z ChatGPT i Claude."
+    - question: "Czy Firmowid zastąpi biuro rachunkowe?"
+      answer: "Nie. Firmowid zbiera faktury, przelewy i godziny, a biuro dostaje je w jednej paczce co miesiąc. Księgowość i deklaracje zostają po stronie biura."
+    - question: "Czy Firmowid działa z moim bankiem?"
+      answer: "Obsługuje 27 banków i fintechów, w tym Revolut i Wise. Listę i sposób podłączenia opisuje strona o banku."
+    - question: "Czy mogę używać tylko czasu pracy albo tylko faktur?"
+      answer: "Tak. Do faktur nie musisz podłączać banku ani mierzyć czasu, i odwrotnie. Rentowność projektu Firmowid policzy, gdy są w nim i faktury, i godziny."
+    - question: "Ile kosztują płatne funkcje?"
+      answer: "Plany kosztują od 9 do 149 zł netto miesięcznie za całą firmę. Pierwsze 60 dni wszystkie funkcje działają bez opłat i bez karty."
