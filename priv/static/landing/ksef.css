@@ -116,6 +116,15 @@
 .ks main .faq{padding:var(--sec) 0}
 .ks details p a{text-decoration:underline;text-underline-offset:2px}
 
+/* short desktop screens (laptops): the heading wrapped to four lines and pushed the
+   sign-up button below the fold, under the cookie banner */
+@media (min-width:861px) and (max-height:920px){
+  .ks main .ks-hero{padding-top:24px}
+  .ks-hero h1{margin-top:14px;font-size:clamp(36px,4.1vw,56px)}
+  .ks-hero__sub{margin-top:16px;font-size:17px}
+  .ks-hero__cta{margin-top:20px}
+  .ks-hero__cta .btn{min-height:52px;padding:0 26px}
+}
 @media (max-width:860px){
   .ks-hero__grid{grid-template-columns:1fr}
   .ks-shot{rotate:none;margin-top:12px}
