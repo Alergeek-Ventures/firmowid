@@ -182,6 +182,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
       name: Map.fetch!(item, "name"),
       text: Map.fetch!(item, "text"),
       href: Map.fetch!(item, "href"),
+      icon: Map.fetch!(item, "icon"),
       feature: item |> Map.get("feature") |> then(&(&1 && String.to_atom(&1)))
     }
   end
@@ -197,6 +198,10 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
       |> Map.fetch!("plan_labels")
       |> Map.new(fn {plan, label} -> {String.to_atom(plan), label} end),
     nav_label: Map.fetch!(hub, "nav_label"),
+    count_labels:
+      hub
+      |> Map.fetch!("count_labels")
+      |> Map.new(fn {form, label} -> {String.to_atom(form), label} end),
     groups:
       hub
       |> Map.fetch!("groups")
@@ -205,6 +210,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           id: Map.fetch!(group, "id"),
           name: Map.fetch!(group, "name"),
           heading: Map.fetch!(group, "heading"),
+          icon: Map.fetch!(group, "icon"),
+          text: Map.fetch!(group, "text"),
           items: group |> Map.fetch!("items") |> Enum.map(to_hub_item)
         }
       end),

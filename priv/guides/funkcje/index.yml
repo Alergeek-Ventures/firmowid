@@ -44,123 +44,213 @@ hub:
     przedsiebiorca: "od planu Przedsiębiorca"
     firma: "plan Firma"
   nav_label: "Przejdź do grupy funkcji"
+  # Below the introduction every group is a tile with its `icon` and `text` that scrolls to
+  # the group. Within a group the most used features come first. `icon` is a Heroicons name
+  # (https://heroicons.com, outline); landing.css scans this file, so Tailwind builds every icon.
+  count_labels:
+    one: "funkcja"
+    few: "funkcje"
+    many: "funkcji"
   groups:
     - id: faktury
-      name: "Faktury i KSeF"
+      name: "Faktury sprzedażowe i KSeF"
       heading: "Wystawiasz faktury, a KSeF obsługuje się sam"
+      icon: hero-paper-airplane
+      text: "Wysyłka do KSeF bez limitu, korekty, waluty, zaliczki i tryb offline24."
       items:
         - name: "Wysyłka faktur do KSeF"
           text: "Faktura trafia do KSeF po zatwierdzeniu i dostaje numer KSeF. Bez limitu faktur."
           href: "/ksef"
+          icon: hero-paper-airplane
         - name: "Połączenie z KSeF"
           text: "Profilem Zaufanym, certyfikatem KSeF albo tokenem."
           href: "/pomoc/polaczenie-z-ksef"
-        - name: "Faktury kosztowe z KSeF"
-          text: "Pobierane co 2 godziny, razem z historią od 1 lutego 2026 r."
-          href: "/funkcje/faktury-kosztowe"
-        - name: "Faktury ze zdjęcia i z PDF"
-          text: "Faktury kosztowe spoza KSeF z odczytem danych. Limit dokumentów zależy od planu."
-          href: "/funkcje/faktury-kosztowe"
+          icon: hero-key
         - name: "Korekty"
           text: "Korekta stoi pod fakturą pierwotną, z tabelami przed i po."
           href: "/ksef"
+          icon: hero-pencil-square
         - name: "Waluty i klienci z zagranicy"
-          text: "Faktury dwujęzyczne, w walutach obcych, z odwrotnym obciążeniem dla firm z UE."
+          text: "Faktury dwujęzyczne, w walutach obcych po kursie NBP, z odwrotnym obciążeniem dla firm z UE."
           href: "/ksef"
+          icon: hero-globe-europe-africa
+        - name: "Sprawdzanie kontrahenta w rejestrach"
+          text: "Dane firmy z białej listy VAT, KRS, CEIDG i REGON, a numer VAT z UE w VIES."
+          href: "/integracje"
+          icon: hero-shield-check
+        - name: "Faktura zaliczkowa"
+          text: "Na zapłatę otrzymaną z góry, z datą otrzymania zaliczki."
+          href: "/poradnik/faktura-zaliczkowa-ksef"
+          icon: hero-banknotes
+        - name: "Tryb offline24"
+          text: "Faktura wystawiona poza KSeF, a Firmowid pilnuje terminu, do którego trzeba ją dosłać."
+          href: "/poradnik/tryb-offline-ksef"
+          icon: hero-signal-slash
         - name: "Faktury ze Stripe"
           text: "Płatność w Stripe zamienia się w opłaconą fakturę w KSeF, a zwrot w korektę."
           href: "/poradnik/faktury-ze-stripe-ksef"
-        - name: "Powiadomienia o nowych fakturach"
-          text: "E-mail, gdy w KSeF pojawi się faktura kosztowa."
-          href: "/funkcje/faktury-kosztowe"
-          feature: ksef_invoice_emails
+          icon: hero-credit-card
         - name: "Przypomnienia o płatności"
           text: "Klient dostaje e-mail o fakturze po terminie, bez Twojego udziału."
           href: "/cennik"
+          icon: hero-envelope
           feature: payment_reminders
         - name: "Faktury bez logo Firmowida"
           text: "Na fakturze jest tylko Twoja firma."
           href: "/cennik"
+          icon: hero-building-storefront
           feature: unbranded_invoices
+    - id: kosztowe
+      name: "Faktury kosztowe"
+      heading: "Faktury kosztowe przychodzą same"
+      icon: hero-inbox-arrow-down
+      text: "Faktury z KSeF co 2 godziny, ze zdjęcia i z PDF, a co miesiąc paczka dla biura."
+      items:
+        - name: "Faktury kosztowe z KSeF"
+          text: "Pobierane co 2 godziny, razem z historią od 1 lutego 2026 r."
+          href: "/funkcje/faktury-kosztowe"
+          icon: hero-inbox-arrow-down
+        - name: "Faktury ze zdjęcia i z PDF"
+          text: "Faktury kosztowe spoza KSeF z odczytem danych. Limit dokumentów zależy od planu."
+          href: "/funkcje/faktury-kosztowe"
+          icon: hero-camera
+        - name: "Powiadomienia o nowych fakturach"
+          text: "E-mail, gdy w KSeF pojawi się faktura kosztowa."
+          href: "/funkcje/faktury-kosztowe"
+          icon: hero-bell-alert
+          feature: ksef_invoice_emails
         - name: "Paczka dla biura księgowego"
           text: "Faktury z miesiąca w jednym pliku ZIP."
           href: "/pomoc/paczka-dla-biura-ksiegowego"
+          icon: hero-archive-box
     - id: bank
-      name: "Bank"
+      name: "Bank i podatki"
       heading: "Przelewy same trafiają do faktur"
+      icon: hero-arrows-right-left
+      text: "Przelewy same trafiają do faktur, a prognoza mówi, ile podatku i ZUS zapłacisz."
       items:
-        - name: "Połączenie z bankiem"
-          text: "27 banków i fintechów, w tym Revolut i Wise. Tylko odczyt: Firmowid nie zleca przelewów. Liczba banków zależy od planu."
-          href: "/pomoc/podlaczenie-konta-bankowego"
         - name: "Dopasowanie przelewów do faktur"
           text: "Firmowid przypina przelew do faktury sam, Ty sprawdzasz tylko niepewne."
           href: "/funkcje/bank"
-        - name: "Historia i nowe przelewy"
-          text: "Do 90 dni wstecz przy pierwszym połączeniu, potem nowe co drugi dzień."
-          href: "/funkcje/bank"
+          icon: hero-arrows-right-left
+        - name: "Połączenie z bankiem"
+          text: "27 banków i fintechów, w tym Revolut i Wise. Tylko odczyt: Firmowid nie zleca przelewów. Liczba banków zależy od planu."
+          href: "/pomoc/podlaczenie-konta-bankowego"
+          icon: hero-building-library
+        - name: "Prognoza podatków i ZUS"
+          text: "VAT, zaliczka na PIT albo CIT i ZUS z kwotą i terminem. Ustawienia podatkowe Firmowid odczytuje z Twoich przelewów."
+          href: "/poradnik/prognoza-podatkow-jdg-spolka"
+          icon: hero-receipt-percent
         - name: "Faktury po terminie"
           text: "Lista faktur bez dopasowanej płatności w Skrzynce."
           href: "/funkcje/skrzynka"
+          icon: hero-exclamation-triangle
+        - name: "Spodziewane płatności"
+          text: "Płatność, która ma wpłynąć, stoi na liście transakcji jako prognoza, a Skrzynka powie, gdy nie wpłynęła."
+          href: "/funkcje/bank"
+          icon: hero-calendar-days
+        - name: "Historia i nowe przelewy"
+          text: "Do 90 dni wstecz przy pierwszym połączeniu, potem nowe co drugi dzień."
+          href: "/funkcje/bank"
+          icon: hero-arrow-path
     - id: projekty
-      name: "Projekty i rentowność"
+      name: "Czas pracy i rentowność"
       heading: "Wiesz, ile zostaje z każdego projektu"
+      icon: hero-clock
+      text: "Licznik czasu, koszt projektu i Analiza: ile zostaje ze 100 zł przychodu."
       items:
         - name: "Licznik czasu pracy"
           text: "Start i stop pod projektem albo godziny wpisane ręcznie. Liczba projektów zależy od planu."
           href: "/funkcje/czas-pracy"
-        - name: "Miesięczna ewidencja godzin"
-          text: "PDF do umowy zlecenia, podpisywany Profilem Zaufanym."
-          href: "/pomoc/ewidencja-godzin"
-        - name: "Koszt projektu"
-          text: "Godziny zespołu zamienione na koszt projektu, z raportem wypłat."
-          href: "/funkcje/czas-pracy"
+          icon: hero-clock
         - name: "Analiza"
           text: "Przychody, koszty i wynik miesiąc po miesiącu, a także ile zostaje ze 100 zł przychodu."
           href: "/funkcje/analiza"
+          icon: hero-chart-bar
+        - name: "Koszt projektu"
+          text: "Godziny zespołu zamienione na koszt projektu, z raportem wypłat."
+          href: "/funkcje/czas-pracy"
+          icon: hero-calculator
+        - name: "Kategorie kosztów"
+          text: "Koszty w kategoriach, a Analiza pokazuje, która kosztowała w tym miesiącu więcej niż zwykle."
+          href: "/pomoc/analiza-podsumowanie-i-trendy"
+          icon: hero-tag
+        - name: "Miesięczna ewidencja godzin"
+          text: "PDF do umowy zlecenia, podpisywany Profilem Zaufanym."
+          href: "/pomoc/ewidencja-godzin"
+          icon: hero-document-check
         - name: "Kalkulator rentowności projektu"
           text: "Policz marżę projektu bez zakładania konta."
           href: "/kalkulator-rentownosci-projektu"
+          icon: hero-presentation-chart-line
     - id: zespol
       name: "Zespół"
       heading: "Każdy w zespole widzi swoje"
+      icon: hero-user-group
+      text: "Role, Skrzynka, wypłaty, urlopy, umowy i delegacje w jednym miejscu."
       items:
-        - name: "Role"
-          text: "Pięć ról: pracownik, wystawianie faktur, fakturowanie, księgowość, admin. Liczba osób zależy od planu."
-          href: "/funkcje/zespol"
         - name: "Skrzynka"
           text: "Wszystko, co czeka na Ciebie albo na pracownika, na jednej liście."
           href: "/funkcje/skrzynka"
+          icon: hero-inbox-stack
+        - name: "Role"
+          text: "Pięć ról: pracownik, wystawianie faktur, fakturowanie, księgowość, admin. Liczba osób zależy od planu."
+          href: "/funkcje/zespol"
+          icon: hero-user-group
+        - name: "Wypłaty"
+          text: "Wypłata to godziny razy stawka, a przelew wynagrodzenia z banku przypinasz do wypłaty. Stawki widzi tylko admin."
+          href: "/funkcje/zespol"
+          icon: hero-wallet
+        - name: "Dziś w firmie"
+          text: "Kto pracuje w biurze, kto zdalnie, a kto ma wolne. Widzi to cały zespół."
+          href: "/funkcje/zespol"
+          icon: hero-map-pin
         - name: "Wnioski urlopowe"
           text: "Pracownik składa wniosek, Ty akceptujesz go w Skrzynce."
           href: "/funkcje/zespol"
+          icon: hero-sun
           feature: leave_requests
         - name: "Umowy i dokumenty pracowników"
           text: "Umowy i dokumenty każdej osoby w jednym miejscu."
           href: "/funkcje/zespol"
+          icon: hero-document-text
           feature: employee_contracts
         - name: "Delegacje"
           text: "Polecenie wyjazdu, zaliczka, diety krajowe i zagraniczne, podpis Profilem Zaufanym."
           href: "/funkcje/delegacje"
+          icon: hero-briefcase
           feature: delegations
     - id: ai
       name: "AI i integracje"
       heading: "Firmowid w ChatGPT, Claude i Twoich programach"
+      icon: hero-sparkles
+      text: "Asystent w aplikacji, ChatGPT, Claude przez MCP i publiczne API."
       items:
         - name: "Asystent AI w aplikacji"
           text: "Przygotowuje faktury i szuka do nich przelewów. W planach Darmowy i Mini z miesięcznym limitem pytań."
           href: "/funkcje/claude-chatgpt-mcp"
+          icon: hero-sparkles
         - name: "Plugin w ChatGPT"
           text: "Fakturę przygotowujesz w rozmowie, a do KSeF wysyłasz ją kliknięciem."
           href: "/funkcje/chatgpt"
+          icon: hero-chat-bubble-left-right
         - name: "Claude, Cursor i inne programy przez MCP"
           text: "Te same dane i narzędzia w czacie, z którego korzystasz."
           href: "/funkcje/claude-chatgpt-mcp"
+          icon: hero-command-line
+        - name: "Asystent na najmocniejszym modelu"
+          text: "Asystent bez limitu pytań i na najmocniejszym modelu AI."
+          href: "/funkcje/claude-chatgpt-mcp"
+          icon: hero-bolt
+          feature: advanced_assistant
         - name: "Publiczne API"
           text: "50 operacji opisanych w OpenAPI, z kluczem zamiast logowania."
           href: "/funkcje/api"
+          icon: hero-code-bracket
         - name: "Open source"
           text: "Kod na licencji AGPL-3.0. Firmowida uruchomisz na własnym serwerze."
           href: "/open-source"
+          icon: hero-lock-open
   limits_heading: "Czego Firmowid nie robi"
   limits:
     - "Nie prowadzi księgowości: rozliczenia z urzędem zostają w biurze rachunkowym albo u księgowej."

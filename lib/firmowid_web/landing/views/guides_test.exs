@@ -166,6 +166,12 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
 
     for group <- hub.groups, item <- group.items do
       assert html =~ ~s(href="#{item.href}")
+      assert html =~ item.icon, "/funkcje shows no icon for #{item.name}"
+    end
+
+    for group <- hub.groups do
+      assert html =~ ~s(href="##{group.id}"), "/funkcje has no tile for #{group.name}"
+      assert html =~ ~s(id="#{group.id}")
     end
 
     for page <- Guides.in_section(:feature) do

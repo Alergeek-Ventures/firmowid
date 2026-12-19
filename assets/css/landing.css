@@ -9,6 +9,7 @@
 @source "../js/hooks";
 @source "../js/telemetry";
 @source "../../lib/firmowid_web/landing";
+@source "../../priv/guides/funkcje/index.yml";
 @source "../../lib/firmowid_web/infrastructure";
 @source "../../lib/firmowid_web/design_system";
 @source "../../lib/firmowid_ui.ex";
