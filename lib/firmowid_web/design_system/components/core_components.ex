@@ -7,6 +7,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   use Phoenix.Component
   use Gettext, backend: Firmowid.Gettext
   use FirmowidWeb, :verified_routes
+  use FirmowidUI.Primitive
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Blobs.PictureVariants
@@ -604,17 +605,28 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   attr :label, :string, default: nil
   attr :class, :any, default: nil
   attr :disabled, :boolean, default: false
-  attr :color, :string, values: ["rust", "teal", "black"], default: "rust"
+  variant :color, ~w(rust teal black), default: "rust"
   attr :rest, :global
 
   slot :label_slot
 
+  styles :color,
+         [
+           rust: "peer-checked:bg-rust-700",
+           teal: "peer-checked:bg-teal-700",
+           black: "peer-checked:bg-black"
+         ],
+         part: "track"
+
   def switch(assigns) do
     ~H"""
-    <label class={[
-      "group/switch inline-flex cursor-pointer items-center gap-2 has-[input:disabled]:cursor-not-allowed",
-      @class
-    ]}>
+    <label
+      data-color={@color}
+      class={[
+        "fw-switch group/switch inline-flex cursor-pointer items-center gap-2 has-[input:disabled]:cursor-not-allowed",
+        @class
+      ]}
+    >
       <input
         type="hidden"
         name={@field.name}
@@ -631,12 +643,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
         disabled={@disabled}
         {@rest}
       />
-      <div class={[
-        "relative h-6.5 w-12.25 shrink-0 rounded-full bg-grey-200 transition-colors duration-200 ease-out peer-disabled:opacity-40 after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:transition-transform after:duration-200 after:ease-out after:content-[''] peer-checked:after:translate-x-5.75",
-        @color == "rust" && "peer-checked:bg-rust-700",
-        @color == "teal" && "peer-checked:bg-teal-700",
-        @color == "black" && "peer-checked:bg-black"
-      ]}>
+      <div class="fw-switch-track relative h-6.5 w-12.25 shrink-0 rounded-full bg-grey-200 transition-colors duration-200 ease-out peer-disabled:opacity-40 after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:transition-transform after:duration-200 after:ease-out after:content-[''] peer-checked:after:translate-x-5.75">
       </div>
       <span :if={@label} class="text-grey-900 group-has-[input:disabled]/switch:text-grey-400">
         {@label}

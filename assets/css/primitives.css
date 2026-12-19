@@ -25,6 +25,29 @@
 :where(.fw-alert[data-tone="neutral"]) { @apply border border-grey-200 bg-white text-grey-900; }
 :where(.fw-alert[data-tone="success"]) { @apply bg-moss-100 text-moss-900; }
 :where(.fw-alert[data-tone="danger"]) { @apply bg-brick-100 text-brick-900; }
+/* FirmowidWeb.DesignSystem.Components.Badge.badge/1 */
+:where(.fw-badge[data-tone="neutral"]) { @apply bg-grey-200 text-grey-800; }
+:where(.fw-badge[data-tone="success"]) { @apply bg-moss-200 text-moss-900; }
+:where(.fw-badge[data-tone="danger"]) { @apply bg-brick-200 text-brick-800; }
+:where(.fw-badge[data-tone="cost"]) { @apply bg-rust-200 text-rust-900; }
+:where(.fw-badge[data-tone="sales"]) { @apply bg-teal-200 text-teal-900; }
+/* FirmowidWeb.DesignSystem.Components.CoreComponents.switch/1 */
+:where(.fw-switch[data-color="rust"] .fw-switch-track) { @apply peer-checked:bg-rust-700; }
+:where(.fw-switch[data-color="teal"] .fw-switch-track) { @apply peer-checked:bg-teal-700; }
+:where(.fw-switch[data-color="black"] .fw-switch-track) { @apply peer-checked:bg-black; }
+/* FirmowidWeb.DesignSystem.Components.EmptyState.empty_state/1 */
+:where(.fw-empty-state[data-size="big"]) { @apply gap-3 border-grey-200 px-6 py-10; }
+:where(.fw-empty-state[data-size="small"]) { @apply gap-2.5 border-grey-300 px-5 py-4; }
+:where(.fw-empty-state[data-size="big"] .fw-empty-state-icon) { @apply text-grey-500 [&>svg]:size-10; }
+:where(.fw-empty-state[data-size="small"] .fw-empty-state-icon) { @apply text-grey-600 [&>svg]:size-6; }
+:where(.fw-empty-state[data-size="big"] .fw-empty-state-content) { @apply gap-3; }
+:where(.fw-empty-state[data-size="small"] .fw-empty-state-content) { @apply gap-0.5; }
+:where(.fw-empty-state[data-size="big"] .fw-empty-state-title) { @apply text-base text-grey-900; }
+:where(.fw-empty-state[data-size="small"] .fw-empty-state-title) { @apply text-sm text-black; }
+/* FirmowidWeb.DesignSystem.Components.Fields.field_row/1 */
+:where(.fw-field-row[data-layout="stacked"]) { @apply flex flex-col gap-1; }
+:where(.fw-field-row[data-layout="inline"]) { @apply grid grid-cols-2 items-baseline gap-x-5; }
+:where(.fw-field-row[data-layout="inline"] .fw-field-row-label) { @apply text-right; }
 /* FirmowidWeb.DesignSystem.Components.Fields.search_field/1 */
 :where(.fw-search-field[data-size="small"] .fw-search-field-input) { @apply h-8 pr-1 pl-8.5; }
 :where(.fw-search-field[data-size="medium"] .fw-search-field-input) { @apply h-9 pr-2 pl-9; }
@@ -32,4 +55,7 @@
 :where(.fw-search-field[data-size="small"] .fw-search-field-icon) { @apply left-1.5 size-5; }
 :where(.fw-search-field[data-size="medium"] .fw-search-field-icon) { @apply left-2 size-5; }
 :where(.fw-search-field[data-size="big"] .fw-search-field-icon) { @apply left-2 size-6; }
+/* FirmowidWeb.DesignSystem.Components.Menu.menu_item/1 */
+:where(.fw-menu-item[data-tone="default"]) { @apply text-grey-900; }
+:where(.fw-menu-item[data-tone="danger"]) { @apply text-brick-700; }
 }
