@@ -18,6 +18,11 @@ defmodule FirmowidWeb.Landing.Views.Guides do
   # The heading every guide ends with; the box about Firmowid goes above it.
   @sources_heading "<h2>Źródła</h2>"
 
+  # Guides are read, not skimmed like the legal pages that share this shell:
+  # from `lg` the text grows to 18 px and the column widens with it, so a line
+  # keeps about 70 characters instead of 16 px text in a 690 px strip.
+  @reading_class "prose prose-neutral mx-auto w-full max-w-3xl px-6 pt-32 pb-20 lg:prose-lg lg:max-w-[50rem] lg:px-10"
+
   @impl true
   def mount(params, _session, socket) do
     {:ok, socket |> assign(public_marketing?: true) |> assign_page(socket.assigns.live_action, params), layout: false}
@@ -92,7 +97,7 @@ defmodule FirmowidWeb.Landing.Views.Guides do
   @spec render(map()) :: Phoenix.LiveView.Rendered.t()
   def render(%{live_action: action} = assigns) when action in [:index, :help_index] do
     ~H"""
-    <.legal_page>
+    <.legal_page class={reading_styles()}>
       <h1>{@index_page.heading}</h1>
       <p>{@index_page.intro}</p>
       <ul>
@@ -134,7 +139,7 @@ defmodule FirmowidWeb.Landing.Views.Guides do
       )
 
     ~H"""
-    <.legal_page>
+    <.legal_page class={reading_styles()}>
       <nav class="not-prose text-sm">
         <ol class="flex flex-wrap gap-x-2 text-grey-600">
           <%= for {crumb, index} <- Enum.with_index(@article.breadcrumbs) do %>
@@ -240,4 +245,6 @@ defmodule FirmowidWeb.Landing.Views.Guides do
     </.legal_page>
     """
   end
+
+  defp reading_styles, do: @reading_class
 end
