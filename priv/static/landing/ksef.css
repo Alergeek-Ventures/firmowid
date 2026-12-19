@@ -9,18 +9,35 @@
 
 /* hero */
 .ks main .ks-hero{padding:clamp(32px,5vw,72px) 0 clamp(56px,7vw,96px)}
-.ks-hero__grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(32px,5vw,72px);align-items:center}
+.ks-hero__grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,5vw,72px);align-items:center}
 .ks-hero .hero__meta{justify-content:flex-start}
-.ks-hero h1{margin-top:22px;font-size:clamp(40px,5.6vw,72px);line-height:1.03;letter-spacing:-.035em}
-.ks-hero__sub{margin-top:24px;max-width:46ch;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--g700)}
-.ks-hero__cta{margin-top:30px;display:flex;flex-wrap:wrap;gap:14px 20px}
-.ks-hero__cta .btn{min-height:60px;padding:0 34px;font-size:17px}
+.ks-hero h1{margin-top:22px;font-size:clamp(36px,4.6vw,56px);line-height:1.05;letter-spacing:-.035em}
+.ks-hero__sub{margin-top:22px;max-width:46ch;font-size:clamp(17px,1.5vw,19px);line-height:1.5;color:var(--g700)}
+.ks-hero__cta{margin-top:28px;display:flex;flex-wrap:wrap;gap:14px 16px}
+.ks-hero__cta .btn{min-height:56px;padding:0 28px;font-size:17px}
 .ks-hero__why{margin-top:18px;font-size:15px;line-height:1.5;color:var(--g700)}
 .ks-hero .hero__ticks,.ks-hero .hero__banks{justify-content:flex-start}
+.ks-hero .hero__banks{flex-wrap:nowrap;align-items:center}
+.ks-hero .hero__banks .banks{flex:none}
 .ks-hero .hero__banks .banks img{display:block}
-.ks-shot{position:relative;margin:0;padding:10px;background:#fff;border-radius:4px;box-shadow:0 1px 0 var(--g200),0 26px 50px -26px rgba(87,54,35,.38);rotate:1.5deg}
-.ks-shot img{width:100%;height:auto;border-radius:2px}
-.ks-shot__note{position:absolute;right:8px;bottom:-34px;font-family:var(--hand);font-size:22px;color:var(--r600);rotate:-3deg}
+/* free-plan limits next to the heading: the proof for "bez limitu faktur" */
+.ks-cmp{position:relative;margin:0;padding:clamp(20px,2.4vw,30px);background:#fff;border-radius:4px;box-shadow:0 1px 0 var(--g200),0 26px 50px -26px rgba(87,54,35,.38)}
+.ks-cmp__title{font-size:17px;font-weight:600;line-height:1.3}
+.ks-cmp__rows{display:grid;gap:4px;margin:18px 0 0;padding:0;list-style:none}
+.ks-cmp__row{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 5.6em;align-items:center;gap:12px;padding:7px 0;font-size:15px}
+.ks-cmp__name{font-weight:500;line-height:1.25}
+.ks-cmp__track{height:22px;background:var(--g100);border-radius:3px;overflow:hidden}
+.ks-cmp__fill{display:block;height:100%;width:calc(var(--w)*1%);background:var(--g300);border-radius:3px}
+.ks-cmp__val{font-size:20px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ks-cmp__row--us{margin:0 -12px 6px;padding:14px 12px;background:var(--keep-soft);border-radius:4px}
+.ks-cmp__row--us .ks-cmp__name{font-weight:700}
+.ks-cmp__row--us .ks-cmp__track{background:rgba(255,255,255,.7)}
+.ks-cmp__row--us .ks-cmp__fill{background:var(--r600)}
+.ks-cmp__row--us .ks-cmp__val{font-size:17px}
+.ks-cmp__src{margin-top:16px;font-size:12.5px;line-height:1.55;color:var(--g600)}
+.ks-cmp__src a{font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.ks-cmp__src a:hover{color:var(--r700)}
+.ks-cmp__note{position:absolute;right:14px;top:-30px;font-family:var(--hand);font-size:22px;color:var(--r600);rotate:-3deg;white-space:nowrap}
 
 /* facts strip */
 .ks main .ks-facts{padding:0;border-block:1px solid var(--r200);background:var(--g50)}
@@ -127,7 +144,8 @@
 }
 @media (max-width:860px){
   .ks-hero__grid{grid-template-columns:1fr}
-  .ks-shot{rotate:none;margin-top:12px}
+  .ks-cmp{margin-top:36px}
+  .ks-hero .hero__banks{flex-wrap:wrap}
     .kin,.ksteps{grid-template-columns:1fr}
   .kbars__note{display:none}
 }
