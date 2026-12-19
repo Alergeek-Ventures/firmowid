@@ -362,35 +362,8 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
           </dl>
         </section>
 
-        <section :if={@layout.intro != ""} class="pt-16 lg:pt-24">
-          <figure class="relative mx-auto w-[min(920px,calc(100%-32px))] rounded-[4px] bg-[#0f0f0f] px-7 py-9 text-[#f5f1ea] sm:p-14">
-            <span
-              aria-hidden="true"
-              class="block h-[.42em] text-[clamp(84px,9vw,120px)] leading-[.8] font-bold text-rust-500"
-            >
-              “
-            </span>
-            <blockquote class={[
-              "mt-3 font-medium tracking-[-0.01em] [&_a]:underline [&_a]:decoration-rust-500 [&_a]:underline-offset-4 [&_p+p]:mt-5",
-              if(String.length(@layout.intro) > 420,
-                do: "text-[clamp(18px,1.8vw,22px)] leading-[1.45]",
-                else: "text-[clamp(20px,2.3vw,28px)] leading-[1.35]"
-              )
-            ]}>
-              {Phoenix.HTML.raw(@layout.intro)}
-            </blockquote>
-            <figcaption class="mt-8 flex items-center gap-4 text-[15px] text-[#f5f1ea]/70">
-              <img
-                src={@author.image}
-                width="832"
-                height="1248"
-                alt=""
-                loading="lazy"
-                class="size-12 shrink-0 rounded-full bg-[#f5f1ea] object-cover object-[50%_8%]"
-              />
-              <span><b class="font-semibold text-[#f5f1ea]">{@author.name}</b> · {@author.role}</span>
-            </figcaption>
-          </figure>
+        <section :if={@layout.intro != "" && !@landing.quote_at_end?} class="pt-16 lg:pt-24">
+          <.intro_quote intro={@layout.intro} author={@author} />
         </section>
 
         <section
@@ -417,10 +390,52 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
             </div>
           </div>
         </section>
+
+        <section :if={@layout.intro != "" && @landing.quote_at_end?} class="pt-16 pb-24 lg:pt-24">
+          <.intro_quote intro={@layout.intro} author={@author} />
+        </section>
       </main>
 
       <.cta_footer />
     </div>
+    """
+  end
+
+  attr :intro, :string, required: true
+  attr :author, :map, required: true
+
+  # sobelow_skip ["XSS.Raw"]
+  # The introduction is compiled from Markdown committed in priv/guides with raw HTML disabled.
+  defp intro_quote(assigns) do
+    ~H"""
+    <figure class="relative mx-auto w-[min(920px,calc(100%-32px))] rounded-[4px] bg-[#0f0f0f] px-7 py-9 text-[#f5f1ea] sm:p-14">
+      <span
+        aria-hidden="true"
+        class="block h-[.42em] text-[clamp(84px,9vw,120px)] leading-[.8] font-bold text-rust-500"
+      >
+        “
+      </span>
+      <blockquote class={[
+        "mt-3 font-medium tracking-[-0.01em] [&_a]:underline [&_a]:decoration-rust-500 [&_a]:underline-offset-4 [&_p+p]:mt-5",
+        if(String.length(@intro) > 420,
+          do: "text-[clamp(18px,1.8vw,22px)] leading-[1.45]",
+          else: "text-[clamp(20px,2.3vw,28px)] leading-[1.35]"
+        )
+      ]}>
+        {Phoenix.HTML.raw(@intro)}
+      </blockquote>
+      <figcaption class="mt-8 flex items-center gap-4 text-[15px] text-[#f5f1ea]/70">
+        <img
+          src={@author.image}
+          width="832"
+          height="1248"
+          alt=""
+          loading="lazy"
+          class="size-12 shrink-0 rounded-full bg-[#f5f1ea] object-cover object-[50%_8%]"
+        />
+        <span><b class="font-semibold text-[#f5f1ea]">{@author.name}</b> · {@author.role}</span>
+      </figcaption>
+    </figure>
     """
   end
 

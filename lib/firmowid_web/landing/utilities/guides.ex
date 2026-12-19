@@ -71,6 +71,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           kicker: String.t() | nil,
           note: String.t() | nil,
           author: :stanislaw | :franek,
+          quote_at_end?: boolean(),
           facts: [%{label: String.t(), value: String.t()}],
           cta: %{label: String.t(), href: String.t()} | nil,
           confirm:
@@ -378,6 +379,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                 kicker: landing["kicker"],
                 note: landing["note"],
                 author: quote_author.(landing["author"]),
+                # `quote: "end"` moves the quoted introduction from under the hero to the end of the page.
+                quote_at_end?: landing["quote"] == "end",
                 facts: facts,
                 cta: cta,
                 confirm: confirm,
