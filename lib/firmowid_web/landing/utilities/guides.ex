@@ -174,6 +174,48 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   @features_description Map.fetch!(features_index, "description")
   @features_more_heading Map.fetch!(features_index, "more_heading")
 
+  hub = Map.fetch!(features_index, "hub")
+
+  to_hub_item = fn item ->
+    %{
+      name: Map.fetch!(item, "name"),
+      text: Map.fetch!(item, "text"),
+      href: Map.fetch!(item, "href"),
+      feature: item |> Map.get("feature") |> then(&(&1 && String.to_atom(&1)))
+    }
+  end
+
+  @features_hub %{
+    title: Map.fetch!(hub, "title"),
+    kicker: Map.fetch!(hub, "kicker"),
+    heading: Map.fetch!(hub, "heading"),
+    intro: Map.fetch!(hub, "intro"),
+    summary: Map.fetch!(hub, "summary"),
+    plan_labels:
+      hub
+      |> Map.fetch!("plan_labels")
+      |> Map.new(fn {plan, label} -> {String.to_atom(plan), label} end),
+    nav_label: Map.fetch!(hub, "nav_label"),
+    groups:
+      hub
+      |> Map.fetch!("groups")
+      |> Enum.map(fn group ->
+        %{
+          id: Map.fetch!(group, "id"),
+          name: Map.fetch!(group, "name"),
+          heading: Map.fetch!(group, "heading"),
+          items: group |> Map.fetch!("items") |> Enum.map(to_hub_item)
+        }
+      end),
+    limits_heading: Map.fetch!(hub, "limits_heading"),
+    limits: Map.fetch!(hub, "limits"),
+    faq_heading: Map.fetch!(hub, "faq_heading"),
+    faqs:
+      hub
+      |> Map.fetch!("faqs")
+      |> Enum.map(&%{question: Map.fetch!(&1, "question"), answer: Map.fetch!(&1, "answer")})
+  }
+
   @feature_page features_index
                 |> Map.fetch!("page")
                 |> Map.new(fn {key, value} -> {String.to_atom(key), value} end)
@@ -393,6 +435,13 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   @doc "Returns the heading of the /funkcje list of feature pages that have no tile."
   @spec features_more_heading() :: String.t()
   def features_more_heading, do: @features_more_heading
+
+  @doc """
+  Returns the Polish /funkcje index: every feature in groups, each with a link and,
+  when it is not on every plan, the `Firmowid.Billing.PlanCatalog` feature that sets its plan.
+  """
+  @spec features_hub() :: map()
+  def features_hub, do: @features_hub
 
   @doc "Returns the fixed texts of the feature page layout (links, buttons, quote author)."
   @spec feature_page() :: %{atom() => String.t()}
