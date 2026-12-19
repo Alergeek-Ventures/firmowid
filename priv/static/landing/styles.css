@@ -657,8 +657,9 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
 .steps__head{max-width:none;text-align:center;font-size:clamp(34px,5.6vw,76px);line-height:1.03;letter-spacing:-.04em}
 .steps__head span{display:block;color:var(--g500)}
 .steps__grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:start}
-.step{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:100vh;transition:opacity .5s}
+.step{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:74vh;transition:opacity .4s}
 .step:first-child{min-height:84vh}
+.step:last-child{min-height:90vh}
 .js .step:not(.on){opacity:.16}
 .step h3{text-wrap:balance;font-size:clamp(38px,6vw,72px);line-height:1.02;font-weight:700;letter-spacing:-.04em}
 .step h3 span{color:var(--r700)}
@@ -668,8 +669,8 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
 .step__more span{display:inline-block;transition:transform .3s var(--ease)}
 .step__more:hover span{transform:translateX(5px)}
 .steps__stage{position:sticky;top:calc(50vh - 230px);align-self:start;height:460px;margin-top:calc(42vh - 230px)}
-.shot{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,3.4vw,44px);background:#fff;border-radius:10px;box-shadow:0 1px 0 var(--g200),0 34px 70px -34px rgba(87,54,35,.45);font-family:var(--app);opacity:0;visibility:hidden;transform:translateY(22px) scale(.975);transition:opacity .45s,transform .6s var(--ease),visibility 0s .45s}
-.shot.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .6s var(--ease)}
+.shot{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,3.4vw,44px);background:#fff;border-radius:10px;box-shadow:0 1px 0 var(--g200),0 34px 70px -34px rgba(87,54,35,.45);font-family:var(--app);opacity:0;visibility:hidden;transform:translateY(18px) scale(.98);transition:opacity .2s,transform .2s,visibility 0s .2s}
+.shot.on{opacity:1;visibility:visible;transform:none;transition:opacity .4s .18s,transform .6s .18s var(--ease)}
 .shot .ok{color:var(--keep)}.shot .late{color:var(--r700)}
 .shot__rows li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--g200);font-size:clamp(13px,1.35vw,17px)}
 .shot__rows b{font-weight:600}
@@ -704,8 +705,23 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
 .shot__bar span{flex:none;width:calc(var(--w)*1% - 2px);background:var(--r600);transform-origin:left;transition:transform .8s .2s var(--ease)}
 .shot__bar span:nth-child(2){background:var(--r400);transition-delay:.3s}.shot__bar span:nth-child(3){background:var(--r300);transition-delay:.4s}.shot__bar span:nth-child(4){background:var(--g300);transition-delay:.5s}.shot__bar span:nth-child(5){background:var(--keep);transition-delay:.6s}
 .shot__foot{margin-top:18px;font-family:var(--land);font-size:19px;color:var(--g700)}.shot__foot b{color:var(--keep)}
+/* progress through the steps: pinned to the bottom of the screen while the steps are on it,
+   one label per step, the line under them fills as the reader scrolls. Without JavaScript it stays hidden. */
+.stepbar{display:none}
+.js .stepbar{position:fixed;left:50%;bottom:calc(20px + var(--stepbar-lift,0px));z-index:40;display:flex;gap:2px;padding:6px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-radius:999px;box-shadow:0 1px 0 var(--g200),0 14px 34px -18px rgba(87,54,35,.5);overflow:hidden;translate:-50% 140%;opacity:0;pointer-events:none;transition:translate .5s var(--ease),opacity .3s,bottom .3s var(--ease)}
+.js .stepbar.in{translate:-50% 0;opacity:1;pointer-events:auto}
+.stepbar__go{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font:500 14px/1 var(--land);color:var(--g500);white-space:nowrap;transition:color .3s,background .3s}
+.stepbar__go:hover{color:var(--ink)}
+.stepbar__go i{width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;opacity:.45;transition:opacity .3s,transform .3s var(--ease)}
+.stepbar__go.done{color:var(--g700)}
+.stepbar__go.on{background:var(--ink);color:#fff}
+.stepbar__go.on i{opacity:1;background:var(--r300);transform:scale(1.15)}
+.stepbar__fill{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--r600);transform-origin:left;transform:scaleX(var(--p,0))}
 @media (max-width:860px){
   .steps__head{text-align:left}
+  /* on a phone the floating bar would cover the text, so progress is a line under the pinned picture */
+  .js .stepbar{display:none}
+  .js .steps__stage::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:3px;border-radius:2px;background:var(--r600);transform-origin:left;transform:scaleX(var(--p,0))}
   .steps__grid{display:flex;flex-direction:column-reverse;gap:0;margin-top:20px}
   .steps__stage{top:70px;z-index:2;width:100%;height:270px;margin:0;background:var(--g100)}
   .shot{inset:8px 0 12px;padding:20px;box-shadow:0 1px 0 var(--g200),0 14px 28px -18px rgba(87,54,35,.38)}
@@ -720,4 +736,4 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
   .step,.step:first-child{min-height:0;justify-content:flex-start;padding:30px 0 72px}
   .step__more{margin-top:20px}
 }
-@media (prefers-reduced-motion:reduce){.js .step:not(.on){opacity:1}}
+@media (prefers-reduced-motion:reduce){.js .step:not(.on){opacity:1}.js .stepbar,.stepbar__go,.stepbar__go i{transition:none}}
