@@ -44,7 +44,6 @@
     ["<span>korzystaj w <img", "<span>працює в <img"],
     ["Od wystawienia faktury do analizy <span class=\"ul\">rentowności.</span>", "Від виставлення рахунку до аналізу <span class=\"ul\">рентабельності.</span>"],
     ["Podłączasz KSeF i&nbsp;bank. Firmowid łączy faktury, przelewy i&nbsp;godziny zespołu i&nbsp;pokazuje, ile zostaje w&nbsp;firmie.", "Підключаєте KSeF і&nbsp;банк. Firmowid поєднує рахунки, перекази й&nbsp;години команди та показує, скільки залишається у&nbsp;фірмі."],
-    ["Podłączasz KSeF i&nbsp;bank. <span>I&nbsp;masz więcej niż w&nbsp;programie do faktur.</span>", "Підключаєте KSeF і&nbsp;банк. <span>І&nbsp;маєте більше, ніж у&nbsp;програмі для рахунків.</span>"],
     ["<nav class=\"stepbar\" aria-label=\"Kroki\">", "<nav class=\"stepbar\" aria-label=\"Кроки\">"],
     ["<button type=\"button\" class=\"stepbar__go\" data-go=\"0\"><i></i><span>Faktury</span></button>", "<button type=\"button\" class=\"stepbar__go\" data-go=\"0\"><i></i><span>Рахунки</span></button>"],
     ["<button type=\"button\" class=\"stepbar__go\" data-go=\"1\"><i></i><span>Bank</span></button>", "<button type=\"button\" class=\"stepbar__go\" data-go=\"1\"><i></i><span>Банк</span></button>"],
