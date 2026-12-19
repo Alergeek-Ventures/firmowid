@@ -18,6 +18,9 @@
 :where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-ksef) { @apply text-xs/[1.4]; }
 :where(.fw-invoice-source-badge[data-variant="cost_ksef"] .fw-invoice-source-badge-ksef) { @apply text-[#013066]; }
 :where(.fw-invoice-source-badge[data-variant="sales_ksef"] .fw-invoice-source-badge-ksef) { @apply text-black; }
+/* FirmowidUI.Components.Link.link_text/1 */
+:where(.fw-link-text[data-size="big"]) { @apply text-base/[21px]; }
+:where(.fw-link-text[data-size="small"]) { @apply text-sm/4.5; }
 /* FirmowidUI.Utilities.ButtonStyles */
 :where(.fw-button-size[data-size="big"]) { @apply h-9 gap-1.5 rounded-sm px-2.25 py-1.5 text-base/none font-medium [&>svg]:size-5; }
 :where(.fw-button-size[data-size="small"]) { @apply h-7.5 gap-1.5 rounded-sm px-1.75 py-1.5 text-sm/none font-medium [&>svg]:size-4; }
@@ -69,10 +72,17 @@
 :where(.fw-search-field[data-size="small"] .fw-search-field-icon) { @apply left-1.5 size-5; }
 :where(.fw-search-field[data-size="medium"] .fw-search-field-icon) { @apply left-2 size-5; }
 :where(.fw-search-field[data-size="big"] .fw-search-field-icon) { @apply left-2 size-6; }
+/* FirmowidWeb.DesignSystem.Components.IconButton.icon_button/1 */
+:where(.fw-icon-button[data-size="small"]) { @apply size-7.5 [&>svg]:size-4; }
+:where(.fw-icon-button[data-size="big"]) { @apply size-9 [&>svg]:size-6; }
+:where(.fw-icon-button[data-variant="menu"]) { @apply border-transparent text-grey-600 group-hover:text-grey-900 hover:bg-grey-200 hover:text-grey-900 focus-visible:bg-grey-200 focus-visible:text-grey-900 aria-expanded:bg-grey-200 aria-expanded:text-grey-900 disabled:text-grey-400; }
 /* FirmowidWeb.DesignSystem.Components.InvoicingBadges.expected_transaction_badge/1 */
 :where(.fw-expected-transaction-badge[data-direction="income"]) { @apply bg-teal-200 text-teal-800; }
 :where(.fw-expected-transaction-badge[data-direction="expense"]) { @apply bg-rust-200 text-rust-700; }
 /* FirmowidWeb.DesignSystem.Components.Menu.menu_item/1 */
 :where(.fw-menu-item[data-tone="default"]) { @apply text-grey-900; }
 :where(.fw-menu-item[data-tone="danger"]) { @apply text-brick-700; }
+/* FirmowidWeb.DesignSystem.Components.MonthPicker.month_picker/1 */
+:where(.fw-month-picker[data-size="big"]) { @apply min-w-42 pr-4; }
+:where(.fw-month-picker[data-size="small"]) { @apply min-w-38 pr-2; }
 }
