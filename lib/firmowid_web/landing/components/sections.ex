@@ -681,7 +681,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
     assigns = assign(assigns, :steps, localize(@steps, [:title, :description]))
 
     ~H"""
-    <section id="jak-dziala" class="bg-grey-100 py-18 lg:py-26">
+    <section id="jak-dziala" class="bg-white py-18 lg:py-26">
       <div class="mx-auto w-[calc(100%-var(--spacing)*8)] max-w-284.75 lg:w-[calc(100%-var(--spacing)*16)]">
         <div class="mx-auto max-w-180 text-center lg:max-w-140">
           <p class="mb-4 text-xs font-bold tracking-[0.08em] text-(--landing-accent) uppercase">
