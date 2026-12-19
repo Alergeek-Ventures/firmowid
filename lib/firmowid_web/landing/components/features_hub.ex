@@ -136,6 +136,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturesHub do
   end
 
   defp plan_label(%{feature: nil}, hub), do: hub.plan_labels.free
+
   defp plan_label(%{feature: feature}, hub), do: Map.fetch!(hub.plan_labels, PlanCatalog.plan_with(feature))
 
   defp encode_schema(faqs) do
