@@ -57,7 +57,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
     >
       <.landing_navbar />
 
-      <main class={@landing.wide_sections? && "feature-wide"}>
+      <main class={[@landing.wide_sections? && "feature-wide"]}>
         <section class="pt-28 pb-14 lg:pt-36 lg:pb-24">
           <div class="mx-auto grid w-[min(1140px,calc(100%-32px))] items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div>
