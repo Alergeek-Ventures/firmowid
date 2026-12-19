@@ -15,7 +15,7 @@ landing:
     - label: "Dopasowanie"
       value: "samo, bez wgrywania plików"
   match:
-    - payer: "Północny Kod"
+    - payer: "Demopol"
       date: "14.11"
       amount: "14 892,00 zł"
       invoice: "FV 7/11/2026"

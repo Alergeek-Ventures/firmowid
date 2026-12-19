@@ -501,7 +501,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
           aria-label={gettext("Example conversation and invoice confirmation preview")}
         >
           <p class="ml-auto w-[64%] rounded-2xl bg-grey-100 px-[3cqw] py-[2.2cqw] text-right text-[3.1cqw]">
-            {gettext("Issue an invoice for Północny Kod: 120 h at PLN 180 net.")}
+            {gettext("Issue an invoice for Demopol: 120 h at PLN 180 net.")}
           </p>
           <p class="mt-[3.4cqw] flex items-center gap-[1.4cqw] text-[2.5cqw] text-grey-500">
             <img
@@ -515,7 +515,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
           </p>
           <p class="mt-[2cqw] text-[3.1cqw]">
             {gettext(
-              "I prepared the invoice for Północny Kod sp. z o.o. for PLN 26,568.00 gross. Check the preview and confirm. Only then does it reach KSeF."
+              "I prepared the invoice for Demopol sp. z o.o. for PLN 26,568.00 gross. Check the preview and confirm. Only then does it reach KSeF."
             )}
           </p>
 
@@ -541,7 +541,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
                     <p class="mb-[0.8cqw] text-[0.85cqw] font-semibold text-grey-600 uppercase">
                       {gettext("Buyer")}
                     </p>
-                    <p class="font-semibold">Północny Kod sp. z o.o.</p>
+                    <p class="font-semibold">Demopol sp. z o.o.</p>
                     <p>ul. Wiertnicza 18B, 80-817 Gdańsk</p>
                     <p>NIP: 5842655890</p>
                   </div>
@@ -681,7 +681,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
     assigns = assign(assigns, :steps, localize(@steps, [:title, :description]))
 
     ~H"""
-    <section id="jak-dziala" class="bg-grey-100 py-18 lg:py-26">
+    <section id="jak-dziala" class="bg-white py-18 lg:py-26">
       <div class="mx-auto w-[calc(100%-var(--spacing)*8)] max-w-284.75 lg:w-[calc(100%-var(--spacing)*16)]">
         <div class="mx-auto max-w-180 text-center lg:max-w-140">
           <p class="mb-4 text-xs font-bold tracking-[0.08em] text-(--landing-accent) uppercase">

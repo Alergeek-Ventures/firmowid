@@ -9413,7 +9413,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
-msgid "I prepared the invoice for Północny Kod sp. z o.o. for PLN 26,568.00 gross. Check the preview and confirm. Only then does it reach KSeF."
+msgid "I prepared the invoice for Demopol sp. z o.o. for PLN 26,568.00 gross. Check the preview and confirm. Only then does it reach KSeF."
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
@@ -10345,7 +10345,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
-msgid "Issue an invoice for Północny Kod: 120 h at PLN 180 net."
+msgid "Issue an invoice for Demopol: 120 h at PLN 180 net."
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex

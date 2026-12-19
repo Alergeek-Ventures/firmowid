@@ -76,6 +76,41 @@
   }), { threshold: 0.18 });
   $$('.reveal').forEach(el => io.observe(el));
 
+  /* ---------- steps: the step nearest the middle of the screen is the active one,
+     and the pinned picture follows it ---------- */
+  const steps = $$('.step'), bar = $('.stepbar'), gos = $$('.stepbar__go');
+  if (steps.length) {
+    let active = -1, queued = false;
+    gos.forEach((g, i) => g.addEventListener('click', () => {
+      const r = steps[i].getBoundingClientRect();
+      scrollTo({ top: scrollY + r.top - (innerHeight - r.height) / 2, behavior: reduce ? 'auto' : 'smooth' });
+    }));
+    const pick = () => {
+      queued = false;
+      const mid = innerHeight * (innerWidth <= 860 ? 0.62 : 0.5);
+      let best = 0, gap = Infinity;
+      steps.forEach((s, i) => {
+        const r = s.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (d < gap) { gap = d; best = i; }
+      });
+      if (bar) {
+        const box = $('.steps__list').getBoundingClientRect(), consent = $('.consent');
+        const head = steps[0].querySelector('h3').getBoundingClientRect();
+        bar.classList.toggle('in', head.bottom < innerHeight - bar.offsetHeight - 48 && box.bottom > innerHeight * 0.45);
+        const p = Math.min(1, Math.max(0, (mid - box.top) / box.height)).toFixed(3);
+        bar.style.setProperty('--p', p);
+        bar.style.setProperty('--stepbar-lift', consent && !consent.hidden ? consent.offsetHeight + 8 + 'px' : '0px');
+        gos.forEach((g, i) => { g.classList.toggle('on', i === best); g.classList.toggle('done', i < best); });
+      }
+      if (best === active) return;
+      active = best;
+      steps.forEach((s, i) => s.classList.toggle('on', i === best));
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(pick); } }, { passive: true });
+    addEventListener('resize', pick);
+    pick();
+  }
+
   /* ---------- timers ---------- */
   function tick(el, start) {
     let s = start;
