@@ -687,8 +687,8 @@ details p{padding:0 32px 18px 2px;font-size:15px;color:var(--g700);line-height:1
 .shot__proj i{grid-column:1/-1;height:10px;width:calc(var(--w)*1%);background:var(--keep);border-radius:3px}
 .shot__proj li:nth-child(2) i{opacity:.55}.shot__proj i.neg{background:var(--r600)}
 .shot__ask{display:flex;gap:10px}
-.shot__q{align-self:flex-end;margin-top:22px;padding:14px 20px;background:var(--ink);color:#fff;border-radius:18px 18px 4px 18px;font-size:clamp(17px,1.8vw,21px)}
-.shot__a{align-self:flex-start;margin-top:14px;padding:16px 20px;background:var(--g100);border-radius:18px 18px 18px 4px;font-size:clamp(19px,2.1vw,25px);line-height:1.3}
+.shot__q{align-self:flex-end;margin-top:22px;padding:14px 20px;background:var(--g100);color:var(--ink);border-radius:18px 18px 4px 18px;font-size:clamp(17px,1.8vw,21px)}
+.shot__a{align-self:flex-start;margin-top:14px;padding:16px 20px;background:#fff;border:1px solid var(--g200);border-radius:18px 18px 18px 4px;font-size:clamp(19px,2.1vw,25px);line-height:1.3}
 .shot__a span{display:block;width:max-content;max-width:100%;margin-top:12px;padding:10px 16px;background:var(--t700);color:#fff;border-radius:6px;font-size:.72em;font-weight:500}
 .shot__num{white-space:nowrap;font-size:clamp(44px,5.2vw,68px);line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--keep);font-variant-numeric:tabular-nums}
 .shot__bar{display:flex;gap:2px;height:20px;margin-top:26px;border-radius:4px;overflow:hidden}
