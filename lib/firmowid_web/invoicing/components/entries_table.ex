@@ -3,6 +3,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.InvoiceSourceBadge
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
   import FirmowidWeb.Invoicing.Components.StatusButton
@@ -1439,7 +1440,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       />
       <.expected_transaction_badge
         :if={@expected_transaction}
-        income={@expected_transaction == :income}
+        direction={Atom.to_string(@expected_transaction)}
         class="shrink-0"
       />
       <%!-- From xl one line, cut as a whole, which lets the column size to its full text, and

@@ -4,6 +4,20 @@
    Tailwind's utilities: a caller's plain utility beats a resting variant style, and a
    variant's :hover beats a caller's resting utility. */
 @layer utilities {
+/* FirmowidUI.Components.InvoiceSourceBadge.invoice_source_badge/1 */
+:where(.fw-invoice-source-badge[data-size="small"]) { @apply h-6 w-9 rounded-[2.286px]; }
+:where(.fw-invoice-source-badge[data-size="big"]) { @apply h-8 w-12 rounded-sm; }
+:where(.fw-invoice-source-badge[data-variant="cost_external"]) { @apply bg-rust-200; }
+:where(.fw-invoice-source-badge[data-variant="cost_ksef"]) { @apply bg-rust-200; }
+:where(.fw-invoice-source-badge[data-variant="sales"]) { @apply bg-teal-200; }
+:where(.fw-invoice-source-badge[data-variant="sales_draft"]) { @apply bg-teal-200; }
+:where(.fw-invoice-source-badge[data-variant="sales_ksef"]) { @apply bg-teal-200; }
+:where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-icon) { @apply size-4; }
+:where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-icon) { @apply size-5; }
+:where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-ksef) { @apply text-[10px] leading-[1.55]; }
+:where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-ksef) { @apply text-xs/[1.4]; }
+:where(.fw-invoice-source-badge[data-variant="cost_ksef"] .fw-invoice-source-badge-ksef) { @apply text-[#013066]; }
+:where(.fw-invoice-source-badge[data-variant="sales_ksef"] .fw-invoice-source-badge-ksef) { @apply text-black; }
 /* FirmowidUI.Utilities.ButtonStyles */
 :where(.fw-button-size[data-size="big"]) { @apply h-9 gap-1.5 rounded-sm px-2.25 py-1.5 text-base/none font-medium [&>svg]:size-5; }
 :where(.fw-button-size[data-size="small"]) { @apply h-7.5 gap-1.5 rounded-sm px-1.75 py-1.5 text-sm/none font-medium [&>svg]:size-4; }
@@ -55,6 +69,9 @@
 :where(.fw-search-field[data-size="small"] .fw-search-field-icon) { @apply left-1.5 size-5; }
 :where(.fw-search-field[data-size="medium"] .fw-search-field-icon) { @apply left-2 size-5; }
 :where(.fw-search-field[data-size="big"] .fw-search-field-icon) { @apply left-2 size-6; }
+/* FirmowidWeb.DesignSystem.Components.InvoicingBadges.expected_transaction_badge/1 */
+:where(.fw-expected-transaction-badge[data-direction="income"]) { @apply bg-teal-200 text-teal-800; }
+:where(.fw-expected-transaction-badge[data-direction="expense"]) { @apply bg-rust-200 text-rust-700; }
 /* FirmowidWeb.DesignSystem.Components.Menu.menu_item/1 */
 :where(.fw-menu-item[data-tone="default"]) { @apply text-grey-900; }
 :where(.fw-menu-item[data-tone="danger"]) { @apply text-brick-700; }
