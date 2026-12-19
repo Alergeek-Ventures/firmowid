@@ -15,7 +15,6 @@
 .ks-hero__sub{margin-top:22px;max-width:46ch;font-size:clamp(17px,1.5vw,19px);line-height:1.5;color:var(--g700)}
 .ks-hero__cta{margin-top:28px;display:flex;flex-wrap:wrap;gap:14px 16px}
 .ks-hero__cta .btn{min-height:56px;padding:0 28px;font-size:17px}
-.ks-hero__why{margin-top:18px;font-size:15px;line-height:1.5;color:var(--g700)}
 .ks-hero .hero__ticks,.ks-hero .hero__banks{justify-content:flex-start}
 .ks-hero .hero__banks{flex-wrap:nowrap;align-items:center}
 .ks-hero .hero__banks .banks{flex:none}
