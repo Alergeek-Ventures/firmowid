@@ -331,7 +331,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
         |> html_response(200)
 
       assert en =~ ~s(<html lang="en">)
-      assert en =~ "A project looks profitable until you"
+      assert en =~ "From issuing an invoice to analysing"
       assert uk =~ ~s(<html lang="uk">)
       assert uk =~ "Bonobo: з"
     end
