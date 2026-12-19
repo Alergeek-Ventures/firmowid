@@ -117,7 +117,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
       hash =
         :sha256
-        |> :crypto.hash(Jason.encode!([html.([]), css, props, description.text, code]))
+        |> :crypto.hash(Jason.encode!(stable([html.([]), css, props, description.text, code])))
         |> Base.encode16(case: :lower)
         |> binary_part(0, 12)
 
@@ -145,14 +145,17 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       root
     end
 
+    # Every element's attributes are sorted by name: a component's {@rest} is a map, whose atom
+    # keys the VM orders by when each atom was created, which differs between builds, and
+    # attribute order means nothing in HTML. The template, and with it the hash, stays the same.
     defp without_comments(nodes) do
       for node <- nodes, not match?({:comment, _text}, node) do
         case node do
           {"img", attrs, children} ->
-            {"img", asset_attrs(drop_runtime(attrs)), without_comments(children)}
+            {"img", attrs |> drop_runtime() |> asset_attrs() |> sorted(), without_comments(children)}
 
           {tag, attrs, children} ->
-            {tag, drop_runtime(attrs), without_comments(children)}
+            {tag, attrs |> drop_runtime() |> sorted(), without_comments(children)}
 
           text ->
             text
@@ -160,12 +163,28 @@ if Code.ensure_loaded?(PhoenixStorybook) do
       end
     end
 
-    # What a JS hook reads that the component fills from the clock: AirDatepicker's starting
-    # month, today without a selection. Doop runs no hook, and the day must not change the
-    # component's content and hash.
+    # What only runs in the browser, which Doop's static template never does: what a JS hook
+    # reads that the component fills from the clock (AirDatepicker's starting month, today
+    # without a selection), as the day must not change the component's content and hash; and
+    # LiveView's bindings (phx-click, phx-remove, ...), whose JS commands are JSON in the order
+    # of their atoms. phx-hook stays: its value is a name, and the app's CSS selects on it.
     @runtime_attrs ~w(data-initial-date)
 
-    defp drop_runtime(attrs), do: Enum.reject(attrs, fn {name, _value} -> name in @runtime_attrs end)
+    defp sorted(attrs), do: Enum.sort_by(attrs, fn {name, _value} -> name end)
+
+    # What the hash is taken over, with every map as its pairs sorted by key: JSON would write a
+    # map's atom keys in the order the VM created the atoms in, which differs between builds.
+    defp stable(map) when is_map(map),
+      do: map |> Enum.map(fn {key, value} -> [to_string(key), stable(value)] end) |> Enum.sort()
+
+    defp stable(list) when is_list(list), do: Enum.map(list, &stable/1)
+    defp stable(value), do: value
+
+    defp drop_runtime(attrs), do: Enum.reject(attrs, fn {name, _value} -> runtime?(name) end)
+
+    defp runtime?("phx-hook"), do: false
+    defp runtime?("phx-" <> _binding), do: true
+    defp runtime?(name), do: name in @runtime_attrs
 
     # An image the app serves from priv/static is marked with its content's hash: a changed file
     # changes the component, and a sync finds its upload again by the hash.

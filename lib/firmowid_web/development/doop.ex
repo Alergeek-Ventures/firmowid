@@ -485,7 +485,9 @@ if Code.ensure_loaded?(PhoenixStorybook) do
 
     defp term(value) when is_binary(value), do: string(value)
     defp term(list) when is_list(list), do: "[" <> Enum.map_join(list, ", ", &term/1) <> "]"
-    defp term(value), do: inspect(value)
+    # Maps sorted by key: the snippet is hashed, and a map's atom keys otherwise come in the order
+    # the VM created the atoms in.
+    defp term(value), do: inspect(value, custom_options: [sort_maps: true])
 
     defp slot_heex(text), do: if(literal?(text), do: text, else: "{#{string(text)}}")
 
