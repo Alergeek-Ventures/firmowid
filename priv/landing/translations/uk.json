@@ -65,7 +65,6 @@
     ["I&nbsp;wiesz, ile zostaje <span>w&nbsp;firmie.</span>", "І&nbsp;знаєте, скільки залишається <span>у&nbsp;фірмі.</span>"],
     ["Bo faktury, przelewy z&nbsp;banku i&nbsp;godziny spędzone nad projektami są w&nbsp;jednym miejscu.", "Бо рахунки, перекази з&nbsp;банку і&nbsp;години, витрачені на проєкти, є в&nbsp;одному місці."],
     ["<em>W&nbsp;KSeF&nbsp;✓</em>", "<em>У&nbsp;KSeF&nbsp;✓</em>"],
-    ["<p class=\"shot__big\">0&nbsp;zł</p>", "<p class=\"shot__big\">0&nbsp;zł</p>"],
     ["<small>Przelew z&nbsp;banku</small>", "<small>Переказ із&nbsp;банку</small>"],
     ["<small>Faktura BC/09/09/2026</small><b>Opłacona ✓</b>", "<small>Рахунок BC/09/09/2026</small><b>Оплачено ✓</b>"],
     ["<p class=\"shot__q\">Wystaw fakturę dla Demopol: 120&nbsp;h po 180&nbsp;zł netto.</p>", "<p class=\"shot__q\">Вистав рахунок для Demopol: 120&nbsp;год по 180&nbsp;zł нетто.</p>"],
