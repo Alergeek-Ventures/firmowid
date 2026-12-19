@@ -7,7 +7,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     conn = get(conn, ~p"/")
     html = html_response(conn, 200)
 
-    assert html =~ "dopóki go nie"
+    assert html =~ "Od wystawienia faktury do analizy"
     assert html =~ ~s(<link rel="canonical" href="https://firmowid.pl/">)
     refute html =~ "noindex"
     assert get_resp_header(conn, "x-robots-tag") == []
