@@ -65,7 +65,7 @@
     ["I&nbsp;wiesz, ile zostaje <span>w&nbsp;firmie.</span>", "And you know how much stays <span>in the company.</span>"],
     ["Bo faktury, przelewy z&nbsp;banku i&nbsp;godziny spędzone nad projektami są w&nbsp;jednym miejscu.", "Because invoices, bank transfers and the hours spent on projects are in one place."],
     ["<em>W&nbsp;KSeF&nbsp;✓</em>", "<em>In&nbsp;KSeF&nbsp;✓</em>"],
-    ["0&nbsp;zł<small>148 faktur w&nbsp;tym miesiącu</small>", "PLN&nbsp;0<small>148 invoices this month</small>"],
+    ["<p class=\"shot__big\">0&nbsp;zł</p>", "<p class=\"shot__big\">PLN&nbsp;0</p>"],
     ["<small>Przelew z&nbsp;banku</small>", "<small>Bank transfer</small>"],
     ["<small>Faktura BC/09/09/2026</small><b>Opłacona ✓</b>", "<small>Invoice BC/09/09/2026</small><b>Paid ✓</b>"],
     ["<p class=\"shot__q\">Wystaw fakturę dla Demopol: 120&nbsp;h po 180&nbsp;zł netto.</p>", "<p class=\"shot__q\">Issue an invoice for Demopol: 120&nbsp;h at PLN&nbsp;180 net.</p>"],
