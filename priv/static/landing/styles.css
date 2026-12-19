@@ -607,8 +607,8 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 /* Three gaps only. --sec 120: between sections and between separate blocks inside one.
    --head 48: from a heading to its content. --gap 40: between the pieces of one block (hero lines, a link under a picture).
    16 is kept only for a kicker over its heading and a control over its caption. */
-/* hero rhythm, as drawn by Stanisław: kicker 40, heading 24, subtitle 24, button 40, then a section gap */
-.hero h1{margin-top:40px}.hero__sub{margin-top:24px}.signup,.hero__cta{margin-top:24px}.hero__ticks{margin-top:40px}.hero .tabs{margin-top:var(--sec)}
+/* hero rhythm, as drawn by Stanisław: kicker 40, heading 24, subtitle 24, button 40, then 80 to the preview */
+.hero h1{margin-top:40px}.hero__sub{margin-top:24px}.signup,.hero__cta{margin-top:24px}.hero__ticks{margin-top:40px}.hero .tabs{margin-top:80px}
 .flow__calc{margin-top:var(--gap)}
 .learn{margin-top:var(--sec)}
 .pricing h2{margin-bottom:var(--gap)}
@@ -662,7 +662,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .hero .hero__ticks li{background-position:0 4px}
   .hero .hero__banks{justify-content:flex-start;margin-top:var(--gap)}
   .hero .hero__banks .banks img{display:block}
-  .hero .tabs{margin-top:var(--sec)}
+  .hero .tabs{margin-top:48px}
   /* the first block under the hero shows at once, so the empty gap never appears */
   .js .hero .tabs.reveal:not(.in){opacity:1;transform:none}
   .hero .hero__ticks{flex-direction:column;align-items:flex-start;gap:8px}
