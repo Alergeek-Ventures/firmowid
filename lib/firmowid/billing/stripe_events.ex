@@ -13,12 +13,15 @@ defmodule Firmowid.Billing.StripeEvents do
   Firmowid's own payments are invoiced by the seller organization's own Stripe integration
   (`Firmowid.Invoicing.StripeConnection`), not here: the plan follows the subscription events.
   A trialing subscription also schedules the reminder that its trial ends
-  (`Firmowid.Billing.Workers.TrialEndingWorker`). Stripe sends the emails about failed payments
-  and the receipts.
+  (`Firmowid.Billing.Workers.TrialEndingWorker`), and a failed payment of a subscription's
+  invoice (`invoice.payment_failed`) the email about it (`Firmowid.Billing.Workers.PaymentFailedWorker`).
+  Stripe's own customer emails are switched off in the Stripe Dashboard: these replace them, and
+  the invoices come from that integration.
   """
 
   alias Firmowid.Billing
   alias Firmowid.Billing.StripeTerms
+  alias Firmowid.Billing.Workers.PaymentFailedWorker
   alias Firmowid.Billing.Workers.TrialEndingWorker
   alias Firmowid.Core
 
@@ -26,7 +29,7 @@ defmodule Firmowid.Billing.StripeEvents do
 
   @doc "The event types a webhook endpoint of Firmowid listens to."
   @spec types() :: [String.t()]
-  def types, do: @subscription_events
+  def types, do: ["invoice.payment_failed" | @subscription_events]
 
   @doc "Applies a verified Stripe event."
   @spec handle(map()) :: :ok | {:error, term()}
@@ -34,6 +37,9 @@ defmodule Firmowid.Billing.StripeEvents do
     case {type, object} do
       {type, %{"id" => stripe_id}} when type in @subscription_events ->
         ok(sync(stripe_id))
+
+      {"invoice.payment_failed", %{"id" => invoice_id}} ->
+        ok(report_failed_payment(invoice_id))
 
       _other ->
         :ok
@@ -65,6 +71,29 @@ defmodule Firmowid.Billing.StripeEvents do
     do: TrialEndingWorker.schedule(organization_id, stripe)
 
   defp remind_of_trial_end(_organization_id, _stripe), do: {:ok, nil}
+
+  # Only a subscription's invoice is about a plan; Stripe's own email covered no other either.
+  defp report_failed_payment(invoice_id) do
+    with {:ok, invoice} <-
+           StripeTerms.request(:get, "/v1/invoices/#{invoice_id}", %{
+             expand: ["customer"]
+           }) do
+      case invoice["parent"] do
+        %{"subscription_details" => %{"metadata" => metadata}} ->
+          # `{:ok, :foreign}` does not match and is returned as it is.
+          with {:ok, %{id: organization_id}} <-
+                 organization(
+                   metadata["organization_id"] ||
+                     invoice["customer"]["metadata"]["organization_id"]
+                 ) do
+            PaymentFailedWorker.schedule(organization_id, invoice)
+          end
+
+        _other ->
+          {:ok, nil}
+      end
+    end
+  end
 
   # A subscription bought in Checkout names its organization itself, which a customer deleted at
   # Stripe no longer does; one created in the Stripe Dashboard is found through its customer.
