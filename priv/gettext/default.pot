@@ -3078,7 +3078,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Billing by the hour: time tracking and projects"
+msgid "Billing by the hour: time tracking"
 msgstr ""
 
 #: lib/firmowid_web/delegations/views/delegation_form.ex

@@ -149,7 +149,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
       <div class="grid gap-4 border-bs border-grey-200 pbs-5 sm:grid-cols-2">
         <.switch
           field={@company_form[:bills_hourly]}
-          label={gettext("Billing by the hour: time tracking and projects")}
+          label={gettext("Billing by the hour: time tracking")}
           color="teal"
           class="sm:col-span-2"
         />

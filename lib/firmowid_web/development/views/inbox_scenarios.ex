@@ -68,12 +68,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
        no_padding: true,
        hide_floating_assistant: true,
        # The organization's real shortcuts; the upload one only shows its button.
-       company_shortcuts:
-         Shortcuts.for_company(
-           socket.assigns.ash_scope,
-           socket.assigns.current_org,
-           DateTime.utc_now()
-         ),
+       company_shortcuts: Shortcuts.for_company(socket.assigns.ash_scope, DateTime.utc_now()),
        currently_uploading_count: 0,
        processing_blobs_count: 0
      )

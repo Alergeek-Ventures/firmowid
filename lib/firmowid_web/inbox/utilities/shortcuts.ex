@@ -14,7 +14,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Shortcuts do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Core
-  alias Firmowid.Core.Organization
   alias Firmowid.Core.OrganizationInvite
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -46,13 +45,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Shortcuts do
   Four to six actions the member may perform, the organization's most
   frequent first; fewer when the role allows fewer.
   """
-  @spec for_company(Ash.Scope.t(), Organization.t(), DateTime.t()) :: [shortcut()]
-  def for_company(%{actor: actor} = scope, %Organization{} = organization, now) do
+  @spec for_company(Ash.Scope.t(), DateTime.t()) :: [shortcut()]
+  def for_company(%{actor: actor} = scope, now) do
     from = DateTime.shift(now, day: -@window_days)
 
     {used, unused} =
-      organization
-      |> candidates()
+      candidates()
       |> Enum.filter(fn {_shortcut, permission, _uses} -> Ash.can?(permission, actor) end)
       |> Enum.map(fn {shortcut, _permission, uses} -> {shortcut, uses.(scope, from)} end)
       |> Enum.sort_by(fn {_shortcut, uses} -> uses end, :desc)
@@ -65,44 +63,40 @@ defmodule FirmowidWeb.Inbox.Utilities.Shortcuts do
   end
 
   # Each action with the permission it needs and how often the organization
-  # used it since `from`. Projects exist only where time is billed by the hour.
-  defp candidates(organization) do
-    Enum.reject(
-      [
-        {%{
-           id: :issue_sales_invoice,
-           label: gettext("Issue invoice"),
-           icon: "file-chart-column",
-           target: {:navigate, InvoicingNavigation.sales_invoice_creator_path()}
-         }, {SalesInvoice, :draft}, &issued_sales_invoices/2},
-        {%{
-           id: :upload_cost_invoice,
-           label: gettext("Add an invoice from outside KSeF"),
-           icon: "cloud-upload",
-           target: :upload
-         }, {CostInvoice, :create}, &uploaded_cost_invoices/2},
-        {%{
-           id: :add_counterparty,
-           label: gettext("Add counterparty"),
-           icon: "building-2",
-           target: {:navigate, ManagementNavigation.counterparty_new_path()}
-         }, {Counterparty, :create}, &added_counterparties/2},
-        organization.bills_hourly &&
-          {%{
-             id: :add_project,
-             label: gettext("Add project"),
-             icon: "folder-kanban",
-             target: {:navigate, ManagementNavigation.project_new_path()}
-           }, {Project, :create}, &added_projects/2},
-        {%{
-           id: :invite_employee,
-           label: gettext("Invite an employee"),
-           icon: "user",
-           target: {:navigate, ManagementNavigation.employees_path(:index)}
-         }, {OrganizationInvite, :create}, &sent_invites/2}
-      ],
-      &(&1 == false)
-    )
+  # used it since `from`.
+  defp candidates do
+    [
+      {%{
+         id: :issue_sales_invoice,
+         label: gettext("Issue invoice"),
+         icon: "file-chart-column",
+         target: {:navigate, InvoicingNavigation.sales_invoice_creator_path()}
+       }, {SalesInvoice, :draft}, &issued_sales_invoices/2},
+      {%{
+         id: :upload_cost_invoice,
+         label: gettext("Add an invoice from outside KSeF"),
+         icon: "cloud-upload",
+         target: :upload
+       }, {CostInvoice, :create}, &uploaded_cost_invoices/2},
+      {%{
+         id: :add_counterparty,
+         label: gettext("Add counterparty"),
+         icon: "building-2",
+         target: {:navigate, ManagementNavigation.counterparty_new_path()}
+       }, {Counterparty, :create}, &added_counterparties/2},
+      {%{
+         id: :add_project,
+         label: gettext("Add project"),
+         icon: "folder-kanban",
+         target: {:navigate, ManagementNavigation.project_new_path()}
+       }, {Project, :create}, &added_projects/2},
+      {%{
+         id: :invite_employee,
+         label: gettext("Invite an employee"),
+         icon: "user",
+         target: {:navigate, ManagementNavigation.employees_path(:index)}
+       }, {OrganizationInvite, :create}, &sent_invites/2}
+    ]
   end
 
   defp issued_sales_invoices(scope, from) do
