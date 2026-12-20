@@ -116,6 +116,23 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     assert "WebApplication" in types
   end
 
+  test "names the company's address, registry numbers, contact and founders", %{conn: conn} do
+    html = conn |> get(~p"/kontakt") |> html_response(200)
+
+    graph =
+      ~r{<script type="application/ld\+json">(.*?)</script>}s
+      |> Regex.scan(html, capture: :all_but_first)
+      |> Enum.flat_map(fn [json] -> Jason.decode!(json)["@graph"] || [] end)
+
+    organization = Enum.find(graph, &(&1["@type"] == "Organization"))
+
+    assert organization["address"]["postalCode"] == "30-102"
+    assert Enum.map(organization["identifier"], & &1["propertyID"]) == ["KRS", "REGON"]
+    assert organization["contactPoint"]["email"] == "kontakt@firmowid.pl"
+    assert Enum.map(organization["founder"], & &1["name"]) == ["Franek Madej", "Stanisław Madej"]
+    assert Enum.any?(graph, &(&1["@type"] == "ContactPage"))
+  end
+
   test "offers every plan and billing period at its net price", %{conn: conn} do
     html = conn |> get(~p"/cennik") |> html_response(200)
 

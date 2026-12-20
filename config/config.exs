@@ -217,11 +217,16 @@ config :firmowid, :legal_entity, %{
   name: "Alergeek Ventures sp. z o.o.",
   official_name: "Alergeek Ventures spółka z ograniczoną odpowiedzialnością",
   address: "ul. Władysława Syrokomli 24/10, 30-102 Kraków",
+  # The same address split into fields for the PostalAddress in the site's structured data.
+  street_address: "ul. Władysława Syrokomli 24/10",
+  postal_code: "30-102",
+  locality: "Kraków",
   krs: "0000874932",
   nip: "6793209719",
   regon: "387738728",
   registry_court: "Sąd Rejonowy dla Krakowa-Śródmieścia w Krakowie, XI Wydział Gospodarczy KRS",
-  share_capital: "10 100,00 zł"
+  share_capital: "10 100,00 zł",
+  email: "kontakt@firmowid.pl"
 }
 
 config :firmowid,

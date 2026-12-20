@@ -103,11 +103,12 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     bank = conn |> get(~p"/funkcje/bank") |> html_response(200)
     assert bank =~ texts.quote_franek_name
     assert bank =~ ~s(src="/images/team-franek-madej.webp")
-    refute bank =~ texts.quote_name
+    refute bank =~ ~s(src="/images/team-stanislaw-madej.webp")
 
     time = conn |> get(~p"/funkcje/czas-pracy") |> html_response(200)
     assert time =~ texts.quote_name
-    refute time =~ texts.quote_franek_name
+    assert time =~ ~s(src="/images/team-stanislaw-madej.webp")
+    refute time =~ ~s(src="/images/team-franek-madej.webp")
   end
 
   test "a feature page with its own button puts it first in the hero", %{conn: conn} do
