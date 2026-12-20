@@ -34,7 +34,7 @@ defmodule Firmowid.Billing.TrialEndingEmail do
         plan: plan_name(trial.plan),
         date: format_date(trial.charge_on),
         period: period(trial.billing_period),
-        amount: gettext("%{amount} gross", amount: money(trial.amount)),
+        amount: gross_pln(trial.amount),
         url: url,
         lang: lang,
         home_url: url(~p"/"),
@@ -119,8 +119,6 @@ defmodule Firmowid.Billing.TrialEndingEmail do
 
   defp period(:monthly), do: pgettext("billing period", "Monthly")
   defp period(:yearly), do: pgettext("billing period", "Yearly")
-
-  defp money(amount), do: :PLN |> Money.new(amount) |> Money.to_string!(no_fraction_if_integer: true)
 
   defp plan_name(:mini), do: gettext("Mini")
   defp plan_name(:przedsiebiorca), do: gettext("Entrepreneur")

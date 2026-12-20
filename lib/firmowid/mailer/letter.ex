@@ -542,6 +542,14 @@ defmodule Firmowid.Mailer.Letter do
   @spec typeset(String.t()) :: String.t()
   def typeset(text), do: Regex.replace(~r/(?:^|(?<=[.!?] ))(\S+) /u, text, "\\1\u00A0")
 
+  @doc "A gross amount in złoty as billing emails give it, such as \"11,07 zł brutto\"."
+  @spec gross_pln(Decimal.t()) :: String.t()
+  def gross_pln(amount) do
+    gettext("%{amount} gross",
+      amount: :PLN |> Money.new(amount) |> Money.to_string!(no_fraction_if_integer: true)
+    )
+  end
+
   # typeset/1 for the text after an emphasized value: it continues the sentence, so its
   # start is no sentence start.
   defp typeset_rest(text), do: Regex.replace(~r/(?<=[.!?] )(\S+) /u, text, "\\1\u00A0")

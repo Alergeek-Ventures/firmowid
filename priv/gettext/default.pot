@@ -33,7 +33,7 @@ msgctxt "landing card price"
 msgid "%{amount} PLN"
 msgstr ""
 
-#: lib/firmowid/billing/trial_ending_email.ex
+#: lib/firmowid/mailer/letter.ex
 #, elixir-autogen, elixir-format
 msgid "%{amount} gross"
 msgstr ""
@@ -126,6 +126,16 @@ msgid "%{company}: Stripe — %{count} item to handle by hand"
 msgid_plural "%{company}: Stripe — %{count} items to handle by hand"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{company}: confirm the subscription payment"
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{company}: the subscription payment failed"
+msgstr ""
 
 #: lib/firmowid/billing/trial_ending_email.ex
 #, elixir-autogen, elixir-format
@@ -2005,6 +2015,7 @@ msgstr ""
 msgid "Always; this cannot be turned off."
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
@@ -4473,6 +4484,7 @@ msgctxt "counterparties summary"
 msgid "Companies without an identifier"
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/plan_limit_emails.ex
 #: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/analysis/components/category_selector.ex
@@ -4699,6 +4711,16 @@ msgstr ""
 #: lib/firmowid_web/admin/views/settlement.ex
 #, elixir-autogen, elixir-format
 msgid "Confirm the organization name and check that it is a test or abandoned one."
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm the payment"
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm the payment of %{amount} for the subscription."
 msgstr ""
 
 #: lib/firmowid/core/emails.ex
@@ -7748,6 +7770,7 @@ msgstr ""
 msgid "Entity and address"
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/plan_limit_emails.ex
 #: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
@@ -11749,6 +11772,7 @@ msgstr ""
 msgid "Method being phased out"
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/plan_limit_emails.ex
 #: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
@@ -12251,6 +12275,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Next"
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "Next attempt"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/subscription_tab.ex
@@ -14016,6 +14045,11 @@ msgstr ""
 msgid "Paused by the plan"
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "Pay %{amount} with the same card or another one."
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Pay and prior balances cannot be negative."
@@ -14024,6 +14058,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Pay only for what you actually use. Choose the plan and billing cycle that suit you best."
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "Pay the subscription"
 msgstr ""
 
 #: lib/firmowid/invoicing/third_party_role.ex
@@ -14311,6 +14350,7 @@ msgctxt "session column"
 msgid "Place"
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #: lib/firmowid_web/settings/components/subscription_tab.ex
@@ -17230,6 +17270,11 @@ msgstr ""
 msgid "Subscription invoices and billing data"
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "Subscription settings"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Subscription:"
@@ -19096,6 +19141,16 @@ msgstr ""
 #: lib/firmowid/invoicing/changes/pay_on_issue.ex
 #, elixir-autogen, elixir-format
 msgid "The payment date cannot be after the issue date."
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "The payment for the %{plan} plan didn't go through. Pay it on the payment page, with the same card or another one."
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "The payment for the %{plan} plan waits for your confirmation. Confirm it on the payment page, as you do when you pay online."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -21311,6 +21366,11 @@ msgstr ""
 msgid "We cannot load the banks right now. Try again in a moment."
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "We charge the next payments to the card saved in the subscription. You can change it in the settings."
+msgstr ""
+
 #: lib/firmowid_web/infrastructure/components/signature_check.ex
 #, elixir-autogen, elixir-format
 msgid "We could not check the electronic signature in this file."
@@ -21335,6 +21395,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "We could not save the company."
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "We couldn't charge the subscription payment"
 msgstr ""
 
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
@@ -22748,6 +22813,7 @@ msgstr ""
 msgid "You pay %{amount} gross now, then once a year."
 msgstr ""
 
+#: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/plan_limit_emails.ex
 #: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid/delegations/delegation_emails.ex
@@ -22863,6 +22929,11 @@ msgstr ""
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Your account has not been confirmed yet. Check your inbox."
+msgstr ""
+
+#: lib/firmowid/billing/payment_failed_email.ex
+#, elixir-autogen, elixir-format
+msgid "Your bank asks you to confirm the payment"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/bank.ex
