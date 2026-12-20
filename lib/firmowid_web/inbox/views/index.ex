@@ -126,8 +126,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   # What the organization does most often is read once per layer: it does not
   # change while the page stays open.
-  defp shortcuts(socket, :company),
-    do: Shortcuts.for_company(socket.assigns.ash_scope, socket.assigns.current_org, DateTime.utc_now())
+  defp shortcuts(socket, :company), do: Shortcuts.for_company(socket.assigns.ash_scope, DateTime.utc_now())
 
   defp shortcuts(_socket, :me), do: []
 

@@ -446,7 +446,7 @@ defmodule Firmowid.Core.Organization do
       public?: true,
       allow_nil?: false,
       default: true,
-      description: "Whether the company bills clients by the hour, which shows time tracking and projects."
+      description: "Whether the company bills clients by the hour, which shows time tracking."
 
     attribute :onboarding_completed_at, :utc_datetime_usec,
       public?: true,
