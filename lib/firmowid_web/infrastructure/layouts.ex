@@ -379,6 +379,12 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     "https://x.com/firmowid"
   ]
 
+  # The founders the home page introduces, so AI agents can tell who stands behind the company.
+  @founders [
+    %{"@type" => "Person", "name" => "Franek Madej", "jobTitle" => "CEO"},
+    %{"@type" => "Person", "name" => "Stanisław Madej", "jobTitle" => "COO"}
+  ]
+
   # sobelow_skip ["XSS.Raw"]
   # Jason's html_safe encoding escapes closing script tags before marking JSON-LD as safe HTML.
   defp structured_data(assigns) do
@@ -395,8 +401,27 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         "@id" => organization_id,
         "name" => legal_entity.name,
         "legalName" => legal_entity.official_name,
-        "address" => legal_entity.address,
+        "address" => %{
+          "@type" => "PostalAddress",
+          "streetAddress" => legal_entity.street_address,
+          "postalCode" => legal_entity.postal_code,
+          "addressLocality" => legal_entity.locality,
+          "addressCountry" => "PL"
+        },
         "taxID" => legal_entity.nip,
+        "identifier" => [
+          %{"@type" => "PropertyValue", "propertyID" => "KRS", "value" => legal_entity.krs},
+          %{"@type" => "PropertyValue", "propertyID" => "REGON", "value" => legal_entity.regon}
+        ],
+        "email" => legal_entity.email,
+        "contactPoint" => %{
+          "@type" => "ContactPoint",
+          "contactType" => "customer support",
+          "email" => legal_entity.email,
+          "url" => base_url <> "/kontakt",
+          "availableLanguage" => ["pl", "en"]
+        },
+        "founder" => @founders,
         "url" => "https://alergeek.ventures",
         "logo" => base_url <> Endpoint.static_path("/images/landing/alergeek-ventures.png"),
         "sameAs" => [
@@ -420,7 +445,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         "publisher" => %{"@id" => organization_id}
       },
       %{
-        "@type" => "WebPage",
+        "@type" => assigns[:page_type] || "WebPage",
         "@id" => canonical_url(assigns) <> "#webpage",
         "url" => canonical_url(assigns),
         "name" => meta_title(assigns),

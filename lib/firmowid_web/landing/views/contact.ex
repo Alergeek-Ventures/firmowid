@@ -39,6 +39,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
        meta_description:
          "Napisz do zespołu Firmowida na kontakt@firmowid.pl. Firmowid tworzy Alergeek Ventures sp. z o.o.",
        public_marketing?: true,
+       page_type: "ContactPage",
        legal_entity: @legal_entity,
        company_contact_url: @company_contact_url,
        letter_href: @letter_href
