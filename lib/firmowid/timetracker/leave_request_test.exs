@@ -280,7 +280,8 @@ defmodule Firmowid.Timetracker.LeaveRequestTest do
       user: user,
       admin_scope: admin_scope
     } do
-      year = today().year
+      # A fixed year: January 1-3 2026 is Thursday to Saturday, so two working days.
+      year = 2026
       year_start = Date.new!(year, 1, 1)
       prev_year_end = Date.add(year_start, -2)
 
@@ -313,7 +314,10 @@ defmodule Firmowid.Timetracker.LeaveRequestTest do
       request = create_request!(employee_scope, %{})
       assert {:ok, _} = Timetracker.accept_leave_request(request.id, scope: admin_scope)
 
-      assert Timetracker.years_with_leave_requests(user.member.id, admin_scope) == [today().year]
+      # Near the year end the request can reach into the next year.
+      expected_years = Enum.uniq([request.ends_on.year, request.starts_on.year])
+
+      assert Timetracker.years_with_leave_requests(user.member.id, admin_scope) == expected_years
     end
   end
 
