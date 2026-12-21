@@ -11,11 +11,10 @@ description: Use when the user reports a bug, crash, log, Sentry issue or data p
   evidence supports it.
 - Production evidence comes from the anonymized production database MCP, the
   Sentry and PostHog MCP tools and what the user pastes (logs, psql output,
-  IEx results). Look for the MCP tools first, also under a `gw-` prefix
-  (`gw-firmowid-anonymized`, `gw-sentry`, `gw-posthog`); ask the user only for
-  what they cannot reach.
-- The anonymized MCP (`gw-firmowid-anonymized`, `anonimized-mcp` in
-  `opencode.json`) runs one read-only `SELECT` on the production database and
+  IEx results). Look for the MCP tools first, under whatever name the harness
+  gives them (for example `firmowid-anonymized`, `sentry-coordinator`,
+  `posthog-coordinator`); ask the user only for what they cannot reach.
+- The anonymized MCP (`firmowid-anonymized`) runs one read-only `SELECT` on the production database and
   replaces personal data with stable aliases such as `NAME_k3j7x2ab`:
   - Start with `list_sources`, then `describe_schema` for the source. Oban
     tables live in the `oban` schema (`oban.oban_jobs`); `errors` is
