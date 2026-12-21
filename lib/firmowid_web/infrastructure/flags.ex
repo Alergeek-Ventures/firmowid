@@ -53,7 +53,7 @@ defmodule FirmowidWeb.Infrastructure.Flags do
 
   def evaluate_for_user(user) when is_map(user) do
     if development?() do
-      Map.new(@flag_keys, fn {key, _} -> {key, true} end)
+      Map.new(@flag_keys, fn {key, _} -> {key, not forced_off?(key)} end)
     else
       evaluate_posthog_flags(user)
     end
@@ -110,10 +110,14 @@ defmodule FirmowidWeb.Infrastructure.Flags do
   """
   @spec flag_enabled?(atom(), map()) :: boolean()
   def flag_enabled?(flag_name, %{feature_flags: feature_flags}) when is_atom(flag_name) do
-    development?() or Map.get(feature_flags, flag_name, false)
+    not forced_off?(flag_name) and (development?() or Map.get(feature_flags, flag_name, false))
   end
 
-  def flag_enabled?(flag_name, _assigns) when is_atom(flag_name), do: development?()
+  def flag_enabled?(flag_name, _assigns) when is_atom(flag_name), do: development?() and not forced_off?(flag_name)
+
+  # LOCAL ONLY (UI film capture): `touch tmp/old_ui` shows the app without the inbox flag.
+  defp forced_off?(:inbox), do: File.exists?("tmp/old_ui")
+  defp forced_off?(_flag_name), do: false
 
   defp development?, do: Application.get_env(:firmowid, :environment) == :dev
 
