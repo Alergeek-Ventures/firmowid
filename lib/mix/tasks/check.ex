@@ -21,13 +21,14 @@ defmodule Mix.Tasks.Check do
       (they are gitignored, so git cannot report their edits, and the check
       only parses them); without them it is skipped.
     * Tests run only for test files colocated with the change: changed test
-      files and the tests in the same feature area (`lib/<app>/<area>/`) as a
+      files and the tests in the same feature area (`<area>/` under every
+      `lib/<app>/`, so a domain change also runs its web and MCP tests) as a
       changed source file, plus the landing tests when guide or landing
       content changed. The full suite runs instead when the change can affect
       tests outside the changed area (configuration, `mix.exs`/`mix.lock`,
-      Gettext catalogs, test support), when no changed source file has
-      colocated tests, or when the scoped selection is large. Scoped test runs
-      are a fast local subset; CI runs the full suite on all files.
+      Gettext catalogs, migrations, test support), or when the scoped
+      selection is large. When no changed source file has colocated tests,
+      Tests is skipped; CI runs the full suite on all files.
 
   `--all` runs every check on the whole tree. Dialyzer, translation
   extraction, Sobelow, design tokens and the dependency audits run only in
@@ -69,6 +70,10 @@ defmodule Mix.Tasks.Check do
     "priv/static/images/guides/",
     "priv/static/images/landing/"
   ]
+
+  # Directory names that describe a technical layer, not a feature area; they
+  # only match tests in the same app.
+  @layer_areas ["utilities", "support", "components"]
 
   # Above this many test files the scoped selection is no longer a quick subset.
   @max_scoped_test_files 80
@@ -209,11 +214,12 @@ defmodule Mix.Tasks.Check do
       full_suite?(changed) ->
         {:run, "Tests: full suite (change can affect tests outside the changed area)", test_args}
 
-      selection == [] and Enum.any?(changed, &lib_source?/1) ->
-        {:run, "Tests: full suite (no tests colocated with a changed source file)", test_args}
-
       selection == [] ->
-        {:skip, "no tests for changed files"}
+        if Enum.any?(changed, &lib_source?/1) do
+          {:skip, "no tests colocated with the change; CI runs the full suite"}
+        else
+          {:skip, "no tests for changed files"}
+        end
 
       length(selection) > @max_scoped_test_files ->
         {:run, "Tests: full suite (#{length(selection)} colocated test files is not a quick subset)", test_args}
@@ -264,19 +270,31 @@ defmodule Mix.Tasks.Check do
     String.starts_with?(path, @landing_content_paths) or path == "priv/static/llms.txt"
   end
 
-  # lib/<app>/<area>/... files are tested by the whole area; a file directly in
-  # lib/<app>/ only by the tests living next to it.
+  # lib/<app>/<area>/... files are tested by the whole area in every app, so a
+  # domain change also runs its web and MCP tests; a file directly in lib/<app>/
+  # only by the tests living next to it.
   defp area_test_files(path, all_tests) do
     case Path.split(path) do
       ["lib", app, _file] ->
         Enum.filter(all_tests, &(Path.dirname(&1) == "lib/#{app}"))
 
       ["lib", app, area | _rest] ->
-        prefix = "lib/#{app}/#{area}/"
-        Enum.filter(all_tests, &String.starts_with?(&1, prefix))
+        if area in @layer_areas do
+          prefix = "lib/#{app}/#{area}/"
+          Enum.filter(all_tests, &String.starts_with?(&1, prefix))
+        else
+          Enum.filter(all_tests, &in_area?(&1, area))
+        end
 
       _ ->
         []
+    end
+  end
+
+  defp in_area?(test_path, area) do
+    case Path.split(test_path) do
+      ["lib", _app, ^area | _rest] -> true
+      _ -> false
     end
   end
 
