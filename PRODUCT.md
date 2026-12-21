@@ -62,13 +62,26 @@ manual assembly, what was invoiced, what was paid, and what the team costs.
   time tracker and hours record, management (employees, counterparties,
   projects, contracts, documents), delegations, payroll, analysis,
   organization and invites, settings, billing, admin.
-- Plans on the landing page: Free (KSeF invoicing, no card, no trial),
-  Entrepreneur (PLN 29/month net), and Company (PLN 149/month net, for service
-  companies of 6–20 people). Annual billing is 20% cheaper
-  (`lib/firmowid_web/landing/components/pricing.ex`).
-- **Polish market only.** The UI is in Polish, and user-facing URLs, query
-  keys and readable values are Polish. No other languages or markets are
-  planned.
+- Plans on the landing page: Free/Darmowy (PLN 0, KSeF invoicing, no card and
+  no trial period of its own), Mini (PLN 9/month net), Entrepreneur/
+  Przedsiębiorca (PLN 29/month net), and Company/Firma (PLN 149/month net,
+  for service companies of 6–20 people). Annual billing is at least 20% cheaper
+  (`lib/firmowid/billing/plan_catalog.ex`,
+  `lib/firmowid_web/landing/components/pricing.ex`). A paid plan's first
+  purchase begins with a 60-day trial period (`okres próbny`), once per
+  organization; the Free plan has no time limit. The first 60 days after a
+  company is created are instead the welcome period (`okres powitalny`), in
+  which every plan, including Free, gets emails about new KSeF cost invoices,
+  and plans without the most capable assistant model get a stronger one than
+  after it (on Free also 10 assistant questions a month instead of 5).
+- **Polish companies, three interface languages.** The product is built for
+  Polish legal and accounting reality, and user-facing URLs, query keys and
+  readable values are Polish. The UI defaults to Polish and is also available
+  in English (the Gettext source language) and Ukrainian.
+- **Email settings have a scope.** Company-wide settings, such as payment
+  reminders to clients, are set by an administrator for the whole company;
+  personal settings, such as guide emails, are set by each person for
+  themselves and apply only to them.
 - **Employee flows must work well on mobile** (time, leave, delegations).
   Owner-side finance flows have no confirmed device priority.
 - User-facing text goes through Gettext and Accent (see the
@@ -102,8 +115,8 @@ manual assembly, what was invoiced, what was paid, and what the team costs.
 2. **Owner without a back office:** assume no accountant is in the loop. Make
    the state of the company obvious and the next action clear.
 3. **Polish reality, first-class:** KSeF, PLN net prices, the statutory hours
-   record and Polish terminology are the product's native vocabulary, not
-   localization.
+   record and Polish terminology are the product's native vocabulary, even
+   though the interface is also available in English and Ukrainian.
 4. **Operable by people and by AI:** each core capability should make sense
    both in the UI and through the assistant integrations.
 5. **Trust through openness:** open code and honest, fine-print-free pricing
