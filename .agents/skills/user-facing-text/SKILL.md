@@ -69,12 +69,12 @@ Follow these steps in order when changing user-facing text:
    tracked `priv/gettext/default.pot`; inspect that diff for the intended
    strings, contexts, and placeholders.
 2. Write the Polish and Ukrainian wording yourself (or with subagents), unless
-   the user supplied their own copy, e.g. from Figma or a design, which is used
+   the user supplied their own copy, e.g. in the task or a design, which is used
    verbatim. Review the latest native Accent document, reuse existing terms and
    preserve existing translations and unrelated entries.
 3. Write the Polish and Ukrainian values into Accent following
-   `accent-translations` (CI fails until Accent holds them), then commit/push if
-   explicitly authorized. Never upload the extracted POT to Accent: it
+   `accent-translations` (CI fails until Accent holds them), then commit and
+   push. Never upload the extracted POT to Accent: it
    rebuilds the Polish plural entries with the English two-form shape.
 
 ### Accent structure cautions
@@ -131,6 +131,49 @@ Follow these steps in order when changing user-facing text:
 - Editing the requested feature's text authorizes that scoped translation work;
   it does not authorize unrelated or destructive Accent changes. Preview changes
   and preserve all unrelated content.
+
+## Proper names and domain terms
+
+Take proper names and domain terms from official sources, never from memory or
+a literal translation: names of institutions, systems, forms, taxes, legal
+forms of businesses, document types and the fields on them (KSeF, JPK, ZUS,
+VAT, CEIDG, US). Use the wording of the act, the regulator's own pages
+(gov.pl, podatki.gov.pl, ksef.podatki.gov.pl, zus.pl) or the KSeF
+documentation; for Ukrainian, the Ukrainian versions of those pages where they
+exist, otherwise the term Ukrainian sources use for the Polish institution.
+Record each new term with its source link in the PR and reuse what Accent
+already has.
+
+## Translation review
+
+Scale the review with what a wrong translation costs, the same test as
+"Decisions and merging" in AGENTS.md.
+
+- Interface text (labels, messages, empty states, help text): the next commit
+  fixes a wrong word. Write Polish and Ukrainian, reuse the terms already in
+  Accent, and look at the rendered screen in each language. No separate
+  review.
+- Text that leaves the system or makes a promise (emails, PDFs and other
+  documents, terms of service and privacy policy, prices and plans): review
+  before merge.
+  1. A reviewer from a different model family than the author reads every
+     language the text is produced in side by side with the context (who
+     receives it, when, what they must do), screenshots in those languages and
+     the existing Accent terms. It judges meaning, natural tone, form of address, plurals
+     and number agreement, punctuation and typography, email subject length,
+     and calques from Polish or Russian in the Ukrainian. Settle every finding
+     yourself and repeat until no valid finding is left.
+  2. When the text is produced in Ukrainian, a model that has not seen the
+     English or Polish text, in a fresh session, translates the Ukrainian back
+     into Polish. Compare it with the English and Polish sentence by sentence
+     and settle every difference in meaning, tone or detail (numbers, plans,
+     what the user must do).
+  3. Put a table (text, each language, back-translation, findings, decisions) and
+     the screenshots in the PR and the Kaneo task.
+- Legal texts, privacy promises, prices and plans are the owner's decision
+  (AGENTS.md); the review never replaces it, and without a reviewer they wait
+  for one. Any other text: when no reviewer is available, merge anyway and
+  record the skipped step in a Kaneo task to do once one is back.
 
 ## Verification
 

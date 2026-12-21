@@ -24,7 +24,7 @@ For how to *write* source msgids, contexts, and placeholders, see
    the other exception is the repair below.
 2. **Models write the translations; the user's own copy wins.** English
    (msgids), Polish and Ukrainian are written by you or your subagents. When the
-   user supplies wording (e.g. from Figma or a design), use it verbatim. Do not
+   user supplies wording (e.g. in the task or a design), use it verbatim. Do not
    use Accent's built-in machine translation (Google Translate, DeepL): write
    the values yourself so terminology and tone stay consistent.
 3. **Always write all three Polish plural slots**, non-empty, even when slot 1
@@ -89,12 +89,11 @@ mix gettext.extract
 ```
 
 Read the `priv/gettext/default.pot` diff and note every new msgid, its context,
-its placeholders, and whether it is plural. Commit and push only when explicitly
-authorized.
+its placeholders, and whether it is plural.
 
 ### 2. Write the Polish and Ukrainian text
 
-- If the user gave wording (from Figma, a design or the message), use it as is
+- If the user gave wording (in the task, a design or the message), use it as is
   for that language and translate only the rest.
 - Otherwise write the Polish and Ukrainian yourself. Open the code where the
   string renders to judge context and length; keep labels as short as the
@@ -104,8 +103,9 @@ authorized.
   addresses the user informally ("Twoja firma"), Ukrainian politely with
   lowercase "ви/ваш"; Ukrainian uses ’ and «», keeps KSeF, NIP and PLN, and
   calls an invoice «фактура».
+- Take proper names and domain terms from official sources (see
+  `user-facing-text`).
 - Write all three plural forms for counts 1, 2–4 and 5+ in both languages.
-- Read Figma only when the user asks for it: the Figma MCP server is expensive.
 
 ### 3. Write the Polish values into Accent
 

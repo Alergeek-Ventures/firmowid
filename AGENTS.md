@@ -22,37 +22,21 @@ email addresses, phone numbers.
   for such data. A leak cannot be undone by editing: GitHub keeps PR edit
   history and force-pushed commits.
 
-## Worktree autonomy
+## Development server
 
-Within the agreed task, you have full autonomy to edit files, modify local
-application data, and start, stop, or restart the development server without
-separate approval. Stay within your current worktree and its dedicated local
-services. Do not interfere with other worktrees or their processes, data, and
-services.
+`mix dev.up` starts the local environment: PostgreSQL, S3, Gotenberg and the
+Phoenix server. `mix dev.down` stops it and clears the local database; the next
+`mix dev.up` recreates it and runs the seeds, so data outside the seeds is
+lost. Check `mix dev.status` before deciding whether a restart is needed. In a
+sandbox, run every `mix` command inside devenv: `devenv shell -- mix …`.
 
-Use `mix dev.status` to display the current worktree's service endpoints and
-check their health before deciding whether a restart is needed.
-
-Use `mix dev.down` and `mix dev.up` to restart the development environment.
-This clears the worktree's local database; `mix dev.up` automatically recreates
-it and runs the seeds. Any data not included in the seeds will be lost.
-
-Tidewave MCP always targets your current worktree. Use it as the primary tool
-for runtime inspection and debugging. Temporary unavailability during a restart
-is expected; report it if the connection remains unavailable after startup.
-It never shows production; for production issues follow the
-production-debugging skill.
-
-Every coding agent gets the same MCP servers. Each harness reads its own file:
-`.mcp.json` (Claude Code), `.codex/config.toml` (Codex) and `opencode.json`
-(OpenCode); add, change or remove a server in all three. Local servers run
-through the pinned `mcp-remote` bridge, which reads `.server.port`, so they
-reach the current worktree. The remote servers in `opencode.json` (Sentry,
-PostHog, Figma, anonymized MCP) are not in the other two files, but a
-developer's machine may provide Sentry, PostHog and the anonymized production
-database to every harness globally, with a `gw-` prefix (`gw-sentry`,
-`gw-posthog`, `gw-firmowid-anonymized`). Check the tools you actually have
-before concluding that one is missing.
+Tidewave MCP is part of the application, served by the Phoenix server: it is
+available only while `mix dev.up` runs, and after the server starts or
+restarts you may need to reconnect the MCP server to get its tools. Use it for
+runtime inspection and debugging. It never shows production; for production
+issues follow the production-debugging skill. Its entry is the same in
+`.mcp.json`, `.codex/config.toml` and `opencode.json`; change all three
+together.
 
 ## Local access and seed data
 
@@ -64,43 +48,62 @@ available for development and manual testing.
 
 ## Use git
 
-Complete the work and verify it first, then ask the user whether to commit the
-resulting changes. Do not ask about committing before starting the work, and do
-not decide to commit on your own. Commit only after the user explicitly approves.
+Commit messages follow **Conventional Commits (Angular variant)**:
+`<type>(<scope>): <subject>`, with an optional scope. Merge commits are
+blocked in CI.
 
-All commit messages must follow **Conventional Commits (Angular variant)**:
+## Decisions and merging
 
-- required format: `<type>(<scope>): <subject>`
-- `scope` is optional
-- do not use merge commits (`Merge branch ...`) - they are blocked in CI
+Decide by what a wrong choice costs. Agents write almost all of this codebase
+and code is cheap, so every decision a follow-up commit can undo is yours:
+architecture, data model, naming, placement in the UI, interface copy, test
+scope, splitting work into PRs, choosing between variants. Keep every operation
+cheap to change and to undo, for example a migration that keeps the old data
+until a later one removes it, so that more decisions stay yours. Take the
+option you would recommend, record it under "Assumptions" in the PR and the
+Kaneo task, and keep going.
 
-Examples:
+The codebase and its environments are ours, so clean up what a change leaves
+behind: old columns and data kept for a rollback, flags that are fully on,
+compatibility code, unused modules, scripts and fixtures. Remove them in a
+follow-up PR once the change is verified in production; until then, list each
+leftover in a Kaneo task so the cleanup is not lost.
 
-- `feat(payroll): add monthly summary action`
-- `fix: prevent duplicate invoice import`
-- `chore(ci): enforce conventional commits in workflow`
+The owner decides only what a revert cannot undo or what commits Firmowid to
+people outside the team: prices and plan contents, legal texts and privacy
+promises, what leaves the system for good (a new email to customers or a
+change to whom or when one is sent, a change to what is sent to KSeF or when,
+money movements, a one-off send), production data lost for good, and
+overriding a decision the owner recorded. Do all the work that does not depend on the
+answer, ask every such question at once with your recommendation, and stop at
+a ready PR.
 
-## Scope and simplicity
+Merging follows the same test, because a merge to main deploys to production.
+When a PR holds none of the owner's decisions, take it through review, CI and
+merge yourself (full-send skill) and verify the deploy; otherwise stop at a
+ready PR (full-stop skill). This section is the owner's standing, explicit
+request for those skills.
 
-- Make the smallest change that solves the stated problem. Do not add
-  mechanisms nobody asked for: rate limiting, audit trails, caching, retries,
-  extra tables, configuration, wrappers, behaviours for a single
-  implementation, diagnostics.
-- Handle only the data shapes the code, the data or the library contract can
-  actually produce. Do not guard against impossible cases.
-- Do not change unrelated files or configuration (`runtime.exs`, workflows,
-  `mix.exs`) along the way.
-- When fixing a pattern, search the repository for other instances and fix
-  them all, or list the remaining ones.
-- Do not create Markdown files, notes, summaries or scripts in the repository
-  unless asked. Explanations belong in the reply, rationale in the PR
-  description.
-- An instruction to clean up means improving the code, not deleting the work.
-  Ask when it is unclear what should go.
-- Before reporting, read your whole diff and remove anything you cannot justify
-  by the task: duplicated or dead code, unrelated formatting and comment moves.
-- If the work grows into several independent capabilities, propose splitting
-  it into separate PRs before continuing.
+## Kaneo tasks
+
+Work is tracked in Kaneo, project FIR. The code is the source of truth; a task
+carries what the code cannot tell the next agent: why the work exists, what
+was decided and what was verified.
+
+- Before starting a task, check main and open PRs. If the work is already
+  done, close the task with a link to the commit instead of redoing it.
+- When the work has a task, put its number in the PR description and in a
+  `Refs: FIR-123` commit footer. Without access to Kaneo, put what the task
+  would get in the PR description, or in your report when there is no PR.
+- Once the deploy is verified, comment on the task with the PR, the evidence
+  and the assumptions you made, then move it to done. Cancel a task or mark it
+  a duplicate only with one sentence of reason and a link.
+- New work is a new task linked to the old one, not comments on a done task.
+- Everything the next agent needs goes into the task: text, tables, and
+  screenshots as attachments. Never a path in a sandbox or on someone's
+  machine, or a page that needs another tool's login.
+- A decision that applies beyond the task goes into the repo in the same PR
+  (AGENTS.md, a skill, PRODUCT.md or DESIGN.md); the task comment links to it.
 
 ## Manual testing and good will
 
@@ -187,8 +190,7 @@ Do not **overtest**. We never want to be held back by outdated or inflexible
 tests.
 
 - Do not add tests by default. Write them for critical business paths (money,
-  invoices and KSeF, authorization and tenancy, data integrity) and propose them
-  to the user before writing.
+  invoices and KSeF, authorization and tenancy, data integrity).
 - Do not test development tooling (`mix dev.*`, Mix tasks, tunnels), internal or
   admin views, telemetry, analytics, proxies, lint rules or glue code. When the
   user says no tests, remove the ones already written.
@@ -211,44 +213,19 @@ Sentry by hand at each call site.
 - Handle an error only where there is a meaningful reaction, such as a
   validation message for the user.
 
-## Migrations Policy (Ash only)
+## Migrations
 
-Schema migrations must be managed through Ash/AshPostgres migration tooling.
-
-- Use Ash migration/codegen flow (`mix ash.codegen`, `mix ash.migrate`, and
-  underlying `mix ash_postgres.generate_migrations`).
-- Do **not** generate direct Ecto migrations (`mix ecto.gen.migration`) in normal work.
-- Direct/manual Ecto migrations are allowed only in emergency incidents when Ash
-  tooling cannot express the change in time.
-- Every emergency manual migration must be explicitly documented in PR/commit notes,
-  with reason and follow-up plan to return to Ash-managed schema changes.
-- A migration that exists only on the current unmerged branch is edited or
-  regenerated in place. Do not stack a corrective migration on top of it.
+Generate schema migrations with Ash (`mix ash.codegen`), not
+`mix ecto.gen.migration`. Data-only corrections, which Ash does not generate,
+are hand-written Ecto migrations. A migration that exists only on the current
+unmerged branch is edited or regenerated in place; do not stack a corrective
+migration on top of it.
 
 ## Code Quality Verification
 
-Verify in proportion to the change and let CI be the final gate:
-
-- For a narrow change or a failing check, run the relevant task or focused test
-  directly (for example `mix test lib/path/to/feature_test.exs`). Fix the cause
-  before repeating the broader verification.
-- Before pushing, run `mix check` once. It compiles with warnings as errors,
-  checks formatting and Credo on the files changed since `origin/main`, validates
-  the translation catalogs and runs the whole test suite. Every check runs even
-  after another fails, so one run lists all problems.
-
-> Do not `tail` or `grep` the output - it's super compact, specifically for agents.
-
-CI runs every check on all files, including Dialyzer, translation extraction,
-Sobelow and the dependency audits, in about five minutes. These run only in CI:
-push and read its result instead of reproducing it locally. When CI reports a
-failure, run that one task (for example `mix credo --strict <path>`) to iterate.
-Skipped checks are not evidence of success. Verification does not auto-format source files: format the files you
-changed with `mix format <paths>`, since a full `mix format` takes about a
-minute, and guides with `oxfmt priv/guides`. Do not use `mix compile --force`; `mix compile` already reprints
-warnings from earlier compilations. Tests calling real external APIs are
-excluded by default; include them deliberately with `mix check --external` when
-credentials and external services are available.
+Before pushing, run `mix check`; it limits formatting and Credo to the files
+the change touches. CI runs every check on all files, so after pushing, watch
+the CI run and fix what it reports.
 
 ## Guides, feature and help pages
 
@@ -280,16 +257,9 @@ when placing code, organizing modules, extracting shared components or reviewing
 
 ### User-facing URL language
 
-- User-facing pathnames, query param keys, and human-readable query values must be
-  **Polish**.
-- Technical/internal endpoints may stay technical when they are not part of the
-  product UX (for example auth internals, admin routes, health checks, or external
-  callback payloads).
-- Keep canonical feature URLs in feature-owned navigation modules (for example
-  `FirmowidWeb.Invoicing.Navigation`).
-- Put shared parsing/encoding mechanics in `FirmowidWeb.Infrastructure.Utilities.*`.
-- Do not add compatibility aliases or English fallbacks unless the user explicitly
-  asks for a staged migration.
+User-facing paths, query param keys and readable query values are Polish; follow
+the [polish-user-facing-urls skill](.agents/skills/polish-user-facing-urls/SKILL.md)
+whenever you add, change or remove one.
 
 ### Pure Elixir Files Preference
 
@@ -305,8 +275,11 @@ at `lib/firmowid/finances/finances_test.exs`.
 
 ### Module Documentation
 
-- All modules must have a concise `@moduledoc` describing their purpose
-- Public functions should have a concise `@doc` and `@spec`
+- Every module has a concise `@moduledoc` describing its purpose, or
+  `@moduledoc false` when it is internal; Credo enforces this.
+- Functions called from outside their module have a concise `@doc`. Add a
+  `@spec` when the types are not obvious from the name and arguments (for
+  example `{:ok, t} | {:error, term}` returns). `@impl` callbacks need neither.
 
 ### Sobelow
 
@@ -328,38 +301,7 @@ end
   - `Traversal.FileModule` - File operations on project files (not web input)
   - `SQL.Query` - Hardcoded SQL with parameterized user input
 
-## Files That Must Never Be Committed
-
-Any sort of runtime data should be ignored. Preferably, we use a temporary
-directory for such purposes, given to us by the framework / language / library,
-that auto deletes itself after use.
-
-If not, `.gitignore` and clean it up afterwards.
-
-If you accidentally stage any of these files, unstage them immediately.
-Never modify `.gitignore` to allow committing runtime data.
-
-## Never leave repository boundaries
-
-Everything should be contained within the repository. Only other directory
-allowed is a temporary one - but then you should go through language / library.
-Installing external dependencies shouldn't happen globally and should be
-reproducible - note it down in README and PROGRESS.
-
-E.g. installing `osgrep` - not via `npm install -g` but rather create a new
-folder, gitignore it, install via local `npm install`. Write down the documentation
-in README (benchmarking section).
-
 # Documentation
-
-Always strive to use libraries, frameworks and packages in an optmial way.
-Follow best practices, good patterns and refactor code that's not doing that.
-
-## Online
-
-Use available tools or navigate to the documentation on websites. Verify APIs
-for the used versions of packages, check cookbooks, guides and examples to make
-sure you're "holding it right".
 
 - Never write a library call from memory. Check the installed version in
   `mix.lock` and read its documentation (Tidewave `get_docs`, HexDocs) or its
