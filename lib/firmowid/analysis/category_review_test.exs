@@ -7,6 +7,7 @@ defmodule Firmowid.Analysis.CategoryReviewTest do
 
   alias Firmowid.Analysis
   alias Firmowid.Analysis.CategoryReview
+  alias Firmowid.Analysis.EntityTag
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
@@ -134,6 +135,28 @@ defmodule Firmowid.Analysis.CategoryReviewTest do
 
     assert [%{count: 3}] = expense_groups(user)
     assert [%{count: 1}, %{count: 1}, %{count: 1}] = expense_groups(other_user)
+  end
+
+  test "recognises a ZUS payment and an entry tagged as taxes with certainty" do
+    user = admin_fixture()
+    scope = %Scope{actor: user, tenant: user.member.organization_id}
+
+    transfer(user, %{
+      creditor_name: "ZAKLAD UBEZPIECZEN SPOLECZNYCH",
+      creditor_account: "00" <> "60000002026" <> "0000000000001",
+      skip_invoicing: true
+    })
+
+    tagged =
+      transfer(user, %{creditor_name: "URZAD", creditor_account: nil, skip_invoicing: true})
+
+    EntityTag.set_entity_category!(
+      %{entity_type: :transaction, resource_id: tagged.id, kind: :taxes},
+      scope: scope
+    )
+
+    assert [{:payroll, :certain}, {:taxes, :certain}] =
+             user |> expense_groups() |> Enum.map(&{&1.suggestion, &1.source}) |> Enum.sort()
   end
 
   # A classified entry carries the classifier's probabilities, as stored entries always do.

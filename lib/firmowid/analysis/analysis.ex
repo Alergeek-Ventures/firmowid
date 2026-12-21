@@ -414,7 +414,7 @@ defmodule Firmowid.Analysis do
             ),
           lines: entry_lines(entity),
           salary_person: salary_person(entity),
-          certain: certain_category(entity, tags, Decimal.abs(amount)),
+          certain: certain_category(entity, tags, amount),
           classified: stored && stored.category,
           probability: stored && stored.probability,
           probabilities: stored && stored.probabilities
