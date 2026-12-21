@@ -284,7 +284,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
       <%= for change <- @changes do %>
         <dt class="text-grey-600 max-[30rem]:pbs-1.5">{change.label}</dt>
         <dd class="wrap-anywhere min-inline-0">
-          <del :if={change.from} class="text-grey-500">{change.from}</del>
+          <del :if={change.from} class="text-grey-600">{change.from}</del>
           <span :if={!change.from} class="text-grey-400" aria-hidden="true">—</span>
           <Lucideicons.arrow_right
             class="mx-1.5 inline-block size-3.5 -translate-y-px text-grey-400"

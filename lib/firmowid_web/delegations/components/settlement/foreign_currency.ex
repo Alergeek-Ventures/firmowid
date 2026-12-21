@@ -233,7 +233,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.ForeignCurrency do
         />
       </div><span
         id={"settlement-currency-#{@expense_id}"}
-        class="shrink-0 pb-2 text-sm whitespace-nowrap text-grey-500"
+        class="shrink-0 pb-2 text-sm whitespace-nowrap text-grey-600"
       >{@currency}</span>
     </div>
     """
@@ -255,7 +255,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.ForeignCurrency do
         </div>
       </div><span
         id={"settlement-currency-#{@expense_id}"}
-        class="shrink-0 pb-2 text-sm whitespace-nowrap text-grey-500"
+        class="shrink-0 pb-2 text-sm whitespace-nowrap text-grey-600"
       >{@currency}</span>
     </div>
     """

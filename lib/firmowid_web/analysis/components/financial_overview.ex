@@ -294,7 +294,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
     cond do
       bar.month == selected_month -> "font-semibold text-grey-900"
       bar.open? -> "text-grey-400"
-      bar.empty? or bar.mark == nil -> "text-grey-500"
+      bar.empty? or bar.mark == nil -> "text-grey-600"
       true -> "font-medium text-grey-900"
     end
   end

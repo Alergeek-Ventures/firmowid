@@ -75,7 +75,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
     ~H"""
     <div class={["grid grid-cols-[minmax(0,1fr)_1fr_auto] items-center gap-4 rounded-lg", @class]}>
       <p class="text-sm">
-        <span class="text-grey-500">{gettext("Generated:")}</span> {TimeFormatter.format_date(
+        <span class="text-grey-600">{gettext("Generated:")}</span> {TimeFormatter.format_date(
           @invite.inserted_at
         )} | {invite_issuer(@invite)}
       </p>

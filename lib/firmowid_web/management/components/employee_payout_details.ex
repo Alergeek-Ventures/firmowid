@@ -129,7 +129,7 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
                     |> Money.to_string!(no_fraction_if_integer: true)
                 )}
               </span>
-              <span class="text-sm text-grey-500">
+              <span class="text-sm text-grey-600">
                 ({TimeFormatter.format_date(salary.starts_at)} - {if salary.ends_at,
                   do: TimeFormatter.format_date(salary.ends_at),
                   else: pgettext("salary period end", "present")})

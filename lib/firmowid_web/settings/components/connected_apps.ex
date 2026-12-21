@@ -60,7 +60,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
                 </span>
               </span>
             </div>
-            <span class="hidden shrink-0 flex-col items-end text-xs font-medium text-grey-500 tabular-nums @xl:flex">
+            <span class="hidden shrink-0 flex-col items-end text-xs font-medium text-grey-600 tabular-nums @xl:flex">
               <span class="whitespace-nowrap">{connected_on(app)}</span>
               <span :if={app.last_active_at} class="whitespace-nowrap">
                 {last_active_on(app)}
@@ -76,7 +76,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
             >
               {pgettext("connected app", "Disconnect")}
             </.button>
-            <span class="basis-full text-xs font-medium text-grey-500 tabular-nums @xl:hidden">
+            <span class="basis-full text-xs font-medium text-grey-600 tabular-nums @xl:hidden">
               <span class="whitespace-nowrap">{connected_on(app)}</span>
               <span :if={app.last_active_at} class="whitespace-nowrap">
                 · {last_active_on(app)}

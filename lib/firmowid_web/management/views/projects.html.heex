@@ -57,7 +57,7 @@
         id="projects-list-header"
         class={
           [
-            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-[padding,border-width,border-color] duration-75 max-md:static",
+            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-600 transition-[padding,border-width,border-color] duration-75 max-md:static",
             # An empty list keeps the heading's room, so the empty state stays in place.
             @projects == [] && "invisible"
           ]
@@ -104,7 +104,7 @@
           :key={project.id}
           class={[
             "col-span-full grid grid-cols-subgrid items-center rounded-sm bg-white px-4 max-md:py-3 md:h-[57px]",
-            if(@live_action == :archive, do: "text-grey-500", else: "text-grey-900")
+            if(@live_action == :archive, do: "text-grey-600", else: "text-grey-900")
           ]}
         >
           <div class="min-w-0">
@@ -118,7 +118,7 @@
             </.link>
             <p class={[
               "truncate text-sm/[1.35] md:hidden",
-              if(@live_action == :archive, do: "text-grey-500", else: "text-grey-700")
+              if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
             ]}>
               {CounterpartyHelpers.party_label(project.counterparty, @current_org)}
             </p>
@@ -126,7 +126,7 @@
 
           <p class={[
             "truncate text-sm/[1.35] max-md:hidden",
-            if(@live_action == :archive, do: "text-grey-500", else: "text-grey-700")
+            if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
           ]}>
             {CounterpartyHelpers.party_label(project.counterparty, @current_org)}
           </p>
@@ -134,7 +134,7 @@
           <%!-- The units in grey; no time at all is grey as a whole. --%>
           <p class={[
             "flex items-baseline justify-end gap-1.5 text-base/[1.35] text-nowrap",
-            project.duration < 60 && "text-grey-500"
+            project.duration < 60 && "text-grey-600"
           ]}>
             <span
               :for={[value, unit] <- duration_parts(project.duration)}
@@ -142,7 +142,7 @@
             >
               {value}<span class={[
                 "text-sm",
-                if(@live_action == :archive, do: "text-grey-400", else: "text-grey-500")
+                if(@live_action == :archive, do: "text-grey-400", else: "text-grey-600")
               ]}>{unit}</span>
             </span>
           </p>

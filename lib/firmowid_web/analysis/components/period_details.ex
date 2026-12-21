@@ -128,7 +128,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             "flex flex-wrap items-baseline gap-x-4 gap-y-1",
             !@title_shown && "invisible"
           ]}>
-            <h2 id="analysis-period-title" class="text-sm/[1.35] text-grey-500">{@title}</h2>
+            <h2 id="analysis-period-title" class="text-sm/[1.35] text-grey-600">{@title}</h2>
             <FirmowidUI.Components.Link.link
               :if={@whole_period}
               kind="unstyled"
@@ -263,7 +263,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       </ul>
       <div
         :for={comparison <- @comparisons}
-        class="flex items-center gap-4 text-sm/[1.35] text-grey-500"
+        class="flex items-center gap-4 text-sm/[1.35] text-grey-600"
       >
         <span class="shrink-0" title={comparison.months}>{comparison.label}</span>
         <.strip segments={comparison.segments} slots={@slots} class="h-2 min-w-0 flex-1 rounded-xs" />
@@ -345,7 +345,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         industry={@industry}
         can_edit={@can_edit}
       />
-      <p :if={Decimal.positive?(@column.unpaid)} class="text-sm/[1.35] text-grey-500">
+      <p :if={Decimal.positive?(@column.unpaid)} class="text-sm/[1.35] text-grey-600">
         {gettext("Not included: unpaid invoices %{amount}", amount: whole_money(@column.unpaid))}
       </p>
     </section>
@@ -438,7 +438,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
                   </span>
                   <.figma_icon name="chevron_right" class="size-4 text-grey-500" />
                 </span>
-                <span class="truncate text-sm/[1.35] text-grey-500 tabular-nums">
+                <span class="truncate text-sm/[1.35] text-grey-600 tabular-nums">
                   {[
                     per_100_caption(sum_per_100(@rest)),
                     Enum.map_join(@rest, ", ", &label(&1.key, @can_edit))
@@ -519,7 +519,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
                 class="size-4 text-grey-500 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
               />
             </span>
-            <span class="text-sm/[1.35] text-grey-500 tabular-nums">
+            <span class="text-sm/[1.35] text-grey-600 tabular-nums">
               {per_100_caption(@category.per_100)}
               <span :if={@category.average}>· {usual_caption(
                 @category.amount,
@@ -681,7 +681,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
           <p class="px-3 pt-2 pb-1 text-caps-sm/[1.3] font-medium text-grey-600 uppercase">
             {gettext("Category for: %{name}", name: @group.name)}
           </p>
-          <p id={"#{@id}-reason"} class="px-3 pb-2 text-sm/[1.35] text-grey-500">{reason(@group)}</p>
+          <p id={"#{@id}-reason"} class="px-3 pb-2 text-sm/[1.35] text-grey-600">{reason(@group)}</p>
           <div class="pt-1 pb-0.75" aria-hidden="true"><div class="h-px bg-grey-200" /></div>
           <div
             id={"#{@id}-options"}

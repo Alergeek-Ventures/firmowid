@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
           ]}>
             {render_slot(@label)}
           </span>
-          <span class="text-sm/[1.35] text-grey-500 tabular-nums">
+          <span class="text-sm/[1.35] text-grey-600 tabular-nums">
             {format_datetime(@event.occurred_at)}
           </span>
         </div>

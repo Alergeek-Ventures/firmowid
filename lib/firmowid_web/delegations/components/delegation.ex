@@ -115,7 +115,7 @@ defmodule FirmowidWeb.Delegations.Components.Delegation do
   def settlement_summary(assigns) do
     ~H"""
     <section class="mt-6 rounded-lg bg-white p-5 shadow-sm">
-      <h2 class="text-grey-500">{gettext("Summary")}</h2>
+      <h2 class="text-grey-600">{gettext("Summary")}</h2>
       <dl class="mt-6 space-y-3 text-sm">
         <.summary_row label={gettext("Journeys")} value={@document.transport_total} />
         <.summary_row label={gettext("Accommodation")} value={@document.accommodation_total} />
@@ -151,7 +151,7 @@ defmodule FirmowidWeb.Delegations.Components.Delegation do
   defp summary_row(assigns) do
     ~H"""
     <div class={["flex justify-between gap-4", @strong && "font-medium"]}>
-      <dt>{@label}</dt><dd class={[Money.zero?(@value) && "text-grey-500"]}>
+      <dt>{@label}</dt><dd class={[Money.zero?(@value) && "text-grey-600"]}>
         {DelegationPresentation.format_money(@value)}
       </dd>
     </div>

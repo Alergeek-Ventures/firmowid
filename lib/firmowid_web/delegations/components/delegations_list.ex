@@ -72,7 +72,7 @@ defmodule FirmowidWeb.Delegations.Components.DelegationsList do
         </tr>
       </tbody>
     </table>
-    <p :if={@delegations == []} class="text-sm text-grey-500">{gettext("No business trips.")}</p>
+    <p :if={@delegations == []} class="text-sm text-grey-600">{gettext("No business trips.")}</p>
     """
   end
 

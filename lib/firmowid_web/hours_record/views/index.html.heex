@@ -94,7 +94,7 @@
               month: TimetrackerIndex.month_after_in(@selected_date)
             )}
           </p>
-          <p class="max-w-[288px] text-sm/normal text-grey-500">
+          <p class="max-w-[288px] text-sm/normal text-grey-600">
             {gettext("Sessions from the time tracker will show up here, grouped by project.")}
           </p>
         </div>
@@ -198,7 +198,7 @@
             |> JS.toggle_attribute({"aria-expanded", "true", "false"})
             |> JS.toggle_attribute({"inert", ""}, to: "#hours-record-idle-projects-list")
           }
-          class="flex cursor-pointer items-center gap-1.5 px-5 py-[18px] text-left text-sm/[1.4] font-medium text-grey-500 transition-colors duration-100 ease-out hover:text-grey-700"
+          class="flex cursor-pointer items-center gap-1.5 px-5 py-[18px] text-left text-sm/[1.4] font-medium text-grey-600 transition-colors duration-100 ease-out hover:text-grey-700"
         >
           {gettext("Projects without hours in %{month} (%{count})",
             month: TimetrackerIndex.month_after_in(@selected_date),
@@ -217,7 +217,7 @@
           <ul class="min-h-0 overflow-hidden">
             <li
               :for={project <- idle_projects}
-              class="flex h-10 items-center px-5 text-sm/[1.4] text-grey-500"
+              class="flex h-10 items-center px-5 text-sm/[1.4] text-grey-600"
             >
               <span class="min-w-0 truncate">{project.name}</span>
             </li>
@@ -234,10 +234,10 @@
       >
         <h2 class="text-lg/[1.4] font-semibold text-grey-900">{gettext("Summary")}</h2>
         <div class="flex flex-col gap-[3px]">
-          <p class="text-sm/5 text-grey-500">{gettext("Hours worked")}</p>
+          <p class="text-sm/5 text-grey-600">{gettext("Hours worked")}</p>
           <p class={[
             "text-2xl/[34px] font-bold",
-            if(@total_duration == 0, do: "text-grey-500", else: "text-grey-900")
+            if(@total_duration == 0, do: "text-grey-600", else: "text-grey-900")
           ]}>
             <%!-- An empty month reads "0 h" (Figma), not the "0 s" of a short session. --%>
             {if @total_duration == 0,
@@ -249,7 +249,7 @@
           :if={most_demanding = Enum.max_by(worked_projects, & &1.duration, fn -> nil end)}
           class="flex flex-col gap-1"
         >
-          <p class="text-sm/5 text-grey-500">{gettext("Most time")}</p>
+          <p class="text-sm/5 text-grey-600">{gettext("Most time")}</p>
           <p class="text-base/5 font-medium text-grey-900">
             {most_demanding.name} · {TimeFormatter.format_duration(most_demanding.duration)}
           </p>
@@ -331,7 +331,7 @@
       </section>
       <p
         :if={!@current_hours_record && !@month_in_progress? && @total_duration <= 3599}
-        class="text-center text-sm/[1.4] text-grey-500"
+        class="text-center text-sm/[1.4] text-grey-600"
       >
         {gettext("To fill in the timesheet you must add at least one hour of work")}
       </p>

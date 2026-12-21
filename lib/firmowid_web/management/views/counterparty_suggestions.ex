@@ -464,7 +464,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <h3 class={[
             "truncate text-base/[normal] font-medium",
-            if(@skipped, do: "text-grey-500", else: "text-black")
+            if(@skipped, do: "text-grey-600", else: "text-black")
           ]}>
             {title(@group, @kind, @attributes)}
           </h3>
@@ -755,7 +755,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
               </section>
 
               <footer class="flex items-center justify-between gap-4 max-md:flex-col max-md:items-stretch">
-                <p class="text-sm/[1.35] text-grey-500">
+                <p class="text-sm/[1.35] text-grey-600">
                   <%= if @kind == :link do %>
                     {gettext("After adding, the invoices are linked to %{name}.",
                       name: @group.match.counterparty.display_label

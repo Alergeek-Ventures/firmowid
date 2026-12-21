@@ -88,7 +88,7 @@ defmodule FirmowidWeb.Onboarding.Components.LoginParts do
       disabled={@disabled}
       class={[
         "flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-grey-200 px-2.5 py-1.5 text-base/none font-medium transition-colors duration-100 ease-out hover:bg-grey-200 disabled:cursor-default disabled:text-grey-500 disabled:hover:bg-transparent max-md:h-12",
-        if(@muted, do: "text-grey-500", else: "text-grey-900")
+        if(@muted, do: "text-grey-600", else: "text-grey-900")
       ]}
       {@rest}
     >

@@ -471,7 +471,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   # "98% · matched automatically" with the model's score bars, or just how it was matched.
   defp match_origin(%{match: %{source: :auto_match, confidence_score: score}} = assigns) when is_number(score) do
     ~H"""
-    <p class="flex min-w-0 items-center text-xs/[1.4] font-medium text-grey-500">
+    <p class="flex min-w-0 items-center text-xs/[1.4] font-medium text-grey-600">
       <InvoicePage.match_score id={@id} score={@match.confidence_score} highest_green />
       <span class="truncate whitespace-pre"> · {pgettext("transaction page", "matched automatically")}</span>
     </p>
@@ -482,7 +482,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     assigns = assign(assigns, :text, origin_text(source))
 
     ~H"""
-    <p id={@id} class="truncate text-xs/[1.4] font-medium text-grey-500">{@text}</p>
+    <p id={@id} class="truncate text-xs/[1.4] font-medium text-grey-600">{@text}</p>
     """
   end
 
@@ -513,8 +513,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           {@card.title}
         </p>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <p class="truncate text-xs/[1.4] font-medium text-grey-500">{@card.meta}</p>
-          <p :if={@card.note} class="truncate text-xs/[1.4] font-medium text-grey-500">
+          <p class="truncate text-xs/[1.4] font-medium text-grey-600">{@card.meta}</p>
+          <p :if={@card.note} class="truncate text-xs/[1.4] font-medium text-grey-600">
             {@card.note}
           </p>
           <.match_origin :if={@card.match} id={"match-origin-#{@card.id}"} match={@card.match} />

@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Development.Components.McpPage do
 
       <section :for={scenario <- @scenarios} class="space-y-3">
         <h2 class="text-lg font-semibold">
-          {scenario.title} <code class="text-sm text-grey-500">{scenario.app.tool_name()}</code>
+          {scenario.title} <code class="text-sm text-grey-600">{scenario.app.tool_name()}</code>
         </h2>
         <div class="flex flex-wrap items-start gap-6">
           <figure

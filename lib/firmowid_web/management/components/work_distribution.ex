@@ -250,7 +250,7 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
             style={"left: #{(block.from - @axis_from) / @span * 100}%; width: #{(block.to - block.from) / @span * 100}%"}
           />
         </div>
-        <div class="flex justify-between text-[10px] text-grey-500 tabular-nums">
+        <div class="flex justify-between text-[10px] text-grey-600 tabular-nums">
           <span :for={tick <- @ticks}>{tick}:00</span>
         </div>
       </div>
@@ -322,7 +322,7 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
 
   defp intensity_styles(seconds) do
     cond do
-      seconds == 0 -> "bg-grey-100 text-grey-500"
+      seconds == 0 -> "bg-grey-100 text-grey-600"
       seconds < 4 * 3600 -> "bg-teal-200 text-teal-900"
       seconds < 7 * 3600 -> "bg-teal-400 text-teal-950"
       seconds < 9 * 3600 -> "bg-teal-600 text-white"

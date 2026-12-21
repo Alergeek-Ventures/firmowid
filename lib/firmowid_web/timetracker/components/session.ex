@@ -125,7 +125,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
 
         <span
           :if={length(@sessions) > 1}
-          class="shrink-0 text-sm/[1.4] whitespace-nowrap text-grey-500 max-md:col-start-2 max-md:row-start-2 max-md:ml-2"
+          class="shrink-0 text-sm/[1.4] whitespace-nowrap text-grey-600 max-md:col-start-2 max-md:row-start-2 max-md:ml-2"
         >
           | {ngettext("%{count} session", "%{count} sessions", length(@sessions))}
         </span>
@@ -154,7 +154,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           disabled={parent_session.lockdown}
           variant="unstyled"
           class={[
-            "block max-w-full min-w-0 cursor-pointer truncate border-none text-xs/7 font-medium text-grey-500 uppercase focus:ring-0 disabled:pointer-events-none",
+            "block max-w-full min-w-0 cursor-pointer truncate border-none text-xs/7 font-medium text-grey-600 uppercase focus:ring-0 disabled:pointer-events-none",
             row_control_styles()
           ]}
         >
@@ -315,7 +315,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           <div class="mb-4 flex shrink-0 items-center gap-4 px-4 lg:hidden">
             <div class="min-w-0 flex-1">
               <p class="truncate text-lg/[1.4] font-medium text-grey-900">{parent_session.title}</p>
-              <p class="truncate text-xs/[1.4] font-medium text-grey-500">
+              <p class="truncate text-xs/[1.4] font-medium text-grey-600">
                 {sheet_subtitle(
                   @projects_by_id[parent_session.project_id],
                   parent_session,
@@ -346,7 +346,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
               else: "lg:grid-cols-[minmax(58px,auto)_136px_109px_109px_120px_24px]"
             )
           ]}>
-            <div class="col-span-full grid grid-cols-subgrid text-sm/[1.55] text-grey-500 max-lg:hidden">
+            <div class="col-span-full grid grid-cols-subgrid text-sm/[1.55] text-grey-600 max-lg:hidden">
               <p class="col-start-2 pr-2 pl-1">{gettext("Date")}</p>
               <p class="pr-2 pl-1">{pgettext("time range column", "From")}</p>
               <p class="pr-2 pl-1">{pgettext("time range column", "To")}</p>
@@ -966,7 +966,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
   defp mobile_field(assigns) do
     ~H"""
     <div class={["max-lg:flex max-lg:flex-col max-lg:gap-1 lg:contents", @class]}>
-      <span class="text-xs/[1.4] font-medium text-grey-500 lg:hidden">{@label}</span>
+      <span class="text-xs/[1.4] font-medium text-grey-600 lg:hidden">{@label}</span>
       {render_slot(@inner_block)}
     </div>
     """
@@ -1039,7 +1039,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
 
     ~H"""
     <div class="col-span-3 col-start-2 flex flex-col gap-1 max-lg:col-span-full max-lg:col-start-1">
-      <label for={@title_id} class="px-1 text-sm/[1.55] text-grey-500">
+      <label for={@title_id} class="px-1 text-sm/[1.55] text-grey-600">
         {gettext("New task name")}
       </label>
       <%!-- Tasks of the same day show while the field has focus; picking one moves the
@@ -1101,7 +1101,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
     </div>
 
     <div class="flex flex-col gap-1 self-start max-lg:col-span-full max-lg:col-start-1">
-      <p class="px-1 text-sm/[1.55] text-grey-500">{gettext("Project")}</p>
+      <p class="px-1 text-sm/[1.55] text-grey-600">{gettext("Project")}</p>
       <div class="relative" phx-click-away={JS.hide(to: "##{@projects_id}")}>
         <.button
           id={"#{@projects_id}-button"}

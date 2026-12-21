@@ -287,7 +287,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     ~H"""
     <div class="flex items-center gap-3">
       <span class="h-px flex-1 bg-grey-200"></span>
-      <span class="text-sm/normal text-grey-500">{gettext("or by email")}</span>
+      <span class="text-sm/normal text-grey-600">{gettext("or by email")}</span>
       <span class="h-px flex-1 bg-grey-200"></span>
     </div>
     """

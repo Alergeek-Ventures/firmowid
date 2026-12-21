@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
               clickable?={true}
             />
           </ul>
-          <p :if={@pending_requests == []} class="text-sm text-grey-500">
+          <p :if={@pending_requests == []} class="text-sm text-grey-600">
             {gettext("No requests awaiting approval.")}
           </p>
         </div>
@@ -142,7 +142,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         </div>
 
         <div class="flex gap-3">
-          <span class="rounded bg-grey-50 px-3 py-1 text-sm text-grey-500">
+          <span class="rounded bg-grey-50 px-3 py-1 text-sm text-grey-600">
             {pgettext("leave days summary", "Used this year:")}
             <span class="pl-1 font-medium text-grey-700">
               {ngettext("%{count} day", "%{count} days", @leave_days)}
@@ -186,7 +186,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
               <h2 class="font-medium">
                 {LeavePresentation.reason_label(@selected_request.reason)}
               </h2>
-              <span class="inline text-grey-500">|</span>
+              <span class="inline text-grey-600">|</span>
               <span class="text-base font-medium text-grey-600 tabular-nums">
                 {LeavePresentation.format_range(
                   @selected_request.starts_on,

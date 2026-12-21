@@ -104,7 +104,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
           </span>
           <span
             :if={@name && @legal_form}
-            class="w-max max-w-full text-xl/[1.2] font-medium tracking-[-0.5px] text-grey-500"
+            class="w-max max-w-full text-xl/[1.2] font-medium tracking-[-0.5px] text-grey-600"
           >
             {@legal_form}
           </span>
@@ -119,7 +119,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
             </span>
             <span
               :if={@legal_form}
-              class="text-[1.375rem] font-medium tracking-[-0.5px] text-grey-500"
+              class="text-[1.375rem] font-medium tracking-[-0.5px] text-grey-600"
             >
               {@legal_form}
             </span>
@@ -149,7 +149,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
           <div class="flex flex-col gap-0.5 sm:contents">
             <dt class={
               [
-                "text-grey-500",
+                "text-grey-600",
                 if(is_nil(@name) and not @steady, do: "text-sm/[21px]", else: "text-sm/[18px]"),
                 # the label stands level with the first line of the value
                 @steady && "sm:pt-[3.5px]"

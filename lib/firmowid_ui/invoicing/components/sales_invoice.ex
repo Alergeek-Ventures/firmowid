@@ -450,8 +450,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         </h2>
         <%!-- A correction that changes the buyer shows the one it replaces, as the items do. --%>
         <div :if={buyer_changed?(@sales_invoice, @reference_invoice)} class="mb-1">
-          <p class="text-[7px] text-grey-500 uppercase">Przed korektą</p>
-          <div class="[&_span]:text-grey-500 [&_span]:line-through">
+          <p class="text-[7px] text-grey-600 uppercase">Przed korektą</p>
+          <div class="[&_span]:text-grey-600 [&_span]:line-through">
             <.buyer_details
               buyer={@reference_invoice}
               invoice_type={@sales_invoice.invoice_type}
@@ -622,7 +622,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   defp correction_item_row(assigns) do
     ~H"""
-    <tr class={["align-top *:py-1 last:*:pb-0", @struck && "text-grey-500 *:line-through"]}>
+    <tr class={["align-top *:py-1 last:*:pb-0", @struck && "text-grey-600 *:line-through"]}>
       <td class="py-1">{@index}.</td>
       <td class="max-w-40 py-1">{@item.name}</td>
       <td class="py-1 text-right">{@item.quantity}</td>

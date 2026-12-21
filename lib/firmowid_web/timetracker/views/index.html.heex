@@ -190,7 +190,7 @@
             >
               <div class="flex w-full gap-2">
                 <div class="flex w-40 shrink-0 flex-col gap-1">
-                  <label for={@form[:date].id} class="text-xs/[1.4] font-medium text-grey-500">
+                  <label for={@form[:date].id} class="text-xs/[1.4] font-medium text-grey-600">
                     {gettext("Date")}
                   </label>
                   <FirmowidWeb.Timetracker.Components.Session.date_field
@@ -201,7 +201,7 @@
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
                   <label
                     for={@form[:start_time].id}
-                    class="text-xs/[1.4] font-medium text-grey-500"
+                    class="text-xs/[1.4] font-medium text-grey-600"
                   >
                     {pgettext("time range column", "From")}
                   </label>
@@ -212,7 +212,7 @@
                   />
                 </div>
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
-                  <label for={@form[:end_time].id} class="text-xs/[1.4] font-medium text-grey-500">
+                  <label for={@form[:end_time].id} class="text-xs/[1.4] font-medium text-grey-600">
                     {pgettext("time range column", "To")}
                   </label>
                   <FirmowidWeb.Timetracker.Components.Session.time_field
@@ -231,7 +231,7 @@
                     {message}
                   </p>
                 <% _ok -> %>
-                  <p class="text-xs/[1.4] font-medium text-grey-500">
+                  <p class="text-xs/[1.4] font-medium text-grey-600">
                     {gettext("Leave “To” empty and the session will go on until you stop it.")}
                   </p>
               <% end %>
@@ -301,7 +301,7 @@
                 >
                   <div class="flex w-full gap-2">
                     <div class="flex w-40 shrink-0 flex-col gap-1">
-                      <label for={@form[:date].id} class="text-xs/[1.4] font-medium text-grey-500">
+                      <label for={@form[:date].id} class="text-xs/[1.4] font-medium text-grey-600">
                         {gettext("Date")}
                       </label>
                       <FirmowidWeb.Timetracker.Components.Session.date_field field={@form[:date]} />
@@ -310,7 +310,7 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <label
                         for={@form[:start_time].id}
-                        class="text-xs/[1.4] font-medium text-grey-500"
+                        class="text-xs/[1.4] font-medium text-grey-600"
                       >
                         {pgettext("time range column", "From")}
                       </label>
@@ -323,7 +323,7 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <label
                         for={@form[:end_time].id}
-                        class="text-xs/[1.4] font-medium text-grey-500"
+                        class="text-xs/[1.4] font-medium text-grey-600"
                       >
                         {pgettext("time range column", "To")}
                       </label>
@@ -378,7 +378,7 @@
                   <%!-- Lighter while the form is empty, darker once the session can start; it eases between the two. --%>
                   <p class={[
                     "text-center text-3xl/tight font-bold tabular-nums transition-colors duration-300 ease-out motion-reduce:transition-none max-md:text-[64px]/[1.25]",
-                    if(@form.source.valid?, do: "text-grey-500", else: "text-grey-300")
+                    if(@form.source.valid?, do: "text-grey-600", else: "text-grey-300")
                   ]}>
                     {TimeFormatter.format_timer(0, :with_seconds)}
                   </p>
@@ -412,7 +412,7 @@
           <span class="truncate text-h5/[1.4] font-medium text-grey-900">
             {@filter.project.name} · {month_name(@filter.month)}
           </span>
-          <span class="text-sm whitespace-nowrap text-grey-500">
+          <span class="text-sm whitespace-nowrap text-grey-600">
             | {ngettext("%{count} session", "%{count} sessions", length(month_sessions))}
           </span>
         </p>
@@ -540,7 +540,7 @@
           <div :if={Enum.empty?(@today_sessions)} />
           <div class="flex flex-col gap-10 max-md:gap-4">
             <div :for={{day, session_group} <- days} :key={day}>
-              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 text-caps-sm/[1.6] font-medium text-grey-500 uppercase max-md:bg-grey-50">
+              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 text-caps-sm/[1.6] font-medium text-grey-600 uppercase max-md:bg-grey-50">
                 {format_day_header(day)}
               </p>
               <div>
@@ -661,7 +661,7 @@ each session it changes, its old times struck through before the new ones. --%>
         edited={edited?}
       />
       <section class="flex flex-col gap-1">
-        <h3 class="text-caps-sm font-medium text-grey-500 uppercase">
+        <h3 class="text-caps-sm font-medium text-grey-600 uppercase">
           {gettext("Changes to existing sessions")}
         </h3>
         <ul class="flex flex-col gap-2">

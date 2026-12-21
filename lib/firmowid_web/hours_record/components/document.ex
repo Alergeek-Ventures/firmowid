@@ -95,7 +95,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
         <.file_icon />
         <div class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
           <p class="truncate text-sm/5 text-grey-900">{@record.blob.original_filename}</p>
-          <p class="text-xs/[17px] text-grey-500">
+          <p class="text-xs/[17px] text-grey-600">
             {gettext("sent %{date}", date: Calendar.strftime(@sent_at, "%-d.%-m"))}
           </p>
         </div>

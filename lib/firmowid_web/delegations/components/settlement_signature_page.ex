@@ -34,11 +34,11 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
       <header class="mt-8">
         <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
           <div>
-            <small class="text-grey-500">{gettext("Purpose:")}
+            <small class="text-grey-600">{gettext("Purpose:")}
             <span class="text-grey-700">{@delegation.purpose}</span></small>
             <h1 class="mt-1 text-2xl font-medium">{gettext("Business trip settlement")}</h1>
           </div>
-          <dl class="flex flex-wrap gap-4 text-sm text-grey-500">
+          <dl class="flex flex-wrap gap-4 text-sm text-grey-600">
             <div>
               <dt class="inline">{gettext("Dates:")}</dt>
 
@@ -66,7 +66,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
           aria-label={gettext("Settlement preview")}
         >
           <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
-            <strong class="truncate">{@pdf_filename}</strong><span class="text-grey-500">· {ngettext(
+            <strong class="truncate">{@pdf_filename}</strong><span class="text-grey-600">· {ngettext(
               "%{count} page",
               "%{count} pages",
               2
@@ -175,7 +175,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
             </section>
 
             <.settlement_summary document={@document}>
-              <p class="mt-5 text-xs text-grey-500">
+              <p class="mt-5 text-xs text-grey-600">
                 {ngettext(
                   "We will send %{count} attachment with the settlement (%{categories}).",
                   "We will send %{count} attachments with the settlement (%{categories}).",

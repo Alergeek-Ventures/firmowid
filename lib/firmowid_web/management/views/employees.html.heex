@@ -73,7 +73,7 @@
               # An empty archive keeps the heading's room, so the empty state stays in place.
               (@live_action == :archive and @employees == []) && "invisible",
               # below the sticky toolbar: a row of big (h-9) buttons with py-6 around it
-              "top-21 py-1 text-sm/[1.35] text-grey-500"
+              "top-21 py-1 text-sm/[1.35] text-grey-600"
             ]
           }
           phx-hook="ScrollStyle"
@@ -219,7 +219,7 @@
                   }
                   class={[
                     "min-w-0 truncate hover:underline",
-                    if(@live_action == :archive, do: "text-grey-500", else: "text-grey-900")
+                    if(@live_action == :archive, do: "text-grey-600", else: "text-grey-900")
                   ]}
                   title={employee.member.display_name}
                 >
@@ -227,7 +227,7 @@
                 </.link>
                 <span
                   :if={is_nil(employee.member.user_id)}
-                  class="shrink-0 text-xs/snug text-grey-500"
+                  class="shrink-0 text-xs/snug text-grey-600"
                 >
                   {gettext("Account closed")}
                 </span>
@@ -273,7 +273,7 @@
                 "flex items-baseline justify-end gap-1 text-nowrap",
                 @view == :standard && "md:min-w-30",
                 if(employee.time_worked == 0 or @live_action == :archive,
-                  do: "text-grey-500",
+                  do: "text-grey-600",
                   else: "text-grey-900"
                 )
               ]}>
@@ -282,7 +282,7 @@
                 <span class="flex items-baseline gap-0.5">
                   {ceil(employee.time_worked / 3600)}<span class={[
                     "text-sm",
-                    if(@live_action == :archive, do: "text-grey-400", else: "text-grey-500")
+                    if(@live_action == :archive, do: "text-grey-400", else: "text-grey-600")
                   ]}>{pgettext(
                     "hours worked unit",
                     "hrs"
@@ -330,7 +330,7 @@
                   <span class={[
                     "text-nowrap transition-[color,font-size] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none",
                     if(@view == :wage_editor,
-                      do: "text-sm/[1.35] text-grey-500",
+                      do: "text-sm/[1.35] text-grey-600",
                       else: "text-base/[1.35] text-grey-900"
                     )
                   ]}>

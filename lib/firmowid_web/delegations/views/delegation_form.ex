@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Delegations.Views.DelegationForm do
                       input_class="w-full text-right placeholder:text-grey-300 sm:w-25"
                     />
                   </div>
-                  <span id="delegation_amount_currency" class="text-sm text-grey-500">PLN</span>
+                  <span id="delegation_amount_currency" class="text-sm text-grey-600">PLN</span>
                 </div>
               </.form_row>
             </div>

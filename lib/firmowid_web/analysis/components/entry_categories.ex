@@ -81,7 +81,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
     <.link
       kind="unstyled"
       navigate={@analysis_path}
-      class="text-xs/[1.4] font-medium text-grey-500 underline hover:text-grey-700"
+      class="text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
     >
       {gettext("See in analysis")}
     </.link>

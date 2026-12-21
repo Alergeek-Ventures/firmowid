@@ -76,7 +76,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
         <div
           :if={!@editable? && @expenses == []}
           id={"#{@kind}-empty-state"}
-          class="px-4 py-5 text-sm text-grey-500"
+          class="px-4 py-5 text-sm text-grey-600"
         >
           {gettext("No expenses have been added in this category.")}
         </div>
@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
           class={["rounded-lg border border-grey-200 p-4", !@editable? && "bg-white"]}
         >
           <% forms = Map.fetch!(@expense_forms, expense.id) %>
-          <div class="flex items-center justify-between gap-3 text-sm text-grey-500">
+          <div class="flex items-center justify-between gap-3 text-sm text-grey-600">
             <.link
               :if={expense.blob}
               kind="unstyled"
@@ -283,7 +283,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
       aria-busy="true"
       class="rounded-lg border border-grey-200 p-4"
     >
-      <div class="flex items-center justify-between gap-3 text-sm text-grey-500">
+      <div class="flex items-center justify-between gap-3 text-sm text-grey-600">
         <span class="flex min-w-0 items-center gap-2 truncate">
           <Lucideicons.loader_circle class="size-5 shrink-0 animate-spin" />
           {@entry.client_name}
@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
     </div>
     <div class="mt-4 border-t border-grey-100 pt-4">
       <table class="border-separate border-spacing-y-3 text-left text-sm">
-        <thead class="text-grey-500">
+        <thead class="text-grey-600">
           <tr>
             <th scope="col"></th>
             <th scope="col" class="font-normal">{gettext("Locality")}</th>
@@ -379,7 +379,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
       </div>
       <div class="flex items-end gap-2">
         <.skeleton_blob class="flex-1" />
-        <span class="shrink-0 pb-2 text-sm whitespace-nowrap text-grey-500">PLN</span>
+        <span class="shrink-0 pb-2 text-sm whitespace-nowrap text-grey-600">PLN</span>
       </div>
     </div>
     """
@@ -464,7 +464,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
   defp expense_detail(assigns) do
     ~H"""
     <div class={@class}>
-      <dt class="text-grey-500">{@label}</dt>
+      <dt class="text-grey-600">{@label}</dt>
       <dd class="mt-1 whitespace-pre-wrap text-grey-700" phx-no-format>{SettlementPresentation.present_value(@value)}</dd>
     </div>
     """

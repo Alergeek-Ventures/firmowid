@@ -72,11 +72,11 @@ defmodule FirmowidWeb.Admin.Views.AccountsWithoutOrganization do
               </td>
               <td class="px-4 py-3 tabular-nums">
                 <span :if={account.confirmed_at}>{format_date(account.confirmed_at)}</span>
-                <span :if={!account.confirmed_at} class="text-grey-500">{gettext("Not confirmed")}</span>
+                <span :if={!account.confirmed_at} class="text-grey-600">{gettext("Not confirmed")}</span>
               </td>
               <td class="px-4 py-3 tabular-nums">
                 <.moment :if={account.last_signed_in_at} at={account.last_signed_in_at} now={@now} />
-                <span :if={!account.last_signed_in_at} class="text-grey-500">
+                <span :if={!account.last_signed_in_at} class="text-grey-600">
                   {gettext("None recorded")}
                 </span>
               </td>
@@ -94,7 +94,7 @@ defmodule FirmowidWeb.Admin.Views.AccountsWithoutOrganization do
   defp moment(assigns) do
     ~H"""
     <span class="text-grey-900">{format_datetime(@at)}</span>
-    <span class="text-grey-500">· {days_ago(@at, @now)}</span>
+    <span class="text-grey-600">· {days_ago(@at, @now)}</span>
     """
   end
 

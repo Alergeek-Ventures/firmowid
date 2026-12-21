@@ -551,7 +551,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
   defp timeline_item(assigns) do
     ~H"""
-    <li class={["flex items-start gap-3", @state == :waiting && "text-grey-500"]}>
+    <li class={["flex items-start gap-3", @state == :waiting && "text-grey-600"]}>
       <span
         :if={@state == :done}
         class="grid size-5.5 shrink-0 place-items-center rounded-full bg-moss-200 text-moss-700"

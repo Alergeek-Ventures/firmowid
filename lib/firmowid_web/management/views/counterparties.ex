@@ -172,7 +172,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   defp identifier_color(counterparty, live_action) do
     cond do
       CounterpartyHelpers.identifier(counterparty) == "—" -> "text-grey-400"
-      live_action == :archive -> "text-grey-500"
+      live_action == :archive -> "text-grey-600"
       true -> "text-grey-700"
     end
   end
@@ -266,7 +266,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
           </.link>
         </li>
       </ul>
-      <p class="text-sm/[1.35] text-grey-500">
+      <p class="text-sm/[1.35] text-grey-600">
         {gettext("Fill in the identifier in the counterparty's profile.")}
       </p>
     </.panel_card>

@@ -106,7 +106,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       ),
       @class
     ]}>
-      <p class="text-sm text-grey-500">{@label}</p>
+      <p class="text-sm text-grey-600">{@label}</p>
       {render_slot(@inner_block)}
     </div>
     """
@@ -122,7 +122,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     ~H"""
     <div class="flex flex-col">
       <p id={@id} class="text-sm font-medium whitespace-nowrap text-grey-900">{@value}</p>
-      <p :if={@note} class="text-xs/[1.4] font-medium whitespace-nowrap text-grey-500">{@note}</p>
+      <p :if={@note} class="text-xs/[1.4] font-medium whitespace-nowrap text-grey-600">{@note}</p>
     </div>
     """
   end
@@ -297,7 +297,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       @stacked && "max-md:flex-col max-md:gap-0.5"
     ]}>
       <div class={["flex w-38 shrink-0 items-start gap-1", @stacked && "max-md:w-full"]}>
-        <label for={@piece_id} class="text-sm text-grey-500">{@label}</label>
+        <label for={@piece_id} class="text-sm text-grey-600">{@label}</label>
         {render_slot(@label_extra)}
       </div>
       <div class="flex min-w-0 flex-1 flex-col">
@@ -314,8 +314,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
             {@value}
           </p>
         <% end %>
-        <p :if={@note} class="text-xs/[1.4] font-medium text-grey-500">{@note}</p>
-        <p :if={@extra_note} class="text-xs/[1.4] font-medium text-grey-500">{@extra_note}</p>
+        <p :if={@note} class="text-xs/[1.4] font-medium text-grey-600">{@note}</p>
+        <p :if={@extra_note} class="text-xs/[1.4] font-medium text-grey-600">{@extra_note}</p>
       </div>
     </div>
     """
@@ -379,7 +379,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   defp score_color_styles(:high), do: "text-moss-700"
   defp score_color_styles(:mid), do: "text-grey-700"
-  defp score_color_styles(:low), do: "text-grey-500"
+  defp score_color_styles(:low), do: "text-grey-600"
 
   # The three bars of the score, shortest first.
   defp bar_height_styles(1), do: "h-1.5"
@@ -450,8 +450,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <p class="truncate text-sm font-medium text-grey-900">{@name}</p>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <p :if={@meta} class="truncate text-xs/[1.4] font-medium text-grey-500">{@meta}</p>
-          <p :if={@meta_extra} class="truncate text-xs/[1.4] font-medium text-grey-500">
+          <p :if={@meta} class="truncate text-xs/[1.4] font-medium text-grey-600">{@meta}</p>
+          <p :if={@meta_extra} class="truncate text-xs/[1.4] font-medium text-grey-600">
             {@meta_extra}
           </p>
           <.match_score
