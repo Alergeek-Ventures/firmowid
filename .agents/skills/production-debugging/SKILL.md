@@ -33,6 +33,24 @@ description: Use when the user reports a bug, crash, log, Sentry issue or data p
   current behavior from the `data-sentry-release` attribute of the `app.js`
   script tag in the page source of https://firmowid.pl/ (empty means unknown).
   Run `git fetch origin` and read that code with `git show <sha>:<path>`.
+- Explain an error in money, invoices or KSeF, bank sync, authorization,
+  separation between organizations, migrations or data loss even after one
+  occurrence. A generic signature (`Failed to fetch`) or a low event count is
+  no reason to close it.
+- PostHog analytics is less certain than logs and Sentry: use only events that
+  exist, give the sample size, and read zero events as missing data, not as no
+  errors. Confirm a PostHog signal before fixing it: in logs, Sentry or the
+  data, or, for a problem that exists only in the browser, a session recording
+  plus the code path that explains it.
+- Production tools are for reading. Change production only through a merged
+  PR; the exceptions are Sentry issue status and comments, Kaneo tasks and
+  PostHog flags as the feature-flags skill describes.
+- Public PRs and commits carry no Sentry links, production identifiers or
+  incident scale (event or user counts). Describe the error by its message and
+  code path.
+- Judge a fix from its deploy on: no errors while nobody used the path means
+  unconfirmed, not fixed. Do not create traffic or operations on production to
+  check it.
 - Name the evidence that ties a proposed fix to production before recommending
   it. When it does not match the code, look for release-only differences:
   runtime configuration and environment variables, paths resolved at compile
