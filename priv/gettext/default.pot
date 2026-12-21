@@ -4944,11 +4944,6 @@ msgstr ""
 msgid "Free"
 msgstr ""
 
-#: lib/firmowid_web/landing/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "Free KSeF invoicing, bank synchronization, time tracking, leave and business trips in one place."
-msgstr ""
-
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Friday"
@@ -6161,6 +6156,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "landing hero headline"
 msgid "KSeF invoices"
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF invoicing software for small businesses and sole traders. Unlimited invoices for PLN 0, bank transfers attached to invoices and your team's working time in one place."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex

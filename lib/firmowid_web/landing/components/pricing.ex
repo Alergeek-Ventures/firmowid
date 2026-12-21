@@ -356,6 +356,31 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
     """
   end
 
+  @doc """
+  Returns the offer cards' monthly net prices as schema.org offers.
+  """
+  @spec schema_offers(String.t()) :: [map()]
+  def schema_offers(url) do
+    Enum.map(@plans, fn plan ->
+      price = to_string(plan.monthly)
+
+      %{
+        "@type" => "Offer",
+        "name" => Gettext.gettext(Firmowid.Gettext, plan.name),
+        "price" => price,
+        "priceCurrency" => "PLN",
+        "url" => url,
+        "priceSpecification" => %{
+          "@type" => "UnitPriceSpecification",
+          "price" => price,
+          "priceCurrency" => "PLN",
+          "unitText" => "MONTH",
+          "valueAddedTaxIncluded" => false
+        }
+      }
+    end)
+  end
+
   attr :label, :string, required: true
   attr :values, :list, required: true
   attr :plans, :list, required: true

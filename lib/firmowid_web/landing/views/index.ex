@@ -12,7 +12,12 @@ defmodule FirmowidWeb.Landing.Views.Index do
   import FirmowidWeb.Landing.Components.Sections
 
   alias Firmowid.Core
+  alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Infrastructure.Layouts
   alias FirmowidWeb.Infrastructure.UserAuth
+
+  # The release build time stands in for the last change of the home page content.
+  @home_modified DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
 
   @impl true
   def mount(_params, session, socket) do
@@ -97,8 +102,9 @@ defmodule FirmowidWeb.Landing.Views.Index do
   defp metadata(:home) do
     [
       page_title: gettext("Firmowid - free KSeF invoices, banking and team time tracking"),
-      meta_description:
-        gettext("Free KSeF invoicing, bank synchronization, time tracking, leave and business trips in one place.")
+      meta_description: Layouts.product_description(),
+      date_modified: @home_modified,
+      structured_data: [faq_page(Endpoint.url() <> "/#faq")]
     ]
   end
 

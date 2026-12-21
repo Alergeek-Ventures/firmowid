@@ -1,8 +1,8 @@
 # Firmowid
 
-> Darmowe faktury KSeF, synchronizacja banku, czas pracy, urlopy i delegacje w jednym miejscu.
+> Firmowid to program do faktur dla małych firm usługowych i JDG. Przelew z banku sam przypina się do faktury, a godziny z projektów masz obok.
 
-Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z o.o.
+Otwarty kod (AGPL-3.0). Plany: 0 zł, 29 zł i 149 zł miesięcznie netto. Prowadzi Alergeek Ventures sp. z o.o. z Krakowa.
 
 ## Strony
 

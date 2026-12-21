@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   import Phoenix.Component, except: [link: 1]
 
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Landing.Components.Pricing
 
   embed_templates "layouts/*"
 
@@ -184,6 +185,16 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     end
   end
 
+  @doc """
+  Describes the product for the home page meta tags and the WebApplication JSON-LD.
+  """
+  @spec product_description() :: String.t()
+  def product_description do
+    gettext(
+      "KSeF invoicing software for small businesses and sole traders. Unlimited invoices for PLN 0, bank transfers attached to invoices and your team's working time in one place."
+    )
+  end
+
   defp meta_description(assigns) do
     assigns[:meta_description] ||
       gettext(
@@ -230,7 +241,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         "inLanguage" => "pl-PL",
         "publisher" => %{"@id" => organization_id}
       },
-      %{
+      Map.merge(date_modified_data(assigns[:date_modified]), %{
         "@type" => "WebPage",
         "@id" => canonical_url(assigns) <> "#webpage",
         "url" => canonical_url(assigns),
@@ -245,12 +256,13 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
           "width" => 1200,
           "height" => 630
         }
-      },
+      }),
       %{
         "@type" => "WebApplication",
         "@id" => application_id,
         "name" => "Firmowid",
         "url" => base_url <> "/",
+        "description" => product_description(),
         "applicationCategory" => "BusinessApplication",
         "operatingSystem" => "Web",
         "inLanguage" => "pl-PL",
@@ -262,21 +274,22 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         ],
         "isAccessibleForFree" => true,
         "license" => "https://www.gnu.org/licenses/agpl-3.0.html",
-        "offers" => %{
-          "@type" => "Offer",
-          "price" => "0",
-          "priceCurrency" => "PLN",
-          "url" => base_url <> "/cennik"
-        }
+        "offers" => Pricing.schema_offers(base_url <> "/cennik")
       }
     ]
 
-    graph = graph ++ article_data(assigns[:article], canonical_url(assigns), organization_id)
+    graph =
+      graph ++
+        article_data(assigns[:article], canonical_url(assigns), organization_id) ++
+        Map.get(assigns, :structured_data, [])
 
     %{"@context" => "https://schema.org", "@graph" => graph}
     |> Jason.encode!(escape: :html_safe)
     |> Phoenix.HTML.raw()
   end
+
+  defp date_modified_data(nil), do: %{}
+  defp date_modified_data(date), do: %{"dateModified" => date}
 
   defp article_data(nil, _url, _organization_id), do: []
 

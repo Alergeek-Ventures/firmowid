@@ -195,9 +195,27 @@ defmodule FirmowidWeb.Landing.Components.Faq do
     end)
   end
 
+  @doc """
+  Returns the accordion's questions and answers as a FAQPage node for a JSON-LD graph.
+  """
+  @spec faq_page(String.t()) :: map()
+  def faq_page(id) do
+    entries()
+    |> localize()
+    |> faq_page_node()
+    |> Map.put("@id", id)
+  end
+
   defp encode_schema(faqs) do
+    faqs
+    |> faq_page_node()
+    |> Map.put("@context", "https://schema.org")
+    |> Jason.encode!()
+    |> String.replace("<", "\\u003c")
+  end
+
+  defp faq_page_node(faqs) do
     %{
-      "@context" => "https://schema.org",
       "@type" => "FAQPage",
       "mainEntity" =>
         Enum.map(faqs, fn faq ->
@@ -208,7 +226,5 @@ defmodule FirmowidWeb.Landing.Components.Faq do
           }
         end)
     }
-    |> Jason.encode!()
-    |> String.replace("<", "\\u003c")
   end
 end
