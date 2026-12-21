@@ -88,6 +88,24 @@ export function startLiveSocket(hooks) {
     event.stopImmediatePropagation();
   });
 
+  // A form marked data-submit-once posts only once. Its sign-in renews the session and with it
+  // the CSRF token, so posting the same page again while the next one loads (Enter after the code
+  // sent itself, a double click) fails with an invalid token although the first post signed in.
+  // LiveView guards only the forms it submits itself. A page restored from the back-forward cache
+  // starts afresh: LiveView reloads it.
+  const submittedForms = new WeakSet();
+  window.addEventListener(
+    "submit",
+    (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-submit-once")) return;
+
+      if (submittedForms.has(form)) event.preventDefault();
+      else submittedForms.add(form);
+    },
+    true,
+  );
+
   // connect if there are any LiveViews on the page
   liveSocket.connect();
 

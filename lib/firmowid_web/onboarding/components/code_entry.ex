@@ -37,6 +37,7 @@ defmodule FirmowidWeb.Onboarding.Components.CodeEntry do
       id={@id}
       action={~p"/auth/user/otp/sign_in"}
       method="post"
+      data-submit-once
       class="flex flex-col gap-3"
     >
       <input type="hidden" name="user[email]" value={@email} />

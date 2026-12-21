@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
         action={~p"/auth/user/password/sign_in"}
         phx-update="ignore"
         method="post"
+        data-submit-once
       >
         <div class="flex flex-col gap-4">
           <.auth_field

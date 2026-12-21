@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmail do
         action={~p"/auth/user/confirm"}
         method="post"
         phx-update="ignore"
+        data-submit-once
       >
         <input type="hidden" name={@form[:confirm].name} value={@token} />
         <.button variant="special" phx-disable-with={gettext("Confirming...")} class="w-full">

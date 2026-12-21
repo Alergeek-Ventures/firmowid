@@ -33,6 +33,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
         action={~p"/auth/user/otp/sign_in"}
         phx-update="ignore"
         method="post"
+        data-submit-once
       >
         <input type="hidden" name={@form[:email].name} value={@email} />
         <.code_input field={@form[:otp]} />
