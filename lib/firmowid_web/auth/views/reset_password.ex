@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Auth.Views.ResetPassword do
         action={~p"/auth/user/password/reset"}
         method="post"
         phx-update="ignore"
+        data-submit-once
       >
         <p :if={@form.errors != []} class="mb-4 text-sm/normal text-brick-600">
           {gettext("Oops, something went wrong! Check the errors below.")}
