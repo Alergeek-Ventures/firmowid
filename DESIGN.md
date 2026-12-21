@@ -7,9 +7,9 @@ colors:
   transparent: "transparent"
   grey-50: "#FAFAFA"
   grey-100: "#F5F5F5"
-  grey-200: "#DDDDDD"
-  grey-300: "#CCCCCC"
-  grey-400: "#B5B5B5"
+  grey-200: "#E4E4E4"
+  grey-300: "#D1D1D1"
+  grey-400: "#B7B7B7"
   grey-500: "#949494"
   grey-600: "#707070"
   grey-700: "#4E4E4E"
@@ -19,46 +19,46 @@ colors:
   rust-50: "#FEF9F7"
   rust-100: "#F0EAE6"
   rust-200: "#E6D7CE"
-  rust-300: "#E9C3AC"
-  rust-400: "#DEA785"
-  rust-500: "#D28F67"
-  rust-600: "#9C5D39"
+  rust-300: "#D5B8A8"
+  rust-400: "#C39A83"
+  rust-500: "#B17C5F"
+  rust-600: "#9E5E3B"
   rust-700: "#8B3F13"
-  rust-800: "#662905"
-  rust-900: "#4E2005"
+  rust-800: "#5E2807"
+  rust-900: "#351301"
   rust-950: "#220900"
   teal-50: "#F6FBFB"
   teal-100: "#EDF5F5"
   teal-200: "#CEE6E6"
-  teal-300: "#AEDEDE"
-  teal-400: "#8BC9C9"
-  teal-500: "#6AAAAA"
+  teal-300: "#AFCCCC"
+  teal-400: "#91B3B3"
+  teal-500: "#749B9B"
   teal-600: "#578383"
   teal-700: "#455E5E"
   teal-800: "#2F4343"
-  teal-900: "#1D3232"
+  teal-900: "#122323"
   teal-950: "#051515"
   moss-50: "#F6FCF5"
   moss-100: "#ECF5EB"
   moss-200: "#D0E6CE"
-  moss-300: "#B9DDB5"
-  moss-400: "#9ECD9B"
-  moss-500: "#89BD85"
-  moss-600: "#699166"
+  moss-300: "#B3C9B1"
+  moss-400: "#96AD94"
+  moss-500: "#7B9279"
+  moss-600: "#60775E"
   moss-700: "#475E45"
-  moss-800: "#2D432B"
-  moss-900: "#142113"
+  moss-800: "#2D3F2B"
+  moss-900: "#152214"
   moss-950: "#0A1509"
   brick-50: "#FEF9F8"
   brick-100: "#FBF4F4"
   brick-200: "#E6CECE"
-  brick-300: "#E5BDBD"
-  brick-400: "#D69F9F"
-  brick-500: "#C96E6E"
-  brick-600: "#BB4A4A"
+  brick-300: "#DBAEAE"
+  brick-400: "#CF8F8D"
+  brick-500: "#C26F6D"
+  brick-600: "#B34F4C"
   brick-700: "#A22A2A"
-  brick-800: "#891515"
-  brick-900: "#610404"
+  brick-800: "#6F1618"
+  brick-900: "#400407"
   brick-950: "#2A0002"
 typography:
   caps-sm:
@@ -212,8 +212,10 @@ components:
 **Creative North Star: "The Craftsman's Ledger"**
 
 Firmowid is a well-kept account book on a craftsman's workbench. It is orderly
-and dependable, but made by people for people. Surfaces are warm rather than
-clinical. Neutrals are true greys on a soft paper-grey canvas, and colour is
+and dependable, but made by people for people. Surfaces are friendly rather
+than clinical. The greys are true neutrals (chroma 0) on a soft grey canvas; the
+warmth of the brand comes from the accents (rust, teal, moss, brick) and the
+type, not from tinted greys. Colour is
 reserved for the two sides of the ledger: rust for money going out (costs and
 purchases) and deep sea teal for money coming in (sales and revenue). When you
 see colour, it tells you which side of the book you are looking at.
@@ -255,12 +257,14 @@ Firmowid's own.
 
 ## Colors
 
-A warm, earthy ledger palette: two directional accents on a neutral grey
-field, plus moss and brick for outcomes.
+An earthy ledger palette: two directional accents on a neutral grey field, plus
+moss and brick for outcomes. The greys are true neutrals (chroma 0); the warmth
+comes from the accents, never from the greys.
 
 Five palettes (`grey`, `rust`, `teal`, `moss`, `brick`) share one step naming,
-50–950. Steps 100–900 are the colours the product was designed with; 50 and
-950 extend each scale (an OKLCH extrapolation) for washes and deepest text. Step
+50–950. The anchor steps (100, 200, 700 and the widely used ones) are the
+colours the product was designed with; the other steps are spaced between them,
+and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest text. Step
 700 is the brand anchor of each palette. Use 50–300 for tints and washes,
 600–950 for text and hover/active states.
 
@@ -280,13 +284,22 @@ Five palettes (`grey`, `rust`, `teal`, `moss`, `brick`) share one step naming,
 - **Ink** (`black`): the sidebar and the phone top bar, the neutral "special" button and the back-link disc.
 - **Charcoal** (`grey-900`): the strongest body text and labels on light surfaces.
 - **Graphite** (`grey-700`): the workhorse text colour (by far the most used), neutral tertiary buttons, active filter chips and icon buttons.
-- **Pebble** (`grey-500`): secondary and meta text, placeholders and quiet labels. The blank stamp fields' names and step captions on the onboarding company card are 12px, so they use `grey-600` (4.95:1 on white); the field's ring stays as pale as print.
+- **Slate** (`grey-600`): secondary and meta text: descriptions, dates, column headers, captions, counters and help text (4.95:1 on white). The blank stamp fields' names and step captions on the onboarding company card use it too; the field's ring stays as pale as print.
+- **Pebble** (`grey-500`): placeholders, disabled states and decorative icons only. Never the colour of text that has to be read.
 - **Stone Line** (`grey-200`): the default 1px border on cards, inputs and outline buttons, the neutral secondary fill, and outline-button hover.
 - **Field Paper** (`grey-50`): select backgrounds only, so a select reads as slightly recessed paper on a white card. Text inputs stay white.
 - **Canvas** (`grey-100`): the application background behind all content.
 - **Surface** (`white`): cards, modals, popovers and tables.
 
 ### Named Rules
+**The Slate for Meta Rule.** Meta and secondary text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
+
+**The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
+
+**The Even Ramp Rule.** The light greys follow an even lightness ramp: step sizes grow steadily from white to `grey-500` (OKLCH L 100 / 98.5 / 97.0 / 91.9 / 86.1 / 77.9 / 66.7). Do not add in-between steps (no `grey-150`); use the nearest step.
+
+**The Canvas Rule.** Pages sit on the `grey-100` canvas and content lives on white tiles. Grey controls lying on the canvas use `grey-200`, hover `grey-300`, pressed `grey-400`, so a control never blends into the canvas.
+
 **The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). Never use rust or teal decoratively.
 
 **The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use the black `special` or graphite `tertiary` button, not rust. Note that `<.button variant="primary">` still defaults to the rust accent in code. New neutral actions must pick `special` or `tertiary` explicitly.
@@ -318,7 +331,7 @@ becomes a CSS token. Weight and line height describe how each role is set.
 - **Subtitle** (`text-h5`, 18px, 500): sub-panel headings and invoice section headers.
 - **Body Large** (`text-base`, 16px): form controls and big buttons, set tight (1.25) so controls stay compact.
 - **Body** (`text-sm`, 14px): the default for the whole app. Tables, lists, descriptions and small buttons are 14px.
-- **Label** (`text-xs`, 12px, 500): meta text, table annotations and tooltip text.
+- **Label** (`text-xs`, 12px, 500): meta text in `grey-600`, table annotations and tooltip text.
 - **Caps** (`text-caps-sm`, 11px, 500): uppercase micro-labels, table column headers and the sidebar's layer heading. Table headers and that heading are set in uppercase.
 - `text-xl` (23px) and `text-3xl` (40px) are larger steps for headings and big figures.
 
@@ -510,7 +523,7 @@ curve and origin, and look at it again the next day before calling it done.
   such as the manual time fields. It leaves no classes behind, as a lingering
   translate would anchor sticky headers and popovers.
 - **State colour** (300ms ease-out): a value changing meaning, such as the
-  time tracker's idle counter darkening from `grey-300` to `grey-500` once the
+  time tracker's idle counter darkening from `grey-300` to `grey-600` once the
   form can start.
 - **Changed number** (`t-digit-pop-in` in `assets/css/shared.css`, played by the
   `NumberPopIn` hook): 500ms, each digit rising 8px out of a 2px blur with a
@@ -732,6 +745,7 @@ and changed modals use `size="large"`.
 - **Do** prefer pastel tint plus deep-text pairs for secondary actions, pills and statuses.
 - **Do** keep surfaces flat: white on the `grey-100` canvas, separated by tone or a `grey-200` line.
 - **Do** keep body text at 14px Geist in graphite, and lift emphasis with weight, not colour.
+- **Do** set meta and secondary text in `grey-600`; keep `grey-500` for placeholders, disabled states and decorative icons.
 - **Do** use the 4px radius; 6px and 8px only in the places listed under Shapes, and pills only for filters, toggles and avatars.
 - **Do** take icons from the Figma set (`figma_icon`) and fall back to Lucide only when it has none.
 - **Do** change colours and text sizes in the DESIGN.md frontmatter and run `mix design.tokens`.
@@ -742,6 +756,7 @@ and changed modals use `size="large"`.
 - **Don't** rely on the default `variant="primary"` for neutral actions; it renders rust.
 - **Don't** introduce new zinc, gray or rose Tailwind palettes. Legacy fields still use them; new work uses the grey, red and green scales from this file's frontmatter.
 - **Don't** wrap lists, tables or forms in shadowed cards, and never nest cards. The overlay shadow belongs to floating overlays.
+- **Don't** use `grey-500` or a translucent grey (such as `grey-700/50`) for text that has to be read. Use `grey-600`.
 - **Don't** edit `assets/css/design-tokens.css` by hand.
 - **Don't** add a second typeface to the app UI or use `font-logo` outside the wordmark. The handwriting face belongs to the landing page only.
 - **Don't** use solid red or green blocks for destructive or success buttons. Use the tint fills.
