@@ -88,7 +88,7 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
           <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
             <p class={[
               "text-sm/6 font-medium transition-colors duration-300 ease-out motion-reduce:transition-none",
-              @states[1] == :done && "text-grey-500",
+              @states[1] == :done && "text-grey-600",
               @states[1] != :done && "text-grey-900"
             ]}>
               {gettext("Download the timesheet")}
@@ -122,7 +122,7 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
           <.step_marker number={2} state={@states[2]} />
           <p class={[
             "min-w-0 flex-1 text-sm/6 font-medium transition-colors duration-300 ease-out motion-reduce:transition-none",
-            @states[2] == :done && "text-grey-500",
+            @states[2] == :done && "text-grey-600",
             @states[2] != :done && "text-grey-900"
           ]}>
             {@sign_before}<.button
@@ -139,7 +139,7 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
             <.step_marker number={3} state={@states[3]} />
             <p class={[
               "text-sm/6 font-medium transition-colors duration-300 ease-out motion-reduce:transition-none",
-              @states[3] == :done && "text-grey-500",
+              @states[3] == :done && "text-grey-600",
               @states[3] != :done && "text-grey-900"
             ]}>
               {gettext("Upload the signed file")}
@@ -256,7 +256,7 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
       <p class="hidden text-sm/5 font-medium text-grey-900 group-[.phx-drop-target-active]/drop:block">
         {gettext("Drop the file to upload it")}
       </p>
-      <p class="text-xs/[17px] font-medium text-grey-500">
+      <p class="text-xs/[17px] font-medium text-grey-600">
         {gettext("PDF, JPG or PNG · up to 10 MB")}
       </p>
     </label>
@@ -290,15 +290,15 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
         </div>
         <p
           :if={@ready?}
-          class="ps-6 text-xs/[17px] font-medium text-grey-500 transition-opacity duration-200 ease-out motion-reduce:transition-none starting:opacity-0"
+          class="ps-6 text-xs/[17px] font-medium text-grey-600 transition-opacity duration-200 ease-out motion-reduce:transition-none starting:opacity-0"
         >
           {gettext("%{size} · ready to send", size: file_size(@entry.client_size))}
         </p>
-        <p :if={@rejected?} class="ps-6 text-xs/[17px] font-medium text-grey-500">
+        <p :if={@rejected?} class="ps-6 text-xs/[17px] font-medium text-grey-600">
           {file_size(@entry.client_size)}
         </p>
         <div :if={!@ready? and !@rejected?} class="flex flex-col gap-1">
-          <p class="text-xs/[17px] font-medium text-grey-500">
+          <p class="text-xs/[17px] font-medium text-grey-600">
             {gettext("Uploading… %{progress}%", progress: @entry.progress)}
           </p>
           <div class="h-1 w-full overflow-hidden rounded-sm bg-grey-200">

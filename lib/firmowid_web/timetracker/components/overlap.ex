@@ -21,7 +21,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
   def new_session_card(assigns) do
     ~H"""
     <section class="flex flex-col gap-1">
-      <h3 class="text-caps-sm font-medium text-grey-500 uppercase">
+      <h3 class="text-caps-sm font-medium text-grey-600 uppercase">
         {if @edited,
           do: pgettext("session overlap", "Current session"),
           else: gettext("New session")}
@@ -66,7 +66,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
           {trim_action_label(@action)}
         </.badge>
       </.session_heading>
-      <p class="text-sm/[1.4] text-grey-500 tabular-nums">
+      <p class="text-sm/[1.4] text-grey-600 tabular-nums">
         <span class="line-through">{time_range(@session.start_datetime, @session.end_datetime, @timezone)}</span>{trim_action_after(
           @action,
           @session,
@@ -87,7 +87,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
     <div class="flex items-center gap-2">
       {render_slot(@inner_block)}
       <p class="min-w-0 flex-1 truncate text-sm/[1.4] font-medium text-grey-900">{@title}</p>
-      <p :if={@project} class="shrink-0 text-xs/[1.4] font-medium text-grey-500 uppercase">
+      <p :if={@project} class="shrink-0 text-xs/[1.4] font-medium text-grey-600 uppercase">
         {@project.name}
       </p>
     </div>

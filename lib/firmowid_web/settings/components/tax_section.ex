@@ -234,7 +234,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
             class={[
               "cursor-pointer border-b-2 pb-0.5 tabular-nums transition-colors",
               year == @year && "border-grey-900 font-medium text-grey-900",
-              year != @year && "border-transparent text-grey-500 hover:text-grey-900"
+              year != @year && "border-transparent text-grey-600 hover:text-grey-900"
             ]}
           >
             {year}
@@ -279,7 +279,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
                   checked={@legal_form == value}
                   class="peer sr-only"
                 />
-                <span class="inline-block border-b-2 border-transparent pb-1 text-2xl/tight font-medium text-grey-500 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
+                <span class="inline-block border-b-2 border-transparent pb-1 text-2xl/tight font-medium text-grey-600 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
                   {label}
                 </span>
               </label>

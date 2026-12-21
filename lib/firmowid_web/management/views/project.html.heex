@@ -6,7 +6,7 @@
   <div class="mx-auto w-full max-w-7xl space-y-8">
     <div class="flex flex-row items-start justify-between gap-4 max-md:flex-col">
       <div class="min-w-0 space-y-1">
-        <p class="text-sm/snug text-grey-500">
+        <p class="text-sm/snug text-grey-600">
           <%= if @project.counterparty do %>
             <.link
               kind="unstyled"
@@ -89,14 +89,14 @@
     <div class="flex flex-col gap-8">
       <div class="grid grid-cols-[repeat(4,minmax(min-content,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-3">
         <div class="rounded-sm bg-white p-4">
-          <p class="mb-6 leading-snug text-grey-500">{gettext("Hours worked")}</p>
+          <p class="mb-6 leading-snug text-grey-600">{gettext("Hours worked")}</p>
           <p class="mb-1 text-lg/tight font-medium text-nowrap text-black">
             {TimeFormatter.format_duration(@total_time_worked)}
           </p>
 
           <%= cond do %>
             <% @project.archived_at -> %>
-              <p class="text-sm/snug text-grey-500">
+              <p class="text-sm/snug text-grey-600">
                 {gettext("Final state")}
               </p>
             <% @cost_delta -> %>
@@ -105,7 +105,7 @@
                 case @hours_delta.direction do
                   :increase -> "text-moss-600"
                   :decrease -> "text-brick-700"
-                  :same -> "text-grey-500"
+                  :same -> "text-grey-600"
                 end
               ]}>
                 {comparison_text(@hours_delta, @previous_month_label)}
@@ -115,7 +115,7 @@
         </div>
 
         <div class="rounded-sm bg-white p-4">
-          <p class="mb-6 leading-snug text-grey-500">{gettext("Employee costs")}</p>
+          <p class="mb-6 leading-snug text-grey-600">{gettext("Employee costs")}</p>
           <p class="mb-1 text-lg/tight font-medium text-black">
             <%= if @total_cost do %>
               {:PLN
@@ -128,7 +128,7 @@
 
           <%= cond do %>
             <% @project.archived_at -> %>
-              <p class="text-sm/snug text-grey-500">
+              <p class="text-sm/snug text-grey-600">
                 {gettext("Final state")}
               </p>
             <% @cost_delta -> %>
@@ -137,7 +137,7 @@
                 case @cost_delta.direction do
                   :increase -> "text-brick-700"
                   :decrease -> "text-moss-600"
-                  :same -> "text-grey-500"
+                  :same -> "text-grey-600"
                 end
               ]}>
                 {comparison_text(@cost_delta, @previous_month_label)}
@@ -175,7 +175,7 @@
 
         <%= if not Enum.empty?(@project.members) do %>
           <div class="grid grid-cols-[1fr_minmax(min-content,6rem)_minmax(min-content,7rem)_minmax(min-content,6rem)_min-content] items-center gap-x-4 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_repeat(2,max-content)_min-content] max-md:gap-x-3">
-            <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm text-grey-500">
+            <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm text-grey-600">
               <p>{gettext("Full name")}</p>
               <p class="text-right max-md:hidden">{pgettext("hourly rate", "Rate")}</p>
 
@@ -212,7 +212,7 @@
                   </.link>
                 </div>
 
-                <p class="text-right text-grey-500 max-md:hidden">
+                <p class="text-right text-grey-600 max-md:hidden">
                   <%= if user.hourly_rate do %>
                     {gettext("%{amount}/h",
                       amount:
@@ -276,7 +276,7 @@
             </div>
 
             <div class="col-span-full grid grid-cols-subgrid items-center p-2 leading-snug">
-              <p class="text-sm text-grey-500">
+              <p class="text-sm text-grey-600">
                 {pgettext("project members table", "Total")}
               </p>
 

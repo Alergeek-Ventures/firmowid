@@ -479,7 +479,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
           <span :if={key.service_account} class="text-sm/snug text-grey-700">
             {gettext("Role: %{role}", role: UserRole.label(key.service_account.role))}
           </span>
-          <span class="text-xs text-grey-500">
+          <span class="text-xs text-grey-600">
             {gettext("Created on %{date}", date: TimeFormatter.format_date(key.inserted_at))} · {expiry(
               key
             )}

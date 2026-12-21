@@ -193,7 +193,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
               :if={not @ksef_connected?}
               id="ksef-required-notice"
               role="status"
-              class="text-sm text-grey-500"
+              class="text-sm text-grey-600"
             >
               {gettext("Issuing an invoice requires a KSeF connection. You can save it as a draft.")}
             </p>

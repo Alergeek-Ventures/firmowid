@@ -75,7 +75,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Filters do
     ~H"""
     <div class={["flex items-center gap-6 max-md:w-full", @class]}>
       <div role="group" aria-label={gettext("Filters")} class="flex items-center gap-3 max-md:w-full">
-        <span :if={@label} class="text-sm font-normal text-grey-700/70">{@label}</span>
+        <span :if={@label} class="text-sm font-normal text-grey-600">{@label}</span>
         <div class="flex flex-wrap items-center gap-2 max-md:flex-1">
           <%= for pill <- @pill do %>
             <.link

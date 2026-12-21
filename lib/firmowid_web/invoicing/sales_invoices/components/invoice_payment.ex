@@ -243,10 +243,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
             </.button>
           </div>
 
-          <p class="text-sm/snug text-grey-500">{pgettext("bank account", "Bank")}</p>
+          <p class="text-sm/snug text-grey-600">{pgettext("bank account", "Bank")}</p>
           <p class="text-sm/snug text-grey-700">{@selected_bank_account.institution_name}</p>
 
-          <p class="text-sm/snug text-grey-500">{pgettext("bank account", "Number")}</p>
+          <p class="text-sm/snug text-grey-600">{pgettext("bank account", "Number")}</p>
           <p class="text-sm/snug text-grey-700">{@selected_bank_account.iban}</p>
         <% end %>
       </div>
@@ -276,12 +276,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
                 <Lucideicons.landmark class="mr-4 size-10 shrink-0 text-grey-600" />
 
                 <div class="flex flex-col gap-2 text-sm">
-                  <span :if={account.name} class="block text-grey-500">
+                  <span :if={account.name} class="block text-grey-600">
                     {gettext("Name")}
                   </span>
-                  <span class="block text-grey-500">{pgettext("bank account", "Bank")}</span>
-                  <span class="block text-grey-500">{pgettext("bank account", "Number")}</span>
-                  <span class="block text-grey-500">{gettext("Currency")}</span>
+                  <span class="block text-grey-600">{pgettext("bank account", "Bank")}</span>
+                  <span class="block text-grey-600">{pgettext("bank account", "Number")}</span>
+                  <span class="block text-grey-600">{gettext("Currency")}</span>
                 </div>
 
                 <div class="flex flex-col gap-2 text-sm">

@@ -708,7 +708,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             else: "grid-cols-[220px_min-content_1fr_140px_min-content]"
           )
         ]}>
-          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm/snug text-grey-500">
+          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm/snug text-grey-600">
             <p>{gettext("Invoice number")}</p>
             <p><span class="sr-only">{gettext("Type")}</span></p>
             <p class="text-left">{gettext("Issue date")}</p>

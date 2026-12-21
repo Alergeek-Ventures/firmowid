@@ -20,7 +20,7 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
         phx-change="update_invoice_number"
         phx-submit={@submit_event}
       >
-        <label for="invoice-number" class="mbe-2 block text-sm text-grey-500">
+        <label for="invoice-number" class="mbe-2 block text-sm text-grey-600">
           {gettext("Invoice number")}
         </label>
         <input

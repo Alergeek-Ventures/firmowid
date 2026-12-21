@@ -115,7 +115,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
                   :if={row.id == "amount"}
                   class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5"
                 >
-                  <label for="transfer-amount" class="w-26 shrink-0 text-sm text-grey-500">
+                  <label for="transfer-amount" class="w-26 shrink-0 text-sm text-grey-600">
                     {gettext("Amount")}
                   </label>
                   <div class="flex min-w-60 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
@@ -158,7 +158,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
                   id={row.id}
                   label={row.label}
                   value={row.value}
-                  class={[if(row.id == "ksef-number", do: "text-grey-500", else: "text-grey-900")]}
+                  class={[if(row.id == "ksef-number", do: "text-grey-600", else: "text-grey-900")]}
                 >
                   {row.value}
                 </.copy_row>
@@ -189,7 +189,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   defp copy_row(assigns) do
     ~H"""
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-      <label for={"transfer-#{@id}"} class="w-26 shrink-0 text-sm text-grey-500">{@label}</label>
+      <label for={"transfer-#{@id}"} class="w-26 shrink-0 text-sm text-grey-600">{@label}</label>
       <div class="flex min-w-60 flex-1 items-center gap-4">
         <div
           id={"transfer-#{@id}"}

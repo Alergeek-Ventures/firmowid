@@ -177,7 +177,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
   defp restoring_hint(assigns) do
     ~H"""
     <.panel_card title={pgettext("projects archive", "Restoring")}>
-      <p class="text-sm/[1.35] text-grey-500">
+      <p class="text-sm/[1.35] text-grey-600">
         {gettext(
           "A restored project returns to the active list with its whole history of hours, and the team can assign time to it again."
         )}
@@ -208,7 +208,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
           </.link>
         </li>
       </ul>
-      <p class="text-sm/[1.35] text-grey-500">
+      <p class="text-sm/[1.35] text-grey-600">
         {gettext("If a project has ended, you can archive it.")}
       </p>
     </.panel_card>

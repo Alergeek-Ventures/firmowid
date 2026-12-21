@@ -249,7 +249,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         aria-label="Scenariusze skrzynki"
         class="mx-4 mt-4 flex flex-wrap items-center gap-1.5 rounded-sm border border-dashed border-grey-300 p-2 md:mx-10"
       >
-        <span class="px-1 text-xs font-medium text-grey-500 uppercase">Podgląd</span>
+        <span class="px-1 text-xs font-medium text-grey-600 uppercase">Podgląd</span>
         <.link
           :for={{key, label} <- @scenarios}
           kind="unstyled"

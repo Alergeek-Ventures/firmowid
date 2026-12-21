@@ -14,7 +14,7 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNotes do
   def invoice_notes(assigns) do
     ~H"""
     <form id="invoice-notes-form" phx-change="update_notes" class={["grid gap-3", @class]}>
-      <label class="grid gap-2 text-sm text-grey-500">
+      <label class="grid gap-2 text-sm text-grey-600">
         {gettext("Note on the invoice")}
         <textarea
           id="invoice-note"
@@ -24,7 +24,7 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNotes do
           class="resize-none rounded-lg border border-grey-200 px-3 py-2 text-sm text-grey-700 inline-full placeholder:text-grey-400 focus:border-transparent focus:ring-2 focus:ring-teal-500"
         >{@invoice_note || ""}</textarea>
       </label>
-      <label class="grid gap-2 text-sm text-grey-500">
+      <label class="grid gap-2 text-sm text-grey-600">
         {gettext("Comment")}
         <textarea
           id="internal-note"

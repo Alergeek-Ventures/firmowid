@@ -223,7 +223,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
           <h3 class="flex items-center gap-1 text-sm font-medium text-teal-700">
             <Lucideicons.file_text class="size-4" /> {gettext("New contract")}
           </h3>
-          <p class="text-sm text-grey-500">
+          <p class="text-sm text-grey-600">
             {gettext("Sign by: %{date}", date: present_date(@pending_contract.signed_at))}
           </p>
         </div>
@@ -745,7 +745,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
                 <.button
                   variant="unstyled"
                   type="button"
-                  class="shrink-0 text-grey-500 hover:text-grey-700"
+                  class="shrink-0 text-grey-600 hover:text-grey-700"
                   phx-click="cancel_leave_request_attachment"
                   phx-value-ref={entry.ref}
                 >
@@ -836,7 +836,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
         </tr>
       </tbody>
     </table>
-    <p :if={@requests == []} class="text-sm text-grey-500">{gettext("No absence requests.")}</p>
+    <p :if={@requests == []} class="text-sm text-grey-600">{gettext("No absence requests.")}</p>
     """
   end
 

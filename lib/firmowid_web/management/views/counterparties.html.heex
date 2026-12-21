@@ -99,7 +99,7 @@
         id="counterparties-list-header"
         class={
           [
-            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-500 transition-[padding,border-width,border-color] duration-75 max-md:static",
+            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-600 transition-[padding,border-width,border-color] duration-75 max-md:static",
             # An empty list keeps the heading's room, so the empty state stays in place.
             @counterparties == [] && "invisible"
           ]
@@ -151,7 +151,7 @@
           style={"--row: #{min(index, 12)}"}
           class={[
             "col-span-full grid grid-cols-subgrid items-center rounded-sm bg-white px-4 max-md:py-3 md:h-[57px]",
-            if(@live_action == :archive, do: "text-grey-500", else: "text-grey-900")
+            if(@live_action == :archive, do: "text-grey-600", else: "text-grey-900")
           ]}
         >
           <div class="flex min-w-0 items-center gap-4">
@@ -169,7 +169,7 @@
                 :if={CounterpartyHelpers.identifier(counterparty) != "—"}
                 class={[
                   "truncate text-sm/[1.35] md:hidden",
-                  if(@live_action == :archive, do: "text-grey-500", else: "text-grey-700")
+                  if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
                 ]}
               >
                 {CounterpartyHelpers.identifier(counterparty)}
@@ -188,7 +188,7 @@
             :if={@view == :cooperation_value}
             class={[
               "text-right text-base/[1.35] text-nowrap tabular-nums transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none max-md:hidden starting:translate-x-1 starting:opacity-0",
-              if(@live_action == :archive, do: "text-grey-500", else: "text-grey-700")
+              if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
             ]}
           >
             {cooperation_value_cell(counterparty.cooperation_value)}
@@ -231,7 +231,7 @@
       <%= if @live_action == :archive do %>
         <.archive_summary counterparties={@counterparties} />
         <.panel_card :if={@can_archive?} title={pgettext("counterparties archive", "Restoring")}>
-          <p class="text-sm/[1.35] text-grey-500">
+          <p class="text-sm/[1.35] text-grey-600">
             {gettext(
               "A restored counterparty returns to the active list with its whole history of invoices and transactions."
             )}

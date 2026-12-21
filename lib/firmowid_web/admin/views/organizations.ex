@@ -256,7 +256,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
                     navigate={Navigation.settlement_path(row.org.id, %{"miesiac" => @current_month})}
                     class="font-medium text-grey-900 hover:underline"
                   >{short_org_name(row.org.name)}</.link>
-                  <span class="text-grey-500 tabular-nums">NIP {row.org.nip}</span>
+                  <span class="text-grey-600 tabular-nums">NIP {row.org.nip}</span>
                 </p>
                 <p class="truncate text-grey-700" title={owner_line(row.overview.owner)}>
                   {owner_name(row.overview.owner)}<span :if={row.overview.owner}> · <.link

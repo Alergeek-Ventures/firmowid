@@ -19,7 +19,7 @@ defmodule FirmowidWeb.Infrastructure.Components.ErrorHtml do
         <div class="max-w-md text-center">
           <p class="mb-2 text-3xl font-extrabold text-black/20">404</p>
           <h1 class="mb-2 text-xl font-bold">{gettext("Page not found")}</h1>
-          <p class="mb-6 text-sm text-black/50">
+          <p class="mb-6 text-sm text-grey-600">
             {gettext("The page you are looking for does not exist or has been moved.")}
           </p>
           <.link kind="unstyled" navigate={~p"/"} class="text-sm underline">
@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Infrastructure.Components.ErrorHtml do
         <div class="max-w-md text-center">
           <p class="mb-2 text-3xl font-extrabold text-black/20">500</p>
           <h1 class="mb-2 text-xl font-bold">{gettext("A server error occurred")}</h1>
-          <p class="mb-6 text-sm text-black/50">
+          <p class="mb-6 text-sm text-grey-600">
             {gettext(
               "The error has been reported automatically — our team will look into it as soon as possible."
             )}

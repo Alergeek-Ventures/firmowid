@@ -171,7 +171,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
             class="w-full text-base/none font-medium"
           >
             <%!-- The variant sets the text colour on the link itself. --%>
-            <span class="flex items-center gap-1.5 text-grey-500">
+            <span class="flex items-center gap-1.5 text-grey-600">
               <Lucideicons.lock class="size-5" aria-hidden="true" />
               {gettext("Log in with a password")}
             </span>

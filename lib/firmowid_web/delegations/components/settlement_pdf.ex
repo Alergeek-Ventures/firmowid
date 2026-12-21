@@ -97,7 +97,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPdf do
             src={@document.organization_logo_data_uri}
             class="max-h-12 max-w-12"
           />
-          <span :if={!@document.organization_logo_data_uri} class="text-grey-500">logo firmy</span>
+          <span :if={!@document.organization_logo_data_uri} class="text-grey-600">logo firmy</span>
         </div>
       </div>
     </header>
@@ -195,7 +195,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPdf do
     ~H"""
     <.section title={@title}>
       <table class="w-full table-fixed border-collapse text-left">
-        <thead class="text-[7px] text-grey-500 uppercase">
+        <thead class="text-[7px] text-grey-600 uppercase">
           <tr class="border-b border-grey-200">
             <th class="w-8 py-2">Lp.</th><th class="py-2">Opis / trasa</th><th class="w-32 py-2">
               Dokument
@@ -215,7 +215,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPdf do
             </td>
           </tr>
           <tr :if={@expenses == []}>
-            <td colspan="4" class="py-3 text-grey-500">Brak wydatków.</td>
+            <td colspan="4" class="py-3 text-grey-600">Brak wydatków.</td>
           </tr>
         </tbody>
       </table>
@@ -267,7 +267,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPdf do
 
   defp data_row(assigns) do
     ~H"""
-    <div><span class="text-grey-500">{@label}:</span> <strong>{@value}</strong></div>
+    <div><span class="text-grey-600">{@label}:</span> <strong>{@value}</strong></div>
     """
   end
 

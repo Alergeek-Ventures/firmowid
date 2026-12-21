@@ -140,7 +140,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
         <h2 class="text-base/tight font-medium text-grey-900">{gettext("Progress in Firmowid")}</h2>
         <div class="mbs-4 grid gap-x-12 gap-y-5 sm:grid-cols-2">
           <div>
-            <h3 class="text-sm/snug text-grey-500">{gettext("Setup")}</h3>
+            <h3 class="text-sm/snug text-grey-600">{gettext("Setup")}</h3>
             <dl class="mbs-2 flex flex-col gap-2 text-sm/snug">
               <.fact
                 label={gettext("First steps")}
@@ -161,7 +161,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
           </div>
 
           <div>
-            <h3 class="text-sm/snug text-grey-500">{gettext("Usage")}</h3>
+            <h3 class="text-sm/snug text-grey-600">{gettext("Usage")}</h3>
             <dl class="mbs-2 flex flex-col gap-2 text-sm/snug">
               <.fact
                 label={gettext("Sales invoices")}
@@ -376,11 +376,11 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   defp ksef_tone(_status), do: :pending
 
   defp fact_label_styles(:done), do: "text-grey-700"
-  defp fact_label_styles(:pending), do: "text-grey-500"
+  defp fact_label_styles(:pending), do: "text-grey-600"
   defp fact_label_styles(:problem), do: "text-brick-700"
 
   defp fact_value_styles(:done), do: "font-medium text-grey-900"
-  defp fact_value_styles(:pending), do: "text-grey-500"
+  defp fact_value_styles(:pending), do: "text-grey-600"
   defp fact_value_styles(:problem), do: "font-medium text-brick-700"
 
   defp first_steps_value(nil), do: gettext("Not yet")
@@ -473,7 +473,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
     ~H"""
     <table class="w-full text-sm/snug">
       <thead>
-        <tr class="text-xs/snug text-grey-500">
+        <tr class="text-xs/snug text-grey-600">
           <th scope="col" class="pbe-2 text-start font-normal"></th>
           <th scope="col" class="ps-3 pbe-2 text-end font-normal">
             {pgettext("activity column", "Last")}

@@ -844,7 +844,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                           ]}
                           show_error={false}
                         />
-                        <p class="text-sm text-grey-500">{@items_form[:currency].value}</p>
+                        <p class="text-sm text-grey-600">{@items_form[:currency].value}</p>
                       </div>
                     </:input>
                     <:fallback>
@@ -859,7 +859,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                         >
                           {displayed_item_unit_price_text(item, @currency)}
                         </.button>
-                        <p class="text-sm text-grey-500">{@items_form[:currency].value}</p>
+                        <p class="text-sm text-grey-600">{@items_form[:currency].value}</p>
                       </div>
                     </:fallback>
                   </.hidden_input>
@@ -891,7 +891,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
                     <p class={[
                       "w-28 truncate text-end @max-[60rem]:hidden",
-                      if(Money.zero?(vat_value), do: "text-grey-500")
+                      if(Money.zero?(vat_value), do: "text-grey-600")
                     ]}>
                       {Money.to_string!(vat_value, currency_symbol: "")}
                     </p>
@@ -943,7 +943,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                     <%!-- Narrows with the "VAT / jedn." column of the VAT layout. --%>
                     <p class={[
                       "col-span-2 w-58 truncate text-end @max-[60rem]:w-28",
-                      if(Money.zero?(gross_value), do: "text-grey-500")
+                      if(Money.zero?(gross_value), do: "text-grey-600")
                     ]}>
                       {Money.to_string!(gross_value, currency_symbol: "")}
                     </p>
@@ -1030,7 +1030,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
       <div class={[
         "mt-10 ml-auto grid w-72 min-w-min grid-cols-[1fr_repeat(2,min-content)] items-center gap-2 border-t border-grey-200 pt-4 leading-snug whitespace-nowrap",
-        if(Money.zero?(@summary.net_value), do: "text-grey-500", else: "text-black")
+        if(Money.zero?(@summary.net_value), do: "text-grey-600", else: "text-black")
       ]}>
         <%= if @unit_vat? do %>
           <p class="text-left text-sm/snug text-grey-600">{gettext("Net total")}</p>
@@ -1317,7 +1317,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
               ]}
               show_error={false}
             />
-            <p class="text-sm text-grey-500">{@items_form[:currency].value}</p>
+            <p class="text-sm text-grey-600">{@items_form[:currency].value}</p>
           </div>
           <.button
             type="button"

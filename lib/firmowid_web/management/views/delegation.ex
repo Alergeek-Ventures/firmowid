@@ -301,7 +301,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
       <div class="mt-10 flex max-w-[1120px] flex-wrap items-end justify-between gap-4">
         <div>
-          <small class="block text-grey-500">{@delegation.title}</small>
+          <small class="block text-grey-600">{@delegation.title}</small>
           <h1 class="mt-1 text-2xl/tight font-medium">{gettext("Business trip settlement")}</h1>
         </div>
         <.link
@@ -377,7 +377,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
           <.settlement_summary document={@document}>
             <div class="mt-5 border-t border-grey-100 pt-5">
-              <h3 class="text-sm text-grey-500">{gettext("Proof of expenses")}</h3>
+              <h3 class="text-sm text-grey-600">{gettext("Proof of expenses")}</h3>
               <p :if={@document.attachments == []} class="mt-3 text-sm text-grey-700">
                 {gettext("No attached documents.")}
               </p>
@@ -508,7 +508,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
               <dt class="text-base text-grey-700">{gettext("Advance")}</dt>
               <dd><.switch field={@command_form[:advance]} color="teal" /></dd>
 
-              <dt class="text-base text-grey-500">{gettext("For the amount")}</dt>
+              <dt class="text-base text-grey-600">{gettext("For the amount")}</dt>
               <dd>
                 <div class="grid w-full grid-cols-[8rem_auto] items-center gap-x-2 gap-y-5 lg:w-auto">
                   <.input
@@ -521,7 +521,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                     aria-describedby="delegation-command-currency"
                     input_class="w-32 text-right text-grey-700 placeholder:text-grey-700 disabled:border-grey-400 disabled:text-grey-400 disabled:placeholder:text-grey-300"
                   />
-                  <span id="delegation-command-currency" class="text-sm text-grey-500">PLN</span>
+                  <span id="delegation-command-currency" class="text-sm text-grey-600">PLN</span>
                   <.button
                     type="submit"
                     variant="primary"

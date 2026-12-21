@@ -7,7 +7,7 @@
   >
     <div class="flex flex-row items-start justify-between">
       <div class="space-y-1">
-        <p :if={@live_action == :edit} class="text-sm/snug text-grey-500">
+        <p :if={@live_action == :edit} class="text-sm/snug text-grey-600">
           {@project.name}
         </p>
         <p class="flex flex-row items-center gap-4 text-2xl/tight font-medium">
@@ -221,7 +221,7 @@
             </.avatar_fallback>
           </.avatar>
 
-          <p class={[entry.removed_from_project && "text-grey-500"]}>
+          <p class={[entry.removed_from_project && "text-grey-600"]}>
             {entry.user.member.name || entry.user.email}
           </p>
 

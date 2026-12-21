@@ -290,7 +290,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
               class={[
                 "ms-1 tabular-nums",
                 @filter == :problems && "text-grey-300",
-                @filter != :problems && "text-grey-500"
+                @filter != :problems && "text-grey-600"
               ]}
             >
               {@problems}
@@ -670,7 +670,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
           <span class={[
             "min-w-0 text-sm max-md:py-4 md:self-center md:truncate",
             @tone == :problem && "text-brick-700",
-            @tone != :problem && "text-grey-700/60"
+            @tone != :problem && "text-grey-600"
           ]}>
             <span :if={@row.buyer} class="text-base text-black max-md:block max-md:truncate">
               {@row.buyer}
@@ -679,7 +679,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
               {gettext("Stripe payment")}
             </span>
             <span class="max-md:mbs-0.5 max-md:block max-md:leading-snug">
-              <span :if={@row.kind} class="text-grey-700/60">{@row.kind} ·</span>
+              <span :if={@row.kind} class="text-grey-600">{@row.kind} ·</span>
               {render_slot(@inner_block)}<span :if={@state != []}> · {render_slot(@state)}</span>
             </span>
           </span>
@@ -730,7 +730,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   defp badge_tone_styles(:done), do: "bg-moss-200 text-moss-700"
   defp badge_tone_styles(:waiting), do: "bg-grey-200 text-grey-700"
   defp badge_tone_styles(:problem), do: "bg-brick-200 text-brick-700"
-  defp badge_tone_styles(:none), do: "bg-grey-100 text-grey-500"
+  defp badge_tone_styles(:none), do: "bg-grey-100 text-grey-600"
 
   attr :tone, :atom, required: true
   attr :class, :string, default: "size-4"

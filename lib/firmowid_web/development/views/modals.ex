@@ -194,7 +194,7 @@ defmodule FirmowidWeb.Development.Views.Modals do
               </span>
               <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <h2 class="font-medium">Urlop wypoczynkowy</h2>
-                <span class="inline text-grey-500">|</span>
+                <span class="inline text-grey-600">|</span>
                 <span class="text-base font-medium text-grey-600 tabular-nums">3–7 lis</span>
               </div>
             </div>
@@ -299,7 +299,7 @@ defmodule FirmowidWeb.Development.Views.Modals do
   defp frame(assigns) do
     ~H"""
     <section class="flex flex-col gap-2">
-      <p class="font-mono text-xs text-grey-500">{@source}</p>
+      <p class="font-mono text-xs text-grey-600">{@source}</p>
       <div class="rounded-sm bg-black/60 [&_.fixed]:relative! **:[[id$=-bg]]:hidden! **:[[id$=-container]]:block! [&>div]:block!">
         {render_slot(@inner_block)}
       </div>
@@ -313,7 +313,7 @@ defmodule FirmowidWeb.Development.Views.Modals do
   defp body_placeholder(assigns) do
     ~H"""
     <div class={[
-      "grid h-20 place-items-center rounded-sm border border-dashed border-grey-300 text-sm text-grey-500",
+      "grid h-20 place-items-center rounded-sm border border-dashed border-grey-300 text-sm text-grey-600",
       @class
     ]}>
       {@text}

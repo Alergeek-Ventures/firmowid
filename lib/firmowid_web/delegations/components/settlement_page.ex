@@ -45,9 +45,9 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
           value="0"
         />
         <section aria-labelledby="delegation-settlement-title" class="min-w-0">
-          <small class="text-sm text-grey-500">{gettext("Purpose:")}
+          <small class="text-sm text-grey-600">{gettext("Purpose:")}
           <span class="text-grey-700">{@delegation.purpose}</span></small>
-          <dl class="mt-2 flex gap-4 text-grey-500 lg:hidden">
+          <dl class="mt-2 flex gap-4 text-grey-600 lg:hidden">
             <small>
               <dt class="inline">{gettext("Dates:")}</dt>
               <dd class="inline text-grey-700 tabular-nums">
@@ -116,7 +116,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
           />
         </section>
         <aside class="min-w-0 lg:pt-1">
-          <dl class="hidden justify-end gap-4 text-grey-500 lg:flex">
+          <dl class="hidden justify-end gap-4 text-grey-600 lg:flex">
             <small>
               <dt class="inline">{gettext("Dates:")}</dt>
               <dd class="inline text-grey-700 tabular-nums">
@@ -482,7 +482,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
   defp summary(assigns) do
     ~H"""
     <div class={["rounded-lg bg-white px-6 py-4 shadow-sm", @class]}>
-      <h2 class="font-normal text-grey-500">{gettext("Summary")}</h2>
+      <h2 class="font-normal text-grey-600">{gettext("Summary")}</h2>
       <dl class="mt-6 space-y-3 text-sm">
         <.summary_row
           label={gettext("Journeys")}
@@ -531,7 +531,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
   defp summary_row(assigns) do
     ~H"""
     <div class={["flex justify-between gap-4", @class]}>
-      <dt>{@label}</dt><dd class={[@value && Money.zero?(@value) && "text-grey-500"]}>
+      <dt>{@label}</dt><dd class={[@value && Money.zero?(@value) && "text-grey-600"]}>
         {if @value, do: Money.to_string!(@value), else: "—"}
       </dd>
     </div>
@@ -562,7 +562,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
           <Lucideicons.calendar_1 class="size-5" /> {gettext("Business trip date change")}
         </h2>
         <div class="flex items-center gap-2 font-medium tabular-nums">
-          <span class="text-grey-500 line-through"><.date_range
+          <span class="text-grey-600 line-through"><.date_range
             start_date={@delegation.start_date}
             end_date={@delegation.end_date}
           /></span>

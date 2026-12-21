@@ -632,7 +632,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
   defp bin_label_styles(_bin, true), do: "text-grey-900"
 
   defp bin_label_styles(%{total: total}, false),
-    do: if(Decimal.positive?(total), do: "text-grey-700", else: "text-grey-500")
+    do: if(Decimal.positive?(total), do: "text-grey-700", else: "text-grey-600")
 
   defp solid_styles(:expenses), do: "bg-rust-600"
   defp solid_styles(:income), do: "bg-teal-600"

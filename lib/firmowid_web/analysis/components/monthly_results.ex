@@ -36,7 +36,7 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
       <%!-- Separate rows: each month is a white card 8px from the next. --%>
       <table class="-my-2 w-full border-separate border-spacing-x-0 border-spacing-y-2 text-sm/[1.35] tabular-nums">
         <thead>
-          <tr class="text-grey-500 [&>th]:py-1 [&>th]:font-normal">
+          <tr class="text-grey-600 [&>th]:py-1 [&>th]:font-normal">
             <th scope="col" class="ps-4 text-start">{gettext("Month")}</th>
             <th scope="col" class={["hidden @lg:table-cell", amount_cell_styles()]}>
               {gettext("Income")}
@@ -139,7 +139,7 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
     <.share_bar
       :if={@per_100 == nil}
       label={String.downcase(gettext("No income"))}
-      tone="text-grey-500"
+      tone="text-grey-600"
     />
     <.share_bar
       :if={@per_100 != nil}
