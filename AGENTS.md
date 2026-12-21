@@ -11,7 +11,9 @@ This repository is public. NEVER publish private data from production, a
 production dump, a local copy of it, or anything a user shares: names of
 organizations, counterparties or people, NIPs, PESELs, bank account numbers,
 amounts, invoice, transaction and payroll details, card or transfer references,
-email addresses, phone numbers.
+email addresses, phone numbers. Internal company facts are private too: who
+is on the team and in what role, and which production organizations are the
+team's own.
 
 - This covers code, comments, tests, fixtures, seeds, commit messages, branch
   names, PR titles, descriptions and comments, screenshots and attachments.
@@ -29,6 +31,11 @@ Phoenix server. `mix dev.down` stops it and clears the local database; the next
 `mix dev.up` recreates it and runs the seeds, so data outside the seeds is
 lost. Check `mix dev.status` before deciding whether a restart is needed. In a
 sandbox, run every `mix` command inside devenv: `devenv shell -- mix …`.
+
+A fresh checkout lacks dependencies, translations and env files:
+`devenv shell -- wt hook pre-start --yes` installs them and runs `mix dev.up`.
+`mix dev.up` alone installs neither, so after `mix.lock` or
+`assets/package-lock.json` change, run `mix setup`.
 
 Tidewave MCP is part of the application, served by the Phoenix server: it is
 available only while `mix dev.up` runs, and after the server starts or
@@ -90,6 +97,11 @@ Work is tracked in Kaneo, project FIR. The code is the source of truth; a task
 carries what the code cannot tell the next agent: why the work exists, what
 was decided and what was verified.
 
+When you have the `Tela` MCP, the team's private wiki, look there before
+asking a person, and add what you learn there with its source. Its private
+details never go into this repository, PRs or commits; a decision about the
+code or the product still goes into the repo as described below, without them.
+
 - Before starting a task, check main and open PRs. If the work is already
   done, close the task with a link to the commit instead of redoing it.
 - When the work has a task, put its number in the PR description and in a
@@ -99,6 +111,8 @@ was decided and what was verified.
   and the assumptions you made, then move it to done. Cancel a task or mark it
   a duplicate only with one sentence of reason and a link.
 - New work is a new task linked to the old one, not comments on a done task.
+- A step only a person can do, such as a change in an external panel, is its
+  own subtask with that person, a date and the signal that shows it is done.
 - Everything the next agent needs goes into the task: text, tables, and
   screenshots as attachments. Never a path in a sandbox or on someone's
   machine, or a page that needs another tool's login.
