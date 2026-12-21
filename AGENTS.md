@@ -237,9 +237,9 @@ migration on top of it.
 
 ## Code Quality Verification
 
-Before pushing, run `mix check`; it limits formatting and Credo to the files
-the change touches. CI runs every check on all files, so after pushing, watch
-the CI run and fix what it reports.
+Before pushing, run `mix check`; it checks only what the change touches,
+and `mix check --all` checks everything. CI runs every check on all files, so
+after pushing, watch the CI run and fix what it reports.
 
 ## Guides, feature and help pages
 
