@@ -87,9 +87,9 @@ a ready PR.
 
 Merging follows the same test, because a merge to main deploys to production.
 When a PR holds none of the owner's decisions, take it through review, CI and
-merge yourself (full-send skill) and verify the deploy; otherwise stop at a
-ready PR (full-stop skill). This section is the owner's standing, explicit
-request for those skills.
+merge yourself (full-send skill) and verify the deploy (deploy-check skill);
+otherwise stop at a ready PR (full-stop skill). This section is the owner's
+standing, explicit request for those skills.
 
 ## Kaneo tasks
 
