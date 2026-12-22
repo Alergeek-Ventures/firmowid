@@ -687,7 +687,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 .step__text{display:flex;flex-direction:column;align-items:flex-start}
 .js .step:not(.on){opacity:.3}
 .step h3{text-wrap:balance;font-size:var(--fs-64);line-height:var(--lh-tight);font-weight:700;letter-spacing:-.04em}
-.step h3 span{color:var(--r700)}
+.step h3 span{color:var(--r500)}
 .step__text>p{margin-top:24px;max-width:22em;font-size:var(--fs-24);line-height:var(--lh-snug);color:var(--g600)}
 .step__more{margin-top:20px;font-size:var(--fs-16);font-weight:500;color:var(--g500);text-decoration:underline;text-decoration-color:var(--g300);text-underline-offset:4px;text-decoration-thickness:1px;transition:color .2s,text-decoration-color .2s}
 .step__more:hover{color:var(--r700);text-decoration-color:currentColor}
