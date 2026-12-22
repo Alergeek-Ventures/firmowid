@@ -149,7 +149,7 @@ defmodule FirmowidUI.Components.KsefConnection do
               class="mbs-0.5 size-5 shrink-0 text-rust-800"
             />
             <div class="text-rust-800">
-              <p class="font-semibold">{gettext("Method being phased out")}</p>
+              <p class="role-card-title">{gettext("Method being phased out")}</p>
               <p class="mbs-1">
                 {gettext(
                   "KSeF tokens will be supported only until 1 January 2027. We recommend authenticating with a Trusted Profile or a KSeF certificate."
@@ -158,7 +158,7 @@ defmodule FirmowidUI.Components.KsefConnection do
             </div>
           </div>
 
-          <p :if={@intro?} class="text-sm text-grey-600">
+          <p :if={@intro?} class="text-sm role-secondary">
             {gettext("Follow the steps below to connect Firmowid to KSeF.")}
           </p>
 
@@ -215,7 +215,7 @@ defmodule FirmowidUI.Components.KsefConnection do
           aria-labelledby="ksef-auth-tab-trusted_profile"
           class="w-full max-w-lg space-y-5"
         >
-          <p :if={@intro?} class="text-sm text-grey-600">
+          <p :if={@intro?} class="text-sm role-secondary">
             {gettext("Follow the steps below to connect Firmowid to KSeF.")}
           </p>
           <ol class="space-y-6">
@@ -287,7 +287,7 @@ defmodule FirmowidUI.Components.KsefConnection do
           aria-labelledby="ksef-auth-tab-certificate"
           class="w-full max-w-lg space-y-5"
         >
-          <p :if={@intro?} class="text-sm text-grey-600">
+          <p :if={@intro?} class="text-sm role-secondary">
             {gettext("Follow the steps below to connect Firmowid to KSeF.")}
           </p>
           <ol class="space-y-6">
@@ -326,7 +326,7 @@ defmodule FirmowidUI.Components.KsefConnection do
                     prompt_class="font-medium"
                   />
                   <label for="private_key_password" class="flex w-full flex-col gap-1">
-                    <span class="text-sm text-grey-700">{gettext("Private key password")}</span>
+                    <span class="role-label">{gettext("Private key password")}</span>
                     <.input
                       type="password"
                       name="private_key_password"
@@ -364,7 +364,7 @@ defmodule FirmowidUI.Components.KsefConnection do
         <h3 id="confirm_disconnect_ksef_title" class="text-lg font-semibold text-grey-900">
           {gettext("Confirm disconnection")}
         </h3>
-        <p class="mbs-3 text-sm text-grey-700">
+        <p class="mbs-3 role-body text-grey-700">
           {gettext("Disconnecting will stop the current KSeF integration for this organization.")}
         </p>
         <div class="mbs-6 flex flex-wrap justify-end gap-3">
@@ -409,7 +409,7 @@ defmodule FirmowidUI.Components.KsefConnection do
               {gettext("Turn on")}
             </.button>
           </div>
-          <p class="text-sm text-grey-700">
+          <p class="text-sm role-secondary">
             {gettext(
               "Invoices go to the buyer at once and to KSeF by the next business day, also when KSeF is down."
             )}
@@ -429,7 +429,7 @@ defmodule FirmowidUI.Components.KsefConnection do
               {gettext("Turn off")}
             </.button>
           </div>
-          <p class="text-sm text-grey-700">
+          <p class="text-sm role-secondary">
             {gettext("Offline certificate valid until %{date}",
               date: Calendar.strftime(@offline_certificate.expires_on, "%d.%m.%Y")
             )}
@@ -449,8 +449,8 @@ defmodule FirmowidUI.Components.KsefConnection do
   defp detail_row(%{layout: :inline} = assigns) do
     ~H"""
     <div class={["flex flex-wrap items-baseline gap-x-5", @class]}>
-      <div class="grow basis-40 text-sm text-grey-700">{@label}</div>
-      <div class="grow-999 basis-0 text-base wrap-break-word text-grey-900 min-inline-1/2">
+      <div class="grow basis-40 role-label">{@label}</div>
+      <div class="grow-999 basis-0 role-body wrap-break-word text-grey-900 min-inline-1/2">
         {render_slot(@inner_block)}
       </div>
     </div>
@@ -460,8 +460,8 @@ defmodule FirmowidUI.Components.KsefConnection do
   defp detail_row(assigns) do
     ~H"""
     <div class={["grid grid-cols-2 items-baseline gap-x-5", @class]}>
-      <div class="text-end text-sm text-grey-700">{@label}</div>
-      <div class="min-w-0 text-base wrap-break-word text-grey-900">
+      <div class="text-end role-label">{@label}</div>
+      <div class="min-w-0 role-body wrap-break-word text-grey-900">
         {render_slot(@inner_block)}
       </div>
     </div>
@@ -493,7 +493,7 @@ defmodule FirmowidUI.Components.KsefConnection do
             class="inline-flex items-center gap-1 text-sm text-rust-700 underline underline-offset-4"
           >
             {@link_label}
-          </.link><% "__PURPOSE__" -> %><span class="font-medium">{@purpose}</span><% text -> %>{text}<% end %><% end %></span>
+          </.link><% "__PURPOSE__" -> %><span class="role-body">{@purpose}</span><% text -> %>{text}<% end %><% end %></span>
     """
   end
 
@@ -535,8 +535,8 @@ defmodule FirmowidUI.Components.KsefConnection do
     ~H"""
     <li class={["grid grid-cols-[min-content_minmax(0,1fr)] items-center gap-x-3", @class]}>
       <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-rust-700 text-sm font-semibold text-white">{@number}</span>
-      <div class="text-sm font-semibold text-grey-900">{render_slot(@title)}</div>
-      <div :for={content <- @content} class={["col-start-2 text-sm text-grey-600", @content_class]}>
+      <div class="role-card-title">{render_slot(@title)}</div>
+      <div :for={content <- @content} class={["col-start-2 text-sm role-secondary", @content_class]}>
         {render_slot(content)}
       </div>
     </li>

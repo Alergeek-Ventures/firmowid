@@ -57,7 +57,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
           conversation_id={@conversation_id}
         />
         <div :if={@turns == [] and @subject} class="flex flex-col gap-2 pbs-2">
-          <h3 class="text-base font-medium text-grey-900">{welcome_heading(@subject)}</h3>
+          <h3 class="role-section">{welcome_heading(@subject)}</h3>
           <div class="flex flex-col divide-y divide-grey-200">
             <Button.button
               :for={{key, label} <- Presentation.suggestions(@subject, @role)}
@@ -94,7 +94,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
           <p
             :if={turn.role == :user and turn.text != ""}
             id={turn.id}
-            class="self-end rounded-[1rem] border border-grey-200 bg-white px-3 py-2 text-base/normal wrap-anywhere whitespace-pre-wrap text-grey-900 max-inline-[85%] motion-safe:animate-step-in @min-[40rem]/assistant:max-inline-140"
+            class="self-end rounded-[1rem] border border-grey-200 bg-white px-3 py-2 role-body wrap-anywhere whitespace-pre-wrap text-grey-900 max-inline-[85%] motion-safe:animate-step-in @min-[40rem]/assistant:max-inline-140"
             phx-no-format
           >{turn.text}</p>
           <%!--
@@ -115,7 +115,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
               <%= for block <- turn.blocks do %>
                 <%= case block do %>
                   <% {:html, html} -> %>
-                    <div class="prose text-base wrap-anywhere text-grey-800 prose-neutral max-inline-none empty:hidden prose-headings:text-base prose-headings:font-medium prose-strong:font-semibold prose-strong:text-current prose-pre:overflow-auto prose-pre:max-block-48 prose-table:block prose-table:overflow-x-auto prose-table:text-sm prose-table:wrap-normal prose-th:text-xs">
+                    <div class="prose role-body wrap-anywhere text-grey-800 prose-neutral max-inline-none empty:hidden prose-headings:text-base prose-headings:font-medium prose-strong:font-semibold prose-strong:text-current prose-pre:overflow-auto prose-pre:max-block-48 prose-table:block prose-table:overflow-x-auto prose-table:text-sm prose-table:wrap-normal prose-th:text-xs">
                       {html}
                     </div>
                   <% {:records, records} -> %>
@@ -159,7 +159,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
           class="flex flex-col gap-2.5 motion-safe:animate-fade-in"
           aria-busy="true"
         >
-          <div class="flex items-center gap-2 text-sm text-grey-600">
+          <div class="flex items-center gap-2 text-sm role-secondary">
             <Lucideicons.loader_circle class="size-4 motion-safe:animate-spin" aria-hidden="true" />{gettext(
               "Working on your request"
             )}
@@ -182,7 +182,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
         >
           <Lucideicons.circle_alert class="size-5 shrink-0" aria-hidden="true" />
           <div>
-            <strong class="text-sm">{gettext("The response was interrupted")}</strong><p class="mbs-1 text-sm">
+            <strong class="role-card-title-dense">{gettext("The response was interrupted")}</strong><p class="mbs-1 role-body">
               {Presentation.failure_message(@error)}
             </p>
           </div>
@@ -208,14 +208,14 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
         phx-value-conversation-id={@conversation_id}
         class="group flex cursor-pointer flex-col items-stretch gap-1 rounded-md border border-grey-200 bg-white px-4 py-3.5 text-start font-normal whitespace-normal select-none min-inline-0 active:bg-grey-100 motion-safe:transition-colors motion-safe:duration-150 pointer-fine:hover:border-grey-400 pointer-fine:hover:bg-grey-50 phx-click-loading:opacity-75"
       >
-        <span class="flex items-baseline justify-between gap-2 text-sm font-medium text-grey-900">
+        <span class="flex items-baseline justify-between gap-2 role-card-title-dense">
           <span>{tile.title}</span>
           <Lucideicons.arrow_right
             class="size-3.5 flex-none translate-y-0.5 text-grey-500 pointer-fine:group-hover:text-grey-900"
             aria-hidden="true"
           />
         </span>
-        <span class="text-xs text-grey-600">{tile.context}</span>
+        <span class="text-xs role-secondary">{tile.context}</span>
       </Button.button>
     </div>
     """
@@ -228,7 +228,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
   # step. A phone shows the sentence alone.
   defp steps(assigns) do
     ~H"""
-    <div class="flex flex-col gap-1 ps-9 text-xs text-grey-600 min-inline-0 @min-[40rem]/assistant:-mbe-2 @min-[40rem]/assistant:ps-0">
+    <div class="flex flex-col gap-1 ps-9 text-xs role-secondary min-inline-0 @min-[40rem]/assistant:-mbe-2 @min-[40rem]/assistant:ps-0">
       <details id={@id} class="group" phx-mounted={JS.ignore_attributes("open")}>
         <summary class="flex cursor-pointer list-none items-center gap-2 font-medium min-block-7 active:opacity-80 pointer-fine:hover:text-grey-900 [&::-webkit-details-marker]:hidden">
           <img

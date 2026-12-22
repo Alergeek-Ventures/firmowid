@@ -117,7 +117,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         <img src={~p"/images/logo-head.svg"} alt="Firmowid" class="size-9 sm:hidden" />
       <% end %>
 
-      <p :if={@stage != :intro} class="flex items-center gap-1.5 text-sm text-grey-600 sm:gap-2">
+      <p :if={@stage != :intro} class="flex items-center gap-1.5 text-sm role-secondary sm:gap-2">
         <span class="flex items-center gap-1.5 sm:gap-2" aria-hidden="true">
           <span
             :for={number <- 1..length(@steps)//1}
@@ -171,10 +171,10 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         >
           {gettext("This is how Firmowid sorts your money")}
         </h2>
-        <p class="mt-4 text-h5 text-grey-700">
+        <p class="mt-4 role-body text-grey-700">
           {gettext("Industry: %{industry}.", industry: Industry.label(@review.industry))}
         </p>
-        <p class="text-pretty mt-4 text-h5 text-grey-700">
+        <p class="mt-4 role-body text-pretty text-grey-700">
           <%= cond do %>
             <% @uncertain > 0 -> %>
               {gettext(
@@ -262,7 +262,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         >
           <span id={"#{@step_id}-name"} tabindex="-1" class="outline-none">{@group.name}</span>
         </h2>
-        <p class="mt-3 text-h5 text-grey-700">
+        <p class="mt-3 role-body text-grey-700">
           {gettext("%{amount} in this period", amount: whole_money(@amount))}
         </p>
         <ul class="mt-4 grid gap-2 text-sm">
@@ -272,20 +272,20 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
           >
             <span class="text-grey-600 tabular-nums">{Periods.month_name(entry.month, "LLL y")}</span>
             <span class="line-clamp-2 text-grey-700" title={description(entry)}>{description(entry)}</span>
-            <span class="text-end font-medium text-grey-900 tabular-nums">{whole_money(entry.amount)}</span>
+            <span class="text-end role-amount text-grey-900">{whole_money(entry.amount)}</span>
           </li>
         </ul>
-        <p :if={length(@entries) > @shown_entries} class="mt-2 text-sm text-grey-600">
+        <p :if={length(@entries) > @shown_entries} class="mt-2 text-sm role-secondary">
           {gettext("Other entries: %{count}", count: length(@entries) - @shown_entries)}
         </p>
         <%= if @confirmed do %>
-          <p class="mt-6 text-h5 text-grey-900">
+          <p class="mt-6 role-body text-grey-900">
             {gettext("Saved: %{category}. Future entries of this counterparty go there too.",
               category: PeriodDetails.category_label(@group.category)
             )}
           </p>
         <% else %>
-          <p class="mt-6 text-xl font-medium text-grey-900">
+          <p class="mt-6 role-section">
             <%= if @hesitating do %>
               {gettext("Firmowid hesitates. Which category fits?")}
             <% else %>
@@ -294,7 +294,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
               )}
             <% end %>
           </p>
-          <p class="mt-2 text-sm text-grey-600">
+          <p class="mt-2 text-sm role-secondary">
             <span :if={!@hesitating}>{certainty(CategoryReview.certainty(@group.probability))}</span>
             {gettext("Your choice covers all entries of this counterparty, also future ones.")}
           </p>
@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
             type="button"
             variant="unstyled"
             phx-click={choose(@group, option)}
-            class="flex w-full cursor-pointer items-center rounded-xl border border-grey-300 bg-white px-4.5 py-3.5 text-start text-sm text-grey-900 transition-colors hover:border-black"
+            class="flex w-full cursor-pointer items-center rounded-xl border border-grey-300 bg-white px-4.5 py-3.5 text-start role-body text-grey-900 transition-colors hover:border-black"
           >
             {PeriodDetails.category_label(option)}
           </FirmowidUI.Components.Button.button>
@@ -389,10 +389,10 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         >
           {gettext("Review finished")}
         </h2>
-        <p class="mt-4 text-h5 text-grey-900">
+        <p class="mt-4 role-body text-grey-900">
           {gettext("Confirmed: %{checked} of %{count}", checked: @checked, count: length(@steps))}
         </p>
-        <p class="mt-2 text-h5 text-grey-700">
+        <p class="mt-2 role-body text-grey-700">
           {gettext(
             "Skipped counterparties stay as they are; %{button} brings you back to them. You can change any category later in the analysis.",
             button: gettext("Check categories")
@@ -425,7 +425,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
   # What solid and hatched money mean, with a swatch of each.
   defp legend(assigns) do
     ~H"""
-    <p class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-grey-700">
+    <p class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm role-secondary">
       <span class="flex items-center gap-2">
         <span class={["h-3 w-6 rounded-xs", solid_styles(:expenses)]} aria-hidden="true"></span>
         {gettext("Solid: confirmed or certain")}
@@ -458,8 +458,8 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
 
     ~H"""
     <section id={@id} aria-labelledby={"#{@id}-title"}>
-      <h3 id={"#{@id}-title"} class="text-sm font-medium text-grey-600">{@title}</h3>
-      <p :if={@hint} class="mt-1 text-sm text-grey-600">{@hint}</p>
+      <h3 id={"#{@id}-title"} class="role-label">{@title}</h3>
+      <p :if={@hint} class="mt-1 text-sm role-secondary">{@hint}</p>
       <ul class="mt-3 grid gap-x-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto]">
         <li
           :for={bin <- @bins}
@@ -504,7 +504,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
     ~H"""
     <span class={["min-w-0", bin_label_styles(@bin, @choosing)]}>
       {PeriodDetails.category_label(@bin.key)}
-      <span :if={@bin.item} class="block truncate text-xs font-normal text-grey-600">
+      <span :if={@bin.item} class="block truncate text-xs role-secondary">
         {whole_money(@bin.item.amount)} · {@bin.item.name}
       </span>
     </span>

@@ -121,8 +121,8 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
         >
           <Lucideicons.file_text class="size-4 shrink-0" />
           <span class="flex min-w-0">
-            <span class="min-w-0 truncate font-medium">Umowa_{@current_user.member.name || "pracownik"}</span>
-            <span class="shrink-0 font-medium">_{@current_contract.starts_at}.pdf</span>
+            <span class="min-w-0 truncate role-body">Umowa_{@current_user.member.name || "pracownik"}</span>
+            <span class="shrink-0 role-body">_{@current_contract.starts_at}.pdf</span>
           </span>
         </.link>
         <form :if={@document_upload && @contracts_included?} phx-submit="upload" phx-change="upload">
@@ -190,16 +190,16 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
       class="group space-y-4"
     >
       <div class="flex-col gap-2 rounded-lg border border-teal-200 p-4 group-data-[expanded=false]:flex group-data-[expanded=true]:hidden">
-        <h3 class="flex items-center gap-1 text-sm font-medium text-teal-700">
+        <h3 class="flex items-center gap-1 role-card-title text-teal-700">
           <Lucideicons.file_text class="size-4" /> {gettext("New contract")}
         </h3>
-        <p class="text-sm text-grey-700">
+        <p class="role-body text-grey-700">
           {gettext(
             "A new contract is waiting for you. Sign it with a Trusted Profile to finalize the formalities."
           )}
         </p>
         <div class="flex items-center justify-between">
-          <p class="text-sm text-grey-700">
+          <p class="text-sm role-secondary">
             {gettext("Sign by: %{date}", date: present_date(@pending_contract.signed_at))}
           </p>
           <.button
@@ -220,10 +220,10 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
 
       <div class="flex flex-col gap-3 rounded-lg border border-teal-200 p-4 group-data-[expanded=false]:hidden group-data-[expanded=true]:flex">
         <div class="flex items-center justify-between">
-          <h3 class="flex items-center gap-1 text-sm font-medium text-teal-700">
+          <h3 class="flex items-center gap-1 role-card-title text-teal-700">
             <Lucideicons.file_text class="size-4" /> {gettext("New contract")}
           </h3>
-          <p class="text-sm text-grey-600">
+          <p class="text-sm role-secondary">
             {gettext("Sign by: %{date}", date: present_date(@pending_contract.signed_at))}
           </p>
         </div>
@@ -239,7 +239,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               download
             >
               <Lucideicons.file_text class="size-4" />
-              <span class="font-medium">{gettext("Contract")}</span>
+              <span class="role-body">{gettext("Contract")}</span>
             </.link>
           </li>
           <li>
@@ -252,7 +252,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               external="https://podpis.gov.pl/podpisz-dokument-elektronicznie/"
               target="_blank"
             >
-              <span class="font-medium">{gettext("With a Trusted Profile")}</span>
+              <span class="role-body">{gettext("With a Trusted Profile")}</span>
               <Lucideicons.external_link class="size-4" />
             </.link>
           </li>
@@ -294,7 +294,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
                   class="z-10 w-full text-sm text-teal-700"
                 >
                   <div class="flex items-center justify-between">
-                    <span class="flex min-w-0 items-center gap-1 truncate font-medium"><Lucideicons.file_text class="size-4" /> {entry.client_name}</span>
+                    <span class="flex min-w-0 items-center gap-1 truncate role-body"><Lucideicons.file_text class="size-4" /> {entry.client_name}</span>
                     <span :if={!entry.done?} class="shrink-0 tabular-nums">{entry.progress}%</span>
                     <.button
                       variant="unstyled"
@@ -312,7 +312,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
             </form>
             <p
               :for={error <- upload_errors(@signed_contract_upload)}
-              class="mt-2 text-sm text-brick-600"
+              class="mt-2 role-body text-brick-600"
             >
               {upload_error_to_string(error)}
             </p>
@@ -670,7 +670,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
           class="space-y-8"
         >
           <div>
-            <p class="mb-2 text-sm text-grey-700">
+            <p class="mb-2 role-label">
               {gettext("Type of absence:")}
             </p>
             <div class="flex flex-wrap gap-2">
@@ -699,14 +699,14 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <.label
               for={@leave_request_form[:starts_on].id}
-              class="flex items-baseline gap-2 text-sm text-grey-700"
+              class="flex items-baseline gap-2 role-label"
             >
               {gettext("From:")}
               <.input field={@leave_request_form[:starts_on]} type="date" />
             </.label>
             <.label
               for={@leave_request_form[:ends_on].id}
-              class="flex items-baseline gap-2 text-sm text-grey-700"
+              class="flex items-baseline gap-2 role-label"
             >
               {gettext("To:")}
               <.input field={@leave_request_form[:ends_on]} type="date" />
@@ -715,7 +715,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
           <div>
             <.label
               for={@leave_request_form[:note].id}
-              class="flex flex-col gap-2 text-sm text-grey-700"
+              class="flex flex-col gap-2 role-label"
             >
               {gettext("Additional information:")}
               <.input
@@ -737,7 +737,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
             </.button>
             <div
               :for={entry <- @leave_request_upload.entries}
-              class="mt-2 space-y-1 text-sm text-grey-600"
+              class="mt-2 space-y-1 text-sm role-secondary"
             >
               <div class="flex items-center gap-2">
                 <span class="min-w-0 truncate">{entry.client_name}</span>
@@ -754,14 +754,14 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               </div>
               <p
                 :for={error <- upload_errors(@leave_request_upload, entry)}
-                class="text-sm text-brick-600"
+                class="role-body text-brick-600"
               >
                 {leave_upload_error_to_string(error)}
               </p>
             </div>
             <p
               :for={error <- upload_errors(@leave_request_upload)}
-              class="mt-2 text-sm text-brick-600"
+              class="mt-2 role-body text-brick-600"
             >
               {leave_upload_error_to_string(error)}
             </p>
@@ -788,8 +788,8 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
   defp leave_days_used(assigns) do
     ~H"""
     <div class="flex flex-col gap-1">
-      <p class="text-sm text-grey-700">{pgettext("leave days", "Used this year:")}</p>
-      <p class="text-2xl font-semibold text-grey-900 tabular-nums">
+      <p class="role-label">{pgettext("leave days", "Used this year:")}</p>
+      <p class="role-figure text-grey-900">
         {ngettext("%{count} day", "%{count} days", @leave_days)}
       </p>
     </div>
@@ -825,7 +825,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               <span class="truncate">{LeavePresentation.reason_label(request.reason, :short)}</span>
             </div>
           </td>
-          <td class="py-3 pe-4 text-sm tabular-nums max-md:p-0">
+          <td class="py-3 pe-4 role-amount max-md:p-0">
             {LeavePresentation.format_range(request.starts_on, request.ends_on)}
           </td>
           <td class="py-3 max-md:ms-auto max-md:p-0">
@@ -836,7 +836,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
         </tr>
       </tbody>
     </table>
-    <p :if={@requests == []} class="text-sm text-grey-600">{gettext("No absence requests.")}</p>
+    <p :if={@requests == []} class="text-sm role-secondary">{gettext("No absence requests.")}</p>
     """
   end
 

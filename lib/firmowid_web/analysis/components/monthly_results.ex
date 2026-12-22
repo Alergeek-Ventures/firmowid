@@ -30,7 +30,7 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
       aria-labelledby="analysis-monthly-results-title"
       class="@container flex flex-col gap-3 pt-4"
     >
-      <h2 id="analysis-monthly-results-title" class="text-lg font-medium text-grey-900">
+      <h2 id="analysis-monthly-results-title" class="role-section">
         {gettext("Month by month")}
       </h2>
       <%!-- Separate rows: each month is a white card 8px from the next. --%>
@@ -79,7 +79,7 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
               <td class={["hidden @lg:table-cell", amount_cell_styles()]}>
                 {whole_money(Decimal.abs(month.totals.total_expenses))}
               </td>
-              <td class={["font-medium", amount_cell_styles(), result_styles(month.totals.net_profit)]}>
+              <td class={["role-amount", amount_cell_styles(), result_styles(month.totals.net_profit)]}>
                 {whole_money(month.totals.net_profit)}
               </td>
               <td class={share_cell_styles()}><.kept totals={month.totals} /></td>
@@ -94,7 +94,7 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
           </tr>
         </tbody>
         <tfoot>
-          <tr class="font-semibold text-grey-900 *:h-12">
+          <tr class="role-amount text-grey-900 *:h-12">
             <th scope="row" class="ps-4 text-start">{gettext("Total")}</th>
             <td class={["hidden @lg:table-cell", amount_cell_styles()]}>
               {whole_money(@totals.total_income)}

@@ -36,10 +36,10 @@ defmodule FirmowidWeb.Settings.Components.Integrations do
               {ngettext("%{count} key", "%{count} keys", @api_key_count)}
             </.badge>
           </span>
-          <span class="mbs-4 text-lg font-semibold text-grey-900">
+          <span class="mbs-4 role-card-title">
             {Navigation.integration_title(integration)}
           </span>
-          <span class="mbs-1 flex-1 text-sm text-grey-700">{description(integration)}</span>
+          <span class="mbs-1 flex-1 text-sm role-secondary">{description(integration)}</span>
           <.integration_preview integration={integration} />
           <span class="mbs-5 flex items-center gap-1 border-t border-grey-200 pbs-4 text-sm font-medium text-grey-900">
             {call_to_action(integration)}
@@ -71,7 +71,7 @@ defmodule FirmowidWeb.Settings.Components.Integrations do
 
   defp integration_preview(%{integration: :mcp} = assigns) do
     ~H"""
-    <span class="mbs-5 flex items-center gap-2 text-xs text-grey-600">
+    <span class="mbs-5 flex items-center gap-2 text-xs role-secondary">
       <span class="flex -space-x-1" aria-hidden="true">
         <.client_logo app={:chatgpt} class="size-6 rounded-full p-1 ring-2 ring-white" />
         <.client_logo app={:claude} class="size-6 rounded-full p-1 ring-2 ring-white" />
@@ -143,10 +143,10 @@ defmodule FirmowidWeb.Settings.Components.Integrations do
       <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-black text-sm font-semibold text-white">
         {@number}
       </span>
-      <div class="text-base font-medium text-grey-900">{render_slot(@title)}</div>
+      <div class="role-card-title">{render_slot(@title)}</div>
       <div
         :for={content <- @content}
-        class={["col-start-2 mbs-1 text-sm text-grey-700", @content_class]}
+        class={["col-start-2 mbs-1 role-body text-grey-700", @content_class]}
       >
         {render_slot(content)}
       </div>

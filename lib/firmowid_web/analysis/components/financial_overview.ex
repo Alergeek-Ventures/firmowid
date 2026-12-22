@@ -38,7 +38,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
       aria-label={gettext("Net result by month")}
       class="@container flex flex-col gap-6 rounded-sm bg-white p-4 sm:p-6"
     >
-      <p :if={@chart == :empty} id="analysis-month-results-empty" class="text-sm text-grey-700">
+      <p :if={@chart == :empty} id="analysis-month-results-empty" class="text-sm role-secondary">
         {if @tag_filters == [],
           do: gettext("No income or expenses in this period."),
           else: gettext("The selected categories have no entries in this period.")}
@@ -80,11 +80,11 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
               </span>
             </span>
             <span class={[
-              "text-center text-xs @2xl:text-sm",
+              "text-center role-label @2xl:text-sm",
               bar_label_styles(bar, @selected_month)
             ]}>
               {bar.label}
-              <span :if={bar.year} class="block text-xs font-normal text-grey-600">
+              <span :if={bar.year} class="block text-xs role-secondary">
                 {if bar.year != :none, do: bar.year, else: raw("&nbsp;")}
               </span>
             </span>
@@ -112,7 +112,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
       ]}
     >
       <span class={[
-        "absolute inset-x-0 hidden text-center text-sm font-medium whitespace-nowrap tabular-nums @xl:block",
+        "absolute inset-x-0 hidden text-center role-amount whitespace-nowrap @xl:block",
         if(@mark.side == :loss, do: "-bottom-6.5 text-brick-700", else: "-top-6.5 text-grey-700")
       ]}>
         {@mark.label}
@@ -136,7 +136,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
       ]}
     >
       <span class="flex items-center justify-between gap-2">
-        <span class="text-sm font-medium text-grey-900">{@bar.name}</span>
+        <span class="role-label">{@bar.name}</span>
         <span
           :if={@bar.open?}
           class="rounded-full bg-grey-100 px-2 py-0.5 text-xs font-medium text-grey-800"
@@ -144,16 +144,16 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
           {pgettext("month", "Not closed")}
         </span>
       </span>
-      <span :if={@bar.open?} class="text-sm text-grey-700">
+      <span :if={@bar.open?} class="text-sm role-secondary">
         {gettext(
           "The result appears once the month ends and at most two of its invoices wait for payment."
         )}
       </span>
-      <span :if={not @bar.open? and @bar.empty?} class="text-sm text-grey-700">
+      <span :if={not @bar.open? and @bar.empty?} class="text-sm role-secondary">
         {gettext("No entries")}
       </span>
       <span :if={not @bar.open? and not @bar.empty?} class="flex flex-col gap-1">
-        <span class={["text-lg font-semibold tabular-nums", result_styles(@bar.result)]}>
+        <span class={["role-figure", result_styles(@bar.result)]}>
           {money(@currency, @bar.result)}
         </span>
         <span class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-xs">

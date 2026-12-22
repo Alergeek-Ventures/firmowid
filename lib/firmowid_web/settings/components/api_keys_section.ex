@@ -203,12 +203,12 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
     ~H"""
     <section id={@id} class="flex max-w-3xl flex-col gap-10">
       <div class="flex flex-col gap-4">
-        <p class="text-sm text-grey-700">
+        <p class="role-body text-grey-700">
           {gettext(
             "A key lets a program, such as an online store, a script or an AI assistant, use Firmowid through the API without signing in."
           )}
         </p>
-        <p class="text-sm text-grey-700">
+        <p class="role-body text-grey-700">
           {gettext(
             "The API offers the same operations as Firmowid for AI assistants (MCP). The documentation describes each of them; send the key in the Authorization header:"
           )}
@@ -240,7 +240,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
             {gettext("API documentation")}
           </.link>
         </div>
-        <p :if={@impersonated?} class="text-sm text-grey-700">
+        <p :if={@impersonated?} class="role-body text-grey-700">
           {gettext("Not available while you are using the app as a customer.")}
         </p>
       </div>
@@ -250,7 +250,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
         id="api-key-created"
         class="flex flex-col gap-3 rounded-sm bg-moss-100 p-5"
       >
-        <p class="text-sm font-medium text-moss-900">
+        <p class="role-body text-moss-900">
           {gettext("Copy the key %{name} now. It will not be shown again.", name: @created_key.name)}
         </p>
         <code class="font-mono text-sm break-all text-grey-900">{@created_key.plaintext}</code>
@@ -286,7 +286,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
         phx-target={@myself}
         class="flex flex-col gap-10"
       >
-        <h2 class="text-lg font-semibold text-grey-900">{gettext("New key")}</h2>
+        <h2 class="role-section">{gettext("New key")}</h2>
 
         <div class="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-y-3 sm:grid-cols-[2.25rem_10rem_minmax(0,1fr)] sm:gap-y-10">
           <.rubric number={1} label={gettext("Who the key belongs to")} />
@@ -305,7 +305,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
                 {gettext("To the company")}
               </:option>
             </.segmented_control>
-            <p class="text-sm text-grey-600">
+            <p class="text-sm role-secondary">
               <%= if @kind == "personal" do %>
                 {gettext(
                   "It acts as you. It stops working when you leave the company or delete your account."
@@ -317,7 +317,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
               <% end %>
             </p>
           </div>
-          <p :if={not @admin?} class="col-span-2 text-sm text-grey-900 sm:col-span-1">
+          <p :if={not @admin?} class="col-span-2 role-body text-grey-900 sm:col-span-1">
             {gettext(
               "To you. It acts as you and stops working when you leave the company or delete your account."
             )}
@@ -338,7 +338,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
                 if(:name in @errors, do: "border-brick-600", else: "border-grey-200")
               ]}
             />
-            <p :if={:name in @errors} class="text-sm text-brick-700">
+            <p :if={:name in @errors} class="role-body text-brick-700">
               {gettext("Name the key, for example after the program that uses it.")}
             </p>
           </div>
@@ -383,13 +383,13 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
                 {gettext("No expiry")}
               </.button>
             </div>
-            <p :if={:expires_on in @errors and not @no_expiry?} class="text-sm text-brick-700">
+            <p :if={:expires_on in @errors and not @no_expiry?} class="role-body text-brick-700">
               {gettext("Choose a date after today, or a key with no expiry.")}
             </p>
           </div>
 
           <.rubric number={4} label={gettext("Permissions")} />
-          <p :if={@kind == "personal"} class="col-span-2 text-sm text-grey-900 sm:col-span-1">
+          <p :if={@kind == "personal"} class="col-span-2 role-body text-grey-900 sm:col-span-1">
             {gettext(
               "The same as yours in this company (%{role}). When your role changes, so does the key's.",
               role: UserRole.label(@scope.actor.member.role)
@@ -405,8 +405,8 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
                 <span class="capitalize">{UserRole.label(role)}</span>
               </:option>
             </.segmented_control>
-            <p :if={@role} class="text-sm text-grey-600">{UserRole.description(@role)}</p>
-            <p :if={:role in @errors} class="text-sm text-brick-700">
+            <p :if={@role} class="text-sm role-secondary">{UserRole.description(@role)}</p>
+            <p :if={:role in @errors} class="role-body text-brick-700">
               {gettext("Choose the role whose permissions the key has.")}
             </p>
           </div>
@@ -421,8 +421,8 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
       </form>
 
       <div :if={@admin?} class="flex flex-col gap-3">
-        <h2 class="text-h5 font-medium text-grey-900">{gettext("Company keys")}</h2>
-        <p :if={@company_keys == []} class="text-sm text-grey-600">
+        <h2 class="role-section">{gettext("Company keys")}</h2>
+        <p :if={@company_keys == []} class="text-sm role-secondary">
           {gettext("The company has no keys yet.")}
         </p>
         <.key_list
@@ -434,8 +434,8 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
       </div>
 
       <div class="flex flex-col gap-3">
-        <h2 class="text-h5 font-medium text-grey-900">{gettext("Your keys")}</h2>
-        <p :if={@personal_keys == []} class="text-sm text-grey-600">
+        <h2 class="role-section">{gettext("Your keys")}</h2>
+        <p :if={@personal_keys == []} class="text-sm role-secondary">
           {gettext("You have no keys yet.")}
         </p>
         <.key_list
@@ -456,8 +456,8 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
   defp rubric(assigns) do
     ~H"""
     <label for={@for} class="col-span-2 mt-7 grid grid-cols-subgrid first:mt-0 sm:mt-0">
-      <span class="text-sm font-medium text-grey-900 tabular-nums">{@number}.</span>
-      <span class="pe-6 text-sm text-grey-600">{@label}</span>
+      <span class="role-label">{@number}.</span>
+      <span class="pe-6 text-sm role-secondary">{@label}</span>
     </label>
     """
   end
@@ -475,11 +475,11 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
         class="flex items-start justify-between gap-4 py-3"
       >
         <div class="flex min-w-0 flex-col gap-1">
-          <span class="text-sm font-medium text-grey-900">{key.name}</span>
-          <span :if={key.service_account} class="text-sm text-grey-700">
+          <span class="role-card-title">{key.name}</span>
+          <span :if={key.service_account} class="text-sm role-secondary">
             {gettext("Role: %{role}", role: UserRole.label(key.service_account.role))}
           </span>
-          <span class="text-xs text-grey-600">
+          <span class="text-xs role-secondary">
             {gettext("Created on %{date}", date: TimeFormatter.format_date(key.inserted_at))} · {expiry(
               key
             )} · {last_use(key)}

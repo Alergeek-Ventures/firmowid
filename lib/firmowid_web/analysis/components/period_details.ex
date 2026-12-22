@@ -326,7 +326,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     assigns = assign(assigns, before: before, amount: whole_money(amount), rest: rest, tone: tone)
 
     ~H"""
-    <p class="text-xl font-medium text-balance text-grey-900 @xl:text-2xl">
+    <p class="role-section text-balance @xl:text-2xl">
       {@before}<span class={["rounded-sm box-decoration-clone px-2 whitespace-nowrap", @tone]}>{@amount}</span>{@rest}
     </p>
     """
@@ -363,7 +363,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
               aria-hidden="true"
             />
             <span class={[
-              "font-medium whitespace-nowrap tabular-nums",
+              "role-amount whitespace-nowrap",
               if(segment.key == :kept, do: "text-teal-700", else: "text-grey-900")
             ]}>
               {whole_money(segment.per_100)}
@@ -374,7 +374,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       </ul>
       <div
         :for={comparison <- @comparisons}
-        class="flex items-center gap-4 text-sm text-grey-600"
+        class="flex items-center gap-4 text-sm role-secondary"
       >
         <span class="shrink-0" title={comparison.months}>{comparison.label}</span>
         <.strip segments={comparison.segments} slots={@slots} class="h-2 min-w-0 flex-1 rounded-xs" />
@@ -447,7 +447,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   defp column(assigns) do
     ~H"""
     <section id={@id} aria-labelledby={"#{@id}-title"} class="flex min-w-0 flex-col gap-3">
-      <header class="flex items-center justify-between gap-3 text-lg font-medium text-grey-900">
+      <header class="flex items-center justify-between gap-3 role-section">
         <h3 id={"#{@id}-title"}>{@title}</h3>
         <span class="tabular-nums">{whole_money(@column.total)}</span>
       </header>
@@ -473,7 +473,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         return_to={@return_to}
         open_documents={@open_documents}
       />
-      <p :if={Decimal.positive?(@column.unpaid)} class="text-sm text-grey-600">
+      <p :if={Decimal.positive?(@column.unpaid)} class="text-sm role-secondary">
         {gettext("Not included: unpaid invoices %{amount}", amount: whole_money(@column.unpaid))}
       </p>
     </section>
@@ -571,7 +571,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
                 aria-hidden="true"
               />
               <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span class="flex items-center gap-1 text-sm font-medium text-grey-900">
+                <span class="flex items-center gap-1 role-card-title-dense">
                   <span class={["min-w-0 truncate", underline_styles(@column.side)]}>
                     {ngettext(
                       "The rest · %{count} category",
@@ -581,7 +581,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
                   </span>
                   <.figma_icon name="chevron_right" class="size-4 text-grey-500" />
                 </span>
-                <span class="truncate text-sm text-grey-600 tabular-nums">
+                <span class="truncate text-sm role-secondary">
                   {[
                     per_100_caption(sum_per_100(@rest)),
                     Enum.map_join(@rest, ", ", &label(&1.key, @can_edit))
@@ -590,7 +590,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
                   |> Enum.join(" · ")}
                 </span>
               </span>
-              <span class="min-w-20 shrink-0 text-end text-sm font-medium text-grey-900 tabular-nums">
+              <span class="min-w-20 shrink-0 text-end role-amount text-grey-900">
                 {whole_money(sum(@rest, & &1.amount))}
               </span>
             </FirmowidUI.Components.Button.button>
@@ -653,7 +653,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             aria-hidden="true"
           />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="flex items-center gap-1 text-sm font-medium text-grey-900">
+            <span class="flex items-center gap-1 role-card-title-dense">
               <span class={[
                 "min-w-0 truncate",
                 underline_styles(@column.side)
@@ -666,7 +666,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
                 class="size-4 text-grey-500 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
               />
             </span>
-            <span class="text-sm text-grey-600 tabular-nums">
+            <span class="text-sm role-secondary">
               {per_100_caption(@category.per_100)}
               <span :if={@category.average}>· {usual_caption(
                 @category.amount,
@@ -680,7 +680,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             values={@category.monthly}
             side={@column.side}
           />
-          <span class="min-w-20 shrink-0 text-end text-sm font-medium text-grey-900 tabular-nums">
+          <span class="min-w-20 shrink-0 text-end role-amount text-grey-900">
             {whole_money(@category.amount)}
           </span>
         </FirmowidUI.Components.Button.button>
@@ -774,7 +774,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   # Salaries paid through payroll are certain, so their row only names how many people.
   defp counterparty(%{group: %{people: people}} = assigns) when people != nil do
     ~H"""
-    <li class="flex h-8 items-center gap-4 px-2 text-sm/[1.35] text-grey-700">
+    <li class="flex h-8 items-center gap-4 px-2 role-body text-grey-700">
       <span class="min-w-0 flex-1 truncate">
         {ngettext("Payroll · %{count} person", "Payroll · %{count} people", @group.people)}
       </span>
@@ -785,7 +785,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
 
   defp counterparty(%{can_edit: false} = assigns) do
     ~H"""
-    <li class="flex h-8 items-center gap-4 px-2 text-sm/[1.35] text-grey-700">
+    <li class="flex h-8 items-center gap-4 px-2 role-body text-grey-700">
       <span class="min-w-0 flex-1 truncate">{@group.name}</span>
       <span class="shrink-0 tabular-nums">{whole_money(@group.amount)}</span>
     </li>
@@ -853,7 +853,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
               do: gettext("Category for: %{name}", name: @group.name),
               else: gettext("Category")}
           </p>
-          <p id={"#{@id}-reason"} class="px-3 pb-2 text-sm text-grey-600">{reason(@group)}</p>
+          <p id={"#{@id}-reason"} class="px-3 pb-2 text-sm role-secondary">{reason(@group)}</p>
           <div class="pt-1 pb-0.75" aria-hidden="true"><div class="h-px bg-grey-200" /></div>
           <div
             id={"#{@id}-options"}
