@@ -11,6 +11,7 @@ defmodule Firmowid.Finances.Transaction do
 
   alias AshMoney.Types.Money
   alias Firmowid.Finances.Transaction.Types
+  alias Firmowid.Finances.Transaction.Validations.NotMatched
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Preparations.FilterByAmount
@@ -193,11 +194,21 @@ defmodule Firmowid.Finances.Transaction do
       change RecalculateForecasts
     end
 
+    update :skip_for_matching do
+      description "Exclude a pending transaction from matching; a skipped one stays unchanged."
+      accept []
+      require_atomic? false
+      validate NotMatched
+      change set_attribute(:skip_invoicing, true)
+      change filter(expr(reconciliation_status != :matched))
+      change RecalculateForecasts
+    end
+
     update :restore_for_matching do
       description "Return a skipped transaction to pending matching; a pending one stays unchanged."
       accept []
       require_atomic? false
-      validate Firmowid.Finances.Transaction.Validations.NotMatched
+      validate NotMatched
       change set_attribute(:skip_invoicing, false)
       change filter(expr(reconciliation_status != :matched))
       change RecalculateForecasts

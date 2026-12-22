@@ -68,8 +68,17 @@ defmodule Firmowid.AiTools do
   @mcp_only [:add_cost_invoice_from_file, :send_feedback]
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
   # to the user, and the assistant reads it with wait_for_ksef_submissions when asked.
-  # The account to synchronize comes from list_bank_accounts, which only the assistant's scripts read.
-  @assistant_only [:wait_for_ksef_submissions, :sync_bank_account_now]
+  # The rest change company data. The assistant shows each on its approval card before it runs; MCP
+  # and the API have no such card, so they stay without these.
+  # sync_bank_account_now takes its account from list_bank_accounts, which only the scripts read.
+  @assistant_only [
+    :wait_for_ksef_submissions,
+    :sync_bank_account_now,
+    :skip_transaction_for_matching,
+    :create_expected_transaction,
+    :update_expected_transaction,
+    :delete_expected_transaction
+  ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the
   # whole company to the person asking about it; an outside client and the API get what they need

@@ -567,6 +567,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       calls
       |> Enum.flat_map(fn
         {_call, {:ok, references}, _changes} -> references
+        {_call, {:refused, references, _reason}, _changes} -> references
         {_call, _unavailable, _changes} -> []
       end)
       |> Enum.uniq()
@@ -580,14 +581,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           label: tool_label(call.name),
           records: preview_records(references, records),
           changes: changes,
-          unchanged?: references == :unchanged
+          warning: if(match?({:ok, _references}, references), do: Changes.warning(call.name)),
+          refusal: refusal(references)
         }
       end)
 
     readable? = Enum.all?(previews, &Enum.all?(&1.records))
 
     %{
-      available?: readable? and not Enum.any?(previews, & &1.unchanged?),
+      available?: readable? and not Enum.any?(previews, & &1.refusal),
       readable?: readable?,
       calls: previews
     }
@@ -607,8 +609,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp preview_records({:ok, references}, records), do: Enum.map(references, &Map.get(records, &1))
 
+  defp preview_records({:refused, references, _reason}, records), do: preview_records({:ok, references}, records)
+
   defp preview_records(:error, _records), do: [nil]
   defp preview_records(:unchanged, _records), do: []
+
+  defp refusal(:unchanged), do: gettext("This changes nothing. Reject the plan.")
+  defp refusal({:refused, _references, reason}), do: reason
+  defp refusal(_approvable), do: nil
 
   defp references(%{name: name, arguments: %{"id" => id, "input" => %{"transaction_ids" => ids}}})
        when name in @sales_tools and is_list(ids) do
@@ -864,9 +872,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp tool_label("disconnect_cost_invoice_transactions"), do: gettext("Unlink invoice payments")
 
+  defp tool_label("skip_transaction_for_matching"), do: gettext("Skip the transaction in matching")
+
   defp tool_label("restore_transaction_for_matching"), do: gettext("Restore a skipped transaction")
 
   defp tool_label("sync_bank_account_now"), do: gettext("Synchronize a bank account")
+
+  defp tool_label("create_expected_transaction"), do: gettext("Add an expected transaction")
+  defp tool_label("update_expected_transaction"), do: gettext("Change the expected transaction")
+  defp tool_label("delete_expected_transaction"), do: gettext("Delete the expected transaction")
 
   defp tool_label("list_expected_transactions"), do: gettext("Search expected transactions")
 

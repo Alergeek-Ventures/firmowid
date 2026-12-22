@@ -31,7 +31,12 @@ defmodule Firmowid.Finances.Transaction.Policies do
 
     # :accountant+: internal notes, skipping and restoring transactions for matching
     policy [
-      action([:set_skip_invoicing, :restore_for_matching, :update_internal_note]),
+      action([
+        :set_skip_invoicing,
+        :skip_for_matching,
+        :restore_for_matching,
+        :update_internal_note
+      ]),
       {AtLeastRole, role: :accountant}
     ] do
       authorize_if always()
