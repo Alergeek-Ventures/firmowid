@@ -227,8 +227,8 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     companies = Enum.count(counterparties, &(&1.type == :company))
 
     [
-      {pgettext("counterparties summary", "Companies"), companies},
-      {gettext("Individuals"), length(counterparties) - companies}
+      {gettext("Companies and organizations"), companies},
+      {gettext("Private individuals"), length(counterparties) - companies}
     ]
   end
 
@@ -252,7 +252,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     ~H"""
     <.panel_card
       :if={@missing != []}
-      title={pgettext("counterparties summary", "Companies without an identifier")}
+      title={gettext("Without an identifier")}
       count={length(@missing)}
     >
       <ul class="flex flex-col gap-3">

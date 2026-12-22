@@ -56,14 +56,14 @@
           phx-click="toggle_type"
           phx-value-typ={Navigation.encode_counterparty_type(:individual)}
         >
-          <Lucideicons.user /> {gettext("Individuals")}
+          <Lucideicons.user /> {gettext("Private individuals")}
         </:pill>
         <:pill
           active={@type_filter == :company}
           phx-click="toggle_type"
           phx-value-typ={Navigation.encode_counterparty_type(:company)}
         >
-          <Lucideicons.building_2 /> {gettext("Company")}
+          <Lucideicons.building_2 /> {gettext("Companies and organizations")}
         </:pill>
       </.filter_pills>
 

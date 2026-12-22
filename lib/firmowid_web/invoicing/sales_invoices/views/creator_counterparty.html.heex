@@ -47,7 +47,7 @@
       aria-label={gettext("Type")}
       class="justify-center"
     >
-      <:radio value="company" icon="company">{gettext("Company / sole proprietorship")}</:radio>
+      <:radio value="company" icon="company">{gettext("Company or organization")}</:radio>
       <:radio value="individual" icon="user">{gettext("Private individual")}</:radio>
     </.radio_group>
 
@@ -115,7 +115,7 @@
           :if={to_string(@counterparty_form[:buyer_type].value) == "company"}
           field={@counterparty_form[:buyer_full_name]}
           type="text"
-          placeholder={gettext("Company name")}
+          placeholder={gettext("Name")}
           reserve_error
         />
 
