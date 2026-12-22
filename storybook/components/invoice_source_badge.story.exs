@@ -6,7 +6,7 @@ defmodule Storybook.Components.InvoiceSourceBadge do
   alias PhoenixStorybook.Stories.Variation
   alias PhoenixStorybook.Stories.VariationGroup
 
-  @variants ~w(cost_external cost_ksef sales sales_draft sales_ksef)
+  @variants ~w(cost_external cost_ksef pro_forma sales sales_draft sales_ksef)
 
   def function, do: &FirmowidUI.Components.InvoiceSourceBadge.invoice_source_badge/1
 

@@ -59,6 +59,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
 
   attr :invoice, :map, required: true
   attr :advance?, :boolean, default: false
+  attr :pro_forma?, :boolean, default: false
   attr :bank_accounts, :list, required: true
   attr :selected_bank_account, :map, required: false
 
@@ -75,29 +76,32 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
   def invoice_payment(assigns) do
     ~H"""
     <div class="grid grid-cols-[min-content_min-content_1fr] items-center gap-x-5 gap-y-4">
-      <label class="whitespace-nowrap text-grey-700" for={@payment_form[:sale_date].id}>
-        {if @advance?, do: gettext("Date payment received"), else: gettext("Sale date")}
-      </label>
-      <.input
-        field={@payment_form[:sale_date]}
-        type="date"
-        phx-debounce
-        class="h-8 w-43"
-      />
-      <div class="flex flex-wrap items-center gap-2">
-        <.button
-          :for={{suggestion, label} <- PaymentDateSuggestions.sale_date_suggestions()}
-          type="button"
-          size="small"
-          class="h-8"
-          variant="tertiary"
-          phx-click="suggest_payment_date"
-          phx-value-field="sale_date"
-          phx-value-suggestion={suggestion}
-        >
-          {label}
-        </.button>
-      </div>
+      <%!-- A pro forma documents no sale, so it states no sale date. --%>
+      <%= if not @pro_forma? do %>
+        <label class="whitespace-nowrap text-grey-700" for={@payment_form[:sale_date].id}>
+          {if @advance?, do: gettext("Date payment received"), else: gettext("Sale date")}
+        </label>
+        <.input
+          field={@payment_form[:sale_date]}
+          type="date"
+          phx-debounce
+          class="h-8 w-43"
+        />
+        <div class="flex flex-wrap items-center gap-2">
+          <.button
+            :for={{suggestion, label} <- PaymentDateSuggestions.sale_date_suggestions()}
+            type="button"
+            size="small"
+            class="h-8"
+            variant="tertiary"
+            phx-click="suggest_payment_date"
+            phx-value-field="sale_date"
+            phx-value-suggestion={suggestion}
+          >
+            {label}
+          </.button>
+        </div>
+      <% end %>
 
       <%!-- An advance invoice is due on its payment date, so it has no due date to enter. --%>
       <%= if not @advance? do %>

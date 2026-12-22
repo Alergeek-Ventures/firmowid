@@ -21,6 +21,8 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTableTest do
       effective_amount: Money.new!("PLN", Decimal.new("100.00")),
       effective_buyer_display_name_label: "Kontrahent testowy",
       sales_invoice_items: [],
+      corrections: [],
+      pro_forma: nil,
       transactions: [],
       skip_invoicing: false
     }

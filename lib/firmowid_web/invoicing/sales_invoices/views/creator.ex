@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.SearchableSelect
   import Phoenix.Component, except: [link: 1]
@@ -37,6 +38,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.LocalDate
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Invoicing.Components.RegisterLookup
+  alias FirmowidWeb.Invoicing.ProFormas.Components.ProFormaReview
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment
@@ -72,6 +74,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     :vat_value,
     :gross_value,
     :amount,
+    :pro_forma,
     items: [:net_value, :vat_value, :gross_value]
   ]
 
@@ -80,6 +83,34 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   def render(%{step: :counterparty} = assigns), do: creator_counterparty(assigns)
   def render(%{step: :items} = assigns), do: creator_items(assigns)
   def render(%{step: :payment} = assigns), do: creator_payment(assigns)
+
+  def render(%{step: :preview, invoice: %{ksef_invoice_kind: :pro_forma}} = assigns) do
+    ~H"""
+    <div class="relative mx-auto my-4 flex w-full max-w-6xl flex-1 flex-col">
+      <.back
+        patch={creator_draft_url(@creator_draft_id, :payment)}
+        class="absolute inset-s-[calc(-68px-1.5rem)] inset-bs-[-2.5px]"
+      />
+      <div class="px-9">
+        <.render_header invoice={@invoice} step={@step_number} title={gettext("Pro forma preview")} />
+        <p :if={@preview_error} role="alert" class="mbs-8 text-sm text-brick-600">{@preview_error}</p>
+        <ProFormaReview.pro_forma_review
+          :if={!@preview_error}
+          invoice={@invoice}
+          preview_invoice={@preview_invoice}
+          invoice_number={@invoice_number}
+          invoice_warnings={@invoice_warnings}
+          series_suggestions={@series_suggestions}
+          organization={@organization}
+          logo_url={@logo_url}
+          counterparty_check={@counterparty_check}
+          should_send_emails={@should_send_emails}
+        />
+      </div>
+    </div>
+    """
+  end
+
   def render(%{step: :preview} = assigns), do: creator_preview(assigns)
 
   @impl true
@@ -130,23 +161,28 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
           {:noreply, assign(socket, :loading, true)}
         end
 
-      _no_draft ->
+      params ->
         # Defer draft creation until the WebSocket connects — during static
         # render (disconnected), push_patch becomes an HTTP redirect which
         # would create a draft in the dead-render process and then immediately
         # redirect away from it.
         if connected?(socket) do
-          create_and_redirect(socket, scope)
+          create_and_redirect(socket, scope, invoice_kind(params))
         else
           {:noreply, assign(socket, :loading, true)}
         end
     end
   end
 
-  defp create_and_redirect(socket, scope) do
+  defp invoice_kind(%{"rodzaj" => "pro-forma"}), do: :pro_forma
+  defp invoice_kind(_params), do: :vat
+
+  defp create_and_redirect(socket, scope, invoice_kind) do
     org_id = scope.tenant
 
-    case WizardState.create(%{organization_id: org_id}, scope: scope) do
+    case WizardState.create(%{organization_id: org_id, ksef_invoice_kind: invoice_kind},
+           scope: scope
+         ) do
       {:ok, draft} ->
         # A restart after a copy starts blank, without the copied counterparty.
         socket = assign(socket, :copied_invoice, nil)
@@ -232,6 +268,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     %{number: base_invoice.invoice_number, address_choice: address_choice}
   end
 
+  # A pro forma being issued stays one, whatever invoice it copies.
+  defp copied_kind(%{ksef_invoice_kind: :pro_forma}, _fields), do: :pro_forma
+  defp copied_kind(_draft, fields), do: fields.ksef_invoice_kind
+
   defp populate_draft_from_invoice(draft, base_invoice, organization, bank_accounts, scope) do
     default_bank_account =
       InvoicePayment.find_selected_bank_account(bank_accounts, nil, base_invoice.currency)
@@ -242,6 +282,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     attrs =
       Map.merge(fields, %{
         items: items,
+        ksef_invoice_kind: copied_kind(draft, fields),
         seller_account_number: if(default_bank_account, do: default_bank_account.iban)
       })
 
@@ -487,13 +528,17 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     |> assign(:payment_form, form)
   end
 
-  defp maybe_setup_step(socket, :preview, _params) do
-    # Organization is presentation context; the shared action builds the invoice preview.
-    org_id = socket.assigns.org_id
-    organization = Core.get_organization!(org_id, scope: socket.assigns.ash_scope)
-    invoice = socket.assigns.invoice
+  defp maybe_setup_step(%{assigns: %{invoice: %{ksef_invoice_kind: :pro_forma}}} = socket, :preview, _params) do
+    scope = socket.assigns.ash_scope
+    issue_date = LocalDate.today()
 
-    # Generate preview data
+    setup_preview(socket, Invoicing.next_pro_forma_number(issue_date, scope: scope),
+      series_suggestions: Invoicing.get_next_pro_forma_numbers_for_series(issue_date, scope: scope),
+      invoice_warnings: []
+    )
+  end
+
+  defp maybe_setup_step(socket, :preview, _params) do
     issue_date = LocalDate.today()
     scope = socket.assigns.ash_scope
     actor = socket.assigns.current_user
@@ -514,6 +559,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     # Validate initial invoice number
     invoice_warnings = number_warnings(String.trim(invoice_number), issue_date, actor, scope)
 
+    setup_preview(socket, invoice_number,
+      series_suggestions: series_suggestions,
+      invoice_warnings: invoice_warnings
+    )
+  end
+
+  # The number the document is previewed with, and what the step says about it.
+  defp setup_preview(socket, invoice_number, number_assigns) do
+    # Organization is presentation context; the shared action builds the invoice preview.
+    org_id = socket.assigns.org_id
+    organization = Core.get_organization!(org_id, scope: socket.assigns.ash_scope)
+    invoice = socket.assigns.invoice
+    scope = socket.assigns.ash_scope
+
     logo_url = Invoicing.get_logo_url(org_id, scope: socket.assigns.ash_scope)
 
     case WizardState.preview(invoice.id, %{invoice_number: invoice_number}, scope: scope) do
@@ -526,8 +585,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         |> assign(:logo_url, logo_url)
         |> assign(:preview_invoice, preview_invoice)
         |> assign(:preview_error, nil)
-        |> assign(:series_suggestions, series_suggestions)
-        |> assign(:invoice_warnings, invoice_warnings)
+        |> assign(number_assigns)
         |> assign(:counterparty_check, counterparty_check)
         |> assign_new(:should_send_emails, fn -> false end)
         |> maybe_clear_should_send_emails(counterparty_check)
@@ -1059,7 +1117,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
       {:error, error} ->
         FailureReporter.report_unexpected(error, :issue, scope.tenant)
-        {:noreply, put_flash(socket, :error, gettext("Could not save the invoice."))}
+
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           get_error_message(error, gettext("Could not save the invoice."))
+         )}
     end
   end
 
@@ -1077,6 +1141,32 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
              scope: scope
            ) do
       {:noreply, push_navigate(socket, to: Navigation.sales_invoice_summary_path(invoice))}
+    else
+      {:error, :missing_invoice_number} ->
+        {:noreply, put_flash(socket, :error, get_error_message(:missing_invoice_number))}
+
+      {:error, error} ->
+        FailureReporter.report_unexpected(error, :issue, scope.tenant)
+        {:noreply, put_flash(socket, :error, get_error_message(error))}
+    end
+  end
+
+  def handle_event("issue_pro_forma", _params, socket) do
+    %{
+      ash_scope: scope,
+      draft: draft,
+      invoice_number: number,
+      should_send_emails: should_send_email
+    } =
+      socket.assigns
+
+    with :ok <- validate_invoice_number(number),
+         {:ok, pro_forma} <-
+           WizardState.issue_pro_forma(draft.id, number, %{should_send_email: should_send_email}, scope: scope) do
+      {:noreply,
+       socket
+       |> put_flash(:info, gettext("The pro forma was issued."))
+       |> push_navigate(to: Navigation.pro_forma_show_path(pro_forma))}
     else
       {:error, :missing_invoice_number} ->
         {:noreply, put_flash(socket, :error, get_error_message(:missing_invoice_number))}
@@ -1218,7 +1308,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     |> assign(:preview_invoice, Map.put(preview_invoice, :invoice_number, invoice_number))
     |> assign(
       :invoice_warnings,
-      number_warnings(String.trim(invoice_number), preview_invoice.issue_date, actor, scope)
+      if(preview_invoice.ksef_invoice_kind == :pro_forma,
+        do:
+          pro_forma_number_warnings(
+            String.trim(invoice_number),
+            preview_invoice.issue_date,
+            scope
+          ),
+        else: number_warnings(String.trim(invoice_number), preview_invoice.issue_date, actor, scope)
+      )
     )
   end
 
@@ -1284,7 +1382,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     end
   end
 
-  defp get_error_message(%Ash.Error.Invalid{} = error) do
+  defp get_error_message(error, fallback \\ gettext("Could not issue the invoice."))
+
+  defp get_error_message(%Ash.Error.Invalid{} = error, fallback) do
     errors =
       error
       |> Ash.Error.to_ash_error()
@@ -1298,14 +1398,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       |> Enum.uniq()
 
     case messages do
-      [] -> gettext("Could not issue the invoice.")
+      [] -> fallback
       msgs -> Enum.join(msgs, ", ")
     end
   end
 
-  defp get_error_message(:missing_invoice_number), do: gettext("Invoice number is required.")
+  defp get_error_message(:missing_invoice_number, _fallback), do: gettext("Invoice number is required.")
 
-  defp get_error_message(_), do: gettext("Could not issue the invoice.")
+  defp get_error_message(_error, fallback), do: fallback
 
   defp maybe_clear_should_send_emails(socket, %{valid: true}), do: socket
 
@@ -1315,6 +1415,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   defp number_warnings(number, issue_date, actor, scope),
     do: SalesInvoice.validate_number!(number, issue_date, nil, actor: actor, scope: scope)
+
+  defp pro_forma_number_warnings(number, issue_date, scope) do
+    case Invoicing.list_pro_formas!(%{number: number}, scope: scope) do
+      [] ->
+        []
+
+      _taken when number == "" ->
+        []
+
+      _taken ->
+        suggestions = Invoicing.get_next_pro_forma_numbers_for_series(issue_date, scope: scope)
+        [{:duplicate, suggestions |> Enum.sort() |> Enum.map(fn {_sequence, next} -> next end)}]
+    end
+  end
 
   defp validate_invoice_number(number) do
     if String.trim(number || "") == "", do: {:error, :missing_invoice_number}, else: :ok
@@ -1354,7 +1468,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     assigns =
       assign(assigns,
         buyer_name: buyer_name,
-        buyer_identifier: buyer_name && buyer_identifier(assigns.invoice)
+        buyer_identifier: buyer_name && buyer_identifier(assigns.invoice),
+        pro_forma: assigns[:invoice] && assigns.invoice.pro_forma
       )
 
     ~H"""
@@ -1387,6 +1502,17 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       <h1 :if={not @title_in_breadcrumb} class="text-2xl/tight font-medium">
         {@title}
       </h1>
+      <p :if={@pro_forma} id="invoice-pro-forma" class="-mbs-2 text-sm text-grey-700">
+        {gettext("Created from pro forma")}
+        <.link
+          id="show-pro-forma"
+          kind="unstyled"
+          navigate={Navigation.pro_forma_show_path(@pro_forma)}
+          class="font-medium text-teal-700 underline hover:text-teal-800"
+        >
+          {@pro_forma.number}
+        </.link>
+      </p>
     </div>
     """
   end

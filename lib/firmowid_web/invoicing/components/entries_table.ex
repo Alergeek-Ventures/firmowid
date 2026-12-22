@@ -12,7 +12,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.TransactionGroup
   alias Firmowid.Ksef.SubmissionInfo
   alias FirmowidWeb.Analysis.Components.ProjectCell
@@ -64,7 +66,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   attr :expanded_group_ids, :any,
     default: MapSet.new(),
-    doc: "the ids of the transaction groups whose rows are shown"
+    doc: "the ids of the transaction groups, and of the invoices with corrections or a pro forma, whose rows are shown"
 
   @invoice_columns ["party", "issue_date", "due_date", "status", "amount"]
   @transaction_columns ["party", "value_date", "booking_date", "status", "amount"]
@@ -435,6 +437,58 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  # An invoice stands for its corrections, so its row shows its present state. The documents it
+  # consists of, and the pro forma it was made from, fold under it as transactions do under their group.
+  defp entry_rows(%{entry: %struct{} = invoice} = assigns) when struct in [SalesInvoice, CostInvoice] do
+    corrections = correction_count(invoice)
+    pro_forma = pro_forma(invoice)
+
+    toggle =
+      if corrections > 0 or pro_forma != nil,
+        do: %{
+          expanded: MapSet.member?(assigns.expanded_group_ids, invoice.id),
+          corrections: corrections,
+          pro_forma: pro_forma != nil
+        }
+
+    assigns = assign(assigns, toggle: toggle, pro_forma: pro_forma)
+
+    ~H"""
+    <.table_row
+      projects={@projects}
+      projects_loaded_at={@projects_loaded_at}
+      columns={@columns}
+      invoicing_entry={@entry}
+      return_to={@return_to}
+      can_write_invoicing={@can_write_invoicing}
+      matching_visible={@matching_visible}
+      toggle={@toggle}
+    />
+    <%= if @toggle && @toggle.expanded do %>
+      <.document_row
+        :for={{document, amount} <- documents(@entry)}
+        invoice={@entry}
+        document={document}
+        amount={amount}
+        projects={@projects}
+        columns={@columns}
+        return_to={@return_to}
+      />
+      <.table_row
+        :if={@pro_forma}
+        projects={@projects}
+        projects_loaded_at={@projects_loaded_at}
+        columns={@columns}
+        invoicing_entry={@pro_forma}
+        return_to={@return_to}
+        can_write_invoicing={@can_write_invoicing}
+        matching_visible={@matching_visible}
+        nested
+      />
+    <% end %>
+    """
+  end
+
   defp entry_rows(assigns) do
     ~H"""
     <.table_row
@@ -556,6 +610,21 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   @spec month_label(Date.t()) :: String.t()
   def month_label(month), do: month |> Firmowid.Cldr.Date.to_string!(format: "LLLL y") |> String.capitalize()
 
+  attr :projects, :map, required: true
+  attr :projects_loaded_at, :integer, required: true
+  attr :columns, :list, required: true
+  attr :invoicing_entry, :any, required: true
+  attr :return_to, :string, required: true
+  attr :can_write_invoicing, :boolean, required: true
+  attr :matching_visible, :boolean, required: true
+
+  attr :toggle, :any,
+    default: nil,
+    doc:
+      "what folds under the invoice (`corrections`, `pro_forma`) and whether it is `expanded`, or nil when nothing does"
+
+  attr :nested, :boolean, default: false, doc: "marks a row shown under the one it belongs to"
+
   defp table_row(assigns) do
     assigns =
       assigns
@@ -566,20 +635,23 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           %ExpectedTransaction{} -> Money.to_decimal(assigns.invoicing_entry.amount)
           %CostInvoice{} -> Money.to_decimal(assigns.invoicing_entry.effective_amount)
           %SalesInvoice{} -> Money.to_decimal(assigns.invoicing_entry.effective_amount)
+          %ProFormaInvoice{} -> Money.to_decimal(assigns.invoicing_entry.amount)
         end
       )
-      |> assign(
-        :is_draft,
-        case assigns.invoicing_entry do
-          %SalesInvoice{} = invoice -> is_nil(invoice.invoice_number)
-          %ExpectedTransaction{} -> true
-          _ -> false
-        end
-      )
+      |> assign(:is_draft, draft?(assigns.invoicing_entry))
       |> assign(:is_income, income_for_entry(assigns.invoicing_entry))
 
     ~H"""
-    <tr id={"#{@invoicing_entry.id}-row"} class={mobile_row_styles(@is_draft)}>
+    <tr
+      id={"#{@invoicing_entry.id}-row"}
+      class={
+        [
+          mobile_row_styles(@is_draft),
+          # The toggle makes the tile taller; the date stays right under the amount.
+          @toggle && "max-md:grid-rows-[auto_1fr]"
+        ]
+      }
+    >
       <td
         :for={column <- @columns}
         class={
@@ -615,9 +687,16 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             # this column has no defined width, so we limit the worst offenders "manually"
             column == "party" && party_width_styles(@projects),
             # required to display the "dot freshness" indicator that is rendered outside of the cell
-            column != "amount" && "w-full truncate"
+            column != "amount" && "w-full truncate",
+            column == "party" && (@nested or @toggle != nil) && "flex items-center gap-1.5 *:min-w-0",
+            column == "party" && @toggle && "max-md:flex-wrap max-md:gap-y-1"
           ]
         }>
+          <.icon
+            :if={@nested and column == "party"}
+            name="hero-arrow-turn-down-right"
+            class="size-3 shrink-0 text-grey-600"
+          />
           <.render_cell
             projects={@projects}
             projects_loaded_at={@projects_loaded_at}
@@ -627,11 +706,180 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             can_write_invoicing={@can_write_invoicing}
             matching_visible={@matching_visible}
           />
+          <.documents_toggle
+            :if={@toggle && column == "party"}
+            id={@invoicing_entry.id}
+            expanded={@toggle.expanded}
+            corrections={@toggle.corrections}
+            pro_forma={@toggle.pro_forma}
+          />
         </div>
       </td>
     </tr>
     """
   end
+
+  attr :id, :string, required: true
+  attr :expanded, :boolean, required: true
+  attr :corrections, :integer, required: true
+  attr :pro_forma, :boolean, required: true
+
+  # Beside the invoice's own link, as icons that leave the room to the party; on phones under the
+  # link, in line with its text and named.
+  defp documents_toggle(assigns) do
+    assigns = assign(assigns, :label, documents_label(assigns.corrections, assigns.pro_forma))
+
+    ~H"""
+    <.button
+      variant="unstyled"
+      type="button"
+      id={"#{@id}-toggle"}
+      phx-click={JS.push("toggle-group", value: %{id: @id})}
+      phx-hook="Tippy"
+      data-tippy-content={@label}
+      aria-expanded={to_string(@expanded)}
+      class="flex shrink-0 items-center gap-1 text-sm text-grey-600 max-md:ml-11.5 max-md:w-full"
+    >
+      <span
+        class={[
+          "flex size-4 shrink-0 items-center justify-center transition-transform duration-200",
+          @expanded && "rotate-90"
+        ]}
+        aria-hidden="true"
+      >
+        <Lucideicons.chevron_right class="size-3.5" />
+      </span>
+      <span class="flex items-center gap-1 max-md:hidden" aria-hidden="true">
+        <Lucideicons.file_diff :if={@corrections > 0} class="size-4 shrink-0" />
+        <span :if={@corrections > 1}>{@corrections}</span>
+        <Lucideicons.file_clock :if={@pro_forma} class="size-4 shrink-0" />
+      </span>
+      <span class="md:sr-only">{@label}</span>
+    </.button>
+    """
+  end
+
+  defp documents_label(0, true), do: gettext("Pro forma")
+
+  defp documents_label(count, false), do: ngettext("%{count} correction", "%{count} corrections", count)
+
+  defp documents_label(count, true), do: documents_label(count, false) <> " · " <> documents_label(0, true)
+
+  attr :invoice, :any, required: true, doc: "the invoice the document belongs to"
+
+  attr :document, :any,
+    required: true,
+    doc: "the invoice as it was issued, or one of its corrections"
+
+  attr :amount, Money, required: true, doc: "what the document adds to the invoice"
+  attr :projects, :map, required: true
+  attr :columns, :list, required: true
+  attr :return_to, :string, required: true
+
+  # One document of a corrected invoice. The whole invoice is paid, skipped and assigned to a
+  # project, so its documents show none of these, only what they are; a correction on its way to
+  # KSeF says that instead.
+  defp document_row(assigns) do
+    %{invoice: invoice, document: document, return_to: return_to} = assigns
+    correction? = document.id != invoice.id
+
+    assigns =
+      assign(assigns,
+        correction?: correction?,
+        kind: if(correction?, do: gettext("Correction"), else: gettext("Original invoice")),
+        status: if(correction?, do: correction_status(document)),
+        navigate: Navigation.invoice_document_path(invoice, document.id, return_to),
+        sales?: match?(%SalesInvoice{}, invoice)
+      )
+
+    ~H"""
+    <tr id={"#{@document.id}-document"} class={mobile_row_styles(false)}>
+      <td
+        :for={column <- @columns}
+        class={
+          [
+            "bg-white py-2",
+            mobile_cell_styles(column),
+            column == "project" && "in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
+            column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
+            String.ends_with?(column, "date") && "font-light",
+            # A document lowering the invoice stays on the invoice's side of the ledger.
+            column == "amount" && "rounded-r-md",
+            column == "amount" && @sales? && "bg-teal-200! text-teal-800",
+            column == "amount" && !@sales? && "bg-rust-200! text-rust-700"
+          ]
+        }
+      >
+        <div
+          :if={column == "party"}
+          class={["flex w-full items-center gap-1.5 *:min-w-0", party_width_styles(@projects)]}
+        >
+          <.icon name="hero-arrow-turn-down-right" class="size-3 shrink-0 text-grey-600" />
+          <.link kind="unstyled" navigate={@navigate} class="hover:underline">
+            <.party_cell_content
+              party={document_number(@document)}
+              phone_label={@kind}
+              invoice_source_badge_variant={invoice_source_badge_variant(@document)}
+            />
+          </.link>
+        </div>
+        <.date_value
+          :if={column == "issue_date" && @document.issue_date}
+          date={@document.issue_date}
+        />
+        <.date_value :if={column == "due_date" && @document.due_date} date={@document.due_date} />
+        <.render_cell
+          :if={column == "status" && @status}
+          column="status"
+          status={@status}
+          invoicing_entry={@document}
+        />
+        <span :if={column == "status" && !@status} class="text-sm text-grey-600">{@kind}</span>
+        <div :if={column == "amount"} class="py-2 pr-5 text-right">
+          {if(@correction? && Money.positive?(@amount), do: "+")}{@amount}
+        </div>
+      </td>
+    </tr>
+    """
+  end
+
+  defp correction_status(%SalesInvoice{} = correction), do: sales_invoice_status(correction, nil)
+  defp correction_status(%CostInvoice{}), do: nil
+
+  defp pro_forma(%SalesInvoice{pro_forma: pro_forma}), do: pro_forma
+  defp pro_forma(%CostInvoice{}), do: nil
+
+  defp correction_count(%SalesInvoice{corrections: corrections}), do: length(corrections)
+  defp correction_count(%CostInvoice{correction_invoices: corrections}), do: length(corrections)
+
+  # The documents of a corrected invoice, the newest first, each with what it adds to the invoice.
+  defp documents(%{corrections: []}), do: []
+  defp documents(%{correction_invoices: []}), do: []
+
+  # A sales correction states the invoice anew, so it adds the difference from the state before it.
+  defp documents(%SalesInvoice{} = invoice) do
+    corrections =
+      for correction <- SalesInvoiceChain.annotate(invoice),
+          do: {correction, amount_change(correction.reference_invoice.amount, correction.amount)}
+
+    Enum.reverse([{invoice, invoice.amount} | corrections])
+  end
+
+  # A correction of a cost states only the difference.
+  defp documents(%CostInvoice{} = invoice),
+    do: Enum.reverse([{invoice, invoice.amount} | Enum.map(invoice.correction_invoices, &{&1, &1.amount})])
+
+  defp amount_change(%Money{currency: currency} = before, %Money{currency: currency} = amount),
+    do: Money.sub!(amount, before)
+
+  # A correction that changed the currency has no difference to state.
+  defp amount_change(_before, amount), do: amount
+
+  defp document_number(%SalesInvoice{invoice_number: number}), do: number
+  defp document_number(%CostInvoice{invoice_identifier: identifier}), do: identifier
+
+  defp draft?(%SalesInvoice{invoice_number: number}), do: is_nil(number)
+  defp draft?(%struct{}), do: struct in [ProFormaInvoice, ExpectedTransaction]
 
   # The project column takes part of the room the party may use on wide screens.
   defp party_width_styles(nil), do: "max-w-[50vw] max-md:max-w-none"
@@ -661,8 +909,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   defp mobile_cell_styles(_status_or_second_date), do: "max-md:hidden"
 
-  # An expectation has no projects of its own; its linked transaction carries them.
-  defp render_cell(%{column: "project", invoicing_entry: %ExpectedTransaction{}} = assigns), do: ~H""
+  # An expectation has no projects of its own; its linked transaction carries them. A pro forma
+  # is not analysed; the invoice made from it is.
+  defp render_cell(%{column: "project", invoicing_entry: %struct{}} = assigns)
+       when struct in [ExpectedTransaction, ProFormaInvoice], do: ~H""
 
   defp render_cell(%{column: "project"} = assigns) do
     ~H"""
@@ -680,7 +930,8 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   end
 
   # amount is differently rendered (has a background color that fills the cell)
-  defp render_cell(%{column: "amount", invoicing_entry: %ExpectedTransaction{}} = assigns) do
+  defp render_cell(%{column: "amount", invoicing_entry: %struct{}} = assigns)
+       when struct in [ExpectedTransaction, ProFormaInvoice] do
     ~H"""
     <div class="relative py-2 pr-5 text-right">
       {@invoicing_entry.amount}
@@ -695,6 +946,44 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       description={@invoicing_entry.description}
       expected_transaction={if(income_for_entry(@invoicing_entry), do: :income, else: :expense)}
     />
+    """
+  end
+
+  defp render_cell(%{column: "party", invoicing_entry: %ProFormaInvoice{} = pro_forma} = assigns) do
+    assigns =
+      assign(assigns,
+        navigate: Navigation.pro_forma_show_path(pro_forma, assigns.return_to),
+        description: Enum.map_join(pro_forma.items, ", ", & &1.name)
+      )
+
+    ~H"""
+    <.link kind="unstyled" navigate={@navigate} class="hover:underline">
+      <.party_cell_content
+        party={@invoicing_entry.buyer_display_name_label}
+        description={@description}
+        invoice_source_badge_variant="pro_forma"
+        phone_label={gettext("Pro forma")}
+      />
+    </.link>
+    """
+  end
+
+  # Stands where a draft says "Draft version".
+  defp render_cell(%{column: "status", invoicing_entry: %ProFormaInvoice{}} = assigns) do
+    ~H"""
+    <div
+      id={"status-#{@invoicing_entry.id}"}
+      phx-hook="Tippy"
+      data-tippy-delay="1000"
+      data-tippy-content={
+        gettext("This is a pro forma — it does not go to KSeF and does not count as a sale.")
+      }
+      class="flex w-32 flex-row gap-2 overflow-hidden"
+    >
+      <div class="flex h-6 w-full items-center justify-center rounded-md bg-grey-200 px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
+        {gettext("Pro forma")}
+      </div>
+    </div>
     """
   end
 
@@ -1428,6 +1717,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   attr :invoice_source_badge_variant, :string, default: nil
   attr :expected_transaction, :atom, default: nil, values: [nil, :income, :expense]
 
+  attr :phone_label, :string,
+    default: nil,
+    doc: "what the entry is, before its description on phones, where the status column is hidden"
+
   defp party_cell_content(assigns) do
     ~H"""
     <div class="flex min-w-0 items-center gap-2.5">
@@ -1452,8 +1745,16 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         @description not in [nil, ""] && "text-grey-600"
       ]}>
         <span class="text-black max-xl:block max-xl:truncate">{@party}</span>
-        <span :if={@description not in [nil, ""]} class="text-sm max-xl:block max-xl:truncate">
-          {@description}
+        <span
+          :if={@description not in [nil, ""] or @phone_label}
+          class={[
+            "text-sm max-xl:block max-xl:truncate",
+            @description in [nil, ""] && "text-grey-600 md:hidden"
+          ]}
+        >
+          <span :if={@phone_label} class="md:hidden">
+            {@phone_label}{if(@description not in [nil, ""], do: " · ")}
+          </span>{@description}
         </span>
       </span>
     </div>

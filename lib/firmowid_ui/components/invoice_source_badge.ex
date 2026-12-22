@@ -12,7 +12,7 @@ defmodule FirmowidUI.Components.InvoiceSourceBadge do
   Renders an invoice source badge.
   """
   @spec invoice_source_badge(map()) :: Rendered.t()
-  variant :variant, ~w(cost_external cost_ksef sales sales_draft sales_ksef),
+  variant :variant, ~w(cost_external cost_ksef pro_forma sales sales_draft sales_ksef),
     default: "cost_external",
     doc: "Visual invoice badge variant."
 
@@ -28,6 +28,7 @@ defmodule FirmowidUI.Components.InvoiceSourceBadge do
   styles :variant,
     cost_external: "bg-rust-200",
     cost_ksef: "bg-rust-200",
+    pro_forma: "bg-teal-200",
     sales: "bg-teal-200",
     sales_draft: "bg-teal-200",
     sales_ksef: "bg-teal-200"
@@ -56,6 +57,7 @@ defmodule FirmowidUI.Components.InvoiceSourceBadge do
         {case @variant do
           "cost_external" -> gettext("Invoice from outside KSeF")
           "cost_ksef" -> gettext("Invoice from the National e-Invoice System")
+          "pro_forma" -> gettext("Pro forma issued in Firmowid")
           "sales" -> gettext("Invoice issued in Firmowid")
           "sales_draft" -> gettext("Draft being issued in Firmowid")
           "sales_ksef" -> gettext("Invoice from the National e-Invoice System")
@@ -67,6 +69,11 @@ defmodule FirmowidUI.Components.InvoiceSourceBadge do
       />
       <Lucideicons.file_pen_line
         :if={@variant in ["sales", "sales_draft"]}
+        class="fw-invoice-source-badge-icon text-teal-800"
+      />
+      <%!-- A document waiting for a payment, unlike the pen of an invoice being written. --%>
+      <Lucideicons.file_clock
+        :if={@variant == "pro_forma"}
         class="fw-invoice-source-badge-icon text-teal-800"
       />
       <span

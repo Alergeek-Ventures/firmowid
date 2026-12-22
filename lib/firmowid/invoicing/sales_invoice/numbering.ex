@@ -12,14 +12,15 @@ defmodule Firmowid.Invoicing.SalesInvoice.Numbering do
   @type sequence :: {:monthly | :yearly, String.t() | nil}
 
   @monthly_number_regex ~r/^(\d+)\/(\d+)\/(\d+)(?:\/(.+))?$/
-  @yearly_number_regex ~r/^(?:([A-Z]+)\/)?(\d+)\/(\d{4})$/
+  @yearly_number_regex ~r/^(?:([A-Z]+(?:\/[A-Z]+)*)\/)?(\d+)\/(\d{4})$/
 
   @doc """
   Parses an invoice number in one of the supported numbering formats:
 
     * monthly `NN/MM/YYYY[/SERIES]`, e.g. `01/10/2026` or `01/10/2026/A`,
     * yearly `[PREFIX/]N/YYYY`, e.g. `1/2026` or `BC/1/2026`, where `PREFIX`
-      is uppercase ASCII letters (usually the organization initials).
+      is uppercase ASCII letters (usually the organization initials), in one or
+      more groups, e.g. `PF/BC/1/2026` for a pro forma.
 
   Returns the numbering `format` (`:monthly` or `:yearly`), counter, month
   (`nil` for yearly numbers), year and optional series (the suffix of a
@@ -175,6 +176,48 @@ defmodule Firmowid.Invoicing.SalesInvoice.Numbering do
     numbers
     |> next_numbers(date, [{format, series}])
     |> Map.fetch!({format, series})
+  end
+
+  @doc """
+  Suggests the next pro forma number on `date`, given the numbers of the organization's pro formas,
+  the newest first: the next one in the sequence of the latest, or `PF/1/2026` for the first.
+  """
+  @spec next_pro_forma_number([String.t()], Date.t()) :: String.t()
+  def next_pro_forma_number(numbers, date) do
+    {format, series} =
+      case parse_invoice_number(List.first(numbers)) do
+        {:ok, %{format: format, series: series}} -> {format, series}
+        :error -> {:yearly, "PF"}
+      end
+
+    next_number(numbers, format, date, series)
+  end
+
+  @doc """
+  Suggests the next number of every pro forma sequence worth offering on `date`, given the numbers
+  of the organization's pro formas and its initials: `PF/N/YYYY`, `PF/INITIALS/N/YYYY`,
+  `PROFORMA/N/YYYY`, the monthly `NN/MM/YYYY/PF`, and every sequence already used. Each new one
+  names the pro forma, so its number is never mistaken for an invoice's in a transfer's title.
+  """
+  @spec next_pro_forma_numbers([String.t()], Date.t(), String.t() | nil) :: %{
+          sequence() => String.t()
+        }
+  def next_pro_forma_numbers(numbers, date, initials) do
+    initials_sequences = if initials, do: [{:yearly, "PF/#{initials}"}], else: []
+
+    used_sequences =
+      Enum.flat_map(numbers, fn number ->
+        case parse_invoice_number(number) do
+          {:ok, %{format: format, series: series}} -> [{format, series}]
+          :error -> []
+        end
+      end)
+
+    sequences =
+      [{:yearly, "PF"}, {:yearly, "PROFORMA"}, {:monthly, "PF"}] ++
+        initials_sequences ++ used_sequences
+
+    next_numbers(numbers, date, Enum.uniq(sequences))
   end
 
   @doc """

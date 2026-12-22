@@ -1904,6 +1904,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       sort index: :asc
     end
 
+    # The pro forma the invoice was made from, if any.
+    has_one :pro_forma, Firmowid.Invoicing.ProFormaInvoice do
+      destination_attribute :sales_invoice_id
+    end
+
     has_many :email_deliveries, SalesInvoiceEmailDelivery do
       source_attribute :id
       destination_attribute :sales_invoice_id

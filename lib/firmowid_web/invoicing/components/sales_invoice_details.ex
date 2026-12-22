@@ -27,7 +27,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   @impl true
   def mount(socket) do
-    {:ok, socket |> attach_access_hook(:scope) |> assign(show_timeline: false, show_document: false)}
+    {:ok, socket |> attach_access_hook(:scope) |> assign(show_timeline: false)}
   end
 
   @impl true
@@ -65,6 +65,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :effective_amount,
           :effective_amount_due,
           :given_correction_shares,
+          :pro_forma,
           sales_invoice_items: [:net_value, :vat_value, :gross_value],
           collective_correction_shares: [correction: [:invoice_number, :issue_date]],
           corrections: [
@@ -131,9 +132,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       |> Enum.map(& &1.internal_note)
       |> Enum.reject(&is_nil/1)
 
+    documents = Enum.reverse([invoice | invoice.corrections])
+
     socket =
       socket
       |> assign(assigns)
+      |> assign_new(:shown_documents, fn -> assigns[:open_document] end)
+      |> update(:shown_documents, &InvoiceDetails.keep_shown_documents(&1, documents))
       |> assign_new(:cancel_view, fn -> cancel_view(assigns[:open_cancel_action]) end)
       |> assign(
         invoice: invoice,
@@ -152,7 +157,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           if(invoice.invoice_number && not cancelled?,
             do: buyer_vat_problem(latest_invoice_snapshot, assigns.scope)
           ),
-        invoices_for_preview: Enum.reverse([invoice | invoice.corrections]),
+        invoices_for_preview: documents,
         internal_notes: internal_notes,
         cancelled?: cancelled?,
         show_timeline_button: show_timeline_button?(submission_info)
@@ -685,8 +690,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             :if={!@show_timeline}
             id="invoice-details"
             data-motion-follow
-            title={if(@show_document, do: gettext("Invoice"), else: gettext("Details"))}
-            motion_key={if(@show_document, do: "document", else: "details")}
+            title={panel_title(@invoice, @shown_documents)}
+            motion_key={if(@shown_documents, do: "document", else: "details")}
           >
             <:action>
               <.button
@@ -698,13 +703,15 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 phx-target={@myself}
               >
                 <.figma_icon name="invoice_full" class="size-4" />
-                {if @show_document, do: gettext("Show details"), else: gettext("Show invoice")}
+                {if @shown_documents, do: gettext("Show details"), else: gettext("Show invoice")}
               </.button>
             </:action>
-            <%= if @show_document do %>
+            <%= if @shown_documents do %>
               <InvoiceDetails.invoice_preview>
                 <:subpreview
-                  :for={invoice <- @invoices_for_preview}
+                  :for={
+                    invoice <- InvoiceDetails.shown_documents(@invoices_for_preview, @shown_documents)
+                  }
                   invoice_number_label={invoice.invoice_number}
                 >
                   <Phoenix.Component.link href={Navigation.sales_invoice_pdf_path(invoice)} download>
@@ -743,6 +750,16 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   value={@invoice.invoice_number}
                   piece_id="inv-id"
                 />
+                <InvoicePage.detail_row :if={@invoice.pro_forma} label={gettext("Pro forma")}>
+                  <FirmowidUI.Components.Link.link
+                    id="show-pro-forma"
+                    kind="unstyled"
+                    navigate={Navigation.pro_forma_show_path(@invoice.pro_forma)}
+                    class="self-start text-sm text-grey-900 underline hover:text-teal-700"
+                  >
+                    {@invoice.pro_forma.number}
+                  </FirmowidUI.Components.Link.link>
+                </InvoicePage.detail_row>
                 <InvoicePage.detail_row
                   :if={@invoice.ksef_number != nil}
                   label={gettext("KSeF number")}
@@ -901,6 +918,23 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   attr :can_write, :boolean, required: true
   attr :assistant?, :boolean, required: true
 
+  # A draft made from a pro forma that a transfer has already paid.
+  defp payment_panel(%{state: :draft, invoice: %{transactions: [_ | _]}} = assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state="draft-matched"
+      title={gettext("Matched incoming payment")}
+    >
+      <InvoicePage.panel_text>
+        {gettext("The payment is already here. Once you issue the invoice, it will be settled.")}
+      </InvoicePage.panel_text>
+      <.matched_transfers invoice={@invoice} potential_transactions={@potential_transactions} />
+    </InvoicePage.panel>
+    """
+  end
+
   defp payment_panel(%{state: state} = assigns)
        when state in [:draft, :cancelled, :submitting, :ksef_failed, :awaiting_ksef] do
     ~H"""
@@ -976,20 +1010,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       <InvoicePage.panel_text>
         {gettext("This invoice is settled. Below is the payment that paid it.")}
       </InvoicePage.panel_text>
-      <div class="flex flex-col gap-2">
-        <InvoicePage.transfer_card
-          :for={transaction <- @invoice.transactions}
-          id={"matched-transaction-#{transaction.id}"}
-          accent="teal"
-          transaction={transaction}
-          name={transaction.debtor_name}
-          score={InvoicePage.score_of(@potential_transactions, transaction)}
-        >
-          <:action :if={match?([_], @invoice.transactions)}>
-            <.disconnect_button />
-          </:action>
-        </InvoicePage.transfer_card>
-      </div>
+      <.matched_transfers invoice={@invoice} potential_transactions={@potential_transactions} />
     </InvoicePage.panel>
     """
   end
@@ -1090,6 +1111,28 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp menu_has_short_items?(invoice, can_write_invoicing?) do
     can_write_invoicing? or not is_nil(invoice.ksef_number && invoice.ksef_invoice_checksum) or
       not is_nil(invoice.invoice_number && invoice.share_token)
+  end
+
+  attr :invoice, SalesInvoice, required: true
+  attr :potential_transactions, :list, required: true
+
+  defp matched_transfers(assigns) do
+    ~H"""
+    <div class="flex flex-col gap-2">
+      <InvoicePage.transfer_card
+        :for={transaction <- @invoice.transactions}
+        id={"matched-transaction-#{transaction.id}"}
+        accent="teal"
+        transaction={transaction}
+        name={transaction.debtor_name}
+        score={InvoicePage.score_of(@potential_transactions, transaction)}
+      >
+        <:action :if={match?([_], @invoice.transactions)}>
+          <.disconnect_button />
+        </:action>
+      </InvoicePage.transfer_card>
+    </div>
+    """
   end
 
   defp disconnect_button(assigns) do
@@ -1235,7 +1278,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   end
 
   def handle_event("toggle_document", _params, socket) do
-    {:noreply, update(socket, :show_document, &(not &1))}
+    {:noreply, update(socket, :shown_documents, &InvoiceDetails.toggle_documents/1)}
   end
 
   def handle_event("open_cancel_modal", %{"mode" => "cancel_and_new"}, socket),
@@ -1298,6 +1341,17 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   defp cancel_view(nil), do: %{open?: false, mode: :cancel}
   defp cancel_view(:cancel_and_reissue), do: %{open?: true, mode: :cancel_and_new}
+
+  # The panel names the document it shows alone; the page's own number is the original invoice's.
+  defp panel_title(_invoice, nil), do: gettext("Details")
+  defp panel_title(_invoice, :all), do: gettext("Invoice")
+
+  defp panel_title(%{id: id} = invoice, id), do: gettext("Invoice %{number}", number: invoice.invoice_number)
+
+  defp panel_title(invoice, id) do
+    correction = Enum.find(invoice.corrections, &(&1.id == id))
+    gettext("Correction %{number}", number: correction.invoice_number)
+  end
 
   defp show_timeline_button?(submission_info), do: SubmissionInfo.attempted?(submission_info)
 

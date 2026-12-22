@@ -115,8 +115,13 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   defp lead(_type, :en, nil, _number, _buyer), do: "The PDF is attached."
   defp lead(_type, :en, seller, _number, _buyer), do: "From #{seller}. The PDF is attached."
 
-  defp transfer(%{payment_method: :transfer, seller_account_number: account} = invoice, seller, lang)
-       when is_binary(account) and account != "" do
+  @doc """
+  The details a client pays `invoice` by transfer with, or nil when it is not paid so. Loaded
+  `:third_parties` are required. In English the account is a full IBAN.
+  """
+  @spec transfer(SalesInvoice.t(), String.t() | nil, :pl | :en) :: map() | nil
+  def transfer(%{payment_method: :transfer, seller_account_number: account} = invoice, seller, lang)
+      when is_binary(account) and account != "" do
     # An imported invoice whose factor collects the payment (RachunekBankowyFaktora), which its
     # correction repeats: the e-mail names no account rather than the seller's.
     if Enum.any?(invoice.third_parties, &(&1.role == :factor and is_binary(&1.account_number))) do
@@ -133,7 +138,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     end
   end
 
-  defp transfer(_invoice, _seller, _lang), do: nil
+  def transfer(_invoice, _seller, _lang), do: nil
 
   # A transfer from abroad needs the full IBAN. Polish account numbers are often
   # stored as the bare 26-digit NRB, so the country code is added and the
@@ -342,6 +347,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   defp format_date(%Date{} = date), do: Calendar.strftime(date, "%d.%m.%Y")
   defp format_date(nil), do: nil
 
-  defp content_language(%{buyer_country: "PL"}), do: :pl
-  defp content_language(_), do: :en
+  @doc "The language of the e-mails about `invoice`: Polish for a buyer in Poland, otherwise English."
+  @spec content_language(SalesInvoice.t()) :: :pl | :en
+  def content_language(%{buyer_country: "PL"}), do: :pl
+  def content_language(_invoice), do: :en
 end

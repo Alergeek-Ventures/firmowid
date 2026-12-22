@@ -14,6 +14,27 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
 
   alias Firmowid.Invoicing.SalesInvoice
 
+  @typedoc "What the panel shows of the invoice's documents: none, all of them or the one with the id."
+  @type shown_documents :: nil | :all | Ash.UUID.t()
+
+  @doc """
+  The panel's state after the documents changed: a document that is not among them, such as a
+  correction rejected by KSeF, gives way to the details.
+  """
+  @spec keep_shown_documents(shown_documents(), [struct()]) :: shown_documents()
+  def keep_shown_documents(:all, _documents), do: :all
+  def keep_shown_documents(id, documents), do: if(Enum.any?(documents, &(&1.id == id)), do: id)
+
+  @doc "The panel's state after its button: from the details to every document, and back."
+  @spec toggle_documents(shown_documents()) :: shown_documents()
+  def toggle_documents(nil), do: :all
+  def toggle_documents(_shown), do: nil
+
+  @doc "The documents the panel shows in the given state."
+  @spec shown_documents([struct()], shown_documents()) :: [struct()]
+  def shown_documents(documents, :all), do: documents
+  def shown_documents(documents, id), do: Enum.filter(documents, &(&1.id == id))
+
   slot :subpreview do
     attr :invoice_number_label, :string, required: true
   end

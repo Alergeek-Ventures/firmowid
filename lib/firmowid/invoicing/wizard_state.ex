@@ -29,6 +29,7 @@ defmodule Firmowid.Invoicing.WizardState do
   alias Firmowid.Invoicing.Actions.IssueWizardState
   alias Firmowid.Invoicing.Calculations
   alias Firmowid.Invoicing.Changes
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Validations
   alias Firmowid.Invoicing.VatExemption
@@ -40,6 +41,8 @@ defmodule Firmowid.Invoicing.WizardState do
 
     references do
       reference :organization, on_delete: :delete, index?: true
+      reference :pro_forma, on_delete: :nilify, index?: true
+      reference :transaction, on_delete: :nilify, index?: true
     end
 
     # Mirrors `Validations.ValidateBuyerOtherTaxId`, so no write path can mark another buyer.
@@ -53,6 +56,7 @@ defmodule Firmowid.Invoicing.WizardState do
 
   code_interface do
     define :create, action: :create
+    define :create_from_pro_forma, args: [:pro_forma_id]
     define :update_counterparty, action: :update_counterparty
     define :update_buyer_details, action: :update_buyer_details
     define :clear_counterparty, action: :clear_counterparty
@@ -64,6 +68,7 @@ defmodule Firmowid.Invoicing.WizardState do
     define :populate_from_invoice, action: :populate_from_invoice
     define :destroy, action: :destroy
     define :issue, args: [:state_id]
+    define :issue_pro_forma, args: [:state_id, :number]
     define :preview, args: [:state_id]
   end
 
@@ -93,6 +98,17 @@ defmodule Firmowid.Invoicing.WizardState do
       run IssueWizardState
     end
 
+    action :issue_pro_forma, :struct do
+      description "Issue the pro forma collected in a browser wizard, then discard its state."
+      constraints instance_of: ProFormaInvoice
+
+      argument :state_id, :uuid_v7, allow_nil?: false
+      argument :number, :string, allow_nil?: false
+      argument :should_send_email, :boolean, default: false
+
+      run {IssueWizardState, pro_forma?: true}
+    end
+
     # Its items go with it: the database deletes them along with the state.
     destroy :destroy do
       description "Delete a wizard draft and its items."
@@ -113,7 +129,19 @@ defmodule Firmowid.Invoicing.WizardState do
     create :create do
       description "Create a new wizard draft for the current organization."
       primary? true
-      accept [:organization_id]
+      accept [:organization_id, :ksef_invoice_kind]
+    end
+
+    create :create_from_pro_forma do
+      description "Create a wizard draft of a pro forma's VAT invoice, complete up to the preview step."
+      accept []
+
+      argument :pro_forma_id, :uuid, allow_nil?: false
+
+      argument :transaction_id, :uuid,
+        description: "The transfer that paid the pro forma: the sale date is its booking date, otherwise today."
+
+      change Changes.FillWizardFromProForma
     end
 
     update :update_counterparty do
@@ -287,11 +315,15 @@ defmodule Firmowid.Invoicing.WizardState do
       accept [:sale_date, :due_date, :payment_method, :seller_account_number]
       change set_attribute(:step, :preview)
 
-      validate present([:sale_date]), message: gettext_noop("Sale date is required")
+      # A pro forma documents no sale, so it states no sale date.
+      validate present([:sale_date]),
+        message: gettext_noop("Sale date is required"),
+        where: attribute_does_not_equal(:ksef_invoice_kind, :pro_forma)
+
       # An advance invoice is paid on issue, so issuing it sets its due date to the sale date.
       validate present([:due_date]),
         message: gettext_noop("Payment due date is required"),
-        where: attribute_equals(:ksef_invoice_kind, :vat)
+        where: attribute_does_not_equal(:ksef_invoice_kind, :advance)
 
       validate present([:payment_method]), message: gettext_noop("Payment method is required")
 
@@ -462,7 +494,7 @@ defmodule Firmowid.Invoicing.WizardState do
       public?: true
 
     attribute :ksef_invoice_kind, :atom,
-      constraints: [one_of: [:vat, :advance]],
+      constraints: [one_of: [:vat, :advance, :pro_forma]],
       default: :vat,
       allow_nil?: false,
       public?: true
@@ -504,6 +536,15 @@ defmodule Firmowid.Invoicing.WizardState do
       public? true
     end
 
+    # The pro forma whose invoice this is, and the transfer that paid it. Issuing links both.
+    belongs_to :pro_forma, ProFormaInvoice do
+      allow_nil? true
+    end
+
+    belongs_to :transaction, Firmowid.Finances.Transaction do
+      allow_nil? true
+    end
+
     has_many :items, WizardState.Item do
       destination_attribute :wizard_state_id
       sort index: :asc
@@ -536,10 +577,11 @@ defmodule Firmowid.Invoicing.WizardState do
     calculate :is_payment_complete,
               :boolean,
               expr(
-                not is_nil(sale_date) and not is_nil(payment_method) and
+                not is_nil(payment_method) and
+                  (ksef_invoice_kind == :pro_forma or not is_nil(sale_date)) and
                   (ksef_invoice_kind == :advance or not is_nil(due_date))
               ) do
-      description "Whether the payment step holds everything the preview needs; advance invoices take no due date."
+      description "Whether the payment step holds everything the preview needs; an advance invoice takes no due date and a pro forma no sale date."
     end
 
     # Display name calculation — mirrors SalesInvoice.buyer_display_name_label

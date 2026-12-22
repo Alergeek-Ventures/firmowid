@@ -134,7 +134,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
          idempotency_key,
          ash_opts
        ) do
-    {subject, text_body, html_body} =
+    content =
       SalesInvoiceEmailContentBuilder.build(
         invoice,
         delivery_type,
@@ -143,6 +143,22 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
         ash_opts
       )
 
+    send_document(invoice, organization, recipient_email, content, pdf_binary, idempotency_key)
+  end
+
+  @doc """
+  Sends a document's built e-mail with its PDF to one recipient. The organization needs its
+  `:owner` loaded, who gets the replies when the company has no address for invoices.
+  """
+  @spec send_document(
+          SalesInvoice.t(),
+          Core.Organization.t(),
+          String.t(),
+          {String.t(), String.t(), String.t()},
+          binary(),
+          String.t()
+        ) :: {:ok, map()} | {:error, term()}
+  def send_document(invoice, organization, recipient_email, {subject, text_body, html_body}, pdf_binary, idempotency_key) do
     pdf_attachment =
       Swoosh.Attachment.new({:data, pdf_binary},
         filename: "#{invoice.invoice_number || "faktura"}.pdf",

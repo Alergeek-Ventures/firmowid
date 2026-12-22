@@ -277,7 +277,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 
 ### Secondary
 - **Deep Sea Teal** (`teal-700`): the colour of sales and revenue. Sales-invoice accents, income rows, sales-side primary buttons, and date-picker selection. Deeper steps handle hover, active and text on teal tints.
-- **Sea Teal Tint / Wash** (`teal-200`, `teal-100`): pastel backgrounds for sales-side secondary buttons, sales and KSeF source badges, and income cells.
+- **Sea Teal Tint / Wash** (`teal-200`, `teal-100`): pastel backgrounds for sales-side secondary buttons, sales and KSeF source badges, and income cells. `teal-100` is also the band of a pro forma's page: it announces income but is no sale, so it stays lighter than an invoice's `teal-200` band (`InvoicePage.band` with `pale`).
 
 ### Tertiary
 - **Moss** (`moss-700` on `moss-200`): positive outcomes such as matched transactions and success states and buttons.
@@ -571,8 +571,9 @@ sidebar links use 4px. Do not add other arbitrary radii.
 Full pills (`rounded-full`) are only for toggle switches, avatars, filter chips
 and round counters. The marketing landing page keeps its own scaled radii.
 
-Borders are 1px `grey-200`. Dashed borders mark drop zones and empty
-placeholders.
+Borders are 1px `grey-200`. Dashed borders mark drop zones, empty
+placeholders, and list entries that are not final documents: drafts, expected
+transactions and pro formas.
 
 ## Icons
 
@@ -669,7 +670,8 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 ### Invoice Source Badge (signature)
 A small rounded tile (36×24 or 48×32, 3px radius) whose fill names the ledger
 side (rust tint for costs, teal tint for sales and KSeF sales) and whose icon
-names the source (KSeF, external, drafted in Firmowid). This is the clearest
+names the source (KSeF, external, drafted in Firmowid) or, on a pro forma, that
+the document waits for a payment (a page with a clock). This is the clearest
 expression of the Two Sides of the Ledger Rule.
 
 ### Cards / Containers

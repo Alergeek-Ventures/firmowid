@@ -119,6 +119,59 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     refute has_element?(view, "#bank-transfer-modal")
   end
 
+  test "the documents of a corrected invoice unfold on the list, and each opens on its own", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    invoice = sales_invoice_fixture!(admin)
+
+    [first, second] =
+      for {number, price} <- [{"KOR/1", "80"}, {"KOR/2", "90"}] do
+        seed_correction!(admin, invoice, %{
+          invoice_number: number,
+          sales_invoice_items: [
+            %{
+              name: "Line",
+              quantity: Decimal.new("1"),
+              unit: "szt",
+              unit_price: Decimal.new(price)
+            }
+          ]
+        })
+      end
+
+    conn = log_in_user(conn, admin)
+    {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+    render_async(list)
+
+    refute has_element?(list, "[id='#{invoice.id}-document']")
+    list |> element("[id='#{invoice.id}-toggle']", "2 korekty") |> render_click()
+
+    # Each document states what it adds: 100, then 80 instead of 100, then 90 instead of 80.
+    assert has_element?(list, "[id='#{invoice.id}-document']", "123,00")
+    assert has_element?(list, "[id='#{first.id}-document']", "-24,60")
+    assert has_element?(list, "[id='#{second.id}-document']", "+12,30")
+
+    {:ok, page, _html} =
+      list
+      |> element("[id='#{first.id}-document'] a")
+      |> render_click()
+      |> follow_redirect(conn)
+
+    assert has_element?(page, "#invoice-details", "Korekta KOR/1")
+    assert has_element?(page, "#invoice-details a[href*='#{first.id}']")
+    refute has_element?(page, "#invoice-details a[href*='#{second.id}']")
+
+    {:ok, page, _html} = live(conn, Navigation.invoice_document_path(invoice, invoice.id))
+
+    assert has_element?(page, "#invoice-details", "Faktura #{invoice.invoice_number}")
+    refute has_element?(page, "#invoice-details a[href*='#{first.id}']")
+
+    # The correction's own address leads to the same place.
+    assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/sprzedazowe/#{second.id}")
+    assert to == Navigation.invoice_document_path(invoice, second.id)
+  end
+
   test "invoicing role sees an invoice without a share link it cannot create", %{conn: conn} do
     admin = admin_fixture()
     invoicing_user = user_in_org_fixture(admin.member.organization_id, %{role: :invoicing})

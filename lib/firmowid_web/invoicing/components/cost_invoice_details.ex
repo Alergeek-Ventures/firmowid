@@ -24,11 +24,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   @impl true
   def mount(socket) do
-    {:ok,
-     assign(attach_access_hook(socket, :scope),
-       show_timeline: false,
-       show_document: false
-     )}
+    {:ok, assign(attach_access_hook(socket, :scope), show_timeline: false)}
   end
 
   @impl true
@@ -45,11 +41,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
     socket =
       if Map.has_key?(assigns, :invoice) do
-        assign(
-          socket,
-          :invoices_for_preview,
-          Enum.reverse([assigns.invoice | assigns.invoice.correction_invoices])
-        )
+        documents = Enum.reverse([assigns.invoice | assigns.invoice.correction_invoices])
+
+        socket
+        |> assign(:invoices_for_preview, documents)
+        |> assign_new(:shown_documents, fn -> assigns[:open_document] end)
+        |> update(:shown_documents, &InvoiceDetails.keep_shown_documents(&1, documents))
       else
         socket
       end
@@ -217,8 +214,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             :if={!@show_timeline}
             id="invoice-details"
             data-motion-follow
-            title={if(@show_document, do: gettext("Invoice"), else: gettext("Details"))}
-            motion_key={if(@show_document, do: "document", else: "details")}
+            title={panel_title(@invoice, @shown_documents)}
+            motion_key={if(@shown_documents, do: "document", else: "details")}
           >
             <:action>
               <.button
@@ -230,13 +227,15 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
                 phx-target={@myself}
               >
                 <.figma_icon name="invoice_full" class="size-4" />
-                {if @show_document, do: gettext("Show details"), else: gettext("Show invoice")}
+                {if @shown_documents, do: gettext("Show details"), else: gettext("Show invoice")}
               </.button>
             </:action>
-            <%= if @show_document do %>
+            <%= if @shown_documents do %>
               <InvoiceDetails.invoice_preview>
                 <:subpreview
-                  :for={invoice <- @invoices_for_preview}
+                  :for={
+                    invoice <- InvoiceDetails.shown_documents(@invoices_for_preview, @shown_documents)
+                  }
                   invoice_number_label={invoice.invoice_identifier}
                 >
                   <.preview invoice={invoice} />
@@ -640,6 +639,17 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     """
   end
 
+  # The panel names the document it shows alone; the page's own number is the original invoice's.
+  defp panel_title(_invoice, nil), do: gettext("Details")
+  defp panel_title(_invoice, :all), do: gettext("Invoice")
+
+  defp panel_title(%{id: id} = invoice, id), do: gettext("Invoice %{number}", number: invoice.invoice_identifier)
+
+  defp panel_title(invoice, id) do
+    correction = Enum.find(invoice.correction_invoices, &(&1.id == id))
+    gettext("Correction %{number}", number: correction.invoice_identifier)
+  end
+
   defp preview_type(nil), do: :none
 
   defp preview_type(%{blob_path: path}) when is_binary(path) do
@@ -676,7 +686,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   end
 
   def handle_event("toggle_document", _params, socket) do
-    {:noreply, update(socket, :show_document, &(not &1))}
+    {:noreply, update(socket, :shown_documents, &InvoiceDetails.toggle_documents/1)}
   end
 
   def handle_event("restore_description", _params, socket) do

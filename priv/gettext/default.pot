@@ -64,6 +64,11 @@ msgstr ""
 msgid "%{amount} stayed"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{amount} to pay by %{date}."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_payout_details.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
@@ -223,6 +228,13 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "%{count} candidate salary"
 msgid_plural "%{count} candidate salaries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} correction"
+msgid_plural "%{count} corrections"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -715,6 +727,11 @@ msgstr ""
 msgid "%{sellers} and %{remaining} more."
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{seller} sent you a pro forma invoice. The PDF is attached."
+msgstr ""
+
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "%{shown} of %{total} organizations"
@@ -1082,6 +1099,11 @@ msgstr ""
 msgid "A refund in Stripe becomes a correction of its invoice, sent to KSeF too."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
+#, elixir-autogen, elixir-format
+msgid "A request for payment, not an invoice: it does not go to KSeF and does not count as a sale. Once the client pays, you create an invoice from it."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparties.html.heex
 #, elixir-autogen, elixir-format
 msgid "A restored counterparty returns to the active list with its whole history of invoices and transactions."
@@ -1431,6 +1453,7 @@ msgstr ""
 msgid "Account name"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Account number"
@@ -2116,6 +2139,8 @@ msgstr ""
 msgid "Amount due"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice settlement"
@@ -2335,6 +2360,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "An invoice sent to KSeF cannot be deleted. Issue a correction invoice."
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "An invoice was already created from this pro forma."
 msgstr ""
 
 #: lib/firmowid/ksef/submission_failure.ex
@@ -3105,6 +3135,11 @@ msgstr ""
 msgid "Bank transfer"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "Bank transfer details"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Bank transfer details in Firmowid with a suggested invoice to confirm"
@@ -3468,6 +3503,7 @@ msgstr ""
 msgid "Buy the %{plan} plan"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -5459,6 +5495,7 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/change_request.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Correction"
@@ -5471,6 +5508,8 @@ msgid "Correction"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invoice.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Correction %{number}"
@@ -6233,6 +6272,11 @@ msgstr ""
 msgid "Country is required"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Create VAT invoice"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Create a free account"
@@ -6249,6 +6293,7 @@ msgstr ""
 msgid "Create account"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Create an account"
@@ -6257,6 +6302,11 @@ msgstr ""
 #: lib/firmowid_web/auth/views/registration.ex
 #, elixir-autogen, elixir-format
 msgid "Create an account and fill in a short form to use Firmowid in %{client}. Then you will return to %{client}."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Create invoice"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -6274,6 +6324,11 @@ msgstr ""
 msgid "Create new"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Create without a payment"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Create your first invoice"
@@ -6282,6 +6337,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Created"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
+#, elixir-autogen, elixir-format
+msgid "Created from pro forma"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -6583,6 +6643,7 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/delegation.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
@@ -6617,6 +6678,11 @@ msgstr ""
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Delete organization permanently"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Delete pro forma %{number}?"
 msgstr ""
 
 #: lib/firmowid_web/management/views/project.html.heex
@@ -6782,6 +6848,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/hero.ex
 #, elixir-autogen, elixir-format
 msgid "Developed by %{company} for"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Did one of these payments pay the pro forma? The invoice takes its sale date from the payment, and today's date as the issue date."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
@@ -7082,6 +7153,7 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/download_modal.ex
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "Download"
@@ -7564,6 +7636,16 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Email the invoice to the counterparty after receiving the KSeF number"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
+#, elixir-autogen, elixir-format
+msgid "Email the pro forma to the client"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Email to the client"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -9381,6 +9463,11 @@ msgstr ""
 msgid "Hang in there while we get back on track"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Has the client paid? The invoice takes its details from the pro forma and today's sale date. You check it before it is sent to KSeF."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Hatched: suggested by Firmowid"
@@ -10128,6 +10215,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Internal description"
@@ -10146,6 +10234,11 @@ msgstr ""
 #: lib/firmowid_ui/invoicing/components/invoice_notes.ex
 #, elixir-autogen, elixir-format
 msgid "Internal note, not shown on the invoice (only in Firmowid)"
+msgstr ""
+
+#: lib/firmowid_ui/invoicing/components/invoice_notes.ex
+#, elixir-autogen, elixir-format
+msgid "Internal note, not shown on the pro forma (only in Firmowid)"
 msgstr ""
 
 #: lib/firmowid/ksef/validations/validate_ksef_token.ex
@@ -10233,6 +10326,7 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
 #: lib/firmowid_web/settings/components/integrations.ex
 #, elixir-autogen, elixir-format
@@ -10240,6 +10334,8 @@ msgid "Invoice"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
@@ -10249,6 +10345,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice details"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_status.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice draft"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
@@ -10284,6 +10386,7 @@ msgstr ""
 msgid "Invoice is being sent"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_status.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice issued"
@@ -10630,6 +10733,7 @@ msgstr ""
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Issue date"
@@ -10649,6 +10753,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Issue like last time"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
+#, elixir-autogen, elixir-format
+msgid "Issue pro forma"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -10684,6 +10793,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgctxt "entries table column"
+msgid "Issued"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_status.ex
+#, elixir-autogen, elixir-format
+msgctxt "pro forma"
 msgid "Issued"
 msgstr ""
 
@@ -12095,6 +12210,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "More actions"
 msgstr ""
@@ -13212,6 +13328,11 @@ msgstr ""
 msgid "Note on the invoice"
 msgstr ""
 
+#: lib/firmowid_ui/invoicing/components/invoice_notes.ex
+#, elixir-autogen, elixir-format
+msgid "Note on the pro forma"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #, elixir-autogen, elixir-format
 msgid "Note:"
@@ -13675,6 +13796,11 @@ msgstr ""
 msgid "Open business trip: %{title}"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Open draft"
+msgstr ""
+
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "Open in Firmowid"
@@ -13864,6 +13990,11 @@ msgstr ""
 #: lib/firmowid/invoicing/third_party_role.ex
 #, elixir-autogen, elixir-format
 msgid "Original entity"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#, elixir-autogen, elixir-format
+msgid "Original invoice"
 msgstr ""
 
 #: lib/firmowid/timetracker/leave_request_emails.ex
@@ -14184,6 +14315,11 @@ msgctxt "invoice status"
 msgid "Paid"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Paid another way? The invoice will have today's sale date."
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Paid features"
@@ -14366,8 +14502,10 @@ msgstr ""
 msgid "Payment details"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
 msgid "Payment due date"
@@ -14865,11 +15003,46 @@ msgstr ""
 msgid "Private key password"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
+#, elixir-autogen, elixir-format
+msgid "Pro forma"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
+#, elixir-autogen, elixir-format
+msgid "Pro forma details"
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "Pro forma invoice %{number}"
+msgstr ""
+
+#: lib/firmowid_ui/components/invoice_source_badge.ex
+#, elixir-autogen, elixir-format
+msgid "Pro forma issued in Firmowid"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
+#, elixir-autogen, elixir-format
+msgid "Pro forma number"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
+#, elixir-autogen, elixir-format
+msgid "Pro forma preview"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Problem with reading payments"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_payment.html.heex
@@ -15235,6 +15408,7 @@ msgstr ""
 msgid "Received on %{date}"
 msgstr ""
 
+#: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid/invoicing/third_party_role.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -15561,6 +15735,16 @@ msgstr ""
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #, elixir-autogen, elixir-format
 msgid "Replies to this email go to %{email}."
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "Reply to this email to write to %{seller}."
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "Reply to this email to write to the seller."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -15920,6 +16104,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Sale date:"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Sale date: %{date}"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -16428,8 +16617,14 @@ msgid "Send a new code"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Send again"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Send as PDF"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -16445,6 +16640,11 @@ msgstr ""
 #: lib/firmowid_web/auth/views/forgot_password.ex
 #, elixir-autogen, elixir-format
 msgid "Send password reset instructions"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Send pro forma %{number} to %{email}?"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -16515,6 +16715,11 @@ msgstr ""
 msgid "Sending the invoice to KSeF failed. Our team has been notified and is working on a fix."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Sending the pro forma…"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Sending to KSeF"
@@ -16535,6 +16740,7 @@ msgstr ""
 #: lib/firmowid_web/auth/views/login.ex
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #: lib/firmowid_web/invoicing/components/entries_table.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
@@ -16561,6 +16767,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Sent to %{email} %{time}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Sent to %{email} on %{date}."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
@@ -16875,6 +17086,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Show invoice"
 msgstr ""
@@ -17275,6 +17487,11 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Something went wrong. Try again."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Somewhere else"
@@ -17423,6 +17640,7 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -19601,6 +19819,11 @@ msgstr ""
 msgid "The payment for the %{plan} plan waits for your confirmation. Confirm it on the payment page, as you do when you pay online."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The payment is already here. Once you issue the invoice, it will be settled."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The payment method, Plan changes and cancellation are managed by any administrator of the Organization in the Subscription settings."
@@ -19654,6 +19877,36 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The policy applies to the firmowid.pl website and the Firmowid application operated by us. It does not apply to copies of Firmowid run by other entities on their own servers."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "The pro forma could not be sent. Check the client's address and send it again."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "The pro forma disappears for good. An invoice created from it stays."
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "The pro forma invoice is attached as a PDF."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "The pro forma was deleted."
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "The pro forma was issued in Firmowid."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
+#, elixir-autogen, elixir-format
+msgid "The pro forma was issued."
 msgstr ""
 
 #: lib/firmowid_web/management/views/project.ex
@@ -20369,6 +20622,11 @@ msgstr ""
 msgid "This is a draft invoice — the document has not been issued yet."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#, elixir-autogen, elixir-format
+msgid "This is a pro forma — it does not go to KSeF and does not count as a sale."
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "This is an indicative preview of the current month. The final settlement is based solely on the recorded snapshot."
@@ -20419,6 +20677,12 @@ msgstr ""
 #: lib/firmowid_ui/invoicing/components/invoice_number.ex
 #, elixir-autogen, elixir-format
 msgid "This number creates a gap in the numbering."
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_invoice.ex
+#: lib/firmowid_ui/invoicing/components/invoice_number.ex
+#, elixir-autogen, elixir-format
+msgid "This number is already in use."
 msgstr ""
 
 #: lib/firmowid_web/assistant/views/floating.ex
@@ -20980,6 +21244,11 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "Transfer matched"
+msgstr ""
+
+#: lib/firmowid/invoicing/pro_forma_email.ex
+#, elixir-autogen, elixir-format
+msgid "Transfer title"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
@@ -21711,6 +21980,7 @@ msgstr ""
 msgid "VAT group member – recipient"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
@@ -21834,6 +22104,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Visible on the invoice and in KSeF (invoice footer)"
+msgstr ""
+
+#: lib/firmowid_ui/invoicing/components/invoice_notes.ex
+#, elixir-autogen, elixir-format
+msgid "Visible on the pro forma"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
@@ -22023,6 +22298,12 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We do not allow providers to train general-purpose models on data from Firmowid."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "We do not have the client's email address. You can download the PDF and send it yourself."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -22277,6 +22558,11 @@ msgstr ""
 #: lib/firmowid_web/auth/views/forgot_password.ex
 #, elixir-autogen, elixir-format
 msgid "We will send a password reset link to your inbox"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "We will send the PDF to %{email}."
 msgstr ""
 
 #: lib/firmowid/analysis/introduction_email.ex

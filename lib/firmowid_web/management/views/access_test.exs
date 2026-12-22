@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Repo
   alias Firmowid.Scope
   alias FirmowidWeb.Core.Router
@@ -365,6 +366,29 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
         scope: %Scope{actor: admin, tenant: organization_id}
       )
 
+    pro_forma =
+      Ash.Seed.seed!(ProFormaInvoice, %{
+        number: "PF/OWN/1",
+        invoice_type: :poland,
+        issue_date: ~D[2026-09-10],
+        due_date: ~D[2026-09-24],
+        currency: "PLN",
+        amount: Money.new!("PLN", Decimal.new(123)),
+        buyer_type: :company,
+        buyer_full_name: "Own Buyer",
+        items: [
+          %{
+            index: 1,
+            name: "Own service",
+            quantity: Decimal.new(1),
+            unit: "szt.",
+            unit_price: Decimal.new(100),
+            vat_rate: "23"
+          }
+        ],
+        organization_id: organization_id
+      })
+
     transaction =
       Ash.Seed.seed!(Transaction, %{
         transaction_id: "TX-OWN-1",
@@ -388,6 +412,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
       delegation: delegation,
       cost_invoice: cost_invoice,
       sales_invoice: sales_invoice,
+      pro_forma: pro_forma,
       transaction: transaction,
       markers: []
     }
@@ -427,6 +452,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
       String.contains?(path, "/pracownicy/") -> records.employee.member.id
       String.contains?(path, "/kosztowe/") -> records.cost_invoice.id
       String.contains?(path, "/sprzedazowe/") -> records.sales_invoice.id
+      String.contains?(path, "/pro-forma/") -> records.pro_forma.id
       String.contains?(path, "/transakcje/") -> records.transaction.id
       true -> raise("param_id/2 has no record mapped for #{path}; seed one in own_records/2")
     end
