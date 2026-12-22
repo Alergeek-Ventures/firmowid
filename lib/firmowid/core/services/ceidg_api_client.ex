@@ -1,6 +1,7 @@
 defmodule Firmowid.Core.Services.CeidgApiClient do
   @moduledoc "CEIDG register of sole proprietorships, shared by invoicing and company registration."
 
+  alias Firmowid.Core.Services.RegisterAddress
   alias Firmowid.Core.Services.RegisterRateLimiter
 
   @doc """
@@ -18,6 +19,40 @@ defmodule Firmowid.Core.Services.CeidgApiClient do
 
       token ->
         with :ok <- RegisterRateLimiter.acquire(:ceidg), do: request(nip, token)
+    end
+  end
+
+  @doc """
+  Returns the current one of a NIP's businesses, which may be several over the years:
+  the active one, else the latest started.
+  """
+  @spec current([map(), ...]) :: map()
+  def current(businesses) do
+    Enum.find(businesses, &(&1["status"] == "AKTYWNY")) ||
+      Enum.max_by(businesses, & &1["dataRozpoczecia"])
+  end
+
+  @doc """
+  Writes a business's address on one line: its main place of business, else the address
+  for letters, `nil` when CEIDG publishes neither.
+  """
+  @spec address(map()) :: String.t() | nil
+  def address(business) do
+    [business["adresDzialalnosci"], business["adresKorespondencyjny"]]
+    |> Enum.find(&(&1["miasto"] not in [nil, ""]))
+    |> case do
+      nil ->
+        nil
+
+      address ->
+        RegisterAddress.format(%{
+          street: address["ulica"],
+          building: address["budynek"],
+          unit: address["lokal"],
+          town: address["miasto"],
+          postcode: address["kod"],
+          post_town: nil
+        })
     end
   end
 

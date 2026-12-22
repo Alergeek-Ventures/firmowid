@@ -1,0 +1,105 @@
+defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
+  @moduledoc """
+  What KRS, CEIDG and GUS answered to a lookup by NIP (`NipApiClient`), shown under the
+  NIP field of a counterparty's form.
+
+  The form keeps the lookup as `%{nip: nip, organization: nil | organization}`, without
+  the organization while the registers are being asked.
+  """
+  use FirmowidWeb, :html
+
+  import FirmowidUI.Components.Inputs, only: [error_slot: 1]
+
+  alias Firmowid.Core.Nip
+  alias Phoenix.HTML.FormField
+
+  @type lookup :: %{nip: String.t(), organization: map() | nil}
+
+  attr :id, :string, required: true
+  attr :field, FormField, required: true, doc: "the NIP field"
+  attr :lookup, :map, required: true, doc: "the lookup, nil before the first one"
+
+  attr :hint, :boolean,
+    default: true,
+    doc: "false when the registers do not know the number, a foreign one"
+
+  attr :class, :any,
+    default: "min-h-6 pbs-1",
+    doc: "the room kept, enough for the longest state, and the gap above"
+
+  @doc """
+  Renders the NIP field's error, that the registers are being asked, each one's answer or
+  a hint, all in the same room, so that a lookup does not move the rest of the form. Render
+  the field with `show_error={false}`.
+  """
+  @spec register_lookup(map()) :: Phoenix.LiveView.Rendered.t()
+  def register_lookup(assigns) do
+    ~H"""
+    <div id={@id} role="status">
+      <.error_slot field={@field} class={@class}>
+        <p :if={is_nil(@lookup) and @hint} class="text-xs/5 text-grey-600">
+          {gettext("Fetch the data from KRS, CEIDG and GUS by NIP.")}
+        </p>
+        <p :if={loading?(@lookup)} class="flex items-center gap-1.5 text-xs/5 text-grey-700">
+          <Lucideicons.loader_circle
+            class="size-4 shrink-0 motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+          {gettext("Fetching from KRS, CEIDG and GUS...")}
+        </p>
+        <ul
+          :if={@lookup && @lookup.organization}
+          class="flex flex-wrap gap-x-3 text-xs/5 text-grey-700"
+        >
+          <li
+            :for={{register, name} <- [krs: "KRS", ceidg: "CEIDG", gus: "GUS"]}
+            class="flex items-center gap-1"
+          >
+            <.answer name={name} answer={@lookup.organization.registers[register]} />
+          </li>
+        </ul>
+      </.error_slot>
+    </div>
+    """
+  end
+
+  attr :name, :string, required: true
+  attr :answer, :atom, required: true
+
+  defp answer(%{answer: :found} = assigns) do
+    ~H"""
+    <Lucideicons.check class="size-3.5 shrink-0 text-teal-700" aria-hidden="true" />
+    <span aria-hidden="true">{@name}</span>
+    <span class="sr-only">{gettext("%{register}: fetched", register: @name)}</span>
+    """
+  end
+
+  defp answer(%{answer: :absent} = assigns) do
+    ~H"""
+    <Lucideicons.minus class="size-3.5 shrink-0 text-grey-500" aria-hidden="true" />
+    {gettext("%{register}: no entry", register: @name)}
+    """
+  end
+
+  defp answer(%{answer: :unavailable} = assigns) do
+    ~H"""
+    <Lucideicons.triangle_alert class="size-3.5 shrink-0 text-rust-700" aria-hidden="true" />
+    {gettext("%{register}: no answer", register: @name)}
+    """
+  end
+
+  @doc "Whether the registers are still being asked."
+  @spec loading?(lookup() | nil) :: boolean()
+  def loading?(lookup), do: match?(%{organization: nil}, lookup)
+
+  @doc "Whether the lookup is about the NIP now in the form."
+  @spec for_nip?(lookup() | nil, String.t() | nil) :: boolean()
+  def for_nip?(%{nip: nip}, typed) when is_binary(typed), do: nip == Nip.normalize_digits(typed)
+  def for_nip?(_lookup, _typed), do: false
+
+  @doc "The message under the NIP field for a lookup that failed."
+  @spec error_message(term()) :: String.t()
+  def error_message(:invalid_nip), do: gettext("must be a valid NIP number")
+  def error_message(:not_found), do: gettext("No counterparty found for the given NIP")
+  def error_message(_reason), do: gettext("Could not fetch the counterparty data")
+end

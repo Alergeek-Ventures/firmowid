@@ -18,15 +18,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   import FirmowidWeb.DesignSystem.Components.SearchableSelect
   import Phoenix.Component, except: [link: 1]
 
+  alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Changes.StaleRecord
   alias Firmowid.Core
+  alias Firmowid.Core.Nip
   alias Firmowid.Finances
   alias Firmowid.Finances.Requisition
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.FailureReporter
+  alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.NipApiClient
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Invoicing.VatExemption
@@ -35,6 +39,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
+  alias FirmowidWeb.Invoicing.Components.RegisterLookup
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment
@@ -94,6 +99,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       |> assign(:ksef_connected?, Ksef.connected?(socket.assigns.ash_scope))
       |> assign(:open_counterparty_modal, false)
       |> assign(:modal_address_country, nil)
+      |> assign(:modal_counterparty, nil)
+      |> assign(:buyer_lookup, nil)
       |> assign(:copied_invoice, nil)
       |> assign(:country_options, CountryCodes.country_options())
       |> assign(:page_title, gettext("Invoice wizard"))
@@ -371,6 +378,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     socket
     |> assign(:counterparty_form, to_form(form))
     |> assign(:modal_address_country, form.data.buyer_address_country)
+    |> assign(:modal_counterparty, %{
+      id: form.data.counterparty_id,
+      tax_id: form.data.buyer_id,
+      pesel: form.data.buyer_pesel
+    })
     |> assign(:open_counterparty_modal, true)
     |> LiveToast.put_toast(
       :error,
@@ -693,7 +705,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       )
 
     ~H"""
-    <p :if={@country} id="counterparty-address-country" class="text-sm/snug text-grey-600">
+    <p :if={@country} id="counterparty-address-country" class="text-xs/5 text-grey-600">
       {gettext("Address country: %{country} (recognized from the address)",
         country: "#{CountryCodes.flag(@country)} #{CountryCodes.country_name(@country)}"
       )}
@@ -705,6 +717,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     socket
     |> assign(:open_counterparty_modal, false)
     |> assign(:modal_address_country, nil)
+    |> assign(:modal_counterparty, nil)
+    |> drop_buyer_lookup()
     |> maybe_init_counterparty_form()
   end
 
@@ -935,7 +949,26 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       |> AshPhoenix.Form.validate(params)
       |> to_form()
 
+    socket =
+      if polish_company?(params) and
+           RegisterLookup.for_nip?(socket.assigns.buyer_lookup, params["buyer_id"]),
+         do: socket,
+         else: drop_buyer_lookup(socket)
+
     {:noreply, assign(socket, :counterparty_form, form)}
+  end
+
+  def handle_event("fetch_buyer_by_nip", params, socket) do
+    case String.trim(params["nip"] || "") do
+      "" ->
+        {:noreply, put_buyer_id_error(socket, "", gettext("NIP is required"))}
+
+      nip ->
+        {:noreply,
+         socket
+         |> assign(:buyer_lookup, %{nip: Nip.normalize_digits(nip), organization: nil})
+         |> start_async(:buyer_lookup, fn -> NipApiClient.fetch_org_data_by_nip(nip) end)}
+    end
   end
 
   def handle_event("apply_eu_vat_suggestion", suggestion, socket) do
@@ -959,12 +992,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   end
 
   def handle_event("submit_counterparty", %{"form" => params}, socket) do
+    # The modal has no counterparty: only the one it was opened with stays, never an earlier
+    # buyer's.
     params =
-      Map.put(
-        params,
-        "buyer_address_country",
-        modal_address_country(params, socket.assigns.modal_address_country)
-      )
+      params
+      |> Map.merge(%{
+        "buyer_address_country" => modal_address_country(params, socket.assigns.modal_address_country),
+        "counterparty_id" => modal_counterparty_id(socket.assigns.modal_counterparty, params),
+        "save_buyer" => socket.assigns.can_manage_counterparties
+      })
+      |> Map.merge(register_numbers(socket.assigns.buyer_lookup, params["buyer_id"]))
 
     case AshPhoenix.Form.submit(socket.assigns.counterparty_form.source, params: params) do
       {:ok, updated_draft} ->
@@ -1194,6 +1231,80 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   def handle_info(:creator_draft_gone, socket), do: {:noreply, restart_wizard(socket)}
 
+  @impl true
+  def handle_async(:buyer_lookup, {:ok, {:ok, organization}}, socket) do
+    form = socket.assigns.counterparty_form.source
+
+    params =
+      Map.merge(form.params, %{
+        "buyer_id" => organization.nip,
+        "buyer_full_name" => organization.name,
+        "buyer_address" => organization.address || form.params["buyer_address"]
+      })
+
+    {:noreply,
+     socket
+     |> assign(:buyer_lookup, %{nip: organization.nip, organization: organization})
+     |> assign(
+       :counterparty_form,
+       form |> AshPhoenix.Form.validate(params, errors: false) |> to_form()
+     )}
+  end
+
+  # The NIP was changed or the modal closed before the registers answered.
+  def handle_async(:buyer_lookup, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
+
+  def handle_async(:buyer_lookup, failed, socket) do
+    reason = with {:ok, {:error, reason}} <- failed, do: reason
+
+    {:noreply,
+     socket
+     |> assign(:buyer_lookup, nil)
+     |> put_buyer_id_error(
+       socket.assigns.buyer_lookup.nip,
+       RegisterLookup.error_message(reason)
+     )}
+  end
+
+  defp drop_buyer_lookup(socket), do: socket |> cancel_async(:buyer_lookup) |> assign(:buyer_lookup, nil)
+
+  # The form's own validation may already say what is wrong with the NIP.
+  defp put_buyer_id_error(socket, nip, message) do
+    form = socket.assigns.counterparty_form.source
+    form = AshPhoenix.Form.validate(form, Map.put(form.params, "buyer_id", nip))
+
+    form =
+      if Keyword.has_key?(AshPhoenix.Form.errors(form), :buyer_id),
+        do: form,
+        else: AshPhoenix.Form.add_error(form, %InvalidAttribute{field: :buyer_id, message: message})
+
+    assign(socket, :counterparty_form, to_form(form))
+  end
+
+  # The counterparty the modal was opened to complete, unless its tax ID or PESEL was changed
+  # to somebody else's.
+  defp modal_counterparty_id(nil, _params), do: nil
+
+  defp modal_counterparty_id(saved, params) do
+    tax_id = &IdentifierNormalization.normalize_tax_id(&1, params["buyer_country"])
+    pesel = &IdentifierNormalization.normalize_pesel/1
+
+    if tax_id.(saved.tax_id) in [nil, tax_id.(params["buyer_id"])] and
+         pesel.(saved.pesel) in [nil, pesel.(params["buyer_pesel"])],
+       do: saved.id
+  end
+
+  defp polish_company?(params), do: params["buyer_type"] == "company" and params["buyer_country"] == "PL"
+
+  # The numbers the registers gave for the buyer's NIP; the modal has no fields for them.
+  defp register_numbers(%{organization: %{} = organization} = lookup, buyer_id) do
+    if RegisterLookup.for_nip?(lookup, buyer_id),
+      do: %{"buyer_krs" => organization.krs, "buyer_regon" => organization.regon},
+      else: %{}
+  end
+
+  defp register_numbers(_no_lookup, _buyer_id), do: %{}
+
   defp assign_invoice_number(socket, invoice_number) do
     preview_invoice = socket.assigns.preview_invoice
     scope = socket.assigns.ash_scope
@@ -1246,6 +1357,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
             socket =
               socket
               |> assign(:counterparty_form, to_form(form))
+              |> assign(:modal_counterparty, counterparty)
               |> assign(:open_counterparty_modal, true)
               |> push_event("js-exec", %{to: "#counterparty-modal", attr: "phx-show"})
 

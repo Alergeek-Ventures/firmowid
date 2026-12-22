@@ -125,6 +125,8 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
     |> element("button[phx-click='fetch_by_nip']")
     |> render_click()
 
+    render_async(view)
+
     assert has_element?(view, "#counterparty_tax_id[value='5261040828']")
     assert has_element?(view, "#counterparty_display_name[value='Acme Sp. z o.o.']")
     assert has_element?(view, "#counterparty_full_name[value='Acme Sp. z o.o.']")
@@ -154,6 +156,8 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
     view
     |> element("button[phx-click='fetch_by_nip']")
     |> render_click()
+
+    render_async(view)
 
     assert has_element?(view, "#counterparty_tax_id[aria-invalid='true']")
     assert render(view) =~ "musi być poprawnym numerem NIP"

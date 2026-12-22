@@ -138,6 +138,13 @@ defmodule Firmowid.Invoicing.WizardState do
         :buyer_description
       ]
 
+      argument :save_buyer, :boolean,
+        default: false,
+        description: "Whether a buyer of no counterparty is saved as one."
+
+      argument :buyer_krs, :string, description: "KRS number saved with the counterparty."
+      argument :buyer_regon, :string, description: "REGON number saved with the counterparty."
+
       change {Changes.ValidateCountryCode, field: :buyer_country}
       change {Changes.ValidateCountryCode, field: :buyer_address_country}
 
@@ -152,6 +159,7 @@ defmodule Firmowid.Invoicing.WizardState do
       change {Changes.DeriveWizardBuyerDefaults, []}
       change set_attribute(:is_cash_account, nil), where: [changing(:invoice_type, to: :foreign)]
       change set_attribute(:step, :items)
+      change Changes.SaveTypedBuyer, where: [argument_equals(:save_buyer, true)]
 
       validate {Validations.ValidateTaxId,
                 id_field: :buyer_id,

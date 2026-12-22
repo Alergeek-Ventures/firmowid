@@ -5,8 +5,10 @@ defmodule Firmowid.Core.Services.GusApiClient do
   lookups ask; the others are the VAT white list, KRS and CEIDG.
   """
 
+  alias Firmowid.Core.Services.RegisterAddress
   alias Firmowid.Core.Services.RegisterRateLimiter
   alias Gusex.Types.OsFizycznaPkd
+  alias Gusex.Types.OsPrawna
   alias Gusex.Types.OsPrawnaPkd
   alias Gusex.Types.Podmiot
 
@@ -49,29 +51,41 @@ defmodule Firmowid.Core.Services.GusApiClient do
     end
   end
 
+  @doc """
+  Returns the KRS number GUS keeps for a legal entity, `nil` when it has none. An entity
+  of another register can have a number that looks the same, so check it with KRS.
+  """
+  @spec krs_number(Podmiot.t()) :: {:ok, String.t() | nil} | {:error, :rate_limited | term()}
+  def krs_number(%Podmiot{Typ: "P", Regon: regon}) do
+    with :ok <- RegisterRateLimiter.acquire(:gus) do
+      case Gusex.SessionCache.run_with_session(&Gusex.dane_pobierz_pelny_raport(regon, "BIR12OsPrawna", &1)) do
+        {:ok, [%OsPrawna{praw_numerWRejestrzeEwidencji: number} | _]} -> {:ok, krs_format(number)}
+        {:error, _reason} = error -> error
+      end
+    end
+  end
+
+  # A natural person is not in KRS.
+  def krs_number(%Podmiot{Typ: "F"}), do: {:ok, nil}
+
   @doc "Writes the business's address on one line, e.g. `ul. Prosta 1/2, 00-001 Warszawa`."
   @spec address(Podmiot.t()) :: String.t()
   def address(%Podmiot{} = entity) do
-    number =
-      Enum.join(
-        Enum.reject([entity."NrNieruchomosci", entity."NrLokalu"], &(&1 in [nil, ""])),
-        "/"
-      )
-
-    # A village without streets numbers its buildings within the village.
-    street = if entity."Ulica" in [nil, ""], do: entity."Miejscowosc", else: entity."Ulica"
-
-    post_town =
-      if entity."MiejscowoscPoczty" in [nil, ""],
-        do: entity."Miejscowosc",
-        else: entity."MiejscowoscPoczty"
-
-    "#{street} #{number}, #{entity."KodPocztowy"} #{post_town}"
+    RegisterAddress.format(%{
+      street: entity."Ulica",
+      building: entity."NrNieruchomosci",
+      unit: entity."NrLokalu",
+      town: entity."Miejscowosc",
+      postcode: entity."KodPocztowy",
+      post_town: entity."MiejscowoscPoczty"
+    })
   end
 
   @doc "Whether GUS shows the business as closed: it has an end date."
   @spec closed?(Podmiot.t()) :: boolean()
   def closed?(%Podmiot{DataZakonczeniaDzialalnosci: end_date}), do: not is_nil(end_date)
+
+  defp krs_format(number), do: if(is_binary(number) and number =~ ~r/^\d{10}$/, do: number)
 
   # A person who closed one business and runs another has both under the same NIP.
   defp business(entities) do

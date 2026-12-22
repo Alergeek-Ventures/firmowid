@@ -1,7 +1,7 @@
 defmodule Firmowid.Invoicing.Counterparty.RegisterNumbers do
   @moduledoc """
   A company counterparty's KRS and REGON numbers, typed by the user or taken from
-  the VAT white list. KRS cannot be searched by NIP, so a KRS number lets the NIP
+  the public registers (`NipApiClient`). KRS cannot be searched by NIP, so a KRS number lets the NIP
   check (`NipRegistration`) confirm an entity the white list does not know.
   """
   use Spark.Dsl.Fragment, of: Ash.Resource

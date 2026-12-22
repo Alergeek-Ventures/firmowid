@@ -40,6 +40,10 @@ defmodule FirmowidUI.Components.Inputs do
     doc:
       "when set to false, error messages will not be displayed, but the input will still be marked as invalid (useful for custom error message)"
 
+  attr :reserve_error, :boolean,
+    default: false,
+    doc: "keeps room for the error of a text field or textarea (`error_slot/1`), so that showing it moves nothing"
+
   attr :rest, :global, include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
                 multiple pattern placeholder readonly required rows size step)
 
@@ -166,7 +170,13 @@ defmodule FirmowidUI.Components.Inputs do
         aria-invalid={to_string(not Enum.empty?(@errors))}
         {@rest}
       ><%= Form.normalize_value("textarea", @value) %></textarea>
-      <.error :for={msg <- @errors} :if={@show_error} is_tooltip={@is_tooltip} target={@id}>
+      <.error_slot :if={@reserve_error} errors={@errors} />
+      <.error
+        :for={msg <- @errors}
+        :if={@show_error and not @reserve_error}
+        is_tooltip={@is_tooltip}
+        target={@id}
+      >
         {msg}
       </.error>
     </div>
@@ -193,7 +203,13 @@ defmodule FirmowidUI.Components.Inputs do
         ]}
         {@rest}
       />
-      <.error :for={msg <- @errors} :if={@show_error} is_tooltip={@is_tooltip} target={@id}>
+      <.error_slot :if={@reserve_error} errors={@errors} />
+      <.error
+        :for={msg <- @errors}
+        :if={@show_error and not @reserve_error}
+        is_tooltip={@is_tooltip}
+        target={@id}
+      >
         {msg}
       </.error>
     </div>
@@ -257,6 +273,41 @@ defmodule FirmowidUI.Components.Inputs do
       <.icon name="hero-exclamation-circle-mini" class="mt-0.5 size-5 flex-none" />
       {render_slot(@inner_block)}
     </p>
+    """
+  end
+
+  @doc """
+  Renders a field's first error in room that is kept for it under the field, so that an
+  error coming and going does not move the rest of the form. Without an error it shows the
+  inner block.
+  """
+  @spec error_slot(map()) :: Rendered.t()
+  attr :field, FormField, doc: "the field, when its input has `show_error={false}`"
+  attr :errors, :list, default: [], doc: "translated messages, without a field"
+
+  attr :class, :any,
+    default: "min-h-6 pbs-1",
+    doc: "the room kept and the gap above, one line by default"
+
+  slot :inner_block
+
+  def error_slot(%{field: %FormField{} = field} = assigns) do
+    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
+
+    assigns
+    |> assign(field: nil, errors: Enum.map(errors, &translate_error/1))
+    |> error_slot()
+  end
+
+  def error_slot(assigns) do
+    ~H"""
+    <div class={["text-sm/5", @class]}>
+      <p :if={@errors != []} class="flex gap-1.5 text-brick-600">
+        <.icon name="hero-exclamation-circle-mini" class="size-5 flex-none" />
+        {hd(@errors)}
+      </p>
+      {if @errors == [], do: render_slot(@inner_block)}
+    </div>
     """
   end
 
