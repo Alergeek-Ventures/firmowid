@@ -473,10 +473,10 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
     ~H"""
     <header class={[@actions != [] && "flex items-center justify-between gap-6", @class]}>
       <div>
-        <h1 class="text-lg font-semibold text-grey-900">
+        <h1 class="text-lg font-semibold text-grey-900 in-data-invoice-screen:leading-8">
           {render_slot(@inner_block)}
         </h1>
-        <p :if={@subtitle != []} class="mt-2 text-sm text-grey-700">
+        <p :if={@subtitle != []} class="mt-2 text-sm text-grey-700 in-data-invoice-screen:leading-6">
           {render_slot(@subtitle)}
         </p>
       </div>

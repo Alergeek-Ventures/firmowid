@@ -108,7 +108,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Filters do
 
   defp tab_styles(tab) do
     [
-      "relative inline-flex items-center justify-center rounded-lg px-3 py-1 text-center text-sm font-normal uppercase transition-colors",
+      "relative inline-flex items-center justify-center rounded-lg px-3 py-1 text-center text-sm font-normal uppercase transition-colors in-data-invoice-screen:leading-6",
       if(tab[:active],
         do: "bg-grey-700 text-white",
         else: "bg-grey-100 text-grey-700 hover:bg-grey-200"

@@ -29,9 +29,9 @@ defmodule FirmowidWeb.DesignSystem.Components.Fields do
   def field_row(assigns) do
     ~H"""
     <div data-layout={@layout} class={["fw-field-row", @class]}>
-      <label :if={@for} for={@for} class="fw-field-row-label text-sm text-grey-700">{@label}</label>
-      <span :if={!@for} class="fw-field-row-label text-sm text-grey-700">{@label}</span>
-      <div class="min-w-0 text-base text-grey-900">{render_slot(@inner_block)}</div>
+      <label :if={@for} for={@for} class="fw-field-row-label text-sm text-grey-700 in-data-invoice-screen:leading-snug">{@label}</label>
+      <span :if={!@for} class="fw-field-row-label text-sm text-grey-700 in-data-invoice-screen:leading-snug">{@label}</span>
+      <div class="min-w-0 text-base text-grey-900 in-data-invoice-screen:leading-snug">{render_slot(@inner_block)}</div>
     </div>
     """
   end
