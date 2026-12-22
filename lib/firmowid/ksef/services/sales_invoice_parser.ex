@@ -60,6 +60,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     "7" => :mobile
   }
   @exemption_types Map.new(VatExemption.valid_types(), &{VatExemption.label(&1), &1})
+  # The third party roles a person may have, not only a company or its unit.
+  @person_roles [:co_buyer, :payer, :employee]
   # The VAT rates each P_14_x (and its P_14_xW) sums; the 3% rate has no PLN amount.
   @vat_groups %{1 => ["23", "22"], 2 => ["8", "7"], 3 => ["5"], 4 => ["4"], 5 => ["3"]}
   # The FA(3) field holding a rate group's VAT in PLN (P_14_xW); the 3% group states none.
@@ -551,7 +553,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   defp third_party(node) do
     with {:ok, role, description} <- third_party_role(node),
-         {:ok, identity} <- third_party_identity(node),
+         {:ok, identity} <- third_party_identity(node, role),
          :ok <- single_contact(node) do
       share = decimal(text(node, "./Udzial"))
 
@@ -591,14 +593,15 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  # Like the buyer's: one country for the tax ID and the address, and a party in Poland without
-  # any identifier is a person.
-  defp third_party_identity(node) do
+  # Like the buyer's: one country for the tax ID and the address. FA(3) does not tell a person from
+  # a company, so a party in Poland without any identifier is a person only in a role a person may
+  # have. In the others it is a unit, such as the buyer's branch or school, and keeps its name whole.
+  defp third_party_identity(node, role) do
     name = text(node, "./DaneIdentyfikacyjne/Nazwa")
     {kind, tax_id, internal_id, id_country} = third_party_identifier(node)
 
     with {:ok, country} <- third_party_country(kind, id_country, text(node, "./Adres/KodKraju")) do
-      if kind == :none and country == "PL" and is_binary(name) do
+      if kind == :none and country == "PL" and is_binary(name) and role in @person_roles do
         {given_names, [surname]} = name |> String.split() |> Enum.split(-1)
 
         {:ok,
