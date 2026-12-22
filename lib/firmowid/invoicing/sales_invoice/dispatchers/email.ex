@@ -39,6 +39,14 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
     end
   end
 
+  @doc """
+  Queues the e-mail with the invoice to its buyer because a user asked for it, also when
+  `should_send_emails` is off or it was sent before.
+  """
+  @spec send_document(SalesInvoice.t(), Scope.t()) :: {:ok, :dispatched} | {:error, term()}
+  def send_document(%SalesInvoice{} = invoice, scope),
+    do: enqueue(invoice, document_delivery_type(invoice), [nil], scope, "requested invoice")
+
   # The buyer is nil; a third party is its ID.
   defp recipients(invoice) do
     buyer = if invoice.should_send_emails, do: [nil], else: []
@@ -48,7 +56,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
   defp dispatch_to(invoice, event, recipients, scope) when event in [:issued_offline, :ksef_confirmed] do
     enqueue(
       invoice,
-      ksef_confirmation_delivery_type(invoice),
+      document_delivery_type(invoice),
       recipients,
       scope,
       "KSeF confirmation"
@@ -135,10 +143,10 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
     |> Enum.max(DateTime, fn -> nil end)
   end
 
-  defp ksef_confirmation_delivery_type(%SalesInvoice{ksef_invoice_kind: kind}) when is_correction_kind(kind),
+  defp document_delivery_type(%SalesInvoice{ksef_invoice_kind: kind}) when is_correction_kind(kind),
     do: :invoice_correction
 
-  defp ksef_confirmation_delivery_type(%SalesInvoice{}), do: :basic
+  defp document_delivery_type(%SalesInvoice{}), do: :basic
 
   defp to_datetime(nil), do: nil
   defp to_datetime(%DateTime{} = value), do: value

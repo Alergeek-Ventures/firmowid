@@ -66,7 +66,7 @@ sources:
 - Korekty zbiorcza i samodzielna używają świeżych kursów NBP.
 - Dokument z KSeF używa kursów z dokumentu tylko, gdy wszystkie pozycje je podają.
 - E-mail z fakturą lub korektą idzie po przyjęciu przez KSeF online albo od razu przy wystawieniu offline.
-- Nabywca dostaje e-mail tylko przy zaznaczonej wysyłce do nabywcy, a osoba trzecia według własnego oznaczenia wysyłki.
+- Automatycznie nabywca dostaje e-mail tylko przy zaznaczonej wysyłce do nabywcy, a osoba trzecia według własnego oznaczenia wysyłki.
 - Przypomnienie o zaległości automat wysyła codziennie o 07:15 czasu polskiego.
 - Automat wymaga numeru faktury, numeru KSeF i terminu płatności wcześniejszego niż dziś przy kwocie brutto różnej od zera.
 - Automat wymaga też braku pominięcia, braku oczekiwania na uzgodnienie historii, braku połączonej transakcji i oczekiwanej płatności.
@@ -85,9 +85,9 @@ sources:
 - Korekta w Firmowidzie zachowuje podatkową tożsamość nabywcy, ale importowana z KSeF może zmienić numer VAT.
 - Błędny numer VAT UE naprawia się najpierw poprawą kontrahenta; potwierdzenie przy korekcie powtarzającej numer zaznaczasz ręcznie.
 - Faktury offline bez numeru KSeF nie da się anulować ani skorygować. Zrobisz to dopiero, gdy KSeF ją przyjmie; do tego czasu nie wystawiaj drugiej za tę samą sprzedaż.
-- Asystent nie ma osobnego narzędzia wysyłki e-maila ani przypomnienia, ale e-mail może pójść przy wystawieniu przez czat z wysyłką do nabywcy.
 - Asystent nie czyta treści PDF i nie podaje adresu pliku, a tylko pokazuje kartę z podglądem i pobraniem.
 - PDF z karty w rozmowie nie zawiera komentarza wewnętrznego; wersję z komentarzem pobiera się na stronie faktury.
+- Asystent wysyła e-mailem tylko fakturę przyjętą przez KSeF albo wystawioną offline i tylko do nabywcy. Nie wyśle przypomnienia, własnej treści ani wiadomości pod inny adres.
 - Asystent podaje link dla klienta tylko z wyniku `create_sales_invoice_client_link`. Operacje czytające go nie zwracają.
 
 ## Jak odpowiadać
@@ -119,9 +119,10 @@ sources:
 - Pytanie o wynik KSeF po wystawieniu w czacie: wywołaj raz bezpośrednie `wait_for_ksef_submissions` ze wszystkimi fakturami rozmowy dopiero po ostatniej.
 - Pytanie o wysłane e-maile: `list_sales_invoice_email_deliveries` podaje typ `basic`, `reminder`/`invoice_correction`, status `sent`/`failed` oraz adres i błąd, gdy występują.
 - Pytanie o brak przypomnienia: sprawdź warunki automatu, kadencję siedmiu dni, ostatnią dostawę do odbiorcy oraz włączone przypomnienia w planie.
-- Pytanie o wysyłkę: nabywca wymaga `should_send_emails`, a osoba trzecia własnego oznaczenia wysyłki.
 - Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`.
 - Karta ma „Podgląd” i „Pobierz”, a przy kilku fakturach wywołaj narzędzie osobno dla każdej.
+- Pytanie o automatyczną wysyłkę: nabywca wymaga `should_send_emails`, a osoba trzecia własnego oznaczenia wysyłki.
+- Prośba o wysłanie faktury e-mailem: użyj narzędzia bezpośredniego `send_sales_invoice_email`. Adres to e-mail kontrahenta faktury, a gdy go nie ma, `buyer_email` z faktury; na inny adres najpierw trzeba zmienić dane kontrahenta. Wynik znaczy, że wiadomość czeka na wysłanie; dostawę pokazuje `list_sales_invoice_email_deliveries`.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
 - Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
 - Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij od tej płatności i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę.
@@ -158,6 +159,7 @@ sources:
 - Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”.
 - Link tworzą role „wystawianie faktur”, „księgowość”, „admin”; istniejący może skopiować każdy widzący menu.
 - PDF w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.
+- E-mail z fakturą do nabywcy: poproś asystenta; w samej aplikacji nie ma przycisku ponownego wysłania.
 - Odwołanie linku: poproś asystenta albo „Link dla klienta…” → „Wyłącz go” → „Wyłącz link” wyłącza link także w korektach i w już wysłanych wiadomościach.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
 - Notatka wewnętrzna: panel „Opis wewnętrzny” zapisuje tekst do 10000 znaków (role: „wystawianie faktur”, „księgowość”, „admin”).

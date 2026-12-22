@@ -2120,6 +2120,11 @@ msgctxt "registration"
 msgid "Already have an account?"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Already sent"
+msgstr ""
+
 #: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Already settled."
@@ -7527,6 +7532,11 @@ msgstr ""
 msgid "E-mail it to the third parties too:"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "E-mail the invoice to the buyer"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "EU"
@@ -12208,6 +12218,11 @@ msgstr ""
 msgid "Members of the Service Provider's team may enter an Organization as its Owner only:"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Message"
+msgstr ""
+
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Message sent. We will reply to %{email}."
@@ -13806,6 +13821,11 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Only an administrator can update the organization."
+msgstr ""
+
+#: lib/firmowid/invoicing/actions/send_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Only an invoice accepted by KSeF or issued offline can be e-mailed."
 msgstr ""
 
 #: lib/firmowid/invoicing/sales_invoice.ex
@@ -15569,6 +15589,7 @@ msgstr ""
 
 #: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid/invoicing/third_party_role.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -19430,6 +19451,11 @@ msgstr ""
 msgid "The draft will be deleted for good. This cannot be undone."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The e-mail leaves as soon as you approve it and cannot be taken back."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The email to %{email} failed"
@@ -19722,6 +19748,11 @@ msgstr ""
 msgid "The invoice has no counterparty assigned."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice in PDF and the client link"
+msgstr ""
+
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is a draft - approve it first"
@@ -19750,6 +19781,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is being sent to KSeF. Please wait for confirmation."
+msgstr ""
+
+#: lib/firmowid/invoicing/actions/send_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is e-mailed to the counterparty's address, or to the buyer's on the invoice when the counterparty has none. This is another address: change it there first."
 msgstr ""
 
 #: lib/firmowid/ksef/submission_info.ex

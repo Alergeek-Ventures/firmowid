@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
+  import Firmowid.Test.Support.SalesInvoiceEmailTestHelpers
   import Phoenix.LiveViewTest
 
   alias Firmowid.Analysis.CounterpartyCategory
@@ -1650,6 +1651,47 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
              unknown.view,
              "#{unknown.id} button[phx-click='approve']:not([disabled])"
            )
+  end
+
+  test "the card of an invoice e-mail shows who gets it and that it was sent before", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+
+    invoice =
+      owner
+      |> Scope.new!(owner.member.organization_id)
+      |> seed_draft(%{
+        invoice_number: "FV/8/2026",
+        ksef_number: "KSEF-1",
+        buyer_email: "client@example.com"
+      })
+
+    seed_email_delivery!(invoice, %{
+      delivery_type: :basic,
+      status: :sent,
+      sent_at: ~U[2026-01-05 10:00:00Z],
+      recipient_email: "first@example.com"
+    })
+
+    plan =
+      open_plan(conn, owner, "send_sales_invoice_email", %{
+        input: %{invoice_id: invoice.id, recipient_email: "client@example.com"}
+      })
+
+    assert has_element?(plan.view, plan.id, "FV/8/2026")
+    assert has_element?(plan.view, "#{plan.id} ins", "client@example.com")
+    assert has_element?(plan.view, "#{plan.id} ins", "05.01.2026 11:00 · first@example.com")
+    assert has_element?(plan.view, "#{plan.id} [data-warning]")
+    assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+
+    other =
+      open_plan(conn, owner, "send_sales_invoice_email", %{
+        input: %{invoice_id: invoice.id, recipient_email: "other@example.com"}
+      })
+
+    assert has_element?(other.view, "#{other.id} [data-refusal]")
+    refute has_element?(other.view, "#{other.id} button[phx-click='approve']:not([disabled])")
   end
 
   # Opens the assistant on a conversation that waits for approval of one tool call.

@@ -414,6 +414,20 @@ defmodule Firmowid.Invoicing do
                     "address."
     end
 
+    tool :send_sales_invoice_email, SalesInvoice, :send_email do
+      annotations title: "E-mail sales invoice",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: true
+
+      description "E-mail an issued sales invoice to its buyer, with the PDF and the client link, only when the user " <>
+                    "asks to send it. Works for an invoice accepted by KSeF or issued offline, also when it was sent " <>
+                    "before; list_sales_invoice_email_deliveries tells whether it was. It sends no reminder and no " <>
+                    "own text. The result means the e-mail is queued: whether it was delivered to the mail provider " <>
+                    "is on the invoice page. Call it once per invoice."
+    end
+
     tool :delete_cost_invoice, CostInvoice, :destroy do
       annotations title: "Delete cost invoice",
                   read_only_hint: false,
@@ -1424,6 +1438,7 @@ defmodule Firmowid.Invoicing do
       define :copy_sales_invoice_to_draft, action: :copy_to_draft
       define :create_sales_invoice_client_link, action: :create_client_link, args: [:invoice_id]
       define :revoke_sales_invoice_client_link, action: :revoke_client_link, args: [:invoice_id]
+      define :send_sales_invoice_email, action: :send_email, args: [:invoice_id, :recipient_email]
       define :settle_sales_invoice_history, action: :settle_history, args: [:skip]
 
       define :start_sales_invoice_ksef_submission, action: :start_ksef_submission

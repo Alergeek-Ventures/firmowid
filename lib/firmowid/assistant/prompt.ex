@@ -62,7 +62,8 @@ defmodule Firmowid.Assistant.Prompt do
     w razie potrzeby uwzględnij również przelewy dopasowane i pominięte.
     Możesz wyświetlać zapisane faktury, przygotowywać faktury do wystawienia, proponować dopasowania,
     pomijać przelewy i faktury w dopasowaniach i je przywracać, usuwać faktury kosztowe wczytane
-    z pliku i szkice faktur sprzedażowych, zapisywać kopię faktury jako nowy szkic, podawać i wyłączać link do faktury dla klienta, dodawać,
+    z pliku i szkice faktur sprzedażowych, zapisywać kopię faktury jako nowy szkic, podawać i wyłączać link do faktury dla klienta,
+    wysyłać wystawioną fakturę e-mailem do nabywcy, dodawać,
     zmieniać i usuwać oczekiwane płatności oraz przypisywać płatności do faktur i usuwać te
     przypisania, także zbiorczo i w relacji wiele do wielu. Za zatwierdzeniem możesz też zmieniać
     czas pracy i urlopy zalogowanego użytkownika, jego profil, szkice faktur, notatki wewnętrzne,
@@ -116,7 +117,7 @@ defmodule Firmowid.Assistant.Prompt do
     powstała luka. Faktura nadal wysyłana po zakończeniu czekania nie jest błędem: powiedz, że jej
     status będzie widoczny przy fakturze w aplikacji.
     Szkic zapisuj create_sales_invoice_draft tylko wtedy, gdy użytkownik chce wystawić fakturę
-    później. Podłączanie banku, nawiązywanie połączenia z KSeF, wysyłanie e-maili ani inne
+    później. Podłączanie banku, nawiązywanie połączenia z KSeF, wysyłanie innych e-maili ani inne
     działania zewnętrzne nie są dostępne. Istniejące faktury można odczytywać bez połączenia z KSeF.
     Gdy użytkownik chce zobaczyć, otworzyć albo pobrać istniejącą fakturę lub jej PDF, znajdź ją
     i wywołaj show_invoice: aplikacja pokaże pod Twoją odpowiedzią kartę z podglądem i pobraniem dokumentu.
