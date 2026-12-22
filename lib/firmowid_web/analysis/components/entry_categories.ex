@@ -68,17 +68,21 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
 
   attr :entry, :any, required: true
 
-  # The link to the analysis of the month the transaction was booked in.
+  # The link to the analysis of the month the transaction was booked in, narrowed to the categories
+  # shown; without any it has nothing to narrow to, so it is not shown.
   defp analysis_link(assigns) do
+    filters = tag_filters(category_entries(assigns.entry))
+
     assigns =
       assign(
         assigns,
-        :analysis_path,
-        Navigation.dashboard_path(Date.beginning_of_month(entry_date(assigns.entry)))
+        filters: filters,
+        analysis_path: Navigation.dashboard_path(Date.beginning_of_month(entry_date(assigns.entry)), filters)
       )
 
     ~H"""
     <.link
+      :if={@filters != []}
       kind="unstyled"
       navigate={@analysis_path}
       class="text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
@@ -162,6 +166,21 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
   end
 
   defp category_entries(invoice), do: [invoice]
+
+  # The analysis filters that select what the entries' categories name. A company function counts as
+  # the company's own costs, as the analysis does; "Skipped" is no category to narrow to.
+  defp tag_filters(entries) do
+    entries
+    |> Enum.flat_map(& &1.entity_tags)
+    |> Enum.flat_map(fn
+      %{kind: :project, tag_definition: %{overhead: true}} -> [{:company}]
+      %{kind: :project, tag_definition_id: id} -> [{:project, id}]
+      %{kind: :company} -> [{:company}]
+      %{kind: :taxes} -> [{:taxes}]
+      _skipped -> []
+    end)
+    |> Enum.uniq()
+  end
 
   defp entry_date(%Transaction{booking_date: date}), do: date
   defp entry_date(invoice), do: invoice.effective_sale_date

@@ -204,12 +204,12 @@ defmodule Firmowid.Analysis do
   zero PLN months and empty original-currency maps. No original currencies
   are added together. Entities without an effective amount remain omitted.
 
-  Without tag filters each month also has `:unpaid`: positive PLN sums of the
-  month's unpaid invoices (`:income` from confirmed sales invoices, `:expenses`
-  from cost invoices, by sale date), which the totals omit. Unpaid invoices
-  carry no categories, so with tag filters `:unpaid` is `nil`. `:closed?` tells
-  whether the month has ended with at most two invoices still unpaid; until
-  then its result is incomplete.
+  Each month also has `:unpaid`: positive PLN sums of the month's unpaid invoices
+  (`:income` from confirmed sales invoices, `:expenses` from cost invoices, by
+  sale date), which the totals omit. With tag filters they hold only the shares
+  the filters select, allocated like the totals. `:closed?` tells whether the
+  month has ended with at most two invoices still unpaid, whatever the filters;
+  until then its result is incomplete.
 
   This orchestration expects an authorized scope, like the monthly helper.
   Request callers must use `YearSummary.get/3` for authorization and input validation.
@@ -217,7 +217,7 @@ defmodule Firmowid.Analysis do
   @spec get_organization_yearly_totals(integer(), keyword(), Scope.t()) :: map()
   def get_organization_yearly_totals(year, opts \\ [], scope) do
     tag_filters = Keyword.get(opts, :tag_filters, [])
-    unpaid_invoices = unpaid_invoices(year, scope)
+    unpaid_invoices = unpaid_invoices(year, tag_filters, scope)
 
     open_invoices =
       Enum.frequencies_by(
@@ -228,11 +228,9 @@ defmodule Firmowid.Analysis do
     current_month = Date.beginning_of_month(Date.utc_today())
 
     unpaid =
-      if tag_filters == [],
-        do:
-          Map.new(unpaid_invoices, fn {side, invoices} ->
-            {side, unpaid_invoice_sums(invoices)}
-          end)
+      Map.new(unpaid_invoices, fn {side, invoices} ->
+        {side, unpaid_invoice_sums(invoices, tag_filters)}
+      end)
 
     months =
       Enum.map(1..12, fn number ->
@@ -243,9 +241,7 @@ defmodule Firmowid.Analysis do
           month: month,
           totals: Map.drop(totals, [:sales_invoices, :cost_invoices, :transactions]),
           totals_by_currency: original_currency_totals(totals, tag_filters),
-          unpaid:
-            unpaid &&
-              Map.new(unpaid, fn {side, sums} -> {side, Map.get(sums, month, Decimal.new(0))} end),
+          unpaid: Map.new(unpaid, fn {side, sums} -> {side, Map.get(sums, month, Decimal.new(0))} end),
           closed?:
             Date.before?(month, current_month) and
               Map.get(open_invoices, month, 0) <= @unpaid_invoices_in_closed_month
@@ -358,13 +354,18 @@ defmodule Firmowid.Analysis do
   invoice), `accounts` (keys of the counterparty's bank accounts) and `lines`:
   invoice line names, else the cost invoice description or the transfer title.
   See `CategoryReview.build/3` for the rest.
-  """
-  @spec get_category_review(integer() | Date.Range.t(), Scope.t()) :: map()
-  def get_category_review(year, scope) when is_integer(year),
-    do: get_category_review(Date.range(Date.new!(year, 1, 1), Date.new!(year, 12, 31)), scope)
 
-  def get_category_review(%Date.Range{first: from, last: to}, scope) do
-    entries = from |> get_organization_entries(to, scope) |> review_entries(scope)
+  With `tag_filters` each entry's amount is narrowed to the shares they select (OR, allocated
+  like the totals); entries without such a share are left out.
+  """
+  @spec get_category_review(integer() | Date.Range.t(), [tuple()], Scope.t()) :: map()
+  def get_category_review(year_or_range, tag_filters \\ [], scope)
+
+  def get_category_review(year, tag_filters, scope) when is_integer(year),
+    do: get_category_review(Date.range(Date.new!(year, 1, 1), Date.new!(year, 12, 31)), tag_filters, scope)
+
+  def get_category_review(%Date.Range{first: from, last: to}, tag_filters, scope) do
+    entries = from |> get_organization_entries(to, scope) |> review_entries(tag_filters, scope)
     organization = Core.get_organization!(scope.tenant, scope: scope)
 
     CategoryReview.build(entries, CounterpartyCategory.list!(scope: scope), organization.industry)
@@ -381,19 +382,20 @@ defmodule Firmowid.Analysis do
         }
   def categorize_entries(entries, scope) do
     entries
-    |> review_entries(scope)
+    |> review_entries([], scope)
     |> CategoryReview.resolve(CounterpartyCategory.list!(scope: scope))
     |> Map.new(fn {entry, _key, resolution} -> {entry.entity, {entry, resolution}} end)
   end
 
-  defp review_entries(entries, scope) do
+  defp review_entries(entries, tag_filters, scope) do
     classified =
       Map.new(EntryCategory.list!(scope: scope), &{{&1.entity_type, &1.resource_id}, &1})
 
     (entries.sales_invoices ++ entries.cost_invoices ++ entries.transactions)
     |> Enum.reject(&internal?(&1.entity_tags))
     |> Enum.flat_map(fn entity ->
-      for {amount, tags, side} <- normalized_entity(entity), not Decimal.eq?(amount, 0) do
+      for {amount, tags, side} <- selected_parts(entity, tag_filters),
+          not Decimal.eq?(amount, 0) do
         entry = {entity_type(entity), entity.id}
         stored = Map.get(classified, entry)
         side = side || if(Decimal.negative?(amount), do: :expenses, else: :income)
@@ -421,6 +423,16 @@ defmodule Firmowid.Analysis do
         }
       end
     end)
+  end
+
+  # The entity's amounts narrowed to what the filters select, with their sign; whole without filters.
+  defp selected_parts(entity, []), do: normalized_entity(entity)
+
+  defp selected_parts(entity, tag_filters) do
+    for {amount, tags, side} <- normalized_entity(entity) do
+      part = CategoryTotals.selected_amount(amount, tags, tag_filters)
+      {if(Decimal.negative?(amount), do: Decimal.negate(part), else: part), tags, side}
+    end
   end
 
   @doc """
@@ -626,8 +638,9 @@ defmodule Firmowid.Analysis do
   def public_levy_account(:payroll), do: @payroll_account
   def public_levy_account(:taxes), do: @tax_account
 
-  # Issued invoices without a linked transaction, by sale date; a refund is income.
-  defp unpaid_invoices(year, scope) do
+  # Issued invoices without a linked transaction, by sale date; a refund is income. Filtered
+  # sums need the invoices' tags.
+  defp unpaid_invoices(year, tag_filters, scope) do
     analysis_scope = analysis_scope(scope)
 
     args = %{
@@ -645,6 +658,7 @@ defmodule Firmowid.Analysis do
         scope: analysis_scope
       )
       |> Enum.reject(&refunded_standalone_correction?/1)
+      |> with_tags(tag_filters, scope)
 
     {refunds, costs} =
       args
@@ -652,18 +666,26 @@ defmodule Firmowid.Analysis do
       |> Invoicing.list_cost_invoices!(load: [:effective_amount], scope: analysis_scope)
       |> Enum.split_with(&Money.positive?(&1.effective_amount))
 
-    %{income: sales_invoices ++ refunds, expenses: costs}
+    %{
+      income: sales_invoices ++ with_tags(refunds, tag_filters, scope),
+      expenses: with_tags(costs, tag_filters, scope)
+    }
   end
 
-  defp unpaid_invoice_sums(invoices) do
+  defp with_tags(invoices, [], _scope), do: invoices
+
+  defp with_tags(invoices, _tag_filters, scope), do: Ash.load!(invoices, [entity_tags: :tag_definition], scope: scope)
+
+  # Without filters the invoices carry no tags, so the whole amount counts.
+  defp unpaid_invoice_sums(invoices, tag_filters) do
     invoices
     |> Enum.group_by(&entry_month/1)
     |> Map.new(fn {month, invoices} ->
       {month,
        invoices
-       |> Enum.flat_map(&normalized_entity(Map.put(&1, :entity_tags, [])))
-       |> Enum.reduce(Decimal.new(0), fn {amount, _tags, _side}, sum ->
-         amount |> Decimal.abs() |> Decimal.round(2) |> Decimal.add(sum)
+       |> Enum.flat_map(&normalized_entity(if(tag_filters == [], do: Map.put(&1, :entity_tags, []), else: &1)))
+       |> Enum.reduce(Decimal.new(0), fn {amount, tags, _side}, sum ->
+         amount |> CategoryTotals.selected_amount(tags, tag_filters) |> Decimal.add(sum)
        end)}
     end)
   end

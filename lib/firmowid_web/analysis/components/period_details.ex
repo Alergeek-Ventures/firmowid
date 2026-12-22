@@ -15,12 +15,14 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   use FirmowidWeb, :html
 
   import FirmowidWeb.Analysis.Utilities.Amounts, only: [whole_money: 1]
+  import FirmowidWeb.DesignSystem.Components.EmptyState, only: [empty_state: 1]
   import FirmowidWeb.DesignSystem.Components.FigmaIcon, only: [figma_icon: 1]
   import FirmowidWeb.DesignSystem.Components.Menu, only: [dropdown_panel_styles: 0]
 
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Cldr.Number
   alias FirmowidWeb.Analysis.Components.AskAssistant
+  alias Phoenix.LiveView.Rendered
 
   @categories_at_once 4
   @notable_change Decimal.new("0.1")
@@ -36,6 +38,23 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     default: nil,
     doc: "path of the whole period's summary, shown as a link when the title names one of its months"
 
+  attr :filter, :map,
+    default: nil,
+    doc:
+      "`%{name, clear}` when the figures count only the selected filters: their names and the path of the whole company"
+
+  attr :month_open, :boolean,
+    default: false,
+    doc: "whether the title's month has not closed yet, so its figures may still change"
+
+  attr :nothing, :boolean,
+    default: false,
+    doc: "whether the shown months hold nothing of the filters, so an empty state replaces the figures"
+
+  attr :elsewhere, :map,
+    default: nil,
+    doc: "`%{name, path}` of the open month that holds entries of the filters, which the empty state points to"
+
   attr :months, :list,
     required: true,
     doc: "the period's months of the `YearSummary.get/3` result"
@@ -46,7 +65,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
 
   attr :groups, :list,
     required: true,
-    doc: "`CategoryReview.period/3` groups, or nil when tag filters leave categories out"
+    doc: "`CategoryReview.period/3` groups of the shown months"
 
   attr :industry, :atom,
     default: nil,
@@ -61,12 +80,13 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     doc: "the assistant context of `AskAssistant.button/1`; nil when the plan has no assistant"
 
   @doc "Renders what is left of the period's income and its costs and income by category."
-  @spec details(map()) :: Phoenix.LiveView.Rendered.t()
+  @spec details(map()) :: Rendered.t()
   def details(assigns) do
     %{months: months, groups: groups} = assigns
     income = sum(months, & &1.totals.total_income)
     result = sum(months, & &1.totals.net_profit)
     dates = Enum.map(months, & &1.month)
+    expenses_total = months |> sum(& &1.totals.total_expenses) |> Decimal.abs()
 
     assigns =
       assign(assigns,
@@ -74,7 +94,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
           column(
             groups,
             :expenses,
-            months |> sum(& &1.totals.total_expenses) |> Decimal.abs(),
+            expenses_total,
             sum(months, &unpaid(&1, :expenses)),
             income,
             dates
@@ -128,7 +148,11 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             "flex flex-wrap items-baseline gap-x-4 gap-y-1",
             !@title_shown && "invisible"
           ]}>
-            <h2 id="analysis-period-title" class="text-sm/[1.35] text-grey-600">{@title}</h2>
+            <h2 id="analysis-period-title" class="text-sm/[1.35] text-grey-600">
+              {if @filter,
+                do: gettext("%{period} · only: %{filter}", period: @title, filter: @filter.name),
+                else: @title}
+            </h2>
             <FirmowidUI.Components.Link.link
               :if={@whole_period}
               kind="unstyled"
@@ -138,28 +162,34 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             >
               {gettext("Show the whole period")}
             </FirmowidUI.Components.Link.link>
+            <.company_link :if={@filter} id="analysis-clear-filter" path={@filter.clear} />
           </header>
+          <p :if={@month_open} id="analysis-month-open" class="text-sm/[1.35] text-grey-600">
+            {gettext("The month has not closed yet — amounts may change.")}
+          </p>
           <.sentence :if={@story} story={@story} />
         </div>
-        <p :if={@months == []} id="analysis-period-open" class="text-sm text-grey-700">
+        <p :if={@months == [] and !@nothing} id="analysis-period-open" class="text-sm text-grey-700">
           {gettext("No month of this period is closed yet.")}
         </p>
         <.story :if={@story} story={@story} comparisons={@comparisons} />
       </div>
+      <.nothing :if={@nothing} filter={@filter} elsewhere={@elsewhere} />
       <AskAssistant.tiles
-        :if={@assistant}
+        :if={@assistant && !@nothing && !(empty?(@expenses) and empty?(@income))}
         id="analysis-period-questions"
         context={@assistant}
         questions={@questions}
       />
       <div
-        :if={@months != []}
+        :if={@months != [] and !@nothing}
         class="grid grid-cols-[minmax(0,1fr)] gap-8 pt-4 @5xl:grid-cols-2"
       >
         <.column
           id="analysis-period-expenses"
           title={gettext("Costs")}
           column={@expenses}
+          filter={@filter}
           industry={@industry}
           can_edit={@can_edit}
         />
@@ -167,11 +197,82 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
           id="analysis-period-income"
           title={gettext("Income")}
           column={@income}
+          filter={@filter}
           industry={@industry}
           can_edit={@can_edit}
         />
       </div>
     </section>
+    """
+  end
+
+  attr :filter, :map, required: true, doc: "`%{name, clear}` of the filters that hold nothing"
+
+  attr :elsewhere, :map,
+    default: nil,
+    doc: "`%{name, path}` of the open month that holds entries of the filters, when the shown months hold none"
+
+  @doc "Renders the empty state of a filter that holds nothing in the months shown."
+  @spec nothing(map()) :: Rendered.t()
+  def nothing(assigns) do
+    ~H"""
+    <.nothing_here
+      id="analysis-period-nothing"
+      title={gettext("No entries with the category %{filter}", filter: @filter.name)}
+    >
+      {if @elsewhere,
+        do: gettext("Entries with this category are only in a month that has not closed yet."),
+        else:
+          gettext(
+            "Mark invoices or transactions with the category %{filter} and they will appear here.",
+            filter: @filter.name
+          )}
+      <FirmowidUI.Components.Link.link
+        :if={@elsewhere}
+        kind="unstyled"
+        id="analysis-nothing-elsewhere"
+        patch={@elsewhere.path}
+        class="mt-2 block text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
+      >
+        {gettext("Show %{month}", month: @elsewhere.name)}
+      </FirmowidUI.Components.Link.link>
+    </.nothing_here>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  slot :inner_block, required: true
+
+  # The empty state of the Projects page: the same frame, spacing and text, with the folder icon.
+  defp nothing_here(assigns) do
+    ~H"""
+    <.empty_state
+      id={@id}
+      size="small"
+      title={@title}
+      class="gap-4! py-16! [&>div>p]:leading-[normal]"
+    >
+      <:icon><.figma_icon name="projekty" class="text-grey-400" /></:icon>
+      <p class="text-sm/[1.35] text-grey-600">{render_slot(@inner_block)}</p>
+    </.empty_state>
+    """
+  end
+
+  attr :id, :string, default: nil
+  attr :path, :string, required: true
+
+  # The way back from a filter to the whole company, small like "See in analysis" on a transaction.
+  defp company_link(assigns) do
+    ~H"""
+    <FirmowidUI.Components.Link.link
+      kind="unstyled"
+      id={@id}
+      patch={@path}
+      class="text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
+    >
+      {gettext("Show the whole company")}
+    </FirmowidUI.Components.Link.link>
     """
   end
 
@@ -327,6 +428,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     doc: "path of the whole period's summary, shown as a link when the title names one of its months"
 
   attr :column, :map, required: true
+  attr :filter, :map, default: nil
   attr :industry, :atom, required: true
   attr :can_edit, :boolean, required: true
 
@@ -337,7 +439,19 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         <h3 id={"#{@id}-title"}>{@title}</h3>
         <span class="tabular-nums">{whole_money(@column.total)}</span>
       </header>
+      <.nothing_here
+        :if={empty?(@column)}
+        id={"#{@id}-nothing"}
+        title={
+          if @column.side == :income,
+            do: pgettext("analysis column", "No income"),
+            else: pgettext("analysis column", "No costs")
+        }
+      >
+        {empty_column_text(@column.side, @filter)}
+      </.nothing_here>
       <.level
+        :if={!empty?(@column)}
         id={"#{@id}-categories"}
         categories={@column.categories}
         section={@id}
@@ -351,6 +465,17 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     </section>
     """
   end
+
+  defp empty?(column), do: column.categories == [] and Decimal.eq?(column.total, 0)
+
+  defp empty_column_text(:income, nil), do: gettext("There is no income in this period.")
+  defp empty_column_text(:expenses, nil), do: gettext("There are no costs in this period.")
+
+  defp empty_column_text(:income, filter),
+    do: gettext("There is no income with the category %{filter} in this period.", filter: filter.name)
+
+  defp empty_column_text(:expenses, filter),
+    do: gettext("There are no costs with the category %{filter} in this period.", filter: filter.name)
 
   attr :id, :string, required: true
   attr :categories, :list, required: true
@@ -945,7 +1070,6 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
 
   defp month_name(date), do: date |> Firmowid.Cldr.Date.to_string!(format: "LLL") |> String.capitalize()
 
-  defp unpaid(%{unpaid: nil}, _side), do: Decimal.new(0)
   defp unpaid(%{unpaid: unpaid}, side), do: Map.fetch!(unpaid, side)
 
   # Deviations small relative to the category or to the whole column are noise.

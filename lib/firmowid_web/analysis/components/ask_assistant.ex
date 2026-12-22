@@ -42,7 +42,7 @@ defmodule FirmowidWeb.Analysis.Components.AskAssistant do
 
   attr :context, :map,
     required: true,
-    doc: "`view` (summary or trends), `from`, `to`, `month`, `project_id` and `title`"
+    doc: "`view` (summary or trends), `from`, `to`, `month`, `filters` and `title`"
 
   @doc "Renders the button asking the assistant about this view."
   @spec button(map()) :: Rendered.t()
@@ -87,8 +87,9 @@ defmodule FirmowidWeb.Analysis.Components.AskAssistant do
       aria-label={gettext("Questions for the assistant")}
       class="flex flex-wrap gap-4"
     >
-      <li :if={@plain != []} class="flex min-w-[min(100%,15rem)] flex-1">
-        <ul class="flex w-full flex-col justify-between rounded-sm bg-white p-1">
+      <%!-- The panel keeps its natural height at the top of the row, however tall the cards beside it. --%>
+      <li :if={@plain != []} class="flex min-w-[min(100%,15rem)] flex-1 self-start">
+        <ul class="flex w-full flex-col rounded-sm bg-white p-1">
           <li :for={question <- @plain}>
             <FirmowidUI.Components.Button.button
               id={"#{@id}-#{question.key}"}

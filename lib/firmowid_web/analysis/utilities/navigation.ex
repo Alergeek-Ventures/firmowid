@@ -94,6 +94,7 @@ defmodule FirmowidWeb.Analysis.Utilities.Navigation do
     |> String.split(",", trim: true)
     |> Enum.map(&parse_tag_filter/1)
     |> Enum.reject(&(&1 == :invalid))
+    |> Enum.uniq()
     |> Enum.filter(fn
       {:company} -> true
       {:taxes} -> true
@@ -132,7 +133,9 @@ defmodule FirmowidWeb.Analysis.Utilities.Navigation do
 
   defp period_query({from, to}), do: [od: Date.to_iso8601(from), do: Date.to_iso8601(to)]
 
-  defp encode_tag_key({:company}), do: "firma"
-  defp encode_tag_key({:taxes}), do: "podatki"
-  defp encode_tag_key({:project, id}), do: "projekt:#{id}"
+  @doc "The address form of a tag filter, as `tagi` lists it."
+  @spec encode_tag_key(tag_filter()) :: String.t()
+  def encode_tag_key({:company}), do: "firma"
+  def encode_tag_key({:taxes}), do: "podatki"
+  def encode_tag_key({:project, id}), do: "projekt:#{id}"
 end

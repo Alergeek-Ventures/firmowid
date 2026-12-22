@@ -25,15 +25,14 @@ defmodule FirmowidWeb.Assistant.Components.AnalysisContext do
     from = Date.from_iso8601!(analysis["from"])
     to = Date.from_iso8601!(analysis["to"])
     month = analysis["month"] && Date.from_iso8601!(analysis["month"])
-    project = analysis["project"]
 
     assigns =
       assign(assigns,
         view: analysis["view"],
         period: period_label(analysis["view"], {from, to}, month, analysis["months"]),
-        project: project && project["name"],
+        filters: filter_names(analysis),
         result: Decimal.new(analysis["totals"]["result"]),
-        path: path(analysis["view"], {from, to}, month, project),
+        path: path(analysis["view"], {from, to}, month, filters(analysis)),
         picture: picture_of(analysis)
       )
 
@@ -58,7 +57,7 @@ defmodule FirmowidWeb.Assistant.Components.AnalysisContext do
       </div>
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
         <p class="text-base/tight font-medium text-grey-900">
-          {@period}<span :if={@project} class="text-grey-700"> · {@project}</span>
+          {@period}<span :if={@filters} class="text-grey-700"> · {@filters}</span>
         </p>
         <p class={["text-sm font-medium tabular-nums", result_styles(@result)]}>
           {gettext("Result %{amount}", amount: whole_money(@result))}
@@ -243,15 +242,29 @@ defmodule FirmowidWeb.Assistant.Components.AnalysisContext do
     end
   end
 
-  defp path("summary", period, month, _project),
-    do: Navigation.view_path(%{view: :dashboard, period: period, month: month}, [])
+  defp path("summary", period, month, filters),
+    do: Navigation.view_path(%{view: :dashboard, period: period, month: month}, filters)
 
-  defp path("trends", period, _month, project),
-    do: Navigation.view_path(%{view: :trends, period: period}, if(project, do: [{:project, project["id"]}], else: []))
+  defp path("trends", period, _month, filters), do: Navigation.view_path(%{view: :trends, period: period}, filters)
 
   # The projects view is gone; its earlier conversations lead to the period's summary.
-  defp path("projects", period, _month, _project),
+  defp path("projects", period, _month, _filters),
     do: Navigation.view_path(%{view: :dashboard, period: period, month: nil}, [])
+
+  # What the figures count: the filters' names as asked; conversations from before them name only a project.
+  defp filter_names(%{"filters" => [_ | _] = filters}), do: Enum.map_join(filters, ", ", & &1["name"])
+
+  defp filter_names(%{"project" => %{"name" => name}}), do: name
+  defp filter_names(_analysis), do: nil
+
+  # The filters the conversation was asked with, to open the same view.
+  defp filters(%{"filters" => [_ | _] = filters}), do: Enum.map(filters, &filter/1)
+  defp filters(%{"project" => %{"id" => id}}), do: [{:project, id}]
+  defp filters(_analysis), do: []
+
+  defp filter(%{"kind" => "project", "id" => id}), do: {:project, id}
+  defp filter(%{"kind" => "company"}), do: {:company}
+  defp filter(%{"kind" => "taxes"}), do: {:taxes}
 
   defp view_label("summary"), do: gettext("Analysis · Summary")
   defp view_label("trends"), do: gettext("Analysis · Trends")

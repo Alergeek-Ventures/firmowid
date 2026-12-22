@@ -6,7 +6,9 @@ defmodule FirmowidWeb.Analysis.Views.DashboardTest do
   import Phoenix.LiveViewTest
 
   alias Firmowid.Analysis.CounterpartyCategory
+  alias Firmowid.Analysis.EntityTag
   alias Firmowid.Analysis.EntryCategory
+  alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Finances.Transaction
 
   @path "/analiza?od=2026-10-01&do=2026-10-01"
@@ -86,6 +88,80 @@ defmodule FirmowidWeb.Analysis.Views.DashboardTest do
       render_click(view, "first-review-open", %{})
       refute has_element?(view, "#analysis-first-review")
     end
+  end
+
+  describe "the project filter" do
+    test "counts only the selected project's share and ignores another organization's project", %{
+      conn: conn
+    } do
+      admin = admin_fixture()
+      scope = %Firmowid.Scope{actor: admin, tenant: admin.member.organization_id}
+      other = admin_fixture()
+      other_scope = %Firmowid.Scope{actor: other, tenant: other.member.organization_id}
+
+      alpha =
+        TagDefinition.create_tag_definition!(%{name: "Alpha", color: "#2563EB"}, scope: scope)
+
+      beta = TagDefinition.create_tag_definition!(%{name: "Beta", color: "#059669"}, scope: scope)
+
+      foreign =
+        TagDefinition.create_tag_definition!(%{name: "Foreign", color: "#DC2626"},
+          scope: other_scope
+        )
+
+      tagged(admin, scope, "2000.00", [alpha])
+      tagged(admin, scope, "-1000.00", [alpha])
+      tagged(admin, scope, "-3000.00", [beta])
+      # Booked to both projects, a transfer counts for half of it in each.
+      tagged(admin, scope, "-2000.00", [alpha, beta])
+
+      path = "/analiza?od=2025-10-01&do=2025-10-01"
+      conn = log_in_user(conn, admin)
+
+      {:ok, view, _html} = live(conn, path)
+      assert has_element?(view, "#analysis-period-expenses-title + span", ~r/6000\szł/u)
+      refute has_element?(view, "#analysis-clear-filter")
+
+      {:ok, view, _html} = live(conn, path <> "&tagi=projekt:" <> alpha.id)
+      assert has_element?(view, "#analysis-project-switcher-trigger", "Alpha")
+      assert has_element?(view, "#analysis-period-expenses-title + span", ~r/2000\szł/u)
+      assert has_element?(view, "#analysis-period-income-title + span", ~r/2000\szł/u)
+
+      # The categories hold the project's share of the shared transfer, not the whole of it.
+      assert has_element?(view, "#analysis-period-expenses-categories", ~r/2000\szł/u)
+      refute has_element?(view, "#analysis-period-expenses-categories", ~r/3000\szł/u)
+      assert has_element?(view, "#analysis-clear-filter")
+
+      # A project of another organization is not a filter: the whole company shows.
+      {:ok, view, _html} = live(conn, path <> "&tagi=projekt:" <> foreign.id)
+      refute has_element?(view, "#analysis-clear-filter")
+      assert has_element?(view, "#analysis-period-expenses-title + span", ~r/6000\szł/u)
+    end
+  end
+
+  # A standalone transfer of the period booked to the given projects.
+  defp tagged(user, scope, amount, projects) do
+    transaction =
+      Ash.Seed.seed!(
+        Transaction,
+        %{
+          bank_account_id: bank_account_fixture!(user).id,
+          amount: Money.new!(:PLN, amount),
+          booking_date: ~D[2025-10-12],
+          value_date: ~D[2025-10-12],
+          skip_invoicing: true
+        },
+        tenant: user.member.organization_id
+      )
+
+    EntityTag.set_entity_project_tags!(
+      %{
+        entity_type: :transaction,
+        resource_id: transaction.id,
+        tag_definition_ids: Enum.map(projects, & &1.id)
+      },
+      scope: scope
+    )
   end
 
   # A standalone transfer of the period with the classifier's probability of each category; it

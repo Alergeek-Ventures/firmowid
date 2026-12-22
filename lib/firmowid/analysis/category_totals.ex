@@ -76,6 +76,18 @@ defmodule Firmowid.Analysis.CategoryTotals do
     tags |> categories_for_tags() |> allocate(cents)
   end
 
+  @doc """
+  The part of one entity's amount that `filters` select, as `aggregate/2` counts it: the
+  positive sum of the shares that match (all of them without filters), zero when none does.
+  """
+  @spec selected_amount(Decimal.t(), [map()], [tuple()]) :: Decimal.t()
+  def selected_amount(amount, tags, filters) do
+    amount
+    |> split(tags)
+    |> Enum.filter(&selected?(&1.key, filters))
+    |> sum()
+  end
+
   @doc "Combines already allocated totals in one currency without reallocating or rerounding shares."
   @spec combine([totals()]) :: totals()
   def combine(totals) do
