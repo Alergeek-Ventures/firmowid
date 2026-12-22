@@ -43,12 +43,12 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
         <p :if={is_nil(@lookup) and @hint} class="text-xs/5 text-grey-600">
           {gettext("Fetch the data from KRS, CEIDG and GUS by NIP.")} {@note}
         </p>
-        <p :if={loading?(@lookup)} class="text-xs/5 text-grey-700">
+        <p :if={loading?(@lookup)} class="text-xs text-grey-700 in-data-invoice-screen:leading-5">
           {gettext("Fetching from KRS, CEIDG and GUS...")}
         </p>
         <ul
           :if={@lookup && @lookup.organization}
-          class="flex flex-wrap gap-x-3 text-xs/5 text-grey-700"
+          class="flex flex-wrap gap-x-3 text-xs text-grey-700 in-data-invoice-screen:leading-5"
         >
           <li
             :for={{register, name} <- [krs: "KRS", ceidg: "CEIDG", gus: "GUS"]}
