@@ -284,7 +284,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
           "min-w-37.75 text-[#0f0f0f] hover:text-rust-700 before:h-[54px] before:w-[153px] before:bg-[url('/images/landing/frames/button-login.svg')] before:bg-auto before:bg-center before:bg-no-repeat lg:w-37.75 lg:px-5"
 
         :pricing_outline ->
-          "w-52 max-w-full min-w-0 self-center text-[#0f0f0f] hover:text-rust-700 before:h-[54px] before:w-[210px] before:bg-[url('/images/landing/frames/button-pricing.svg')] before:bg-auto before:bg-center before:bg-no-repeat lg:px-5"
+          "min-w-0 self-center text-[#0f0f0f] hover:text-rust-700 before:h-[calc(100%+2px)] before:w-[calc(100%+2px)] before:bg-[url('/images/landing/frames/button-pricing.svg')] before:bg-size-[100%_100%] before:bg-center before:bg-no-repeat lg:w-[calc(100%+var(--spacing)*12)] lg:max-w-52 lg:px-2"
 
         :outline_light ->
           "text-[#f5f1ea] hover:text-rust-500 before:h-[59px] before:w-[294px] before:bg-[url('/images/landing/frames/button-light.svg')] before:bg-auto before:bg-center before:bg-no-repeat hover:before:bg-[url('/images/landing/frames/button-light-hover.svg')]"
@@ -314,7 +314,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
           do: "px-3 py-1.5",
           else: "min-h-13 px-8 py-3.5"
         ),
-        if(@variant in [:outline, :pricing_outline, :outline_light],
+        if(@variant in [:outline, :outline_light],
           do: "max-lg:before:w-[calc(100%+2px)] max-lg:before:bg-size-[100%_100%]"
         ),
         @variant_class,
