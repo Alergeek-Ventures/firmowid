@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
               clickable?={true}
             />
           </ul>
-          <p :if={@pending_requests == []} class="text-sm text-grey-600">
+          <p :if={@pending_requests == []} class="text-sm role-secondary">
             {gettext("No requests awaiting approval.")}
           </p>
         </div>
@@ -142,9 +142,9 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         </div>
 
         <div class="flex gap-3">
-          <span class="rounded bg-grey-50 px-3 py-1 text-sm text-grey-600">
+          <span class="rounded bg-grey-50 px-3 py-1 text-sm role-secondary">
             {pgettext("leave days summary", "Used this year:")}
-            <span class="pl-1 font-medium text-grey-700">
+            <span class="pl-1 role-amount text-grey-700">
               {ngettext("%{count} day", "%{count} days", @leave_days)}
             </span>
           </span>
@@ -183,11 +183,11 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
             </span>
 
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 class="font-medium">
+              <h2 class="role-section">
                 {LeavePresentation.reason_label(@selected_request.reason)}
               </h2>
               <span class="inline text-grey-600">|</span>
-              <span class="text-base font-medium text-grey-600 tabular-nums">
+              <span class="role-body text-grey-600 tabular-nums">
                 {LeavePresentation.format_range(
                   @selected_request.starts_on,
                   @selected_request.ends_on
@@ -197,7 +197,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
           </div>
         </:header>
         <div :if={@selected_request} id={"leave-review-#{@selected_request.id}"} class="space-y-8">
-          <div class="text-base whitespace-pre-line text-black" phx-no-format>{(@selected_request.note != "" && @selected_request.note) || gettext("The request has no content.")}</div>
+          <div class="role-body whitespace-pre-line text-black" phx-no-format>{(@selected_request.note != "" && @selected_request.note) || gettext("The request has no content.")}</div>
 
           <div class="flex items-center justify-between">
             <.link
@@ -365,7 +365,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         <.icon name="hero-paper-clip" class="size-4" />
       </span>
 
-      <span class="shrink-0 text-sm tabular-nums">
+      <span class="shrink-0 role-amount">
         {LeavePresentation.format_range(@request.starts_on, @request.ends_on)}
       </span>
 

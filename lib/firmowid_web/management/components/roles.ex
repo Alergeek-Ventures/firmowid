@@ -74,7 +74,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
   def invite_row(assigns) do
     ~H"""
     <div class={["grid grid-cols-[minmax(0,1fr)_1fr_auto] items-center gap-4 rounded-lg", @class]}>
-      <p class="text-sm">
+      <p class="text-sm role-secondary">
         <span class="text-grey-600">{gettext("Generated:")}</span> {TimeFormatter.format_date(
           @invite.inserted_at
         )} | {invite_issuer(@invite)}
@@ -121,7 +121,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
       class="max-w-lg"
     >
       <:header>
-        <h3 class="mb-8 text-xl font-medium">{gettext("Invite a new employee")}</h3>
+        <h3 class="mb-8 role-section">{gettext("Invite a new employee")}</h3>
         <p :if={not @impersonated?}>
           {gettext(
             "Choose a role, then generate a code. An employee who enters it when creating an account will automatically join your organization."
@@ -129,7 +129,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
         </p>
       </:header>
       <div class="space-y-8">
-        <p :if={@impersonated?} class="text-sm text-grey-900">
+        <p :if={@impersonated?} class="role-body text-grey-900">
           {gettext("Not available while you are using the app as a customer.")}
         </p>
         <.form
@@ -202,7 +202,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
       class="max-w-lg"
     >
       <:header>
-        <h3 class="mb-8 text-xl font-medium">{gettext("Changing the role")}</h3>
+        <h3 class="mb-8 role-section">{gettext("Changing the role")}</h3>
         <p>
           {gettext("You are changing the role of user %{user}. Their current role is:",
             user: present(@member.display_name)

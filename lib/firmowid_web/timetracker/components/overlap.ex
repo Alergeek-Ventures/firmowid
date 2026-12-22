@@ -21,14 +21,14 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
   def new_session_card(assigns) do
     ~H"""
     <section class="flex flex-col gap-1">
-      <h3 class="text-caps-sm font-medium text-grey-600 uppercase">
+      <h3 class="role-table-header">
         {if @edited,
           do: pgettext("session overlap", "Current session"),
           else: gettext("New session")}
       </h3>
       <div class="flex flex-col gap-1 rounded-sm bg-grey-100 p-2">
         <.session_heading title={@title} project={@project} />
-        <p class="text-sm text-grey-600 tabular-nums">
+        <p class="text-sm role-secondary">
           {format_date_local(@date, @timezone)}, {format_datetime_local(@start_datetime, @timezone)} – {format_datetime_local(
             @end_datetime,
             @timezone
@@ -66,7 +66,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
           {trim_action_label(@action)}
         </.badge>
       </.session_heading>
-      <p class="text-sm text-grey-600 tabular-nums">
+      <p class="text-sm role-secondary">
         <span class="line-through">{time_range(@session.start_datetime, @session.end_datetime, @timezone)}</span>{trim_action_after(
           @action,
           @session,
@@ -86,8 +86,8 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
     ~H"""
     <div class="flex items-center gap-2">
       {render_slot(@inner_block)}
-      <p class="min-w-0 flex-1 truncate text-sm font-medium text-grey-900">{@title}</p>
-      <p :if={@project} class="shrink-0 text-xs font-medium text-grey-600 uppercase">
+      <p class="min-w-0 flex-1 truncate role-card-title">{@title}</p>
+      <p :if={@project} class="shrink-0 role-table-header">
         {@project.name}
       </p>
     </div>
@@ -125,7 +125,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
   defp new_times(range) do
     assigns = %{range: range}
     # Figma's two spaces either side of the arrow, about 8px at 14px.
-    ~H|<span class="mx-2">→</span><span class="font-medium text-grey-900">{@range}</span>|
+    ~H|<span class="mx-2">→</span><span class="role-amount text-grey-900">{@range}</span>|
   end
 
   defp time_range(start, finish, timezone),

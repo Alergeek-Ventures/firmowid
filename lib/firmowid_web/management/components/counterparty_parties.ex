@@ -185,7 +185,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
       </div>
 
       <ul :if={@party_of != []} id={"#{@id}-party-of"} class="mt-4 space-y-1">
-        <li :for={relation <- @party_of} class="text-sm text-grey-700">
+        <li :for={relation <- @party_of} class="role-body text-grey-700">
           {gettext("%{role} on the invoices of:", role: ThirdPartyRoles.party_label(relation))}
           <.link
             kind="text"
@@ -205,7 +205,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
                 <.link
                   kind="unstyled"
                   navigate={Navigation.counterparty_path(relation.party_id)}
-                  class="truncate text-base font-medium text-grey-900 hover:underline"
+                  class="truncate role-card-title hover:underline"
                 >
                   {relation.party.display_label}
                 </.link>
@@ -216,7 +216,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
                   {gettext("suggested first")}
                 </span>
               </div>
-              <p class="text-sm text-grey-700">
+              <p class="role-body text-grey-700">
                 {ThirdPartyRoles.party_label(relation)}
                 <span :if={relation.share}>
                   ({Decimal.to_string(Decimal.normalize(relation.share), :normal)}%)
@@ -278,7 +278,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
         </li>
       </ul>
 
-      <p :if={@relations == [] and @editing == nil} class="mt-4 text-sm text-grey-600">
+      <p :if={@relations == [] and @editing == nil} class="mt-4 text-sm role-secondary">
         {gettext("No third parties yet.")}
       </p>
 
@@ -350,7 +350,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
         value={@editing.form["is_default"]}
         label={gettext("Suggest right under the buyer on every new invoice")}
       />
-      <p :for={message <- @editing.errors} class="text-red-700 text-sm" role="alert">
+      <p :for={message <- @editing.errors} class="text-red-700 role-body" role="alert">
         {message}
       </p>
       <div class="flex flex-row justify-end gap-2">

@@ -8,7 +8,7 @@
   >
     <div class="flex flex-row items-start justify-between">
       <div class="space-y-1">
-        <p :if={@live_action == :edit} class="text-sm text-grey-600">
+        <p :if={@live_action == :edit} class="text-sm role-secondary">
           {@counterparty.display_label}
         </p>
         <p class="text-2xl font-medium">
@@ -54,7 +54,7 @@
     <div class="grid grid-rows-2 gap-16 md:grid-cols-2 md:grid-rows-1">
       <section class="flex flex-col gap-8">
         <div class="flex flex-col gap-4">
-          <h2 class="mb-6 text-base font-medium text-grey-900">
+          <h2 class="mb-6 role-section">
             {gettext("Basic information")}
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5">
@@ -123,7 +123,7 @@
             <.input field={@form[:display_name]} reserve_error />
 
             <%= if to_string(@form[:type].value) == "company" do %>
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:full_name].id}>
+              <label class="pt-1.5 role-label text-nowrap" for={@form[:full_name].id}>
                 {pgettext("counterparty", "Full name")}*
               </label>
               <.input field={@form[:full_name]} reserve_error />
@@ -148,7 +148,7 @@
                 </.error_slot>
               </div>
 
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:krs].id}>
+              <label class="pt-1.5 role-label text-nowrap" for={@form[:krs].id}>
                 {gettext("KRS number")}
               </label>
               <.input
@@ -158,7 +158,7 @@
                 reserve_error
               />
 
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:regon].id}>
+              <label class="pt-1.5 role-label text-nowrap" for={@form[:regon].id}>
                 REGON
               </label>
               <.input
@@ -168,14 +168,14 @@
                 reserve_error
               />
             <% else %>
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:given_name].id}>
+              <label class="pt-1.5 role-label text-nowrap" for={@form[:given_name].id}>
                 {gettext("First name")}*
               </label>
               <div>
                 <.input field={@form[:given_name]} reserve_error />
               </div>
 
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:surname].id}>
+              <label class="pt-1.5 role-label text-nowrap" for={@form[:surname].id}>
                 {gettext("Last name")}*
               </label>
               <.input field={@form[:surname]} reserve_error />
@@ -184,7 +184,7 @@
                 <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:pesel].id}>PESEL</label>
                 <.input field={@form[:pesel]} reserve_error />
               <% else %>
-                <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
+                <label class="pt-1.5 role-label text-nowrap" for={@form[:tax_id].id}>
                   {Firmowid.Invoicing.CountryCodes.personal_id_label(
                     to_string(@form[:country].value)
                   )}
@@ -195,9 +195,9 @@
           </div>
         </div>
         <div class="flex flex-col gap-4">
-          <h2 class="mb-6 text-base font-medium text-grey-900">{gettext("Additional")}</h2>
+          <h2 class="mb-6 role-section">{gettext("Additional")}</h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
-            <label class="text-sm text-nowrap text-grey-700" for={@form[:description].id}>
+            <label class="role-label text-nowrap" for={@form[:description].id}>
               {gettext("Notes")}
             </label>
             <.input
@@ -212,21 +212,17 @@
 
       <section>
         <div class="flex flex-col gap-4">
-          <h2 class="mb-6 text-base font-medium text-grey-900">
+          <h2 class="mb-6 role-section">
             {gettext("Contact and address details")}
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
-            <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:email].id}>{gettext(
-              "Email"
-            )}</label>
+            <label class="pt-1.5 role-label text-nowrap" for={@form[:email].id}>{gettext("Email")}</label>
             <.input field={@form[:email]} is_tooltip={true} />
 
-            <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:phone].id}>{gettext(
-              "Phone"
-            )}</label>
+            <label class="pt-1.5 role-label text-nowrap" for={@form[:phone].id}>{gettext("Phone")}</label>
             <.input field={@form[:phone]} is_tooltip={true} />
 
-            <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:address].id}>
+            <label class="pt-1.5 role-label text-nowrap" for={@form[:address].id}>
               {gettext("Address")}
             </label>
             <.input
@@ -236,7 +232,7 @@
               placeholder={gettext("Street, building and/or flat number, postal code, city")}
             />
 
-            <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:country].id}>{gettext(
+            <label class="pt-1.5 role-label text-nowrap" for={@form[:country].id}>{gettext(
               "Country"
             )}*</label>
             <.searchable_select
@@ -246,7 +242,7 @@
               required
             />
 
-            <label class="text-sm text-grey-700" for={@form[:is_different_mail_address].id}>{gettext(
+            <label class="role-label" for={@form[:is_different_mail_address].id}>{gettext(
               "Different correspondence address"
             )}</label>
             <.switch
@@ -256,7 +252,7 @@
             />
 
             <%= if Phoenix.HTML.Form.normalize_value("switch", @form[:is_different_mail_address].value) do %>
-              <label class="text-sm text-grey-700" for={@form[:mail_address].id}>
+              <label class="role-label" for={@form[:mail_address].id}>
                 {gettext("Address")}
               </label>
               <.input
@@ -264,7 +260,7 @@
                 type="textarea"
                 is_tooltip={true}
               />
-              <label class="text-sm text-grey-700" for={@form[:mail_country].id}>
+              <label class="role-label" for={@form[:mail_country].id}>
                 {gettext("Country")}
               </label>
               <.searchable_select

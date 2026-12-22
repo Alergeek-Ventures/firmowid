@@ -81,7 +81,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
                     target={@myself}
                   />
                 <% Enum.empty?(@projects) -> %>
-                  <div class="mt-4 text-sm text-grey-700">{gettext("No projects")}</div>
+                  <div class="mt-4 text-sm role-secondary">{gettext("No projects")}</div>
                 <% true -> %>
                   <.project_accordion :for={project <- @projects} project={project} />
               <% end %>
@@ -354,7 +354,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
           <% else %>
             <div
               :for={session <- @project.sessions}
-              class="flex justify-between gap-x-4 text-base text-grey-700"
+              class="flex justify-between gap-x-4 role-body text-grey-700"
             >
               <p class="min-w-0 wrap-break-word">{session.title}</p>
               <p class="shrink-0 text-nowrap">

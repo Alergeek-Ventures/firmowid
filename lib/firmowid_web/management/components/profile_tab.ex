@@ -176,7 +176,7 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
                     download
                   >
                     <Lucideicons.file_text class="size-4" />
-                    <span class="font-medium">{gettext("Contract")}</span>
+                    <span class="role-label">{gettext("Contract")}</span>
                   </.link>
                 </.user_card_info>
                 <.user_card_info label={gettext("Payment schedule")}>

@@ -227,13 +227,13 @@
                 </.link>
                 <span
                   :if={is_nil(employee.member.user_id)}
-                  class="shrink-0 text-xs text-grey-600"
+                  class="shrink-0 text-xs role-secondary"
                 >
                   {gettext("Account closed")}
                 </span>
                 <span
                   :if={@view != :standard and MonthlyPayout.amount(employee.monthly_payout)}
-                  class="shrink-0 rounded-sm bg-grey-100 px-1.5 py-0.5 text-xs text-grey-700"
+                  class="shrink-0 rounded-sm bg-grey-100 px-1.5 py-0.5 text-xs role-secondary"
                 >
                   {PayoutEstimates.contract_label(employee.monthly_payout.result.variant)}
                 </span>
@@ -281,7 +281,7 @@
                      rows are greyed out, their units a step paler. --%>
                 <span class="flex items-baseline gap-0.5">
                   {ceil(employee.time_worked / 3600)}<span class={[
-                    "text-sm",
+                    "text-sm role-secondary",
                     if(@live_action == :archive, do: "text-grey-400", else: "text-grey-600")
                   ]}>{pgettext(
                     "hours worked unit",
@@ -330,7 +330,7 @@
                   <span class={[
                     "text-nowrap transition-[color,font-size] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none",
                     if(@view == :wage_editor,
-                      do: "text-sm text-grey-600",
+                      do: "text-sm role-secondary",
                       else: "text-base text-grey-900"
                     )
                   ]}>
@@ -342,7 +342,7 @@
                   {(employee.monthly_payout && employee.monthly_payout.gross) || "—"}
                 </p>
                 <p
-                  class="text-end font-medium text-nowrap text-grey-900 tabular-nums transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0"
+                  class="text-end role-amount text-nowrap text-grey-900 transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0"
                   title={MonthlyPayout.status_label(employee.monthly_payout)}
                 >
                   {MonthlyPayout.amount(employee.monthly_payout) || "—"}
@@ -425,7 +425,7 @@
         class="flex flex-col gap-2 has-[h2]:pbe-14"
       >
         <%= if @invites != [] and @live_action == :index do %>
-          <h2 class="mbs-4 px-4 text-sm text-grey-700">{gettext("Active invitations")}</h2>
+          <h2 class="mbs-4 px-4 role-section">{gettext("Active invitations")}</h2>
           <.invite_row
             :for={invite <- @invites}
             invite={invite}

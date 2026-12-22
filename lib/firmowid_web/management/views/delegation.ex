@@ -316,7 +316,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       </div>
       <p
         :if={@delegation.status == :submitted}
-        class="mt-4 max-w-2xl text-base text-balance text-grey-700"
+        class="mt-4 max-w-2xl role-body text-balance text-grey-700"
       >
         {gettext(
           "The employee has sent the signed settlement. Check the document and proof of expenses, then approve the settlement or return it for correction."
@@ -324,7 +324,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       </p>
       <p
         :if={@delegation.status == :complete}
-        class="mt-4 max-w-2xl text-base text-balance text-grey-700"
+        class="mt-4 max-w-2xl role-body text-balance text-grey-700"
       >
         {gettext("The settlement has been approved.")}
       </p>
@@ -334,7 +334,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
           class="min-w-0 rounded-lg bg-grey-200 p-4 sm:p-6"
           aria-label={gettext("Signed settlement preview")}
         >
-          <p class="mb-4 truncate text-sm font-medium">
+          <p class="mb-4 truncate role-body">
             {@document.delegation.signed_settlement_blob.original_filename}
           </p>
           <div
@@ -344,7 +344,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
             data-pdf-url={@document.delegation.signed_settlement_blob.url}
             class="space-y-4 [&_canvas]:block [&_canvas]:h-auto! [&_canvas]:max-w-full [&_canvas]:bg-white [&_canvas]:shadow-sm"
           >
-            <p class="p-8 text-center text-sm text-grey-700">{gettext("Loading document...")}</p>
+            <p class="p-8 text-center role-body text-grey-700">{gettext("Loading document...")}</p>
           </div>
         </section>
 
@@ -377,8 +377,8 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
           <.settlement_summary document={@document}>
             <div class="mt-5 border-t border-grey-100 pt-5">
-              <h3 class="text-sm text-grey-600">{gettext("Proof of expenses")}</h3>
-              <p :if={@document.attachments == []} class="mt-3 text-sm text-grey-700">
+              <h3 class="role-tile-title">{gettext("Proof of expenses")}</h3>
+              <p :if={@document.attachments == []} class="mt-3 text-sm role-secondary">
                 {gettext("No attached documents.")}
               </p>
               <div :if={@document.attachments != []} class="mt-3 flex flex-wrap gap-2">
@@ -445,7 +445,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
       <div class="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
         <section>
-          <p class="max-w-xl text-base text-balance text-grey-700">
+          <p class="max-w-xl role-body text-balance text-grey-700">
             {gettext(
               "Below you will find the details of the business trip submitted by the employee. Use them to decide whether they are entitled to an advance, then generate the order."
             )}
@@ -505,10 +505,10 @@ defmodule FirmowidWeb.Management.Views.Delegation do
             class="mt-10"
           >
             <dl class="grid grid-cols-1 items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(10rem,auto)_1fr]">
-              <dt class="text-base text-grey-700">{gettext("Advance")}</dt>
+              <dt class="role-label">{gettext("Advance")}</dt>
               <dd><.switch field={@command_form[:advance]} color="teal" /></dd>
 
-              <dt class="text-base text-grey-600">{gettext("For the amount")}</dt>
+              <dt class="role-label">{gettext("For the amount")}</dt>
               <dd>
                 <div class="grid w-full grid-cols-[8rem_auto] items-center gap-x-2 gap-y-5 lg:w-auto">
                   <.input
@@ -521,7 +521,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                     aria-describedby="delegation-command-currency"
                     input_class="w-32 text-right text-grey-700 placeholder:text-grey-700 disabled:border-grey-400 disabled:text-grey-400 disabled:placeholder:text-grey-300"
                   />
-                  <span id="delegation-command-currency" class="text-sm text-grey-600">PLN</span>
+                  <span id="delegation-command-currency" class="text-sm role-secondary">PLN</span>
                   <.button
                     type="submit"
                     variant="primary"
@@ -546,7 +546,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         </section>
 
         <section>
-          <div class="grid w-full grid-cols-1 gap-y-2 text-base lg:ml-auto lg:w-fit lg:grid-cols-[auto_1fr] lg:items-center lg:gap-x-6">
+          <div class="grid w-full grid-cols-1 gap-y-2 role-body lg:ml-auto lg:w-fit lg:grid-cols-[auto_1fr] lg:items-center lg:gap-x-6">
             <span class="text-grey-700">{gettext("Billing month")}</span>
             <div class="relative w-57">
               <.month_picker
@@ -563,15 +563,15 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
           <%= if is_nil(@generated_advance_amount) do %>
             <div class="mt-8 flex min-h-96 items-center justify-center rounded-md border border-grey-200 p-8 text-center shadow-sm">
-              <p class="text-base text-grey-700">
+              <p class="role-body text-grey-700">
                 {gettext("Generate the order to be able to sign it.")}
               </p>
             </div>
           <% else %>
             <div class="mt-8 min-h-96 rounded-md border border-grey-200 p-8 shadow-sm">
               <div class="flex items-center justify-between gap-4">
-                <h2 class="text-base font-medium text-teal-700">{gettext("Business trip order")}</h2>
-                <p class="text-base text-grey-400">
+                <h2 class="role-tile-title text-teal-700">{gettext("Business trip order")}</h2>
+                <p class="text-base role-secondary text-grey-400">
                   {if Money.equal?(@delegation.advance_amount, Money.new(:PLN, 0)),
                     do: gettext("No advance"),
                     else:
@@ -616,7 +616,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                 phx-submit="approve"
                 class="mt-6"
               >
-                <p id="command-upload-hint" class="mbe-3 text-sm text-grey-700">
+                <p id="command-upload-hint" class="mbe-3 text-sm role-secondary">
                   {gettext(
                     "PDF, up to 8 MB. For files up to 32 MB, we try lossless compression locally on Firmowid's server. PDFs with electronic signatures are not modified."
                   )}
@@ -647,7 +647,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                 />
                 <p
                   :for={error <- upload_errors(@uploads.signed_command)}
-                  class="mt-2 text-sm text-brick-600"
+                  class="mt-2 role-body text-brick-600"
                 >
                   {upload_error(error)}
                 </p>
@@ -794,7 +794,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       phx-drop-target={@upload.ref}
       class="flex min-h-28 items-center justify-between rounded-sm bg-teal-100 px-4"
     >
-      <span class="flex min-w-0 items-center gap-2 text-sm">
+      <span class="flex min-w-0 items-center gap-2 role-body">
         <Lucideicons.file_text class="size-5 shrink-0" />
         <span class="truncate">{@entry.client_name}</span>
       </span>
@@ -809,7 +809,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         <Lucideicons.x class="size-5" />
       </.button>
     </div>
-    <p :for={error <- upload_errors(@upload, @entry)} class="mt-2 text-sm text-brick-600">
+    <p :for={error <- upload_errors(@upload, @entry)} class="mt-2 role-body text-brick-600">
       {upload_error(error)}
     </p>
     """

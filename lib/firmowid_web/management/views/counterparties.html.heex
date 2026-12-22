@@ -77,7 +77,7 @@
       phx-click="toggle_cooperation_value_view"
     >
       <:label_slot>
-        <span class="text-sm text-grey-700">{gettext("Total paid")}</span>
+        <span class="text-sm role-secondary">{gettext("Total paid")}</span>
       </:label_slot>
     </.switch>
   </div>
@@ -162,7 +162,7 @@
       <%= if @live_action == :archive do %>
         <.archive_summary counterparties={@counterparties} />
         <.panel_card :if={@can_archive?} title={pgettext("counterparties archive", "Restoring")}>
-          <p class="text-sm text-grey-600">
+          <p class="text-sm role-secondary">
             {gettext(
               "A restored counterparty returns to the active list with its whole history of invoices and transactions."
             )}

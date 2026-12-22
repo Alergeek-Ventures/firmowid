@@ -6,7 +6,7 @@
   <div class="mx-auto w-full max-w-7xl space-y-8">
     <div class="flex flex-row items-start justify-between gap-4 max-md:flex-col">
       <div class="min-w-0 space-y-1">
-        <p class="text-sm text-grey-600">
+        <p class="text-sm role-secondary">
           <%= if @project.counterparty do %>
             <.link
               kind="unstyled"
@@ -61,7 +61,7 @@
     >
       <Lucideicons.info class="size-4 shrink-0" />
 
-      <p class="text-sm text-balance max-md:basis-[calc(100%-2rem)]">
+      <p class="role-body text-balance max-md:basis-[calc(100%-2rem)]">
         {gettext(
           "The project was archived on %{date}. The data is read-only. To edit the project or log time, restore it to active projects.",
           date: Firmowid.Cldr.Date.to_string!(@project.archived_at, format: :long)
@@ -90,18 +90,18 @@
       <div class="grid grid-cols-[repeat(4,minmax(min-content,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-3">
         <div class="rounded-sm bg-white p-4">
           <p class="mb-6 text-grey-600">{gettext("Hours worked")}</p>
-          <p class="mb-1 text-lg font-medium text-nowrap text-black">
+          <p class="mb-1 role-figure text-nowrap text-black">
             {TimeFormatter.format_duration(@total_time_worked)}
           </p>
 
           <%= cond do %>
             <% @project.archived_at -> %>
-              <p class="text-sm text-grey-600">
+              <p class="text-sm role-secondary">
                 {gettext("Final state")}
               </p>
             <% @cost_delta -> %>
               <p class={[
-                "text-sm",
+                "text-sm role-secondary",
                 case @hours_delta.direction do
                   :increase -> "text-moss-600"
                   :decrease -> "text-brick-700"
@@ -116,7 +116,7 @@
 
         <div class="rounded-sm bg-white p-4">
           <p class="mb-6 text-grey-600">{gettext("Employee costs")}</p>
-          <p class="mb-1 text-lg font-medium text-black">
+          <p class="mb-1 role-figure text-black">
             <%= if @total_cost do %>
               {:PLN
               |> Money.new(@total_cost)
@@ -128,12 +128,12 @@
 
           <%= cond do %>
             <% @project.archived_at -> %>
-              <p class="text-sm text-grey-600">
+              <p class="text-sm role-secondary">
                 {gettext("Final state")}
               </p>
             <% @cost_delta -> %>
               <p class={[
-                "text-sm",
+                "text-sm role-secondary",
                 case @cost_delta.direction do
                   :increase -> "text-brick-700"
                   :decrease -> "text-moss-600"
@@ -148,7 +148,7 @@
       </div>
       <div class="space-y-4 rounded-sm bg-white p-4">
         <div class="flex flex-row items-center justify-between">
-          <p class="text-lg">
+          <p class="role-tile-title">
             {gettext("Employees")}
           </p>
 
@@ -175,7 +175,7 @@
 
         <%= if not Enum.empty?(@project.members) do %>
           <div class="grid grid-cols-[1fr_minmax(min-content,6rem)_minmax(min-content,7rem)_minmax(min-content,6rem)_min-content] items-center gap-x-4 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_repeat(2,max-content)_min-content] max-md:gap-x-3">
-            <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm text-grey-600">
+            <div class="col-span-full grid grid-cols-subgrid px-2 py-1 role-table-header">
               <p>{gettext("Full name")}</p>
               <p class="text-right max-md:hidden">{pgettext("hourly rate", "Rate")}</p>
 
@@ -276,16 +276,16 @@
             </div>
 
             <div class="col-span-full grid grid-cols-subgrid items-center p-2">
-              <p class="text-sm text-grey-600">
+              <p class="role-label">
                 {pgettext("project members table", "Total")}
               </p>
 
               <div class="max-md:hidden" />
 
-              <p class="text-right font-bold text-nowrap">
+              <p class="text-right role-amount text-nowrap">
                 {TimeFormatter.format_duration(@total_time_worked)}
               </p>
-              <p class="text-right font-bold">
+              <p class="text-right role-amount">
                 <%= if @total_cost do %>
                   {:PLN
                   |> Money.new(@total_cost)
@@ -300,7 +300,7 @@
           </div>
         <% else %>
           <div class="flex flex-col items-center justify-center gap-4 py-8">
-            <p class="text-center text-sm text-grey-700">
+            <p class="text-center text-sm role-secondary">
               {gettext("No employee is assigned to the project.")}
               <br />{gettext("Add team members.")}
             </p>
@@ -324,7 +324,7 @@
     <h3 class="mb-6 text-lg font-medium">
       <.delete_project_prompt name={@project.name} />
     </h3>
-    <p class="text-sm text-grey-700">
+    <p class="role-body text-grey-700">
       {gettext(
         "This operation is irreversible. All data related to this project will be permanently deleted."
       )}

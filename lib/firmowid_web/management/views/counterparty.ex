@@ -226,7 +226,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       @class
     ]}>
       <Lucideicons.info class="size-4" />
-      <p class="text-sm text-balance">
+      <p class="role-body text-balance">
         {gettext(
           "The counterparty was archived on %{date}. The data remains available historically, but the counterparty will not appear in new selections.",
           date: Firmowid.Cldr.Date.to_string!(@counterparty.archived_at, format: :long)
@@ -274,12 +274,12 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           <div class="grid gap-x-12 gap-y-6 sm:grid-cols-[minmax(0,265px)_minmax(0,322px)]">
             <div class="space-y-6">
               <div class="space-y-1">
-                <p class="text-sm text-grey-700">
+                <p class="role-label">
                   {if @counterparty.type == :individual,
                     do: CountryCodes.personal_id_label(@counterparty.country),
                     else: "NIP / ID"}
                 </p>
-                <div class="flex items-center gap-2 text-base text-black">
+                <div class="flex items-center gap-2 role-body text-black">
                   <p>{CounterpartyHelpers.identifier(@counterparty)}</p>
                   <.button
                     :if={CounterpartyHelpers.identifier(@counterparty) != "—"}
@@ -296,42 +296,42 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               </div>
 
               <div :if={@counterparty.internal_id} id="counterparty-internal-id" class="space-y-1">
-                <p class="text-sm text-grey-700">{gettext("Internal ID (IDWew)")}</p>
-                <p class="text-base text-black">{@counterparty.internal_id}</p>
+                <p class="role-label">{gettext("Internal ID (IDWew)")}</p>
+                <p class="role-body text-black">{@counterparty.internal_id}</p>
               </div>
 
               <div class="space-y-1">
-                <p class="text-sm text-grey-700">{gettext("Address")}</p>
-                <p class="text-base whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.address)}</p>
+                <p class="role-label">{gettext("Address")}</p>
+                <p class="role-body whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.address)}</p>
               </div>
 
               <div class="space-y-1">
-                <p class="text-sm text-grey-700">{gettext("Country")}</p>
-                <p class="text-base text-black">{country_label(@counterparty.country)}</p>
+                <p class="role-label">{gettext("Country")}</p>
+                <p class="role-body text-black">{country_label(@counterparty.country)}</p>
               </div>
             </div>
 
             <div class="space-y-6">
               <div class="space-y-1">
-                <p class="text-sm text-grey-700">{pgettext("counterparty", "Full name")}</p>
-                <p class="text-base text-black">
+                <p class="role-label">{pgettext("counterparty", "Full name")}</p>
+                <p class="role-body text-black">
                   {CounterpartyHelpers.full_name(@counterparty)}
                 </p>
               </div>
 
               <div :if={@counterparty.krs} class="space-y-1">
-                <p class="text-sm text-grey-700">{gettext("KRS number")}</p>
-                <p class="text-base text-black">{@counterparty.krs}</p>
+                <p class="role-label">{gettext("KRS number")}</p>
+                <p class="role-body text-black">{@counterparty.krs}</p>
               </div>
 
               <div :if={@counterparty.regon} class="space-y-1">
-                <p class="text-sm text-grey-700">REGON</p>
-                <p class="text-base text-black">{@counterparty.regon}</p>
+                <p class="role-label">REGON</p>
+                <p class="role-body text-black">{@counterparty.regon}</p>
               </div>
 
               <div class="space-y-2">
-                <p class="text-sm text-grey-700">{gettext("Contact")}</p>
-                <div class="space-y-2 text-base text-black">
+                <p class="role-label">{gettext("Contact")}</p>
+                <div class="space-y-2 role-body text-black">
                   <div class="flex items-center gap-2">
                     <.icon name="hero-envelope" class="size-4 shrink-0 text-grey-700" />
                     <span>{@counterparty.email || "—"}</span>
@@ -344,8 +344,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               </div>
 
               <div :if={@counterparty.is_different_mail_address} class="space-y-1">
-                <p class="text-sm text-grey-700">{gettext("Correspondence address")}</p>
-                <p class="text-base whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.mail_address)}</p>
+                <p class="role-label">{gettext("Correspondence address")}</p>
+                <p class="role-body whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.mail_address)}</p>
               </div>
             </div>
           </div>
@@ -359,8 +359,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         />
 
         <section class="rounded-lg bg-white p-6 shadow-card">
-          <p class="mb-2 text-sm text-grey-700">{gettext("Notes")}</p>
-          <p class="text-base whitespace-pre-line text-black" phx-no-format>{@counterparty.description || "—"}</p>
+          <p class="mb-2 role-label">{gettext("Notes")}</p>
+          <p class="role-body whitespace-pre-line text-black" phx-no-format>{@counterparty.description || "—"}</p>
         </section>
       </div>
 
@@ -695,7 +695,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       @class
     ]}>
       <div class="mb-4 flex items-center justify-between gap-4">
-        <h3 class="text-lg font-medium text-grey-700">{gettext("Invoices")}</h3>
+        <h3 class="role-tile-title">{gettext("Invoices")}</h3>
 
         <.filter_pills :if={@payments_visible?} label={nil} class="max-md:w-auto">
           <:pill
@@ -720,7 +720,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       </div>
 
       <%= if @invoices == [] do %>
-        <div class="py-6 text-center text-sm text-grey-700">
+        <div class="py-6 text-center text-sm role-secondary">
           {gettext("No invoices for the selected filter.")}
         </div>
       <% else %>
@@ -731,7 +731,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             else: "grid-cols-[220px_min-content_1fr_140px_min-content]"
           )
         ]}>
-          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm text-grey-600">
+          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 role-table-header">
             <p>{gettext("Invoice number")}</p>
             <p><span class="sr-only">{gettext("Type")}</span></p>
             <p class="text-left">{gettext("Issue date")}</p>

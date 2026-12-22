@@ -355,15 +355,15 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
               <%!-- With skipped buyers below, neither "all added" nor "not found" holds. --%>
               <%= cond do %>
                 <% @skipped_groups != [] -> %>
-                  <p class="font-medium text-black">
+                  <p class="role-card-title">
                     {gettext("No new counterparty is waiting for a decision")}
                   </p>
                 <% @search != "" -> %>
-                  <p class="font-medium text-black">
+                  <p class="role-card-title">
                     {gettext("We could not find the counterparty you are looking for.")}
                   </p>
                 <% true -> %>
-                  <p class="font-medium text-black">
+                  <p class="role-card-title">
                     {gettext("Every company from your invoices is already in your counterparties")}
                   </p>
               <% end %>
@@ -418,8 +418,8 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   defp group_header(assigns) do
     ~H"""
     <header class="flex items-center gap-2 px-4 py-1 max-md:flex-col max-md:items-start max-md:gap-1">
-      <h2 class="text-caps-sm font-medium text-grey-900 uppercase">{@title}</h2>
-      <p class="text-sm text-grey-600">{render_slot(@inner_block)}</p>
+      <h2 class="role-table-header">{@title}</h2>
+      <p class="text-sm role-secondary">{render_slot(@inner_block)}</p>
     </header>
     """
   end
@@ -463,13 +463,13 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
 
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <h3 class={[
-            "truncate text-base font-medium",
+            "truncate role-card-title",
             if(@skipped, do: "text-grey-600", else: "text-black")
           ]}>
             {title(@group, @kind, @attributes)}
           </h3>
           <p class={[
-            "flex flex-wrap items-center gap-x-1.5 text-sm",
+            "flex flex-wrap items-center gap-x-1.5 text-sm role-secondary",
             if(@skipped, do: "text-grey-400", else: "text-grey-600")
           ]}>
             <%= for {part, index} <- Enum.with_index(meta_parts(@group, @skipped)) do %>
@@ -697,7 +697,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                 <.link
                   kind="unstyled"
                   navigate={Navigation.counterparty_path(@group.match.counterparty.id)}
-                  class="text-base text-grey-900 hover:underline"
+                  class="role-body text-grey-900 hover:underline"
                 >
                   {Enum.join(
                     Enum.reject(
@@ -755,7 +755,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
               </section>
 
               <footer class="flex items-center justify-between gap-4 max-md:flex-col max-md:items-stretch">
-                <p class="text-sm text-grey-600">
+                <p class="text-sm role-secondary">
                   <%= if @kind == :link do %>
                     {gettext("After adding, the invoices are linked to %{name}.",
                       name: @group.match.counterparty.display_label
@@ -845,7 +845,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
         aria-hidden="true"
       />
       <div class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-        <p class={["font-medium", if(@tone == "success", do: "text-moss-900", else: "text-grey-900")]}>
+        <p class={["role-body", if(@tone == "success", do: "text-moss-900", else: "text-grey-900")]}>
           {@title}
         </p>
         <p class={[if(@tone == "success", do: "text-moss-900", else: "text-grey-600")]}>
