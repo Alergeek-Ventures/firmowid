@@ -206,13 +206,13 @@
                   <.link
                     kind="unstyled"
                     navigate={Navigation.employee_path(user.id, %{miesiac: @selected_date})}
-                    class="min-w-0 wrap-break-word underline decoration-grey-300 underline-offset-4 hover:decoration-current"
+                    class="min-w-0 role-card-title wrap-break-word underline decoration-grey-300 underline-offset-4 hover:decoration-current"
                   >
                     {user.member.name || user.email}
                   </.link>
                 </div>
 
-                <p class="text-right text-grey-600 max-md:hidden">
+                <p class="text-right role-body text-grey-600 tabular-nums max-md:hidden">
                   <%= if user.hourly_rate do %>
                     {gettext("%{amount}/h",
                       amount:
@@ -225,11 +225,11 @@
                   <% end %>
                 </p>
 
-                <p class="text-right text-nowrap text-grey-900">
+                <p class="text-right role-body text-nowrap text-grey-900 tabular-nums">
                   {TimeFormatter.format_duration(user.time_worked)}
                 </p>
 
-                <p class="text-right text-grey-900">
+                <p class="text-right role-body text-grey-900 tabular-nums">
                   <%= if user.cost do %>
                     {:PLN
                     |> Money.new(user.cost)

@@ -55,7 +55,7 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
             :for={month <- @months}
             id={"analysis-monthly-result-#{Date.to_iso8601(month.month)}"}
             class={[
-              "*:h-12 *:bg-white *:first:rounded-s-sm *:last:rounded-e-sm",
+              "text-sm tabular-nums *:h-12 *:bg-white *:first:rounded-s-sm *:last:rounded-e-sm",
               if(month.closed?, do: "text-grey-900", else: "text-grey-400")
             ]}
           >
