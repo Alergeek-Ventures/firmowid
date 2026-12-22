@@ -48,7 +48,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @tools Map.keys(@note_kinds) ++
            ~w(connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
-              mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft)
+              mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
+              sync_bank_account_now)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -91,6 +92,23 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     with {:ok, transaction} <- read(:transaction, id, scope),
          {:ok, before} <- salary(transaction, scope) do
       {:ok, [{:transaction, id}], [change(gettext("Salary"), before, nil)]}
+    end
+  end
+
+  defp preview("sync_bank_account_now", %{"id" => id}, scope) when is_binary(id) do
+    with {:ok, account} <-
+           result(Finances.get_bank_account(id, scope: scope, load: [:latest_successful_sync_at])) do
+      label = Enum.reject([account.name || account.institution_name, account.iban], &is_nil/1)
+
+      {:ok, [],
+       [
+         change(gettext("Bank account"), nil, Enum.join(label, " · ")),
+         change(
+           gettext("Synchronization"),
+           time(account.latest_successful_sync_at),
+           gettext("now")
+         )
+       ]}
     end
   end
 

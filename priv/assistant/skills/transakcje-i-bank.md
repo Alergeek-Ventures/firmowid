@@ -29,6 +29,7 @@ sources:
 - Panel „Szczegóły” pokazuje też „Tytuł przelewu”, „Wykonano”, „Zaksięgowano” i własne konto („Na rachunek” albo „Z rachunku”).
 - Obok niego aplikacja pokazuje panel dopasowania i „Opis wewnętrzny”.
 - Konta bankowe są na stronie `/ustawienia/konta-bankowe`.
+- Karta konta z przyjętą zgodą pokazuje wiersz „Zgoda banku” z datą, do której bank pozwala pobierać przelewy. Przycisk „Synchronizuj teraz” ma tylko konto, które można teraz synchronizować: nie ma go konto ręczne, rozłączone ani wstrzymane przez plan.
 - Podłączenie zaczyna się na stronie `/ustawienia/bank/dodaj` przyciskiem „Nowe konto”, a „Dodaj ręcznie” tworzy konto bez synchronizacji.
 
 ## Statusy i co znaczą
@@ -45,6 +46,9 @@ sources:
 - **Transakcja pominięta** oznacza transakcję wyłączoną z dopasowania decyzją użytkownika, a **Brak propozycji** oznacza brak kandydata przy transakcji nierozliczonej.
 - **Konto rozłączone** oznacza zatrzymaną synchronizację z powodu odrzuconej albo wygasłej zgody bądź ostatecznie nieudanej synchronizacji.
 - Tekst „aktualizacja: …” oznacza udaną synchronizację i jej czas, a tekst „jeszcze nie zsynchronizowano” oznacza konto nigdy skutecznie niezsynchronizowane.
+- „Zgoda banku” ma tekst „ważna do …”, a od 14 dni przed końcem także czerwoną odznakę z liczbą pozostałych dni i przycisk „Połącz ponownie”. Po terminie ma tekst „wygasła …”.
+- Brak wiersza „Zgoda banku” przy podłączonym koncie z przyjętą zgodą oznacza, że bank nie podał daty, a nie że zgoda jest bezterminowa.
+- Tekst o wykorzystanym dziennym limicie synchronizacji oznacza, że bank odmawia kolejnych pobrań do podanej godziny, a przycisk „Synchronizuj teraz” jest do niej nieaktywny.
 - Tekst „konto dodane ręcznie” oznacza konto bez integracji, które nigdy się nie synchronizuje.
 - Odznaka „Wstrzymane przez plan” oznacza konto, którego synchronizację zatrzymał limit planu, a jego historia zostaje.
 - Baner „Trwa konfiguracja połączenia bankowego.” oznacza autoryzację w toku, a konto pojawia się po niej i pierwszej synchronizacji.
@@ -52,6 +56,9 @@ sources:
 ## Co dzieje się samo
 
 - Aplikacja synchronizuje konta zwykle co dwa dni o 12:00 czasu polskiego, do pięciu prób.
+- Banki ograniczają liczbę synchronizacji konta w ciągu doby, niektóre do czterech. Gdy bank poda godzinę końca limitu, aplikacja ponawia synchronizację sama po tej godzinie.
+- Datę końca zgody aplikacja pobiera zaraz po podłączeniu banku, a brakujące daty uzupełnia raz na dobę.
+- Aplikacja nie wysyła e-maila o zbliżającym się końcu zgody.
 - Przelew po ostatniej udanej synchronizacji konta może jeszcze nie występować w Firmowidzie. Pobierane są tylko przelewy zaksięgowane w banku.
 - Synchronizacja pobiera wyłącznie transakcje zaksięgowane w banku, więc „nierozliczona” oznacza nierozliczenie w Firmowidzie.
 - Ponowne pobranie aktualizuje wiersz po wewnętrznym identyfikatorze banku, bez duplikatów oraz bez nadawania na nowo połączeń, wynagrodzenia i notatki.
@@ -82,8 +89,7 @@ sources:
 ## Czego aplikacja nie robi
 
 - Aplikacja nie pokazuje salda konta ani na karcie konta, ani na stronie transakcji, więc asystent salda z tych danych nie poda.
-- Aplikacja nie ma ręcznego odświeżenia synchronizacji.
-- Asystent nie podłącza ani nie ponawia połączenia z bankiem i nie zarządza kontami bankowymi.
+- Asystent nie podłącza ani nie ponawia połączenia z bankiem i nie zarządza kontami bankowymi. Może tylko uruchomić synchronizację konta.
 - Asystent nie pomija transakcji, bo pominięcie jest wyłącznie przełącznikiem w aplikacji.
 - Asystent nie wgrywa faktury kosztowej do transakcji, bo czat nie przyjmuje plików.
 - Wgranie faktury kosztowej jest możliwe tylko na stronie transakcji i tylko przy wydatku.
@@ -114,7 +120,11 @@ sources:
 - `bank_account_id` łączy się z `id` z wyłącznie skryptowego `list_bank_accounts`.
 - Pytanie o synchronizację konta: `latest_successful_sync_at`, `has_successful_sync?`, `sync_stopped?` i `broken?` z `list_bank_accounts` rozstrzygają stan konta, przy czym `sync_stopped?` oznacza zgodę odrzuconą albo wygasłą lub ostatecznie nieudaną synchronizację, a `broken?` tę ostatnią.
 - Pytanie o możliwość synchronizacji: `syncable?` jest fałszem dla kont ręcznych i wstrzymanych przez plan oraz przy zgodzie nieprzyjętej albo usuniętej zdalnie.
-- Pytanie o zgodę bankową: `requisition_id` łączy się z `id` z `list_requisitions`, które jest wyłącznie narzędziem skryptowym, a `status` i `remote_deleted_at` rozstrzygają stan zgody, przy czym aplikacja nie przechowuje daty wygaśnięcia zgody.
+- Pytanie o zgodę bankową: `requisition_id` łączy się z `id` z `list_requisitions`, które jest wyłącznie narzędziem skryptowym, a `status` i `remote_deleted_at` rozstrzygają stan zgody.
+- Pytanie o koniec zgody: `access_expires_at` z `list_requisitions` jest datą, do której działa zgoda o statusie `accepted`. Pusta wartość oznacza, że bank nie podał daty.
+- Prośba o świeże przelewy: znajdź konto w `list_bank_accounts` i użyj narzędzia bezpośredniego `sync_bank_account_now`, gdy `syncable?` jest prawdą, a `sync_limited_until` jest puste albo minęło. Wymaga roli „admin” i zatwierdzenia na karcie.
+- Gdy `sync_limited_until` jest w przyszłości, nie proponuj synchronizacji, tylko podaj godzinę, po której będzie możliwa.
+- Wynik `sync_bank_account_now` oznacza, że synchronizacja czeka w kolejce, a nie że przelewy już są. Zakończyła się, gdy zmieni się `latest_successful_sync_at` konta.
 - Czas udanej albo nieudanej synchronizacji konta albo podłączenia/odłączenia faktury: w skrypcie użyj `list_events`.
 - Synchronizacje w `list_events` widzi tylko rola „admin”; role „fakturowanie” i „księgowość” widzą w nim same połączenia faktur.
 - Zwraca `record_id`, `resource`, `action` i `occurred_at`. `record_id` oznacza konto przy synchronizacji i fakturę przy połączeniu.
@@ -139,6 +149,7 @@ sources:
 - Podłączenie banku zaczynasz przyciskiem „Nowe konto” na stronie `/ustawienia/konta-bankowe`, wybierasz bank na stronie `/ustawienia/bank/dodaj` i potwierdzasz przyciskiem „Kliknij, aby potwierdzić połączenie”.
 - Logowanie i zgodę wykonujesz w swoim banku, a konto pojawia się po autoryzacji i pierwszej synchronizacji oraz wymaga roli „admin”.
 - Ponowienie połączenia zaczynasz na karcie „Konto rozłączone” albo w menu opcji przyciskiem „Połącz ponownie” i wymaga zgody w banku oraz roli „admin”.
+- Synchronizację uruchamiasz przyciskiem „Synchronizuj teraz” na karcie konta, co wymaga roli „admin”. Karta odświeża się sama po zakończeniu, a drugie kliknięcie nie uruchamia drugiej synchronizacji.
 - Konto ręczne tworzysz przyciskiem „Dodaj ręcznie” po podaniu nazwy, właściciela, numeru IBAN i waluty przyciskiem „Zapisz”, a konto ręczne nie pobiera przelewów i wymaga roli „admin”.
 - Nazwę konta zmieniasz w miejscu na karcie klawiszem Enter albo wyjściem z pola.
 - Konto domyślne dla waluty ustawiasz przyciskiem „Domyślne dla <waluta>” w menu konta, a pozostałe konta tej waluty tracą domyślność.
