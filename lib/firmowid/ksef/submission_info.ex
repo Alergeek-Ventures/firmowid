@@ -4,7 +4,10 @@ defmodule Firmowid.Ksef.SubmissionInfo do
 
   Encapsulates all information about an invoice's KSeF submission lifecycle,
   including timestamps, identifiers, and error details. `for_invoice/1` and
-  `for_invoices/1` derive it from the invoice and its latest `SubmissionWorker` job.
+  `for_invoices/1` derive it from the invoice, its latest `SubmissionWorker` job, which tells
+  whether it is being sent, and the recorded outcome of its last attempt
+  (`Firmowid.Invoicing.SalesInvoiceKsefSubmission`). An invoice last sent before the attempts were
+  recorded has only its job, which then also tells the outcome.
 
   ## Statuses
 
@@ -41,6 +44,8 @@ defmodule Firmowid.Ksef.SubmissionInfo do
 
   import Ecto.Query
 
+  alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
+  alias Firmowid.Ksef.SubmissionFailure
   alias Firmowid.Repo
 
   @type status :: :not_submitted | :submitting | :submitted | :failed
@@ -152,17 +157,54 @@ defmodule Firmowid.Ksef.SubmissionInfo do
 
   @doc """
   Returns submission information in invoice order, fetching the latest submission
-  job of every invoice in one query.
+  job and the last recorded outcome of every invoice in one query each.
   """
   @spec for_invoices([map()]) :: [t()]
   def for_invoices([]), do: []
 
   def for_invoices(invoices) do
-    jobs = get_latest_submission_jobs(Enum.map(invoices, & &1.id))
+    ids = Enum.map(invoices, & &1.id)
+    jobs = get_latest_submission_jobs(ids)
+    outcomes = get_last_outcomes(ids)
 
     Enum.map(invoices, fn invoice ->
-      submission_info(invoice, Map.get(jobs, to_string(invoice.id)))
+      job = Map.get(jobs, to_string(invoice.id))
+      outcome = Map.get(outcomes, invoice.id)
+
+      if outcome && not sent_since?(job, outcome),
+        do: recorded_info(invoice, outcome, job),
+        else: submission_info(invoice, job)
     end)
+  end
+
+  # A job added after the recorded attempt was sent sends the invoice again and tells how that goes.
+  defp sent_since?(nil, _outcome), do: false
+
+  defp sent_since?(job, outcome), do: DateTime.after?(get_job_timestamp(job, :inserted_at), outcome.submitted_at)
+
+  defp recorded_info(%{ksef_number: ksef_number}, %{outcome: :accepted} = attempt, _job) when not is_nil(ksef_number) do
+    %__MODULE__{
+      status: :submitted,
+      ksef_number: ksef_number,
+      session_reference: attempt.session_reference,
+      submitted_at: attempt.submitted_at,
+      confirmed_at: attempt.finished_at
+    }
+  end
+
+  # The invoice's KSeF number decides whether KSeF has it, and the record only adds to it.
+  defp recorded_info(invoice, %{outcome: outcome} = attempt, job) do
+    if outcome == :accepted or Map.get(invoice, :ksef_number) do
+      submission_info(invoice, job)
+    else
+      %__MODULE__{
+        status: :failed,
+        session_reference: attempt.session_reference,
+        submitted_at: attempt.submitted_at,
+        failed_at: attempt.finished_at,
+        error: SubmissionFailure.message(attempt)
+      }
+    end
   end
 
   defp submission_info(%{ksef_number: ksef_number} = invoice, job) when not is_nil(ksef_number) do
@@ -220,6 +262,17 @@ defmodule Firmowid.Ksef.SubmissionInfo do
       nil ->
         %__MODULE__{status: :not_submitted}
     end
+  end
+
+  # The callers read the invoices as the user, and some hold only an id, without the tenant an
+  # Ash read needs: like the jobs below, the outcomes are fetched by the ids of those invoices.
+  defp get_last_outcomes(sales_invoice_ids) do
+    SalesInvoiceKsefSubmission
+    |> where([s], s.sales_invoice_id in ^sales_invoice_ids and not s.will_retry)
+    |> distinct([s], s.sales_invoice_id)
+    |> order_by([s], desc: s.submitted_at)
+    |> Repo.all()
+    |> Map.new(&{&1.sales_invoice_id, &1})
   end
 
   # Oban.Job is not an Ash resource — raw Ecto query is required here.

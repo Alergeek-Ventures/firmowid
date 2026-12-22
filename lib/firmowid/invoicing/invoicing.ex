@@ -1157,6 +1157,8 @@ defmodule Firmowid.Invoicing do
         action: :enqueue_for_sales_invoice,
         args: [:sales_invoice_id, :delivery_type]
     end
+
+    resource Firmowid.Invoicing.SalesInvoiceKsefSubmission
   end
 
   authorization do

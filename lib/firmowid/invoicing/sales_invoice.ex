@@ -84,6 +84,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.Signals
   alias Firmowid.Invoicing.Types.InvoiceInput
@@ -1807,6 +1808,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     has_many :email_deliveries, SalesInvoiceEmailDelivery do
       source_attribute :id
       destination_attribute :sales_invoice_id
+    end
+
+    has_many :ksef_submissions, SalesInvoiceKsefSubmission do
+      sort submitted_at: :asc
+    end
+
+    # A correction KSeF did not accept is deleted; its attempts stay with the invoice it corrected.
+    has_many :deleted_correction_ksef_submissions, SalesInvoiceKsefSubmission do
+      destination_attribute :corrected_invoice_id
+      filter expr(is_nil(sales_invoice_id))
+      sort submitted_at: :asc
     end
 
     many_to_many :transactions, Firmowid.Finances.Transaction do

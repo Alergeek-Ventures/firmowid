@@ -14,6 +14,9 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   An invoice issued in offline24 mode is already in the buyer's hands, so it never returns to
   a draft: its submission sends the document frozen at issue and keeps trying, at most hourly,
   for about eight days, past the next business day even across a long holiday weekend.
+
+  Every attempt is recorded as a `SalesInvoiceKsefSubmission` where it ends: when KSeF accepts or
+  refuses the invoice, and when the sending fails, whether or not it is tried again.
   """
   use Oban.Worker,
     queue: :ksef_submissions,
@@ -22,10 +25,12 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Ksef.Services.InvoiceRenderer
+  alias Firmowid.Ksef.SubmissionFailure
   alias Firmowid.Ksef.Workers.SessionWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -138,43 +143,34 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   end
 
   defp handle_submission_error(sales_invoice_id, {:exception, e, stacktrace}, job, scope, _error) do
-    maybe_unlock_invoice(sales_invoice_id, scope)
-
     Logger.error("Exception during KSeF submission",
       invoice_id: sales_invoice_id,
       error_kind: ErrorKind.classify(e)
     )
 
     if final_attempt?(job) do
-      withdraw_failed_submission(sales_invoice_id, e, scope)
+      withdraw_failed_submission(sales_invoice_id, e, job, scope)
       {:cancel, e}
     else
+      unlock_for_retry(sales_invoice_id, e, job, scope)
       reraise e, stacktrace
     end
   end
 
   defp handle_submission_error(sales_invoice_id, reason, job, scope, error) do
-    maybe_unlock_invoice(sales_invoice_id, scope)
-
     Logger.error("Failed to submit invoice",
       invoice_id: sales_invoice_id,
       error_kind: ErrorKind.classify(reason)
     )
 
-    if final_attempt?(job) or technical_correction_refused?(reason) do
-      withdraw_failed_submission(sales_invoice_id, reason, scope)
+    if final_attempt?(job) or SubmissionFailure.technical_correction_refused?(reason) do
+      withdraw_failed_submission(sales_invoice_id, reason, job, scope)
       {:cancel, reason}
     else
+      unlock_for_retry(sales_invoice_id, reason, job, scope)
       error
     end
   end
-
-  # KSeF refuses a technical correction for good: the invoice already has one (21166), or its
-  # original was accepted after all (21167). Trying again an hour later changes nothing.
-  defp technical_correction_refused?({:unexpected_response, 400, %{"exception" => %{"exceptionDetailList" => details}}}),
-    do: Enum.any?(details, &(&1["exceptionCode"] in [21_166, 21_167]))
-
-  defp technical_correction_refused?(_reason), do: false
 
   defp load_invoice(sales_invoice_id, job, scope) do
     case SalesInvoice.by_id(sales_invoice_id,
@@ -234,12 +230,14 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     end
   end
 
-  defp maybe_unlock_invoice(sales_invoice_id, scope) do
+  # An invoice KSeF already took stays locked, and the retry goes on to verify it.
+  defp unlock_for_retry(sales_invoice_id, reason, job, scope) do
     opts = [scope: scope]
 
     case SalesInvoice.by_id(sales_invoice_id, opts) do
       {:ok, %{ksef_number: nil} = invoice} ->
         if pending_verification_context(invoice) == :error and not is_nil(invoice.locked_at) do
+          record_failure(invoice, reason, job, scope, will_retry: true)
           unlock_invoice(invoice, scope)
         end
 
@@ -340,7 +338,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     end
   end
 
-  defp handle_verification_result({:ok, %{ksef_number: ksef_number, invoice_hash: hash}}, invoice, _job, scope) do
+  defp handle_verification_result({:ok, %{ksef_number: ksef_number, invoice_hash: hash}}, invoice, job, scope) do
     opts = [scope: scope]
 
     SalesInvoice.confirm_in_ksef!(
@@ -351,6 +349,8 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
       },
       opts
     )
+
+    record_attempt(invoice, %{outcome: :accepted}, job, scope)
 
     Logger.info("Invoice received KSeF confirmation",
       invoice_id: invoice.id,
@@ -395,6 +395,8 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
           operation: "verification"
         )
 
+        record_failure(invoice, :retry, job, scope, will_retry: true)
+
         {:ok, _job} =
           Ash.transact(
             SalesInvoice,
@@ -412,13 +414,13 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
           )
 
       true ->
-        withdraw_failed_submission(invoice.id, :retry, scope)
+        withdraw_failed_submission(invoice.id, :retry, job, scope)
     end
 
     :ok
   end
 
-  defp handle_verification_result({:error, {:invoice_duplicate, ksef_number, session_ref}}, invoice, job, scope) do
+  defp handle_verification_result({:error, {:invoice_duplicate, ksef_number, _session} = reason}, invoice, job, scope) do
     case stored_invoice_hash(invoice, ksef_number, job, scope) do
       {:ok, hash} ->
         handle_verification_result(
@@ -434,16 +436,16 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
           operation: "verification"
         )
 
-        withdraw_failed_submission(invoice.id, :invoice_duplicate, scope)
-        {:cancel, {:invoice_duplicate, ksef_number, session_ref}}
+        withdraw_failed_submission(invoice.id, reason, job, scope)
+        {:cancel, reason}
 
       {:error, _reason} = error ->
         handle_verification_result(error, invoice, job, scope)
     end
   end
 
-  defp handle_verification_result({:error, {:invoice_processing_failed, _, _} = error}, invoice, _job, scope) do
-    fail_invoice(invoice, error, scope)
+  defp handle_verification_result({:error, {:invoice_processing_failed, _, _} = error}, invoice, job, scope) do
+    fail_invoice(invoice, error, job, scope)
   end
 
   defp handle_verification_result({:error, reason} = error, invoice, job, _scope) do
@@ -487,21 +489,26 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
   defp without_creation_time(xml), do: String.replace(xml, ~r|<DataWytworzeniaFa>[^<]*</DataWytworzeniaFa>|, "")
 
-  defp fail_invoice(invoice, error, scope) do
+  defp fail_invoice(invoice, error, job, scope) do
     Logger.error("Invoice verification failed",
       invoice_id: invoice.id,
       error_kind: ErrorKind.classify(error)
     )
 
-    withdraw_failed_submission(invoice.id, error, scope)
+    withdraw_failed_submission(invoice.id, error, job, scope)
     {:cancel, error}
   end
 
   # Terminal failure: a numbered document must not stay outside KSeF.
-  defp withdraw_failed_submission(sales_invoice_id, reason, scope) do
+  defp withdraw_failed_submission(sales_invoice_id, reason, job, scope) do
     FailureReporter.report(reason, :ksef_submission, scope.tenant, sales_invoice_id)
+    result = SalesInvoice.by_id(sales_invoice_id, scope: scope, load: [:is_correction])
 
-    case SalesInvoice.by_id(sales_invoice_id, scope: scope, load: [:is_correction]) do
+    # Before the invoice loses its number or, as a correction, is deleted.
+    with {:ok, %{ksef_number: nil} = invoice} <- result,
+         do: record_failure(invoice, reason, job, scope, will_retry: false)
+
+    case result do
       # Issued in offline24 mode, so possibly already in the buyer's hands: it keeps its number.
       # A rejected document is remembered, so sending it again corrects it technically.
       {:ok, %{ksef_number: nil, ksef_offline_xml: xml} = invoice} when is_binary(xml) ->
@@ -534,6 +541,38 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
     Ksef.broadcast_ksef_status(scope.tenant, sales_invoice_id, :failed)
   end
+
+  defp record_failure(invoice, reason, job, scope, will_retry: will_retry?) do
+    attempt = reason |> SubmissionFailure.from_reason() |> Map.put(:will_retry, will_retry?)
+    record_attempt(invoice, attempt, job, scope)
+  end
+
+  # The history only describes the exchange with KSeF: failing to write it is reported, but must
+  # not keep an invoice from being confirmed, sent again or withdrawn.
+  defp record_attempt(invoice, attempt, job, scope) do
+    attempt =
+      Map.merge(attempt, %{
+        sales_invoice_id: invoice.id,
+        corrected_invoice_id: invoice.corrected_invoice_id,
+        invoice_number: invoice.invoice_number,
+        session_reference: job.args["session_reference"] || invoice.ksef_session_reference_number,
+        submitted_at: sent_at(job),
+        finished_at: DateTime.utc_now()
+      })
+
+    case SalesInvoiceKsefSubmission.record(attempt, scope: scope) do
+      {:ok, _attempt} ->
+        :ok
+
+      {:error, error} ->
+        FailureReporter.report(error, :ksef_submission_record, scope.tenant, invoice.id)
+    end
+  end
+
+  # A verification is scheduled right after its invoice was sent.
+  defp sent_at(%Oban.Job{args: %{"action" => "verify"}, inserted_at: inserted_at}), do: inserted_at
+
+  defp sent_at(%Oban.Job{attempted_at: attempted_at}), do: attempted_at
 
   # A technical correction mends only a technical rejection: not missing permissions (410, 415),
   # and not a duplicate, whose corrected document would carry the same number again.

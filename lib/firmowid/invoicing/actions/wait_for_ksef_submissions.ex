@@ -14,8 +14,8 @@ defmodule Firmowid.Invoicing.Actions.WaitForKsefSubmissions do
   # Most invoices get their KSeF number within a minute; the assistant's whole turn may last 10.
   @max_wait to_timeout(minute: 3)
 
-  # The worker broadcasts before Oban records the job's outcome, which the status is read from,
-  # so a broadcast only prompts a re-read and the interval catches the outcome recorded after it.
+  # A broadcast only prompts a re-read: a job cancelled before it sent anything tells its outcome
+  # once Oban saves it, after the broadcast, and the interval catches that.
   @recheck_interval to_timeout(second: 5)
 
   @impl true
