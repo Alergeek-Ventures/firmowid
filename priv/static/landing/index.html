@@ -46,10 +46,16 @@
       <details class="menu">
         <summary aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></summary>
         <div class="menu__list">
-          <a class="menu__trial" href="/zarejestruj" data-landing-cta="navbar_trial">Wypróbuj</a>
+          <a class="menu__login" href="/zaloguj" data-landing-cta="navbar_login">Zaloguj się</a>
           <a href="/cennik">Cennik</a>
           <a href="/funkcje">Funkcje</a>
           <a href="/ksef">KSeF</a>
+          <form class="menu__lang" method="post" action="/jezyk">
+            <input type="hidden" name="_csrf_token" value="__CSRF_TOKEN__">
+            <button name="jezyk" aria-label="Polski" value="pl" lang="pl" aria-current="true">PL</button>
+            <button name="jezyk" aria-label="English" value="en" lang="en">EN</button>
+            <button name="jezyk" aria-label="Українська" value="uk" lang="uk">UA</button>
+          </form>
         </div>
       </details>
     </div>

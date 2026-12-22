@@ -106,8 +106,12 @@ h2{font-size:var(--fs-48);line-height:var(--lh-tight);font-weight:700;letter-spa
 .menu__list{position:absolute;right:0;top:calc(100% + 10px);z-index:5;display:grid;gap:4px;width:206px;padding:8px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 8px 12px rgba(0,0,0,.1)}
 .menu__list a{padding:12px;border-radius:6px;font-size:var(--fs-16);font-weight:500}
 .menu__list a:hover{background:#f0f0f0}
-/* shown only where the bar itself has no room for the trial button */
-.menu__list .menu__trial{display:none}
+/* shown only on phones where the bar itself has no room for them */
+.menu__list .menu__login,.menu__lang{display:none}
+.menu__lang{grid-template-columns:repeat(3,1fr);gap:4px;padding-top:8px;border-top:1px solid var(--g200)}
+.menu__lang button{min-height:44px;border-radius:6px;font-size:var(--fs-16);text-align:center}
+.menu__lang button:hover,.menu__lang button[aria-current]{background:#f0f0f0}
+.menu__lang button[aria-current]{font-weight:500}
 
 /* ---------- hero ---------- */
 .hero{padding:32px 0 64px}
@@ -552,8 +556,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .end__fig{position:static;display:block;height:260px;margin:40px auto -40px}
 }
 @media (max-width:640px){
-  /* returning users look for the way in here: the login is a text link on the other pages,
-     a white pill on the home page, where the hero carries the trial call to action */
+  /* the trial button always stays in the bar, the login as a text link next to it */
   .nav{padding-inline:8px}
   .nav__bar{padding:0 8px 0 12px}
   .logo{font-size:var(--fs-20)}
@@ -564,10 +567,6 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .btn--nav-ghost{border:0;padding:0 8px;font-size:var(--fs-14)}
   .btn--nav-ghost:hover{color:var(--r600)}
   .btn--nav{padding:0 8px;font-size:var(--fs-14)}
-  body:not(.ks):not(.cs) .nav__links>.btn--nav{display:none}
-  body:not(.ks):not(.cs) .menu__list .menu__trial{display:block}
-  body:not(.ks):not(.cs) .nav__links>.btn--nav-ghost{margin-left:8px;padding:0 16px;background:#fff;border:1px solid var(--g200)}
-  body:not(.ks):not(.cs) .nav__links>.btn--nav-ghost:hover{background:var(--g200);color:var(--ink);transform:none}
   .hero{padding-top:12px}
   .hnote{display:none}
   .hero__cta .btn{flex:1 1 100%}
@@ -586,7 +585,10 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .team__people{gap:8px}
   summary{font-size:var(--fs-16)}
 }
-/* below 350px the logo, login and trial fill the bar, so the language menu gives way */
+/* When the bar runs out of room, the language moves into the menu first, then the login.
+   Pages without the menu have more room and only drop the language. */
+@media (max-width:410px){.nav__links:has(>.menu)>.lang{display:none}.menu__lang{display:grid}}
+@media (max-width:359px){.nav__links:has(>.menu)>.btn--nav-ghost{display:none}.menu__list .menu__login{display:block}}
 @media (max-width:350px){.lang{display:none}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
