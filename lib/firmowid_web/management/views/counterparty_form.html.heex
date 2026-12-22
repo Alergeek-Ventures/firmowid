@@ -124,7 +124,7 @@
 
             <%= if to_string(@form[:type].value) == "company" do %>
               <label
-                class="pt-1.5 role-label text-nowrap max-md:font-normal"
+                class="pt-1.5 role-label text-nowrap font-normal"
                 for={@form[:full_name].id}
               >
                 {pgettext("counterparty", "Full name")}*
@@ -151,7 +151,7 @@
                 </.error_slot>
               </div>
 
-              <label class="pt-1.5 role-label text-nowrap max-md:font-normal" for={@form[:krs].id}>
+              <label class="pt-1.5 role-label text-nowrap font-normal" for={@form[:krs].id}>
                 {gettext("KRS number")}
               </label>
               <.input
@@ -162,7 +162,7 @@
               />
 
               <label
-                class="pt-1.5 role-label text-nowrap max-md:font-normal"
+                class="pt-1.5 role-label text-nowrap font-normal"
                 for={@form[:regon].id}
               >
                 REGON
@@ -175,7 +175,7 @@
               />
             <% else %>
               <label
-                class="pt-1.5 role-label text-nowrap max-md:font-normal"
+                class="pt-1.5 role-label text-nowrap font-normal"
                 for={@form[:given_name].id}
               >
                 {gettext("First name")}*
@@ -185,7 +185,7 @@
               </div>
 
               <label
-                class="pt-1.5 role-label text-nowrap max-md:font-normal"
+                class="pt-1.5 role-label text-nowrap font-normal"
                 for={@form[:surname].id}
               >
                 {gettext("Last name")}*
@@ -197,7 +197,7 @@
                 <.input field={@form[:pesel]} reserve_error />
               <% else %>
                 <label
-                  class="pt-1.5 role-label text-nowrap max-md:font-normal"
+                  class="pt-1.5 role-label text-nowrap font-normal"
                   for={@form[:tax_id].id}
                 >
                   {Firmowid.Invoicing.CountryCodes.personal_id_label(
@@ -212,7 +212,7 @@
         <div class="flex flex-col gap-4">
           <h2 class="mb-6 role-section">{gettext("Additional")}</h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
-            <label class="role-label text-nowrap max-md:font-normal" for={@form[:description].id}>
+            <label class="role-label text-nowrap font-normal" for={@form[:description].id}>
               {gettext("Notes")}
             </label>
             <.input
@@ -231,18 +231,18 @@
             {gettext("Contact and address details")}
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
-            <label class="pt-1.5 role-label text-nowrap max-md:font-normal" for={@form[:email].id}>{gettext(
+            <label class="pt-1.5 role-label text-nowrap font-normal" for={@form[:email].id}>{gettext(
               "Email"
             )}</label>
             <.input field={@form[:email]} is_tooltip={true} />
 
-            <label class="pt-1.5 role-label text-nowrap max-md:font-normal" for={@form[:phone].id}>{gettext(
+            <label class="pt-1.5 role-label text-nowrap font-normal" for={@form[:phone].id}>{gettext(
               "Phone"
             )}</label>
             <.input field={@form[:phone]} is_tooltip={true} />
 
             <label
-              class="pt-1.5 role-label text-nowrap max-md:font-normal"
+              class="pt-1.5 role-label text-nowrap font-normal"
               for={@form[:address].id}
             >
               {gettext("Address")}
@@ -255,7 +255,7 @@
             />
 
             <label
-              class="pt-1.5 role-label text-nowrap max-md:font-normal"
+              class="pt-1.5 role-label text-nowrap font-normal"
               for={@form[:country].id}
             >{gettext("Country")}*</label>
             <.searchable_select
