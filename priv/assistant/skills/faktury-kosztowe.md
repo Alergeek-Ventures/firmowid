@@ -124,8 +124,8 @@ sources:
 - Pytanie o powód nieczytelnych pól: narzędzia asystenta nie zwracają `unreadable_fields` ani `processing_metadata`, więc nie nazywaj konkretnego pola bez dowodu.
 - Pytanie o zużycie limitu OCR: w skrypcie użyj `get_plan_usage` i pól `ocr_documents` oraz `limits`. Operacja wymaga roli „admin”.
 - Pytanie o to, czy faktura była w zestawieniu: łącz `is_in_ksef_digest` oraz `ksef_invoice_digest_item` z `list_ksef_invoice_digests`.
-- Pytanie o usunięcie faktury: rozstrzyga `is_deletable` i brak narzędzia bezpośredniego do akcji `destroy`, więc asystent nie usuwa faktury sam.
-- Pytanie o pominięcie faktury: brak narzędzia bezpośredniego do akcji `toggle_skip`, więc asystent kieruje użytkownika na stronę faktury.
+- Prośba o usunięcie faktury: użyj narzędzia bezpośredniego `delete_cost_invoice`, raz dla każdej faktury. Czeka na zatwierdzenie i wymaga roli „admin”. Usuniesz tylko fakturę z `is_deletable`, czyli z pliku. Plik i połączenia z przelewami znikają razem z nią i nie da się tego cofnąć. Przy fakturze z KSeF zaproponuj pominięcie.
+- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_cost_invoice`, a do cofnięcia `restore_cost_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Fakturę z podpiętym przelewem najpierw odepnij i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę. Zamiast korekty wybierz fakturę pierwotną.
 - Pytanie o dodanie faktury z pliku w czacie: czat asystenta w aplikacji nie przyjmuje plików. Fakturę z pliku doda zewnętrzny asystent AI połączony przez MCP.
 - Pytanie o podpięcie kontrahenta kosztowego: asystent nie ma do tego narzędzia, a aplikacja podpina kontrahenta tylko do faktury z pustym `counterparty_id`.
 - Pytanie o kategorię albo projekt: w skrypcie znajdź w wynikach `list_analysis_entries` wpis o `entity_type` równym `cost_invoice` i o `id` faktury. Zapis wykonaj narzędziem bezpośrednim `set_analysis_entry_category` albo `set_analysis_entry_project_tags`.
@@ -146,12 +146,12 @@ sources:
 - Dopasowanie przelewu: na stronie faktury wybierz propozycję albo użyj wyszukiwania starszych transakcji.
 - Odpięcie jednego przelewu: przy karcie podpiętego przelewu kliknij „Cofnij dopasowanie”.
 - Odpięcie wszystkich przelewów: przy nagłówku panelu z więcej niż jednym przelewem kliknij „Cofnij dopasowanie”.
-- Pominięcie faktury: na stronie faktury kliknij „Pomiń” jako rola „księgowość” albo „admin”. Cofnięcie jest tym samym przyciskiem przy panelu pominiętym.
+- Pominięcie faktury: poproś asystenta albo na stronie faktury kliknij „Pomiń” jako rola „księgowość” albo „admin”. Cofnięcie jest tym samym przyciskiem przy panelu pominiętym.
 - Notatka wewnętrzna: w panelu „Opis wewnętrzny” zapisz tekst, a pusty zapis przywraca opis wygenerowany przez Firmowid.
 - Przywrócenie opisu Firmowida: kliknij „Przywróć opis Firmowida”, widoczny tylko przy własnym tekście i wygenerowanym opisie.
 - Kategoria: w podsumowaniu strony faktury wybierz kategorię jako rola „księgowość” albo „admin”.
 - Projekt: w podsumowaniu strony faktury wybierz projekt jako rola „księgowość” albo „admin”. Dokonany wybór rozdziela kwotę po równo między projekty.
-- Usunięcie faktury z pliku: w menu „Więcej akcji” wybierz „Usuń” jako rola „admin”. Dokument znika wraz z fakturą bez możliwości cofnięcia. Faktury z KSeF pozycji „Usuń” nie mają.
+- Usunięcie faktury z pliku: poproś asystenta albo w menu „Więcej akcji” wybierz „Usuń” jako rola „admin”. Dokument znika wraz z fakturą bez możliwości cofnięcia. Faktury z KSeF pozycji „Usuń” nie mają.
 - Paczka miesięczna: na stronie /fakturowanie kliknij ikonę pobierania i zaznacz rodzaje dokumentów oraz komentarze wewnętrzne.
 - Paczka obejmuje dokumenty miesiąca według daty wystawienia albo sprzedaży i kosztowe tylko z załączonym plikiem źródłowym.
 - Rola „fakturowanie” widzi faktury kosztowe, ale ich nie zmienia.

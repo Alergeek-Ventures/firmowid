@@ -77,7 +77,10 @@ defmodule Firmowid.AiTools do
     :skip_transaction_for_matching,
     :create_expected_transaction,
     :update_expected_transaction,
-    :delete_expected_transaction
+    :delete_expected_transaction,
+    :skip_cost_invoice,
+    :restore_cost_invoice,
+    :delete_cost_invoice
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the
