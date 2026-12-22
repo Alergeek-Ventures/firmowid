@@ -10,6 +10,7 @@
 #
 # Ecosystems:
 #   - mix          → Elixir deps (mix.exs / mix.lock)
+#   - cargo        → The assistant's script engine (native/script)
 #   - docker       → Containerfiles in /deployment (app, seaweedfs, gotenberg)
 #   - docker-compose → Service images in /local/compose.yml (paradedb, seaweedfs)
 #   - github-actions → Action versions in .github/workflows/
@@ -33,6 +34,23 @@ updates:
     ignore:
       - dependency-name: "spark"
         versions: ["2.7.11"]
+    groups:
+      non-breaking:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ── Rust dependencies of the assistant's script engine ──────────────
+  - package-ecosystem: "cargo"
+    directory: "/native/script"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Warsaw"
+    cooldown:
+      default-days: 7
     groups:
       non-breaking:
         applies-to: version-updates

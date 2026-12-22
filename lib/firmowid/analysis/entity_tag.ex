@@ -49,12 +49,15 @@ defmodule Firmowid.Analysis.EntityTag do
       argument :resource_ids, {:array, :uuid}
 
       prepare fn query, _context ->
+        # A permission check runs the action without its arguments.
         query =
-          Ash.Query.set_context(query, %{
-            data_layer: %{
-              table: table_for_entity_type(Ash.Query.get_argument(query, :entity_type))
-            }
-          })
+          case Ash.Query.get_argument(query, :entity_type) do
+            nil ->
+              query
+
+            type ->
+              Ash.Query.set_context(query, %{data_layer: %{table: table_for_entity_type(type)}})
+          end
 
         case Ash.Query.get_argument(query, :resource_ids) do
           nil -> query

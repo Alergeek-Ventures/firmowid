@@ -66,6 +66,73 @@ defmodule Firmowid.Analysis do
                     "Sum amount_pln yourself for any breakdown. Results belong to the authenticated organization."
     end
 
+    tool :list_counterparty_categories, CounterpartyCategory, :read do
+      annotations title: "List counterparty categories",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Confirmed industry category rules for counterparties, one per side and counterparty_key, with the category the owner confirmed and the suggestion it was confirmed from. " <>
+                    "side is income or expenses. counterparty_key is the key grouping a counterparty across its entries as stored, and counterparty_name is the name at confirmation. category decides the entries of that counterparty, including new ones, ahead of the classifier. suggested_category is the suggestion kept from confirmation time and suggestion_source says what produced it (certain, jev, invoice_lines, name, learned or default); both can be nil. updated_at shows when the rule was confirmed or last changed."
+
+      select [
+        :id,
+        :side,
+        :counterparty_key,
+        :counterparty_name,
+        :category,
+        :suggested_category,
+        :suggestion_source,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
+    tool :list_entity_tags, EntityTag, :list do
+      annotations title: "List project and company tags of entries",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the tags set on invoices or transactions, with who set each: a person or Firmowid. " <>
+                    "kind is project (tag_definition_id joins to list_analysis_tags), company, taxes or internal, " <>
+                    "which leaves the entry out of the analysis. assignment_source is manual for a tag a person " <>
+                    "chose and jev for one Firmowid assigned by itself. resource_id is the id of the invoice or " <>
+                    "transaction. Pass entity_type, and resource_ids to read only some of them; an entry missing " <>
+                    "here has no tag."
+
+      select [
+        :id,
+        :resource_id,
+        :kind,
+        :tag_definition_id,
+        :assignment_source,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
+    tool :list_entry_categories, EntryCategory, :read do
+      annotations title: "List entry categories",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Classifier category stored for individual analysis entries, with its probability. " <>
+                    "entity_type and resource_id identify the entry, matching entity_type and id in list_analysis_entries. category is the industry template category the classifier chose, probability its probability as a fraction, and probabilities maps each candidate category name to its probability, showing close alternatives. A confirmed counterparty category, a salary, ZUS or tax rule, or an internal tag overrides this stored suggestion, so compare with category_source in list_analysis_entries before treating it as the counted category. updated_at is when the classifier last stored it."
+
+      select [
+        :id,
+        :entity_type,
+        :resource_id,
+        :category,
+        :probability,
+        :probabilities,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
     tool :set_analysis_entry_category, EntityTag, :set_entity_category do
       annotations title: "Set analysis entry category",
                   read_only_hint: false,

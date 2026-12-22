@@ -174,7 +174,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           id: call.id,
           name: call.name,
           arguments: call.arguments,
-          label: tool_label(call.name),
+          label: script_title(call) || tool_label(call.name),
           status: result_status(result, payload),
           summary: result_summary(payload),
           count: result_count(payload)
@@ -220,10 +220,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     Ecto.UUID.load!(<<timestamp::48, 7::4, rand_a::12, 2::2, rand_b::62>>)
   end
 
+  # The model names each script for the user.
+  defp script_title(%{name: "run_script", arguments: %{"title" => title}}) when is_binary(title), do: title
+
+  defp script_title(_call), do: nil
+
   # One sentence about what was looked at, in the user's terms, and one line per step. Calls
-  # waiting for approval are on the approval card, not steps.
+  # waiting for approval are on the approval card, not steps, and reading what a script may use
+  # tells the user nothing.
   defp steps(tools) do
-    tools |> Enum.reject(&(&1.status == :pending)) |> taken_steps()
+    tools
+    |> Enum.reject(&(&1.status == :pending or &1.name == "describe_operations"))
+    |> taken_steps()
   end
 
   defp taken_steps([]), do: nil
@@ -235,7 +243,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       |> Enum.group_by(& &1.name, & &1.count)
       |> Enum.flat_map(fn {name, counts} -> List.wrap(reviewed(name, Enum.sum(counts))) end)
 
-    failed = Enum.count(tools, &(&1.status in [:error, :unknown]))
+    # The model corrects a script that failed and runs it again, so only the last one counts.
+    last_script = tools |> Enum.filter(&(&1.name == "run_script")) |> List.last()
+
+    failed =
+      Enum.count(
+        tools,
+        &(&1.status in [:error, :unknown] and (&1.name != "run_script" or &1 == last_script))
+      )
 
     %{
       summary:
@@ -334,6 +349,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   # tables are comparisons and keep their columns.
   defp blocks(text, id) do
     text
+    |> keep_numbers_whole()
     |> MDEx.parse_document!(extension: [table: true, strikethrough: true, tasklist: true])
     |> Map.fetch!(:nodes)
     |> Enum.chunk_by(&block_kind/1)
@@ -352,6 +368,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       end
     end)
   end
+
+  # Polish groups thousands with a space, where a narrow table cell would break the number.
+  defp keep_numbers_whole(text), do: String.replace(text, ~r/(?<=\d) (?=\d{3}(?!\d))/, "\u00A0")
 
   defp block_kind(%MDEx.Table{nodes: [%{nodes: cells} | _]}) do
     if length(cells) <= 4, do: :records, else: :html
@@ -771,6 +790,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp result_count(%{"results" => results}) when is_list(results), do: length(results)
   defp result_count(_payload), do: nil
 
+  defp tool_label("run_script"), do: gettext("Check company data")
   defp tool_label("list_transactions"), do: gettext("Search transactions")
   defp tool_label("list_sales_invoices"), do: gettext("Search sales invoices")
   defp tool_label("list_cost_invoices"), do: gettext("Search cost invoices")

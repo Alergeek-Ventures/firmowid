@@ -10,7 +10,7 @@ defmodule Firmowid.MixProject do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      compilers: [:ash_signals, :phoenix_live_view] ++ Mix.compilers() ++ [:primitives],
+      compilers: [:ash_signals, :phoenix_live_view] ++ Mix.compilers() ++ [:primitives, :script],
       listeners: [Phoenix.CodeReloader],
       test_paths: ["lib"],
       # Keep the POT stable across branches: no line numbers in references and a

@@ -9,12 +9,132 @@ defmodule Firmowid.Finances do
 
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.ExpectedTransaction
+  alias Firmowid.Finances.Requisition
   alias Firmowid.Finances.Transaction
   alias Firmowid.Scope
 
   require Ash.Query
 
   tools do
+    tool :list_bank_accounts, BankAccount, :read do
+      annotations title: "List bank accounts",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's bank accounts with their bank, currency and synchronization state, " <>
+                    "including accounts added by hand. An account without latest_successful_sync_at has never synced: " <>
+                    "it was added by hand or its first sync has not finished. The bank is asked for new transactions " <>
+                    "about every two days, so a transfer made after latest_successful_sync_at is not in Firmowid yet. " <>
+                    "sync_stopped? true means the bank's consent expired or was rejected, or the last sync failed for " <>
+                    "good, and an administrator has to connect the bank again in the settings. broken? is that last " <>
+                    "failure. syncable? is false for manual accounts, while suspended_by_plan_at is set, and when the " <>
+                    "requisition consent is not accepted or was deleted remotely. requisition_id joins to " <>
+                    "list_requisitions. No consent expiry date is stored; expiry shows as a requisition status of " <>
+                    "expired or rejected."
+
+      select [
+        :id,
+        :name,
+        :iban,
+        :currency,
+        :institution_id,
+        :institution_name,
+        :owner_name,
+        :is_default,
+        :suspended_by_plan_at,
+        :requisition_id,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [
+        :latest_successful_sync_at,
+        :sync_stopped?,
+        :syncable?,
+        :broken?,
+        :has_successful_sync?
+      ]
+    end
+
+    tool :list_requisitions, Requisition, :list do
+      annotations title: "List bank consents",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's GoCardless bank consents (requisitions) to explain why an account " <>
+                    "does or does not sync. Status pending means the bank has not authorized the consent yet; " <>
+                    "accepted consents create accounts, rejected and expired ones no longer sync. " <>
+                    "remote_deleted_at is set when GoCardless deleted a rejected or expired consent remotely. " <>
+                    "The accounts this consent created carry its id as requisition_id in list_bank_accounts, " <>
+                    "so join on that; a pending consent with no such account created nothing yet. No consent " <>
+                    "expiry date is stored."
+
+      select [:id, :status, :remote_deleted_at, :inserted_at, :updated_at]
+    end
+
+    tool :list_transaction_records, Transaction, :list do
+      annotations title: "List bank transactions in full",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's synced bank transactions in full, with both parties' " <>
+                    "account numbers, both bank dates and every invoice, salary and expected-transaction link. " <>
+                    "amount is as imported; " <>
+                    "signed_amount follows direction instead: income positive, expenses negative. direction " <>
+                    "prefers ownership of the connected bank account over the imported sign, and an unmatched " <>
+                    "zero or negative amount is an expense. creditor_name and creditor_account are the receiver, " <>
+                    "debtor_name and debtor_account the sender; counterparty_name picks the name by direction. " <>
+                    "reconciliation_status matched means linked to a cost or sales invoice, a salary or an " <>
+                    "expected transaction; pending means unresolved; skipped means skip_invoicing excludes it " <>
+                    "from matching. cost_invoices_join_assoc, sales_invoices_join_assoc and " <>
+                    "expected_transactions_join_assoc hold one short join row per link, naming the linked record " <>
+                    "in cost_invoice_id, sales_invoice_id and expected_transaction_id respectively, empty when " <>
+                    "there is none. salary_month is the first day of the salary " <>
+                    "month this transfer pays, with has_salary? true when set. bank_account_id is the account " <>
+                    "the transfer appeared on and joins to list_bank_accounts. booking_date is the bank booking " <>
+                    "date and inserted_at when Firmowid first saw it after a sync."
+
+      select [
+        :id,
+        :bank_account_id,
+        :transaction_id,
+        :internal_transaction_id,
+        :booking_date,
+        :value_date,
+        :amount,
+        :creditor_name,
+        :creditor_account,
+        :debtor_name,
+        :debtor_account,
+        :remittance_information_unstructured,
+        :skip_invoicing,
+        :internal_note,
+        :salary_user_id,
+        :salary_member_id,
+        :salary_month,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [
+        :direction,
+        :signed_amount,
+        :counterparty_name,
+        :counterparty_display_name,
+        :reconciliation_status,
+        :has_salary?,
+        :groupable?,
+        cost_invoices_join_assoc: [:cost_invoice_id],
+        sales_invoices_join_assoc: [:sales_invoice_id],
+        expected_transactions_join_assoc: [:expected_transaction_id]
+      ]
+
+      load_strict? true
+    end
+
     tool :list_transactions, Transaction, :list do
       annotations title: "List bank transactions",
                   read_only_hint: true,
@@ -84,6 +204,45 @@ defmodule Firmowid.Finances do
 
       select [:id, :booking_date, :amount, :salary_user_id, :salary_member_id, :salary_month]
       load [:reconciliation_status]
+    end
+
+    tool :list_expected_transaction_records, ExpectedTransaction, :list do
+      annotations title: "List expected transactions in full",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List expected money movements in full, with the bank transactions that fulfilled " <>
+                    "each one and the sales invoices behind it. Amounts are signed: income positive, expenses " <>
+                    "negative. is_fulfilled is true when at least one transaction is linked, and " <>
+                    "transactions_join_assoc holds one short join row per linked bank transaction, naming it in " <>
+                    "transaction_id; many expected transactions can share one payout and one expectation can " <>
+                    "be paid in parts. forecast_key is non-null only for " <>
+                    "expectations kept by the tax forecast, such as vat:2026-11 or zus:2026-11:<member id>, " <>
+                    "including ZUS and tax forecasts, recalculated until fulfilled; null means a manual " <>
+                    "expectation or the payment of an invoice paid on issue. sales_invoices_join_assoc holds " <>
+                    "one short join row per sales invoice paid on issue behind this expectation, naming it in " <>
+                    "sales_invoice_id. Pass the fulfilled: false " <>
+                    "argument for the ones still waiting for their bank transaction."
+
+      select [
+        :id,
+        :date,
+        :amount,
+        :description,
+        :counterparty_name,
+        :forecast_key,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [
+        :is_fulfilled,
+        transactions_join_assoc: [:transaction_id],
+        sales_invoices_join_assoc: [:sales_invoice_id]
+      ]
+
+      load_strict? true
     end
 
     tool :list_expected_transactions, ExpectedTransaction, :list do
@@ -235,7 +394,7 @@ defmodule Firmowid.Finances do
       define :list_institutions, action: :for_country, args: [:country]
     end
 
-    resource Firmowid.Finances.Requisition do
+    resource Requisition do
       define :create_requisition,
         action: :create_requisition,
         args: [:institution_id, :max_transaction_days, :redirect_url]

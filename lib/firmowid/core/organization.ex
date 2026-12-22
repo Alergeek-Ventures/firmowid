@@ -57,6 +57,12 @@ defmodule Firmowid.Core.Organization do
   actions do
     defaults [:read]
 
+    read :current do
+      description "The organization the caller works in now, also for a person who belongs to several."
+      get? true
+      filter expr(id == ^tenant())
+    end
+
     read :list do
       description "List organizations with optional search and plan filters."
 

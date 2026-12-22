@@ -1,6 +1,10 @@
 # The directory Mix will write compiled artifacts to.
 /_build/
 
+# The assistant's script engine, built by `mix compile` from native/script.
+/priv/native/
+/native/script/target/
+
 # If you run "mix test --cover" or "mix coveralls.html", coverage assets end up here.
 /cover/
 

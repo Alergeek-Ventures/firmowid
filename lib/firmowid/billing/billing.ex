@@ -4,12 +4,61 @@ defmodule Firmowid.Billing do
   organizations buy through Stripe.
   """
 
-  use Ash.Domain
+  use Ash.Domain, extensions: [AshAi]
 
+  alias Firmowid.Billing.PlanUsage
   alias Firmowid.Billing.Snapshot
   alias Firmowid.Billing.Subscription
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+
+  tools do
+    tool :get_plan_usage, PlanUsage, :current do
+      annotations title: "Get the plan and its usage",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Get the company's current plan, what it includes, how much of each limit is used now and what the other plans offer. " <>
+                    "plan is free, mini, przedsiebiorca (shown as Przedsiębiorca), firma (shown as Firma) or no_plan, " <>
+                    "which means access is blocked. usage and limits share their keys: users with the owner, " <>
+                    "bank_institutions with a synchronized account, active_projects, and this month's ocr_documents " <>
+                    "(uploaded files read automatically; invoices from KSeF, issued ones and typed ones do not " <>
+                    "count) and assistant_questions. A limit is a number or unlimited, and over_limit names the " <>
+                    "exceeded ones. Prices are net PLN. No plan limits how many invoices are issued or received. " <>
+                    "Payment dates, the card and Firmowid's own invoices are only in the subscription settings."
+    end
+
+    tool :list_billing_snapshots, Snapshot, :list do
+      annotations title: "List billing snapshots",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List this organization's frozen monthly billing snapshots: the plan it had that month and the " <>
+                    "usage counted when the month froze. month is the first day of the frozen month and " <>
+                    "frozen_at when it was frozen, so the newest snapshot is a past month, never the current " <>
+                    "one. active_non_owner_users_count excludes the owner, synced_bank_accounts_count counts " <>
+                    "synchronized bank accounts, synced_bank_institutions_count the distinct banks behind them, " <>
+                    "and active_projects_count projects not archived; the last two are nil for months frozen " <>
+                    "before they were counted. billing_plan is the plan in force that month. Only admins can " <>
+                    "read snapshots."
+
+      select [
+        :id,
+        :month,
+        :billing_plan,
+        :manual_external_invoices_count,
+        :synced_bank_accounts_count,
+        :synced_bank_institutions_count,
+        :active_non_owner_users_count,
+        :active_projects_count,
+        :frozen_at,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+  end
 
   resources do
     resource Snapshot do
@@ -17,6 +66,10 @@ defmodule Firmowid.Billing do
       define :get_billing_snapshot, action: :read, get_by: [:id]
       define :get_billing_snapshot_for_month, action: :by_month, args: [:month]
       define :create_billing_snapshot, action: :create
+    end
+
+    resource PlanUsage do
+      define :get_plan_usage, action: :current
     end
 
     resource Subscription do

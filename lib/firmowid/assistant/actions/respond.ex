@@ -4,6 +4,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
 
   alias AshAi.Transcript, as: AshTranscript
   alias Firmowid.Assistant
+  alias Firmowid.Assistant.CodeMode
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.Prompt
   alias Firmowid.Assistant.Telemetry
@@ -47,12 +48,13 @@ defmodule Firmowid.Assistant.Actions.Respond do
         otp_app: :firmowid,
         model: model,
         tools: Enum.map(tools, & &1.name),
+        extra_tools: CodeMode.tools(scope, tool_context),
         actor: scope.actor,
         tenant: scope.tenant,
         # Only the analytics source, never the worker's private AshOban authorization context.
         context: tool_context,
         system_prompt: fn _opts -> system_prompt(scope.actor) end,
-        approve_tool_call: fn call, _context -> ToolPolicy.approve(call, tools) end,
+        approve_tool_call: fn call, _context -> approve(call, tools) end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
         approvals: ToolPolicy.approvals(conversation.approvals),
         req_llm_opts: Telemetry.request_options(conversation, scope) ++ llm_opts,
@@ -67,6 +69,11 @@ defmodule Firmowid.Assistant.Actions.Respond do
       {:error, _reason} = error -> error
       state -> finish(state, opts)
     end
+  end
+
+  # Scripts only read, whatever they call.
+  defp approve(call, tools) do
+    if call.name in CodeMode.names(), do: :ok, else: ToolPolicy.approve(call, tools)
   end
 
   # Every iteration of a turn sends the same tools and instructions first. Marking the end of the

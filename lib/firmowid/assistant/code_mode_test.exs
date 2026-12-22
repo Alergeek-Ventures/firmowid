@@ -1,0 +1,135 @@
+defmodule Firmowid.Assistant.CodeModeTest do
+  @moduledoc false
+  use Firmowid.DataCase, async: true
+
+  import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
+
+  alias Firmowid.AiTools
+  alias Firmowid.Assistant.CodeMode
+  alias Firmowid.Assistant.Operations
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Scope
+
+  setup do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    %{owner: owner, scope: Scope.new!(owner, owner.member.organization_id)}
+  end
+
+  test "a script reads every page and only the user's own organization", %{
+    owner: owner,
+    scope: scope
+  } do
+    for _n <- 1..30, do: seed_transaction(owner)
+    seed_transaction(admin_fixture(%{plan: :przedsiebiorca}))
+
+    assert %{"result" => [30, 30]} =
+             run(scope, """
+             const rows = await tools.list_transaction_records({all: true});
+             return [rows.length, new Set(rows.map(row => row.id)).size];
+             """)
+  end
+
+  test "an employee's script has no operation on the company's money", %{scope: scope} do
+    employee = user_fixture(%{organization_id: scope.tenant})
+    employee_scope = Scope.new!(employee, scope.tenant)
+
+    assert %{"error" => %{"message" => message}} =
+             run(employee_scope, "return await tools.list_transaction_records({all: true})")
+
+    assert message =~ "There is no operation"
+  end
+
+  test "a script can neither write nor filter by a field it is not shown", %{
+    owner: owner,
+    scope: scope
+  } do
+    transaction = seed_transaction(owner)
+
+    assert %{"error" => %{"message" => message}} =
+             run(scope, """
+             return await tools.update_transaction_internal_note({id: "#{transaction.id}", input: {internal_note: "x"}})
+             """)
+
+    assert message =~ "There is no operation"
+
+    assert %{"error" => %{"message" => message}} =
+             run(
+               scope,
+               "return await tools.list_bank_accounts({filter: {gocardless_id: {eq: 'x'}}})"
+             )
+
+    assert message =~ "Cannot filter"
+  end
+
+  test "a misplaced argument is refused instead of ignored", %{scope: scope} do
+    assert %{"error" => %{"message" => message}} =
+             run(scope, "return await tools.list_team_sessions({all: true, running_only: true})")
+
+    assert message =~ "running_only"
+  end
+
+  test "a script that never ends is stopped", %{scope: scope} do
+    assert %{"error" => %{"message" => _message}} = run(scope, "while (true) {}")
+  end
+
+  test "every operation only reads and can be described", %{scope: scope} do
+    operations = Operations.available(scope)
+    names = Enum.map(operations, & &1.name)
+
+    assert names != []
+    assert names -- AiTools.script() == []
+
+    for operation <- operations do
+      assert operation.action.type in [:read, :action]
+      description = Operations.describe(operation)
+      assert description =~ "returns: "
+      refute description =~ ~r/pesel\??:/
+      # A script reads lists; `describe/1` does not describe a single record.
+      assert operation.get_by in [nil, []]
+    end
+  end
+
+  # Without `load_strict?` AshAi returns every public field of a related record, not the listed ones.
+  test "an operation only scripts read returns just the fields it names" do
+    script_only = AiTools.script() -- AiTools.assistant()
+
+    for domain <- Application.fetch_env!(:firmowid, :ash_domains),
+        tool <- AshAi.Info.tools(domain),
+        tool.name in script_only and Enum.any?(tool.load || [], &is_tuple/1) do
+      assert tool.load_strict?, "#{tool.name} loads related records without load_strict?"
+    end
+  end
+
+  test "a related record the action loads whole is cut down to the named fields", %{
+    owner: owner,
+    scope: scope
+  } do
+    email = to_string(owner.email)
+
+    assert %{"result" => [%{"user" => %{"email" => ^email} = user}]} =
+             run(scope, "return await tools.list_members({all: true})")
+
+    assert Map.keys(user) == ["email"]
+  end
+
+  defp seed_transaction(user) do
+    Ash.Seed.seed!(Transaction, %{
+      bank_account_id: bank_account_fixture!(user).id,
+      organization_id: user.member.organization_id,
+      amount: Money.new!(:PLN, -100),
+      booking_date: ~D[2026-01-10],
+      value_date: ~D[2026-01-10]
+    })
+  end
+
+  defp run(scope, code) do
+    {_tool, callback} =
+      scope
+      |> CodeMode.tools(%{})
+      |> Enum.find(fn {tool, _callback} -> tool.name == "run_script" end)
+
+    {:ok, outcome} = callback.(%{"title" => "Test", "code" => code}, %{})
+    Jason.decode!(outcome)
+  end
+end
