@@ -130,7 +130,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       ),
       @class
     ]}>
-      <p class="text-sm text-grey-600">{@label}</p>
+      <p class="text-sm text-grey-600 not-in-data-invoice-screen:role-label">{@label}</p>
       {render_slot(@inner_block)}
     </div>
     """
@@ -145,8 +145,18 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   def summary_value(assigns) do
     ~H"""
     <div class="flex flex-col">
-      <p id={@id} class="text-sm font-medium whitespace-nowrap text-grey-900">{@value}</p>
-      <p :if={@note} class="text-xs/[1.4] font-medium whitespace-nowrap text-grey-600">{@note}</p>
+      <p
+        id={@id}
+        class="text-sm font-medium whitespace-nowrap text-grey-900 not-in-data-invoice-screen:role-body"
+      >
+        {@value}
+      </p>
+      <p
+        :if={@note}
+        class="text-xs/[1.4] font-medium whitespace-nowrap text-grey-600 not-in-data-invoice-screen:role-secondary"
+      >
+        {@note}
+      </p>
     </div>
     """
   end
@@ -162,7 +172,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     <p
       id={@id}
       class={[
-        "text-2xl/tight font-semibold whitespace-nowrap",
+        "text-2xl/tight font-semibold whitespace-nowrap not-in-data-invoice-screen:role-figure",
         if(@accent == "rust", do: "text-rust-700", else: "text-teal-700")
       ]}
     >
@@ -190,7 +200,9 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       {@rest}
     >
       <.figma_icon name="alert_circle" class="size-4 shrink-0" />
-      <p class="min-w-0 grow text-sm/[1.35]">{render_slot(@inner_block)}</p>
+      <p class="min-w-0 grow text-sm/[1.35] not-in-data-invoice-screen:role-body">
+        {render_slot(@inner_block)}
+      </p>
       {render_slot(@action)}
     </div>
     """
@@ -275,7 +287,18 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         if(@align == "start", do: "items-start", else: "items-center")
       ]}>
         <div class="flex items-center gap-2">
-          <h2 class="text-h5/[1.4] font-medium text-grey-900">{@title}</h2>
+          <h2 class={
+            [
+              "text-h5/[1.4] font-medium text-grey-900",
+              # next to a badge or button the heading is one step smaller on phones
+              if(@action == [] and @title_extra == [],
+                do: "not-in-data-invoice-screen:role-section",
+                else: "not-in-data-invoice-screen:role-section-compact"
+              )
+            ]
+          }>
+            {@title}
+          </h2>
           {render_slot(@title_extra)}
         </div>
         {render_slot(@action)}
@@ -321,7 +344,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       @stacked && "max-md:flex-col max-md:gap-0.5"
     ]}>
       <div class={["flex w-38 shrink-0 items-start gap-1", @stacked && "max-md:w-full"]}>
-        <label for={@piece_id} class="text-sm text-grey-600">{@label}</label>
+        <label for={@piece_id} class="text-sm text-grey-600 not-in-data-invoice-screen:role-label">{@label}</label>
         {render_slot(@label_extra)}
       </div>
       <div class="flex min-w-0 flex-1 flex-col">
@@ -331,15 +354,25 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           <p
             id={@piece_id}
             class={[
-              "wrap-anywhere text-grey-900",
+              "wrap-anywhere text-grey-900 not-in-data-invoice-screen:role-body",
               if(@mono, do: "text-[13px]/[1.5]", else: "text-sm")
             ]}
           >
             {@value}
           </p>
         <% end %>
-        <p :if={@note} class="text-xs/[1.4] font-medium text-grey-600">{@note}</p>
-        <p :if={@extra_note} class="text-xs/[1.4] font-medium text-grey-600">{@extra_note}</p>
+        <p
+          :if={@note}
+          class="text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+        >
+          {@note}
+        </p>
+        <p
+          :if={@extra_note}
+          class="text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+        >
+          {@extra_note}
+        </p>
       </div>
     </div>
     """
@@ -479,10 +512,20 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       ]}
     >
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <p class="truncate text-sm font-medium text-grey-900">{@name}</p>
+        <p class="truncate text-sm font-medium text-grey-900 not-in-data-invoice-screen:role-card-title">
+          {@name}
+        </p>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <p :if={@meta} class="truncate text-xs/[1.4] font-medium text-grey-600">{@meta}</p>
-          <p :if={@meta_extra} class="truncate text-xs/[1.4] font-medium text-grey-600">
+          <p
+            :if={@meta}
+            class="truncate text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+          >
+            {@meta}
+          </p>
+          <p
+            :if={@meta_extra}
+            class="truncate text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+          >
             {@meta_extra}
           </p>
           <.match_score
@@ -498,7 +541,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       </div>
       <div class={["flex items-center gap-4", @stack && "max-sm:justify-between"]}>
         <p class={[
-          "text-sm font-medium whitespace-nowrap",
+          "text-sm font-medium whitespace-nowrap not-in-data-invoice-screen:role-amount",
           if(@accent == "rust", do: "text-rust-700", else: "text-teal-700")
         ]}>
           {@amount}
@@ -579,7 +622,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         :if={@assistant?}
         class="flex flex-col items-start gap-3 @md:flex-row @md:justify-between @md:gap-4"
       >
-        <p class="max-w-[325px] text-sm text-grey-700">
+        <p class="max-w-[325px] text-sm text-grey-700 not-in-data-invoice-screen:role-body">
           <%= if @is_cost_invoice do %>
             {gettext("Is the right transfer not here? Firmowid will search older transactions.")}
           <% else %>
@@ -606,7 +649,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         :if={@can_write}
         class="flex flex-col items-start gap-3 @md:flex-row @md:justify-between @md:gap-4"
       >
-        <p class="max-w-[325px] text-sm text-grey-700">
+        <p class="max-w-[325px] text-sm text-grey-700 not-in-data-invoice-screen:role-body">
           <%= if @is_cost_invoice do %>
             {gettext(
               "Paid in cash or from an account outside Firmowid? Skip searching for the transfer and the invoice will be settled outside the system."
@@ -780,7 +823,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       if(@fixed_text, do: "items-start justify-between", else: "items-center")
     ]}>
       <p class={[
-        "text-sm text-grey-700",
+        "text-sm text-grey-700 not-in-data-invoice-screen:role-body",
         if(@fixed_text, do: "w-81.25 max-md:w-full", else: "min-w-0 flex-1 max-md:flex-none")
       ]}>
         {render_slot(@inner_block)}
@@ -798,7 +841,9 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   def panel_text(assigns) do
     ~H"""
-    <p class="-mt-1 text-sm text-grey-700">{render_slot(@inner_block)}</p>
+    <p class="-mt-1 text-sm text-grey-700 not-in-data-invoice-screen:role-body">
+      {render_slot(@inner_block)}
+    </p>
     """
   end
 

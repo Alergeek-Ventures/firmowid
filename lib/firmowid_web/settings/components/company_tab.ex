@@ -237,7 +237,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
             input_class="w-full sm:max-w-sm"
           />
         </Helpers.settings_field>
-        <p class="text-sm text-grey-600">
+        <p class="text-sm role-secondary">
           {gettext(
             "Invoices sent from Firmowid come from faktury@mail.firmowid.pl with your company's name. When a client replies, the reply goes to this address, or to the owner's address when it is empty."
           )}
@@ -292,7 +292,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
     ~H"""
     <section id="faktury" class={card_styles()}>
-      <h2 class="text-lg font-semibold text-grey-900">{gettext("Invoices")}</h2>
+      <h2 class="role-section">{gettext("Invoices")}</h2>
       <%!-- Not replayed on reconnect: a recovered value would save again, or crash when disabled. --%>
       <form
         id="invoice-branding-form"
@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           color="teal"
           disabled={not @included?}
         />
-        <p class="text-sm text-grey-600">
+        <p class="text-sm role-secondary">
           {gettext(
             "Invoices lose the footer “Invoice generated with Firmowid.pl”, and invoice emails to clients the note that the invoice was issued in Firmowid."
           )}
@@ -331,7 +331,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           color="teal"
           disabled={not @reminders_included?}
         />
-        <p class="text-sm text-grey-600">
+        <p class="text-sm role-secondary">
           {pgettext(
             "company settings",
             "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue."
@@ -357,7 +357,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
     <p
       id="organization-register-status"
       data-result={@register.result}
-      class="text-sm text-grey-700"
+      class="text-sm role-secondary"
     >
       <span class={[@register.danger? && "font-medium text-brick-700"]}>{@register.label}</span>
       <span :if={@register.meta}>· {@register.meta}</span>
@@ -409,7 +409,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         </div>
       </div>
 
-      <div :if={Enum.empty?(@bank_accounts)} class="text-sm text-grey-700">
+      <div :if={Enum.empty?(@bank_accounts)} class="role-body">
         {gettext("No bank accounts have been added yet.")}
       </div>
 
@@ -439,8 +439,8 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           <.icon name="hero-arrow-path" class="size-5 animate-spin" />
         </span>
 
-        <div class="space-y-1 text-sm text-grey-900">
-          <p class="font-medium">{gettext("The bank connection is being set up.")}</p>
+        <div class="space-y-1 role-body">
+          <p class="role-card-title">{gettext("The bank connection is being set up.")}</p>
           <p>
             {gettext(
               "The account will appear on the list after authorization and the first synchronization finish."
@@ -572,7 +572,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         </.bank_detail_row>
         <.bank_detail_row :if={@status} label={gettext("Status")}>
           <span :if={@status in [:broken, :disconnected]} class="inline-flex items-center gap-1.5">
-            <span class="font-medium text-brick-800">{gettext("Account disconnected")}</span>
+            <span class="role-secondary text-brick-800">{gettext("Account disconnected")}</span>
           </span>
 
           <span :if={@status not in [:broken, :disconnected]} class="inline-flex items-center gap-2">
@@ -645,10 +645,10 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
     <.modal id={"confirm_delete_bank_account_#{@account.id}"}>
       <:header>
-        <h3 class="text-lg font-semibold text-grey-900">
+        <h3 class="role-section">
           {gettext("Confirm deletion")}
         </h3>
-        <p class="mt-3 text-sm text-grey-700">
+        <p class="mt-3 role-body">
           {gettext(
             "Are you sure you want to delete this bank account? We will also delete the related transactions."
           )}
@@ -689,10 +689,10 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
       on_cancel={hide_modal("manual_bank_account_modal_company")}
     >
       <:header>
-        <h3 class="text-lg font-semibold text-grey-900">
+        <h3 class="role-section">
           {gettext("Add a bank account manually")}
         </h3>
-        <p class="mt-2 text-sm text-grey-700">
+        <p class="mt-2 role-body">
           {gettext(
             "This feature lets you add an account without a bank integration. Transaction synchronization will be disabled."
           )}
@@ -751,8 +751,8 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
   defp bank_detail_row(assigns) do
     ~H"""
-    <label for={@for} class="text-sm text-grey-700">{@label}</label>
-    <div class="text-base">
+    <label for={@for} class="role-label">{@label}</label>
+    <div class="role-body">
       {render_slot(@inner_block)}
     </div>
     """
