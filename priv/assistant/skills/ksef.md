@@ -6,14 +6,19 @@ sources:
   - lib/firmowid/ksef/credential.ex
   - lib/firmowid/ksef/offline_certificate.ex
   - lib/firmowid/ksef/submission_info.ex
+  - lib/firmowid/ksef/submission_failure.ex
   - lib/firmowid/ksef/workers/submission_worker.ex
   - lib/firmowid/ksef/workers/fetch_worker.ex
   - lib/firmowid/ksef/actions/connection_status.ex
   - lib/firmowid/invoicing/actions/wait_for_ksef_submissions.ex
+  - lib/firmowid/invoicing/sales_invoice_ksef_submission.ex
   - lib/firmowid/invoicing/skipped_ksef_sales_invoice.ex
   - lib/firmowid/invoicing/ksef_invoice_digest.ex
   - lib/firmowid_ui/components/ksef_connection.ex
   - lib/firmowid/ai_tools.ex
+# The codes and rules in "Powody odrzucenia faktury" come from KSeF's documentation:
+# https://github.com/CIRFMF/ksef-docs/blob/ac7de0f7e8322fb832c75b37db33003a0e7843d2/open-api.json
+# https://github.com/CIRFMF/ksef-docs/blob/ac7de0f7e8322fb832c75b37db33003a0e7843d2/faktury/weryfikacja-faktury.md
 ---
 
 ## Gdzie to jest
@@ -49,8 +54,29 @@ sources:
 - **„Pobierz faktury z KSeF”** to przycisk ręcznego pobrania na stronie `/ustawienia/ksef`.
 - **„Trwa pobieranie faktur”** to ten sam przycisk, zablokowany na czas trwającego pobrania. Poczekaj na koniec pobierania.
 
+## Powody odrzucenia faktury
+
+Kod z pola `error_code`, co znaczy i co zrobić. Dokładną przyczynę podają `error_details`, a gdy są puste, `error_description`. Przy kodach 440 i 550 oba pola są puste.
+
+Jak ponowić wysyłkę, zależy od faktury:
+
+- **Zwykła faktura online** wróciła do szkicu: popraw ją i wystaw przyciskiem „Popraw i wystaw ponownie”.
+- **Korekta online** została usunięta: wystaw ją od nowa.
+- **Faktura albo korekta offline24** zachowuje numer i treść: użyj przycisku „Wyślij ponownie do KSeF”, chyba że powodem jest kod 21166 albo 21167. Ponowna wysyłka nie zmienia danych, więc nie naprawi błędu w samych danych, na przykład złego NIP-u.
+
+Co znaczą kody:
+
+- **450, błąd weryfikacji semantyki dokumentu:** KSeF sprawdził treść faktury i znalazł w niej błąd. Dane do poprawienia wskazują szczegóły. KSeF odrzuca między innymi NIP sprzedawcy, nabywcy albo podmiotu trzeciego z błędną sumą kontrolną oraz datę wystawienia późniejszą niż dzień przyjęcia faktury.
+- **440, duplikat faktury:** KSeF ma już fakturę z tym samym NIP-em sprzedawcy, rodzajem i numerem. Tę kombinację pamięta przez 10 pełnych lat od końca roku wystawienia. Istniejący dokument wskazuje `duplicate_of_ksef_number`. Zwykłą fakturę wystaw pod innym, wolnym numerem. Faktura offline24 zachowuje numer, więc najpierw sprawdź w KSeF wskazany dokument.
+- **410, nieprawidłowy zakres uprawnień:** token albo certyfikat, którym połączono firmę, nie ma prawa wystawiać faktur. Dane faktury są w porządku. Administrator nadaje to uprawnienie w KSeF, łączy firmę ponownie na `/ustawienia/ksef`, a potem wysyłasz fakturę jeszcze raz.
+- **430 i 435, błąd weryfikacji albo odszyfrowania pliku, 405, błąd sesji, oraz 500, nieznany błąd:** to problem techniczny, a nie błąd w danych faktury. Wyślij fakturę ponownie, a gdy błąd wraca, zgłoś go Firmowidowi z numerem sesji z pola `session_reference`.
+- **550, przetwarzanie anulowane przez KSeF:** to problem po stronie KSeF. Przy `will_retry` równym prawda aplikacja wyśle fakturę sama. Gdy żadna z trzech ponownych wysyłek się nie uda, wyślij ją ponownie później.
+- **21166 i 21167, odmowa korekty technicznej faktury offline24:** faktura ma już korektę techniczną albo KSeF jednak przyjął jej pierwotną wersję. Nie wysyłaj jej kolejny raz, tylko sprawdź w KSeF, czy tam jest.
+- **Brak kodu i wynik `failed`:** KSeF nie ocenił faktury, na przykład nie odpowiadał albo połączenie wygasło. Sprawdź połączenie z KSeF i wyślij fakturę ponownie. Gdy przy działającym połączeniu błąd wraca, zgłoś go Firmowidowi z numerem faktury.
+
 ## Co dzieje się samo
 
+- Aplikacja zapisuje na stałe każdą zakończoną próbę wysyłki faktury do KSeF: kiedy ją wysłano, z jakim wynikiem i z jakim błędem. Historia zostaje też po udanej ponownej wysyłce.
 - Aplikacja pobiera faktury z KSeF co dwie godziny, o pełnych godzinach czasu polskiego, dla każdej połączonej organizacji.
 - Pierwsze pobranie importuje historię od 1 lutego 2026 roku.
 - Pobranie idzie dalej oknami co najwyżej 90-dniowymi, bo KSeF odmawia eksportu dłuższego niż 100 dni.
@@ -92,7 +118,10 @@ sources:
 - Pytanie o świeżo wystawioną fakturę: wywołaj narzędzie bezpośrednie `wait_for_ksef_submissions` z identyfikatorami faktur, a odpowiedź oprzyj na polach `status`, `ksef_number` i `error`.
 - Narzędzie `wait_for_ksef_submissions` czeka co najwyżej trzy minuty, a status `submitting` po tym czasie nie jest błędem.
 - Narzędzia `wait_for_ksef_submissions` nie wywołuj wewnątrz skryptu, bo jest to narzędzie bezpośrednie dostępne tylko poza skryptem.
-- Pytanie o powód odrzucenia starszej faktury: wywołaj narzędzie bezpośrednie `wait_for_ksef_submissions` z identyfikatorem tej faktury i podaj pole `error`.
+- Pytanie o powód odrzucenia albo historię wysyłki: w skrypcie `run_script` użyj operacji `list_sales_invoice_ksef_submissions` z identyfikatorem faktury w `ids`. Podaj powód z ostatniej próby w `ksef_submissions`, wyjaśnij go według kodu z części „Powody odrzucenia faktury” i powiedz, co zrobić.
+- Odrzucona faktura online jest szkicem bez numeru. Gdy użytkownik podaje jej dawny numer, wywołaj tę operację bez `ids`, z `all: true`, i znajdź w skrypcie próbę z tym numerem w polu `invoice_number`.
+- Pytanie o odrzuconą korektę: gdy aplikacja ją usunęła, jej próby są przy fakturze korygowanej, w polu `deleted_correction_ksef_submissions`. Korekta offline24 zostaje, więc jej próby są przy niej samej: podaj w `ids` identyfikator korekty, a nie faktury korygowanej.
+- Pusta historia nie znaczy, że faktury nie wysyłano. Prób sprzed 23 grudnia 2026 może w niej nie być: sprawdź wtedy pole `error` z narzędzia bezpośredniego `wait_for_ksef_submissions`.
 - Pułapka: pole `error` zwraca komunikat po polsku dla walidacji, duplikatu, braku połączenia i braku potwierdzenia, a szczegóły KSeF mogą zostać po angielsku.
 - Pytanie o listę odrzuconych albo wysyłanych faktur: w skrypcie `run_script` użyj operacji `list_sales_invoice_records` i odfiltruj wyniki po polu `ksef_submission_status`.
 - Pułapka: argument `submission` operacji `list_sales_invoices` przyjmuje tylko `draft` i `confirmed` po numerze faktury, więc nie filtruje po statusie KSeF.

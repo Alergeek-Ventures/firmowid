@@ -25,6 +25,20 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
+  @ksef_submission_fields [
+    :id,
+    :invoice_number,
+    :session_reference,
+    :submitted_at,
+    :finished_at,
+    :outcome,
+    :will_retry,
+    :error_code,
+    :error_description,
+    :error_details,
+    :duplicate_of_ksef_number
+  ]
+
   tools do
     tool :list_sales_invoices, SalesInvoice, :list do
       annotations title: "List sales invoices",
@@ -448,7 +462,7 @@ defmodule Firmowid.Invoicing do
                     "amount is the total the document states and effective_amount the total after its corrections, including collective correction shares, and effective_amount_due is that total plus settlement charges minus deductions, negative when deductions exceed it. " <>
                     "The effective_ fields show the latest correction's values where it has them, so effective_due_date and effective_counterparty_id name the current due date and buyer. " <>
                     "is_draft means no invoice_number was assigned yet, is_cancelled means the latest correction or collective shares bring the total to zero, and invoice_source is ksef, draft or document. " <>
-                    "ksef_submission_status is not_submitted, submitting, submitted when KSeF confirmed it and gave ksef_number, or failed after an attempt; the wait_for_ksef_submissions tool, called outside a script, tells why KSeF rejected a recent one. " <>
+                    "ksef_submission_status is not_submitted, submitting, submitted when KSeF confirmed it and gave ksef_number, or failed after an attempt; list_sales_invoice_ksef_submissions tells why. " <>
                     "reconciliation_status is matched when a bank transaction or an expected transaction is linked, or for a paid advance correction, skipped when skip_invoicing excludes it from matching, else pending, and the linked bank and expected transactions are found by joining list_transaction_records and list_expected_transaction_records on their sales invoice links. " <>
                     "corrected_invoice_id links a correction to the invoice it corrects, latest_correction names the newest one, and kind kor lists corrections as documents of their own when the documents argument is set. " <>
                     "Line items, third parties, settlement entries and e-mail deliveries are separate operations by invoice id."
@@ -703,6 +717,28 @@ defmodule Firmowid.Invoicing do
              :sales_invoice_third_party_id,
              :sales_invoice_id
            ]
+
+      load_strict? true
+    end
+
+    tool :list_sales_invoice_ksef_submissions, SalesInvoice, :list do
+      annotations title: "List a sales invoice's KSeF submissions",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List every finished attempt to send sales invoices to KSeF and why it failed, one record per invoice with its attempts in ksef_submissions, oldest first. " <>
+                    "outcome is accepted, rejected when KSeF refused the document, or failed when it was not processed for another reason, and will_retry says Firmowid sends it again by itself. " <>
+                    "error_code is KSeF's code, empty when the attempt failed without one, error_description and error_details are KSeF's own words where it gave any, and duplicate_of_ksef_number is the document a duplicate (440) repeats. " <>
+                    "invoice_number is the number that attempt used, submitted_at when it was sent and finished_at when its outcome was known. " <>
+                    "deleted_correction_ksef_submissions holds the attempts of the invoice's corrections that KSeF did not accept and Firmowid deleted; a correction that still exists has its own record, read by its own id. " <>
+                    "An attempt in progress is not here, and those before 23 December 2026 may be missing. " <>
+                    "Pass the invoice ids in the ids argument, or leave it out to read all invoices the other arguments match."
+
+      select [:id, :invoice_number]
+
+      load ksef_submissions: @ksef_submission_fields,
+           deleted_correction_ksef_submissions: @ksef_submission_fields
 
       load_strict? true
     end
