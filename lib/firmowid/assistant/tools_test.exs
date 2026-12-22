@@ -6,6 +6,7 @@ defmodule Firmowid.Assistant.ToolsTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
+  import Firmowid.Test.Support.SalesInvoiceEmailTestHelpers
 
   alias Firmowid.AiTools
   alias Firmowid.Assistant.Operations
@@ -29,10 +30,10 @@ defmodule Firmowid.Assistant.ToolsTest do
   @writes ~w(skip_transaction_for_matching create_expected_transaction update_expected_transaction
              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
-             revoke_sales_invoice_client_link copy_sales_invoice_to_draft)a
+             revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email)a
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
-                    copy_sales_invoice_to_draft)a
+                    copy_sales_invoice_to_draft send_sales_invoice_email)a
   @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
                   archive_member restore_member accept_leave_request decline_leave_request
                   request_stripe_invoice create_tax_year update_tax_year)a
@@ -386,6 +387,44 @@ defmodule Firmowid.Assistant.ToolsTest do
     assert Decimal.equal?(price, 80)
   end
 
+  test "an accepted invoice is e-mailed only to its counterparty's address", %{
+    owner: owner,
+    scope: scope
+  } do
+    client = valid_counterparty_fixture!(owner, %{email: "client@example.com"})
+
+    accepted = %{
+      counterparty_id: client.id,
+      ksef_number: "KSEF-1",
+      buyer_email: "old@example.com"
+    }
+
+    invoice = seed_sales_invoice(scope, accepted)
+    waiting = seed_sales_invoice(scope, %{accepted | ksef_number: nil})
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      for {id, address} <- [{invoice.id, "old@example.com"}, {waiting.id, "client@example.com"}] do
+        assert {:error, _reason} =
+                 run(scope, :send_sales_invoice_email, %{
+                   "input" => %{"invoice_id" => id, "recipient_email" => address}
+                 })
+      end
+
+      refute_enqueued_email_job(invoice, :basic)
+      refute_enqueued_email_job(waiting, :basic)
+
+      assert {:ok, _result} =
+               run(issuer_scope(scope), :send_sales_invoice_email, %{
+                 "input" => %{
+                   "invoice_id" => invoice.id,
+                   "recipient_email" => "client@example.com"
+                 }
+               })
+
+      assert_enqueued_email_job(invoice, :basic)
+    end)
+  end
+
   test "another organization's records are out of reach", %{scope: scope} do
     other = admin_fixture(%{plan: :przedsiebiorca})
     other_scope = Scope.new!(other, other.member.organization_id)
@@ -407,6 +446,11 @@ defmodule Firmowid.Assistant.ToolsTest do
     assert {:error, _reason} =
              run(scope, :create_sales_invoice_client_link, %{
                "input" => %{"invoice_id" => issued.id}
+             })
+
+    assert {:error, _reason} =
+             run(scope, :send_sales_invoice_email, %{
+               "input" => %{"invoice_id" => issued.id, "recipient_email" => "client@example.com"}
              })
 
     assert %{share_token: nil, skip_invoicing: false} =

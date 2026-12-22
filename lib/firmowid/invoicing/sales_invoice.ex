@@ -52,6 +52,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:cancel` — cancel a KSeF-submitted invoice via zero-quantity correction
     * `:copy_to_draft` — save a copy of an invoice as a new draft
     * `:create_client_link` / `:revoke_client_link` — the public link of an invoice and its corrections
+    * `:send_email` — e-mail an issued invoice to its buyer on request
     * `:wait_for_ksef_submissions` — wait for KSeF to accept or reject issued invoices
     * `:get_next_number` — get next available invoice number for date/format/series
     * `:validate_number` — validate an invoice number (format, duplicate, gap)
@@ -77,6 +78,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Finances
   alias Firmowid.Invoicing, as: InvoicingDomain
   alias Firmowid.Invoicing.Actions.ClientLink
+  alias Firmowid.Invoicing.Actions.SendInvoiceEmail
   alias Firmowid.Invoicing.Calculations.TaxIdType
   alias Firmowid.Invoicing.Changes
   alias Firmowid.Invoicing.Counterparty
@@ -1257,6 +1259,25 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       run {ClientLink, operation: :revoke}
     end
 
+    action :send_email, :map do
+      description "Queue the e-mail with an issued invoice to its buyer, as Firmowid sends it after issuing."
+
+      constraints fields: [
+                    invoice_id: [type: :uuid, allow_nil?: false],
+                    recipient_email: [type: :string, allow_nil?: false]
+                  ]
+
+      argument :invoice_id, :uuid_v7, allow_nil?: false, description: "ID of the issued invoice."
+
+      argument :recipient_email, :string,
+        allow_nil?: false,
+        description:
+          "The address the user is told about: the e-mail of the invoice's counterparty, or buyer_email of the " <>
+            "invoice when the counterparty has none. Another address is refused."
+
+      run SendInvoiceEmail
+    end
+
     action :preview_invoice, :struct do
       description "Validate and calculate an invoice without saving it."
       constraints instance_of: __MODULE__
@@ -1589,6 +1610,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :copy_to_draft,
                        :create_client_link,
                        :revoke_client_link,
+                       :send_email,
                        :link_counterparty,
                        :preview_invoice,
                        :get_next_number,

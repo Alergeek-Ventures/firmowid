@@ -26,6 +26,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Core.Validations.ValidateIban
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Actions.SendInvoiceEmail
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.SalesInvoice
@@ -95,8 +96,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               copy_sales_invoice_to_draft
               create_expected_transaction update_expected_transaction
               delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
-              create_sales_invoice_client_link revoke_sales_invoice_client_link sync_bank_account_now
-              add_cost_invoice_from_attachment
+              create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
+              sync_bank_account_now add_cost_invoice_from_attachment
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
               create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
               create_organization_invite delete_organization_invite change_member_role archive_member
@@ -180,6 +181,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   def warning(%{name: name}, _scope) when name in ["create_tax_year", "update_tax_year"],
     do: gettext("After saving, Firmowid recalculates the expected tax and ZUS payments from these settings.")
+
+  def warning(%{name: "send_sales_invoice_email"}, _scope),
+    do: gettext("The e-mail leaves as soon as you approve it and cannot be taken back.")
 
   def warning(_call, _scope), do: nil
 
@@ -287,6 +291,27 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       if linked?,
         do: {:ok, references, [change(gettext("Client link"), gettext("Turned on"), gettext("Turned off"))]},
         else: unchanged(references)
+    end
+  end
+
+  defp preview("send_sales_invoice_email", %{"input" => %{"invoice_id" => id, "recipient_email" => requested}}, scope)
+       when is_binary(requested) do
+    with {:ok, invoice} <- read(:sales, id, scope, [:email_deliveries]) do
+      case SendInvoiceEmail.recipient(invoice, requested, scope) do
+        {:ok, email} ->
+          {:ok, [{:sales, id}],
+           Enum.reject(
+             [
+               change(gettext("Recipient"), nil, email),
+               change(gettext("Message"), nil, gettext("The invoice in PDF and the client link")),
+               sent_before(invoice.email_deliveries)
+             ],
+             &is_nil/1
+           )}
+
+        {:refused, reason} ->
+          {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
+      end
     end
   end
 
@@ -1097,6 +1122,20 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp missing_invoice(%{status: :failed, error: error}),
     do: [gettext("The invoice could not be issued"), blank(error)] |> Enum.filter(& &1) |> Enum.join(": ")
+
+  # Sending an invoice again is allowed, so the card tells that the buyer has it already.
+  defp sent_before(deliveries) do
+    sent =
+      for %{status: :sent, sent_at: %DateTime{}, sales_invoice_third_party_id: nil} = delivery <-
+            deliveries,
+          delivery.delivery_type != :reminder,
+          do: delivery
+
+    if sent != [] do
+      last = Enum.max_by(sent, & &1.sent_at, DateTime)
+      change(gettext("Already sent"), nil, "#{time(last.sent_at)} · #{last.recipient_email}")
+    end
+  end
 
   defp skip_change(record, skip?) do
     current =
