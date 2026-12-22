@@ -162,7 +162,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
   describe "analytics" do
     @ctas %{
       "navbar_login" => ["Zaloguj się"],
-      "navbar_trial" => ["Wypróbuj"],
+      "navbar_trial" => ["Wypróbuj", "Wypróbuj"],
       "hero_trial" => ["Zacznij za darmo"],
       "pricing_free" => ["Załóż darmowe konto"],
       "pricing_mini" => ["Wypróbuj za darmo"],
@@ -271,7 +271,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
 
       expected = %{
         "navbar_login" => 1,
-        "navbar_trial" => 1,
+        "navbar_trial" => 2,
         "hero_trial" => 1,
         "pricing_free" => 1,
         "pricing_mini" => 1,
