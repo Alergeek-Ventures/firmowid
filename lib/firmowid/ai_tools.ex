@@ -94,6 +94,7 @@ defmodule Firmowid.AiTools do
     :list_sales_invoice_third_parties,
     :list_sales_invoice_settlement_entries,
     :list_sales_invoice_email_deliveries,
+    :list_sales_invoice_ksef_submissions,
     :list_cost_invoice_records,
     :list_counterparty_records,
     :list_counterparty_third_parties,

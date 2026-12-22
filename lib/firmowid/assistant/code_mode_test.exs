@@ -9,6 +9,8 @@ defmodule Firmowid.Assistant.CodeModeTest do
   alias Firmowid.Assistant.CodeMode
   alias Firmowid.Assistant.Operations
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
+  alias Firmowid.InvoicingFixtures
   alias Firmowid.Scope
 
   setup do
@@ -125,6 +127,45 @@ defmodule Firmowid.Assistant.CodeModeTest do
              run(scope, "return await tools.list_members({all: true})")
 
     assert Map.keys(user) == ["email"]
+  end
+
+  test "a script reads why KSeF rejected an invoice and its deleted correction", %{
+    owner: owner,
+    scope: scope
+  } do
+    invoice = InvoicingFixtures.seed_sales_invoice!(%{}, scope: scope)
+
+    attempt = %{
+      organization_id: scope.tenant,
+      submitted_at: ~U[2026-12-22 10:00:00.000000Z],
+      finished_at: ~U[2026-12-22 10:00:05.000000Z],
+      outcome: :rejected,
+      error_code: 450,
+      error_details: ["Invalid NIP"]
+    }
+
+    Ash.Seed.seed!(SalesInvoiceKsefSubmission, Map.put(attempt, :sales_invoice_id, invoice.id))
+
+    Ash.Seed.seed!(
+      SalesInvoiceKsefSubmission,
+      Map.put(attempt, :corrected_invoice_id, invoice.id)
+    )
+
+    code = """
+    const [invoice] = await tools.list_sales_invoice_ksef_submissions({all: true, input: {ids: ["#{invoice.id}"]}});
+    return [...invoice.ksef_submissions, ...invoice.deleted_correction_ksef_submissions]
+      .map(attempt => [attempt.outcome, attempt.error_code, attempt.error_details]);
+    """
+
+    assert %{"result" => [["rejected", 450, ["Invalid NIP"]], ["rejected", 450, ["Invalid NIP"]]]} =
+             run(scope, code)
+
+    employee = user_fixture(%{organization_id: owner.member.organization_id})
+
+    assert %{"error" => %{"message" => message}} =
+             run(Scope.new!(employee, scope.tenant), code)
+
+    assert message =~ "There is no operation"
   end
 
   defp seed_transaction(user) do
