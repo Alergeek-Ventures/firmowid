@@ -292,7 +292,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
     ~H"""
     <section id="faktury" class={card_styles()}>
-      <h2 class="role-section">{gettext("Invoices")}</h2>
+      <h2 class="role-tile-title">{gettext("Invoices")}</h2>
       <%!-- Not replayed on reconnect: a recovered value would save again, or crash when disabled. --%>
       <form
         id="invoice-branding-form"
