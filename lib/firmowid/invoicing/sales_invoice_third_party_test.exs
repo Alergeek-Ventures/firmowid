@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
   alias Ash.Error.Invalid
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoiceThirdParty
+  alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.Services.SalesInvoiceImport
@@ -152,6 +153,50 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
     assert {:ok, _draft} =
              Invoicing.draft_sales_invoice(
                %{input: input([Map.put(unit, :internal_id, "#{@municipality_nip}-00002")])},
+               scope: scope
+             )
+  end
+
+  test "a school saved without a NIP is named on the municipality's invoice, but not as a local government unit",
+       %{scope: scope, model: model} do
+    municipality =
+      Invoicing.create_counterparty!(
+        %{full_name: "Gmina Przykładowo", tax_id: @municipality_nip, country: "PL"},
+        scope: scope
+      )
+
+    school = %{
+      full_name: "Szkoła Podstawowa nr 5",
+      address: "ul. Szkolna 5, 00-005 Przykładowo",
+      country: "PL"
+    }
+
+    assert {:error, %Invalid{errors: [%{field: :tax_id}]}} =
+             Invoicing.create_counterparty(school, scope: scope)
+
+    school =
+      school
+      |> Map.put(:unit_of_id, municipality.id)
+      |> Invoicing.create_counterparty!(scope: scope)
+
+    party =
+      &(school
+        |> ThirdPartyInput.from_counterparty(%{role: &1})
+        |> Map.take(ThirdPartyInput.fields()))
+
+    invoice = issue!(scope, [party.(:recipient)])
+
+    assert [%{counterparty_id: id, tax_id: nil, internal_id: nil}] = invoice.third_parties
+    assert id == school.id
+
+    xml = invoice |> InvoiceRenderer.render_fa3(scope: scope) |> IO.iodata_to_binary()
+
+    assert :ok = validate_xml(xml, model)
+    assert xml =~ ~r"<BrakID>1</BrakID>\s*<Nazwa>Szkoła Podstawowa nr 5</Nazwa>"
+    assert xml =~ "<Rola>2</Rola>"
+
+    assert {:error, %Invalid{errors: [%{field: :tax_id, path: [:third_parties, 0]}]}} =
+             Invoicing.draft_sales_invoice(%{input: input([party.(:local_government_unit)])},
                scope: scope
              )
   end

@@ -39,6 +39,7 @@ defmodule Firmowid.Invoicing.Counterparty do
   alias Firmowid.Invoicing.Changes.EnqueueVatIdCheck
   alias Firmowid.Invoicing.Changes.EnqueueWebsiteLookup
   alias Firmowid.Invoicing.Changes.LinkMatchingInvoices
+  alias Firmowid.Invoicing.Changes.MakeUnitOf
   alias Firmowid.Invoicing.Changes.NormalizeBlankCounterpartyFields
   alias Firmowid.Invoicing.Changes.NormalizeCounterpartyTaxId
   alias Firmowid.Invoicing.Changes.ValidateCountryCode
@@ -155,6 +156,11 @@ defmodule Firmowid.Invoicing.Counterparty do
 
       accept @editable_fields
 
+      argument :unit_of_id, :uuid_v7,
+        description:
+          "The counterparty this one is a unit of, such as a school's municipality. A Polish unit may have " <>
+            "neither a NIP nor an internal ID."
+
       change NormalizeBlankCounterpartyFields
       change {ValidateCountryCode, field: :country}
       change {ValidateCountryCode, field: :mail_country}
@@ -185,6 +191,7 @@ defmodule Firmowid.Invoicing.Counterparty do
       validate ValidateInternalId
 
       change LinkMatchingInvoices
+      change MakeUnitOf
     end
 
     update :update do

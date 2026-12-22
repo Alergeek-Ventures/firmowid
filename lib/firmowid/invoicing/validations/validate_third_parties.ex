@@ -234,7 +234,7 @@ defmodule Firmowid.Invoicing.Validations.ValidateThirdParties do
         party,
         :tax_id,
         gettext_noop(
-          "A local government unit or a VAT group member needs its NIP or internal ID to receive the invoice in KSeF."
+          "A local government unit or a VAT group member needs its NIP or internal ID to receive the invoice in KSeF. If it has neither, choose the role \"Buyer's branch\"."
         )
       )
     end

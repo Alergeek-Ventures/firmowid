@@ -24,6 +24,8 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
     default: true,
     doc: "false when the registers do not know the number, a foreign one"
 
+  attr :note, :string, default: nil, doc: "what else to know before typing, after the hint"
+
   attr :class, :any,
     default: "min-h-6 pbs-1",
     doc: "the room kept, enough for the longest state, and the gap above"
@@ -39,7 +41,7 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
     <div id={@id} role="status">
       <.error_slot field={@field} class={@class}>
         <p :if={is_nil(@lookup) and @hint} class="text-xs/5 text-grey-600">
-          {gettext("Fetch the data from KRS, CEIDG and GUS by NIP.")}
+          {gettext("Fetch the data from KRS, CEIDG and GUS by NIP.")} {@note}
         </p>
         <p :if={loading?(@lookup)} class="text-xs/5 text-grey-700">
           {gettext("Fetching from KRS, CEIDG and GUS...")}

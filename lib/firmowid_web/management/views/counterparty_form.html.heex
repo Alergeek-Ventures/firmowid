@@ -19,7 +19,7 @@
         </p>
       </div>
 
-      <div class="flex flex-row gap-4">
+      <div class="flex flex-row gap-4 max-sm:gap-2">
         <.link
           navigate={@cancel_path}
           kind="button"
@@ -39,9 +39,16 @@
 
     <%!-- Stays the form's first field: after a reconnect LiveView sends the form as a change of
     the first one, and a change of the NIP would fetch the data over the user's corrections. --%>
-    <.radio_group field={@form[:type]} aria-label={gettext("Type")} class="justify-center">
+    <.radio_group
+      field={%{@form[:type] | value: @kind}}
+      aria-label={gettext("Type")}
+      class="justify-center"
+    >
       <:radio value="company" icon="company">{gettext("Company or organization")}</:radio>
       <:radio value="individual" icon="user">{gettext("Private individual")}</:radio>
+      <:radio :if={@live_action == :new} value="unit" icon="boxes_layout">
+        {gettext("Branch or unit")}
+      </:radio>
     </.radio_group>
 
     <div class="grid grid-rows-2 gap-16 md:grid-cols-2 md:grid-rows-1">
@@ -51,10 +58,25 @@
             {gettext("Basic information")}
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5">
+            <%= if @kind == "unit" do %>
+              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:unit_of_id].id}>
+                {gettext("Belongs to")}*
+              </label>
+              <%!-- Keeps room for the error, as `reserve_error` does. --%>
+              <div class="min-h-17.5">
+                <.searchable_select
+                  field={@form[:unit_of_id]}
+                  options={@owner_options}
+                  prompt={gettext("Choose the counterparty")}
+                />
+              </div>
+            <% end %>
             <%= if to_string(@form[:type].value) == "company" do %>
-              <%!-- A unit without a NIP of its own gives its internal ID instead. --%>
+              <%!-- A unit without a NIP of its own may give its internal ID instead, or neither. --%>
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
-                NIP/ID{if @form[:internal_id].value in [nil, ""], do: "*"}
+                NIP/ID{if number_required?(@kind, @form[:country].value, @counterparty) and
+                            @form[:internal_id].value in [nil, ""],
+                          do: "*"}
               </label>
               <div class="flex gap-3">
                 <.input
@@ -74,7 +96,17 @@
                   id="counterparty-register-lookup"
                   field={@form[:tax_id]}
                   lookup={@lookup}
-                  class="min-h-12 pbs-2 md:max-lg:min-h-17"
+                  note={
+                    if @kind == "unit",
+                      do: gettext("Leave empty for a recipient without a NIP, such as a school.")
+                  }
+                  class={[
+                    "pbs-2",
+                    if(@kind == "unit",
+                      do: "min-h-14 md:max-lg:min-h-19",
+                      else: "min-h-12 md:max-lg:min-h-17"
+                    )
+                  ]}
                 />
               </div>
               <FirmowidWeb.Invoicing.Components.EuVatSuggestions.eu_vat_suggestions
@@ -107,10 +139,10 @@
                 show_error={false}
               />
               <div class="col-span-full">
-                <.error_slot field={@form[:internal_id]} class="min-h-14 pbs-1">
+                <.error_slot field={@form[:internal_id]} class="min-h-14 pbs-1 max-md:min-h-16">
                   <p class="text-xs/snug text-grey-600">
                     {gettext(
-                      "Instead of the NIP, for a unit without one of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
+                      "For a unit without a NIP of its own, such as a school or a branch, to see its invoices in KSeF: the NIP of its owner, a dash and five digits."
                     )}
                   </p>
                 </.error_slot>

@@ -130,6 +130,59 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
     assert has_element?(view, "input[name='counterparty[country]'][value='PL']")
   end
 
+  test "a school without a NIP is added as a unit of its municipality", %{conn: conn} do
+    admin = admin_fixture()
+    conn = log_in_user(conn, admin)
+    scope = %Scope{actor: admin, tenant: admin.member.organization_id}
+
+    municipality =
+      Invoicing.create_counterparty!(
+        %{full_name: "Gmina Przykładowo", tax_id: "1234563218", country: "PL"},
+        scope: scope
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/dodaj")
+    refute has_element?(view, "input[name='counterparty[unit_of_id]']")
+
+    school = %{"type" => "unit", "full_name" => "Szkoła Podstawowa nr 5"}
+
+    view
+    |> form("#counterparty-form", %{"counterparty" => %{"type" => "unit"}})
+    |> render_change()
+
+    # A NIP of its own does not make up for the missing owner.
+    for tax_id <- ["", "7654321011"] do
+      view
+      |> form("#counterparty-form", %{"counterparty" => Map.put(school, "tax_id", tax_id)})
+      |> render_submit()
+
+      assert has_element?(view, "#counterparty_unit_of_id[aria-invalid='true']")
+    end
+
+    {:ok, page, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{municipality.id}")
+
+    {:ok, view, _html} =
+      page |> element("a[href*='nalezy_do=']") |> render_click() |> follow_redirect(conn)
+
+    assert has_element?(
+             view,
+             "input[name='counterparty[unit_of_id]'][value='#{municipality.id}']"
+           )
+
+    {:ok, page, _html} =
+      view
+      |> form("#counterparty-form", %{"counterparty" => school})
+      |> render_submit()
+      |> follow_redirect(conn, ~p"/zarzadzanie/kontrahenci/#{municipality.id}")
+
+    assert has_element?(page, "a", "Szkoła Podstawowa nr 5")
+
+    assert [%{role: :recipient}] =
+             Invoicing.list_counterparty_third_parties!(%{buyer_id: municipality.id},
+               scope: scope
+             )
+  end
+
   test "new counterparty form validates NIP before fetching data", %{conn: conn} do
     admin = admin_fixture()
     conn = log_in_user(conn, admin)
