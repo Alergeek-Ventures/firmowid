@@ -386,11 +386,6 @@ msgctxt "registration"
 msgid "%{count} per month"
 msgstr ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
-#, elixir-autogen, elixir-format
-msgid "%{count} per month"
-msgstr ""
-
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} person"
@@ -413,7 +408,6 @@ msgid_plural "%{count} projects"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} question a month"
@@ -1125,6 +1119,11 @@ msgstr ""
 msgid "AI Features:"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "AI and integrations"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "AI apps and the API do not receive the link address."
@@ -1157,7 +1156,7 @@ msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
-msgid "AI assistant in the app"
+msgid "AI assistant: questions per month"
 msgstr ""
 
 #: lib/firmowid_web/settings/utilities/navigation.ex
@@ -1997,6 +1996,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Already settled."
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Also works with Claude, Cursor, Grok and other AI assistants."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
@@ -3836,11 +3840,6 @@ msgctxt "sales invoice settlement"
 msgid "Charges"
 msgstr ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
-#, elixir-autogen, elixir-format
-msgid "ChatGPT and integrations"
-msgstr ""
-
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "ChatGPT or another AI"
@@ -3850,6 +3849,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "ChatGPT or another AI"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "ChatGPT plugin and MCP server"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/integrations.ex
@@ -6763,7 +6767,6 @@ msgstr ""
 msgid "Do you work in ChatGPT? The Firmowid plugin is free."
 msgstr ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -9889,11 +9892,6 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Integrate your data"
-msgstr ""
-
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
-#, elixir-autogen, elixir-format
-msgid "Integration with AI assistants (Claude, ChatGPT, Cursor, Grok and others)"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -13049,6 +13047,11 @@ msgstr ""
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Number of payouts this month"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "OCR: documents per month"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
