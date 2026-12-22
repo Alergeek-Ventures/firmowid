@@ -2,8 +2,10 @@ defmodule Firmowid.Core.Services.KrsApiClient do
   @moduledoc """
   Keyless KRS Open API of the Ministry of Justice (`api-krs.ms.gov.pl`), shared by
   company registration and the NIP check. It is searched by KRS number only, so the
-  number has to come from elsewhere, e.g. the VAT white list.
+  number has to come from elsewhere, e.g. the VAT white list or GUS.
   """
+
+  alias Firmowid.Core.Services.RegisterAddress
 
   @doc """
   Returns the data section (`odpis.dane`) of the current KRS extract, looking in the
@@ -29,6 +31,22 @@ defmodule Firmowid.Core.Services.KrsApiClient do
   @spec fetch_past_nips(String.t()) :: {:ok, [String.t()]} | {:error, term()}
   def fetch_past_nips(krs) do
     with {:ok, []} <- fetch_past_nips(krs, "P"), do: fetch_past_nips(krs, "S")
+  end
+
+  @doc "Writes the seat's address from an extract's first section (`dzial1`) on one line, `nil` without one."
+  @spec address(map()) :: String.t() | nil
+  def address(section) do
+    with %{} = address <- get_in(section, ["siedzibaIAdres", "adres"]) do
+      # The town of the seat, not of its post office, unless buildings are numbered without a street.
+      RegisterAddress.format(%{
+        street: address["ulica"],
+        building: address["nrDomu"],
+        unit: address["nrLokalu"],
+        town: address["miejscowosc"],
+        postcode: address["kodPocztowy"],
+        post_town: if(address["ulica"] in [nil, ""], do: address["poczta"])
+      })
+    end
   end
 
   defp fetch_current(krs, registry) do

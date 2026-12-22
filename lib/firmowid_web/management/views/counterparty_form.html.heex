@@ -43,17 +43,18 @@
           <h2 class="mb-6 text-base/tight font-medium text-grey-900">
             {gettext("Basic information")}
           </h2>
-          <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
+          <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5">
             <%= if to_string(@form[:type].value) == "company" do %>
               <%!-- A unit without a NIP of its own gives its internal ID instead. --%>
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
                 NIP/ID{if @form[:internal_id].value in [nil, ""], do: "*"}
               </label>
-              <div class="flex gap-3">
+              <div class="flex flex-wrap gap-3">
                 <.input
                   field={@form[:tax_id]}
                   autocomplete="off"
-                  class="flex-1"
+                  show_error={false}
+                  class="min-w-32 flex-1"
                 />
                 <.button
                   type="button"
@@ -61,16 +62,25 @@
                   size="small"
                   phx-click="fetch_by_nip"
                   phx-value-nip={@form[:tax_id].value}
+                  disabled={RegisterLookup.loading?(@lookup)}
                   class="w-[107px] bg-grey-200! text-grey-900! hover:bg-grey-300! active:bg-grey-400!"
                 >
                   {gettext("Fetch data")}
                 </.button>
               </div>
+              <div class="max-xl:col-span-full xl:col-start-2">
+                <RegisterLookup.register_lookup
+                  id="counterparty-register-lookup"
+                  field={@form[:tax_id]}
+                  lookup={@lookup}
+                  class="min-h-12 pbs-2 md:max-lg:min-h-17"
+                />
+              </div>
               <FirmowidWeb.Invoicing.Components.EuVatSuggestions.eu_vat_suggestions
                 id="counterparty-eu-vat-suggestions"
                 country={@form[:country].value}
                 number={@form[:tax_id].value}
-                class="col-start-2"
+                class="col-start-2 mbe-6"
               />
             <% end %>
 
@@ -80,68 +90,83 @@
             <.input
               field={@form[:type]}
               type="select"
+              container_class="mbe-6"
               options={[{gettext("Company"), :company}, {gettext("Individual"), :individual}]}
             />
 
             <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:display_name].id}>
               {gettext("Display name")}
             </label>
-            <.input field={@form[:display_name]} />
+            <.input field={@form[:display_name]} reserve_error />
 
             <%= if to_string(@form[:type].value) == "company" do %>
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:full_name].id}>
                 {pgettext("counterparty", "Full name")}*
               </label>
-              <.input field={@form[:full_name]} />
+              <.input field={@form[:full_name]} reserve_error />
 
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:internal_id].id}>
+              <%!-- The longest label: only "(IDWew)" wraps, so that it does not narrow every field much. --%>
+              <label class="text-sm/tight text-grey-700 xl:min-w-42" for={@form[:internal_id].id}>
                 {gettext("Internal ID (IDWew)")}
               </label>
-              <div>
-                <.input
-                  field={@form[:internal_id]}
-                  autocomplete="off"
-                  placeholder="1234563218-00001"
-                />
-                <p class="mt-1 text-xs/snug text-grey-600">
-                  {gettext(
-                    "Instead of the NIP, for a unit without one of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
-                  )}
-                </p>
+              <.input
+                field={@form[:internal_id]}
+                autocomplete="off"
+                placeholder="1234563218-00001"
+                show_error={false}
+              />
+              <div class="col-span-full">
+                <.error_slot field={@form[:internal_id]} class="min-h-14 pbs-1">
+                  <p class="text-xs/snug text-grey-600">
+                    {gettext(
+                      "Instead of the NIP, for a unit without one of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
+                    )}
+                  </p>
+                </.error_slot>
               </div>
 
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:krs].id}>
                 {gettext("KRS number")}
               </label>
-              <.input field={@form[:krs]} inputmode="numeric" autocomplete="off" />
+              <.input
+                field={@form[:krs]}
+                inputmode="numeric"
+                autocomplete="off"
+                reserve_error
+              />
 
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:regon].id}>
                 REGON
               </label>
-              <.input field={@form[:regon]} inputmode="numeric" autocomplete="off" />
+              <.input
+                field={@form[:regon]}
+                inputmode="numeric"
+                autocomplete="off"
+                reserve_error
+              />
             <% else %>
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:given_name].id}>
                 {gettext("First name")}*
               </label>
               <div>
-                <.input field={@form[:given_name]} />
+                <.input field={@form[:given_name]} reserve_error />
               </div>
 
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:surname].id}>
                 {gettext("Last name")}*
               </label>
-              <.input field={@form[:surname]} />
+              <.input field={@form[:surname]} reserve_error />
 
               <%= if Firmowid.Invoicing.CountryCodes.pesel_country?(to_string(@form[:country].value)) do %>
                 <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:pesel].id}>PESEL</label>
-                <.input field={@form[:pesel]} />
+                <.input field={@form[:pesel]} reserve_error />
               <% else %>
                 <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
                   {Firmowid.Invoicing.CountryCodes.personal_id_label(
                     to_string(@form[:country].value)
                   )}
                 </label>
-                <.input field={@form[:tax_id]} autocomplete="off" />
+                <.input field={@form[:tax_id]} autocomplete="off" reserve_error />
               <% end %>
             <% end %>
           </div>

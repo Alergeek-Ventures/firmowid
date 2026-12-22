@@ -25,6 +25,7 @@
 
 <.modal
   id="counterparty-modal"
+  class="max-w-4xl!"
   show={@open_counterparty_modal}
   on_cancel={JS.push("close_counterparty_modal")}
 >
@@ -50,9 +51,9 @@
       </.radio_group>
     </div>
 
-    <div class="grid grid-cols-2 gap-6">
-      <div class="space-y-4">
-        <p class="text-sm font-medium text-grey-700">{gettext("Basic details")}</p>
+    <div class="grid gap-6 sm:grid-cols-2">
+      <div>
+        <p class="mbe-4 text-sm font-medium text-grey-700">{gettext("Basic details")}</p>
 
         <% # Dynamic label/placeholder based on country
         buyer_country = to_string(@counterparty_form[:buyer_country].value)
@@ -75,16 +76,43 @@
             _ ->
               {gettext("Customer NIP"), true}
           end %>
-        <.input
+        <div
           :if={to_string(@counterparty_form[:buyer_type].value) == "company"}
+          class="flex items-start gap-3"
+        >
+          <.input
+            field={@counterparty_form[:buyer_id]}
+            type="text"
+            placeholder={id_placeholder}
+            required={id_required?}
+            show_error={false}
+            class="min-w-0 flex-1"
+          />
+          <.button
+            :if={buyer_country == "PL"}
+            type="button"
+            variant="tertiary"
+            size="small"
+            phx-click="fetch_buyer_by_nip"
+            phx-value-nip={@counterparty_form[:buyer_id].value}
+            disabled={RegisterLookup.loading?(@buyer_lookup)}
+            class="mbs-0.5"
+          >
+            {gettext("Fetch data")}
+          </.button>
+        </div>
+        <RegisterLookup.register_lookup
+          :if={to_string(@counterparty_form[:buyer_type].value) == "company"}
+          id="buyer-register-lookup"
           field={@counterparty_form[:buyer_id]}
-          type="text"
-          placeholder={id_placeholder}
-          required={id_required?}
+          lookup={@buyer_lookup}
+          hint={buyer_country == "PL"}
+          class="min-h-12 pbs-2"
         />
         <FirmowidWeb.Invoicing.Components.EuVatSuggestions.eu_vat_suggestions
           :if={to_string(@counterparty_form[:buyer_type].value) == "company"}
           id="buyer-eu-vat-suggestions"
+          class="mbe-6"
           country={@counterparty_form[:buyer_country].value}
           number={@counterparty_form[:buyer_id].value}
         />
@@ -94,21 +122,24 @@
           field={@counterparty_form[:buyer_full_name]}
           type="text"
           placeholder={gettext("Company name")}
+          reserve_error
         />
 
         <div
           :if={to_string(@counterparty_form[:buyer_type].value) == "individual"}
-          class="grid grid-cols-2 gap-2"
+          class="grid min-h-20 grid-cols-2 gap-2"
         >
           <.input
             field={@counterparty_form[:buyer_given_name]}
             type="text"
             placeholder={gettext("First name")}
+            reserve_error
           />
           <.input
             field={@counterparty_form[:buyer_surname]}
             type="text"
             placeholder={gettext("Last name")}
+            reserve_error
           />
         </div>
 
@@ -118,6 +149,7 @@
               field={@counterparty_form[:buyer_pesel]}
               type="text"
               placeholder={gettext("PESEL (optional)")}
+              reserve_error
             />
           <% else %>
             <.input
@@ -128,22 +160,25 @@
                   identifier: CountryCodes.personal_id_label(buyer_country)
                 )
               }
+              reserve_error
             />
           <% end %>
         <% end %>
       </div>
 
-      <div class="space-y-4">
-        <p class="text-sm font-medium text-grey-700">{gettext("Address details")}</p>
+      <div>
+        <p class="mbe-4 text-sm font-medium text-grey-700">{gettext("Address details")}</p>
 
         <.input
           field={@counterparty_form[:buyer_address]}
           type="textarea"
           placeholder={gettext("Address")}
-          input_class="resize-none min-h-[6rem]"
+          show_error={false}
+          input_class="block resize-none min-h-[6rem]"
         />
-
-        <.address_country_note form={@counterparty_form} />
+        <.error_slot field={@counterparty_form[:buyer_address]} class="min-h-10 pbs-1.5">
+          <.address_country_note form={@counterparty_form} />
+        </.error_slot>
 
         <.searchable_select
           field={@counterparty_form[:buyer_country]}
@@ -154,19 +189,21 @@
       </div>
     </div>
 
-    <div class="space-y-4">
-      <p class="text-sm font-medium text-grey-700">{gettext("Additional information")}</p>
+    <div>
+      <p class="mbe-4 text-sm font-medium text-grey-700">{gettext("Additional information")}</p>
 
       <div class="grid grid-cols-2 gap-4">
         <.input
           field={@counterparty_form[:buyer_email]}
           type="email"
           placeholder={gettext("Email")}
+          reserve_error
         />
         <.input
           field={@counterparty_form[:buyer_phone]}
           type="tel"
           placeholder={gettext("Phone")}
+          reserve_error
         />
       </div>
 
@@ -177,6 +214,10 @@
         input_class="resize-none"
       />
     </div>
+
+    <p :if={@can_manage_counterparties} class="text-sm/snug text-grey-600">
+      {gettext("A new buyer is also saved to your counterparties.")}
+    </p>
 
     <div class="flex justify-end gap-3 pt-4">
       <.button

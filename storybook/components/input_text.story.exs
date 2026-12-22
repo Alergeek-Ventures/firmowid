@@ -43,6 +43,11 @@ defmodule Storybook.Components.InputText do
         attributes: Map.merge(@input, %{id: "nip-error", value: "123-456", errors: @error})
       },
       %Variation{
+        id: :reserve_error,
+        description: "Ze stałym miejscem na błąd",
+        attributes: Map.merge(@input, %{id: "nip-reserve-error", reserve_error: true})
+      },
+      %Variation{
         id: :disabled,
         description: "Wyłączone",
         attributes: Map.merge(@input, %{id: "nip-disabled", disabled: true})

@@ -117,16 +117,10 @@ defmodule Firmowid.Core.Services.CompanyRegister do
   defp ceidg_fallback(attrs) do
     case CeidgApiClient.fetch_businesses(attrs.nip) do
       {:ok, []} -> {:ok, attrs}
-      {:ok, businesses} -> {:ok, ceidg_attrs(attrs, ceidg_current(businesses))}
+      {:ok, businesses} -> {:ok, ceidg_attrs(attrs, CeidgApiClient.current(businesses))}
       {:error, :not_configured} -> {:ok, attrs}
       {:error, _reason} = error -> error
     end
-  end
-
-  # A NIP may hold several businesses over the years; the active one, else the latest started.
-  defp ceidg_current(businesses) do
-    Enum.find(businesses, &(&1["status"] == "AKTYWNY")) ||
-      Enum.max_by(businesses, & &1["dataRozpoczecia"])
   end
 
   defp ceidg_attrs(attrs, business) do

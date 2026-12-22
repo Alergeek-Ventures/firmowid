@@ -672,6 +672,21 @@ msgstr ""
 msgid "%{rate}%"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
+#, elixir-autogen, elixir-format
+msgid "%{register}: fetched"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
+#, elixir-autogen, elixir-format
+msgid "%{register}: no answer"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
+#, elixir-autogen, elixir-format
+msgid "%{register}: no entry"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "%{remote} of %{count} sessions remotely"
@@ -957,6 +972,11 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/validate_third_parties.ex
 #, elixir-autogen, elixir-format
 msgid "A local government unit or a VAT group member needs its NIP or internal ID to receive the invoice in KSeF."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
+#, elixir-autogen, elixir-format
+msgid "A new buyer is also saved to your counterparties."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/profile_tab.ex
@@ -5678,7 +5698,7 @@ msgstr ""
 msgid "Could not fetch the NBP exchange rate. Please try again shortly."
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparty_form.ex
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
 #, elixir-autogen, elixir-format
 msgid "Could not fetch the counterparty data"
 msgstr ""
@@ -7191,7 +7211,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties."
+msgid "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list or GUS goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegations_list.ex
@@ -8096,6 +8116,7 @@ msgstr ""
 msgid "Fees and commissions"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Fetch data"
@@ -8106,6 +8127,11 @@ msgstr ""
 msgid "Fetch invoices from KSeF"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
+#, elixir-autogen, elixir-format
+msgid "Fetch the data from KRS, CEIDG and GUS by NIP."
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Fetched from KSeF. These are complex documents, so it takes a moment."
@@ -8114,6 +8140,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Fetching continues in the background"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
+#, elixir-autogen, elixir-format
+msgid "Fetching from KRS, CEIDG and GUS..."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -11958,6 +11989,7 @@ msgstr ""
 msgid "NIP check"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #: lib/firmowid_web/management/views/counterparty_form.ex
 #, elixir-autogen, elixir-format
 msgid "NIP is required"
@@ -12405,7 +12437,7 @@ msgstr ""
 msgid "No counterparties found."
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparty_form.ex
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
 #, elixir-autogen, elixir-format
 msgid "No counterparty found for the given NIP"
 msgstr ""
@@ -24092,7 +24124,7 @@ msgstr ""
 #: lib/firmowid/core/validations/validate_nip.ex
 #: lib/firmowid/invoicing/validations/validate_tax_id.ex
 #: lib/firmowid/invoicing/validations/validate_third_parties.ex
-#: lib/firmowid_web/management/views/counterparty_form.ex
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
 #, elixir-autogen, elixir-format
 msgid "must be a valid NIP number"
 msgstr ""

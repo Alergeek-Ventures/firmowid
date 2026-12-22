@@ -11,12 +11,13 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Error.Changes.InvalidAttribute
-  alias Firmowid.Degradation
+  alias Firmowid.Core.Nip
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.Services.NipApiClient
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
+  alias FirmowidWeb.Invoicing.Components.RegisterLookup
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Management.Utilities.Navigation
 
@@ -74,7 +75,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
       |> AshPhoenix.Form.validate(params)
       |> to_form()
 
-    {:noreply, assign(socket, :form, form)}
+    {:noreply, socket |> drop_outdated_lookup(params) |> assign(:form, form)}
   end
 
   def handle_event("save", %{"counterparty" => params}, socket) do
@@ -111,52 +112,64 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
   end
 
   def handle_event("fetch_by_nip", params, socket) do
-    nip = Map.get(params, "nip", "")
+    case String.trim(params["nip"] || "") do
+      "" ->
+        {:noreply,
+         assign(
+           socket,
+           :form,
+           form_with_tax_id_error(socket.assigns.form, "", gettext("NIP is required"))
+         )}
 
-    case fetch_counterparty_data(nip) do
-      {:ok, organization} ->
-        params =
-          Map.merge(socket.assigns.form.params, %{
-            "type" => "company",
-            "tax_id" => organization.nip,
-            "display_name" => organization.name,
-            "full_name" => organization.name,
-            "address" => organization.address,
-            "country" => "PL",
-            "krs" => organization.krs,
-            "regon" => organization.regon
-          })
-
-        form =
-          socket.assigns.form
-          |> AshPhoenix.Form.validate(params, errors: false)
-          |> to_form()
-
-        {:noreply, assign(socket, :form, form)}
-
-      {:error, message} ->
-        {:noreply, assign(socket, :form, form_with_tax_id_error(socket.assigns.form, nip, message))}
+      nip ->
+        {:noreply,
+         socket
+         |> assign(:lookup, %{nip: Nip.normalize_digits(nip), organization: nil})
+         |> start_async(:lookup, fn -> NipApiClient.fetch_org_data_by_nip(nip) end)}
     end
   end
 
-  defp fetch_counterparty_data(""), do: {:error, gettext("NIP is required")}
+  @impl true
+  def handle_async(:lookup, {:ok, {:ok, organization}}, socket) do
+    params =
+      Map.merge(socket.assigns.form.params, %{
+        "type" => "company",
+        "tax_id" => organization.nip,
+        "display_name" => organization.name,
+        "full_name" => organization.name,
+        "address" => organization.address || socket.assigns.form.params["address"],
+        "country" => "PL",
+        "krs" => organization.krs,
+        "regon" => organization.regon
+      })
 
-  defp fetch_counterparty_data(nip) do
-    case NipApiClient.fetch_org_data_by_nip(nip) do
-      {:ok, organization} ->
-        {:ok, organization}
+    form =
+      socket.assigns.form
+      |> AshPhoenix.Form.validate(params, errors: false)
+      |> to_form()
 
-      {:error, :invalid_nip} ->
-        {:error, gettext("must be a valid NIP number")}
+    {:noreply, assign(socket, form: form, lookup: %{nip: organization.nip, organization: organization})}
+  end
 
-      {:error, :not_found} ->
-        {:error, gettext("No counterparty found for the given NIP")}
+  # The NIP was changed before the registers answered.
+  def handle_async(:lookup, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
 
-      # The user enters the data by hand instead, so a broken register must still be seen.
-      {:error, reason} ->
-        Degradation.report(reason, :counterparty_nip_lookup)
-        {:error, gettext("Could not fetch the counterparty data")}
-    end
+  def handle_async(:lookup, failed, socket) do
+    reason = with {:ok, {:error, reason}} <- failed, do: reason
+    form = socket.assigns.form
+
+    {:noreply,
+     assign(socket,
+       lookup: nil,
+       form: form_with_tax_id_error(form, form.params["tax_id"], RegisterLookup.error_message(reason))
+     )}
+  end
+
+  defp drop_outdated_lookup(socket, params) do
+    if params["type"] == "company" and
+         RegisterLookup.for_nip?(socket.assigns.lookup, params["tax_id"]),
+       do: socket,
+       else: socket |> cancel_async(:lookup) |> assign(:lookup, nil)
   end
 
   defp form_with_tax_id_error(form, nip, message) do
@@ -185,6 +198,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
     socket
     |> assign(:counterparty, counterparty)
     |> assign(:form, form)
+    |> assign(:lookup, nil)
     |> assign(
       :page_title,
       if(counterparty, do: gettext("Edit counterparty"), else: gettext("New counterparty"))

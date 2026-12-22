@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
   alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.InvoicingFixtures
@@ -548,6 +549,92 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     draft = Invoicing.get_wizard_state!(draft.id, scope: scope)
     assert draft.buyer_country == "PL"
     assert draft.buyer_address_country == "DE"
+  end
+
+  test "a buyer typed by hand is saved to the counterparties", %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    {view, draft} = open_counterparty_step(conn, admin)
+
+    submit_typed_buyer(view, %{
+      buyer_id: "123-456-32-18",
+      buyer_full_name: "Acme Sp. z o.o.",
+      buyer_address: "Testowa 1, 00-001 Warszawa"
+    })
+
+    assert [counterparty] = Invoicing.list_counterparties!(%{status: :all}, scope: scope)
+    assert counterparty.normalized_tax_id == "1234563218"
+    assert counterparty.full_name == "Acme Sp. z o.o."
+    assert counterparty.address == "Testowa 1, 00-001 Warszawa"
+    assert Invoicing.get_wizard_state!(draft.id, scope: scope).counterparty_id == counterparty.id
+  end
+
+  test "a typed buyer that is already saved is linked and its card stays as it was", %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    saved =
+      Invoicing.create_counterparty!(
+        %{
+          type: :company,
+          tax_id: "1234563218",
+          full_name: "Acme Sp. z o.o.",
+          address: "Testowa 1, 00-001 Warszawa",
+          country: "PL"
+        },
+        scope: scope
+      )
+
+    {view, draft} = open_counterparty_step(conn, admin)
+
+    submit_typed_buyer(view, %{
+      buyer_id: "123-456-32-18",
+      buyer_full_name: "Acme Oddział",
+      buyer_address: "Nowa 2, 00-002 Warszawa"
+    })
+
+    assert [counterparty] = Invoicing.list_counterparties!(%{status: :all}, scope: scope)
+    assert counterparty.id == saved.id
+    assert counterparty.full_name == "Acme Sp. z o.o."
+    assert counterparty.address == "Testowa 1, 00-001 Warszawa"
+
+    draft = Invoicing.get_wizard_state!(draft.id, scope: scope)
+    assert draft.counterparty_id == saved.id
+    assert draft.buyer_full_name == "Acme Oddział"
+    assert draft.buyer_address == "Nowa 2, 00-002 Warszawa"
+  end
+
+  test "another PESEL typed over a saved counterparty's wrong one is another buyer", %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    # Its PESEL has a wrong check digit, so choosing it opens the form.
+    saved =
+      Ash.Seed.seed!(Counterparty, %{
+        organization_id: admin.member.organization_id,
+        type: :individual,
+        given_name: "Jan",
+        surname: "Kowalski",
+        pesel: "44051401350",
+        address: "Testowa 1, 00-001 Warszawa",
+        country: "PL"
+      })
+
+    {view, draft} = open_counterparty_step(conn, admin)
+
+    view
+    |> element("[phx-click='select_counterparty'][phx-value-counterparty_id='#{saved.id}']")
+    |> render_click()
+
+    view
+    |> form("#counterparty-form", form: %{buyer_given_name: "Anna", buyer_pesel: "44051401458"})
+    |> render_submit()
+
+    draft = Invoicing.get_wizard_state!(draft.id, scope: scope)
+    buyer = Invoicing.get_counterparty!(draft.counterparty_id, scope: scope)
+    assert buyer.id != saved.id
+    assert buyer.pesel == "44051401458"
+    assert Invoicing.get_counterparty!(saved.id, scope: scope).pesel == "44051401350"
   end
 
   test "an individual abroad is a consumer identified by their country's number", %{
@@ -1169,6 +1256,22 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
   end
 
   defp scope_for(user), do: %Scope{actor: user, tenant: user.member.organization_id}
+
+  defp open_counterparty_step(conn, admin) do
+    {:ok, draft} =
+      WizardState.create(%{organization_id: admin.member.organization_id},
+        scope: scope_for(admin)
+      )
+
+    {:ok, view, _html} =
+      live(log_in_user(conn, admin), ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+
+    {view, draft}
+  end
+
+  defp submit_typed_buyer(view, buyer) do
+    view |> form("#counterparty-form", form: buyer) |> render_submit()
+  end
 
   defp copied_draft!(admin) do
     scope = scope_for(admin)

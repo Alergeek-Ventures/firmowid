@@ -338,7 +338,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
         purpose: gettext("Checking company data in the VAT white list, KRS, CEIDG, GUS (REGON) and VIES."),
         data:
           gettext(
-            "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties."
+            "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list or GUS goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties."
           ),
         activation:
           gettext(
