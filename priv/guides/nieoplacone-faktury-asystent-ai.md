@@ -1,8 +1,8 @@
 ---
 title: "Nieopłacone faktury po terminie: jak sprawdzić je z AI"
 description: "Asystent AI wskaże klientów z fakturami po terminie, gdy widzi faktury i wpłaty z banku. Jak pytać ChatGPT i Claude, jak działa przypomnienie e-mail."
-published: 2026-12-27
-updated: 2026-12-27
+published: 2026-12-23
+updated: 2026-12-23
 category: ai-api-i-open-source
 ---
 
