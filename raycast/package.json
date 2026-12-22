@@ -116,7 +116,7 @@
     "@raycast/eslint-plugin": "2.2.0",
     "@tanstack/eslint-plugin-query": "5.108.7",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",
     "ultracite": "^8.3.2",
