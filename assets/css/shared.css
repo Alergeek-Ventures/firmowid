@@ -128,6 +128,22 @@
   padding-inline: 2rem;
 }
 
+/* ── Page title: the H1 of a page, one spec for the app and onboarding (DESIGN.md) ── */
+@utility page-title {
+  color: var(--color-grey-900);
+  font-weight: 600;
+  font-size: 32px;
+  letter-spacing: -0.4px;
+  line-height: 38px;
+  text-wrap: balance;
+
+  @variant md {
+    font-size: var(--text-3xl);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+}
+
 /* ── Custom Scrollbar (used inside cards) ──────────────────────────────── */
 @utility scrollbar-card {
   scrollbar-width: thin;

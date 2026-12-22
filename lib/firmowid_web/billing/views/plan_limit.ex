@@ -545,8 +545,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
     )
   end
 
-  defp heading_styles,
-    do: "text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 sm:text-[2.625rem]/[1.1]"
+  defp heading_styles, do: "page-title"
 
   defp lead_styles, do: "mt-4 text-[1.0625rem]/relaxed text-grey-700"
 end

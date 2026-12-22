@@ -1222,7 +1222,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     do:
       "mx-auto flex w-full max-w-[640px] flex-col gap-4 pt-2 max-lg:pt-0 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0 lg:pb-[calc(var(--cookie-banner-h,0px)-3rem)]"
 
-  defp heading_styles, do: "text-[2rem]/[2.25rem] font-semibold text-grey-900 lg:text-[2.625rem]/[3rem]"
+  defp heading_styles, do: "page-title"
 
   defp lead_styles, do: "text-base/[1.375rem] text-grey-700"
 

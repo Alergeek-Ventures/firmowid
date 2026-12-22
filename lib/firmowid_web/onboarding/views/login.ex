@@ -635,7 +635,7 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
   defp screen(%{screen: :expired} = assigns) do
     ~H"""
     <div class="flex flex-col gap-4">
-      <h1 class="text-[32px]/9 font-semibold tracking-[-0.6px] text-grey-900 lg:text-[42px]/12 lg:tracking-[-1.05px]">
+      <h1 class="page-title">
         {pgettext("registration", "This code has already expired.")}
       </h1>
       <p class="text-base/[22px] text-grey-700">
@@ -726,7 +726,7 @@ defmodule FirmowidWeb.Onboarding.Views.Login do
   defp title(assigns) do
     ~H"""
     <h1 class={[
-      "text-[32px]/9 font-semibold tracking-[-0.6px] text-grey-900 lg:text-[42px]/12 lg:tracking-[-1.05px]",
+      "page-title",
       @narrow && "lg:max-w-72"
     ]}>
       {render_slot(@inner_block)}

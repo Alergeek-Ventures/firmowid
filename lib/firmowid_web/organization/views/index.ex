@@ -140,7 +140,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   defp step_panel(%{step: :start} = assigns) do
     ~H"""
     <div class="pt-[22px]">
-      <h1 class="text-[42px]/[46.2px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+      <h1 class="page-title">
         <%= if @current_user.member do %>
           {gettext("Add another company.")}
         <% else %>
@@ -208,7 +208,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       >
         <div class="flex flex-col gap-6">
           <div class="flex flex-col gap-4">
-            <h1 class="text-[42px]/[48px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+            <h1 class="page-title">
               <%= if @organization do %>
                 {gettext("Check the company details.")}
               <% else %>
@@ -349,7 +349,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       >
         <div class="flex flex-col gap-6">
           <div class="flex flex-col gap-4">
-            <h1 class="text-[42px]/[48px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+            <h1 class="page-title">
               {gettext("What does your company do?")}
             </h1>
             <p class="text-base/[22px] text-grey-700">
@@ -462,7 +462,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
         class="flex flex-col gap-6"
       >
         <div class="flex flex-col gap-4">
-          <h1 class="text-[42px]/[48px] font-semibold tracking-[-1.05px] text-grey-900 max-lg:text-[32px]/[36px] max-lg:tracking-[-0.6px]">
+          <h1 class="page-title">
             {gettext("Join your team.")}
           </h1>
           <p class="text-base/[22px] text-grey-700">

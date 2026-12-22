@@ -43,7 +43,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankElsewhere do
       stamps?={false}
     >
       <div class="flex flex-col gap-4">
-        <h1 class="text-[32px]/9 font-semibold tracking-[-0.6px] text-grey-900 lg:text-[42px]/12 lg:tracking-[-1.05px]">
+        <h1 class="page-title">
           <%= if @ok? do %>
             {pgettext("registration", "The bank is connected.")}
           <% else %>

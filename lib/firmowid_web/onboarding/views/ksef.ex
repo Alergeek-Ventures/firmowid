@@ -468,7 +468,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       register={@onboarding_draft.registry_snapshot != nil}
     >
       <div class="flex flex-col gap-4">
-        <h1 class="text-[32px]/9 font-semibold text-grey-900 lg:text-[42px]/12">
+        <h1 class="page-title">
           {pgettext("registration", "Connect KSeF.")}
         </h1>
         <p class="text-base/[22px] text-grey-700">
