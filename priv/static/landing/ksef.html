@@ -29,8 +29,8 @@
   <nav class="nav__bar" aria-label="Nawigacja główna">
     <a class="logo" href="/">Firmowid</a>
     <div class="nav__links">
-      <a href="#ceny">Porównanie cen</a>
       <a href="#cennik">Cennik</a>
+      <a href="#ceny">Porównanie cen</a>
       <a href="https://github.com/Alergeek-Ventures/firmowid" target="_blank" rel="noopener" data-landing-cta="github">GitHub</a>
       <a class="btn btn--nav-ghost" href="/zaloguj" data-landing-cta="navbar_login">Zaloguj się</a>
       <a class="btn btn--nav" href="/zarejestruj" data-landing-cta="navbar_trial">Wypróbuj</a>
@@ -38,8 +38,8 @@
         <summary aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></summary>
         <div class="menu__list">
           <a class="menu__login" href="/zaloguj" data-landing-cta="navbar_login">Zaloguj się</a>
-          <a href="#ceny">Porównanie cen</a>
           <a href="#cennik">Cennik</a>
+          <a href="#ceny">Porównanie cen</a>
           <a href="/funkcje">Funkcje</a>
         </div>
       </details>
@@ -116,11 +116,49 @@
   </div>
 </section>
 
+<!-- ============ PRICING ============ -->
+<section class="pricing" id="cennik">
+  <div class="wrap">
+    <h2>Uczciwy cennik. Bez gwiazdek.</h2>
+    <div class="toggle" id="billing" role="group" aria-label="Okres rozliczeniowy">
+      <button class="on" data-b="m" aria-pressed="true">Miesięcznie</button><button data-b="y" aria-pressed="false">Rocznie <em>−20%</em></button>
+    </div>
+    <p class="pricing__fine">Pierwsze 60 dni płatnego planu jest bez opłat.</p>
+    <div class="plans">
+      <article class="plan plan--top">
+        <span class="plan__badge">Wystarczy do KSeF</span>
+        <h3>Darmowy</h3>
+        <p class="plan__price"><b>0</b> zł <span>na zawsze</span></p>
+        <ul><li>Faktury i KSeF bez limitu</li><li>1 bank z parowaniem przelewów</li><li>Czas pracy do 3 projektów</li><li>Do 2 użytkowników</li><li>Firmowid w ChatGPT i Claude</li></ul>
+        <a class="btn btn--rust" href="/zarejestruj" data-landing-cta="pricing_free">Załóż darmowe konto</a>
+      </article>
+      <article class="plan">
+        <h3>Mini</h3>
+        <p class="plan__price"><b data-m="9" data-y="7">9</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 24 zł rocznie</em></p>
+        <ul><li>2 banki, 3 użytkowników</li><li>Czas pracy do 10 projektów</li><li>Powiadomienia mailowe</li><li>OCR 25 dokumentów miesięcznie</li><li>Faktury bez logo Firmowid</li></ul>
+        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_mini">Wypróbuj za darmo</a>
+      </article>
+      <article class="plan">
+        <h3>Przedsiębiorca</h3>
+        <p class="plan__price"><b data-m="29" data-y="23">29</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 72 zł rocznie</em></p>
+        <ul><li>3 banki, 5 użytkowników</li><li>Projekty bez limitu</li><li>Urlopy i dokumenty zespołu</li><li>Asystent AI bez limitu pytań</li></ul>
+        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_przedsiebiorca">Wypróbuj za darmo</a>
+      </article>
+      <article class="plan">
+        <h3>Firma</h3>
+        <p class="plan__price"><b data-m="149" data-y="119">149</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 360 zł rocznie</em></p>
+        <ul><li>Wszystko bez limitu</li><li>Delegacje</li></ul>
+        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_firma">Wypróbuj za darmo</a>
+      </article>
+    </div>
+  </div>
+</section>
+
 <!-- ============ PRICE COMPARISON ============ -->
 <section id="ceny">
   <div class="wrap">
     <p class="kicker">Porównanie cen</p>
-    <h2 class="in">Rok faktur do KSeF bez limitu. <span class="ul ul--sm">Ile zapłacisz?</span></h2>
+    <h2 class="in">Faktury do KSeF bez limitu. <span class="ul ul--sm">Ile zapłacisz?</span></h2>
     <p class="ks-lead">Sprawdziliśmy cenniki popularnych programów do faktur. Żaden z nich nie daje wysyłki do KSeF bez limitu faktur za 0&nbsp;zł. W&nbsp;Firmowidzie to plan Darmowy.</p>
     <ol class="kbars reveal">
       <li class="kbar kbar--us"><span class="kbar__name">Firmowid<small>plan Darmowy</small></span><span class="kbar__track"><span class="kbar__fill" style="--w:0"></span></span><b class="kbar__val">0&nbsp;zł</b></li>
@@ -156,44 +194,6 @@
         </table>
       </div>
       <p class="ks-src">Plany za 0&nbsp;zł według cenników producentów. Ostatnia kolumna: cena netto za miesiąc najtańszego planu z&nbsp;fakturami bez limitu, przy płatności rocznej. Stan na 17&nbsp;grudnia 2026&nbsp;r. inFakt i&nbsp;wFirma nie mają planu za 0&nbsp;zł. Źródła podajemy pod porównaniem cen.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ============ PRICING ============ -->
-<section class="pricing" id="cennik">
-  <div class="wrap">
-    <h2>Uczciwy cennik. Bez gwiazdek.</h2>
-    <div class="toggle" id="billing" role="group" aria-label="Okres rozliczeniowy">
-      <button class="on" data-b="m" aria-pressed="true">Miesięcznie</button><button data-b="y" aria-pressed="false">Rocznie <em>−20%</em></button>
-    </div>
-    <p class="pricing__fine">Pierwsze 60 dni płatnego planu jest bez opłat.</p>
-    <div class="plans">
-      <article class="plan plan--top">
-        <span class="plan__badge">Wystarczy do KSeF</span>
-        <h3>Darmowy</h3>
-        <p class="plan__price"><b>0</b> zł <span>na zawsze</span></p>
-        <ul><li>Faktury i KSeF bez limitu</li><li>1 bank z parowaniem przelewów</li><li>Czas pracy do 3 projektów</li><li>Do 2 użytkowników</li><li>Firmowid w ChatGPT i Claude</li></ul>
-        <a class="btn btn--rust" href="/zarejestruj" data-landing-cta="pricing_free">Załóż darmowe konto</a>
-      </article>
-      <article class="plan">
-        <h3>Mini</h3>
-        <p class="plan__price"><b data-m="9" data-y="7">9</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 24 zł rocznie</em></p>
-        <ul><li>2 banki, 3 użytkowników</li><li>Czas pracy do 10 projektów</li><li>Powiadomienia mailowe</li><li>OCR 25 dokumentów miesięcznie</li><li>Faktury bez logo Firmowid</li></ul>
-        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_mini">Wypróbuj za darmo</a>
-      </article>
-      <article class="plan">
-        <h3>Przedsiębiorca</h3>
-        <p class="plan__price"><b data-m="29" data-y="23">29</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 72 zł rocznie</em></p>
-        <ul><li>3 banki, 5 użytkowników</li><li>Projekty bez limitu</li><li>Urlopy i dokumenty zespołu</li><li>Asystent AI bez limitu pytań</li></ul>
-        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_przedsiebiorca">Wypróbuj za darmo</a>
-      </article>
-      <article class="plan">
-        <h3>Firma</h3>
-        <p class="plan__price"><b data-m="149" data-y="119">149</b> zł <span>/ mies. netto</span><em class="save">oszczędzasz 360 zł rocznie</em></p>
-        <ul><li>Wszystko bez limitu</li><li>Delegacje</li></ul>
-        <a class="btn btn--sketch" href="/zarejestruj" data-landing-cta="pricing_firma">Wypróbuj za darmo</a>
-      </article>
     </div>
   </div>
 </section>
