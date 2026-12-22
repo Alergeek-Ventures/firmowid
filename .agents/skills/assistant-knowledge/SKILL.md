@@ -1,0 +1,109 @@
+---
+name: assistant-knowledge
+description: Check and correct the in-app assistant's knowledge files (priv/assistant/skills) after the application changed. Use for the daily check, when asked whether the assistant describes the application correctly, and when writing or editing one of these files.
+---
+
+# The assistant's knowledge files
+
+The assistant in the application reads `priv/assistant/skills/*.md` before it
+answers a customer and repeats what they say as fact. A wrong sentence does
+more harm than a missing one. The files are written from code, and each lists
+that code in `sources` in its front matter.
+
+A daily automation on the coordinator starts this check when `main` has moved.
+A feature PR does not have to update the files, except when their test
+(`lib/firmowid/assistant/skills_test.exs`) fails: an operation was added,
+renamed or removed, or a file from `sources` is gone.
+
+## Daily check
+
+The git ref `refs/assistant-knowledge/checked` on `origin` is the last commit of
+`main` the files were checked against. It moves only at the end, so a check that
+failed is repeated by the next one.
+
+1. Look for an open PR of this check: `gh pr list --head docs/assistant-knowledge`.
+   If there is one, continue on its branch, rebased onto `origin/main`, and add
+   to its table. Otherwise start anew; if a merged PR left its worktree and local
+   branch behind, remove them first (`wt remove -D docs/assistant-knowledge`). The check only reads code and edits text, so skip the
+   hooks, which would build and start the whole application:
+
+   ```bash
+   git fetch origin main +refs/assistant-knowledge/checked:refs/assistant-knowledge/checked
+   wt switch --yes --no-hooks --create docs/assistant-knowledge --base origin/main
+   ```
+
+2. In the worktree fetch the Polish translations, which are not in git, and see
+   what changed. CI publishes the translations a few minutes after a merge; until
+   then the export takes those of the previous commit.
+
+   ```bash
+   head=$(git rev-parse origin/main)
+   devenv shell -- elixir scripts/accent.exs export --version "$head" --fallback-version "$(git rev-parse origin/main~1)" > /dev/null 2>&1 || echo failed
+   .agents/skills/assistant-knowledge/changed.sh refs/assistant-knowledge/checked "$head"
+   ```
+
+   A file with nothing under it needs no action in step 3.
+
+3. For every file with changed sources read the diff of its sources and correct each sentence
+   the change made wrong. Start from what a customer sees differently (a
+   button, a label, a rule, a number, who may do it), then search **all** the
+   files for it: one fact is often stated in several sections and files.
+4. Go through the code no file names. Most of it changes nothing a customer
+   would ask about. When it does, correct the files, describe a new feature, and
+   add the source.
+5. Look at the texts not found. Most are inflected („Kategorię”) or name a
+   section or a template („Kup plan Mini”), and stay. The others were renamed in the application or in Accent:
+   find the current text.
+6. Have the edited files checked by an agent on another model than yours, with
+   the brief below. Judge its findings against the code.
+7. When a file changed, commit (`docs(assistant): …`), push, and open a PR with a
+   table: what the file said, what it says now, and the `path:line` that decides.
+   Merge it as AGENTS.md says; the texts state what the code does, so they hold
+   no decision of the owner. CI runs the test of the files, so there is no need
+   to run it. When nothing was wrong, open no PR.
+8. Move the ref: `git push --force origin "$head:refs/assistant-knowledge/checked"`.
+
+If the code looks wrong rather than the text, describe what the code does and
+create a Kaneo task for the defect.
+
+## Rules for the text
+
+- The running code decides, not comments, guides in `priv/guides` or tool
+  descriptions. For "the application does not do X" search for X under several
+  names first.
+- Correct or delete; never soften a wrong sentence into a vague one. Leave
+  correct sentences as they are, so the diff shows only what changed.
+- Plain Polish, full sentences with a named subject, at most two facts in a
+  bullet. Outside „Jak odpowiadać” use no word a customer does not know.
+- Write what a customer would ask about, not every state of the screen.
+- Keep the section headings. About 2000 words in a file, 2200 at most by `wc -w`, because
+  the assistant reads it whole: for a longer addition cut what matters least.
+- „Jak odpowiadać” names only operations the assistant has. In
+  `lib/firmowid/ai_tools.ex`, scripts call `(@shared -- @not_in_scripts) ++
+  @script_only`; the direct tools are `@shared ++ @assistant_only`. A write is
+  always a direct tool and waits for the user's approval on a card. Name only
+  fields the operation returns (`select` and `load` of the tool in its domain
+  module).
+- No data of real customers, as everywhere in this repository.
+
+## Brief for the second agent
+
+```text
+You check knowledge files that the in-app assistant of Firmowid (Polish
+invoicing and company management) repeats to paying customers as fact. Another
+agent has just edited them; assume the edits contain errors and find them.
+Read only: do not edit, commit or start anything.
+
+Checkout: <path>. Read .agents/skills/assistant-knowledge/SKILL.md, "Rules for
+the text", then `git diff <last commit before the edits> -- priv/assistant/skills`.
+
+1. For every added or changed sentence open the code that decides it: number,
+   role, path, button, label, order, "only", "does not".
+2. In the edited files, look for sentences that contradict the changed ones or
+   that the same code changes made wrong: <commits or range>.
+3. Polish labels are msgstr in priv/gettext/pl/LC_MESSAGES/default.po; find the
+   msgid and the place in lib/firmowid_web that shows it.
+
+Reply with a table: file, sentence, what the code does, path:line. List only
+what is wrong, then what you could not settle.
+```
