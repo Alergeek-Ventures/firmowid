@@ -134,7 +134,7 @@ defmodule Firmowid.MixProject do
       {:akin, "~> 0.2.0"},
       {:live_toast, "~> 0.11.0"},
       {:packmatic, "~> 2.1.0"},
-      {:image, "~> 0.37"},
+      {:image, "~> 1.2"},
       {:briefly, "~> 0.5.0"},
       {:sentry, "~> 14.0"},
       {:stripity_stripe, "~> 3.3.3"},
