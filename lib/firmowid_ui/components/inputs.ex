@@ -301,7 +301,7 @@ defmodule FirmowidUI.Components.Inputs do
 
   def error_slot(assigns) do
     ~H"""
-    <div class={["text-sm/5", @class]}>
+    <div class={["text-sm in-data-invoice-screen:leading-5", @class]}>
       <p :if={@errors != []} class="flex gap-1.5 text-brick-600">
         <.icon name="hero-exclamation-circle-mini" class="size-5 flex-none" />
         {hd(@errors)}

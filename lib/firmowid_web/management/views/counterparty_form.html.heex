@@ -117,7 +117,7 @@
               />
             <% end %>
 
-            <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:display_name].id}>
+            <label class="pt-1.5 role-label font-normal text-nowrap" for={@form[:display_name].id}>
               {gettext("Display name")}
             </label>
             <.input field={@form[:display_name]} reserve_error />
@@ -132,7 +132,7 @@
               <.input field={@form[:full_name]} reserve_error />
 
               <%!-- The longest label: only "(IDWew)" wraps, so that it does not narrow every field much. --%>
-              <label class="text-sm/tight text-grey-700 xl:min-w-42" for={@form[:internal_id].id}>
+              <label class="role-label font-normal xl:min-w-42" for={@form[:internal_id].id}>
                 {gettext("Internal ID (IDWew)")}
               </label>
               <.input
@@ -193,7 +193,7 @@
               <.input field={@form[:surname]} reserve_error />
 
               <%= if Firmowid.Invoicing.CountryCodes.pesel_country?(to_string(@form[:country].value)) do %>
-                <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:pesel].id}>PESEL</label>
+                <label class="pt-1.5 role-label font-normal text-nowrap" for={@form[:pesel].id}>PESEL</label>
                 <.input field={@form[:pesel]} reserve_error />
               <% else %>
                 <label
