@@ -37,6 +37,18 @@ export default {
       // Reopened while it was still fading out, it ends up hidden: give the page its clicks back.
       if (this.cleanUp) this.hidePopover();
     });
+    // A click that came before this hook mounted showed the popover without positioning or
+    // marking it. Checked again after the hide transition: one already closing would otherwise
+    // keep the page without pointer events.
+    const visible = () => getComputedStyle(this.el).display !== "none";
+    if (visible()) {
+      this.revealTimer = setTimeout(() => {
+        if (!this.el.isConnected || this.cleanUp || !visible()) return;
+        this.js().setAttribute(this.el, "data-popover-open", "");
+        this.showPopover();
+      }, 150);
+    }
+
     // Choosing a menu item closes the menu. Deferred so LiveView first handles the
     // item's own phx-click; focus returns to the trigger unless something else
     // (for example a modal opened by the item) has taken it.
@@ -138,6 +150,8 @@ export default {
   },
 
   hidePopover() {
+    // Closed before the check in `mounted`: it must not show again.
+    clearTimeout(this.revealTimer);
     this.setSentinels("-1");
     document.body.style.pointerEvents = null;
     const reference = document.getElementById(this.el.dataset.reference);
