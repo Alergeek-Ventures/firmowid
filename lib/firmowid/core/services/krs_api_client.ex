@@ -6,6 +6,7 @@ defmodule Firmowid.Core.Services.KrsApiClient do
   """
 
   alias Firmowid.Core.Services.RegisterAddress
+  alias Firmowid.Core.Services.RegisterCache
 
   @doc """
   Returns the data section (`odpis.dane`) of the current KRS extract, looking in the
@@ -15,7 +16,9 @@ defmodule Firmowid.Core.Services.KrsApiClient do
   register has the number.
   """
   @spec fetch_current(String.t()) :: {:ok, map() | :struck_off | :not_found} | {:error, term()}
-  def fetch_current(krs) do
+  def fetch_current(krs), do: RegisterCache.fetch({:krs, krs}, fn -> request_current(krs) end)
+
+  defp request_current(krs) do
     # One number can have entries in both registers: a foundation struck off the register
     # of entrepreneurs when it stopped trading stays in that of associations and foundations.
     with {:ok, entrepreneurs} when not is_map(entrepreneurs) <- fetch_current(krs, "P"),
@@ -30,7 +33,9 @@ defmodule Firmowid.Core.Services.KrsApiClient do
   """
   @spec fetch_past_nips(String.t()) :: {:ok, [String.t()]} | {:error, term()}
   def fetch_past_nips(krs) do
-    with {:ok, []} <- fetch_past_nips(krs, "P"), do: fetch_past_nips(krs, "S")
+    RegisterCache.fetch({:krs_past_nips, krs}, fn ->
+      with {:ok, []} <- fetch_past_nips(krs, "P"), do: fetch_past_nips(krs, "S")
+    end)
   end
 
   @doc "Writes the seat's address from an extract's first section (`dzial1`) on one line, `nil` without one."

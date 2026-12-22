@@ -22,6 +22,12 @@ defmodule Storybook.Components.RadioGroup do
     [
       %Variation{id: :default, attributes: %{field: field("kwartalnie")}, slots: @slots},
       %Variation{
+        id: :big,
+        description: "Duży, np. rodzaj faktury",
+        attributes: %{field: field("miesiecznie", "okres-big"), size: "big"},
+        slots: @slots
+      },
+      %Variation{
         id: :none,
         description: "Nic nie wybrano",
         attributes: %{field: field("", "okres-none")},

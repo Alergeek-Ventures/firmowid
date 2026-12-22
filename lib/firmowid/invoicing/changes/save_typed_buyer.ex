@@ -19,9 +19,11 @@ defmodule Firmowid.Invoicing.Changes.SaveTypedBuyer do
   @impl true
   def change(changeset, _opts, context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
-      if Ash.Changeset.get_attribute(changeset, :counterparty_id),
-        do: changeset,
-        else: link(changeset, Ash.Context.to_opts(context))
+      # A counterparty cannot hold an EU company's number that is not a VAT one.
+      if Ash.Changeset.get_attribute(changeset, :counterparty_id) ||
+           Ash.Changeset.get_attribute(changeset, :buyer_other_tax_id),
+         do: changeset,
+         else: link(changeset, Ash.Context.to_opts(context))
     end)
   end
 

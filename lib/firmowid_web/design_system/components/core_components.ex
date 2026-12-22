@@ -410,59 +410,49 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   end
 
   @doc """
-  Provides a radio group input for a given form field.
+  Renders a choice of one of a few options that shape the whole form, e.g. the invoice's type
+  or a company and a person: the names side by side, the chosen one underlined.
 
   ## Examples
 
-      <.radio_group field={@form[:tip]}>
-        <:radio value="0">No Tip</:radio>
-        <:radio value="10">10%</:radio>
-        <:radio value="20">20%</:radio>
+      <.radio_group field={@form[:type]} aria-label={gettext("Type")}>
+        <:radio value="company">Company</:radio>
+        <:radio value="individual">Private individual</:radio>
       </.radio_group>
   """
   attr :field, FormField, required: true
+
+  variant :size, ~w(medium big), default: "medium"
+  styles :size, [medium: "text-lg/tight", big: "text-2xl/tight"], part: "option"
+
   attr :class, :any, default: nil
+  attr :rest, :global, doc: "`aria-label` or `aria-labelledby` names the group"
 
   slot :radio, required: true do
     attr :value, :string, required: true
   end
 
-  slot :inner_block
-
   def radio_group(assigns) do
     ~H"""
-    <div class={["flex gap-2", @class]}>
-      {render_slot(@inner_block)}
-      <div :for={{%{value: value} = rad, idx} <- Enum.with_index(@radio)}>
-        <label
-          for={"#{@field.id}-#{idx}"}
-          class="relative flex cursor-pointer items-center has-disabled:cursor-default has-disabled:opacity-50"
-        >
-          <input
-            type="radio"
-            name={@field.name}
-            id={"#{@field.id}-#{idx}"}
-            phx-disable-with=""
-            value={value}
-            checked={to_string(@field.value) == to_string(value)}
-            class="peer sr-only"
-          />
-          <div class="flex size-4 items-center justify-center rounded-sm border border-grey-700 text-grey-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--focus-ring)">
-            <svg
-              :if={to_string(@field.value) == to_string(value)}
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke-width="2.5"
-              stroke="currentColor"
-              class="size-6"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-            </svg>
-          </div>
-          <span class="ml-1 text-sm text-grey-700">{render_slot(rad)}</span>
-        </label>
-      </div>
+    <div
+      role="radiogroup"
+      data-size={@size}
+      class={["fw-radio-group flex flex-wrap items-baseline gap-x-8 gap-y-2", @class]}
+      {@rest}
+    >
+      <label :for={radio <- @radio} class="cursor-pointer">
+        <input
+          type="radio"
+          name={@field.name}
+          id={"#{@field.id}-#{radio.value}"}
+          value={radio.value}
+          checked={to_string(@field.value) == radio.value}
+          class="peer sr-only"
+        />
+        <span class="fw-radio-group-option inline-block border-b-2 border-transparent pb-1 font-medium text-grey-600 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
+          {render_slot(radio)}
+        </span>
+      </label>
     </div>
     """
   end

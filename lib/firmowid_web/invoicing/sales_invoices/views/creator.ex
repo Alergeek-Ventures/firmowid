@@ -943,7 +943,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     end
   end
 
-  def handle_event("validate_counterparty", %{"form" => params}, socket) do
+  def handle_event("validate_counterparty", %{"form" => params} = event, socket) do
     form =
       socket.assigns.counterparty_form.source
       |> AshPhoenix.Form.validate(params)
@@ -955,19 +955,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
          do: socket,
          else: drop_buyer_lookup(socket)
 
-    {:noreply, assign(socket, :counterparty_form, form)}
+    socket = assign(socket, :counterparty_form, form)
+
+    if event["_target"] == ["form", "buyer_id"] and polish_company?(params) and
+         RegisterLookup.due?(socket.assigns.buyer_lookup, params["buyer_id"]),
+       do: {:noreply, start_buyer_lookup(socket, params["buyer_id"])},
+       else: {:noreply, socket}
   end
 
-  def handle_event("fetch_buyer_by_nip", params, socket) do
-    case String.trim(params["nip"] || "") do
-      "" ->
-        {:noreply, put_buyer_id_error(socket, "", gettext("NIP is required"))}
-
-      nip ->
-        {:noreply,
-         socket
-         |> assign(:buyer_lookup, %{nip: Nip.normalize_digits(nip), organization: nil})
-         |> start_async(:buyer_lookup, fn -> NipApiClient.fetch_org_data_by_nip(nip) end)}
+  # The NIP comes from the form: the click may be sent before the button knows the typed one.
+  def handle_event("fetch_buyer_by_nip", _params, socket) do
+    case String.trim(socket.assigns.counterparty_form[:buyer_id].value || "") do
+      "" -> {:noreply, put_buyer_id_error(socket, "", gettext("NIP is required"))}
+      nip -> {:noreply, start_buyer_lookup(socket, nip)}
     end
   end
 
@@ -1264,6 +1264,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
        socket.assigns.buyer_lookup.nip,
        RegisterLookup.error_message(reason)
      )}
+  end
+
+  defp start_buyer_lookup(socket, nip) do
+    # Leaving the field to click the button has already started it.
+    if RegisterLookup.loading?(socket.assigns.buyer_lookup),
+      do: socket,
+      else:
+        socket
+        |> assign(:buyer_lookup, %{nip: Nip.normalize_digits(nip), organization: nil})
+        |> start_async(:buyer_lookup, fn -> NipApiClient.fetch_org_data_by_nip(nip) end)
   end
 
   defp drop_buyer_lookup(socket), do: socket |> cancel_async(:buyer_lookup) |> assign(:buyer_lookup, nil)

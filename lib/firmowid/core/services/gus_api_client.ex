@@ -6,6 +6,7 @@ defmodule Firmowid.Core.Services.GusApiClient do
   """
 
   alias Firmowid.Core.Services.RegisterAddress
+  alias Firmowid.Core.Services.RegisterCache
   alias Firmowid.Core.Services.RegisterRateLimiter
   alias Gusex.Types.OsFizycznaPkd
   alias Gusex.Types.OsPrawna
@@ -20,7 +21,9 @@ defmodule Firmowid.Core.Services.GusApiClient do
   """
   @spec find_by_nip(String.t()) ::
           {:ok, Podmiot.t() | nil} | {:error, :not_configured | :rate_limited | term()}
-  def find_by_nip(nip) do
+  def find_by_nip(nip), do: RegisterCache.fetch({:gus, nip}, fn -> request_by_nip(nip) end)
+
+  defp request_by_nip(nip) do
     # Without a key the library would ask GUS's test environment, which knows no real NIP.
     with :ok <- configured(),
          :ok <- RegisterRateLimiter.acquire(:gus) do
@@ -41,7 +44,10 @@ defmodule Firmowid.Core.Services.GusApiClient do
   @spec predominant_activity(Podmiot.t()) ::
           {:ok, %{optional(:pkd) => String.t(), optional(:pkd_name) => String.t()}}
           | {:error, :rate_limited | term()}
-  def predominant_activity(%Podmiot{Typ: type, Regon: regon, SilosID: silo}) do
+  def predominant_activity(%Podmiot{Regon: regon, SilosID: silo} = entity),
+    do: RegisterCache.fetch({:gus_activity, regon, silo}, fn -> request_activity(entity) end)
+
+  defp request_activity(%Podmiot{Typ: type, Regon: regon, SilosID: silo}) do
     with :ok <- RegisterRateLimiter.acquire(:gus) do
       case Gusex.SessionCache.run_with_session(&Gusex.dane_pobierz_pelny_raport(regon, report(type), &1)) do
         {:ok, activities} -> {:ok, predominant(activities, silo)}
@@ -56,7 +62,13 @@ defmodule Firmowid.Core.Services.GusApiClient do
   of another register can have a number that looks the same, so check it with KRS.
   """
   @spec krs_number(Podmiot.t()) :: {:ok, String.t() | nil} | {:error, :rate_limited | term()}
-  def krs_number(%Podmiot{Typ: "P", Regon: regon}) do
+  def krs_number(%Podmiot{Typ: "P", Regon: regon}),
+    do: RegisterCache.fetch({:gus_krs, regon}, fn -> request_krs_number(regon) end)
+
+  # A natural person is not in KRS.
+  def krs_number(%Podmiot{Typ: "F"}), do: {:ok, nil}
+
+  defp request_krs_number(regon) do
     with :ok <- RegisterRateLimiter.acquire(:gus) do
       case Gusex.SessionCache.run_with_session(&Gusex.dane_pobierz_pelny_raport(regon, "BIR12OsPrawna", &1)) do
         {:ok, [%OsPrawna{praw_numerWRejestrzeEwidencji: number} | _]} -> {:ok, krs_format(number)}
@@ -64,9 +76,6 @@ defmodule Firmowid.Core.Services.GusApiClient do
       end
     end
   end
-
-  # A natural person is not in KRS.
-  def krs_number(%Podmiot{Typ: "F"}), do: {:ok, nil}
 
   @doc "Writes the business's address on one line, e.g. `ul. Prosta 1/2, 00-001 Warszawa`."
   @spec address(Podmiot.t()) :: String.t()

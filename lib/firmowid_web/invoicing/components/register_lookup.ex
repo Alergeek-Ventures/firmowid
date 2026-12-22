@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
 
   alias Firmowid.Core.Nip
   alias Phoenix.HTML.FormField
+  alias Phoenix.LiveView.Rendered
 
   @type lookup :: %{nip: String.t(), organization: map() | nil}
 
@@ -32,7 +33,7 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
   a hint, all in the same room, so that a lookup does not move the rest of the form. Render
   the field with `show_error={false}`.
   """
-  @spec register_lookup(map()) :: Phoenix.LiveView.Rendered.t()
+  @spec register_lookup(map()) :: Rendered.t()
   def register_lookup(assigns) do
     ~H"""
     <div id={@id} role="status">
@@ -40,11 +41,7 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
         <p :if={is_nil(@lookup) and @hint} class="text-xs/5 text-grey-600">
           {gettext("Fetch the data from KRS, CEIDG and GUS by NIP.")}
         </p>
-        <p :if={loading?(@lookup)} class="flex items-center gap-1.5 text-xs/5 text-grey-700">
-          <Lucideicons.loader_circle
-            class="size-4 shrink-0 motion-safe:animate-spin"
-            aria-hidden="true"
-          />
+        <p :if={loading?(@lookup)} class="text-xs/5 text-grey-700">
           {gettext("Fetching from KRS, CEIDG and GUS...")}
         </p>
         <ul
@@ -60,6 +57,34 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
         </ul>
       </.error_slot>
     </div>
+    """
+  end
+
+  attr :lookup, :map, required: true, doc: "the lookup, nil before the first one"
+  attr :rest, :global, doc: "`phx-click` with the event that starts the lookup"
+
+  @doc """
+  Renders the button that starts the lookup, a square as tall as the NIP field beside it.
+  While the registers are being asked it is disabled and shows a spinner.
+  """
+  @spec lookup_button(map()) :: Rendered.t()
+  def lookup_button(assigns) do
+    ~H"""
+    <.icon_button
+      label={gettext("Fetch data")}
+      variant="tertiary"
+      class="size-8.5!"
+      disabled={loading?(@lookup)}
+      aria-busy={to_string(loading?(@lookup))}
+      {@rest}
+    >
+      <Lucideicons.loader_circle
+        :if={loading?(@lookup)}
+        class="motion-safe:animate-spin"
+        aria-hidden="true"
+      />
+      <Lucideicons.cloud_download :if={not loading?(@lookup)} aria-hidden="true" />
+    </.icon_button>
     """
   end
 
@@ -96,6 +121,13 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
   @spec for_nip?(lookup() | nil, String.t() | nil) :: boolean()
   def for_nip?(%{nip: nip}, typed) when is_binary(typed), do: nip == Nip.normalize_digits(typed)
   def for_nip?(_lookup, _typed), do: false
+
+  @doc """
+  Whether to start a lookup without a click: a complete NIP was typed and the registers were
+  not asked about it yet.
+  """
+  @spec due?(lookup() | nil, String.t() | nil) :: boolean()
+  def due?(lookup, typed), do: Nip.valid?(typed) and not for_nip?(lookup, typed)
 
   @doc "The message under the NIP field for a lookup that failed."
   @spec error_message(term()) :: String.t()

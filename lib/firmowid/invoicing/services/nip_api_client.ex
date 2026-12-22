@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
   alias Firmowid.Core.Services.CeidgApiClient
   alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.KrsApiClient
+  alias Firmowid.Core.Services.RegisterCache
   alias Firmowid.Core.Services.VatApiClient
   alias Firmowid.Degradation
 
@@ -55,7 +56,7 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
     krs = krs(details(gus)[:krs] || details(white_list)[:krs], nip)
 
     answers = [krs: krs, ceidg: ceidg, gus: gus, white_list: white_list]
-    failures = for {_register, {:error, reason}} <- answers, reason != :not_configured, do: reason
+    failures = for {_register, {:error, reason}} <- answers, do: reason
     Enum.each(failures, &Degradation.report(&1, :counterparty_nip_lookup))
 
     cond do
@@ -154,7 +155,11 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
     end
   end
 
-  defp white_list(nip, request_options) do
+  # Kept here and not in the client, whose other callers need the current VAT status.
+  defp white_list(nip, request_options),
+    do: RegisterCache.fetch({:white_list, nip}, fn -> request_white_list(nip, request_options) end)
+
+  defp request_white_list(nip, request_options) do
     case VatApiClient.fetch_by_nip(nip, request_options) do
       {:ok, %{"result" => %{"subject" => nil}}} ->
         {:ok, nil}

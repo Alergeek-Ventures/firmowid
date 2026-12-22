@@ -42,14 +42,10 @@
     phx-submit="submit_counterparty"
     class="space-y-6"
   >
-    <div class="rounded-lg bg-grey-50 px-5 py-3">
-      <.radio_group field={@counterparty_form[:buyer_type]} class="gap-8">
-        <:radio value="company">
-          {gettext("Company / sole proprietorship")}
-        </:radio>
-        <:radio value="individual">{gettext("Private individual")}</:radio>
-      </.radio_group>
-    </div>
+    <.radio_group field={@counterparty_form[:buyer_type]} aria-label={gettext("Type")}>
+      <:radio value="company">{gettext("Company / sole proprietorship")}</:radio>
+      <:radio value="individual">{gettext("Private individual")}</:radio>
+    </.radio_group>
 
     <div class="grid gap-6 sm:grid-cols-2">
       <div>
@@ -78,28 +74,22 @@
           end %>
         <div
           :if={to_string(@counterparty_form[:buyer_type].value) == "company"}
-          class="flex items-start gap-3"
+          class="flex gap-3"
         >
           <.input
             field={@counterparty_form[:buyer_id]}
             type="text"
             placeholder={id_placeholder}
             required={id_required?}
+            phx-debounce="1000"
             show_error={false}
             class="min-w-0 flex-1"
           />
-          <.button
+          <RegisterLookup.lookup_button
             :if={buyer_country == "PL"}
-            type="button"
-            variant="tertiary"
-            size="small"
+            lookup={@buyer_lookup}
             phx-click="fetch_buyer_by_nip"
-            phx-value-nip={@counterparty_form[:buyer_id].value}
-            disabled={RegisterLookup.loading?(@buyer_lookup)}
-            class="mbs-0.5"
-          >
-            {gettext("Fetch data")}
-          </.button>
+          />
         </div>
         <RegisterLookup.register_lookup
           :if={to_string(@counterparty_form[:buyer_type].value) == "company"}

@@ -69,13 +69,15 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
   end
 
   @impl true
-  def handle_event("validate", %{"counterparty" => params}, socket) do
-    form =
-      socket.assigns.form
-      |> AshPhoenix.Form.validate(params)
-      |> to_form()
+  def handle_event("validate", %{"counterparty" => params} = event, socket) do
+    socket = validate(socket, params)
 
-    {:noreply, socket |> drop_outdated_lookup(params) |> assign(:form, form)}
+    # A saved counterparty's details are replaced only on a click.
+    if socket.assigns.live_action == :new and event["_target"] == ["counterparty", "tax_id"] and
+         params["type"] == "company" and params["country"] == "PL" and
+         RegisterLookup.due?(socket.assigns.lookup, params["tax_id"]),
+       do: {:noreply, start_lookup(socket, params["tax_id"])},
+       else: {:noreply, socket}
   end
 
   def handle_event("save", %{"counterparty" => params}, socket) do
@@ -111,8 +113,9 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
     {:noreply, assign(socket, :form, form)}
   end
 
-  def handle_event("fetch_by_nip", params, socket) do
-    case String.trim(params["nip"] || "") do
+  # The NIP comes from the form: the click may be sent before the button knows the typed one.
+  def handle_event("fetch_by_nip", _params, socket) do
+    case String.trim(socket.assigns.form[:tax_id].value || "") do
       "" ->
         {:noreply,
          assign(
@@ -122,10 +125,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
          )}
 
       nip ->
-        {:noreply,
-         socket
-         |> assign(:lookup, %{nip: Nip.normalize_digits(nip), organization: nil})
-         |> start_async(:lookup, fn -> NipApiClient.fetch_org_data_by_nip(nip) end)}
+        {:noreply, start_lookup(socket, nip)}
     end
   end
 
@@ -163,6 +163,25 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
        lookup: nil,
        form: form_with_tax_id_error(form, form.params["tax_id"], RegisterLookup.error_message(reason))
      )}
+  end
+
+  defp validate(socket, params) do
+    form =
+      socket.assigns.form
+      |> AshPhoenix.Form.validate(params)
+      |> to_form()
+
+    socket |> drop_outdated_lookup(params) |> assign(:form, form)
+  end
+
+  defp start_lookup(socket, nip) do
+    # Leaving the field to click the button has already started it.
+    if RegisterLookup.loading?(socket.assigns.lookup),
+      do: socket,
+      else:
+        socket
+        |> assign(:lookup, %{nip: Nip.normalize_digits(nip), organization: nil})
+        |> start_async(:lookup, fn -> NipApiClient.fetch_org_data_by_nip(nip) end)
   end
 
   defp drop_outdated_lookup(socket, params) do

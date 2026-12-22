@@ -2,6 +2,7 @@ defmodule Firmowid.Core.Services.CeidgApiClient do
   @moduledoc "CEIDG register of sole proprietorships, shared by invoicing and company registration."
 
   alias Firmowid.Core.Services.RegisterAddress
+  alias Firmowid.Core.Services.RegisterCache
   alias Firmowid.Core.Services.RegisterRateLimiter
 
   @doc """
@@ -18,7 +19,9 @@ defmodule Firmowid.Core.Services.CeidgApiClient do
         {:error, :not_configured}
 
       token ->
-        with :ok <- RegisterRateLimiter.acquire(:ceidg), do: request(nip, token)
+        RegisterCache.fetch({:ceidg, nip}, fn ->
+          with :ok <- RegisterRateLimiter.acquire(:ceidg), do: request(nip, token)
+        end)
     end
   end
 
