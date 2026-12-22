@@ -5,6 +5,9 @@ sources:
   - lib/firmowid/finances/transaction.ex
   - lib/firmowid/finances/transaction/calculations.ex
   - lib/firmowid/finances/bank_account.ex
+  - lib/firmowid/finances/bank_account/sync_status.ex
+  - lib/firmowid/finances/changes/sync_transactions.ex
+  - lib/firmowid/finances/validations/syncable_now.ex
   - lib/firmowid/finances/requisition.ex
   - lib/firmowid/finances/expected_transaction.ex
   - lib/firmowid/finances/finances.ex
@@ -29,8 +32,8 @@ sources:
 - Panel „Szczegóły” pokazuje też „Tytuł przelewu”, „Wykonano”, „Zaksięgowano” i własne konto („Na rachunek” albo „Z rachunku”).
 - Obok niego aplikacja pokazuje panel dopasowania i „Opis wewnętrzny”.
 - Konta bankowe są na stronie `/ustawienia/konta-bankowe`.
-- Karta konta z przyjętą zgodą pokazuje wiersz „Zgoda banku” z datą, do której bank pozwala pobierać przelewy. Przycisk „Synchronizuj teraz” ma tylko konto, które można teraz synchronizować: nie ma go konto ręczne, rozłączone ani wstrzymane przez plan.
-- Podłączenie zaczyna się na stronie `/ustawienia/bank/dodaj` przyciskiem „Nowe konto”, a „Dodaj ręcznie” tworzy konto bez synchronizacji.
+- Karta konta z przyjętą zgodą pokazuje wiersz „Zgoda banku” z datą, do której bank pozwala pobierać przelewy. Przycisk „Synchronizuj teraz” ma tylko konto, które można teraz synchronizować: nie ma go konto ręczne, wstrzymane przez plan ani takie, którego zgoda w banku nie jest przyjęta.
+- Podłączenie zaczyna się przyciskiem „Nowe konto” na stronie `/ustawienia/konta-bankowe`, a „Dodaj ręcznie” tworzy konto bez synchronizacji.
 
 ## Statusy i co znaczą
 
@@ -44,7 +47,7 @@ sources:
 - **Dopasowana płatność** oznacza wyłącznie dopasowanie do transakcji oczekiwanej, a jej karta pokazuje „Prognoza podatków” albo „Faktura zapłacona przy wystawieniu”.
 - Panel „Wynagrodzenie” pokazuje pracownika i miesiąc. Brutto i szacowaną kwotę na rękę pokazuje tylko roli „admin”, a szacunku nie pokazuje przy wariancie B2B ani bez szacunku.
 - **Transakcja pominięta** oznacza transakcję wyłączoną z dopasowania decyzją użytkownika, a **Brak propozycji** oznacza brak kandydata przy transakcji nierozliczonej.
-- **Konto rozłączone** oznacza zatrzymaną synchronizację z powodu odrzuconej albo wygasłej zgody bądź ostatecznie nieudanej synchronizacji.
+- **Konto rozłączone** oznacza zatrzymaną synchronizację z powodu odrzuconej albo wygasłej zgody. Oznacza też, że ostatnia synchronizacja ostatecznie się nie udała; przy przyjętej zgodzie konto nadal synchronizuje się z harmonogramem.
 - Tekst „aktualizacja: …” oznacza udaną synchronizację i jej czas, a tekst „jeszcze nie zsynchronizowano” oznacza konto nigdy skutecznie niezsynchronizowane.
 - „Zgoda banku” ma tekst „ważna do …”, a od 14 dni przed końcem także czerwoną odznakę z liczbą pozostałych dni i przycisk „Połącz ponownie”. Po terminie ma tekst „wygasła …”.
 - Brak wiersza „Zgoda banku” przy podłączonym koncie z przyjętą zgodą oznacza, że bank nie podał daty, a nie że zgoda jest bezterminowa.
@@ -118,7 +121,7 @@ sources:
 - `inserted_at` to moment zobaczenia przelewu przez Firmowid po synchronizacji.
 - `bank_account_id` łączy się z `id` z wyłącznie skryptowego `list_bank_accounts`.
 - Pytanie o synchronizację konta: `latest_successful_sync_at`, `has_successful_sync?`, `sync_stopped?` i `broken?` z `list_bank_accounts` rozstrzygają stan konta, przy czym `sync_stopped?` oznacza zgodę odrzuconą albo wygasłą lub ostatecznie nieudaną synchronizację, a `broken?` tę ostatnią.
-- Pytanie o możliwość synchronizacji: `syncable?` jest fałszem dla kont ręcznych i wstrzymanych przez plan oraz przy zgodzie nieprzyjętej albo usuniętej zdalnie.
+- Pytanie o możliwość synchronizacji: `syncable?` jest fałszem dla kont ręcznych i wstrzymanych przez plan oraz przy zgodzie nieprzyjętej albo usuniętej zdalnie. Konto z `broken?` i `syncable?` można zsynchronizować od razu, bez ponownego łączenia banku.
 - Pytanie o zgodę bankową: `requisition_id` łączy się z `id` z `list_requisitions`, które jest wyłącznie narzędziem skryptowym, a `status` i `remote_deleted_at` rozstrzygają stan zgody.
 - Pytanie o koniec zgody: `access_expires_at` z `list_requisitions` jest datą, do której działa zgoda o statusie `accepted`. Pusta wartość oznacza, że bank nie podał daty.
 - Prośba o świeże przelewy: znajdź konto w `list_bank_accounts` i użyj narzędzia bezpośredniego `sync_bank_account_now`, gdy `syncable?` jest prawdą, a `sync_limited_until` jest puste albo minęło. Wymaga roli „admin” i zatwierdzenia na karcie.
@@ -150,7 +153,7 @@ sources:
 
 - Podłączenie banku zaczynasz przyciskiem „Nowe konto” na stronie `/ustawienia/konta-bankowe`, wybierasz bank na stronie `/ustawienia/bank/dodaj` i potwierdzasz przyciskiem „Kliknij, aby potwierdzić połączenie”.
 - Logowanie i zgodę wykonujesz w swoim banku, a konto pojawia się po autoryzacji i pierwszej synchronizacji oraz wymaga roli „admin”.
-- Ponowienie połączenia zaczynasz na karcie „Konto rozłączone” albo w menu opcji przyciskiem „Połącz ponownie” i wymaga zgody w banku oraz roli „admin”.
+- Ponowienie połączenia zaczynasz przyciskiem „Połącz ponownie” w menu opcji albo na karcie konta rozłączonego lub z kończącą się zgodą. Wymaga zgody w banku i roli „admin”.
 - Synchronizację uruchamiasz przyciskiem „Synchronizuj teraz” na karcie konta, co wymaga roli „admin”. Karta odświeża się sama po zakończeniu, a drugie kliknięcie nie uruchamia drugiej synchronizacji.
 - Konto ręczne tworzysz przyciskiem „Dodaj ręcznie” po podaniu nazwy, właściciela, numeru IBAN i waluty przyciskiem „Zapisz”, a konto ręczne nie pobiera przelewów i wymaga roli „admin”.
 - Nazwę konta zmieniasz w miejscu na karcie klawiszem Enter albo wyjściem z pola.
