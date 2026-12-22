@@ -713,11 +713,12 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   def hide_popover(js \\ %JS{}, id) do
     js
     # Dropdown exit (DESIGN.md, Motion): the entrance reversed in 100ms, towards the trigger.
+    # JS.hide takes its transition classes off the element for good, so they must not repeat
+    # the popover's own: without its `transition-[opacity,scale]`, reopening animates the position.
     |> JS.hide(
       to: "##{id}",
       transition:
-        {"transition-[opacity,scale] duration-100 ease-out motion-reduce:transition-none", "opacity-100 scale-100",
-         "opacity-0 scale-95"},
+        {"[transition:opacity_100ms_ease-out,scale_100ms_ease-out]!", "opacity-100 scale-100", "opacity-0 scale-95"},
       time: 100
     )
     |> JS.dispatch("hidePopover", to: "##{id}")

@@ -749,13 +749,15 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
 
   # Closes the session form by fading it out and shrinking it a little, after a save as on
   # "Cancel" (DESIGN.md, Motion: popovers leave in 150ms). LiveView holds the list's update
-  # until the form is gone, so rows do not move under it.
+  # until the form is gone, so rows do not move under it. Its transition classes differ from
+  # the form's own for the reason in `hide_popover/2`.
   defp close_edit(js \\ %JS{}, popover_id) do
     js
     |> JS.hide(
       to: "##{popover_id}",
       time: 150,
-      transition: {"transition-[opacity,scale] duration-150 ease-out", "opacity-100 scale-100", "opacity-0 scale-95"}
+      transition:
+        {"[transition:opacity_150ms_ease-out,scale_150ms_ease-out]!", "opacity-100 scale-100", "opacity-0 scale-95"}
     )
     |> JS.dispatch("hidePopover", to: "##{popover_id}")
     |> JS.pop_focus()
