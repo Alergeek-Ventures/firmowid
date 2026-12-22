@@ -280,7 +280,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
             <span class="group-aria-expanded:hidden">{ngettext(
               "Show %{count} feature",
               "Show all %{count} features",
-              20
+              Enum.sum_by(@sections, fn {_title, rows} -> length(rows) end)
             )}</span>
             <span class="hidden group-aria-expanded:inline">{gettext("Collapse comparison")}</span>
             <svg

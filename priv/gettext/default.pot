@@ -289,13 +289,6 @@ msgid_plural "%{count} days late"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
-#, elixir-autogen, elixir-format
-msgid "%{count} document"
-msgid_plural "%{count} documents"
-msgstr[0] ""
-msgstr[1] ""
-
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} document a month"
@@ -390,6 +383,11 @@ msgstr[1] ""
 #: lib/firmowid_web/onboarding/views/plan.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
+msgid "%{count} per month"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
 msgid "%{count} per month"
 msgstr ""
 
@@ -824,6 +822,7 @@ msgstr ""
 msgid "2 years from the closing of the case"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "27 banks and fintechs, including Revolut and Wise"
@@ -1154,6 +1153,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "AI assistant in Firmowid, ChatGPT and Claude"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "AI assistant in the app"
 msgstr ""
 
 #: lib/firmowid_web/settings/utilities/navigation.ex
@@ -2272,6 +2276,11 @@ msgctxt "main navigation"
 msgid "Analysis"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Analysis"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Analysis summary in Firmowid: 7 PLN left from every 100 PLN of revenue, with costs and revenue below"
@@ -2642,7 +2651,6 @@ msgctxt "sidebar"
 msgid "Assistant"
 msgstr ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -2747,6 +2755,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Authorization type"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Automatic matching of transfers to invoices"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -7340,11 +7353,6 @@ msgstr ""
 msgid "Email not sent"
 msgstr ""
 
-#: lib/firmowid_web/billing/utilities/plan_offer.ex
-#, elixir-autogen, elixir-format
-msgid "Email notifications"
-msgstr ""
-
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Email sending error"
@@ -7360,6 +7368,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Email, password, company name. Start with the free plan. No card required."
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Emails about new purchase invoices in KSeF"
 msgstr ""
 
 #: lib/firmowid/delegations/delegation_emails.ex
@@ -8424,6 +8437,11 @@ msgstr ""
 #: lib/firmowid_web/landing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid pricing: choose your plan"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid reads the data from a PDF or a photo. Invoices from KSeF do not count towards the limit."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -9742,6 +9760,11 @@ msgstr ""
 msgid "Income"
 msgstr ""
 
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Income and cost analysis"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/tax_section.ex
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
 #, elixir-autogen, elixir-format
@@ -10232,6 +10255,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices from KSeF arrive by themselves. You add paper ones with a photo and Firmowid reads the data. At the end of the month your accounting office gets one ZIP file."
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices from Stripe payments, sent to KSeF"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/views/index.ex
@@ -16213,6 +16241,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "Sentry and PostHog keep our data in the EU, but they are US companies, which is why they also have an entry in this column."
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Separate role for your accountant"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
