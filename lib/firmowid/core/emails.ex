@@ -39,20 +39,45 @@ defmodule Firmowid.Core.Emails do
   end
 
   @doc """
-  Deliver a sign-in code, with a link that fills it in, to the given address, in the
-  given locale's language (Polish when `nil`, e.g. when there is no account yet).
+  Deliver a sign-in code to the given address, in the given locale's language (Polish when
+  `nil`, e.g. when there is no account yet).
+
+    * `:new_account?` - the address has no account yet, so the email asks to confirm it.
+    * `:code_screen` - where the button leads: the sign-up's screen of the code (`:sign_up`) or the
+      login's (`:log_in`). The link carries neither the code nor the address, so it signs nobody in;
+      a browser that does not know the address asks for it.
   """
   @spec deliver_sign_in_code(
           email :: String.t(),
           code :: String.t(),
-          url :: String.t(),
-          locale :: :pl | :en | :uk | nil
+          locale :: :pl | :en | :uk | nil,
+          opts :: [new_account?: boolean(), code_screen: :sign_up | :log_in]
         ) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
-  def deliver_sign_in_code(email, code, url, locale) do
+  def deliver_sign_in_code(email, code, locale, opts) do
+    new_account? = Keyword.fetch!(opts, :new_account?)
+    url = code_screen_url(Keyword.fetch!(opts, :code_screen))
+
     Mailer.deliver_to_each([%{email: email, locale: locale}], fn lang, address ->
-      sign_in_code_email(address, code, url, lang)
+      sign_in_code_email(address, code, url, sign_in_code_copy(new_account?), lang)
     end)
+  end
+
+  defp code_screen_url(:sign_up), do: url(~p"/rejestracja/kod")
+  defp code_screen_url(:log_in), do: url(~p"/zaloguj-kodem")
+
+  defp sign_in_code_copy(true) do
+    %{
+      title: gettext("Verify your email address"),
+      notice: gettext("If you did not create an account, ignore this email.")
+    }
+  end
+
+  defp sign_in_code_copy(false) do
+    %{
+      title: gettext("Sign-in code"),
+      notice: gettext("If you did not request a code, ignore this email.")
+    }
   end
 
   # The copy is built inside the builder, so its gettext calls run in the recipient's
@@ -141,13 +166,15 @@ defmodule Firmowid.Core.Emails do
     |> html_body(html)
   end
 
-  defp sign_in_code_email(email, code, url, lang) do
+  # The "Potwierdzenie adresu email" frame in Figma. The code is spaced by the styles alone, so
+  # that it copies as six letters; Figma has no dark frame, so there it takes the dark band's rust.
+  defp sign_in_code_email(email, code, url, copy, lang) do
     assigns = %{
-      title: gettext("Sign-in code"),
-      intro: gettext("Your Firmowid sign-in code for %{email}:", email: email),
-      ask: gettext("Enter it on the sign-in page or use the button below. The code is valid for 15 minutes."),
-      action_label: gettext("Log in"),
-      notice: gettext("If you did not request a code, ignore this email."),
+      title: copy.title,
+      intro: gettext("The code to sign in to Firmowid for %{email}.", email: email),
+      ask: gettext("Type it on the sign-in page."),
+      action_label: gettext("Continue to Firmowid"),
+      notice: copy.notice,
       email: email,
       code: code,
       url: url,
@@ -158,11 +185,16 @@ defmodule Firmowid.Core.Emails do
 
     html =
       to_html(~H"""
-      <.letter title={@title} preheader={"#{@title}: #{@code}"} lang={@lang}>
+      <.letter
+        title={@title}
+        preheader={"#{@title}: #{@code}"}
+        lang={@lang}
+        css="@media (prefers-color-scheme: dark) { .code { color: #D2936D !important; } }"
+      >
         <.paragraph><.emphasized text={@intro} value={@email} /></.paragraph>
         <p
-          class="ink"
-          style={"margin:16px 0; font-family:Menlo,Consolas,monospace; font-size:28px; line-height:36px; font-weight:600; letter-spacing:6px; color:#{ink()};"}
+          class="code"
+          style={"margin:8px 0; -webkit-user-select:all; user-select:all; font-family:#{font()}; font-size:27px; line-height:32px; font-weight:600; letter-spacing:6.5px; color:#{accent()};"}
         >
           {@code}
         </p>
@@ -179,7 +211,9 @@ defmodule Firmowid.Core.Emails do
     text = """
     #{assigns.title}
 
-    #{assigns.intro} #{code}
+    #{assigns.intro}
+
+    #{code}
 
     #{assigns.ask}
 

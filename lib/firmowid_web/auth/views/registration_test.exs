@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
   alias Firmowid.Core
   alias Firmowid.Core.Terms
   alias Firmowid.Scope
+  alias Firmowid.Test.Support.AuthEmailHelpers
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
 
   # The old sign-up page is only for someone connecting an AI client; everyone else goes to the new flow.
@@ -14,6 +15,16 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
     conn
     |> Plug.Test.init_test_session(%{})
     |> PendingAuthorization.put(%{name: "ChatGPT", app: :chatgpt}, nil)
+  end
+
+  # The password waits while a code proves the address; typing it makes the account.
+  defp confirm_with_code(conn, email) do
+    assert redirected_to(conn) == ~p"/zaloguj-kodem"
+    code = AuthEmailHelpers.extract_code_from_email!()
+
+    post(recycle(conn), ~p"/auth/user/otp/sign_in", %{
+      "user" => %{"email" => email, "otp" => code}
+    })
   end
 
   describe "Registration page" do
@@ -50,7 +61,8 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
   end
 
   describe "register user" do
-    test "creates account with the accepted terms and logs the user in", %{conn: conn} do
+    test "creates the account with the accepted terms once the code proves the address, and logs the user in",
+         %{conn: conn} do
       conn = with_client(conn)
       {:ok, lv, _html} = live(conn, ~p"/zarejestruj")
 
@@ -59,10 +71,22 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       render_submit(form)
       conn = follow_trigger_action(form, conn)
 
+      assert {:error, _not_found} = Core.get_user_by_email(email, authorize?: false)
+      conn = confirm_with_code(conn, email)
+
       assert redirected_to(conn) == ~p"/czasosledz"
       user = Core.get_user_by_email!(email, authorize?: false)
+      assert user.confirmed_at
       assert user.terms_accepted_at
       assert user.terms_accepted_version == Terms.version()
+
+      # The password chosen on the page is the one the account logs in with.
+      signed_in =
+        post(build_conn(), ~p"/auth/user/password/sign_in", %{
+          "user" => %{"email" => email, "password" => valid_user_password()}
+        })
+
+      assert get_session(signed_in, :user_token)
     end
 
     test "renders errors for duplicated email", %{conn: conn} do
@@ -81,6 +105,18 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       assert Phoenix.Flash.get(conn.assigns.flash, :email_error) == "Taki email jest już zajęty."
     end
 
+    test "the password strategy's own registration makes no account", %{conn: conn} do
+      email = unique_user_email()
+
+      conn =
+        post(conn, "/auth/user/password/register", %{
+          "user" => valid_user_attributes(email: email)
+        })
+
+      assert conn.status == 404
+      assert {:error, _not_found} = Core.get_user_by_email(email, authorize?: false)
+    end
+
     test "creates account and organization", %{conn: conn} do
       conn = with_client(conn)
       # The VAT white list does not know the NIP, so the owner enters the details.
@@ -94,7 +130,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
         form(registration_lv, "#registration_form", user: valid_user_attributes(email: email))
 
       render_submit(registration_form)
-      conn = follow_trigger_action(registration_form, conn)
+      conn = registration_form |> follow_trigger_action(conn) |> confirm_with_code(email)
 
       assert redirected_to(conn) == ~p"/czasosledz"
 
@@ -195,8 +231,9 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       registration_form =
         form(registration_lv, "#registration_form", user: valid_user_attributes(email: email))
 
+      AuthEmailHelpers.drain_sent_emails()
       render_submit(registration_form)
-      conn = follow_trigger_action(registration_form, conn)
+      conn = registration_form |> follow_trigger_action(conn) |> confirm_with_code(email)
 
       assert redirected_to(conn) == ~p"/czasosledz"
 

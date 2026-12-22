@@ -17,7 +17,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreviewTest do
     assert %{ksef_state: :failed} = DevPreview.ksef_draft(%{"stan" => "blad"})
     assert %{ksef_state: :connected} = DevPreview.ksef_draft(%{"stan" => "polaczono"})
 
-    for stan <- ~w(gotowa bez-ksef bez-banku bez-obu ksef-laczy) do
+    for stan <- ~w(gotowa bez-ksef bez-banku bez-obu ksef-laczy bank-laczy oba-lacza) do
       assert %{connections: %{ksef: _ksef, bank: _bank}} = DevPreview.ready(%{"stan" => stan})
     end
   end

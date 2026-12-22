@@ -20,14 +20,12 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
     "blad-cyfry" => %{nip: "9991792099", lookup: :idle},
     "znaleziony" => %{
       nip: "9991792098",
-      email: "biuro@acme.pl",
       lookup: :found,
       company: @acme,
       display_name: "Acme"
     },
     "poprawianie" => %{
       nip: "9991792098",
-      email: "biuro@acme.pl",
       lookup: :corrected,
       company: @acme,
       company_name: @acme.name,
@@ -35,24 +33,21 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
     },
     "nie-znaleziony" => %{
       nip: "9991792098",
-      email: "jan@example.com",
       lookup: :not_found,
       company_name: "Acme Usługi",
       address: "ul. Przykładowa 2, 00-002 Warszawa"
     },
     "rejestr-niedostepny" => %{
       nip: "9991792098",
-      email: "biuro@acme.pl",
       lookup: :unavailable,
       company_name: "Acme",
       address: @acme.address
     },
     "pieczatki" => %{
       nip: "9991792098",
-      email: "biuro@acme.pl",
       lookup: :found,
       company: @acme,
-      stamped: [:industry, :ksef, :bank]
+      stamped: [:ksef, :bank]
     }
   }
 
@@ -66,7 +61,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
     is_vat_payer: true,
     email: "biuro@acme.pl",
     industry: :services,
-    last_step: :industry,
+    last_step: :company,
     registry_snapshot: %{"activity" => "62.01.Z Programowanie"}
   }
 
@@ -82,7 +77,9 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
     "bez-ksef" => %{ksef: :none, bank: :done},
     "bez-banku" => %{ksef: :done, bank: :none},
     "bez-obu" => %{ksef: :none, bank: :none},
-    "ksef-laczy" => %{ksef: :connecting, bank: :done}
+    "ksef-laczy" => %{ksef: :connecting, bank: :done},
+    "bank-laczy" => %{ksef: :done, bank: :connecting},
+    "oba-lacza" => %{ksef: :connecting, bank: :connecting}
   }
 
   @doc """
@@ -104,7 +101,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
 
   @doc """
   The last screen for an example company with the connections the `stan` parameter names (`gotowa`, `bez-ksef`,
-  `bez-banku`, `bez-obu`, `ksef-laczy`), or `nil`. Outside development it is always `nil`.
+  `bez-banku`, `bez-obu`, `ksef-laczy`, `bank-laczy`, `oba-lacza`), or `nil`. Outside development it is always `nil`.
   """
   @spec ready(map()) :: %{connections: map(), organization: map(), card: map()} | nil
   def ready(params) do
@@ -112,16 +109,16 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
          %{} = connections <- Map.get(@ready_states, params["stan"]) do
       %{
         connections: connections,
-        organization: %{id: "podglad", industry: :services},
+        organization: %{id: "podglad"},
         card: %{
           name: "Acme",
           legal_form: "sp. z o.o.",
           ksef_state: if(connections.ksef == :connecting, do: :connecting),
+          bank_state: if(connections.bank == :connecting, do: :connecting),
           rows:
             FirmowidWeb.Onboarding.Utilities.CardData.rows(
               NIP: "999 179 20 98",
               Address: @sample_draft.address,
-              PKD: "62.01.Z Programowanie",
               VAT: "Czynny podatnik VAT"
             )
         }

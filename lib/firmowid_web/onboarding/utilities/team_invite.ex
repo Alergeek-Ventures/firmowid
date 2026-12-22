@@ -13,9 +13,6 @@ defmodule FirmowidWeb.Onboarding.Utilities.TeamInvite do
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Firmowid.Core
-  alias Firmowid.Core.RegisteredCompany
-  alias Firmowid.Scope
-  alias Firmowid.SystemActor
   alias FirmowidWeb.Onboarding.Utilities.CardData
 
   @doc "The active invitation of `code`, with its company's name, or `nil`."
@@ -58,20 +55,9 @@ defmodule FirmowidWeb.Onboarding.Utilities.TeamInvite do
         CardData.rows(
           NIP: CardData.format_nip(organization.nip),
           Address: organization.address,
-          PKD: activity(organization.nip),
           VAT: CardData.vat_label(organization.is_vat_payer)
         )
     }
-  end
-
-  # The registers' answer the lookup kept for this NIP.
-  defp activity(nip) do
-    scope = %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_link}, tenant: nil}
-
-    case Core.list_registered_companies!([nip], scope: scope) do
-      [company | _others] -> RegisteredCompany.activity(company)
-      [] -> nil
-    end
   end
 
   @doc "Joins `user` to the company of `code` with the role of the invitation, and uses the code up."

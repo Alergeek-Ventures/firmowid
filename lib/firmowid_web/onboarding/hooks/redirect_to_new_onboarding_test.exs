@@ -18,13 +18,13 @@ defmodule FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboardingTest do
     )
   end
 
-  test "the old sign-up page leads to the start of the flow" do
+  test "the old sign-up page leads to the first screen of the flow" do
     assert {:error, {:redirect, %{to: "/rejestracja"}}} = live(build_conn(), "/zarejestruj")
   end
 
   test "an account with no company chooses between founding a company and joining a team" do
     conn = log_in_user(build_conn(), user_without_company())
-    assert {:error, {:redirect, %{to: "/rejestracja"}}} = live(conn, "/organizacja")
+    assert {:error, {:redirect, %{to: "/rejestracja/start"}}} = live(conn, "/organizacja")
   end
 
   test "an account that has a company adds another one on the old page" do

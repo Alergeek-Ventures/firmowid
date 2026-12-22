@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Core.Router do
   alias AshAuthentication.Phoenix.Oauth2Server.BearerPlug
   alias AshAuthentication.Phoenix.Oauth2Server.RequireScopePlug
   alias Auth.Controllers.AuthController
+  alias Auth.Controllers.RegistrationController
   alias Auth.Views.Login
   alias Auth.Views.SignInCode
   alias Delegations.Views.DelegationForm
@@ -49,8 +50,8 @@ defmodule FirmowidWeb.Core.Router do
   alias Management.Views.Projects
   alias Onboarding.Controllers.BankController
   alias Onboarding.Controllers.LoginController
+  alias Onboarding.Views.Account
   alias Onboarding.Views.Flow
-  alias Onboarding.Views.TeamLogin
   alias Timetracker.Controllers.Csv
 
   pipeline :browser do
@@ -83,10 +84,15 @@ defmodule FirmowidWeb.Core.Router do
     plug :leave_stale_sign_out
   end
 
-  # The sign-up flow of visitors without an account: a draft token for their answers.
+  # The sign-up flow: the account screens of visitors without one, and a draft token for the answers of the steps.
   pipeline :onboarding do
     plug FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession
     plug FirmowidWeb.Onboarding.Plugs.ClientAddress
+  end
+
+  # A sign-in code that creates an account gives it the password chosen before.
+  pipeline :pending_password do
+    plug FirmowidWeb.Auth.Plugs.PendingPassword
   end
 
   pipeline :api do
@@ -185,10 +191,13 @@ defmodule FirmowidWeb.Core.Router do
 
   scope "/", FirmowidWeb do
     ## MCP resource server
-    pipe_through :browser
+    pipe_through [:browser, :pending_password]
 
     # Above auth_routes, whose forward of /auth takes every method.
     post "/auth/user/google", AuthController, :start_google
+    # An account with a password is made only once a code proved its address, never by the
+    # password strategy's own route.
+    post "/auth/user/password/register", RegistrationController, :closed
 
     auth_routes(AuthController, Firmowid.Core.User, path: "/auth")
   end
@@ -475,10 +484,35 @@ defmodule FirmowidWeb.Core.Router do
       live "/zaloguj", Login, :new
       live "/zaloguj-haslem", Login, :password
       live "/zaloguj-kodem", SignInCode, :new
-      live "/zaloguj-kodem/:token", SignInCode, :link
       live "/resetuj-haslo", Auth.Views.ForgotPassword, :new
       live "/resetuj-haslo/:token", Auth.Views.ResetPassword, :edit
     end
+  end
+
+  # The account comes first: Google, a code or a password, whichever the visitor chooses. An account that
+  # has a company goes to the app (see `RedirectAuthenticated`), one that has none to the welcome screen.
+  scope "/", FirmowidWeb do
+    pipe_through [:browser, :redirect_if_user_is_authenticated, :onboarding]
+
+    ash_authentication_live_session :registration_account,
+      on_mount: [
+        Locale,
+        {RedirectAuthenticated, :default},
+        {CurrentPath, :save_request_uri},
+        {ConsentSync, :default},
+        Timezone
+      ] do
+      live "/rejestracja", Account, :account
+      live "/rejestracja/e-mail", Account, :email
+      live "/rejestracja/haslo", Account, :password
+      live "/rejestracja/kod", Account, :code
+    end
+
+    post "/rejestracja/google", LoginController, :google
+    post "/rejestracja/kod", LoginController, :code
+    post "/rejestracja/haslo", LoginController, :password
+    post "/rejestracja/haslo/kod", LoginController, :password_code
+    post "/zarejestruj", RegistrationController, :create
   end
 
   scope "/", FirmowidWeb do
@@ -491,44 +525,17 @@ defmodule FirmowidWeb.Core.Router do
         {OnboardingDraft, :default},
         {ConsentSync, :default}
       ] do
-      live "/rejestracja", Flow, :start
+      live "/rejestracja/start", Flow, :start
       live "/rejestracja/nip", Flow, :company
-      live "/rejestracja/branza", Flow, :industry
       live "/rejestracja/ksef", Flow, :ksef
       live "/rejestracja/bank", Flow, :bank
       live "/rejestracja/bank/polaczono", Onboarding.Views.BankElsewhere, :index
       live "/rejestracja/plan", Flow, :plan
       live "/rejestracja/zespol", Flow, :team
-      live "/rejestracja/zespol/logowanie", TeamLogin, :choose
-      live "/rejestracja/zespol/e-mail", TeamLogin, :email
-      live "/rejestracja/zespol/sprawdz-skrzynke", TeamLogin, :sent
-      live "/rejestracja/zespol/wejdz/:token", TeamLogin, :code_link
-      live "/rejestracja/zaloguj", Onboarding.Views.Login, :choose
-      live "/rejestracja/logowanie", Onboarding.Views.Login, :in_steps
-      live "/rejestracja/haslo", Onboarding.Views.Login, :password
-      live "/rejestracja/konto-istnieje", Onboarding.Views.Login, :existing_account
-      live "/rejestracja/sprawdz-skrzynke", Onboarding.Views.Login, :sent
-      live "/rejestracja/zmien-email", Onboarding.Views.Login, :change_email
-      live "/rejestracja/link-wygasl/:token", Onboarding.Views.Login, :expired
-      live "/rejestracja/wejdz/:token", Onboarding.Views.Login, :code_link
       live "/rejestracja/gotowe", Onboarding.Views.Ready, :index
     end
 
     get "/rejestracja/bank/powrot/:institution", BankController, :return
-
-    # The logins that leave the flow are posted from its screens (with the CSRF token), so that no link
-    # can mark someone else's session (see `LoginIntent`).
-    post "/rejestracja/zespol/google", LoginController, :team_google
-    post "/rejestracja/zespol/haslem", LoginController, :team_password
-    post "/rejestracja/google", LoginController, :google
-    post "/rejestracja/logowanie/google", LoginController, :google_in_steps
-
-    post "/rejestracja/logowanie/haslem",
-         LoginController,
-         :password_in_steps
-
-    post "/rejestracja/zaloz-konto", LoginController, :register
-    post "/rejestracja/logowanie/bez-firmy", LoginController, :plain_login
   end
 
   # The logo of a bank is public and needs no session of the flow, nor a draft cookie.

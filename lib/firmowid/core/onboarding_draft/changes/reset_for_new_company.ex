@@ -1,7 +1,8 @@
 defmodule Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany do
   @moduledoc """
-  Drops what a draft knows of the company it was made for when its NIP changes: the answers of the later
-  steps (industry, VAT exemption) and the bank, which are that company's. The KSeF
+  Drops what a draft knows of the company it was made for when its NIP changes: the industry (a new
+  one follows from the new company's PKD) and the bank, which are that company's. The VAT status is not
+  dropped: the NIP step saves it together with the NIP. The KSeF
   connection goes with the NIP too (see `Firmowid.Core.OnboardingDraft.Changes.ResetConnections`). The
   visitor's address stays. The draft goes back to the first step, so the steps are taken again.
   """
@@ -13,8 +14,6 @@ defmodule Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany do
       changeset
       |> forget([
         :industry,
-        :vat_exemption_type,
-        :vat_exemption_basis,
         :bank_requisition_id
       ])
       |> Ash.Changeset.atomic_update(:bank_state, :none)

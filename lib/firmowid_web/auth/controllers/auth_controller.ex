@@ -19,10 +19,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.Member
-  alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.User.Changes.RejectBlockedGoogleAccount.AccessBlocked
-  alias Firmowid.Scope
-  alias Firmowid.SystemActor
   alias FirmowidWeb.Auth.Utilities.Navigation
   alias FirmowidWeb.Auth.Views.SignInCode
   alias FirmowidWeb.Infrastructure.Plugs.Locale
@@ -31,8 +28,6 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Onboarding.Navigation, as: OnboardingNavigation
   alias FirmowidWeb.Onboarding.Utilities.LoginIntent
-  alias FirmowidWeb.Onboarding.Utilities.SignInLink
-  alias FirmowidWeb.Onboarding.Utilities.TeamInvite
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   require Logger
@@ -61,51 +56,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> redirect(to: ~p"/zaloguj-kodem")
   end
 
-  # A login that belongs to the sign-up flow also founds the company of that visitor's draft, or
-  # ties the draft to the account (see `onboarding_outcome/3`). Any other login is as it always was.
-  def success(conn, activity, user, token) do
-    outcome = onboarding_outcome(conn, activity, user)
-
-    case outcome do
-      {:founded, organization} ->
-        conn
-        |> put_session(:return_to, ~p"/rejestracja/gotowe?#{[firma: organization.id]}")
-        |> complete_sign_in(activity, Core.load_member(user, organization.id), token)
-
-      # The company is the flow's last step; this account's other steps wait for the rest of them.
-      # The person joined the team of their invitation; the app opens in that company.
-      {:joined, organization_id} ->
-        complete_sign_in(conn, activity, Core.load_member(user, organization_id), token)
-
-      {:attached, return_to} ->
-        conn |> put_session(:return_to, return_to) |> complete_sign_in(activity, user, token)
-
-      # The flow could not do what the login was for: the person is signed in, and lands where
-      # the flow can go on, told why.
-      {:back_to_flow, return_to, message, _reason} ->
-        conn
-        |> put_session(:return_to, return_to)
-        |> LiveToast.put_toast(:error, message)
-        |> complete_sign_in(activity, user, token)
-
-      :none ->
-        complete_sign_in(conn, activity, user, token)
-    end
-  end
-
-  # A blocked account founds and joins nothing: it is turned away as ever (see `sign_in_or_deny/5`). Only a
-  # login of the sign-up flow asks, so any other login makes no query of its own.
-  defp unless_blocked(nil, _user), do: nil
-  defp unless_blocked(source, user), do: if(blocked?(user), do: nil, else: source)
-
-  defp blocked?(user) do
-    user
-    |> Core.load_member(selected_organization_id(user))
-    |> Ash.load!(:access_block, actor: user)
-    |> Map.fetch!(:access_block)
-    |> is_nil()
-    |> Kernel.not()
-  end
+  def success(conn, activity, user, token), do: complete_sign_in(conn, activity, user, token)
 
   defp complete_sign_in(conn, activity, user, token) do
     visitor = PosthogVisitor.from_conn(conn)
@@ -119,147 +70,6 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     sign_in_or_deny(conn, activity, user, token, visitor)
   end
 
-  # What the sign-up flow makes of a login: the company founded, the draft tied to the account
-  # (a login in the middle of the steps, which returns there), the team joined, back to the flow
-  # with the reason when that could not be done, or nothing when the login is not the flow's or
-  # its draft is gone (founded in another window). The flow's own are the sign-in code that came by its link, whose signed token
-  # names the draft, and a Google or password login begun in the flow, marked in the session (see
-  # `LoginIntent`) by the visitor's own cookie. A visitor who is signed in already is in the
-  # settings, not in the flow.
-  defp onboarding_outcome(conn, activity, user) do
-    case conn |> onboarding_source(activity, user) |> unless_blocked(user) do
-      nil ->
-        :none
-
-      source ->
-        outcome = flow_outcome(source, user)
-
-        Analytics.capture_registration_login_outcome(
-          user,
-          login_method(activity),
-          outcome_properties(outcome),
-          PosthogVisitor.from_conn(conn)
-        )
-
-        outcome
-    end
-  end
-
-  defp flow_outcome(%{join: code}, user) when is_binary(code), do: join_team(code, user)
-  defp flow_outcome(%{draft_id: draft_id, from: nil}, user), do: found_company(draft_id, user)
-
-  defp flow_outcome(%{draft_id: draft_id, from: from}, user), do: attach_draft(draft_id, from, user)
-
-  # The flow's logins: a sign-in code, Google, or a password (signing in or setting one).
-  defp login_method({:otp, _phase}), do: :email_code
-  defp login_method({provider, _phase}), do: provider
-
-  defp outcome_properties({:back_to_flow, _return_to, _message, reason}), do: %{outcome: :back_to_flow, reason: reason}
-
-  defp outcome_properties({outcome, _detail}), do: %{outcome: outcome, reason: nil}
-  defp outcome_properties(:none), do: %{outcome: :none, reason: nil}
-
-  defp onboarding_source(conn, {:otp, :sign_in}, user) do
-    with link when is_binary(link) <- conn.params["onboarding_link"],
-         {:ok, %{"email" => email} = payload} <- SignInLink.binding(link),
-         true <- String.downcase(email) == String.downcase(to_string(user.email)),
-         true <- sent_to_draft_address?(payload) do
-      %{draft_id: payload["draft_id"], from: payload["from"], join: payload["join_code"]}
-    else
-      _not_from_the_flow -> nil
-    end
-  end
-
-  defp onboarding_source(conn, {provider, phase}, _user)
-       when {provider, phase} in [{:google, :callback}, {:password, :sign_in}, {:password, :register}] do
-    if is_nil(conn.assigns[:current_user]), do: LoginIntent.fetch(conn)
-  end
-
-  defp onboarding_source(_conn, _activity, _user), do: nil
-
-  # A link is bound to the address it was sent to: a draft whose address changed since belongs to
-  # whoever holds the new one, not to the old link.
-  defp sent_to_draft_address?(%{"draft_id" => draft_id, "email" => email}) when is_binary(draft_id) do
-    scope = %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_link}, tenant: nil}
-
-    case Core.get_onboarding_draft_by_id(draft_id, scope: scope) do
-      {:ok, %{email: draft_email}} -> SignInLink.same_address?(email, draft_email)
-      _gone -> false
-    end
-  end
-
-  defp sent_to_draft_address?(_team_link), do: true
-
-  # The code is used up only now, with the account that logged in. A code used or withdrawn
-  # meanwhile sends the person back to the team screen, which says so.
-  defp join_team(code, user) do
-    case TeamInvite.join(code, user) do
-      {:ok, organization_id} ->
-        {:joined, organization_id}
-
-      {:error, message} ->
-        {:back_to_flow, OnboardingNavigation.team_path(), message, :join_failed}
-    end
-  end
-
-  defp found_company(draft_id, user) do
-    case Core.finalize_onboarding_draft(draft_id, user, actor: user) do
-      {:ok, %{organization: organization, ksef_state: ksef_state, bank_state: bank_state}} ->
-        Analytics.capture_onboarding_founded(user, organization, ksef_state, bank_state)
-        {:founded, organization}
-
-      {:ok, %{error: :not_yours}} ->
-        not_yours()
-
-      # A draft that has not got through the steps goes on at the step it reached.
-      {:ok, %{error: :incomplete}} ->
-        case Core.get_onboarding_draft_by_id(draft_id, scope: link_scope()) do
-          {:ok, %OnboardingDraft{} = draft} ->
-            not_founded(OnboardingNavigation.resume_path(draft), :incomplete)
-
-          {:ok, nil} ->
-            :none
-        end
-
-      # The transaction was rolled back: the answers wait in the draft, and the code is used up.
-      {:error, _error} ->
-        not_founded(OnboardingNavigation.path(:plan), :rolled_back)
-    end
-  end
-
-  defp not_founded(return_to, reason),
-    do:
-      {:back_to_flow, return_to, pgettext("registration", "We couldn't set up the company. Check the earlier steps."),
-       reason}
-
-  # The draft is tied to another account (that one logged in in the middle of the steps).
-  defp not_yours,
-    do:
-      {:back_to_flow, OnboardingNavigation.start_path(),
-       pgettext(
-         "registration",
-         "This company is being set up on another account. Log in with that account to finish it."
-       ), :not_yours}
-
-  defp attach_draft(draft_id, from, user) do
-    with step when not is_nil(step) <- OnboardingNavigation.from_step(from),
-         {:ok, %OnboardingDraft{user_id: owner} = draft} <-
-           Core.get_onboarding_draft_by_id(draft_id, scope: link_scope()) do
-      attach_draft(draft, owner, step, user)
-    else
-      _no_step_or_draft -> :none
-    end
-  end
-
-  defp attach_draft(draft, owner, step, user) when owner in [nil, user.id] do
-    Core.assign_onboarding_draft_user!(draft, user.id, scope: link_scope())
-    {:attached, OnboardingNavigation.path(step)}
-  end
-
-  defp attach_draft(_draft, _owner, _step, _user), do: not_yours()
-
-  defp link_scope, do: %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_link}, tenant: nil}
-
   defp sign_in_or_deny(conn, activity, user, token, visitor) do
     case user.access_block do
       nil -> sign_in(conn, activity, user, token, visitor)
@@ -269,11 +79,6 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   # A rejected cookie banner suppresses only the anonymous events (see Firmowid.Analytics);
   # the account-linked account_created is still sent with its consent.
-  defp capture_registration({:password, :register}, user, visitor, _conn) do
-    Analytics.capture_registration_submitted(%{outcome: :success}, visitor)
-    Analytics.capture_account_created(user, :password, visitor)
-  end
-
   # A Google callback of an already signed-in visitor is the settings flow: it connects or
   # re-authorizes Google for that account instead of being a sign-up attempt, so only the
   # account_created event below is relevant to it (and that is skipped for existing accounts).
@@ -295,10 +100,20 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     if !skipped?, do: Analytics.capture_account_created(user, :google, visitor)
   end
 
-  # A sign-in code creates the account unless one exists, which the upsert then skips.
+  # A sign-in code creates the account unless one exists, which the upsert then skips. One created
+  # with a password is the sign-up flow's password registration, which the code only confirmed.
   defp capture_registration({:otp, :sign_in}, user, visitor, _conn) do
-    if !Ash.Resource.get_metadata(user, :upsert_skipped),
-      do: Analytics.capture_account_created(user, :email_code, visitor)
+    cond do
+      Ash.Resource.get_metadata(user, :upsert_skipped) ->
+        :ok
+
+      user.hashed_password ->
+        Analytics.capture_registration_submitted(%{outcome: :success}, visitor)
+        Analytics.capture_account_created(user, :password, visitor)
+
+      true ->
+        Analytics.capture_account_created(user, :email_code, visitor)
+    end
   end
 
   defp capture_registration(_activity, _user, _visitor, _conn), do: :ok
@@ -332,9 +147,9 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     conn
   end
 
-  # Only an existing account signs in here. A password registration and a Google or code
-  # login that created the account (its upsert was not skipped, see capture_registration/4)
-  # report account_created instead, and a password reset is not a sign-in.
+  # Only an existing account signs in here. A Google or code login that created the account (its
+  # upsert was not skipped, see capture_registration/4) reports account_created instead, and a
+  # password reset is not a sign-in.
   defp maybe_capture_user_signed_in({:password, :sign_in}, user, visitor),
     do: Analytics.capture_user_signed_in(user, :password, visitor)
 
@@ -382,21 +197,6 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> redirect(to: ~p"/abonament-wygasl?#{[organizacja: organization.display_name]}")
   end
 
-  defp own_draft?(conn, draft_id) do
-    case get_session(conn, "onboarding_draft_token") do
-      token when is_binary(token) ->
-        match?({:ok, %{id: ^draft_id}}, Core.get_onboarding_draft(token))
-
-      _no_cookie ->
-        false
-    end
-  end
-
-  # A binding that does not verify is not the flow's: its code is not counted (see `Analytics`).
-  defp code_flow({_state, %{"join_code" => join_code}}) when is_binary(join_code), do: :team
-  defp code_flow({_state, _payload}), do: :company
-  defp code_flow(:invalid), do: nil
-
   @doc """
   Failure callback when authentication fails
   """
@@ -427,96 +227,78 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     deny_sign_in(conn, user, block)
   end
 
-  # A code of the sign-up flow that does not work (wrong, used, expired) leads back to the screen of the
-  # code, which says so and offers a new one. The binding says where the visitor came from.
-  def failure(conn, {:otp, :sign_in}, reason) when is_map_key(conn.params, "onboarding_link") do
+  # A code of the sign-up flow's account screen that does not work (wrong, used, expired) leads back to
+  # the screen of the code, which says so and offers a new one.
+  def failure(%Plug.Conn{params: %{"strona" => "rejestracja"}} = conn, {:otp, :sign_in}, reason) do
     error = if rate_limited?(reason), do: :limit, else: :wrong
-
-    binding = to_string(conn.params["onboarding_link"])
-    verified = SignInLink.verify(binding)
-
-    path =
-      case verified do
-        {_state, %{"join_code" => join_code}} when is_binary(join_code) ->
-          OnboardingNavigation.team_sent_path(join_code, error, binding)
-
-        # The screen of the code needs the draft of the browser; a browser without it (the button
-        # of the mail opened elsewhere) is told on the screen that offers a new code, which needs none.
-        {_state, %{"draft_id" => draft_id} = payload} ->
-          if own_draft?(conn, draft_id),
-            do:
-              OnboardingNavigation.sent_path(
-                OnboardingNavigation.from_step(payload["from"]),
-                error
-              ),
-            else: ~p"/rejestracja/link-wygasl/#{binding}"
-
-        :invalid ->
-          ~p"/zaloguj"
-      end
-
-    # The address is the one the binding was signed for, not the one the form says.
-    email = with {_state, %{"email" => email}} <- verified, do: email
 
     if error == :wrong,
       do:
         Analytics.capture_registration_code_rejected(
-          %{flow: code_flow(verified)},
+          %{flow: :account},
           PosthogVisitor.from_conn(conn)
         )
 
     # The wrong code stays in the cells, as designed; it is a guess that failed, so it is no secret.
     conn
     |> put_flash(:code_attempt, to_string(get_in(conn.params, ["user", "otp"])))
-    |> put_flash(:code_email, to_string(email))
-    |> redirect(to: path)
+    |> put_session(SignInCode.session_key(), to_string(submitted_email(conn)))
+    |> redirect(to: OnboardingNavigation.code_path(error))
   end
 
   def failure(conn, activity, reason) do
     capture_registration_failure(activity, reason, PosthogVisitor.from_conn(conn), conn)
 
     {message, path} =
-      activity |> failure_message_and_path(reason) |> back_to_flow(conn, activity, reason)
+      activity |> failure_message_and_path(reason) |> stay_on_login(conn, activity, reason)
 
     log_auth_failure(conn, activity, reason)
 
+    if account_screen?(conn, activity),
+      do: account_screen_failure(conn, activity, reason, message),
+      else:
+        conn
+        |> put_flash(:error, message)
+        |> keep_email(activity)
+        |> redirect(to: path)
+  end
+
+  # A visitor whom Google refused on the login page reads why there. A signed-in one, connecting Google
+  # in the settings, goes to the password reset the message asks for.
+  defp stay_on_login({message, path}, conn, {:google, _phase}, reason) do
+    if is_nil(conn.assigns[:current_user]) and unconfirmed_user_error?(reason),
+      do: {message, ~p"/zaloguj"},
+      else: {message, path}
+  end
+
+  defp stay_on_login(result, _conn, _activity, _reason), do: result
+
+  # A login the sign-up flow's account screen began: Google, marked in the session (see `LoginIntent`), or
+  # the password form, which says so in its params.
+  defp account_screen?(conn, {:google, _phase}), do: LoginIntent.begun?(conn)
+
+  defp account_screen?(%Plug.Conn{params: %{"strona" => "rejestracja"}}, {:password, :sign_in}), do: true
+
+  defp account_screen?(_conn, _activity), do: false
+
+  # It returns to the screen it began on, which says what went wrong in its own place: Google's
+  # failure and the form's in a message above the form, an address that has an account and another
+  # password under the address.
+  defp account_screen_failure(conn, {:google, _phase}, _reason, message) do
     conn
-    |> put_failure_flash(activity, reason, message)
-    |> keep_email(activity)
-    |> redirect(to: path)
+    |> put_flash(:account_error, message)
+    |> redirect(to: OnboardingNavigation.account_path())
   end
 
-  # A login the sign-up flow began returns to the flow: a Google login to the screen it left from,
-  # a password for an address that has an account to the screen that says so.
-  defp back_to_flow({message, path}, conn, {:google, _phase}, _reason) do
-    case LoginIntent.fetch(conn) do
-      %{join: code} when is_binary(code) ->
-        {message, OnboardingNavigation.team_login_path(code)}
+  defp account_screen_failure(conn, {:password, :sign_in}, reason, message) do
+    conn = put_flash(conn, :email, submitted_email(conn))
 
-      %{from: nil} ->
-        {message, OnboardingNavigation.path(:login)}
+    conn =
+      if unconfirmed_user_error?(reason),
+        do: put_flash(conn, :account_error, message),
+        else: put_flash(conn, :email_taken, true)
 
-      %{from: from} ->
-        {message, OnboardingNavigation.in_steps_path(OnboardingNavigation.from_step(from))}
-
-      nil ->
-        {message, path}
-    end
-  end
-
-  defp back_to_flow({message, path}, conn, {:password, :register}, reason) do
-    cond do
-      is_nil(LoginIntent.fetch(conn)) -> {message, path}
-      duplicate_email?(reason) -> {message, OnboardingNavigation.existing_account_path()}
-      true -> {message, OnboardingNavigation.password_path()}
-    end
-  end
-
-  defp back_to_flow(result, _conn, _activity, _reason), do: result
-
-  defp capture_registration_failure({:password, :register}, reason, visitor, _conn) do
-    outcome = if duplicate_email?(reason), do: :email_taken, else: :other
-    Analytics.capture_registration_submitted(%{outcome: outcome}, visitor)
+    redirect(conn, to: OnboardingNavigation.password_path())
   end
 
   defp capture_registration_failure({:google, _phase}, reason, visitor, conn) do
@@ -528,18 +310,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
 
   defp capture_registration_failure(_activity, _reason, _visitor, _conn), do: :ok
 
-  # The sign-up page shows a taken email under its field instead of in a toast.
-  defp put_failure_flash(conn, {:password, :register}, reason, message) do
-    if duplicate_email?(reason),
-      do: put_flash(conn, :email_error, message),
-      else: put_flash(conn, :error, message)
-  end
-
-  defp put_failure_flash(conn, _activity, _reason, message), do: put_flash(conn, :error, message)
-
-  # The login and sign-up views prefill the email field from this flash.
-  defp keep_email(conn, {:password, phase}) when phase in [:sign_in, :register],
-    do: put_flash(conn, :email, submitted_email(conn))
+  # The login views prefill the email field from this flash.
+  defp keep_email(conn, {:password, :sign_in}), do: put_flash(conn, :email, submitted_email(conn))
 
   defp keep_email(conn, {:otp, :request}), do: put_flash(conn, :email, submitted_email(conn))
 
@@ -552,17 +324,6 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   defp submitted_email(%Plug.Conn{params: %{"user" => %{"email" => email}}}) when is_binary(email), do: email
 
   defp submitted_email(_conn), do: nil
-
-  defp duplicate_email?(%Invalid{errors: errors}) when is_list(errors),
-    do: Enum.any?(errors, &match?(%Ash.Error.Changes.InvalidAttribute{field: :email}, &1))
-
-  defp duplicate_email?(_reason), do: false
-
-  defp failure_message_and_path({:password, :register}, reason) do
-    if duplicate_email?(reason),
-      do: {gettext("This email is already taken."), ~p"/zarejestruj"},
-      else: {account_creation_failed_message(), ~p"/zarejestruj"}
-  end
 
   defp failure_message_and_path({:password, :sign_in}, reason) do
     if unconfirmed_user_error?(reason) do
@@ -605,10 +366,6 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   defp failure_message_and_path(_activity, _reason), do: {invalid_credentials_message(), ~p"/zaloguj"}
 
   defp invalid_credentials_message, do: gettext("Incorrect email or password.")
-
-  defp account_creation_failed_message do
-    gettext("Could not create the account. Check the form and try again.")
-  end
 
   defp log_auth_failure(conn, {:google, phase}, reason) do
     Logger.warning(

@@ -41,6 +41,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankElsewhere do
       card={CardData.from_draft(nil)}
       drawer={false}
       stamps?={false}
+      reserve_back={false}
     >
       <div class="flex flex-col gap-4">
         <h1 class="page-title">
@@ -53,7 +54,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankElsewhere do
         <p class="text-base/[22px] text-grey-700">
           {pgettext(
             "registration",
-            "Go back to the browser where you started setting up the company - the step goes on there by itself."
+            "Go back to the browser where you started setting up the company – the step will go on by itself."
           )}
         </p>
       </div>

@@ -23,6 +23,14 @@ defmodule Firmowid.Core.OnboardingDraft.Account do
       prepare build(sort: [last_activity_at: :desc], limit: 1)
     end
 
+    update :claim do
+      description "Ties a draft nobody owns to the actor's account: whoever began it has signed in with its token."
+      accept []
+      require_atomic? false
+      change set_attribute(:user_id, actor(:id))
+      change set_attribute(:last_activity_at, &DateTime.utc_now/0)
+    end
+
     update :rekey do
       description "Gives the draft a new token, which a browser of its account then holds instead of the old one."
       require_atomic? false
@@ -44,6 +52,13 @@ defmodule Firmowid.Core.OnboardingDraft.Account do
   end
 
   policies do
+    # Only a draft without an owner, held by its token, becomes someone's. Its new owner may claim it
+    # again: two requests of theirs can both have read it before either claimed it.
+    policy action(:claim) do
+      forbid_unless actor_present()
+      authorize_if expr(is_nil(user_id) or user_id == ^actor(:id))
+    end
+
     # The account is the credential of its own draft.
     policy action([:own, :rekey]) do
       authorize_if expr(user_id == ^actor(:id))

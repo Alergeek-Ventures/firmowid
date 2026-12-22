@@ -419,12 +419,7 @@ defmodule Firmowid.Sentry do
   def scrub_sensitive_route(nil), do: nil
 
   def scrub_sensitive_route(path),
-    do:
-      Regex.replace(
-        ~r{(/(?:resetuj-haslo|potwierdz-email|zaloguj-kodem|wejdz|link-wygasl|faktura)/)[^/?#]+},
-        path,
-        "\\1[REDACTED_TOKEN]"
-      )
+    do: Regex.replace(~r{(/(?:resetuj-haslo|potwierdz-email|zaloguj-kodem|faktura)/)[^/?#]+}, path, "\\1[REDACTED_TOKEN]")
 
   defp safe_headers(headers) when is_map(headers) do
     Enum.reduce(@safe_headers, %{}, fn key, acc ->

@@ -27,6 +27,9 @@ defmodule FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession do
   and add `FirmowidWeb.Infrastructure.Hooks.OnboardingDraft` to the `on_mount` of the live
   session of those routes.
 
+  A cookie whose draft nobody owns (begun before the visitor had an account) becomes the signed-in
+  account's, so that it outlasts the cookie, unless the account has a draft of its own.
+
   A cookie whose draft belongs to another account than the signed-in one is dropped for a new
   token, so a browser shared by two accounts never opens the first one's draft (signing out
   deletes the cookie, see `forget/1`). A signed-in account whose cookie opens no draft of its own
@@ -82,10 +85,24 @@ defmodule FirmowidWeb.Infrastructure.Plugs.OnboardingDraftSession do
 
   defp token(cookie, user) do
     case cookie && Core.get_onboarding_draft(cookie) do
-      {:ok, %OnboardingDraft{user_id: owner}} when owner in [nil, user.id] -> cookie
-      {:ok, %OnboardingDraft{}} -> own_draft_token(user) || Token.generate()
-      _no_draft -> own_draft_token(user) || cookie || Token.generate()
+      {:ok, %OnboardingDraft{user_id: nil} = draft} ->
+        claim(draft, user)
+        cookie
+
+      {:ok, %OnboardingDraft{user_id: owner}} when owner == user.id ->
+        cookie
+
+      {:ok, %OnboardingDraft{}} ->
+        own_draft_token(user) || Token.generate()
+
+      _no_draft ->
+        own_draft_token(user) || cookie || Token.generate()
     end
+  end
+
+  defp claim(draft, user) do
+    if match?({:ok, nil}, Core.get_own_onboarding_draft(actor: user)),
+      do: Core.claim_onboarding_draft!(draft, actor: user)
   end
 
   # The draft's old token, in another browser or a deleted cookie, opens it no more.

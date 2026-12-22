@@ -2,8 +2,8 @@ defmodule FirmowidWeb.Onboarding.Views.Team do
   @moduledoc """
   The step of a person joining a team (Figma "Zespół – kod"): they write the code of the invitation
   and the card shows the company they would join. A step of `FirmowidWeb.Onboarding.Views.Flow`, so
-  the card stays where it is. Someone signed in joins at once and enters the app; anyone else goes
-  on to log in (`FirmowidWeb.Onboarding.Views.TeamLogin`), and the code is used up only then.
+  the card stays where it is. The invited person logs in the ordinary way first
+  (`FirmowidWeb.Onboarding.Views.Account`) and writes the code here; joining uses it up and takes them into the app.
   """
   use FirmowidWeb, :live_view
 
@@ -48,14 +48,10 @@ defmodule FirmowidWeb.Onboarding.Views.Team do
 
   def handle_event("dolacz", %{"code" => code}, socket) do
     socket = assign_code(socket, code)
-    join(socket, socket.assigns.invite, socket.assigns[:current_user])
+    join(socket, socket.assigns.invite, socket.assigns.current_user)
   end
 
   defp join(socket, nil, _user), do: {:noreply, assign(socket, :error, TeamInvite.invalid_message())}
-
-  # Not logged in: the invitation is not used up yet.
-  defp join(socket, _invite, nil),
-    do: {:noreply, push_navigate(socket, to: Navigation.team_login_path(String.trim(socket.assigns.code)))}
 
   defp join(socket, _invite, user) do
     case TeamInvite.join(String.trim(socket.assigns.code), user) do
@@ -83,10 +79,7 @@ defmodule FirmowidWeb.Onboarding.Views.Team do
           {pgettext("registration", "Join the team.")}
         </h1>
         <p class="text-base/[22px] text-grey-700">
-          {pgettext(
-            "registration",
-            "Enter the code from your employer's invitation. You'll find it in the email from Firmowid."
-          )}
+          {pgettext("registration", "Enter the invitation code. You'll get it from your employer.")}
         </p>
       </div>
 

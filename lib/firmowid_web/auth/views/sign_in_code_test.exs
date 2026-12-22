@@ -4,7 +4,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
-  import Firmowid.Test.Support.AuthEmailHelpers, only: [drain_sent_emails: 0]
+  import Firmowid.Test.Support.AuthEmailHelpers, only: [code_in: 1, drain_sent_emails: 0]
   import Phoenix.LiveViewTest
   import Swoosh.TestAssertions
 
@@ -16,7 +16,6 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
   alias Firmowid.Core.Token
   alias Firmowid.Core.User
   alias Firmowid.Oauth2Server
-  alias FirmowidWeb.Auth.Utilities.SignInCodeLink
 
   require Ash.Query
 
@@ -173,11 +172,11 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     assert {:error, {:redirect, %{to: "/organizacja"}}} = live(recycle(conn), redirected_to(conn))
 
     # ...and the old page that creates a company hands it over to the sign-up flow.
-    assert {:error, {:redirect, %{to: "/rejestracja"}}} =
+    assert {:error, {:redirect, %{to: "/rejestracja/start"}}} =
              live(recycle(conn), ~p"/organizacja")
 
-    {:ok, start, _html} = live(recycle(conn), ~p"/rejestracja")
-    assert has_element?(start, "#start-account", email)
+    {:ok, start, _html} = live(recycle(conn), ~p"/rejestracja/start")
+    assert has_element?(start, "#onboarding-account-email", email)
   end
 
   test "a code works only once", %{conn: conn} do
@@ -206,41 +205,6 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     assert redirected_to(conn) == ~p"/zaloguj-kodem"
     refute get_session(conn, :user_token)
     assert is_nil(user_by_email(email))
-  end
-
-  test "opening the email link twice signs nobody in and the code still works afterwards", %{
-    conn: conn
-  } do
-    email = unique_user_email()
-    request_code(conn, email)
-    %{code: code, link_path: path} = received_email(email)
-
-    {:ok, first_page, _html} = live(build_conn(), path)
-
-    assert has_element?(
-             first_page,
-             ~s|#sign_in_code_form input[name="user[otp]"][value="#{code}"]|
-           )
-
-    assert has_element?(
-             first_page,
-             ~s|#sign_in_code_form input[name="user[email]"][value="#{email}"]|
-           )
-
-    {:ok, _second_page, _html} = live(build_conn(), path)
-
-    assert is_nil(user_by_email(email))
-
-    conn = sign_in(build_conn(), email, code)
-    assert get_session(conn, :user_token)
-    assert user_by_email(email)
-  end
-
-  test "a forged email link redirects to the sign-in page with the expired-link message" do
-    assert {:error, {:redirect, %{to: "/zaloguj", flash: flash}}} =
-             live(build_conn(), "/zaloguj-kodem/not-a-real-token")
-
-    assert flash["error"] == "Link wygasł. Poproś o nowy kod."
   end
 
   test "a fourth code request within ten minutes is refused, another address still gets one", %{
@@ -482,32 +446,24 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     })
   end
 
-  defp received_code(email), do: received_email(email).code
-
-  defp received_email(email) do
+  defp received_code(email) do
     assert_email_sent(fn sent -> send(self(), {:sent, sent}) end)
-    assert_received {:sent, %{to: [{_name, ^email}], text_body: body}}
+    assert_received {:sent, %{to: [{_name, ^email}], text_body: text, html_body: html}}
 
-    code_and_link_path(body, email)
-  end
+    code = code_in(text)
 
-  # The code comes from the signed link in the email, verified the same way the
-  # page verifies it, so the wording of the email around it cannot break this.
-  defp code_and_link_path(body, expected_email \\ nil) do
-    [token] = Regex.run(~r{/zaloguj-kodem/(\S+)}, body, capture: :all_but_first)
-    {:ok, %{"email" => link_email, "code" => code}} = SignInCodeLink.verify(token)
+    # The button leads to the screen of the code and signs nobody in: no link carries the code or the address.
+    assert text =~ ~r{Przejdź do Firmowida: http\S+/zaloguj-kodem\n}
+    links = Regex.scan(~r/href="([^"]+)"/, html, capture: :all_but_first)
+    refute Enum.any?(List.flatten(links), &(&1 =~ code or &1 =~ "@" or &1 =~ "%40" or &1 =~ "?"))
 
-    if expected_email, do: assert(link_email == expected_email)
-
-    %{code: code, link_path: "/zaloguj-kodem/" <> token}
+    code
   end
 
   defp assert_code_matches_input!(html, code) do
     [input] = Regex.run(~r/<input[^>]*name="user\[otp\]"[^>]*>/, html)
-    [maxlength] = Regex.run(~r/maxlength="(\d+)"/, input, capture: :all_but_first)
     [pattern] = Regex.run(~r/pattern="([^"]+)"/, input, capture: :all_but_first)
 
-    assert String.length(code) == String.to_integer(maxlength)
     assert Regex.match?(~r/\A(?:#{pattern})\z/, code)
   end
 
@@ -553,7 +509,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCodeTest do
     assert_email_sent(fn sent -> send(self(), {:sent, sent}) end)
     assert_received {:sent, %{text_body: body}}
 
-    code_and_link_path(body).code
+    code_in(body)
   end
 
   defp expire_subscription!(organization_id) do

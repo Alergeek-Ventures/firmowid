@@ -10,6 +10,15 @@ defmodule Firmowid.AccountsFixtures do
   def unique_user_email, do: "user#{System.unique_integer()}@example.com"
   def valid_user_password, do: "hello world!!"
 
+  @doc "Returns a signed-in account that has no company yet, as one that has just been made."
+  @spec user_without_company_fixture() :: User.t()
+  def user_without_company_fixture do
+    Core.register_with_password!(%{email: unique_user_email(), password: valid_user_password()},
+      authorize?: false,
+      actor: %{}
+    )
+  end
+
   @doc "Returns a valid NIP that no other fixture organization uses."
   @spec unique_nip() :: String.t()
   def unique_nip do

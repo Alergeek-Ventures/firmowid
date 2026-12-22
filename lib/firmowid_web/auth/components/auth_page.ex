@@ -36,6 +36,16 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     default: nil,
     doc: "where the way back to the choice of how to log in leads; it stands above the title"
 
+  attr :size, :atom,
+    default: :headline,
+    values: [:headline, :large],
+    doc:
+      "the title: the Headline (27px, the log-in and sign-up pages) or, on the screens of the sign-up flow's account step, the Page title (`page-title`) with the sentence under it set larger"
+
+  attr :back_patch, :boolean,
+    default: false,
+    doc: "the way back patches the LiveView that holds the screens instead of opening another one"
+
   attr :steady, :boolean,
     default: false,
     doc:
@@ -155,7 +165,21 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
             </script>
             <%!-- Chevron and text, 16px above the title, as on the sign-up flow's login screens. --%>
             <.link
-              :if={@back}
+              :if={@back && @back_patch}
+              id="login-back"
+              kind="unstyled"
+              patch={@back}
+              class={[
+                "group flex w-fit items-center gap-1 rounded text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:relative max-lg:after:absolute max-lg:after:-inset-x-2 max-lg:after:-inset-y-4 max-lg:after:content-['']",
+                @size == :large && "mt-2 mb-6",
+                @size != :large && "mb-4"
+              ]}
+            >
+              <Lucideicons.chevron_left class="size-4" aria-hidden="true" />
+              <span>{pgettext("registration", "Back to the choice of login")}</span>
+            </.link>
+            <.link
+              :if={@back && !@back_patch}
               id="login-back"
               kind="unstyled"
               navigate={@back}
@@ -170,9 +194,27 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
             </.link>
             <div :if={@steady and !@back} class="mb-4 h-[18px]" aria-hidden="true"></div>
             <.connection_logos :if={@connecting_client} app={@connecting_client.app} class="mb-6" />
-            <div class="flex flex-col gap-2">
-              <h1 class="text-2xl/tight font-semibold text-black">{@title}</h1>
-              <p :if={@lead} class="max-w-[283px] text-sm/normal text-grey-600">{@lead}</p>
+            <div class={[
+              "flex flex-col",
+              @size == :large && "gap-4",
+              @size != :large && "gap-2"
+            ]}>
+              <h1 class={[
+                @size == :large &&
+                  "page-title",
+                @size != :large && "text-2xl/tight font-semibold text-black"
+              ]}>
+                {@title}
+              </h1>
+              <p
+                :if={@lead}
+                class={[
+                  @size == :large && "text-base/[22px] text-grey-700",
+                  @size != :large && "max-w-[283px] text-sm/normal text-grey-600"
+                ]}
+              >
+                {@lead}
+              </p>
             </div>
             <div
               data-auth-content
@@ -257,13 +299,22 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     required: true,
     doc: "the page the button is on, sent with the attempt so both are counted apart"
 
+  attr :action, :string,
+    default: nil,
+    doc: "where the form posts instead, for a page that counts the attempt and keeps its own mark"
+
   attr :class, :any,
     default: nil,
     doc: "the space above it, which depends on what stands there"
 
   def google_button(assigns) do
     ~H"""
-    <.form for={%{}} action={Navigation.google_auth_path(@page)} method="post" class={@class}>
+    <.form
+      for={%{}}
+      action={@action || Navigation.google_auth_path(@page)}
+      method="post"
+      class={@class}
+    >
       <.button variant="outline" class="w-full gap-1.5 bg-white text-base/none font-medium">
         <svg class="size-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path

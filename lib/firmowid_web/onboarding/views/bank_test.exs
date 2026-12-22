@@ -11,6 +11,10 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
   alias Firmowid.OnboardingFixtures
 
   @moduletag capture_log: true
+
+  # The steps follow the account: whoever opens them is logged in already.
+  defp visitor_conn, do: log_in_user(build_conn(), Firmowid.AccountsFixtures.user_without_company_fixture())
+
   @requisition_id "0b6c0f6e-5d0e-4b1f-9a5c-3f1f6a9c1d11"
   @bank "SANDBOXFINANCE_SFIN0000"
 
@@ -49,8 +53,15 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     end)
   end
 
+  # The visitor starts over with another bank: the requisition under way is forgotten.
+  defp choose_another_bank(token) do
+    token
+    |> Core.get_onboarding_draft!()
+    |> Ash.Seed.update!(%{bank_state: :none, bank_requisition_id: nil})
+  end
+
   defp visitor do
-    conn = get(build_conn(), "/rejestracja")
+    conn = get(visitor_conn(), "/rejestracja/start")
     {recycle(conn), get_session(conn, "onboarding_draft_token")}
   end
 
@@ -101,6 +112,16 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     {:ok, view, _html} = live(recycle(returned), "/rejestracja/bank")
     assert_patch(view, "/rejestracja/plan", 2_000)
     assert {:ok, %{bank_state: :connected, last_step: :bank}} = Core.get_onboarding_draft(token)
+  end
+
+  test "a connected bank entered again stays, and its button goes on" do
+    {conn, token} = visitor()
+    draft(token, %{bank_state: :connected, last_step: :bank})
+    {:ok, view, html} = live(conn, "/rejestracja/bank")
+    refute html =~ "stamp-press"
+
+    view |> element("#bank-continue") |> render_click()
+    assert_patch(view, "/rejestracja/plan")
   end
 
   # GoCardless rarely answers on the first question; the stub then speaks with another status.
@@ -181,30 +202,14 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert {:ok, %{bank_state: :connected}} = Core.get_onboarding_draft(token)
   end
 
-  # While the consent is still processed the visitor may start over or skip, instead of only
-  # being able to go on with a connection nobody confirmed.
-  test "while the bank connects the visitor can choose a bank again" do
-    {conn, token} = visitor()
-    token |> draft() |> sent_to_bank()
-    {:ok, view, _html} = live(conn, "/rejestracja/bank")
-    assert {:ok, %{bank_state: :connecting}} = Core.get_onboarding_draft(token)
-
-    view |> element("#bank-again") |> render_click()
-    # A second click that left before the list replaced the button.
-    render_click(view, "wybierz-ponownie", %{})
-
-    assert has_element?(view, "#bank-search")
-
-    assert {:ok, %{bank_state: :none, bank_requisition_id: nil}} =
-             Core.get_onboarding_draft(token)
-  end
-
-  test "while the bank connects the visitor can skip it" do
+  # While the consent is still processed the screen offers only the way on; the handler that skips stays
+  # for a visitor whose page is older than the screen.
+  test "while the bank connects a skip is remembered" do
     {conn, token} = visitor()
     token |> draft() |> sent_to_bank()
     {:ok, view, _html} = live(conn, "/rejestracja/bank")
 
-    view |> element("#bank-skip") |> render_click()
+    render_click(view, "pomin", %{})
     assert_patch(view, "/rejestracja/plan")
     assert {:ok, %{bank_state: :skipped, last_step: :bank}} = Core.get_onboarding_draft(token)
   end
@@ -221,7 +226,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     {_conn, token} = visitor()
     token |> draft() |> sent_to_bank()
 
-    returned = get(build_conn(), "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
+    returned = get(visitor_conn(), "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
     assert redirected_to(returned) == "/rejestracja/bank/polaczono?stan=ok"
     {:ok, view, _html} = live(recycle(returned), "/rejestracja/bank/polaczono?stan=ok")
     assert has_element?(view, "#step-bank-elsewhere")
@@ -239,7 +244,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
 
   test "a visitor who has not reached the KSeF step is sent to the step they reached" do
     {conn, token} = visitor()
-    draft(token, %{last_step: :industry})
+    draft(token, %{last_step: :company})
 
     assert {:error, {:live_redirect, %{to: "/rejestracja/ksef"}}} =
              live(conn, "/rejestracja/bank")
@@ -279,10 +284,11 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert has_element?(view, "#bank-skip")
   end
 
-  test "while the bank connects, Next goes on to the plan and the bank keeps connecting" do
+  test "while the bank connects, the way on goes to the plan and the bank keeps connecting" do
     {conn, token} = visitor()
     token |> draft() |> sent_to_bank()
     {:ok, view, _html} = live(conn, "/rejestracja/bank")
+    refute has_element?(view, "#bank-skip")
 
     view |> element("#bank-next") |> render_click()
     assert_patch(view, "/rejestracja/plan")
@@ -313,7 +319,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
 
     assert {:ok, %{bank_state: :connecting}} = Core.get_onboarding_draft(token)
     {:ok, view, _html} = live(conn, "/rejestracja/bank")
-    assert has_element?(view, "#bank-again")
+    assert has_element?(view, "#bank-next")
     refute has_element?(view, "#bank-notice")
   end
 
@@ -321,8 +327,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     # The visitor chose another bank meanwhile.
     {conn, token} = visitor()
     token |> draft() |> sent_to_bank()
-    {:ok, view, _html} = live(conn, "/rejestracja/bank")
-    view |> element("#bank-again") |> render_click()
+    choose_another_bank(token)
 
     returned = get(conn, "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
     assert redirected_to(returned) == "/rejestracja/bank"
@@ -332,7 +337,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     {conn, token} = visitor()
     token |> draft() |> sent_to_bank()
     {:ok, view, _html} = live(conn, "/rejestracja/bank")
-    view |> element("#bank-skip") |> render_click()
+    render_click(view, "pomin", %{})
 
     returned = get(conn, "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
     assert redirected_to(returned) == "/rejestracja/bank"
@@ -344,11 +349,27 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     token |> draft() |> sent_to_bank()
     restub_status("RJ")
 
-    returned = get(build_conn(), "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
+    returned = get(visitor_conn(), "/rejestracja/bank/powrot/#{@bank}?ref=#{@requisition_id}")
     assert redirected_to(returned) == "/rejestracja/bank/polaczono?stan=blad"
     {:ok, view, _html} = live(recycle(returned), "/rejestracja/bank/polaczono?stan=blad")
     assert has_element?(view, "#step-bank-elsewhere")
     assert {:ok, %{bank_state: :failed}} = Core.get_onboarding_draft(token)
+  end
+
+  # While the consent is waited for, as after closing the bank's page, the visitor may pick another bank.
+  test "while the bank connects the visitor can choose a bank again" do
+    {conn, token} = visitor()
+    token |> draft() |> sent_to_bank()
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+
+    view |> element("#bank-again") |> render_click()
+    # A second click that left before the list replaced the button.
+    render_click(view, "wybierz-ponownie", %{"step" => "bank"})
+
+    assert has_element?(view, "#bank-search")
+
+    assert {:ok, %{bank_state: :none, bank_requisition_id: nil}} =
+             Core.get_onboarding_draft(token)
   end
 
   test "back from the bank leads to KSeF, and back from the plan to the bank" do
@@ -376,7 +397,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
 
     # GoCardless answers the return late: meanwhile the visitor chose another bank.
     Req.Test.stub(:bank_data_requisition, fn conn ->
-      Core.restart_onboarding_bank!(Core.get_onboarding_draft!(token))
+      choose_another_bank(token)
       Req.Test.json(conn, %{"status" => "LN", "accounts" => []})
     end)
 

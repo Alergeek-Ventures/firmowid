@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
   """
   use FirmowidWeb, :html
 
+  import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Onboarding.Components.CardDrawer
   import FirmowidWeb.Organization.Components.CompanyCard
@@ -16,6 +17,7 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
   import FirmowidWeb.Organization.Components.OnboardingStep
   import Phoenix.Component, except: [link: 1]
 
+  alias FirmowidWeb.Onboarding.Navigation
   alias Phoenix.LiveView.Rendered
 
   @doc "Renders the page around the step's form (the inner block)."
@@ -32,6 +34,10 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
   attr :roomy_back, :boolean,
     default: false,
     doc: "24px between the back link and the title, as on the login screens in Figma (16px on the steps)"
+
+  attr :reserve_back, :boolean,
+    default: true,
+    doc: "whether the place of the way back is kept when there is none; the last screen has it in Figma without"
 
   attr :back_patch, :boolean,
     default: false,
@@ -51,7 +57,7 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
 
   attr :login_path, :string,
     default: "/zaloguj",
-    doc: "where the header's \"Log in\" leads a visitor; in the middle of the steps, to the login that keeps their draft"
+    doc: "where the header's \"Log in\" leads a visitor; only a visitor without an account sees it"
 
   attr :card, :map,
     required: true,
@@ -75,9 +81,8 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
 
   attr :preview, :list,
     default: [],
-    doc: "the stamps shown faint before they are pressed, as the first steps show the industry once it is chosen"
+    doc: "the stamps shown faint before they are pressed"
 
-  attr :industry, :atom, default: :services
   attr :register, :boolean, default: false, doc: "whether the card's data came from the register"
   attr :edit, :any, default: nil, doc: "the event that starts correcting the data, or false"
 
@@ -116,22 +121,28 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
       <.onboarding_header
         home
         account={@header_account}
+        account_email={@current_user && to_string(@current_user.email)}
         login_path={@login_path}
         centered
         step={@bars}
+        step_count={Navigation.step_count()}
         back={@back && if(@back_patch, do: @back, else: {:navigate, @back})}
       />
 
       <div class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 pt-8 max-lg:pt-6">
         <div class="flex w-full flex-col gap-10 px-4 pb-(--onboarding-page-pb) sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-(--onboarding-column-gap) lg:pr-(--onboarding-gutter-right) lg:pb-12 lg:pl-(--onboarding-gutter-left)">
-          <section class={
-            [
-              "mx-auto flex w-full max-w-[640px] flex-col gap-4 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0 lg:pb-[calc(var(--cookie-banner-h,0px)-3rem)]",
-              # The title stands at the same height on every screen: the place of the way back is always kept,
-              # and the login screens, which put 8px more under it, take them off the top.
-              if(@roomy_back, do: "pt-2 lg:pt-0", else: "pt-2")
-            ]
-          }>
+          <section
+            id="onboarding-step-section"
+            phx-hook=".ShowError"
+            class={
+              [
+                "mx-auto flex w-full max-w-[640px] flex-col gap-4 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0 lg:pb-[calc(var(--cookie-banner-h,0px)-3rem)]",
+                # The title stands at the same height on every screen: the place of the way back is always kept,
+                # and the login screens, which put 8px more under it, take them off the top.
+                if(@roomy_back, do: "pt-2 lg:pt-0", else: "pt-2")
+              ]
+            }
+          >
             <.link
               :if={@back}
               id={@back_id}
@@ -143,12 +154,12 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
                 @roomy_back && "mb-2"
               ]}
             >
-              <Lucideicons.chevron_left class="size-4" aria-hidden="true" />
+              <Lucideicons.chevron_left class="size-4 text-black" aria-hidden="true" />
               <span>{@back_label || pgettext("registration", "Back")}</span>
             </.link>
 
             <div
-              :if={is_nil(@back)}
+              :if={is_nil(@back) and @reserve_back}
               class={["h-4.5 max-lg:hidden", @roomy_back && "mb-2"]}
               aria-hidden="true"
             >
@@ -159,35 +170,20 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
             </.onboarding_step>
           </section>
 
-          <div class="mx-auto hidden w-full max-w-[640px] lg:sticky lg:top-[calc(var(--onboarding-header-h)+2rem)] lg:mx-0 lg:block lg:w-auto lg:max-w-[640px] lg:min-w-0 lg:flex-1">
+          <%!-- The card stands in the same place on every step. The negative margin lets it use the page's
+          bottom padding, so scrolling a low window does not push it up (which the next step's scroll back to
+          the top would then show as a moving card). --%>
+          <div class="mx-auto hidden w-full max-w-[640px] lg:sticky lg:top-[calc(var(--onboarding-header-h)+2rem)] lg:mx-0 lg:-mb-12 lg:block lg:w-auto lg:max-w-[640px] lg:min-w-0 lg:flex-1">
             <%!-- One size on every screen, so the card stays where it is from step to step. --%>
-            <.company_card id="company-card" name={@name} rows={@rows} size={:full} steady>
+            <.company_card
+              id="company-card"
+              name={@name}
+              rows={@rows}
+              size={:full}
+              steady
+              stamps_layout={:end}
+            >
               <:stamps :let={card} :if={@stamps?}>
-                <%= cond do %>
-                  <% :industry in @stamped -> %>
-                    <.stamp
-                      faint
-                      card={card}
-                      text={industry_stamp_text(@industry)}
-                      icon={:receipt}
-                      rotate={-9}
-                      pressed={:industry in @pressed}
-                    />
-                  <% :industry in @preview -> %>
-                    <.stamp
-                      faint
-                      card={card}
-                      text={industry_stamp_text(@industry)}
-                      icon={:receipt}
-                      rotate={-9}
-                      preview
-                    />
-                  <% true -> %>
-                    <.stamp_slot
-                      label={gettext("Industry")}
-                      hint={gettext("step %{number}", number: 3)}
-                    />
-                <% end %>
                 <%= cond do %>
                   <% :ksef in @stamped -> %>
                     <.done_stamp
@@ -199,18 +195,12 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
                     />
                   <% :ksef in @preview -> %>
                     <.done_stamp card={card} label="KSeF" rotate={-5} preview faint />
+                  <% @card[:ksef_state] == :connecting -> %>
+                    <.stamp_place label="KSeF" hint={connecting_hint()} state={:pending} />
                   <% @active == :ksef -> %>
-                    <.stamp_slot
-                      label="KSeF"
-                      hint={
-                        if @card[:ksef_state] == :connecting,
-                          do: gettext("connecting"),
-                          else: gettext("step %{number}", number: 4)
-                      }
-                      state={:active}
-                    />
+                    <.stamp_place label="KSeF" hint={gettext("waiting for a stamp")} state={:active} />
                   <% true -> %>
-                    <.stamp_slot label="KSeF" hint={gettext("step %{number}", number: 4)} />
+                    <.stamp_place label="KSeF" hint={gettext("step %{number}", number: 3)} />
                 <% end %>
                 <%= cond do %>
                   <% :bank in @stamped -> %>
@@ -222,19 +212,15 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
                       pressed={:bank in @pressed}
                     />
                   <% @card[:bank_state] == :connecting -> %>
-                    <.stamp_slot
-                      label={gettext("Bank")}
-                      hint={gettext("connecting")}
-                      state={:pending}
-                    />
+                    <.stamp_place label={gettext("Bank")} hint={connecting_hint()} state={:pending} />
                   <% @active == :bank -> %>
-                    <.stamp_slot
+                    <.stamp_place
                       label={gettext("Bank")}
-                      hint={gettext("step %{number}", number: 5)}
+                      hint={gettext("waiting for a stamp")}
                       state={:active}
                     />
                   <% true -> %>
-                    <.stamp_slot label={gettext("Bank")} hint={gettext("step %{number}", number: 5)} />
+                    <.stamp_place label={gettext("Bank")} hint={gettext("step %{number}", number: 4)} />
                 <% end %>
               </:stamps>
               <%!-- Without stamps the rows stand where they do on every step. --%>
@@ -255,10 +241,31 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
         register={@register}
         edit={@edit || nil}
         stamps={@stamps}
-        closed_class="min-h-[163px]"
+        closed_class={[@action != [] && "min-h-[163px]"]}
       >
-        <:action>{render_slot(@action)}</:action>
+        <:action :if={@action != []}>{render_slot(@action)}</:action>
       </.card_drawer>
+
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".ShowError">
+        // A save the step refused: its message may stand below the fold, or under the drawer of a phone. The
+        // field named invalid (or what `to` names) is brought to the middle of what is in sight, and a field
+        // takes the focus.
+        export default {
+          mounted() {
+            this.handleEvent("onboarding:show-error", ({ to }) => {
+              // A frame later: after a submit LiveView gives the focus back to the field it was on, which
+              // would cut the scroll short.
+              requestAnimationFrame(() => {
+                const target = this.el.querySelector(to || "[aria-invalid='true']");
+                if (!target) return;
+                if (target.matches("input, select, textarea")) target.focus({ preventScroll: true });
+                const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                target.scrollIntoView({ block: "center", behavior: still ? "instant" : "smooth" });
+              });
+            });
+          },
+        };
+      </script>
     </div>
     """
   end
@@ -267,58 +274,60 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
   defp company_name(%{name: name, legal_form: nil}), do: name
   defp company_name(%{name: name, legal_form: form}), do: name <> " " <> form
 
-  # The card always has its four rows, blank where the visitor has not given the data yet. What the
+  # The card always has its three rows, blank where the visitor has not given the data yet. What the
   # register gave stands as plain text: the green highlighter of the first steps is not used here.
   defp card_rows(rows, _register?) do
-    for label <- ["NIP", gettext("Address"), "PKD", "VAT"] do
+    for label <- ["NIP", gettext("Address"), "VAT"] do
       value = Enum.find_value(rows, &(&1.label == label && &1.value))
       %{label: label, value: value, fresh: false}
     end
   end
 
   defp sheet_stamps(assigns) do
-    industry? = :industry in assigns.stamped
-
-    [
-      %{
-        kind: :industry,
-        state:
-          cond do
-            industry? -> :done
-            :industry in assigns.preview -> :preview
-            true -> :waiting
-          end,
-        text: industry_stamp_text(assigns.industry),
-        icon: :receipt,
-        rotate: -9,
-        label: gettext("Industry"),
-        hint: gettext("step %{number}", number: 3)
-      },
-      ksef_sheet_stamp(assigns),
-      bank_sheet_stamp(assigns)
-    ]
+    [ksef_sheet_stamp(assigns), bank_sheet_stamp(assigns)]
   end
 
-  defp ksef_sheet_stamp(%{stamped: stamped, active: active, card: card}) do
+  defp ksef_sheet_stamp(%{stamped: stamped, card: card}) do
     {state, hint} =
       cond do
         :ksef in stamped -> {:done, ""}
-        card[:ksef_state] == :connecting -> {:waiting, gettext("connecting")}
-        active == :ksef -> {:waiting, gettext("step %{number}", number: 4)}
-        true -> {:waiting, gettext("step %{number}", number: 4)}
+        card[:ksef_state] == :connecting -> {:waiting, connecting_hint()}
+        true -> {:waiting, gettext("step %{number}", number: 3)}
       end
 
-    %{kind: :ksef, state: state, rotate: 3, label: "KSeF", hint: hint}
+    %{state: state, rotate: 3, label: "KSeF", hint: hint}
+  end
+
+  @doc "The button that goes on from a connection step the visitor entered when it was already made."
+  @spec next_step_button(map()) :: Rendered.t()
+  attr :step, :atom, required: true
+  attr :id, :string, default: nil
+  attr :class, :any, default: nil
+
+  def next_step_button(assigns) do
+    ~H"""
+    <.button
+      id={@id}
+      variant="special"
+      type="button"
+      phx-click="dalej"
+      phx-value-step={@step}
+      class={["h-12 w-full gap-1.5 text-base/none lg:h-9", @class]}
+    >
+      {pgettext("registration", "Continue")}
+      <.figma_icon name="chevron_right" class="size-5" />
+    </.button>
+    """
   end
 
   defp bank_sheet_stamp(%{stamped: stamped, card: card}) do
     {state, hint} =
       cond do
         :bank in stamped -> {:done, ""}
-        card[:bank_state] == :connecting -> {:waiting, gettext("connecting")}
-        true -> {:waiting, gettext("step %{number}", number: 5)}
+        card[:bank_state] == :connecting -> {:waiting, connecting_hint()}
+        true -> {:waiting, gettext("step %{number}", number: 4)}
       end
 
-    %{kind: :bank, state: state, rotate: -5, label: gettext("Bank"), hint: hint}
+    %{state: state, rotate: -5, label: gettext("Bank"), hint: hint}
   end
 end

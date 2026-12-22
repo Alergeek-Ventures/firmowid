@@ -14,11 +14,13 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   alias AshAuthentication.Jwt
   alias Assent.HTTPAdapter.HTTPResponse
   alias Firmowid.Core
+  alias Firmowid.Core.User
   alias FirmowidWeb.Auth.Utilities.Navigation
 
   require Ash.Query
 
   @google_failed "Logowanie Google nie powiodło się. Spróbuj ponownie."
+  @google_password_account "Ten adres email ma już konto z hasłem. Aby zalogować się przez Google, najpierw zresetuj hasło."
 
   defmodule FakeGoogle do
     @moduledoc """
@@ -302,7 +304,7 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
       refute get_session(conn, :user_token)
 
       assert [] =
-               Firmowid.Core.User
+               User
                |> Ash.Query.filter(email == ^email)
                |> Ash.read!(authorize?: false)
 
@@ -314,7 +316,7 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
                |> Ash.read!(authorize?: false)
     end
 
-    test "a Google address of an unconfirmed password account lands on the password reset page with no session",
+    test "Google refuses an unconfirmed password account on both login screens, and the password still works",
          %{conn: conn, key: key} do
       existing = user_fixture()
       assert is_nil(existing.confirmed_at)
@@ -325,14 +327,26 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
         {FakeGoogle, key: key, email: to_string(existing.email)}
       )
 
-      conn = capture_conn(fn -> google_sign_in(conn) end)
+      from_login = capture_conn(fn -> google_sign_in(conn) end)
 
-      assert redirected_to(conn) == ~p"/resetuj-haslo"
+      assert redirected_to(from_login) == ~p"/zaloguj"
+      assert Phoenix.Flash.get(from_login.assigns.flash, :error) == @google_password_account
+      refute get_session(from_login, :user_token)
 
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
-               "Ten adres email ma już konto z hasłem. Aby zalogować się przez Google, najpierw zresetuj hasło."
+      from_sign_up = capture_conn(fn -> google_sign_in(build_conn(), :account) end)
 
-      refute get_session(conn, :user_token)
+      assert redirected_to(from_sign_up) == ~p"/rejestracja"
+      refute get_session(from_sign_up, :user_token)
+      {:ok, view, _html} = from_sign_up |> recycle() |> live(~p"/rejestracja")
+      assert render(view) =~ @google_password_account
+
+      with_password =
+        post(build_conn(), ~p"/auth/user/password/sign_in", %{
+          "user" => %{"email" => to_string(existing.email), "password" => valid_user_password()}
+        })
+
+      assert get_session(with_password, :user_token)
+      assert User.get!(existing.id, authorize?: false).hashed_password == existing.hashed_password
     end
   end
 
@@ -351,7 +365,10 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   # Submits the Google button on the given page, which counts the attempt and then
   # starts the OAuth flow that sends the browser to Google.
   defp start_google(conn, page \\ :login) do
-    conn = post(conn, Navigation.google_auth_path(page))
+    path =
+      if page == :account, do: ~p"/rejestracja/google", else: Navigation.google_auth_path(page)
+
+    conn = post(conn, path)
     assert redirected_to(conn) == ~p"/auth/user/google"
 
     conn |> recycle() |> get(~p"/auth/user/google")

@@ -59,7 +59,6 @@ defmodule FirmowidWeb.Auth.Views.LoginTest do
       "/zaloguj",
       "/zaloguj-haslem",
       "/zaloguj-kodem",
-      "/zaloguj-kodem/dowolny-token",
       "/zarejestruj",
       "/resetuj-haslo"
     ]

@@ -116,33 +116,30 @@ defmodule Firmowid.Analytics do
 
   @consent_values %{accepted: "accepted", rejected: "rejected", undecided: "undecided"}
   @registration_outcomes [:success, :email_taken, :password_too_short, :other]
-  @google_auth_pages [:registration, :login, :onboarding, :onboarding_team]
+  @google_auth_pages [:registration, :login, :onboarding]
   @google_auth_results [
     :account_created,
     :signed_in,
-    :password_account_exists,
     :access_blocked,
     :error
   ]
 
   # The screens of the sign-up flow (FirmowidWeb.Onboarding), named as its routes' actions are.
   @registration_steps [
+    :account,
+    :email,
+    :password,
+    :code,
     :start,
     :company,
-    :industry,
     :ksef,
     :bank,
     :plan,
-    :team,
-    :login,
-    :login_in_steps,
-    :team_login
+    :team
   ]
   @nip_check_results [:found, :not_found, :invalid, :degraded]
-  # Whose sign-in code it is: a visitor founding a company, or a person joining a team.
-  @registration_flows [:company, :team]
-  @login_outcomes [:founded, :joined, :attached, :back_to_flow, :none]
-  @login_outcome_reasons [:incomplete, :rolled_back, :not_yours, :join_failed, nil]
+  # Whose sign-in code it is: the account screens of the sign-up flow ask for it.
+  @registration_flows [:account]
 
   @doc """
   Synchronizes the current account email to its PostHog person profile, independently of browser consent.
@@ -369,52 +366,6 @@ defmodule Firmowid.Analytics do
   def capture_registration_code_rejected(_properties, _visitor), do: :ok
 
   @doc """
-  Captures a visitor shown that the link of the sign-up flow's email stopped working, anonymously.
-
-  A visitor who rejected the cookie banner is not captured at all.
-  """
-  @spec capture_registration_link_expired(map(), visitor()) :: :ok
-  def capture_registration_link_expired(%{flow: flow}, visitor) when flow in @registration_flows do
-    capture_anonymous_event(
-      "registration_link_expired",
-      %{"flow" => Atom.to_string(flow)},
-      visitor
-    )
-  end
-
-  def capture_registration_link_expired(_properties, _visitor), do: :ok
-
-  @doc """
-  Captures what a login begun in the sign-up flow came to (see
-  FirmowidWeb.Auth.Controllers.AuthController): the company founded, the team joined, the draft
-  tied to the account, back to the flow with the reason, or nothing. Account-linked, as
-  `capture_user_signed_in/3` is.
-  """
-  @spec capture_registration_login_outcome(
-          map(),
-          :password | :google | :email_code,
-          map(),
-          visitor()
-        ) :: :ok
-  def capture_registration_login_outcome(%{id: user_id}, method, %{outcome: outcome, reason: reason}, visitor)
-      when not is_nil(user_id) and method in [:password, :google, :email_code] and outcome in @login_outcomes and
-             reason in @login_outcome_reasons do
-    properties = %{
-      "outcome" => Atom.to_string(outcome),
-      "reason" => reason && Atom.to_string(reason)
-    }
-
-    capture_account_event(
-      "registration_login_outcome",
-      user_id,
-      method,
-      put_ip(properties, visitor)
-    )
-  end
-
-  def capture_registration_login_outcome(_user, _method, _properties, _visitor), do: :ok
-
-  @doc """
   Captures a sign-up attempt that the form itself rejected, with the reason it did.
 
   A valid form is submitted to the controller, which captures the attempt there with its real
@@ -434,7 +385,7 @@ defmodule Firmowid.Analytics do
 
   @doc """
   Captures a visitor starting Google from the sign-up or sign-in page, or from the sign-up flow
-  (`:onboarding` for a company, `:onboarding_team` for a person joining a team), anonymously.
+  (`:onboarding`), anonymously.
 
   A visitor who rejected the cookie banner is not captured at all.
   """

@@ -1,25 +1,27 @@
 defmodule FirmowidWeb.Onboarding.Views.Nip do
   @moduledoc """
-  The NIP step of the sign-up flow (Figma "04 – NIP"): the person types the company's NIP and an
-  e-mail address, and the company card beside the form fills in with what the register knows.
+  The NIP step of the sign-up flow (Figma "04 – NIP"): the person types the company's NIP, and the company
+  card beside the form fills in with what the register knows. Under the company's details the person
+  says whether it is an active VAT payer or exempt from VAT, and for an exempt one the kind of
+  exemption (and, for another basis, its legal basis). The register's answer is the default.
 
-  The step has seven faces, each driven by the assigns: waiting for a NIP, a NIP with a wrong
-  check digit, a company found (and corrected by hand), a NIP the register does not know, a
-  register that does not answer, and a company that already has an account.
+  The step has six faces, each driven by the assigns: waiting for a NIP, a NIP with a wrong
+  check digit, a company found (and corrected by hand), a NIP the register does not know, and a
+  register that does not answer.
 
   The lookup (`FirmowidWeb.Onboarding.Utilities.Registry`) runs in the background, so a visitor
   who types another NIP meanwhile is not answered with the old one. "This is my company" saves
-  the answers in the visitor's onboarding draft and goes on to the industry; for an address that
-  already has an account it saves them too and leads to the login in the steps, after which the
-  account goes on with the industry. Coming back to the page restores them. In development
+  the answers in the visitor's onboarding draft and goes on to KSeF. Coming back to the page restores them. In development
   `FirmowidWeb.Onboarding.Utilities.DevPreview` can force each state with made-up data.
   """
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Inputs, only: [input: 1]
   import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.Reveal
+  import FirmowidWeb.Onboarding.Components.Segmented
   import FirmowidWeb.Onboarding.Components.StepPage
   import FirmowidWeb.Onboarding.Utilities.CardData, only: [abbreviate_form: 1, split_name: 1]
   import Phoenix.Component, except: [link: 1]
@@ -29,9 +31,10 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   alias Firmowid.Core.LegalForm
   alias Firmowid.Core.Nip
   alias Firmowid.Degradation
+  alias Firmowid.Invoicing.VatExemption, as: VatExemptionTypes
+  alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Plugs.ClientAddress
-  alias FirmowidWeb.Onboarding.Utilities.AccountCheck
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DevPreview
   alias FirmowidWeb.Onboarding.Utilities.Registry
@@ -39,8 +42,15 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   alias Phoenix.LiveView.JS
 
   @manual [:corrected, :not_found, :unavailable, :manual]
-  # As strict as the company's own e-mail (`Firmowid.Core.Organization`), which this address becomes.
-  @email_format ~r/^[^\s@,;:<>"()\[\]\\]+@[^\s@,;:<>"()\[\]\\]+\.[^\s@,;:<>"()\[\]\\]+$/
+
+  # The VAT answers a company starts from while the register has said nothing: an active payer, and for an exempt
+  # one the small-business exemption of art. 113, which the first steps of the app default to.
+  @vat_defaults [
+    vat_payer?: true,
+    exemption_type: "art_113",
+    exemption_basis: "",
+    basis_error: nil
+  ]
 
   @impl true
   def mount(params, session, socket) do
@@ -52,10 +62,6 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
        no_padding: true,
        page_title: pgettext("registration", "Company NIP"),
        nip: "",
-       email: "",
-       email_error: nil,
-       email_registered?: false,
-       checked_email: nil,
        company_name: "",
        display_name: "",
        address: "",
@@ -70,16 +76,15 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
        derived?: false,
        focus_name?: false
      )
+     |> assign(@vat_defaults)
      |> restore_draft()
-     |> assign_signed_in_email()
      |> assign(DevPreview.forced_state(params))
      |> update(:nip, &CardData.format_nip/1)
-     |> check_email()
      |> derive()}
   end
 
   # A visitor who comes back finds what they saved: the company as the register gave it, with
-  # their corrections, and their e-mail address.
+  # their corrections and their VAT answers.
   defp restore_draft(%{assigns: %{onboarding_draft: %{nip: nip} = draft}} = socket) when is_binary(nip) do
     snapshot = draft.registry_snapshot
     company = snapshot && company_from_snapshot(nip, snapshot)
@@ -87,7 +92,9 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     assign(socket,
       nip: nip,
       stamped: CardData.stamped(draft),
-      email: to_string(draft.email || ""),
+      vat_payer?: vat_payer_of(draft, company),
+      exemption_type: draft.vat_exemption_type |> Kernel.||(:art_113) |> Atom.to_string(),
+      exemption_basis: draft.vat_exemption_basis || "",
       company_name: draft.name || "",
       display_name:
         draft.display_name || (company && CompanyCard.suggested_display_name(draft.name || "")) ||
@@ -100,14 +107,13 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
   defp restore_draft(socket), do: socket
 
-  # A signed-in account founding a company has its address already: the field shows it, locked, and
-  # says whether it is the address of the Google account the person logged in with.
-  defp assign_signed_in_email(%{assigns: %{user: %{email: email} = user}} = socket) do
-    google? = Core.read_user_identity_for_strategy!(user.id, "google", actor: user) != []
-    assign(socket, email: to_string(email), google?: google?)
-  end
+  # What the visitor answered stands; a draft without an answer is the register's.
+  defp vat_payer_of(%{is_vat_payer: saved}, _company) when is_boolean(saved), do: saved
+  defp vat_payer_of(_draft, company), do: register_vat_payer(company)
 
-  defp assign_signed_in_email(socket), do: assign(socket, :google?, false)
+  # A company the register does not know, or whose status it does not give, starts as an active payer.
+  defp register_vat_payer(%{vat_payer?: vat_payer?}) when is_boolean(vat_payer?), do: vat_payer?
+  defp register_vat_payer(_company), do: true
 
   defp company_from_snapshot(nip, snapshot) do
     %{
@@ -147,6 +153,10 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
      |> derive()}
   end
 
+  def handle_event("vat", %{"choice" => value}, socket) do
+    {:noreply, socket |> assign(vat_payer?: value == "payer", basis_error: nil) |> derive()}
+  end
+
   def handle_event("zamknij-komunikat", _params, socket) do
     {:noreply, assign(socket, :notice_open?, false)}
   end
@@ -158,49 +168,22 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   end
 
   defp submit(%{assigns: %{can_continue?: true}} = socket) do
-    case validate_email(socket.assigns.email, socket.assigns.user) do
-      # The check of the screen may have been left out (over its limit, or before the address was
-      # complete), so the save asks again. It counts against a limit of its own (see
-      # `AccountCheck.before_save/2`) and, when over it, asks to try again in a moment.
-      :ok when is_nil(socket.assigns.user) ->
-        case AccountCheck.before_save(socket.assigns.email, socket.assigns.client_ip) do
-          :free ->
-            save_and_continue(socket)
-
-          # Nothing typed is lost: the draft is saved and the visitor logs in to their account,
-          # which takes it over and goes on with the industry.
-          :registered ->
-            {:noreply,
-             socket
-             |> assign(
-               checked_email: String.trim(socket.assigns.email),
-               email_registered?: true,
-               email_error: nil
-             )
-             |> save_draft()
-             |> push_navigate(to: Navigation.in_steps_path(:industry))}
-
-          :limited ->
-            {:noreply, assign(socket, :email_error, pgettext("registration", "Try again in a moment."))}
-        end
-
-      :ok ->
-        save_and_continue(socket)
-
-      {:error, message} ->
-        {:noreply, assign(socket, :email_error, message)}
+    if basis_missing?(socket.assigns) do
+      {:noreply,
+       socket
+       |> assign(:basis_error, gettext("Provide the legal basis for the VAT exemption."))
+       |> push_event("onboarding:show-error", %{})}
+    else
+      {:noreply, socket |> save_draft() |> push_patch(to: Navigation.next_path(:company))}
     end
   end
 
   defp submit(socket), do: {:noreply, socket}
 
-  defp save_and_continue(socket) do
-    {:noreply,
-     socket
-     |> assign(:email_error, nil)
-     |> save_draft()
-     |> push_patch(to: Navigation.next_path(:company))}
-  end
+  # The legal basis of the other kind is required, as the company asks it of itself: spaces alone are none.
+  defp basis_missing?(%{vat_payer?: false, exemption_type: "other", exemption_basis: basis}), do: String.trim(basis) == ""
+
+  defp basis_missing?(_assigns), do: false
 
   @impl true
   def handle_async(:look_up, {:ok, {nip, outcome}}, socket) do
@@ -238,6 +221,8 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
     assign(socket,
       lookup: :found,
+      # What the register says of the company's VAT is the answer to start from.
+      vat_payer?: register_vat_payer(company),
       # As in the old sign-up: the name the app shows starts as the name without the legal form.
       display_name: CompanyCard.suggested_display_name(abbreviate_form(company.name)),
       company: %{
@@ -262,15 +247,30 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       nip: nip,
       # The stamps belong to the company of the earlier NIP.
       stamped: if(changed?, do: [], else: socket.assigns.stamped),
-      email: params["email"] || socket.assigns.email,
       company_name: params["company_name"] || socket.assigns.company_name,
       display_name: params["display_name"] || socket.assigns.display_name,
       address: params["address"] || socket.assigns.address
     )
-    |> then(fn socket ->
-      if params["email"], do: socket |> assign(:email_error, nil) |> check_email(), else: socket
-    end)
+    |> apply_exemption(params)
     |> then(fn socket -> if changed?, do: look_up(socket), else: socket end)
+  end
+
+  # The kind of exemption and its legal basis come with the form; a kind the app does not know is left as it was.
+  defp apply_exemption(socket, params) do
+    type = params["vat_exemption_type"]
+
+    type =
+      if type in Enum.map(VatExemptionTypes.valid_types(), &Atom.to_string/1),
+        do: type,
+        else: socket.assigns.exemption_type
+
+    edited? = not is_nil(params["vat_exemption_basis"] || params["vat_exemption_type"])
+
+    assign(socket,
+      exemption_type: type,
+      exemption_basis: params["vat_exemption_basis"] || socket.assigns.exemption_basis,
+      basis_error: if(edited?, do: nil, else: socket.assigns.basis_error)
+    )
   end
 
   # A new NIP starts the step over; only a complete, correct one is looked up, and an answer
@@ -280,15 +280,17 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     ip = socket.assigns.client_ip
     socket = cancel_async(socket, :look_up)
 
-    reset = [
-      lookup: :idle,
-      company: nil,
-      company_name: "",
-      display_name: "",
-      address: "",
-      notice_open?: true,
-      focus_name?: false
-    ]
+    # Another NIP is another company: its VAT answers start over.
+    reset =
+      [
+        lookup: :idle,
+        company: nil,
+        company_name: "",
+        display_name: "",
+        address: "",
+        notice_open?: true,
+        focus_name?: false
+      ] ++ @vat_defaults
 
     cond do
       Nip.valid?(digits) ->
@@ -305,40 +307,6 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     end
   end
 
-  # An address that already has an account is only said so: the step goes on. A signed-in account has
-  # no field for it.
-  defp check_email(%{assigns: %{user: %{}}} = socket), do: socket
-
-  defp check_email(socket) do
-    email = String.trim(socket.assigns.email)
-
-    if email == socket.assigns.checked_email do
-      socket
-    else
-      assign(socket,
-        checked_email: email,
-        email_registered?: AccountCheck.registered?(email, socket.assigns.client_ip)
-      )
-    end
-  end
-
-  defp validate_email(_email, %{}), do: :ok
-
-  defp validate_email(email, nil) do
-    email = String.trim(email)
-
-    cond do
-      email == "" ->
-        {:error, pgettext("registration", "Enter your e-mail address.")}
-
-      not Regex.match?(@email_format, email) ->
-        {:error, pgettext("registration", "This e-mail address looks wrong. Check it for typos.")}
-
-      true ->
-        :ok
-    end
-  end
-
   defp save_draft(socket) do
     assigns = socket.assigns
     attrs = draft_attrs(assigns)
@@ -349,7 +317,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
           Core.start_onboarding_draft!(
             Map.merge(attrs, %{
               token: assigns.onboarding_draft_token,
-              user_id: assigns.user && assigns.user.id
+              user_id: assigns.user.id
             })
           )
 
@@ -367,6 +335,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
   defp draft_attrs(assigns, name, address) do
     company = assigns.company
+    exempt? = not assigns.vat_payer?
 
     %{
       nip: Nip.normalize_digits(assigns.nip),
@@ -375,30 +344,13 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       display_name: String.trim(assigns.display_name),
       address: address,
       legal_form: legal_form(name),
-      is_vat_payer: vat_payer(assigns),
-      email: String.trim(assigns.email)
+      is_vat_payer: assigns.vat_payer?,
+      vat_exemption_type: if(exempt?, do: String.to_existing_atom(assigns.exemption_type)),
+      vat_exemption_basis:
+        if(exempt? and assigns.exemption_type == "other",
+          do: String.trim(assigns.exemption_basis)
+        )
     }
-  end
-
-  # The draft whose company is the one on the form: its later answers (the industry step's) still
-  # hold for it. Another NIP is another company, and its answers start over.
-  defp same_company_draft(%{nip: nip, onboarding_draft: %{nip: saved_nip} = draft}) when is_binary(saved_nip),
-    do: if(Nip.normalize_digits(nip) == saved_nip, do: draft)
-
-  defp same_company_draft(_assigns), do: nil
-
-  # Re-submitting this step for the company the draft already holds must not lose the industry
-  # step's VAT answer: a company the register does not know carries no status of its own, and one
-  # restored from its snapshot carries the register's, which the visitor's answer already replaced.
-  defp vat_payer(%{company: company} = assigns) do
-    case same_company_draft(assigns) do
-      %{industry: industry, is_vat_payer: saved}
-      when not is_nil(industry) and is_boolean(saved) ->
-        saved
-
-      _none ->
-        company && company.vat_payer?
-    end
   end
 
   defp snapshot(company) do
@@ -438,21 +390,13 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
   defp card(%{lookup: :found, company: company} = assigns, _digits) do
     {name, legal_form} = split_name(company.name)
 
-    %{
-      name: name,
-      legal_form: legal_form,
-      rows: company_rows(assigns, company.address)
-    }
+    %{name: name, legal_form: legal_form, rows: company_rows(assigns, company.address)}
   end
 
   defp card(%{lookup: :corrected} = assigns, _digits) do
     {name, legal_form} = split_name(abbreviate_form(assigns.company_name))
 
-    %{
-      name: name,
-      legal_form: legal_form,
-      rows: company_rows(assigns, assigns.address)
-    }
+    %{name: name, legal_form: legal_form, rows: company_rows(assigns, assigns.address)}
   end
 
   defp card(%{lookup: lookup} = assigns, digits) when lookup in [:not_found, :unavailable, :manual] do
@@ -465,18 +409,17 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
         CardData.rows(
           NIP: CardData.format_nip(digits),
           Address: assigns.address,
-          VAT: CardData.vat_label(vat_payer(assigns))
+          VAT: CardData.vat_label(assigns.vat_payer?)
         )
     }
   end
 
-  # The VAT row shows the industry step's answer once the draft holds one for this NIP.
+  # The VAT row shows the status as it is chosen on the form.
   defp company_rows(%{company: company} = assigns, address) do
     CardData.rows(
       NIP: CardData.format_nip(company.nip),
       Address: address,
-      PKD: company.activity,
-      VAT: CardData.vat_label(vat_payer(assigns))
+      VAT: CardData.vat_label(assigns.vat_payer?)
     )
   end
 
@@ -559,10 +502,8 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
       back={Navigation.previous_path(:company)}
       back_id="nip-back"
       back_patch
-      login_path={Navigation.header_login_path(@onboarding_draft, :company)}
       card={@card}
       stamped={@stamped}
-      industry={(@onboarding_draft && @onboarding_draft.industry) || :services}
       register={@lookup in [:found, :corrected]}
       edit={@lookup == :found && "edytuj"}
     >
@@ -573,7 +514,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
         <p class="text-base/[22px] text-grey-700">
           {pgettext(
             "registration",
-            "We'll fetch the name, address and PKD from the register. On the card you'll see right away what we found."
+            "We'll fetch the name and address from the register. On the card you'll see right away what we found."
           )}
         </p>
       </div>
@@ -679,53 +620,51 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
               maxlength="255"
             />
           </.reveal>
-          <.reveal :if={is_nil(@user)} id="reveal-email" animate={@animate?}>
-            <.onboarding_field
-              id="email"
-              name="email"
-              type="text"
-              inputmode="email"
-              label={gettext("E-mail")}
-              value={@email}
-              autocomplete="email"
-              maxlength="255"
-              placeholder="jan@twojafirma.pl"
-              error={@email_error}
-              hint={pgettext("registration", "We'll send a login code to this address.")}
-              phx-debounce="400"
-            />
-            <div id="email-account" role="status">
-              <.reveal :if={@email_registered?} id="reveal-email-account" animate={@animate?}>
-                <.notice
-                  id="email-account-notice"
-                  kind={:info}
-                  title={
-                    pgettext("registration", "You already have an account created for this address.")
-                  }
-                  body={
-                    pgettext(
-                      "registration",
-                      "Go on and log in to it to finish setting up your company."
-                    )
-                  }
-                />
-              </.reveal>
+          <%!-- The VAT status, as in the old sign-up: what the register says is chosen, and an exempt company says the kind of exemption and, for another basis, its legal basis. --%>
+          <.reveal :if={@lookup == :found or manual?(@lookup)} id="reveal-vat" animate={@animate?}>
+            <.segmented
+              id="vat"
+              label="VAT"
+              event="vat"
+              selected={if @vat_payer?, do: "payer", else: "exempt"}
+            >
+              <:segment value="payer">{pgettext("registration", "Active VAT payer")}</:segment>
+              <:segment value="exempt">{pgettext("registration", "Exempt from VAT")}</:segment>
+            </.segmented>
+          </.reveal>
+          <.reveal
+            :if={(@lookup == :found or manual?(@lookup)) and !@vat_payer?}
+            id="reveal-vat-exemption"
+            animate={@animate?}
+          >
+            <div class="flex flex-col gap-1.5">
+              <label for="vat-exemption-type" class="text-sm/[1.35] text-grey-700">
+                {gettext("VAT exemption")}
+              </label>
+              <.input
+                id="vat-exemption-type"
+                type="select"
+                name="vat_exemption_type"
+                value={@exemption_type}
+                options={VatExemption.options()}
+              />
             </div>
           </.reveal>
-          <%!-- A signed-in account sees the address the company is founded with, which it cannot change here. --%>
-          <.reveal :if={@user} id="reveal-account-email" animate={@animate?}>
+          <.reveal
+            :if={
+              (@lookup == :found or manual?(@lookup)) and !@vat_payer? and @exemption_type == "other"
+            }
+            id="reveal-vat-basis"
+            animate={@animate?}
+          >
             <.onboarding_field
-              id="account-email"
-              name="account_email"
-              type="email"
-              label={gettext("E-mail")}
-              value={@email}
-              disabled
-              hint={
-                if @google?,
-                  do: pgettext("registration", "You log in with this Google account."),
-                  else: pgettext("registration", "You log in with this address.")
-              }
+              id="vat-exemption-basis"
+              name="vat_exemption_basis"
+              label={gettext("Legal basis for the VAT exemption")}
+              value={@exemption_basis}
+              maxlength="256"
+              autocomplete="off"
+              error={@basis_error}
             />
           </.reveal>
         </div>

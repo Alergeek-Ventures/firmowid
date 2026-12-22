@@ -217,8 +217,9 @@ defmodule FirmowidWeb.Organization.Views.Index do
             </h1>
             <%!-- Editing a company already has its details, so there is nothing to promise about the register. --%>
             <p :if={is_nil(@organization)} class="text-base/[22px] text-grey-700">
-              {gettext(
-                "We will fetch the name, the address and the PKD from the register. The card will show what we found."
+              {pgettext(
+                "registration",
+                "We'll fetch the name and address from the register. On the card you'll see right away what we found."
               )}
             </p>
           </div>
@@ -369,10 +370,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
               title={label}
               icon={Industry.icon(industry)}
               description={Industry.description(industry)}
-              note={
-                @company.pkd && @company.suggested_industry == industry &&
-                  gettext("matches PKD %{code}", code: @company.pkd)
-              }
             />
           </fieldset>
 
@@ -466,9 +463,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
             {gettext("Join your team.")}
           </h1>
           <p class="text-base/[22px] text-grey-700">
-            {gettext(
-              "Enter the code from the invitation you got from your employer. You will find it in the email from Firmowid."
-            )}
+            {pgettext("registration", "Enter the invitation code. You'll get it from your employer.")}
           </p>
         </div>
 
@@ -1334,7 +1329,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
       # The NIP is shown as it is typed, so the card answers every look at it.
       %{label: "NIP", value: format_nip_typed(Nip.normalize_digits(nip || ""))},
       %{label: gettext("Address"), value: nil},
-      %{label: "PKD", value: nil},
       %{label: "VAT", value: nil}
     ]
   end
@@ -1355,11 +1349,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
         fresh: fresh? and register_matches?(register, company.address, & &1.address)
       },
       %{
-        label: "PKD",
-        value: company.pkd && "#{company.pkd} #{company.pkd_name}",
-        fresh: fresh? and register_matches?(register, company.pkd, & &1.pkd)
-      },
-      %{
         label: "VAT",
         value: vat_label(company.vat_payer?),
         fresh: fresh? and register_matches?(register, company.vat_payer?, & &1.vat_payer?)
@@ -1369,15 +1358,11 @@ defmodule FirmowidWeb.Organization.Views.Index do
     card_rows(rows, register, organization)
   end
 
-  # The register answered, so the card shows every row it filled in, also VAT without a PKD.
-  defp card_rows(rows, register, _organization) when not is_nil(register),
-    do: Enum.reject(rows, &(&1.label == "PKD" and is_nil(&1.value)))
-
-  # The company being edited keeps the rows it has, as on the first steps.
-  defp card_rows(rows, nil, organization) when not is_nil(organization), do: Enum.reject(rows, &(&1.label == "PKD"))
-
-  # Entered by hand: there is no activity or VAT status to show beside the NIP and the address.
+  # Entered by hand: there is no VAT status to show beside the NIP and the address.
   defp card_rows(rows, nil, nil), do: Enum.take(rows, 2)
+
+  # The register answered or the company is being edited: every row.
+  defp card_rows(rows, _register, _organization), do: rows
 
   # A row keeps the highlighter of the register until its value is changed by hand.
   defp register_matches?(nil, _value, _field), do: false
