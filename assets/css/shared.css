@@ -193,6 +193,13 @@
   font-weight: 400;
 }
 
+/* Long-form reading in a conversation: the size of its input. No colour, as role-body. */
+@utility role-conversation {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 400;
+}
+
 /* No colour: body text is grey-700 by default (DESIGN.md) and text that is grey-900 stays so. */
 @utility role-body {
   font-size: var(--text-sm);
