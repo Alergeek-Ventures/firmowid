@@ -21,7 +21,7 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
   @employee_projects_view_params Map.new(@employee_projects_view_values, fn {key, value} ->
                                    {value, key}
                                  end)
-  @counterparty_param_keys ~w(filtr_faktur powrot_do)
+  @counterparty_param_keys ~w(filtr_faktur powrot_do nalezy_do)
   @counterparties_param_keys ~w(szukaj typ)
   @employees_param_keys ~w(miesiac szukaj)
   @projects_param_keys ~w(miesiac szukaj)
@@ -30,6 +30,7 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
   @param_atom_keys %{
     "filtr_faktur" => :filtr_faktur,
     "powrot_do" => :powrot_do,
+    "nalezy_do" => :nalezy_do,
     "szukaj" => :szukaj,
     "typ" => :typ,
     "miesiac" => :miesiac,

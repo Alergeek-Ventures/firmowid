@@ -984,7 +984,7 @@ msgstr ""
 
 #: lib/firmowid/invoicing/validations/validate_third_parties.ex
 #, elixir-autogen, elixir-format
-msgid "A local government unit or a VAT group member needs its NIP or internal ID to receive the invoice in KSeF."
+msgid "A local government unit or a VAT group member needs its NIP or internal ID to receive the invoice in KSeF. If it has neither, choose the role \"Buyer's branch\"."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
@@ -3100,6 +3100,11 @@ msgstr ""
 msgid "Before you make a choice in the banner, the browser sends anonymous events, without cookies, with a random identifier that is not stored. On the registration and sign-in pages, our server also sends anonymous events, unless analytics has been rejected. After you click “Accept”, we store analytics cookies and link browser events to the account. After you click “Reject”, the browser sends nothing. Basis: before the choice, our legitimate interest (point f); after acceptance, consent (point a). You may withdraw consent at any time."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Belongs to"
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Below you will find the details of the business trip submitted by the employee. Use them to decide whether they are entitled to an advance, then generate the order."
@@ -3205,6 +3210,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "inbox tier"
 msgid "Books"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Branch or unit"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
@@ -4263,8 +4273,15 @@ msgid "Choose the company's legal form in the company settings first."
 msgstr ""
 
 #: lib/firmowid_web/management/components/counterparty_parties.ex
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Choose the counterparty"
+msgstr ""
+
+#: lib/firmowid/invoicing/validations/validate_internal_id.ex
+#: lib/firmowid_web/management/views/counterparty_form.ex
+#, elixir-autogen, elixir-format
+msgid "Choose the counterparty it belongs to"
 msgstr ""
 
 #: lib/firmowid_web/management/components/counterparty_parties.ex
@@ -8674,6 +8691,11 @@ msgstr ""
 msgid "For a decade, he has advised companies on software development, including startups from the Y Combinator ecosystem. He is obsessed with polished products and turning complex processes into simple tools."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "For a unit without a NIP of its own, such as a school or a branch, to see its invoices in KSeF: the NIP of its owner, a dash and five digits."
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "For civil-contract payments up to PLN 200, the total contractual amount is needed to determine the tax regime."
@@ -9915,11 +9937,6 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_connection/changes/take_tokens.ex
 #, elixir-autogen, elixir-format
 msgid "Install the app in live mode, not in a test environment."
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparty_form.html.heex
-#, elixir-autogen, elixir-format
-msgid "Instead of the NIP, for a unit without one of its own, such as a school or a branch: the NIP of its owner, a dash and five digits."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -11199,6 +11216,11 @@ msgctxt "employee tab"
 msgid "Leave"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Leave empty for a recipient without a NIP, such as a school."
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
@@ -12282,6 +12304,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "New transfers every other day"
+msgstr ""
+
+#: lib/firmowid_web/management/components/counterparty_parties.ex
+#, elixir-autogen, elixir-format
+msgid "New unit"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/organizations.ex

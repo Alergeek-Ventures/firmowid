@@ -152,25 +152,33 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
   def render(assigns) do
     ~H"""
     <section id={@id} class="rounded-lg bg-white p-6 shadow-card">
-      <div class="flex flex-row items-start justify-between gap-6">
-        <div class="min-w-0 space-y-1">
-          <h3 class="text-base/tight font-medium text-grey-900">
-            {gettext("Third parties on invoices")}
-          </h3>
-          <p class="max-w-prose text-sm/snug text-grey-700">
-            {gettext(
-              "Recipients, payers and units that take part in this buyer's invoices. The invoice wizard suggests them; nothing is added on its own."
-            )}
-          </p>
-        </div>
+      <h3 class="text-base/tight font-medium text-grey-900">
+        {gettext("Third parties on invoices")}
+      </h3>
+      <p class="mt-1 max-w-prose text-sm/snug text-grey-700">
+        {gettext(
+          "Recipients, payers and units that take part in this buyer's invoices. The invoice wizard suggests them; nothing is added on its own."
+        )}
+      </p>
+      <div
+        :if={@can_manage? and @editing == nil}
+        class="mt-4 flex flex-row flex-wrap gap-2"
+      >
+        <.link
+          :if={@counterparty.type == :company and is_nil(@counterparty.archived_at)}
+          kind="button"
+          variant="outline"
+          size="small"
+          navigate={Navigation.counterparty_new_path(%{"nalezy_do" => @counterparty.id})}
+        >
+          <Lucideicons.plus /> {gettext("New unit")}
+        </.link>
         <.button
-          :if={@can_manage? and @editing == nil}
           type="button"
           variant="tertiary"
           size="small"
           phx-click="add"
           phx-target={@myself}
-          class="shrink-0"
         >
           <Lucideicons.plus /> {gettext("Add a party")}
         </.button>
@@ -213,7 +221,10 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
                 <span :if={relation.share}>
                   ({Decimal.to_string(Decimal.normalize(relation.share), :normal)}%)
                 </span>
-                · {CounterpartyHelpers.identifier(relation.party)}
+                <%!-- A unit may have no number at all. --%>
+                <span :if={CounterpartyHelpers.identifier(relation.party) != "—"}>
+                  · {CounterpartyHelpers.identifier(relation.party)}
+                </span>
               </p>
             </div>
             <%!-- Icons with a hint, as on the rows of the time register: the label names the action. --%>
