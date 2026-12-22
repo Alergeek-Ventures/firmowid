@@ -335,7 +335,7 @@ becomes a CSS token. Weight and line height describe how each role is set.
 - **Body Large** (`text-base`, 16px): form controls and big buttons, set tight (1.25) so controls stay compact.
 - **Body** (`text-sm`, 14px): the default for the whole app. Tables, lists, descriptions and small buttons are 14px.
 - **Label** (`text-xs`, 12px, 500): meta text in `grey-600`, table annotations and tooltip text.
-- **Caps** (`text-caps-sm`, 11px, 500): uppercase micro-labels, table column headers and the sidebar's layer heading. Table headers and that heading are set in uppercase.
+- **Caps** (`text-caps-sm`, 11px, 500): uppercase only for small section labels (Skrzynka section headings, day headings in Czasośledź, the sidebar's layer heading). Column headers and new elements use sentence case (`role-table-header`). Invoice screens keep their own headers.
 - `text-xl` (23px) and `text-3xl` (40px) are larger steps. Page titles use the `page-title` style (600), not a bare `text-3xl`; big figures at 40px are set in 700.
 
 **One line height per size.** Every text size carries its line height as a token, so
@@ -358,7 +358,8 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Body | `role-body` | 14/20 400 grey-700; text that is grey-900 stays grey-900 (the utility sets no colour) |
 | Secondary | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |
 | Label | `role-label` | 14/20 500 grey-600; 400 where 500 would wrap more |
-| Table header | `role-table-header` | 11/16 500 caps grey-600 |
+| Column header of a list or table | `role-table-header` | 14/20 400 grey-600, sentence case |
+| Small section label | `role-caps` | 11/16 500 caps grey-600 |
 | Inline amount | `role-amount` | 14/20 500 tabular figures |
 | Card figure | `role-figure` | 27/32 700 tabular figures |
 | Price written with words | `role-price` | 27/32 600 |

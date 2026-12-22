@@ -212,7 +212,19 @@
   }
 }
 
+/* Column headers of lists and tables: sentence case. */
 @utility role-table-header {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+  text-transform: none;
+  :where(&) {
+    color: var(--color-grey-600);
+  }
+}
+
+/* Small section labels only (Skrzynka sections, day headings, side panels). */
+@utility role-caps {
   font-size: var(--text-caps-sm);
   line-height: var(--text-caps-sm--line-height);
   font-weight: 500;

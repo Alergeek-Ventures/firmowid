@@ -21,7 +21,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
   def new_session_card(assigns) do
     ~H"""
     <section class="flex flex-col gap-1">
-      <h3 class="role-table-header">
+      <h3 class="role-caps">
         {if @edited,
           do: pgettext("session overlap", "Current session"),
           else: gettext("New session")}
@@ -87,7 +87,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
     <div class="flex items-center gap-2">
       {render_slot(@inner_block)}
       <p class="min-w-0 flex-1 truncate role-card-title">{@title}</p>
-      <p :if={@project} class="shrink-0 role-table-header">
+      <p :if={@project} class="shrink-0 role-caps">
         {@project.name}
       </p>
     </div>

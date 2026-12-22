@@ -16,7 +16,7 @@ defmodule FirmowidWeb.Management.Components.SidePanel do
   def summary_card(assigns) do
     ~H"""
     <section class="flex flex-col gap-4 rounded-sm bg-white p-5">
-      <h2 class="role-table-header">{@title}</h2>
+      <h2 class="role-caps">{@title}</h2>
       <dl class="flex flex-col gap-2">
         <div :for={{label, value} <- @rows} class="flex items-baseline justify-between gap-3 text-sm">
           <dt class="truncate text-grey-700">{label}</dt>
@@ -37,7 +37,7 @@ defmodule FirmowidWeb.Management.Components.SidePanel do
     ~H"""
     <section class="flex flex-col gap-4 rounded-sm bg-white p-5">
       <header class="flex items-center justify-between gap-3 text-grey-600">
-        <h2 class="role-table-header">{@title}</h2>
+        <h2 class="role-caps">{@title}</h2>
         <span :if={@count} class="text-sm tabular-nums">{@count}</span>
       </header>
       {render_slot(@inner_block)}

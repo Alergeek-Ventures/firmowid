@@ -841,7 +841,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
   end
 
   # The same header style as the list of business trips.
-  defp leave_header_styles, do: "pbe-3 pe-4 text-start text-xs font-normal text-grey-700 uppercase"
+  defp leave_header_styles, do: "role-table-header pbe-3 pe-4 text-start"
 
   defp leave_status_badge_styles(status) do
     [

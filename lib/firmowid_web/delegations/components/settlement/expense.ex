@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
     </div>
     <div class="mt-4 border-t border-grey-100 pt-4">
       <table class="border-separate border-spacing-y-3 text-left text-sm">
-        <thead class="text-grey-600">
+        <thead class="role-table-header">
           <tr>
             <th scope="col"></th>
             <th scope="col" class="font-normal">{gettext("Locality")}</th>
