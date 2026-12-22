@@ -9,7 +9,7 @@
 
 services:
   db:
-    image: docker.io/paradedb/paradedb:v0.27.2@sha256:f09828c1639e7a0957554933ff60a231e93f32597da4a46493732575d2fa39a1
+    image: docker.io/paradedb/paradedb:v0.28.0@sha256:f2be2be490b2d1992c455d2c493c00b760e145f53873cb12f8405a67764266eb
     container_name: ${COMPOSE_PROJECT_NAME:-firmowid}-postgres
     environment:
       POSTGRES_USER: postgres
