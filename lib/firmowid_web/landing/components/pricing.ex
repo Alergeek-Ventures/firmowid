@@ -182,7 +182,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
               navigate={~p"/zarejestruj"}
               variant={if plan.featured, do: :rust, else: :pricing_outline}
               class={[
-                "mt-10 whitespace-nowrap max-lg:w-full max-lg:px-2 lg:mt-auto",
+                "mt-10 max-lg:w-full max-lg:px-2 max-lg:py-0.5 max-lg:leading-5 lg:mt-auto lg:whitespace-nowrap",
                 plan.featured && "lg:px-3"
               ]}
               data-landing-cta="pricing_register"
