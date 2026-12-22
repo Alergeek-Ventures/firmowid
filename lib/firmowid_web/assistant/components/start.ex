@@ -79,7 +79,7 @@ defmodule FirmowidWeb.Assistant.Components.Start do
         class="flex flex-col gap-2 border-bs border-grey-200 pbs-5 motion-safe:animate-step-in motion-safe:[animation-delay:240ms]"
         aria-labelledby="assistant-recent-heading"
       >
-        <h3 id="assistant-recent-heading" class="role-section">
+        <h3 id="assistant-recent-heading" class="role-subsection">
           {gettext("Back to a conversation")}
         </h3>
         <div class="flex flex-col">

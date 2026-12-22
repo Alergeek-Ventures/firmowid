@@ -353,6 +353,7 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Card or list-item title | `role-card-title` | 16/24 500 grey-900 |
 | Title or list heading in a dense card | `role-card-title-dense` | 14/20 500 grey-900 |
 | Lead: the intro paragraph directly under a page title or greeting | `role-lead` | 16/24 400, in the paragraph's own colour |
+| Conversation: a question and the reply to it | `role-conversation` | 16/24 400; tables, tiles and meta lines inside a reply keep their own roles |
 | Body | `role-body` | 14/20 400 grey-700; text that is grey-900 stays grey-900 (the utility sets no colour) |
 | Secondary | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |
 | Label | `role-label` | 14/20 500 grey-600; 400 where 500 would wrap more |
@@ -362,6 +363,8 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Figure in a small tile | `role-figure` | 20/28 500 tabular figures |
 | Main figure of a screen or panel, plan price | `role-figure-main` | 27/32 600 tabular figures; a price written with words adds `tracking-tight` |
 | Big figure | `role-big-figure` | 40/48 700 tabular figures |
+
+A caption above a short list on a start page ("Back to a conversation") is a `role-subsection`.
 
 Which heading: one that sits straight on the page background ("Aktualny plan") is `role-section`; one inside a white tile or panel ("Szczegóły", "Faktury") is `role-tile-title`. Modal titles are not tiles and keep their own style.
 

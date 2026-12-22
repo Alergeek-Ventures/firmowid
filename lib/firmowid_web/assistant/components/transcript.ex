@@ -94,7 +94,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
           <p
             :if={turn.role == :user and turn.text != ""}
             id={turn.id}
-            class="self-end rounded-[1rem] border border-grey-200 bg-white px-3 py-2 role-body wrap-anywhere whitespace-pre-wrap text-grey-900 max-inline-[85%] motion-safe:animate-step-in @min-[40rem]/assistant:max-inline-140"
+            class="self-end rounded-[1rem] border border-grey-200 bg-white px-3 py-2 role-conversation wrap-anywhere whitespace-pre-wrap text-grey-900 max-inline-[85%] motion-safe:animate-step-in @min-[40rem]/assistant:max-inline-140"
             phx-no-format
           >{turn.text}</p>
           <%!--
@@ -115,7 +115,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
               <%= for block <- turn.blocks do %>
                 <%= case block do %>
                   <% {:html, html} -> %>
-                    <div class="prose role-body wrap-anywhere text-grey-800 prose-neutral max-inline-none empty:hidden prose-headings:text-base prose-headings:font-medium prose-strong:font-semibold prose-strong:text-current prose-pre:overflow-auto prose-pre:max-block-48 prose-table:block prose-table:overflow-x-auto prose-table:text-sm prose-table:wrap-normal prose-th:text-xs">
+                    <div class="prose role-conversation wrap-anywhere text-grey-800 prose-neutral max-inline-none empty:hidden prose-headings:text-base prose-headings:font-medium prose-strong:font-semibold prose-strong:text-current prose-pre:overflow-auto prose-pre:max-block-48 prose-table:block prose-table:overflow-x-auto prose-table:text-sm prose-table:wrap-normal prose-th:text-xs">
                       {html}
                     </div>
                   <% {:records, records} -> %>
