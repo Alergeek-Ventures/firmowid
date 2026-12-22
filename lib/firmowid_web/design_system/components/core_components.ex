@@ -416,20 +416,22 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   ## Examples
 
       <.radio_group field={@form[:type]} aria-label={gettext("Type")}>
-        <:radio value="company">Company</:radio>
-        <:radio value="individual">Private individual</:radio>
+        <:radio value="company" icon="company">Company</:radio>
+        <:radio value="individual" icon="user">Private individual</:radio>
       </.radio_group>
   """
   attr :field, FormField, required: true
 
   variant :size, ~w(medium big), default: "medium"
   styles :size, [medium: "text-lg/tight", big: "text-2xl/tight"], part: "option"
+  styles :size, [medium: "size-5", big: "size-6"], part: "icon"
 
   attr :class, :any, default: nil
   attr :rest, :global, doc: "`aria-label` or `aria-labelledby` names the group"
 
   slot :radio, required: true do
     attr :value, :string, required: true
+    attr :icon, :string, doc: "name of a `figma_icon` before the text"
   end
 
   def radio_group(assigns) do
@@ -449,7 +451,8 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
           checked={to_string(@field.value) == radio.value}
           class="peer sr-only"
         />
-        <span class="fw-radio-group-option inline-block border-b-2 border-transparent pb-1 font-medium text-grey-600 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
+        <span class="fw-radio-group-option inline-flex items-center gap-2 border-b-2 border-transparent pb-1 font-medium text-grey-600 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
+          <FigmaIcon.figma_icon :if={radio[:icon]} name={radio.icon} class="fw-radio-group-icon" />
           {render_slot(radio)}
         </span>
       </label>

@@ -28,6 +28,17 @@ defmodule Storybook.Components.RadioGroup do
         slots: @slots
       },
       %Variation{
+        id: :icons,
+        description: "Z ikonami, np. firma i osoba",
+        attributes: %{field: field("firma", "okres-icons")},
+        slots: [
+          """
+          <:radio value="firma" icon="company">Firma</:radio>
+          <:radio value="osoba" icon="user">Osoba prywatna</:radio>
+          """
+        ]
+      },
+      %Variation{
         id: :none,
         description: "Nic nie wybrano",
         attributes: %{field: field("", "okres-none")},

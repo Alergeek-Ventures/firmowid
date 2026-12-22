@@ -42,9 +42,13 @@
     phx-submit="submit_counterparty"
     class="space-y-6"
   >
-    <.radio_group field={@counterparty_form[:buyer_type]} aria-label={gettext("Type")}>
-      <:radio value="company">{gettext("Company / sole proprietorship")}</:radio>
-      <:radio value="individual">{gettext("Private individual")}</:radio>
+    <.radio_group
+      field={@counterparty_form[:buyer_type]}
+      aria-label={gettext("Type")}
+      class="justify-center"
+    >
+      <:radio value="company" icon="company">{gettext("Company / sole proprietorship")}</:radio>
+      <:radio value="individual" icon="user">{gettext("Private individual")}</:radio>
     </.radio_group>
 
     <div class="grid gap-6 sm:grid-cols-2">
@@ -115,25 +119,25 @@
           reserve_error
         />
 
-        <div
-          :if={to_string(@counterparty_form[:buyer_type].value) == "individual"}
-          class="grid min-h-20 grid-cols-2 gap-2"
-        >
-          <.input
-            field={@counterparty_form[:buyer_given_name]}
-            type="text"
-            placeholder={gettext("First name")}
-            reserve_error
-          />
-          <.input
-            field={@counterparty_form[:buyer_surname]}
-            type="text"
-            placeholder={gettext("Last name")}
-            reserve_error
-          />
-        </div>
-
         <%= if to_string(@counterparty_form[:buyer_type].value) == "individual" do %>
+          <% names = [@counterparty_form[:buyer_given_name], @counterparty_form[:buyer_surname]] %>
+          <div class="grid grid-cols-2 gap-2">
+            <.input
+              field={@counterparty_form[:buyer_given_name]}
+              type="text"
+              placeholder={gettext("First name")}
+              show_error={false}
+            />
+            <.input
+              field={@counterparty_form[:buyer_surname]}
+              type="text"
+              placeholder={gettext("Last name")}
+              show_error={false}
+            />
+          </div>
+          <%!-- One line for both: under half the width an error would wrap and move the form. --%>
+          <.error_slot field={Enum.find(names, hd(names), &(used_input?(&1) and &1.errors != []))} />
+
           <%= if CountryCodes.pesel_country?(buyer_country) do %>
             <.input
               field={@counterparty_form[:buyer_pesel]}

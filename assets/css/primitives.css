@@ -51,6 +51,8 @@
 /* FirmowidWeb.DesignSystem.Components.CoreComponents.radio_group/1 */
 :where(.fw-radio-group[data-size="medium"] .fw-radio-group-option) { @apply text-lg/tight; }
 :where(.fw-radio-group[data-size="big"] .fw-radio-group-option) { @apply text-2xl/tight; }
+:where(.fw-radio-group[data-size="medium"] .fw-radio-group-icon) { @apply size-5; }
+:where(.fw-radio-group[data-size="big"] .fw-radio-group-icon) { @apply size-6; }
 /* FirmowidWeb.DesignSystem.Components.CoreComponents.switch/1 */
 :where(.fw-switch[data-color="rust"] .fw-switch-track) { @apply peer-checked:bg-rust-700; }
 :where(.fw-switch[data-color="teal"] .fw-switch-track) { @apply peer-checked:bg-teal-700; }
