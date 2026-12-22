@@ -461,7 +461,7 @@ defmodule Firmowid.Analysis do
     (entries.sales_invoices ++ entries.cost_invoices ++ entries.transactions)
     |> Enum.reject(&internal?(&1.entity_tags))
     |> Enum.flat_map(fn entity ->
-      for {amount, tags, side} <- selected_parts(entity, tag_filters),
+      for {amount, full, tags, side} <- selected_parts(entity, tag_filters),
           not Decimal.eq?(amount, 0) do
         entry = {entity_type(entity), entity.id}
         stored = Map.get(classified, entry)
@@ -475,13 +475,12 @@ defmodule Firmowid.Analysis do
           nip: counterparty_nip(entity),
           transfer_names: transfer_names(entity),
           accounts: counterparty_accounts(entity),
-          # A standalone correction keeps its negative amount, so the review lowers income by it.
-          amount:
-            if(side == :income and Decimal.negative?(amount),
-              do: Decimal.round(amount, 2),
-              else: amount |> Decimal.abs() |> Decimal.round(2)
-            ),
+          amount: entry_amount(amount, side),
+          # What the entry would count without the filters.
+          full_amount: entry_amount(full, side),
           lines: entry_lines(entity),
+          number: entry_number(entity),
+          date: entry_date(entity),
           salary_person: salary_person(entity),
           certain: certain_category(entity, tags, amount),
           classified: stored && stored.category,
@@ -492,13 +491,22 @@ defmodule Firmowid.Analysis do
     end)
   end
 
-  # The entity's amounts narrowed to what the filters select, with their sign; whole without filters.
-  defp selected_parts(entity, []), do: normalized_entity(entity)
+  # A standalone correction keeps its negative amount, so the review lowers income by it.
+  defp entry_amount(amount, side) do
+    if side == :income and Decimal.negative?(amount),
+      do: Decimal.round(amount, 2),
+      else: amount |> Decimal.abs() |> Decimal.round(2)
+  end
+
+  # The entity's amounts narrowed to what the filters select, then whole, both with their sign.
+  defp selected_parts(entity, []) do
+    for {amount, tags, side} <- normalized_entity(entity), do: {amount, amount, tags, side}
+  end
 
   defp selected_parts(entity, tag_filters) do
     for {amount, tags, side} <- normalized_entity(entity) do
       part = CategoryTotals.selected_amount(amount, tags, tag_filters)
-      {if(Decimal.negative?(amount), do: Decimal.negate(part), else: part), tags, side}
+      {if(Decimal.negative?(amount), do: Decimal.negate(part), else: part), amount, tags, side}
     end
   end
 
@@ -649,6 +657,17 @@ defmodule Firmowid.Analysis do
   def entity_type(%SalesInvoice{}), do: :sales_invoice
   def entity_type(%CostInvoice{}), do: :cost_invoice
   def entity_type(%Transaction{}), do: :transaction
+
+  # What a document is named and dated by, for the links to it.
+  defp entry_number(%CostInvoice{} = invoice), do: invoice.invoice_identifier
+  defp entry_number(%SalesInvoice{} = invoice), do: invoice.invoice_number
+  defp entry_number(%Transaction{}), do: nil
+
+  defp entry_date(%CostInvoice{} = invoice), do: invoice.issue_date || invoice.sale_date
+
+  defp entry_date(%SalesInvoice{} = invoice), do: invoice.issue_date || invoice.effective_sale_date
+
+  defp entry_date(%Transaction{} = transaction), do: transaction.booking_date
 
   # Invoice lines, or the whole entry described by its description or transfer title.
   defp entry_lines(%CostInvoice{items_list: [_ | _] = items}),

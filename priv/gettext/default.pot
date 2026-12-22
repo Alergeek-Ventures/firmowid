@@ -2308,6 +2308,7 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/views/dashboard.ex
 #: lib/firmowid_web/inbox/utilities/navigation.ex
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgctxt "main navigation"
 msgid "Analysis"
@@ -3017,6 +3018,7 @@ msgstr ""
 msgid "Bank integrations"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Bank transaction"
@@ -3682,6 +3684,7 @@ msgstr ""
 msgid "Categories of persons:"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -5477,6 +5480,7 @@ msgstr ""
 msgid "Cost and sales invoices will download on their own."
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -6858,6 +6862,7 @@ msgctxt "employee tab"
 msgid "Documents"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/settings/utilities/navigation.ex
 #, elixir-autogen, elixir-format
 msgid "Documents"
@@ -14025,6 +14030,11 @@ msgstr ""
 msgid "Paid through Stripe"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Part of %{amount}"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Part of correction %{number} of %{date}. KSeF states it for several invoices together, so we split it in proportion to their amounts."
@@ -15692,6 +15702,7 @@ msgctxt "invoice side filter"
 msgid "Sales"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
@@ -16599,6 +16610,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{project} sessions in %{month}"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Show all (%{count})"
 msgstr ""
 
 #: lib/firmowid_web/management/components/work_distribution.ex
@@ -20569,6 +20585,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Transfer"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Transfer %{date}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex

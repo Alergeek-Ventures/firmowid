@@ -14,7 +14,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetailsTest do
       suggestion: nil,
       amount: Decimal.new(amount),
       average: nil,
-      months: %{date => Decimal.new(amount)}
+      months: %{date => Decimal.new(amount)},
+      entries: []
     }
 
   describe "story_of/2" do
