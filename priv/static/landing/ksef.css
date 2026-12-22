@@ -4,7 +4,7 @@
 .ks .wrap{width:min(1080px,calc(100% - 32px))}
 .ks h2{margin-bottom:var(--head)}
 .ks-lead{margin:calc(var(--head)*-1 + 16px) 0 var(--head);max-width:60ch;font-size:var(--fs-20);line-height:var(--lh-body);color:var(--g700)}
-.ks-link{font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r400)}
+.ks-link{font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r500)}
 .ks-link:hover{color:var(--r700)}
 
 /* hero */
@@ -31,12 +31,12 @@
 .ks-cmp__row--us{margin:0 -12px 8px;padding:16px 12px;background:var(--keep-soft);border-radius:4px}
 .ks-cmp__row--us .ks-cmp__name{font-weight:700}
 .ks-cmp__row--us .ks-cmp__track{background:rgba(255,255,255,.7)}
-.ks-cmp__row--us .ks-cmp__fill{background:var(--r600)}
+.ks-cmp__row--us .ks-cmp__fill{background:var(--r700)}
 .ks-cmp__row--us .ks-cmp__val{font-size:var(--fs-18)}
 .ks-cmp__src{margin-top:16px;font-size:var(--fs-12);line-height:var(--lh-body);color:var(--g600)}
 .ks-cmp__src a{font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .ks-cmp__src a:hover{color:var(--r700)}
-.ks-cmp__note{position:absolute;right:14px;top:-30px;font-family:var(--hand);font-size:var(--fs-24);color:var(--r600);rotate:-3deg;white-space:nowrap}
+.ks-cmp__note{position:absolute;right:14px;top:-30px;font-family:var(--hand);font-size:var(--fs-24);color:var(--r700);rotate:-3deg;white-space:nowrap}
 
 /* facts strip */
 .ks main .ks-facts{padding:0;border-block:1px solid var(--r200);background:var(--g50)}
@@ -52,7 +52,7 @@
 .kbar__name{font-size:var(--fs-16);font-weight:600;line-height:var(--lh-snug)}
 .kbar__name small{display:block;margin-top:4px;font-size:var(--fs-14);font-weight:400;color:var(--g600)}
 .kbar__track{height:34px;background:var(--g100);border-radius:3px;overflow:hidden}
-.kbar__fill{display:block;height:100%;width:calc(var(--w)*1%);background:var(--r600);border-radius:3px;transition:width 1.3s var(--ease)}
+.kbar__fill{display:block;height:100%;width:calc(var(--w)*1%);background:var(--r700);border-radius:3px;transition:width 1.3s var(--ease)}
 .js .kbars:not(.in) .kbar__fill{width:0}
 .kbar:nth-child(2) .kbar__fill{transition-delay:.1s}
 .kbar:nth-child(3) .kbar__fill{transition-delay:.2s}
@@ -64,7 +64,7 @@
 .kbar--us .kbar__track{background:rgba(255,255,255,.7)}
 .kbar--us .kbar__val{font-size:var(--fs-32);color:var(--keep)}
 .kbar--us .kbar__name{font-size:var(--fs-20)}
-.kbars__note{position:absolute;right:150px;top:-26px;font-family:var(--hand);font-size:var(--fs-24);color:var(--r600);rotate:-3deg}
+.kbars__note{position:absolute;right:150px;top:-26px;font-family:var(--hand);font-size:var(--fs-24);color:var(--r700);rotate:-3deg}
 .ks-src{margin-top:16px;max-width:none;font-size:var(--fs-14);line-height:var(--lh-body);color:var(--g600)}
 .ks-src a{text-decoration:underline;text-underline-offset:2px}
 .ks-src a:hover{color:var(--r700)}
@@ -108,7 +108,7 @@
 .ksteps article:nth-child(2)::before{background:var(--r700)}
 .ksteps h3{font-size:var(--fs-20);font-weight:600}
 .ksteps p{margin-top:8px;font-size:var(--fs-16);line-height:var(--lh-body);color:var(--g700)}
-.ksteps small{display:block;margin-top:16px;font-family:var(--hand);font-size:var(--fs-20);color:var(--r600)}
+.ksteps small{display:block;margin-top:16px;font-family:var(--hand);font-size:var(--fs-20);color:var(--r700)}
 
 /* quote */
 .kquote{display:grid;grid-template-columns:auto 1fr;gap:clamp(24px,4vw,48px);align-items:center;padding:clamp(28px,4.4vw,56px);background:var(--ink);color:var(--cream);border-radius:4px}
@@ -119,7 +119,7 @@
 .kquote blockquote p{font-size:var(--fs-32);line-height:var(--lh-snug);font-weight:500;letter-spacing:-.015em}
 .kquote footer{margin-top:20px;font-size:var(--fs-16);color:var(--cream-muted)}
 .kquote footer b{color:var(--cream)}
-.kquote footer a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r400)}
+.kquote footer a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r500)}
 .kquote footer a:hover{color:var(--cream)}
 
 .ks main .pricing{padding-top:var(--sec)}
