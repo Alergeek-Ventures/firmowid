@@ -340,7 +340,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
             @highlighted && Enum.at(@plans, index).featured && "lg:bg-rust-500"
           ]}
         ></span>
-        <span :if={value == false} aria-hidden="true" class="text-[#737373]">–</span>
+        <span :if={value == false} aria-hidden="true" class="font-normal text-grey-500">–</span>
         <span :if={is_boolean(value)} class="sr-only">{if value,
           do: gettext("Included"),
           else: gettext("Not included")}</span>
