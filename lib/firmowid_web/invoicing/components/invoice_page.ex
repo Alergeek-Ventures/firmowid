@@ -13,10 +13,18 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing.RecommendationThresholds
+  alias FirmowidWeb.Analysis.Utilities.Navigation, as: AnalysisNavigation
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.LiveView.JS
   alias Phoenix.LiveView.Rendered
+
+  # The breadcrumb names the analysis when the page was opened from it.
+  defp back_label(return_to) do
+    if AnalysisNavigation.return_path(return_to),
+      do: pgettext("main navigation", "Analysis"),
+      else: gettext("Invoices")
+  end
 
   @doc "Renders the band: breadcrumb, party name, actions, summary and notices."
   @spec band(map()) :: Rendered.t()
@@ -48,7 +56,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
               navigate={@return_to || Navigation.invoices_list_path()}
               class="font-medium text-grey-700 hover:text-grey-900"
             >
-              {gettext("Invoices")}
+              {back_label(@return_to)}
             </.link>
             <span :if={@number} class="text-sm text-grey-400" aria-hidden="true">/</span>
             <span :if={@number} class="text-sm text-grey-600">{@number}</span>

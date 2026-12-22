@@ -66,7 +66,19 @@ defmodule FirmowidWeb.Invoicing.Utilities.NavigationTest do
     assert Navigation.transaction_show_path("tx-123", "") == "/transakcje/tx-123"
   end
 
+  test "return_to_path/1 rebuilds an allowlisted analysis path" do
+    return_to =
+      "/analiza?od=2026-01-01&do=2026-12-01&miesiac=2026-03-01&tagi=projekt%3Aabc%2Cfirma"
+
+    assert Navigation.return_to_path(return_to) == return_to
+
+    assert Navigation.cost_invoice_show_path("inv-123", return_to) ==
+             "/kosztowe/inv-123?powrot_do=#{URI.encode_www_form(return_to)}"
+  end
+
   test "return_to_path/1 rejects non-allowlisted destinations" do
+    assert Navigation.return_to_path("https://example.com/analiza") == nil
+    assert Navigation.return_to_path("//example.com/analiza") == nil
     assert Navigation.return_to_path("https://example.com") == nil
     assert Navigation.return_to_path("/sprzedazowe?karta=wszystkie") == nil
     assert Navigation.return_to_path("/fakturowanie?miesiac=2026-01-01") == nil

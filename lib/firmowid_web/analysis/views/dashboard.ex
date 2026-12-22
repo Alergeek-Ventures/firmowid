@@ -53,7 +53,9 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
          classified_meanwhile: false,
          page_title: pgettext("main navigation", "Analysis"),
          # What each category confirmation replaced, by the token its toast's undo sends back.
-         category_undos: %{}
+         category_undos: %{},
+         # The counterparty whose menu lists all its documents, as {side, key}.
+         open_documents: nil
        )}
     else
       {:ok, redirect(socket, to: ~p"/")}
@@ -67,7 +69,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
 
     socket =
       socket
-      |> assign(params: view, tag_filters: tag_filters)
+      |> assign(params: view, tag_filters: tag_filters, open_documents: nil)
       |> load_view()
       |> offer_first_review()
 
@@ -92,6 +94,10 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
     else
       nil -> {:noreply, socket}
     end
+  end
+
+  def handle_event("show-all-documents", %{"side" => side, "key" => key}, socket) do
+    {:noreply, assign(socket, open_documents: {side, key})}
   end
 
   # From a confirmation's toast. The token only names what this page remembered, so a
@@ -725,6 +731,8 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
             Navigation.view_path(view_for(@params, :dashboard), @tag_filters)
         }
         months={shown_months(@params, @summary)}
+        return_to={Navigation.view_path(@params, @tag_filters)}
+        open_documents={@open_documents}
         groups={
           @review &&
             CategoryReview.period(

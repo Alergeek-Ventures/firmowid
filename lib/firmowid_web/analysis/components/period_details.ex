@@ -22,9 +22,11 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Cldr.Number
   alias FirmowidWeb.Analysis.Components.AskAssistant
+  alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias Phoenix.LiveView.Rendered
 
   @categories_at_once 4
+  @documents_at_once 3
   @notable_change Decimal.new("0.1")
   @material_share Decimal.new("0.02")
 
@@ -79,6 +81,12 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     default: nil,
     doc: "the assistant context of `AskAssistant.button/1`; nil when the plan has no assistant"
 
+  attr :return_to, :string, required: true, doc: "the analysis address its documents lead back to"
+
+  attr :open_documents, :any,
+    required: true,
+    doc: "`{side, key}` of the counterparty whose menu lists all its documents, else nil"
+
   @doc "Renders what is left of the period's income and its costs and income by category."
   @spec details(map()) :: Rendered.t()
   def details(assigns) do
@@ -91,15 +99,13 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     assigns =
       assign(assigns,
         expenses:
-          column(
-            groups,
-            :expenses,
-            expenses_total,
-            sum(months, &unpaid(&1, :expenses)),
-            income,
-            dates
-          ),
-        income: column(groups, :income, income, sum(months, &unpaid(&1, :income)), income, dates)
+          groups
+          |> column(:expenses, expenses_total, sum(months, &unpaid(&1, :expenses)), income, dates)
+          |> with_documents(dates),
+        income:
+          groups
+          |> column(:income, income, sum(months, &unpaid(&1, :income)), income, dates)
+          |> with_documents(dates)
       )
 
     # Every amount out of 100 zł is rounded once, so the strip and the rows agree.
@@ -192,6 +198,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
           filter={@filter}
           industry={@industry}
           can_edit={@can_edit}
+          return_to={@return_to}
+          open_documents={@open_documents}
         />
         <.column
           id="analysis-period-income"
@@ -200,6 +208,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
           filter={@filter}
           industry={@industry}
           can_edit={@can_edit}
+          return_to={@return_to}
+          open_documents={@open_documents}
         />
       </div>
     </section>
@@ -431,6 +441,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   attr :filter, :map, default: nil
   attr :industry, :atom, required: true
   attr :can_edit, :boolean, required: true
+  attr :return_to, :string, required: true
+  attr :open_documents, :any, required: true
 
   defp column(assigns) do
     ~H"""
@@ -458,6 +470,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         column={@column}
         industry={@industry}
         can_edit={@can_edit}
+        return_to={@return_to}
+        open_documents={@open_documents}
       />
       <p :if={Decimal.positive?(@column.unpaid)} class="text-sm/[1.35] text-grey-600">
         {gettext("Not included: unpaid invoices %{amount}", amount: whole_money(@column.unpaid))}
@@ -485,6 +499,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   attr :section, :string, required: true, doc: "the column's id, prefixing its categories' ids"
   attr :nested, :boolean, default: false
   attr :parent, :string, default: nil, doc: "the id of the contents a nested level leads back to"
+  attr :return_to, :string, required: true
+  attr :open_documents, :any, required: true
 
   # At most four categories at once: the largest and the rest, which zooms in on its
   # categories in their place; a nested level leads back.
@@ -530,6 +546,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
           column={@column}
           industry={@industry}
           can_edit={@can_edit}
+          return_to={@return_to}
+          open_documents={@open_documents}
         />
         <div
           :if={@rest != []}
@@ -588,6 +606,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         column={@column}
         industry={@industry}
         can_edit={@can_edit}
+        return_to={@return_to}
+        open_documents={@open_documents}
         nested
       />
     </div>
@@ -599,6 +619,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   attr :column, :map, required: true
   attr :industry, :atom, required: true
   attr :can_edit, :boolean, required: true
+  attr :return_to, :string, required: true
+  attr :open_documents, :any, required: true
 
   # The category alone; its counterparties expand from its header.
   defp category(assigns) do
@@ -676,6 +698,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             group={group}
             industry={@industry}
             can_edit={@can_edit}
+            return_to={@return_to}
+            open_documents={@open_documents}
           />
           <li class="h-2 shrink-0" aria-hidden="true" />
         </ul>
@@ -744,6 +768,8 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   attr :group, :map, required: true
   attr :industry, :atom, required: true
   attr :can_edit, :boolean, required: true
+  attr :return_to, :string, required: true
+  attr :open_documents, :any, required: true
 
   # Salaries paid through payroll are certain, so their row only names how many people.
   defp counterparty(%{group: %{people: people}} = assigns) when people != nil do
@@ -785,7 +811,12 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         variant="unstyled"
         aria-haspopup="menu"
         aria-expanded="false"
-        phx-click={JS.push_focus(to: "##{@id}-trigger") |> show_popover("#{@id}-menu")}
+        phx-click={
+          JS.push_focus(to: "##{@id}-trigger")
+          # Ahead of the popover's own focus, so the category keeps it over the documents above.
+          |> JS.focus_first(to: "##{@id}-options")
+          |> show_popover("#{@id}-menu")
+        }
         class="flex h-8 w-full cursor-pointer items-center gap-4 rounded-sm px-2 text-start text-sm/[1.35] text-grey-700 active:bg-grey-200 aria-expanded:bg-grey-100 pointer-fine:hover:bg-grey-100"
       >
         <span class="flex min-w-0 flex-1 items-center gap-1.5">
@@ -798,13 +829,29 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         </span>
         <span class="shrink-0 tabular-nums">{whole_money(@group.amount)}</span>
       </FirmowidUI.Components.Button.button>
-      <.popover id={"#{@id}-menu"} reference_id={"#{@id}-trigger"} placement="bottom-start">
+      <%!-- Fixed, so the collapsing list around the row, which hides its overflow, does not shrink the menu. --%>
+      <.popover
+        id={"#{@id}-menu"}
+        reference_id={"#{@id}-trigger"}
+        placement="bottom-start"
+        strategy="fixed"
+        class="fixed"
+      >
         <div class={[
           "flex max-h-(--popover-available-height) flex-col overflow-y-auto overscroll-contain inline-[min(24rem,calc(100vw-2rem))] pointer-fine:w-72",
           dropdown_panel_styles()
         ]}>
+          <.documents
+            :if={@group.documents != []}
+            id={@id}
+            group={@group}
+            return_to={@return_to}
+            all?={@open_documents == {to_string(@group.side), @group.key}}
+          />
           <p class="px-3 pt-2 pb-1 text-caps-sm/[1.3] font-medium text-grey-600 uppercase">
-            {gettext("Category for: %{name}", name: @group.name)}
+            {if @group.documents == [],
+              do: gettext("Category for: %{name}", name: @group.name),
+              else: gettext("Category")}
           </p>
           <p id={"#{@id}-reason"} class="px-3 pb-2 text-sm/[1.35] text-grey-600">{reason(@group)}</p>
           <div class="pt-1 pb-0.75" aria-hidden="true"><div class="h-px bg-grey-200" /></div>
@@ -850,6 +897,121 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     """
   end
 
+  attr :id, :string, required: true
+  attr :group, :map, required: true
+  attr :return_to, :string, required: true
+  attr :all?, :boolean, required: true
+
+  # The documents behind the counterparty's amount, each a link to its page that leads back to this
+  # analysis (`powrot_do`): the three largest, the rest only once asked for, so the page does not
+  # carry every counterparty's whole list.
+  defp documents(assigns) do
+    documents = assigns.group.documents
+    shown = if assigns.all?, do: documents, else: Enum.take(documents, @documents_at_once)
+
+    assigns =
+      assign(assigns,
+        shown: Enum.with_index(shown),
+        at_once: @documents_at_once,
+        count: length(documents),
+        more?: length(shown) < length(documents)
+      )
+
+    ~H"""
+    <p
+      id={"#{@id}-documents-title"}
+      class="px-3 pt-2 pb-1 text-caps-sm/[1.3] font-medium text-grey-600 uppercase"
+    >
+      {gettext("Documents")}
+    </p>
+    <ul
+      id={"#{@id}-documents"}
+      aria-labelledby={"#{@id}-documents-title"}
+      class="flex shrink-0 flex-col"
+    >
+      <li :for={{document, index} <- @shown}>
+        <%!-- The first one revealed takes the focus of the button that leaves. --%>
+        <.document
+          id={"#{@id}-document-#{index}"}
+          document={document}
+          return_to={@return_to}
+          focus?={@all? and index == @at_once}
+        />
+      </li>
+    </ul>
+    <FirmowidUI.Components.Button.button
+      :if={@more?}
+      id={"#{@id}-show-all"}
+      type="button"
+      variant="unstyled"
+      phx-click={JS.push("show-all-documents", value: %{side: @group.side, key: @group.key})}
+      class="mx-3 mt-1 mb-2 cursor-pointer self-start text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
+    >
+      {gettext("Show all (%{count})", count: @count)}
+    </FirmowidUI.Components.Button.button>
+    <div class="pt-1 pb-0.75" aria-hidden="true"><div class="h-px bg-grey-200" /></div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :document, :map, required: true
+  attr :return_to, :string, required: true
+  attr :focus?, :boolean, required: true
+
+  defp document(assigns) do
+    {type, id} = assigns.document.entity
+
+    assigns =
+      assign(assigns,
+        path: document_path(type, id, assigns.return_to),
+        title: document_title(assigns.document, type),
+        caption: "#{document_type(type)} · #{Firmowid.Cldr.Date.to_string!(assigns.document.date, format: "dd.MM.y")}"
+      )
+
+    ~H"""
+    <FirmowidUI.Components.Link.link
+      id={@id}
+      kind="unstyled"
+      navigate={@path}
+      phx-mounted={@focus? && JS.focus()}
+      class="group flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-start text-grey-900 hover:bg-grey-200 active:bg-grey-300"
+    >
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="flex items-baseline justify-between gap-3 text-sm/[1.35]">
+          <span class="min-w-0 truncate">{@title}</span>
+          <span class="shrink-0 text-grey-600 tabular-nums">{whole_money(@document.amount)}</span>
+        </span>
+        <span class="flex items-baseline justify-between gap-3 text-xs/[1.4] text-grey-600">
+          <span class="min-w-0 truncate">{@caption}</span>
+          <span
+            :if={not Decimal.eq?(@document.amount, @document.full_amount)}
+            class="shrink-0 whitespace-nowrap tabular-nums"
+          >
+            {gettext("Part of %{amount}", amount: whole_money(@document.full_amount))}
+          </span>
+        </span>
+      </span>
+      <.figma_icon name="chevron_right" class="size-4 shrink-0" />
+    </FirmowidUI.Components.Link.link>
+    """
+  end
+
+  defp document_path(:cost_invoice, id, return_to), do: InvoicingNavigation.cost_invoice_show_path(id, return_to)
+
+  defp document_path(:sales_invoice, id, return_to), do: InvoicingNavigation.sales_invoice_show_path(id, return_to)
+
+  defp document_path(:transaction, id, return_to), do: InvoicingNavigation.transaction_show_path(id, return_to)
+
+  defp document_type(:cost_invoice), do: gettext("Cost invoice")
+  defp document_type(:sales_invoice), do: gettext("Sales invoice")
+  defp document_type(:transaction), do: gettext("Bank transaction")
+
+  defp document_title(%{number: number}, _type) when is_binary(number) and number != "", do: number
+
+  defp document_title(%{date: date}, :transaction), do: gettext("Transfer %{date}", date: Date.to_iso8601(date))
+
+  defp document_title(_document, type), do: document_type(type)
+
   # Counterparties sit under their confirmed category, else under the suggestion, largest first.
   defp column(nil, side, total, unpaid, revenue, _dates),
     do: %{side: side, total: total, unpaid: unpaid, revenue: revenue, categories: []}
@@ -876,6 +1038,26 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       |> Enum.with_index(&Map.put(&1, :tone, {side, &2}))
 
     %{side: side, total: total, unpaid: unpaid, revenue: revenue, categories: categories}
+  end
+
+  # Gives each counterparty its entries in the months shown, the largest first, for its menu.
+  defp with_documents(column, dates) do
+    categories =
+      Enum.map(column.categories, fn category ->
+        groups =
+          Enum.map(category.groups, fn group ->
+            documents =
+              group.entries
+              |> Enum.filter(&(&1.month in dates))
+              |> Enum.sort_by(& &1.amount, {:desc, Decimal})
+
+            Map.put(group, :documents, documents)
+          end)
+
+        %{category | groups: groups}
+      end)
+
+    %{column | categories: categories}
   end
 
   # The strip shows the largest costs (all of them when they fit), the rest, and what stayed.

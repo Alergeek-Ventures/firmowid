@@ -52,6 +52,39 @@ defmodule FirmowidWeb.Analysis.Utilities.Navigation do
     ~p"/analiza?#{query_params}"
   end
 
+  @return_param_keys ~w(tryb od do miesiac tagi)
+
+  @doc """
+  Resolves a raw analysis return path into its canonical allowlisted path.
+  """
+  @spec return_path(String.t() | nil) :: String.t() | nil
+  def return_path(raw_return_to) when is_binary(raw_return_to) do
+    with %URI{
+           scheme: nil,
+           userinfo: nil,
+           host: nil,
+           port: nil,
+           path: "/analiza",
+           query: query,
+           fragment: nil
+         } <-
+           URI.parse(raw_return_to),
+         params = URI.decode_query(query || ""),
+         true <- Enum.all?(Map.keys(params), &(&1 in @return_param_keys)),
+         tag_filters =
+           params
+           |> Map.get("tagi", "")
+           |> String.split(",", trim: true)
+           |> Enum.map(&parse_tag_filter/1),
+         false <- :invalid in tag_filters do
+      view_path(parse_view(params), tag_filters)
+    else
+      _other -> nil
+    end
+  end
+
+  def return_path(_raw_return_to), do: nil
+
   @doc """
   Parses the selected view from raw route params.
 

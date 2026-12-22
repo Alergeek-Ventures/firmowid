@@ -130,6 +130,8 @@ defmodule FirmowidWeb.Analysis.Views.DashboardTest do
       # The categories hold the project's share of the shared transfer, not the whole of it.
       assert has_element?(view, "#analysis-period-expenses-categories", ~r/2000\szł/u)
       refute has_element?(view, "#analysis-period-expenses-categories", ~r/3000\szł/u)
+      # Its document says it is a part of the whole transfer.
+      assert has_element?(view, "#analysis-period-expenses-categories a", ~r/część z 2000\szł/u)
       assert has_element?(view, "#analysis-clear-filter")
 
       # A project of another organization is not a filter: the whole company shows.
