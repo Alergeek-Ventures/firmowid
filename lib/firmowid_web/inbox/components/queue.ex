@@ -672,7 +672,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           <div class="h-1 w-8 rounded-[2px] bg-grey-300"></div>
         </div>
         <div class="flex flex-col gap-0.5 px-4 pt-2 pb-4">
-          <h2 id={"item-#{@item.id}-sheet-title"} class="role-section">
+          <h2 id={"item-#{@item.id}-sheet-title"} class="role-tile-title">
             {gettext("Put the item aside")}
           </h2>
           <p class="truncate text-sm role-secondary">

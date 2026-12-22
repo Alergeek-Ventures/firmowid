@@ -149,15 +149,11 @@
   }
 }
 
-/* A section heading that shares its row with a badge: one step smaller on phones. */
-@utility role-section-compact {
-  font-size: var(--text-base);
-  line-height: var(--text-base--line-height);
-  font-weight: 600;
-  @variant md {
-    font-size: var(--text-lg);
-    line-height: var(--text-lg--line-height);
-  }
+/* Heading of a white tile or panel. Headings straight on the page use role-section. */
+@utility role-tile-title {
+  font-size: var(--text-h5);
+  line-height: var(--text-h5--line-height);
+  font-weight: 500;
   :where(&) {
     color: var(--color-grey-900);
   }

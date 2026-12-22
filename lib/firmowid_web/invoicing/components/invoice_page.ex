@@ -292,8 +292,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
               "text-h5/[1.4] font-medium text-grey-900",
               # next to a badge or button the heading is one step smaller on phones
               if(@action == [] and @title_extra == [],
-                do: "not-in-data-invoice-screen:role-section",
-                else: "not-in-data-invoice-screen:role-section-compact"
+                do: "not-in-data-invoice-screen:role-tile-title",
+                else: "not-in-data-invoice-screen:role-tile-title-compact"
               )
             ]
           }>

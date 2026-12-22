@@ -216,7 +216,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
     ~H"""
     <section id="podatki" class="flex scroll-mt-6 flex-col gap-6 rounded-md bg-white p-5">
       <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 class="role-section">{gettext("Taxes and ZUS")}</h2>
+        <h2 class="role-tile-title">{gettext("Taxes and ZUS")}</h2>
         <div
           :if={@legal_form}
           role="group"

@@ -350,8 +350,8 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 
 | Role | Utility | Style |
 | --- | --- | --- |
-| Section heading | `role-section` | 20/28 600 grey-900 |
-| Section heading next to a badge or button | `role-section-compact` | 16/24 600 below 768px, 20/28 600 from 768px |
+| Section heading on the page background | `role-section` | 20/28 600 grey-900 |
+| Heading of a white tile or panel | `role-tile-title` | 18/26 500 grey-900, on every width |
 | Subheading inside a card | `role-subsection` | 14/20 600 grey-900 |
 | Card or list-item title | `role-card-title` | 16/24 500 grey-900 |
 | Title or list heading in a dense card | `role-card-title-dense` | 14/20 500 grey-900 |
@@ -363,6 +363,8 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Card figure | `role-figure` | 27/32 700 tabular figures |
 | Price written with words | `role-price` | 27/32 600 |
 | Big figure | `role-big-figure` | 40/48 700 tabular figures |
+
+Which heading: one that sits straight on the page background ("Aktualny plan") is `role-section`; one inside a white tile or panel ("Szczegóły", "Faktury") is `role-tile-title`. Modal titles are not tiles and keep their own style.
 
 Three rules stand behind the exceptions: tight places go one step smaller; 700 is only for bare figures; toggles and selectors have their own styles and take no role. Button text follows the button variant. The amounts in Skrzynka's "This month" card keep their 14px size. Invoices are excluded for now.
 
