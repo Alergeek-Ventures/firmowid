@@ -626,8 +626,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp invoice_type(:foreign), do: gettext("Foreign invoice")
 
   defp buyer_type(nil), do: nil
-  defp buyer_type(:company), do: gettext("Company")
-  defp buyer_type(:individual), do: gettext("Individual")
+  defp buyer_type(:company), do: gettext("Company or organization")
+  defp buyer_type(:individual), do: gettext("Private individual")
 
   defp flag(true), do: gettext("Yes")
   defp flag(_value), do: nil

@@ -31,7 +31,7 @@ defmodule Firmowid.Invoicing.Validations.ValidateNameFields do
         full_name = Ash.Changeset.get_attribute(changeset, full_name_field)
 
         if blank?(full_name) do
-          {:error, field: full_name_field, message: gettext_noop("company name is required")}
+          {:error, field: full_name_field, message: gettext_noop("name is required")}
         else
           :ok
         end
@@ -80,7 +80,7 @@ defmodule Firmowid.Invoicing.Validations.ValidateNameFields do
            error(^InvalidAttribute, %{
              field: ^full_name_field,
              value: ^atomic_ref(full_name_field),
-             message: ^gettext_noop("company name is required")
+             message: ^gettext_noop("name is required")
            })
          )},
         {:atomic, [type_field, given_name_field],

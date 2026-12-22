@@ -634,7 +634,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     end
 
     assert has_element?(plan.view, "#{plan.id} del", "Firma")
-    assert has_element?(plan.view, "#{plan.id} ins", "Osoba fizyczna")
+    assert has_element?(plan.view, "#{plan.id} ins", "Osoba prywatna")
     assert has_element?(plan.view, "#{plan.id} ins", "44051401359")
     assert has_element?(plan.view, "#{plan.id} ins", "DE")
     assert has_element?(plan.view, "#{plan.id} ins", "GTU_12")

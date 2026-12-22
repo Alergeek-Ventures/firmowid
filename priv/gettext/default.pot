@@ -4506,20 +4506,14 @@ msgid "Comment"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparties.ex
+#: lib/firmowid_web/management/views/counterparties.html.heex
 #, elixir-autogen, elixir-format
-msgctxt "counterparties summary"
-msgid "Companies"
+msgid "Companies and organizations"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Companies from invoices that are not in your counterparties yet. Several invoices from one company make one row."
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparties.ex
-#, elixir-autogen, elixir-format
-msgctxt "counterparties summary"
-msgid "Companies without an identifier"
 msgstr ""
 
 #: lib/firmowid/assistant/changes/set_analysis_subject.ex
@@ -4533,7 +4527,6 @@ msgstr ""
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/landing/components/pricing.ex
 #: lib/firmowid_web/landing/components/primitives.ex
-#: lib/firmowid_web/management/views/counterparties.html.heex
 #, elixir-autogen, elixir-format
 msgid "Company"
 msgstr ""
@@ -4542,13 +4535,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "sidebar layer"
 msgid "Company"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
-#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
-#: lib/firmowid_web/management/views/counterparty_form.html.heex
-#, elixir-autogen, elixir-format
-msgid "Company / sole proprietorship"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -4590,8 +4576,6 @@ msgid "Company keys"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
-#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
-#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Company name"
@@ -4606,6 +4590,14 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Company name, NIP, address, plan, payment history, invoicing data. We pass the company name, address, NIP and the owner's e-mail to Stripe as soon as the payment page is opened, even if the payment is not completed. Purpose: providing the service and billing. Basis: performance of a contract (point b) and tax and accounting obligations (point c)."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Company or organization"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -9864,17 +9856,6 @@ msgctxt "leave type"
 msgid "Indisposition"
 msgstr ""
 
-#: lib/firmowid_web/assistant/utilities/changes.ex
-#, elixir-autogen, elixir-format
-msgid "Individual"
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparties.ex
-#: lib/firmowid_web/management/views/counterparties.html.heex
-#, elixir-autogen, elixir-format
-msgid "Individuals"
-msgstr ""
-
 #: lib/firmowid_web/onboarding/components/step_page.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/organization/views/index.ex
@@ -12027,6 +12008,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/landing/components/sections.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -14624,11 +14606,18 @@ msgstr ""
 msgid "Privacy Policy:"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Private individual"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparties.ex
+#: lib/firmowid_web/management/views/counterparties.html.heex
+#, elixir-autogen, elixir-format
+msgid "Private individuals"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/ksef.ex
@@ -22352,6 +22341,11 @@ msgstr ""
 msgid "Without a credit note, Stripe does not say which lines the refund covers. Correct the invoice by hand."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparties.ex
+#, elixir-autogen, elixir-format
+msgid "Without an identifier"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Without the legal form and how the company is taxed we cannot calculate the payments to the tax office and ZUS."
@@ -23595,11 +23589,6 @@ msgstr ""
 msgid "company data within the scope of the key's role"
 msgstr ""
 
-#: lib/firmowid/invoicing/validations/validate_name_fields.ex
-#, elixir-autogen, elixir-format
-msgid "company name is required"
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "company name, address, NIP, owner's e-mail"
@@ -24310,6 +24299,11 @@ msgstr ""
 #: lib/firmowid_ui/components/inputs.ex
 #, elixir-autogen, elixir-format
 msgid "must match the pattern %{regex}"
+msgstr ""
+
+#: lib/firmowid/invoicing/validations/validate_name_fields.ex
+#, elixir-autogen, elixir-format
+msgid "name is required"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
