@@ -53,7 +53,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
     <div
       data-invoice-screen
       class={[
-        "grid gap-4",
+        "grid gap-4 leading-normal",
         !@stacked &&
           "@max-[58rem]:mx-auto @max-[58rem]:inline-full @max-[58rem]:max-inline-150 @min-[58rem]:max-inline-268"
       ]}
