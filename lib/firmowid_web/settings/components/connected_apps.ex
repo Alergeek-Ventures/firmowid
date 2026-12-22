@@ -28,11 +28,10 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
   attr :apps, :list, required: true
   attr :scope, :atom, required: true, values: [:mcp, :api]
   attr :app_to_disconnect, :map, default: nil, doc: "The app whose confirmation modal is open."
-  attr :heading_class, :string, default: nil, doc: "Matches the page's other section headings."
 
   def connected_apps(assigns) do
     ~H"""
-    <.settings_section title={gettext("Connected apps")} heading_class={@heading_class}>
+    <.settings_section title={gettext("Connected apps")}>
       <p class="max-w-xl text-sm role-secondary">
         {gettext(
           "Apps with access to your companies' data. Disconnecting an app ends its access at once."

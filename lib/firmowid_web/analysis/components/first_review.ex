@@ -171,10 +171,10 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         >
           {gettext("This is how Firmowid sorts your money")}
         </h2>
-        <p class="mt-4 role-body text-grey-700">
+        <p class="mt-4 role-lead text-grey-700">
           {gettext("Industry: %{industry}.", industry: Industry.label(@review.industry))}
         </p>
-        <p class="mt-4 role-body text-pretty text-grey-700">
+        <p class="mt-4 role-lead text-pretty text-grey-700">
           <%= cond do %>
             <% @uncertain > 0 -> %>
               {gettext(

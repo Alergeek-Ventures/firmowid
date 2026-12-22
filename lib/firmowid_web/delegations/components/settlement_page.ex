@@ -59,7 +59,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
           <h1 id="delegation-settlement-title" class="mt-1 text-2xl font-medium">
             {gettext("Business trip settlement")}
           </h1>
-          <p :if={@editable?} class="mt-3 max-w-2xl text-balance text-grey-700">
+          <p :if={@editable?} class="mt-3 max-w-2xl role-lead text-balance text-grey-700">
             {gettext(
               "Attach tickets and receipts. Fill in the required details. We will fill in amounts and invoice numbers automatically."
             )}

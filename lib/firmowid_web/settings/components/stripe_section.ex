@@ -1364,7 +1364,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   defp limits(assigns) do
     ~H"""
     <div id="stripe-limits" class="flex flex-col gap-2">
-      <h2 class="role-section">{gettext("Issue these invoices by hand")}</h2>
+      <h2 class="role-tile-title">{gettext("Issue these invoices by hand")}</h2>
       <.limit_items />
     </div>
     """
