@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.SearchableSelect
+  import FirmowidWeb.Invoicing.Components.CounterpartyList
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Error.Changes.StaleRecord
@@ -2051,51 +2052,30 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         </div>
       </form>
 
-      <div
-        :if={@results != []}
+      <.counterparty_list
         id="party-results"
-        class="grid grid-cols-[1fr_max-content_max-content_max-content] gap-x-6 gap-y-2"
+        counterparties={@results}
+        pick={&pick_attributes(&1, @picker, @myself)}
       >
-        <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm/snug text-grey-700">
-          <p>{gettext("Counterparty")}</p>
-          <p>{pgettext("sales invoice creator", "Identifier")}</p>
-          <p>{pgettext("sales invoice creator", "Country")}</p>
-        </div>
-        <.button
-          :for={counterparty <- @results}
-          type="button"
-          variant="unstyled"
-          phx-click={if @picker.buyer?, do: "select_counterparty", else: "pick"}
-          phx-value-counterparty_id={if @picker.buyer?, do: counterparty.id}
-          phx-value-id={if not @picker.buyer?, do: counterparty.id}
-          phx-target={if not @picker.buyer?, do: @myself}
-          class="-ring-offset-1 group col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-md bg-white px-4 py-3 text-left text-sm ring-teal-300 transition duration-200 ease-out hover:ring-2 phx-click-loading:opacity-70"
-        >
-          <span class="flex min-w-0 flex-row items-center gap-2 text-black">
-            <Lucideicons.user
-              :if={counterparty.type == :individual}
-              class="size-4 shrink-0 text-grey-500"
-            />
-            <Lucideicons.building_2
-              :if={counterparty.type != :individual}
-              class="size-4 shrink-0 text-grey-500"
-            />
-            <span class="truncate">{counterparty.display_label}</span>
-          </span>
-          <span class="text-left text-grey-600">{counterparty.pesel || counterparty.tax_id}</span>
-          <span class="text-left text-grey-600">{CountryCodes.country_name(counterparty.country)}</span>
-          <Lucideicons.chevron_right class="justify-self-end text-grey-500 transition duration-200 ease-out group-hover:text-grey-900" />
-        </.button>
-      </div>
-      <p :if={@results == []} class="p-4 text-center text-sm/snug text-grey-600">
-        {gettext("No counterparties found.")}
-        <span :if={not @picker.buyer?}>
-          {gettext("Someone who is not listed can be added with \"Enter the details manually\".")}
-        </span>
-      </p>
+        <:empty>
+          <p class="p-4 text-center text-sm/snug text-grey-600">
+            {gettext("No counterparties found.")}
+            <span :if={not @picker.buyer?}>
+              {gettext("Someone who is not listed can be added with \"Enter the details manually\".")}
+            </span>
+          </p>
+        </:empty>
+      </.counterparty_list>
     </div>
     """
   end
+
+  # The wizard sets the buyer; a role's counterparty stays in this component.
+  defp pick_attributes(counterparty, %{buyer?: true}, _myself),
+    do: ["phx-click": "select_counterparty", "phx-value-counterparty_id": counterparty.id]
+
+  defp pick_attributes(counterparty, _picker, myself),
+    do: ["phx-click": "pick", "phx-value-id": counterparty.id, "phx-target": myself]
 
   defp recent_title(invoice) do
     # One or two parties fit the tile beside the buyer; more would not be read.

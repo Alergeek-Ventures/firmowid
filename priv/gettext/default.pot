@@ -6023,11 +6023,10 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
+#: lib/firmowid_web/invoicing/components/counterparty_list.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
-#: lib/firmowid_web/management/views/counterparties.html.heex
 #: lib/firmowid_web/management/views/projects.html.heex
 #, elixir-autogen, elixir-format
 msgid "Counterparty"
@@ -9565,7 +9564,7 @@ msgctxt "sales invoice creator"
 msgid "Identifier"
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparties.html.heex
+#: lib/firmowid_web/invoicing/components/counterparty_list.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Identifier"
@@ -13459,11 +13458,6 @@ msgstr ""
 #: lib/firmowid_web/management/components/delegations_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Open business trip: %{title}"
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparties.html.heex
-#, elixir-autogen, elixir-format
-msgid "Open counterparty %{name}"
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex

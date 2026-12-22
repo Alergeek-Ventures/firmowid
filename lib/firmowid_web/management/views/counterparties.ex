@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.EmptyState
+  import FirmowidWeb.Invoicing.Components.CounterpartyList
   import FirmowidWeb.Management.Components.ListToolbar
   import FirmowidWeb.Management.Components.SidePanel
   import Phoenix.Component, except: [link: 1]
@@ -159,24 +160,6 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(value), do: value
 
-  defp grid_columns(:index, :standard), do: "grid-cols-[minmax(0,1fr)_12.5rem_min-content]"
-
-  defp grid_columns(:index, :cooperation_value), do: "grid-cols-[minmax(0,1fr)_12.5rem_12.5rem_min-content]"
-
-  defp grid_columns(:archive, :standard), do: "grid-cols-[minmax(0,1fr)_12.5rem_7.5rem_max-content_min-content]"
-
-  defp grid_columns(:archive, :cooperation_value),
-    do: "grid-cols-[minmax(0,1fr)_12.5rem_12.5rem_7.5rem_max-content_min-content]"
-
-  # A missing identifier ("—") is lighter than one in place (Figma "Wiersz kontrahenta").
-  defp identifier_color(counterparty, live_action) do
-    cond do
-      CounterpartyHelpers.identifier(counterparty) == "—" -> "text-grey-400"
-      live_action == :archive -> "text-grey-600"
-      true -> "text-grey-700"
-    end
-  end
-
   defp counterparty_path(counterparty, live_action, params) do
     Navigation.counterparty_path(counterparty.id, %{
       powrot_do: Navigation.counterparties_path(live_action, params)
@@ -270,35 +253,6 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
         {gettext("Fill in the identifier in the counterparty's profile.")}
       </p>
     </.panel_card>
-    """
-  end
-
-  attr :counterparty, :map, required: true
-  attr :archived, :boolean, required: true
-
-  # Figma "Icons" Company / User: Lucide building-2 and user, black, grey once archived.
-  # The website icon fades in over the type icon once loaded; one that fails stays
-  # hidden (the `data-progressive` script in the root layout). Its white background
-  # covers the type icon behind a transparent logo, on the white row. Only companies
-  # get a website domain (`CounterpartyWebsiteWorker`).
-  defp counterparty_icon(assigns) do
-    ~H"""
-    <span class="relative flex size-6 shrink-0">
-      <Lucideicons.render!
-        name={if(@counterparty.type == :company, do: "building-2", else: "user")}
-        class={["size-6", if(@archived, do: "text-grey-500", else: "text-black")]}
-        aria-hidden="true"
-      />
-      <img
-        :if={@counterparty.website_domain}
-        data-progressive
-        src={~p"/logotypy/#{@counterparty.website_domain}"}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        class="absolute inset-0 size-full bg-white object-contain"
-      />
-    </span>
     """
   end
 

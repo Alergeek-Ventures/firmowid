@@ -23,7 +23,7 @@
   </header>
 
   <%!-- 24px around the toolbar, as between the title, the toolbar and the table. --%>
-  <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-4 bg-grey-100 py-6 max-md:static max-md:z-auto max-md:flex-col max-md:items-stretch">
+  <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-4 bg-grey-100 py-6 max-md:static max-md:z-auto max-md:flex-col max-md:flex-nowrap max-md:items-stretch">
     <form class="flex flex-wrap items-center gap-4 max-md:gap-3" phx-submit="search">
       <.scope_switch label={gettext("Counterparty scope")}>
         <:option
@@ -50,7 +50,7 @@
         </:option>
       </.scope_switch>
 
-      <.filter_pills label={nil} class="w-auto shrink-0">
+      <.filter_pills label={nil} class="w-auto shrink-0 max-md:max-w-full">
         <:pill
           active={@type_filter == :individual}
           phx-click="toggle_type"
@@ -82,49 +82,59 @@
     </.switch>
   </div>
 
-  <%!-- Figma "Wiersz kontrahenta": the counterparty fills the row, the identifier and the
-       cooperation value take 200px each, the archive date 120px, 24px apart. On phones the
-       identifier goes under the name. --%>
   <%!-- Figma "duży ekran (1920)": from 1800px the list in numbers stands beside the table,
        24px apart, level with the first row. --%>
   <div class="flex min-[1800px]:gap-6">
-    <div
+    <%!-- Beside the identifier, the cooperation value takes 200px and the archive date 120px. --%>
+    <.counterparty_list
       id="counterparties-list"
-      class={[
-        "grid min-w-0 flex-1 content-start gap-x-6 gap-y-2 max-md:grid-cols-[minmax(0,1fr)_min-content]",
-        grid_columns(@live_action, @view)
-      ]}
+      class="min-w-0 flex-1"
+      counterparties={@counterparties}
+      navigate={&counterparty_path(&1, @live_action, @params)}
+      archived?={@live_action == :archive}
+      sticky?
     >
-      <div
-        id="counterparties-list-header"
-        class={
-          [
-            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm/[1.35] text-grey-600 transition-[padding,border-width,border-color] duration-75 max-md:static",
-            # An empty list keeps the heading's room, so the empty state stays in place.
-            @counterparties == [] && "invisible"
-          ]
-        }
-        phx-hook="ScrollStyle"
-        data-classes="border-b-4 border-solid border-grey-700/40 pt-3"
-        data-scroll-offset="90"
+      <%!-- The column slides in as in the Team's payroll view. --%>
+      <:col
+        :let={counterparty}
+        :if={@view == :cooperation_value}
+        label={gettext("Total paid")}
+        width="12.5rem"
+        class="transition-[opacity,translate] delay-[calc(var(--row,0)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0"
       >
-        <p>{gettext("Counterparty")}</p>
-        <p class="text-right max-md:hidden">{gettext("Identifier")}</p>
-        <%!-- The column slides in as in the Team's payroll view. --%>
-        <p
-          :if={@view == :cooperation_value}
-          class="text-right transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none max-md:hidden starting:translate-x-1 starting:opacity-0"
+        <span class={[
+          "tabular-nums",
+          if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
+        ]}>
+          {cooperation_value_cell(counterparty.cooperation_value)}
+        </span>
+      </:col>
+      <:col
+        :let={counterparty}
+        :if={@live_action == :archive}
+        label={gettext("Archived on")}
+        width="7.5rem"
+      >
+        <span class="text-grey-900">{Calendar.strftime(counterparty.archived_at, "%d.%m.%Y")}</span>
+      </:col>
+      <%!-- Above the row's link. --%>
+      <:col
+        :let={counterparty}
+        :if={@live_action == :archive and @can_archive?}
+        width="max-content"
+        class="relative"
+      >
+        <.button
+          type="button"
+          variant="tertiary"
+          size="small"
+          phx-click="unarchive_counterparty"
+          phx-value-id={counterparty.id}
         >
-          {gettext("Total paid")}
-        </p>
-        <%= if @live_action == :archive do %>
-          <p class="text-right text-nowrap max-md:hidden">{gettext("Archived on")}</p>
-          <span class="max-md:hidden" />
-        <% end %>
-        <span />
-      </div>
-
-      <%= if @counterparties == [] do %>
+          {gettext("Restore")}
+        </.button>
+      </:col>
+      <:empty>
         <.empty_state
           size="small"
           title={
@@ -139,91 +149,12 @@
                 gettext("You have no active counterparties to show.")
             end
           }
-          class="col-span-full gap-4! py-16! [&>div>p]:leading-[normal]"
+          class="gap-4! py-16! [&>div>p]:leading-[normal]"
         >
           <:icon><Lucideicons.building_2 class="text-grey-400" /></:icon>
         </.empty_state>
-      <% else %>
-        <%!-- An archived counterparty is greyed out, all but its archive date. --%>
-        <div
-          :for={{counterparty, index} <- Enum.with_index(@counterparties)}
-          :key={counterparty.id}
-          style={"--row: #{min(index, 12)}"}
-          class={[
-            "col-span-full grid grid-cols-subgrid items-center rounded-sm bg-white px-4 max-md:py-3 md:h-[57px]",
-            if(@live_action == :archive, do: "text-grey-600", else: "text-grey-900")
-          ]}
-        >
-          <div class="flex min-w-0 items-center gap-4">
-            <.counterparty_icon counterparty={counterparty} archived={@live_action == :archive} />
-            <div class="min-w-0">
-              <.link
-                kind="unstyled"
-                navigate={counterparty_path(counterparty, @live_action, @params)}
-                class="block truncate text-base/[1.35] hover:underline"
-                title={counterparty.display_label}
-              >
-                {counterparty.display_label}
-              </.link>
-              <p
-                :if={CounterpartyHelpers.identifier(counterparty) != "—"}
-                class={[
-                  "truncate text-sm/[1.35] md:hidden",
-                  if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
-                ]}
-              >
-                {CounterpartyHelpers.identifier(counterparty)}
-              </p>
-            </div>
-          </div>
-
-          <p class={[
-            "truncate text-right text-base/[1.35] max-md:hidden",
-            identifier_color(counterparty, @live_action)
-          ]}>
-            {CounterpartyHelpers.identifier(counterparty)}
-          </p>
-
-          <p
-            :if={@view == :cooperation_value}
-            class={[
-              "text-right text-base/[1.35] text-nowrap tabular-nums transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none max-md:hidden starting:translate-x-1 starting:opacity-0",
-              if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
-            ]}
-          >
-            {cooperation_value_cell(counterparty.cooperation_value)}
-          </p>
-
-          <%= if @live_action == :archive do %>
-            <p class="text-right text-base/[1.35] text-grey-900 max-md:hidden">
-              {Calendar.strftime(counterparty.archived_at, "%d.%m.%Y")}
-            </p>
-            <.button
-              :if={@can_archive?}
-              type="button"
-              variant="tertiary"
-              size="small"
-              class="max-md:hidden"
-              phx-click="unarchive_counterparty"
-              phx-value-id={counterparty.id}
-            >
-              {gettext("Restore")}
-            </.button>
-            <span :if={!@can_archive?} class="max-md:hidden" />
-          <% end %>
-
-          <.link
-            kind="unstyled"
-            navigate={counterparty_path(counterparty, @live_action, @params)}
-            class="flex items-center"
-            aria-label={gettext("Open counterparty %{name}", name: counterparty.display_label)}
-          >
-            <Lucideicons.chevron_right class="size-4 shrink-0 text-black" />
-          </.link>
-        </div>
-      <% end %>
-    </div>
-
+      </:empty>
+    </.counterparty_list>
     <aside
       :if={@counterparties != []}
       class="hidden w-80 shrink-0 flex-col gap-2.5 pt-8.75 min-[1800px]:flex"
