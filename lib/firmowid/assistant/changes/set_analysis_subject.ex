@@ -1,10 +1,11 @@
 defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
   @moduledoc """
   Stores the analysis view the user asked about as reference context: its view, period, month
-  and project with the figures that view showed, computed with the actor's permissions from
+  and filters with the figures that view showed, computed with the actor's permissions from
   the same summaries. The figures are a snapshot of what the user saw when asking.
   """
   use Ash.Resource.Change
+  use Gettext, backend: Firmowid.Gettext
 
   alias Ash.Error.Changes.InvalidArgument
   alias Firmowid.Analysis
@@ -39,8 +40,8 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
   defp put_subject(changeset, period, month, scope) do
     arguments = changeset.arguments
 
-    case project(arguments[:project_id], scope) do
-      {:ok, project} ->
+    case filters(arguments, scope) do
+      {:ok, selected} ->
         {from, to} = period
 
         subject =
@@ -51,10 +52,10 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
               "from" => Date.to_iso8601(from),
               "to" => Date.to_iso8601(to),
               "month" => month && Date.to_iso8601(month),
-              "project" => project && %{"id" => project.id, "name" => project.name},
+              "filters" => Enum.map(selected, &stored/1),
               "title" => arguments.title
             },
-            figures(arguments.view, period, month, project, scope)
+            figures(arguments.view, period, month, Enum.map(selected, & &1.filter), scope)
           )
 
         changeset
@@ -86,8 +87,6 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
     end
   end
 
-  defp project(nil, _scope), do: {:ok, nil}
-
   # Projects counted as shared costs are not slices of their own, as on the dashboard.
   defp project(id, scope) do
     case TagDefinition.get_tag_definition(id, scope: scope) do
@@ -95,35 +94,71 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
         {:ok, definition}
 
       {:ok, _overhead} ->
-        {:error, InvalidArgument.exception(field: :project_id, message: "is not a project")}
+        {:error, InvalidArgument.exception(field: :tag_filters, message: "is not a project")}
 
       {:error, error} ->
         {:error, error}
     end
   end
 
-  # The figures each view shows: months and their totals, the summary's categories (which
-  # exist only for the whole company) and the projects' results.
-  defp figures(view, period, month, project, scope) do
-    filters = if project, do: [{:project, project.id}], else: []
+  # The analysis filters on screen, each with the name it shows under. Projects of another
+  # organization or counted as shared costs are not filters.
+  defp filters(arguments, scope) do
+    arguments.tag_filters
+    |> Enum.uniq()
+    |> Enum.reduce_while({:ok, []}, fn filter, {:ok, selected} ->
+      case named(filter, scope) do
+        {:ok, named} -> {:cont, {:ok, selected ++ [named]}}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+  end
+
+  defp named({:company} = filter, _scope), do: {:ok, %{filter: filter, name: gettext("Company")}}
+  defp named({:taxes} = filter, _scope), do: {:ok, %{filter: filter, name: gettext("Taxes")}}
+
+  defp named({:project, id}, scope) when is_binary(id) do
+    with {:ok, id} <- cast_id(id),
+         {:ok, definition} <- project(id, scope),
+         do: {:ok, %{filter: {:project, definition.id}, name: definition.name}}
+  end
+
+  defp named(_other, _scope), do: {:error, invalid_filter()}
+
+  defp cast_id(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> {:ok, id}
+      :error -> {:error, invalid_filter()}
+    end
+  end
+
+  defp invalid_filter, do: InvalidArgument.exception(field: :tag_filters, message: "is not a filter")
+
+  defp stored(%{filter: {:project, id}, name: name}), do: %{"kind" => "project", "id" => id, "name" => name}
+
+  defp stored(%{filter: {kind}, name: name}), do: %{"kind" => Atom.to_string(kind), "id" => nil, "name" => name}
+
+  # The figures each view shows: months and their totals, the summary's categories and the
+  # projects' results, all of the filters' shares.
+  defp figures(view, period, month, filters, scope) do
     summary = Analysis.period_summary(period, filters, scope)
     closed = Enum.filter(summary.months, & &1.closed?)
 
-    # A month that is not closed has no result, so the whole period is shown, as on the dashboard.
+    # A selected month shows its own figures, even while it is open, as on the dashboard.
     shown =
-      case Enum.filter(closed, &(&1.month == month)) do
+      case Enum.filter(summary.months, &(&1.month == month)) do
         [] -> closed
         selected -> selected
       end
 
     Map.merge(
       %{"months" => Enum.map(summary.months, &month_figures/1), "totals" => totals(shown)},
-      view_figures(view, period, summary, shown, project, scope)
+      view_figures(view, period, summary, shown, filters, scope)
     )
   end
 
-  defp view_figures(:summary, {from, to}, _summary, shown, nil, scope) do
-    review = Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), scope)
+  defp view_figures(:summary, {from, to}, _summary, shown, filters, scope) do
+    review = Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), filters, scope)
 
     categories =
       review
@@ -145,8 +180,8 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
     %{"categories" => categories}
   end
 
-  # Allocation needs the unfiltered summary, which a project-less view already has.
-  defp view_figures(:projects, {from, to}, summary, _shown, nil, scope) do
+  # Allocation needs the unfiltered summary, which a view without filters already has.
+  defp view_figures(:projects, {from, to}, summary, _shown, [], scope) do
     seconds =
       from.year..to.year
       |> Enum.map(&Analysis.project_seconds_by_month(&1, scope))
@@ -175,7 +210,7 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
     %{"projects" => projects}
   end
 
-  defp view_figures(_view, _period, _summary, _shown, _project, _scope), do: %{}
+  defp view_figures(_view, _period, _summary, _shown, _filters, _scope), do: %{}
 
   defp month_figures(%{closed?: false} = month), do: %{"month" => Date.to_iso8601(month.month), "closed" => false}
 

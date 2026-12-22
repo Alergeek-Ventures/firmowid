@@ -1,8 +1,9 @@
 defmodule FirmowidWeb.Analysis.Views.Dashboard do
   @moduledoc """
   Analysis of the company's money in two views: the summary of where every 100 zł of
-  income went by category, and the trends month by month for the whole company or one
-  project.
+  income went by category, and the trends month by month. Both are of the whole company
+  or narrowed to projects, the company's own costs or taxes (`tagi`), everything on the page
+  then counting only their shares.
 
   Views share the selected period, any run of months, built from the authorized
   year summaries; a trends month opens the summary narrowed to it. Entries are
@@ -28,6 +29,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   alias FirmowidWeb.Analysis.Components.MonthlyResults
   alias FirmowidWeb.Analysis.Components.PeriodDetails
   alias FirmowidWeb.Analysis.Components.ProjectSwitcher
+  alias FirmowidWeb.Analysis.Utilities.CategoryColors
   alias FirmowidWeb.Analysis.Utilities.Navigation
   alias FirmowidWeb.Analysis.Utilities.Periods
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
@@ -61,16 +63,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   @impl true
   def handle_params(params, _uri, socket) do
     view = Navigation.parse_view(params)
-
-    # Only the trends show one project; the summary's categories need the whole company.
-    tag_filters =
-      if view.view == :trends,
-        do:
-          params
-          |> Navigation.parse_tag_filters(socket.assigns.tag_definitions)
-          |> Enum.filter(&match?({:project, _id}, &1))
-          |> Enum.take(1),
-        else: []
+    tag_filters = Navigation.parse_tag_filters(params, socket.assigns.tag_definitions)
 
     socket =
       socket
@@ -111,20 +104,22 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   end
 
   # The first review goes through the counterparties to check when it starts, so their order stays put
-  # while the owner's choices refresh the suggestions; it resumes where it was left in the same period.
+  # while the owner's choices refresh the suggestions; it resumes where it was left in the same period
+  # and filters, since another filter has other counterparties.
   def handle_event("first-review-open", _params, socket) do
     if review_groups(socket.assigns) == [] do
       {:noreply, socket}
     else
       period = socket.assigns.params.period
-      fresh = %{steps: nil, index: 0, period: period}
+      filters = socket.assigns.tag_filters
+      fresh = %{steps: nil, index: 0, period: period, filters: filters}
 
       first_review =
         case socket.assigns.first_review do
-          %{steps: [_ | _] = steps, index: index, period: ^period} = state ->
+          %{steps: [_ | _] = steps, index: index, period: ^period, filters: ^filters} = state ->
             if index < length(steps), do: state, else: fresh
 
-          _not_started_or_other_period ->
+          _not_started_or_other_period_or_filters ->
             fresh
         end
 
@@ -203,9 +198,12 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
       else: {:noreply, load_view(socket)}
   end
 
-  # Open in the summary of the period it started in; a link elsewhere leaves it open but hidden.
-  defp first_review_shown?(%{params: %{view: :dashboard, period: period}, first_review: %{open: true, period: period}}),
-    do: true
+  # Open in the summary of the period and filters it started in; a link elsewhere leaves it open but hidden.
+  defp first_review_shown?(%{
+         params: %{view: :dashboard, period: period},
+         tag_filters: filters,
+         first_review: %{open: true, period: period, filters: filters}
+       }), do: true
 
   defp first_review_shown?(_assigns), do: false
 
@@ -340,29 +338,33 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
     )
   end
 
-  defp load_view(%{assigns: %{params: params, ash_scope: scope}} = socket) do
-    summary = Analysis.period_summary(params.period, [], scope)
+  defp load_view(%{assigns: %{params: params, tag_filters: tag_filters, ash_scope: scope}} = socket) do
+    summary = Analysis.period_summary(params.period, tag_filters, scope)
 
     socket
-    |> assign(summary: summary, previous: previous(details_months(params, summary), scope))
+    |> assign(
+      summary: summary,
+      previous: previous(details_months(params, summary), tag_filters, scope)
+    )
     |> load_review()
   end
 
   # What the summary compares with: a month with the month before, more months with the
   # same months a year earlier, so seasons match. Without income then there is nothing to compare.
-  defp previous([], _scope), do: nil
+  defp previous([], _tag_filters, _scope), do: nil
 
-  defp previous(months, scope) do
+  defp previous(months, tag_filters, scope) do
     shift = if length(months) == 1, do: -1, else: -12
 
     {from, to} =
       period =
       {Date.shift(List.first(months), month: shift), Date.shift(List.last(months), month: shift)}
 
-    totals = Analysis.period_summary(period, [], scope).totals
+    totals = Analysis.period_summary(period, tag_filters, scope).totals
 
     if Decimal.positive?(totals.total_income) do
-      review = Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), scope)
+      review =
+        Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), tag_filters, scope)
 
       %{
         period: period,
@@ -375,13 +377,19 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
 
   # The owner's first visit, before they chose any category, opens the categories and the
   # counterparties to check. Nothing records it: until their first choice, each visit offers it again.
-  defp offer_first_review(%{assigns: %{first_review_offered: false, params: %{view: :dashboard}}} = socket) do
+  # A visit with a filter offers nothing; the owner starts it from the button.
+  defp offer_first_review(
+         %{assigns: %{first_review_offered: false, params: %{view: :dashboard}, tag_filters: []}} = socket
+       ) do
     %{review: review, ash_scope: scope, params: %{period: period}} = socket.assigns
     socket = assign(socket, first_review_offered: true)
 
     if scope.actor.member.role == :admin and review.rules == %{} and
          review_groups(socket.assigns) != [],
-       do: assign(socket, first_review: %{open: true, steps: nil, index: 0, period: period}),
+       do:
+         assign(socket,
+           first_review: %{open: true, steps: nil, index: 0, period: period, filters: []}
+         ),
        else: socket
   end
 
@@ -389,8 +397,11 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
 
   # Entries without a category are classified in the background for members who may store categories.
   defp load_review(socket) do
-    %{params: %{period: {from, to} = period}, ash_scope: scope} = socket.assigns
-    review = Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), scope)
+    %{params: %{period: {from, to} = period}, tag_filters: tag_filters, ash_scope: scope} =
+      socket.assigns
+
+    review =
+      Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), tag_filters, scope)
 
     # A unique conflict returns the existing job, so reopening the view queues nothing new.
     # The previous year follows, so it is ready when the owner first looks back.
@@ -427,29 +438,55 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
 
   defp month_path(period), do: &Navigation.view_path(%{view: :dashboard, period: period, month: &1}, [])
 
-  defp project_options(params, tag_filters, definitions) do
-    company = %{
-      name: gettext("Whole company"),
-      patch: Navigation.view_path(view_for(params, :trends), []),
-      selected?: tag_filters == []
-    }
+  # The filter menu keeps the view, period and month; choosing an entry replaces the filters.
+  defp filter_options(params, tag_filters, definitions) do
+    colors = CategoryColors.for_definitions(definitions)
+
+    entry = fn name, filter ->
+      %{
+        name: name,
+        color: Map.fetch!(colors, color_key(filter)),
+        patch: Navigation.view_path(params, [filter]),
+        selected?: filter in tag_filters
+      }
+    end
 
     projects =
       for definition <- Enum.sort_by(definitions, &String.downcase(&1.name)),
           not definition.overhead do
-        key = {:project, definition.id}
-
-        %{
-          name: definition.name,
-          patch: Navigation.view_path(view_for(params, :trends), [key]),
-          selected?: tag_filters == [key]
-        }
+        entry.(definition.name, {:project, definition.id})
       end
 
-    [company | projects]
+    company = %{
+      name: gettext("Whole company"),
+      color: nil,
+      patch: Navigation.view_path(params, []),
+      selected?: tag_filters == []
+    }
+
+    [company | projects] ++
+      [:separator, entry.(gettext("Company"), {:company}), entry.(gettext("Taxes"), {:taxes})]
   end
 
-  # What the assistant is asked about: the view on screen, its period and month or project.
+  # The filters the figures count, with the way back to the whole company; nil without any.
+  defp active_filter(_params, [], _definitions), do: nil
+
+  defp active_filter(params, tag_filters, definitions),
+    do: %{name: slice_name(tag_filters, definitions), clear: Navigation.view_path(params, [])}
+
+  # The filters as the button shows them, each with the colour its dot has elsewhere.
+  defp selected_filters(tag_filters, definitions) do
+    colors = CategoryColors.for_definitions(definitions)
+
+    for filter <- tag_filters do
+      %{name: slice_name([filter], definitions), color: Map.fetch!(colors, color_key(filter))}
+    end
+  end
+
+  defp color_key({:project, _id} = project), do: project
+  defp color_key({built_in}), do: built_in
+
+  # What the assistant is asked about: the view on screen, its period, month and filters.
   defp assistant_context(params, summary, tag_filters, definitions) do
     {view, title} =
       case params.view do
@@ -457,36 +494,83 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
         :trends -> {"trends", pgettext("analysis view", "Trends")}
       end
 
-    month = if params.view == :dashboard, do: selected_month(params, summary)
-    project_id = Enum.find_value(tag_filters, fn {:project, id} -> id end)
+    month = if params.view == :dashboard, do: selected_month(params)
+
+    period =
+      if params.view == :dashboard,
+        do: details_title(params, summary),
+        else: Periods.label(params.period)
 
     shown =
-      cond do
-        params.view == :dashboard -> details_title(params, summary)
-        project_id -> "#{Periods.label(params.period)} · #{slice_name(tag_filters, definitions)}"
-        true -> Periods.label(params.period)
-      end
+      if tag_filters == [],
+        do: period,
+        else:
+          gettext("%{period} · only: %{filter}",
+            period: period,
+            filter: slice_name(tag_filters, definitions)
+          )
 
     %{
       view: view,
       from: Date.to_iso8601(elem(params.period, 0)),
       to: Date.to_iso8601(elem(params.period, 1)),
       month: month && Date.to_iso8601(month),
-      project_id: project_id,
+      filters: Enum.map(tag_filters, &Navigation.encode_tag_key/1),
       # The conversation keeps at most 200 characters of it; a long project name must not fail the ask.
       title: String.slice(gettext("%{view}: %{period}", view: title, period: shown), 0, 200)
     }
   end
 
-  # A month that is not closed has no result to show, so a link to one shows the whole period.
-  defp selected_month(%{month: %Date{} = month}, summary) do
-    if month in closed_months(summary), do: month
+  # The month a link or the trends chose; one still open shows its figures as they stand.
+  defp selected_month(params), do: Map.get(params, :month)
+
+  defp month_open?(params, summary) do
+    month = selected_month(params)
+    month != nil and month not in closed_months(summary)
   end
 
-  defp selected_month(_params, _summary), do: nil
+  # With a filter, the months shown holding nothing of it, paid or unpaid, show that instead of empty figures.
+  defp nothing_selected?([], _months), do: false
+
+  defp nothing_selected?(_tag_filters, months), do: months != [] and Enum.all?(months, &empty_month?/1)
+
+  defp empty_month?(month) do
+    Enum.all?(
+      [
+        month.totals.total_income,
+        month.totals.total_expenses,
+        month.unpaid.income,
+        month.unpaid.expenses
+      ],
+      &Decimal.eq?(&1, 0)
+    )
+  end
+
+  # Where the filter's entries are when the shown months hold none and no closed month of the
+  # period holds any either: its latest month that has not closed.
+  defp elsewhere(params, summary, tag_filters) do
+    {closed, open} = Enum.split_with(summary.months, & &1.closed?)
+
+    case Enum.all?(closed, &empty_month?/1) && open |> Enum.reject(&empty_month?/1) |> List.last() do
+      empty when empty in [false, nil] ->
+        nil
+
+      %{month: month} ->
+        %{
+          name: Periods.month_name(month, "LLLL y"),
+          path:
+            Navigation.view_path(
+              %{view: :dashboard, period: params.period, month: month},
+              tag_filters
+            )
+        }
+    end
+  end
+
+  defp shown_months(params, summary), do: Enum.filter(summary.months, &(&1.month in details_months(params, summary)))
 
   defp details_months(params, summary) do
-    case selected_month(params, summary) do
+    case selected_month(params) do
       nil -> closed_months(summary)
       month -> [month]
     end
@@ -494,7 +578,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
 
   # A month compares with the period's other closed months, its usual baseline.
   defp compared_months(params, summary) do
-    case selected_month(params, summary) do
+    case selected_month(params) do
       nil -> []
       month -> closed_months(summary) -- [month]
     end
@@ -505,7 +589,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
     closed = closed_months(summary)
 
     cond do
-      month = selected_month(params, summary) ->
+      month = selected_month(params) ->
         Periods.month_name(month, "LLLL y")
 
       closed == [] or closed == Enum.map(summary.months, & &1.month) ->
@@ -593,7 +677,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
             <.view_switch label={gettext("Analysis views")}>
               <:option
                 id="analysis-overview"
-                patch={Navigation.view_path(view_for(@params, :dashboard), [])}
+                patch={Navigation.view_path(view_for(@params, :dashboard), @tag_filters)}
                 active={@params.view == :dashboard}
               >
                 {pgettext("analysis view", "Summary")}
@@ -606,17 +690,12 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
                 {pgettext("analysis view", "Trends")}
               </:option>
             </.view_switch>
+            <ProjectSwitcher.switcher
+              id="analysis-project-switcher"
+              selected={selected_filters(@tag_filters, @tag_definitions)}
+              options={filter_options(@params, @tag_filters, @tag_definitions)}
+            />
           </div>
-          <ProjectSwitcher.switcher
-            :if={@params.view == :trends}
-            id="analysis-project-switcher"
-            label={
-              if @tag_filters == [],
-                do: gettext("Whole company"),
-                else: slice_name(@tag_filters, @tag_definitions)
-            }
-            options={project_options(@params, @tag_filters, @tag_definitions)}
-          />
           <FirmowidUI.Components.Button.button
             :if={@params.view == :dashboard and review_groups(assigns) != []}
             id="analysis-first-review-open"
@@ -633,13 +712,19 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
       <PeriodDetails.details
         :if={@params.view == :dashboard}
         title={details_title(@params, @summary)}
-        title_shown={details_title(@params, @summary) != Periods.label(@params.period)}
+        title_shown={
+          @tag_filters != [] or details_title(@params, @summary) != Periods.label(@params.period)
+        }
+        filter={active_filter(@params, @tag_filters, @tag_definitions)}
+        month_open={month_open?(@params, @summary)}
+        nothing={nothing_selected?(@tag_filters, shown_months(@params, @summary))}
+        elsewhere={elsewhere(@params, @summary, @tag_filters)}
         previous={@previous}
         whole_period={
-          selected_month(@params, @summary) &&
-            Navigation.view_path(view_for(@params, :dashboard), [])
+          selected_month(@params) &&
+            Navigation.view_path(view_for(@params, :dashboard), @tag_filters)
         }
-        months={Enum.filter(@summary.months, &(&1.month in details_months(@params, @summary)))}
+        months={shown_months(@params, @summary)}
         groups={
           @review &&
             CategoryReview.period(
@@ -662,7 +747,13 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
         index={@first_review.index}
         period={Periods.label(@params.period)}
       />
-      <%= if @params.view == :trends do %>
+      <%= if @params.view == :trends and nothing_selected?(@tag_filters, closed(@summary)) do %>
+        <PeriodDetails.nothing
+          filter={active_filter(@params, @tag_filters, @tag_definitions)}
+          elsewhere={elsewhere(@params, @summary, @tag_filters)}
+        />
+      <% end %>
+      <%= if @params.view == :trends and not nothing_selected?(@tag_filters, closed(@summary)) do %>
         <FinancialOverview.overview
           summary={@summary}
           tag_filters={@tag_filters}

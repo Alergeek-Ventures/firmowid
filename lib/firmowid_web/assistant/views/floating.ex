@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   alias Firmowid.Assistant
   alias Firmowid.Ksef
   alias FirmowidUI.Invoicing.Issuance
+  alias FirmowidWeb.Analysis.Utilities.Navigation, as: AnalysisNavigation
   alias FirmowidWeb.Assistant.Components.AnalysisContext
   alias FirmowidWeb.Assistant.Components.Controls
   alias FirmowidWeb.Assistant.Components.History
@@ -331,7 +332,11 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   def handle_event("ask_analysis", params, socket) do
     result =
       params
-      |> Map.take(~w(view from to month project_id title))
+      |> Map.take(~w(view from to month title))
+      |> Map.put(
+        "tag_filters",
+        Enum.map(params["filters"] || [], &AnalysisNavigation.parse_tag_filter/1)
+      )
       |> Assistant.start_analysis_conversation(scope: socket.assigns.ash_scope)
 
     case {subject_conversation_started(result, socket), result, params} do

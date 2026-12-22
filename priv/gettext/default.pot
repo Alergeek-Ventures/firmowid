@@ -637,6 +637,12 @@ msgstr ""
 msgid "%{percent} compared to previous month (%{month})"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#: lib/firmowid_web/analysis/views/dashboard.ex
+#, elixir-autogen, elixir-format
+msgid "%{period} · only: %{filter}"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #, elixir-autogen, elixir-format
 msgid "%{price} + VAT / month"
@@ -4516,6 +4522,7 @@ msgctxt "counterparties summary"
 msgid "Companies without an identifier"
 msgstr ""
 
+#: lib/firmowid/assistant/changes/set_analysis_subject.ex
 #: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/plan_limit_emails.ex
 #: lib/firmowid/billing/trial_ending_email.ex
@@ -7786,6 +7793,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Entrepreneur"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Entries with this category are only in a month that has not closed yet."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -11642,6 +11654,11 @@ msgctxt "month name in a date"
 msgid "March"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Mark invoices or transactions with the category %{filter} and they will appear here."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Mark where you work"
@@ -12435,6 +12452,12 @@ msgstr ""
 msgid "No correction: the payment has no invoice"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgctxt "analysis column"
+msgid "No costs"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "No counterparties found."
@@ -12483,6 +12506,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/financial_overview.ex
 #, elixir-autogen, elixir-format
 msgid "No entries"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "No entries with the category %{filter}"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -12590,6 +12618,12 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/components/monthly_results.ex
 #, elixir-autogen, elixir-format
+msgid "No income"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgctxt "analysis column"
 msgid "No income"
 msgstr ""
 
@@ -16535,6 +16569,11 @@ msgid_plural "Show %{count} more rows"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Show %{month}"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{project} sessions in %{month}"
@@ -16615,6 +16654,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Show the company card"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Show the whole company"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -17509,6 +17553,7 @@ msgstr ""
 msgid "Taxable income before this payout"
 msgstr ""
 
+#: lib/firmowid/assistant/changes/set_analysis_subject.ex
 #: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid_web/analysis/components/category_selector.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -19068,6 +19113,11 @@ msgstr ""
 msgid "The list is also on the Stripe integration page and in the Inbox in Firmowid."
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "The month has not closed yet — amounts may change."
+msgstr ""
+
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "The month is still in progress, so the hours may change. You can send the timesheet now, but sending it locks this month's hours."
@@ -19575,10 +19625,30 @@ msgstr ""
 msgid "There are no active employees to show."
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "There are no costs in this period."
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "There are no costs with the category %{filter} in this period."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/login.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "There is an account for"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "There is no income in this period."
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "There is no income with the category %{filter} in this period."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -22210,6 +22280,7 @@ msgstr ""
 msgid "Whoever holds a key receives the results of the requests made with it: the company's data within the role of the key, which can include people's data. A personal key acts as the person who created it; a company key acts with the role an administrator chose. What the system holding the key does with the data is decided by whoever gave it the key. The provider of that system does not process the data on our behalf."
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/project_switcher.ex
 #: lib/firmowid_web/analysis/views/dashboard.ex
 #, elixir-autogen, elixir-format
 msgid "Whole company"

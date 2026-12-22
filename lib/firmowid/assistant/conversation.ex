@@ -149,7 +149,12 @@ defmodule Firmowid.Assistant.Conversation do
       argument :from, :date, allow_nil?: false
       argument :to, :date, allow_nil?: false
       argument :month, :date
-      argument :project_id, :uuid
+
+      argument :tag_filters, {:array, :term},
+        default: [],
+        description:
+          "the analysis filters on screen, as `YearSummary.get/3` takes them: `{:company}`, `{:taxes}` or `{:project, id}`"
+
       argument :title, :string, allow_nil?: false, constraints: [max_length: 200]
       change relate_actor(:user)
       change SetAnalysisSubject, only_when_valid?: true
