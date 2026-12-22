@@ -22,7 +22,7 @@
      Hierarchy on a phone: hero 40, section and step headings 32, body 16 to 20.
      Line height: tight 1.05 for headings, snug 1.25 for card titles, body 1.5.
      Spacing: every padding, margin and gap is a multiple of 4; from 16 up, prefer multiples of 8.
-     Text colour: --ink main, --g700 body copy, --g600 meta and captions, --r500 for graphics only. */
+     Text colour: --ink main, --g700 body copy, --g600 meta and captions, --r500 for graphics and large headings. */
   --fs-12:12px;--fs-14:14px;--fs-16:16px;--fs-18:18px;--fs-20:20px;--fs-24:clamp(20px,2.2vw,24px);
   --fs-32:clamp(24px,2.8vw,32px);--fs-40:clamp(28px,3.4vw,40px);--fs-48:clamp(32px,4.2vw,48px);
   --fs-64:clamp(40px,5.6vw,64px);--fs-80:clamp(40px,6.4vw,80px);
@@ -687,7 +687,8 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 .step__text{display:flex;flex-direction:column;align-items:flex-start}
 .js .step:not(.on){opacity:.3}
 .step h3{text-wrap:balance;font-size:var(--fs-64);line-height:var(--lh-tight);font-weight:700;letter-spacing:-.04em}
-/* one word per heading gets the brush stroke from the hero; it is drawn when the step comes into view */
+/* the accent alternates: orange words, then the brush stroke from the hero, drawn when the step comes into view */
+.step h3 .hl{color:var(--r500)}
 .step h3 .ul::after{animation:none;transition:transform .9s .2s var(--ease)}.js .step:not(.on) h3 .ul::after{transform:scaleX(0)}
 .step__text>p{margin-top:24px;max-width:22em;font-size:var(--fs-24);line-height:var(--lh-snug);color:var(--g600)}
 .step__more{margin-top:20px;font-size:var(--fs-16);font-weight:500;color:var(--g600);text-decoration:underline;text-decoration-color:var(--g300);text-underline-offset:4px;text-decoration-thickness:1px;transition:color .2s,text-decoration-color .2s}
