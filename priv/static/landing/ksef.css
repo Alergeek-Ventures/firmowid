@@ -141,6 +141,11 @@
   .ks-hero__cta{margin-top:20px}
   .ks-hero__cta .btn{min-height:52px;padding:0 24px}
 }
+/* browser window under 660px tall: the cookie banner still reached the sign-up button */
+@media (min-width:861px) and (max-height:660px){
+  .ks main .ks-hero{padding-top:8px}
+  .ks-hero h1{margin-top:8px;font-size:var(--fs-48)}
+}
 @media (max-width:860px){
   .ks-hero__grid{grid-template-columns:1fr}
   .ks-cmp{margin-top:36px}
@@ -158,6 +163,14 @@
   .kquote{grid-template-columns:1fr}
   .kquote__score{width:auto}
   .ks-hero__cta .btn{flex:1 1 100%}
+}
+/* short phone screens: keep the sign-up button above the cookie banner */
+@media (max-width:640px) and (max-height:800px){
+  .ks main .ks-hero{padding-top:8px}
+  .ks-hero h1{margin-top:8px;font-size:var(--fs-48)}
+  .ks-hero__sub{margin-top:12px;font-size:var(--fs-16)}
+  .ks-hero__cta{margin-top:12px}
+  .ks-hero__cta .btn{min-height:48px}
 }
 @media (prefers-reduced-motion:reduce){
   .kbar__fill{transition:none}
