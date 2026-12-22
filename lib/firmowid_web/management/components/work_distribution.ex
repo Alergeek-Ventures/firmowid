@@ -56,15 +56,15 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
         >
           <section class="flex flex-col gap-3 pb-7">
             <div class="flex items-baseline justify-between gap-4">
-              <h4 class="text-base font-medium text-grey-900 first-letter:uppercase">
+              <h4 class="role-card-title first-letter:uppercase">
                 {TimeFormatter.format_date(month.date, "LLLL yyyy")}
               </h4>
-              <span class="text-sm font-medium text-grey-800 tabular-nums">{hours(month.seconds)} h</span>
+              <span class="role-amount text-grey-800">{hours(month.seconds)} h</span>
             </div>
             <div class="flex flex-col">
               <div class={["grid items-center gap-x-1.5 px-1", week_styles()]}>
-                <span :for={day <- @weekdays} class="text-center text-xs text-grey-600">{day}</span>
-                <span class="text-right text-xs text-grey-600">{gettext("Week")}</span>
+                <span :for={day <- @weekdays} class="text-center text-xs role-secondary">{day}</span>
+                <span class="text-right text-xs role-secondary">{gettext("Week")}</span>
               </div>
               <.collapsible
                 :for={week <- month.weeks}
@@ -89,10 +89,10 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
                       ]}
                     >
                       <span class="text-caps-sm opacity-70">{cell.date.day}</span>
-                      <span :if={cell.seconds > 0} class="text-sm font-medium">{hours(cell.seconds)} h</span>
+                      <span :if={cell.seconds > 0} class="role-amount">{hours(cell.seconds)} h</span>
                     </.button>
                   <% end %>
-                  <span class="text-right text-sm font-medium text-grey-800 tabular-nums">
+                  <span class="text-right role-amount text-grey-800">
                     {hours(week.seconds)} h
                   </span>
                 </div>
@@ -111,7 +111,7 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
       />
 
       <.collapsible collapsed={@selected_day != nil}>
-        <div class="flex items-center gap-1.5 text-xs text-grey-600">
+        <div class="flex items-center gap-1.5 text-xs role-secondary">
           {pgettext("work hours legend", "Less")}
           <span
             :for={h <- [0, 3, 5, 8, 10]}
@@ -226,7 +226,7 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
       class="flex flex-col gap-3 border-t border-grey-100 pt-4"
     >
       <div class="flex items-center justify-between gap-4">
-        <h4 class="text-base font-medium text-grey-900 first-letter:uppercase">
+        <h4 class="role-card-title first-letter:uppercase">
           {TimeFormatter.format_date(@date, "EEEE, d MMMM")}
         </h4>
         <.button
@@ -241,7 +241,7 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
           <.icon name="hero-x-mark" class="size-4" />
         </.button>
       </div>
-      <p :if={@blocks == []} class="text-sm text-grey-600">{gettext("No sessions on this day.")}</p>
+      <p :if={@blocks == []} class="text-sm role-secondary">{gettext("No sessions on this day.")}</p>
       <div :if={@blocks != []} class="flex flex-col gap-1">
         <div class="relative h-3 rounded-sm bg-grey-100">
           <span
@@ -263,10 +263,10 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
           <span class={["size-2.5 rounded-full", @colors[block.project_id]]} />
           <span class="min-w-0">
             <span class="block truncate text-grey-900">{block.title}</span>
-            <span class="block text-xs text-grey-600">{block.project}</span>
+            <span class="block text-xs role-secondary">{block.project}</span>
           </span>
           <span class="text-grey-600 tabular-nums">{block.range}</span>
-          <span class="w-10 text-right font-medium text-grey-900 tabular-nums">
+          <span class="w-10 text-right role-amount text-grey-900">
             {hours(block.seconds)} h
           </span>
         </li>

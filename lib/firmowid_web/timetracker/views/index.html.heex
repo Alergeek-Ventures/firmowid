@@ -10,7 +10,7 @@
   <div class="sticky top-navbar z-40 flex items-center justify-between gap-4 bg-white py-4 max-md:static max-md:-mt-4 max-md:pb-2">
     <div class="flex shrink-0 items-center gap-2 max-md:min-w-0 max-md:shrink">
       <.figma_icon name="calendar" class="size-5" />
-      <p class="line-clamp-1 font-medium text-grey-900 max-md:line-clamp-2">
+      <p class="line-clamp-1 role-card-title max-md:line-clamp-2">
         {format_current_day_header(Date.utc_today())}
       </p>
     </div>
@@ -40,9 +40,9 @@
     <div class="mx-auto w-full max-w-md md:mx-0 md:max-w-100">
       <%= if Enum.empty?(@active_projects) do %>
         <div class="w-full py-8 text-center text-grey-700">
-          <p class="text-lg font-semibold">{gettext("You have no assigned projects")}</p>
+          <p class="role-section">{gettext("You have no assigned projects")}</p>
           <%= if @current_user.member.role == :admin do %>
-            <p class="mt-2 text-sm">
+            <p class="mt-2 role-body">
               {gettext("Add your first project and assign yourself to it to start tracking time")}
             </p>
             <.link
@@ -53,7 +53,7 @@
               {gettext("Go to project management")}
             </.link>
           <% else %>
-            <p class="mt-2 text-sm">
+            <p class="mt-2 role-body">
               {gettext("Ask an administrator to assign you to a project")}
             </p>
           <% end %>
@@ -190,7 +190,7 @@
             >
               <div class="flex w-full gap-2">
                 <div class="flex w-40 shrink-0 flex-col gap-1">
-                  <label for={@form[:date].id} class="text-xs font-medium text-grey-600">
+                  <label for={@form[:date].id} class="role-label">
                     {gettext("Date")}
                   </label>
                   <FirmowidWeb.Timetracker.Components.Session.date_field
@@ -201,7 +201,7 @@
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
                   <label
                     for={@form[:start_time].id}
-                    class="text-xs font-medium text-grey-600"
+                    class="role-label"
                   >
                     {pgettext("time range column", "From")}
                   </label>
@@ -212,7 +212,7 @@
                   />
                 </div>
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
-                  <label for={@form[:end_time].id} class="text-xs font-medium text-grey-600">
+                  <label for={@form[:end_time].id} class="role-label">
                     {pgettext("time range column", "To")}
                   </label>
                   <FirmowidWeb.Timetracker.Components.Session.time_field
@@ -231,7 +231,7 @@
                     {message}
                   </p>
                 <% _ok -> %>
-                  <p class="text-xs font-medium text-grey-600">
+                  <p class="text-xs role-secondary">
                     {gettext("Leave “To” empty and the session will go on until you stop it.")}
                   </p>
               <% end %>
@@ -301,7 +301,7 @@
                 >
                   <div class="flex w-full gap-2">
                     <div class="flex w-40 shrink-0 flex-col gap-1">
-                      <label for={@form[:date].id} class="text-xs font-medium text-grey-600">
+                      <label for={@form[:date].id} class="role-label">
                         {gettext("Date")}
                       </label>
                       <FirmowidWeb.Timetracker.Components.Session.date_field field={@form[:date]} />
@@ -310,7 +310,7 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <label
                         for={@form[:start_time].id}
-                        class="text-xs font-medium text-grey-600"
+                        class="role-label"
                       >
                         {pgettext("time range column", "From")}
                       </label>
@@ -323,7 +323,7 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <label
                         for={@form[:end_time].id}
-                        class="text-xs font-medium text-grey-600"
+                        class="role-label"
                       >
                         {pgettext("time range column", "To")}
                       </label>
@@ -409,10 +409,10 @@
       <% total = calculate_total_duration(month_sessions) %>
       <div class="flex items-center justify-between gap-4 pb-1 pl-2">
         <p class="flex min-w-0 items-baseline gap-2">
-          <span class="truncate text-h5 font-medium text-grey-900">
+          <span class="truncate role-section">
             {@filter.project.name} · {month_name(@filter.month)}
           </span>
-          <span class="text-sm whitespace-nowrap text-grey-600">
+          <span class="text-sm role-secondary whitespace-nowrap">
             | {ngettext("%{count} session", "%{count} sessions", length(month_sessions))}
           </span>
         </p>
@@ -439,7 +439,7 @@
         </div>
       </div>
 
-      <p :if={month_sessions == []} class="py-8 text-center text-sm text-grey-600">
+      <p :if={month_sessions == []} class="py-8 text-center text-sm role-secondary">
         {gettext("No sessions in this project this month")}
       </p>
 
@@ -477,17 +477,17 @@
         class="flex flex-1 flex-col items-center justify-center gap-2 rounded border border-dashed border-grey-300 px-8 py-12 text-center"
       >
         <.figma_icon name="czasosledz" class="mb-3 size-6 text-grey-900" />
-        <p class="text-h5 font-medium text-grey-900">
+        <p class="role-card-title">
           {gettext("Your sessions will appear here")}
         </p>
-        <p class="max-w-90 text-sm text-grey-600">
+        <p class="max-w-90 text-sm role-secondary">
           {gettext(
             "Type what you are working on, choose a project and click Start. Sessions will line up here chronologically, and their totals will go to the timesheet."
           )}
         </p>
         <p
           :if={@active_projects != [] and not @is_hours_record_submitted}
-          class="mt-4 text-sm text-grey-600"
+          class="mt-4 text-sm role-secondary"
         >
           {gettext("Was the timer off?")}
           <.button
@@ -503,7 +503,7 @@
 
       <div :if={not Enum.empty?(@today_sessions)}>
         <div class="flex items-center justify-between pb-2 pl-2">
-          <p class="text-h5 font-medium text-grey-900">{gettext("Your sessions today")}</p>
+          <p class="role-section">{gettext("Your sessions today")}</p>
           <% today_time = @today_sessions |> List.flatten() |> calculate_total_duration() %>
           <p
             class={total_pill_classes()}
@@ -546,7 +546,7 @@
           <div :if={Enum.empty?(@today_sessions)} />
           <div class="flex flex-col gap-10 max-md:gap-4">
             <div :for={{day, session_group} <- days} :key={day}>
-              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 text-caps-sm font-medium text-grey-600 uppercase max-md:bg-grey-50">
+              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 role-table-header max-md:bg-grey-50">
                 {format_day_header(day)}
               </p>
               <div>
@@ -617,7 +617,7 @@ own bar below. --%>
   >
     <span class="flex min-w-0 flex-1 items-center gap-1.5">
       <.timesheet_icon />
-      <span class="truncate text-base font-medium text-grey-900">
+      <span class="truncate role-card-title">
         {@timesheet_month.duration}
       </span>
     </span>
@@ -639,10 +639,10 @@ each session it changes, its old times struck through before the new ones. --%>
   on_cancel={JS.push("cancel_overlap_save")}
 >
   <:header>
-    <h2 id="overlap-confirmation-title" class="text-xl font-medium text-black">
+    <h2 id="overlap-confirmation-title" class="role-section">
       {gettext("Sessions overlap")}
     </h2>
-    <p id="overlap-confirmation-description" class="mt-2 text-base text-black">
+    <p id="overlap-confirmation-description" class="mt-2 role-body text-black">
       {if Map.has_key?(@trim_plan, :edited_session),
         do:
           ngettext(
@@ -671,7 +671,7 @@ each session it changes, its old times struck through before the new ones. --%>
         edited={edited?}
       />
       <section class="flex flex-col gap-1">
-        <h3 class="text-caps-sm font-medium text-grey-600 uppercase">
+        <h3 class="role-table-header">
           {gettext("Changes to existing sessions")}
         </h3>
         <ul class="flex flex-col gap-2">

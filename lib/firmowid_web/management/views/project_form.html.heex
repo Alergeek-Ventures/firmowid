@@ -7,7 +7,7 @@
   >
     <div class="flex flex-row items-start justify-between">
       <div class="space-y-1">
-        <p :if={@live_action == :edit} class="text-sm text-grey-600">
+        <p :if={@live_action == :edit} class="text-sm role-secondary">
           {@project.name}
         </p>
         <p class="flex flex-row items-center gap-4 text-2xl font-medium">
@@ -43,11 +43,11 @@
 
     <div class="flex flex-1 flex-col gap-12">
       <div class="flex flex-col gap-4">
-        <p class="py-1 font-medium text-grey-900">
+        <p class="py-1 role-section">
           {gettext("General information")}
         </p>
         <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-2">
-          <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:name].id}>
+          <label class="pt-1.5 role-label text-nowrap" for={@form[:name].id}>
             {gettext("Project name")}
           </label>
           <.input field={@form[:name]} class="max-w-90" />
@@ -58,7 +58,7 @@
 
   <div class="flex flex-1 flex-col gap-6">
     <div class="flex flex-row items-center justify-between gap-8">
-      <p class="font-medium text-grey-900">
+      <p class="role-section">
         {gettext("Employees")}
       </p>
 
@@ -191,7 +191,7 @@
         id="project_users_list"
         class="flex flex-1 items-center justify-center rounded-lg border border-grey-200 p-6"
       >
-        <p class="max-w-sm text-center text-sm text-balance text-grey-700">
+        <p class="max-w-sm text-center text-sm role-secondary text-balance">
           {gettext(
             "To add an employee to this project, type their first or last name, then click the chosen person in the results list."
           )}

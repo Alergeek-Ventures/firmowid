@@ -467,13 +467,13 @@ defmodule FirmowidWeb.Management.Views.Employees do
 
     ~H"""
     <section class="flex flex-col gap-4 rounded-sm bg-white p-5">
-      <h2 class="text-caps-sm font-medium text-grey-600 uppercase">
+      <h2 class="role-table-header">
         {Firmowid.Cldr.Date.to_string!(@selected_date, format: "LLLL y")}
       </h2>
       <dl class="flex flex-col gap-2">
         <div :for={{label, value} <- @rows} class="flex items-baseline justify-between gap-3 text-sm">
           <dt class="truncate text-grey-700">{label}</dt>
-          <dd class="shrink-0 font-medium text-grey-900 tabular-nums">{value}</dd>
+          <dd class="shrink-0 role-amount text-grey-900">{value}</dd>
         </div>
       </dl>
     </section>

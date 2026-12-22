@@ -57,7 +57,7 @@
         id="projects-list-header"
         class={
           [
-            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm text-grey-600 transition-[padding,border-width,border-color] duration-75 max-md:static",
+            "sticky top-21 z-1 col-span-full grid grid-cols-subgrid bg-grey-100 px-4 py-1 text-sm role-secondary transition-[padding,border-width,border-color] duration-75 max-md:static",
             # An empty list keeps the heading's room, so the empty state stays in place.
             @projects == [] && "invisible"
           ]
@@ -93,7 +93,7 @@
         >
           <:icon><Lucideicons.folder_kanban class="text-grey-400" /></:icon>
           <%!-- Figma "Pusty stan / Projekty": with no project at all, what a project is for. --%>
-          <p :if={@zero_state? and @search == ""} class="text-sm text-grey-600">
+          <p :if={@zero_state? and @search == ""} class="text-sm role-secondary">
             {gettext("Add a project so your team can assign hours to it.")}
           </p>
         </.empty_state>
@@ -111,13 +111,13 @@
             <.link
               kind="unstyled"
               navigate={Navigation.project_path(project.id, Map.take(@params, ["miesiac"]))}
-              class="block truncate text-base hover:underline"
+              class="block truncate role-card-title hover:underline"
               title={project.name}
             >
               {project.name}
             </.link>
             <p class={[
-              "truncate text-sm md:hidden",
+              "truncate text-sm role-secondary md:hidden",
               if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
             ]}>
               {CounterpartyHelpers.party_label(project.counterparty, @current_org)}
@@ -125,7 +125,7 @@
           </div>
 
           <p class={[
-            "truncate text-sm max-md:hidden",
+            "truncate text-sm role-secondary max-md:hidden",
             if(@live_action == :archive, do: "text-grey-600", else: "text-grey-700")
           ]}>
             {CounterpartyHelpers.party_label(project.counterparty, @current_org)}
@@ -133,7 +133,7 @@
 
           <%!-- The units in grey; no time at all is grey as a whole. --%>
           <p class={[
-            "flex items-baseline justify-end gap-1.5 text-base text-nowrap",
+            "flex items-baseline justify-end gap-1.5 role-body text-nowrap",
             project.duration < 60 && "text-grey-600"
           ]}>
             <span
@@ -141,14 +141,14 @@
               class="flex items-baseline gap-0.5"
             >
               {value}<span class={[
-                "text-sm",
+                "text-sm role-secondary",
                 if(@live_action == :archive, do: "text-grey-400", else: "text-grey-600")
               ]}>{unit}</span>
             </span>
           </p>
 
           <%= if @live_action == :archive do %>
-            <p class="text-right text-base text-grey-900 max-md:hidden">
+            <p class="text-right role-body text-grey-900 max-md:hidden">
               {Calendar.strftime(project.archived_at, "%d.%m.%Y")}
             </p>
             <.button

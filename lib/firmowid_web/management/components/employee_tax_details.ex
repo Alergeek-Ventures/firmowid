@@ -75,7 +75,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
             phx-target={@myself}
             class="flex flex-col gap-4"
           >
-            <p class="text-sm text-grey-600">
+            <p class="text-sm role-secondary">
               {if match?({:correction, _}, @mode) and not @effective_date_locked?,
                 do:
                   gettext("Add the missing dates. These details will apply from the date you choose."),
@@ -89,7 +89,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
                 readonly={@effective_date_locked?}
               />
             </div>
-            <p class="text-xs text-grey-600">
+            <p class="text-xs role-secondary">
               {gettext("Leave unconfirmed information blank.")}
             </p>
             <.declaration_field
@@ -147,7 +147,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
           </.form>
         <% else %>
           <div :if={@incomplete_declaration} class="flex flex-col items-start gap-2">
-            <p class="text-sm text-grey-700">
+            <p class="role-body text-grey-700">
               {gettext("A document is missing dates. Complete them to use its details.")}
             </p>
             <.button
@@ -162,15 +162,15 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
 
           <%= cond do %>
             <% @contract_type == :b2b -> %>
-              <p class="text-sm text-grey-600">
+              <p class="text-sm role-secondary">
                 {gettext("B2B contractor taxes are not employee payroll deductions.")}
               </p>
             <% is_nil(@contract_type) -> %>
-              <p class="text-sm text-grey-600">
+              <p class="text-sm role-secondary">
                 {gettext("Set the contract in the employee profile.")}
               </p>
             <% @current -> %>
-              <p class="text-xs text-grey-600">
+              <p class="text-xs role-secondary">
                 {gettext("Effective from %{date}", date: format_date(@current.applies_from))}
               </p>
               <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
@@ -184,12 +184,12 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
                   </dd>
                 <% end %>
               </dl>
-              <p :if={not no_additional?(@current)} class="text-xs text-grey-600">
+              <p :if={not no_additional?(@current)} class="text-xs role-secondary">
                 {gettext("Check the other declarations before calculating pay.")}
               </p>
             <% true -> %>
               <div class="flex flex-col gap-3">
-                <p class="text-sm text-grey-600">
+                <p class="text-sm role-secondary">
                   {gettext("No declarations are effective today.")}
                 </p>
                 <.button
@@ -228,21 +228,21 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
         on_cancel={JS.push("close-tax-details", target: @myself)}
       >
         <:header>
-          <h2 id={"#{@id}-dialog-title"} class="text-lg font-medium">
+          <h2 id={"#{@id}-dialog-title"} class="role-section">
             {gettext("Declaration history")}
           </h2>
-          <p id={"#{@id}-dialog-description"} class="mt-2 text-sm text-grey-600">
+          <p id={"#{@id}-dialog-description"} class="mt-2 text-sm role-secondary">
             {gettext("Choose a date to see the employee's declarations.")}
           </p>
         </:header>
         <div class="flex flex-col gap-6">
           <details :for={declaration <- @declarations} class="border-bs border-grey-200 pbs-4">
             <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm text-sm active:bg-grey-100">
-              <span class="font-medium">{format_date(declaration.applies_from)}</span>
-              <span class="text-xs text-grey-600">{version_status(declaration, @current)}</span>
+              <span class="role-card-title">{format_date(declaration.applies_from)}</span>
+              <span class="text-xs role-secondary">{version_status(declaration, @current)}</span>
             </summary>
             <div class="flex flex-col gap-4 pbs-3">
-              <p class="text-xs text-grey-600">
+              <p class="text-xs role-secondary">
                 {gettext("Received on %{date}", date: format_date(declaration.received_on))}
               </p>
               <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
