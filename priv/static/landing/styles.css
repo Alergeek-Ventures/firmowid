@@ -536,8 +536,6 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 
 /* ---------- responsive ---------- */
 @media (max-width:1460px){.hero__fig{display:none}}
-/* just above the phone menu the links sit closer, so none of them wraps */
-@media (min-width:961px) and (max-width:1100px){.nav__links{gap:4px}.nav__links>a:not(.btn){padding-inline:8px}}
 @media (max-width:960px){
   .cursor{display:none}
   .nav__links>a:not(.btn){display:none}
