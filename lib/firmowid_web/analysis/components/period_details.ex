@@ -154,7 +154,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             "flex flex-wrap items-baseline gap-x-4 gap-y-1",
             !@title_shown && "invisible"
           ]}>
-            <h2 id="analysis-period-title" class="text-sm/[1.35] text-grey-600">
+            <h2 id="analysis-period-title" class="text-sm role-secondary">
               {if @filter,
                 do: gettext("%{period} · only: %{filter}", period: @title, filter: @filter.name),
                 else: @title}
@@ -170,12 +170,12 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             </FirmowidUI.Components.Link.link>
             <.company_link :if={@filter} id="analysis-clear-filter" path={@filter.clear} />
           </header>
-          <p :if={@month_open} id="analysis-month-open" class="text-sm/[1.35] text-grey-600">
+          <p :if={@month_open} id="analysis-month-open" class="text-sm role-secondary">
             {gettext("The month has not closed yet — amounts may change.")}
           </p>
           <.sentence :if={@story} story={@story} />
         </div>
-        <p :if={@months == [] and !@nothing} id="analysis-period-open" class="text-sm text-grey-700">
+        <p :if={@months == [] and !@nothing} id="analysis-period-open" class="text-sm role-secondary">
           {gettext("No month of this period is closed yet.")}
         </p>
         <.story :if={@story} story={@story} comparisons={@comparisons} />
@@ -242,7 +242,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
         kind="unstyled"
         id="analysis-nothing-elsewhere"
         patch={@elsewhere.path}
-        class="mt-2 block text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
+        class="mt-2 block text-xs font-medium text-grey-600 underline hover:text-grey-700"
       >
         {gettext("Show %{month}", month: @elsewhere.name)}
       </FirmowidUI.Components.Link.link>
@@ -261,10 +261,10 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       id={@id}
       size="small"
       title={@title}
-      class="gap-4! py-16! [&>div>p]:leading-[normal]"
+      class="gap-4! py-16!"
     >
       <:icon><.figma_icon name="projekty" class="text-grey-400" /></:icon>
-      <p class="text-sm/[1.35] text-grey-600">{render_slot(@inner_block)}</p>
+      <p class="text-sm role-secondary">{render_slot(@inner_block)}</p>
     </.empty_state>
     """
   end
@@ -279,7 +279,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       kind="unstyled"
       id={@id}
       patch={@path}
-      class="text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
+      class="text-xs font-medium text-grey-600 underline hover:text-grey-700"
     >
       {gettext("Show the whole company")}
     </FirmowidUI.Components.Link.link>

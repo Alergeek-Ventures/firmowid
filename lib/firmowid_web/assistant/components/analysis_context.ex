@@ -56,7 +56,7 @@ defmodule FirmowidWeb.Assistant.Components.AnalysisContext do
         </FirmowidUI.Components.Link.link>
       </div>
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-        <p class="text-base/tight font-medium text-grey-900">
+        <p class="role-card-title-dense">
           {@period}<span :if={@filters} class="text-grey-700"> · {@filters}</span>
         </p>
         <p class={["role-amount", result_styles(@result)]}>

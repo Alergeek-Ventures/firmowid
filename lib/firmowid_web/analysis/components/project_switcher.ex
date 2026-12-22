@@ -73,7 +73,7 @@ defmodule FirmowidWeb.Analysis.Components.ProjectSwitcher do
               patch={option.patch}
               phx-click={hide_popover("#{@id}-menu")}
               aria-current={option.selected? && "true"}
-              class="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-3 text-start text-sm/[1.35] text-black hover:bg-grey-200 active:bg-grey-300"
+              class="flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-3 text-start text-sm text-black hover:bg-grey-200 active:bg-grey-300"
             >
               <span class="flex min-w-0 items-center gap-2">
                 <span
