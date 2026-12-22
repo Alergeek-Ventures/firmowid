@@ -11,6 +11,10 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
   alias Firmowid.OnboardingFixtures
 
   @moduletag capture_log: true
+
+  # The steps follow the account: whoever opens them is logged in already.
+  defp visitor_conn, do: log_in_user(build_conn(), Firmowid.AccountsFixtures.user_without_company_fixture())
+
   @nip "9991792098"
   # What the stamp sends itself to move on to the next step.
   @go_on {:go_on, :ksef}
@@ -34,7 +38,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
   end
 
   defp draft_at_ksef do
-    conn = get(build_conn(), "/rejestracja")
+    conn = get(visitor_conn(), "/rejestracja/start")
     token = get_session(conn, "onboarding_draft_token")
 
     draft =
@@ -47,7 +51,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
         is_vat_payer: true,
         email: "biuro@example.com",
         industry: :services,
-        last_step: :industry
+        last_step: :company
       })
 
     {recycle(conn), token, draft}
@@ -118,9 +122,9 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
 
     {:ok, view, _html} = live(conn, "/rejestracja/ksef")
 
-    assert has_element?(view, "#ksef-connecting ol li", "KSeF wydaje certyfikat dla Firmowida")
+    assert has_element?(view, "#ksef-connecting ol li", "KSeF wystawia certyfikat dla Firmowida")
     refute has_element?(view, "#ksef-request-form")
-    assert has_element?(view, "#ksef-submit[disabled]", "Łączymy z KSeF...")
+    assert has_element?(view, "#ksef-submit[disabled]", "Łączymy z KSeF…")
 
     view |> element("#ksef-reupload") |> render_click()
 
@@ -155,7 +159,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     assert has_element?(
              view,
              "#ksef-restart-notice",
-             "Pobierz wniosek jeszcze raz i podpisz go - poprzedni nie będzie już ważny."
+             "Pobierz wniosek ponownie i podpisz go – poprzedni nie będzie już ważny."
            )
 
     view |> element("#download-ksef-request") |> render_click()
@@ -251,7 +255,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
 
   # A refused attempt is given up whole: as the password is cleared, both files go too, so the
   # visitor uploads the pair again instead of meeting one file left behind.
-  test "after a refused certificate both files are cleared, like the password" do
+  test "after a refused certificate the files stay, and only the key password is typed again" do
     {conn, _token, _draft} = draft_at_ksef()
     {:ok, view, _html} = live(conn, "/rejestracja/ksef")
     view |> element("#ksef-tab-certificate") |> render_click()
@@ -260,11 +264,9 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     submit_certificate(view, "junk123")
 
     assert has_element?(view, "#ksef-notice[data-kind=error]")
-    html = render(view)
-    refute html =~ "pieczec.crt"
-    refute html =~ "pieczec.key"
+    assert has_element?(view, ~s|#ksef-certificate-form p[title="pieczec.crt"]|)
+    assert has_element?(view, ~s|#ksef-certificate-form p[title="pieczec.key"]|)
     refute has_element?(view, ~s|#ksef-key-password[value]:not([value=""])|)
-    assert has_element?(view, "#ksef-certificate-form button[disabled]", "Połącz z KSeF")
   end
 
   # KSeF's refusal of a file is worded in Polish, though the validation writes it in English.
@@ -367,6 +369,30 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     refute html =~ "KSeF połączysz"
   end
 
+  test "the last screen stamps KSeF by itself when its connection finishes after the company is founded" do
+    {certificate, key} = company_seal(@nip)
+    stub_certificate_login()
+    user = Firmowid.AccountsFixtures.admin_fixture()
+    {_conn, _token, draft} = draft_at_ksef()
+    draft = OnboardingFixtures.put_onboarding_draft!(draft, %{last_step: :plan})
+
+    # The connection runs on while the screen is open, and its job finishes in the test.
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      Core.connect_onboarding_ksef_with_certificate!(draft, certificate, key, nil)
+
+      {:ok, %{organization: organization, ksef_state: :connecting}} =
+        Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+      {:ok, view, html} =
+        live(log_in_user(build_conn(), user), "/rejestracja/gotowe?firma=#{organization.id}")
+
+      assert html =~ "KSeF: łączy się"
+
+      Oban.drain_queue(queue: :ksef_sessions)
+      assert render(view) =~ "KSeF: GOTOWE"
+    end)
+  end
+
   test "over the limit of asking KSeF, the download and the connection are refused and nothing is sent" do
     {certificate, key} = company_seal(@nip)
     {conn, token, _draft} = draft_at_ksef()
@@ -397,11 +423,11 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     end
   end
 
-  test "a visitor who has not chosen the industry is sent to the step they reached" do
+  test "a visitor who has not been through the NIP step is sent to it" do
     {conn, _token, draft} = draft_at_ksef()
-    Ash.Seed.update!(draft, %{last_step: :company})
+    Ash.Seed.update!(draft, %{last_step: nil})
 
-    assert {:error, {:live_redirect, %{to: "/rejestracja/branza"}}} =
+    assert {:error, {:live_redirect, %{to: "/rejestracja/nip"}}} =
              live(conn, "/rejestracja/ksef")
   end
 
@@ -464,11 +490,12 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     assert {:ok, %{ksef_state: :none, ksef_attempt: nil}} = Core.get_onboarding_draft(token)
     refute has_element?(view, "#ksef-connecting")
     refute render(view) =~ "stamp-press"
-    assert has_element?(view, "#ksef-request-form")
+    # The tab of the method that was used stays open.
+    assert has_element?(view, "#ksef-certificate-form")
     assert has_element?(view, "#ksef-skip")
   end
 
-  test "back from KSeF leads to the industry, and back from the bank to KSeF" do
+  test "back from KSeF leads to the NIP, and back from the bank to KSeF" do
     {conn, _token, draft} = draft_at_ksef()
     Ash.Seed.update!(draft, %{ksef_state: :skipped, last_step: :ksef})
     {:ok, view, _html} = live(conn, "/rejestracja/bank")
@@ -478,8 +505,8 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     assert has_element?(view, "#ksef-request-form")
 
     view |> element("#ksef-back") |> render_click()
-    assert_patch(view, "/rejestracja/branza")
-    assert has_element?(view, "#industry-form")
+    assert_patch(view, "/rejestracja/nip")
+    assert has_element?(view, "#nip-form")
   end
 
   test "a visitor who goes back before the stamp moves on stays where they went" do
@@ -489,10 +516,10 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     assert render(view) =~ "stamp-press"
 
     view |> element("#ksef-back") |> render_click()
-    assert_patch(view, "/rejestracja/branza")
+    assert_patch(view, "/rejestracja/nip")
 
     send(view.pid, @go_on)
-    assert has_element?(view, "#industry-form")
+    assert has_element?(view, "#nip-form")
   end
 
   test "after KSeF connects, the stamp takes the visitor on to the bank once" do
@@ -508,6 +535,31 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     send(view.pid, @go_on)
     assert_patch(view, "/rejestracja/bank")
     assert has_element?(view, "#bank-back")
+  end
+
+  test "a connected step entered again stays, and its button goes on" do
+    {conn, _token, draft} = draft_at_ksef()
+    Ash.Seed.update!(draft, %{ksef_state: :connected, last_step: :bank})
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+
+    view |> element("#bank-back") |> render_click()
+    assert_patch(view, "/rejestracja/ksef")
+    refute render(view) =~ "stamp-press"
+
+    view |> element("#ksef-continue") |> render_click()
+    assert_patch(view, "/rejestracja/bank")
+  end
+
+  test "a second press of the skip does not skip the bank too" do
+    {conn, token, _draft} = draft_at_ksef()
+    {:ok, view, _html} = live(conn, "/rejestracja/ksef")
+
+    view |> element("#ksef-skip") |> render_click()
+    assert_patch(view, "/rejestracja/bank")
+    render_click(view, "pomin", %{"step" => "ksef"})
+
+    assert has_element?(view, "#bank-skip")
+    assert {:ok, %{bank_state: :none}} = Core.get_onboarding_draft(token)
   end
 
   defp upload_certificate(view, certificate, key) do

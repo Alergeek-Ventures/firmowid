@@ -10,7 +10,6 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
 
   import Firmowid.Ksef.KsefTestHelpers, only: [company_seal: 1, jwt: 1]
 
-  alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Core
   alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.OnboardingDraft.Token
@@ -404,7 +403,6 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     # The later answers went with the NIP: the visitor gives them again, and skips KSeF's step this time.
     draft =
       OnboardingFixtures.put_onboarding_draft!(draft, %{
-        industry: hd(IndustryTemplate.industries()),
         ksef_state: :skipped,
         last_step: :plan
       })
@@ -494,8 +492,6 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
           name: "Acme Sp. z o.o.",
           address: "ul. Testowa 1, 00-001 Warszawa",
           legal_form: :limited_company,
-          email: "kontakt@acme.example",
-          industry: hd(IndustryTemplate.industries()),
           last_step: :plan
         },
         attrs

@@ -42,7 +42,13 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   attr :steady, :boolean,
     default: false,
     doc:
-      "keeps the card as tall as the first steps' one (560px) and what stands on it in its place, so that nothing moves while the data fills in: the name has the room above the rows (two lines and a legal form under them) and the rows the room above the stamps (a two-line address and PKD); a longer name or value takes the free room, and only when there is none the card grows"
+      "keeps the card as tall as the first steps' one (560px) and what stands on it in its place, so that nothing moves while the data fills in: the name has the room above the rows (two lines and a legal form under them) and the rows the room above the stamps (a two-line address); a longer name or value takes the free room, and only when there is none the card grows"
+
+  attr :stamps_layout, :atom,
+    default: :three,
+    values: [:three, :end],
+    doc:
+      "where the stamps stand: three of them in the middle (the first steps), or the pair of the sign-up flow, against the right edge of the card"
 
   attr :class, :any, default: nil
   slot :stamps
@@ -58,7 +64,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
           "relative w-full rounded bg-white p-9 shadow-paper lg:origin-top-left lg:rotate-1",
           # The sign-up flow's card is as tall as the first steps' one, and what stands on it keeps its place:
           # the name has the room above the rows, the rows the room above the stamps (see `steady`).
-          @steady && "min-h-[560px] grid-rows-[minmax(147px,auto)_auto_1fr]",
+          @steady && "min-h-[560px] grid-rows-[minmax(128px,auto)_auto_1fr]",
           not @steady && @size == :empty && "min-h-[490px] justify-between gap-12",
           not @steady && @size == :full && "min-h-[560px] justify-between gap-12",
           not @steady && @size == :compact && "gap-10 max-sm:min-h-0 sm:min-h-[400px]",
@@ -97,7 +103,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         <%!-- Room for a name of two lines and a legal form under it, whatever is written so far. The
         legal form is one block: it stands beside the name only when it fits whole, otherwise it goes
         under it whole. A longer name wraps on and the card grows; nothing is cut. --%>
-        <h2 class="flex flex-wrap content-start items-baseline gap-x-3 gap-y-1 text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px]">
+        <h2 class="flex flex-wrap content-start items-baseline gap-x-3 gap-y-1 pb-3 text-[2.875rem]/[3.01875rem] font-semibold tracking-[-1.15px]">
           <span
             :if={@name}
             class="min-w-0 wrap-anywhere text-grey-900"
@@ -106,7 +112,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
           </span>
           <span
             :if={@name && @legal_form}
-            class="w-max max-w-full text-xl/[1.2] font-medium tracking-[-0.5px] text-grey-600"
+            class="w-max max-w-full text-[1.375rem]/[1.2] font-medium tracking-[-0.5px] text-grey-600"
           >
             {@legal_form}
           </span>
@@ -139,7 +145,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         class={
           [
             "mx-5 grid gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center",
-            # Room for the whole block (two-line address and PKD), not for each row, so the rows stand
+            # Room for the whole block (two-line address), not for each row, so the rows stand
             # evenly and what is below them does not move; a longer value grows the card.
             @steady && "sm:content-start sm:items-start",
             not @steady && is_nil(@name) && "sm:auto-rows-[23px]"
@@ -239,18 +245,21 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         };
       </script>
 
-      <div
-        :if={@stamps != []}
-        class={[
-          "grid w-full max-w-[451px] grid-cols-3 gap-2",
-          if(@steady, do: "self-end justify-self-center", else: "self-center")
-        ]}
-      >
+      <div :if={@stamps != []} class={stamps_styles(@stamps_layout, @steady)}>
         {render_slot(@stamps, @id)}
       </div>
     </article>
     """
   end
+
+  defp stamps_styles(:three, steady?),
+    do: [
+      "grid w-full max-w-[451px] grid-cols-3 gap-2",
+      if(steady?, do: "self-end justify-self-center", else: "self-center")
+    ]
+
+  # Two stamps of 145.328px with 8px between them, as in Figma, against the right edge of the card.
+  defp stamps_styles(:end, _steady?), do: "grid w-full max-w-[298.656px] grid-cols-2 gap-2 self-end justify-self-end"
 
   @doc "An applied ink stamp: `text` runs around the ring, `icon` sits in the middle."
   @spec stamp(map()) :: Rendered.t()
@@ -499,6 +508,81 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
 
   defp field_stroke_styles(:waiting), do: "stroke-[#E9E9E9]"
   defp field_stroke_styles(_state), do: "stroke-[#CFCFCF]"
+
+  @doc """
+  The place of a stamp that is not there yet, as the sign-up flow's card has it in Figma: a thin printed ring
+  with the step's name and number (`:waiting`), or a dashed ring with the name set large, for the step at hand
+  (`:active`, the hint says it waits for its stamp) and for one whose work goes on in the background
+  (`:pending`, the hint says it connects).
+  """
+  @spec stamp_place(map()) :: Rendered.t()
+  attr :label, :string, required: true
+  attr :hint, :string, required: true
+  attr :state, :atom, default: :waiting, values: [:waiting, :active, :pending]
+  attr :class, :any, default: nil
+
+  def stamp_place(assigns) do
+    # The word "connecting" breathes (not with reduced motion), whatever the card or the sheet it stands on;
+    # the ring of the stamp stays still.
+    assigns = assign(assigns, :breathe?, assigns.hint == connecting_hint())
+
+    ~H"""
+    <div
+      class={["relative aspect-square w-full", @class]}
+      role="img"
+      aria-label={"#{@label}: #{@hint}"}
+    >
+      <svg viewBox="0 0 145.328 145.328" class="absolute inset-0 size-full" aria-hidden="true">
+        <circle
+          :if={@state == :waiting}
+          cx="72.664"
+          cy="72.664"
+          r="62"
+          fill="none"
+          stroke-width="1"
+          class="stroke-grey-200"
+        />
+        <circle
+          :if={@state != :waiting}
+          cx="72.664"
+          cy="72.664"
+          r="62"
+          fill="none"
+          stroke-width="1.45328"
+          stroke-dasharray="4.058 4.058"
+          class="stroke-grey-900"
+        />
+      </svg>
+      <div
+        :if={@state == :waiting}
+        class="absolute inset-0 flex flex-col items-center justify-center gap-px text-center"
+      >
+        <span class="text-xs/[16.8px] font-medium text-grey-600">{@label}</span>
+        <span class={[
+          "max-w-[80%] text-xs/[18px] text-balance text-grey-600",
+          @breathe? && "motion-safe:animate-breathe"
+        ]}>
+          {@hint}
+        </span>
+      </div>
+      <div :if={@state != :waiting} class="absolute inset-0 text-center">
+        <span class="absolute inset-x-0 top-[33.33%] text-[21.3px]/[1.3] font-semibold whitespace-nowrap text-grey-900">
+          {@label}
+        </span>
+        <span class={[
+          "absolute inset-x-0 top-[54.1%] text-caps-sm/normal whitespace-nowrap text-grey-700",
+          @breathe? && "motion-safe:animate-breathe"
+        ]}>
+          {@hint}
+        </span>
+      </div>
+    </div>
+    """
+  end
+
+  @doc "What a stamp's place says while its step connects in the background."
+  @spec connecting_hint() :: String.t()
+  def connecting_hint, do: pgettext("company card stamp", "connecting")
 
   @doc "Text of the industry stamp."
   @spec industry_stamp_text(atom()) :: String.t()

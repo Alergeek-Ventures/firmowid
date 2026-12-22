@@ -86,7 +86,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthControllerTest do
   end
 
   test "logout deletes the cookie of the onboarding draft", %{conn: conn} do
-    conn = conn |> log_in_user(admin_fixture()) |> get("/rejestracja")
+    conn = conn |> log_in_user(admin_fixture()) |> get("/rejestracja/start")
     assert conn.resp_cookies["_firmowid_onboarding"].max_age > 0
 
     conn = conn |> recycle() |> delete("/wyloguj")

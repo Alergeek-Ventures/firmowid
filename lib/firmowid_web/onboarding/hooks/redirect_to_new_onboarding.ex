@@ -2,7 +2,7 @@ defmodule FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding do
   @moduledoc """
   LiveView on-mount hook that sends the entries of the old sign-up to the new flow.
 
-    * `:registration` (the old sign-up page): a visitor goes to the start of the flow. A visitor who
+    * `:registration` (the old sign-up page): a visitor goes to the account screen of the flow. A visitor who
       comes to connect an AI client stays, because the new flow does not lead back to the client.
     * `:setup` (the old page that creates a company): a signed-in account with no company at all goes
       to the start of the flow, which asks whether it founds a company or joins a team, as the old page
@@ -25,7 +25,7 @@ defmodule FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding do
           {:cont, Socket.t()} | {:halt, Socket.t()}
   def on_mount(:registration, _params, session, socket) do
     if is_nil(PendingAuthorization.client(session)),
-      do: {:halt, redirect(socket, to: Navigation.start_path())},
+      do: {:halt, redirect(socket, to: Navigation.account_path())},
       else: {:cont, socket}
   end
 

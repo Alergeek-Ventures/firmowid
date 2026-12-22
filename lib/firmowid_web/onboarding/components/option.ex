@@ -19,10 +19,6 @@ defmodule FirmowidWeb.Onboarding.Components.Option do
   attr :title, :string, required: true
   attr :description, :string, required: true
 
-  attr :note, :string,
-    default: nil,
-    doc: "a short remark under the description, such as the PKD an industry matches"
-
   attr :selected, :boolean, default: false
   attr :size, :atom, default: :large, values: [:large, :small]
   attr :navigate, :string, default: nil
@@ -38,7 +34,7 @@ defmodule FirmowidWeb.Onboarding.Components.Option do
       class={tile_styles(@size, @selected)}
       {@rest}
     >
-      <.tile_content icon={@icon} title={@title} description={@description} note={@note} size={@size} />
+      <.tile_content icon={@icon} title={@title} description={@description} size={@size} />
     </.button>
     """
   end
@@ -53,7 +49,7 @@ defmodule FirmowidWeb.Onboarding.Components.Option do
       class={tile_styles(@size, @selected)}
       {@rest}
     >
-      <.tile_content icon={@icon} title={@title} description={@description} note={@note} size={@size} />
+      <.tile_content icon={@icon} title={@title} description={@description} size={@size} />
     </.link>
     """
   end
@@ -61,7 +57,6 @@ defmodule FirmowidWeb.Onboarding.Components.Option do
   attr :icon, :string, default: nil
   attr :title, :string, required: true
   attr :description, :string, required: true
-  attr :note, :string, default: nil
   attr :size, :atom, required: true
 
   defp tile_content(assigns) do
@@ -88,7 +83,6 @@ defmodule FirmowidWeb.Onboarding.Components.Option do
       ]}>
         {@description}
       </span>
-      <span :if={@note} class="text-xs font-medium text-moss-700">{@note}</span>
     </span>
     """
   end

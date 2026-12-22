@@ -12,11 +12,6 @@ defmodule FirmowidWeb.Core.RequestLogMetadata do
 
   @doc "Disables Phoenix request logs for paths carrying authentication credentials."
   @spec log_level(Plug.Conn.t()) :: :info | false
-  # The links of the sign-up flow carry an address and a sign-in code in their token.
-  def log_level(%{path_info: ["rejestracja", segment | _]}) when segment in ["wejdz", "link-wygasl"], do: false
-
-  def log_level(%{path_info: ["rejestracja", "zespol", "wejdz" | _]}), do: false
-
   def log_level(%{path_info: [segment | _]}) do
     if URI.decode(segment) in ["resetuj-haslo", "potwierdz-email", "zaloguj-kodem"],
       do: false,

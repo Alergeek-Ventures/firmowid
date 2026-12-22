@@ -46,8 +46,6 @@ defmodule Firmowid.Core.OnboardingDraftTest do
         name: "Acme Sp. z o.o.",
         address: "ul. Przykładowa 1, Warszawa",
         legal_form: :limited_company,
-        email: "biuro@example.com",
-        industry: :services,
         is_vat_payer: false,
         vat_exemption_type: :other,
         vat_exemption_basis: "Art. 43 ust. 1 pkt 19 ustawy o VAT",
@@ -65,12 +63,36 @@ defmodule Firmowid.Core.OnboardingDraftTest do
              Core.get_organization!(organization.id, authorize?: false)
   end
 
+  test "the industry of the company the draft founds follows from the PKD" do
+    for {activity, industry} <- [
+          {"62.01.Z Programowanie", :services},
+          {"56.10.A Restauracje", :gastronomy},
+          {"47.11.Z Sprzedaż detaliczna", :retail},
+          {nil, :services}
+        ] do
+      user = user_fixture()
+
+      draft =
+        OnboardingFixtures.onboarding_draft!(%{
+          nip: "9991792098",
+          name: "Acme Sp. z o.o.",
+          address: "ul. Przykładowa 1, Warszawa",
+          registry_snapshot: activity && %{"activity" => activity},
+          last_step: :plan
+        })
+
+      assert {:ok, %{organization: organization}} =
+               Core.finalize_onboarding_draft(draft.id, user, actor: user)
+
+      assert organization.industry == industry
+    end
+  end
+
   test "a page left open on a later step does not record it for a draft taken back to its first step" do
     draft =
       OnboardingFixtures.onboarding_draft!(%{
         token: @token,
         nip: "9991792098",
-        industry: :services,
         last_step: :bank
       })
 
@@ -79,21 +101,21 @@ defmodule Firmowid.Core.OnboardingDraftTest do
 
     # The window left on the bank step goes on to the plan with what it read before.
     assert {:error, _stale} = Core.update_onboarding_draft(draft, %{step: :plan})
-    assert %{last_step: :company, industry: nil} = Core.get_onboarding_draft!(@token)
+    assert %{last_step: :company} = Core.get_onboarding_draft!(@token)
   end
 
   test "a page left open on the NIP step takes the draft back from where another window got it" do
     draft = Core.start_onboarding_draft!(%{token: @token, nip: "9991792098"})
 
-    # Another window goes on through the industry and skips KSeF.
+    # Another window goes on, answers and skips KSeF.
     draft
-    |> Core.update_onboarding_draft!(%{industry: :services, step: :industry})
+    |> Core.update_onboarding_draft!(%{display_name: "Acme"})
     |> Core.skip_onboarding_ksef!()
 
     # The NIP step left open since the first answer saves another company.
     Core.update_onboarding_draft!(draft, %{nip: "5261040828", step: :company})
 
-    assert %{last_step: :company, industry: nil, ksef_state: :skipped} =
+    assert %{last_step: :company, ksef_state: :skipped} =
              Core.get_onboarding_draft!(@token)
   end
 
@@ -102,7 +124,6 @@ defmodule Firmowid.Core.OnboardingDraftTest do
       OnboardingFixtures.onboarding_draft!(%{
         token: @token,
         nip: "9991792098",
-        industry: :services,
         last_step: :bank
       })
 
@@ -117,12 +138,12 @@ defmodule Firmowid.Core.OnboardingDraftTest do
 
     draft
     |> Core.update_onboarding_draft!(%{nip: "5261040828", step: :company})
-    |> Core.update_onboarding_draft!(%{industry: :services, step: :industry})
+    |> Core.skip_onboarding_ksef!()
 
     assert {:error, _stale} =
              Core.update_onboarding_draft(draft, %{nip: "5261040828", step: :company})
 
-    assert %{last_step: :industry, industry: :services} = Core.get_onboarding_draft!(@token)
+    assert %{last_step: :ksef, ksef_state: :skipped} = Core.get_onboarding_draft!(@token)
   end
 
   test "a page left open on another company does not correct the company the draft has now" do

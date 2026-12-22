@@ -42,7 +42,7 @@ defmodule FirmowidWeb.Auth.Views.Registration do
           phx-submit="save"
           phx-change="validate"
           phx-trigger-action={@trigger_submit}
-          action={~p"/auth/user/password/register"}
+          action={~p"/zarejestruj"}
           method="post"
         >
           <div class="flex flex-col gap-4">

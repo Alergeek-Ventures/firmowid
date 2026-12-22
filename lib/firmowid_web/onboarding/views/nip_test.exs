@@ -11,6 +11,10 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
   alias FirmowidWeb.Onboarding.Utilities.CardData
 
   @moduletag capture_log: true
+
+  # The steps follow the account: whoever opens them is logged in already.
+  defp visitor_conn, do: log_in_user(build_conn(), AccountsFixtures.user_without_company_fixture())
+
   @path "/rejestracja/nip"
   @found_nip "9991792098"
   @unknown_nip "1234563218"
@@ -61,12 +65,12 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
   defp drafts, do: Core.read_onboarding_drafts!(authorize?: false)
 
   defp visitor do
-    conn = get(build_conn(), @path)
+    conn = get(visitor_conn(), @path)
     {recycle(conn), get_session(conn, "onboarding_draft_token")}
   end
 
   test "a NIP with a wrong check digit is an error and the step cannot be passed" do
-    {:ok, view, _html} = live(build_conn(), @path)
+    {:ok, view, _html} = live(visitor_conn(), @path)
 
     type_nip(view, "9991792099")
 
@@ -77,30 +81,28 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert drafts() == []
   end
 
-  test "a NIP the registers do not know leaves the fields to fill in by hand" do
-    {:ok, view, _html} = live(build_conn(), @path)
+  test "a NIP the registers do not know leaves the fields to fill in by hand, with VAT as an active payer" do
+    {:ok, view, _html} = live(visitor_conn(), @path)
 
     type_nip(view, @unknown_nip)
 
     assert notice_kind(view, "alert") == "error"
     assert has_element?(view, "#company-name")
+    assert has_element?(view, ~s(#vat button[phx-value-choice="payer"][aria-pressed="true"]))
     assert has_element?(view, "#nip-form button[type=submit][disabled]")
 
     view
-    |> form("#nip-form", %{
-      company_name: "Pracownia Nowak",
-      address: "ul. Ogrodowa 5, Kraków",
-      email: "jan@example.com"
-    })
+    |> form("#nip-form", %{company_name: "Pracownia Nowak", address: "ul. Ogrodowa 5, Kraków"})
     |> render_submit()
 
-    assert_patch(view, "/rejestracja/branza")
+    assert_patch(view, "/rejestracja/ksef")
 
     assert [
              %{
                nip: @unknown_nip,
                name: "Pracownia Nowak",
                registry_snapshot: nil,
+               is_vat_payer: true,
                last_step: :company
              }
            ] = drafts()
@@ -108,32 +110,32 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
 
   test "a register that does not answer leaves the fields to fill in by hand" do
     Req.Test.stub(:nip_api, &Plug.Conn.send_resp(&1, 500, ""))
-    {:ok, view, _html} = live(build_conn(), @path)
+    {:ok, view, _html} = live(visitor_conn(), @path)
 
     type_nip(view, @found_nip)
 
     assert notice_kind(view, "status") == "info"
     assert has_element?(view, "#company-name")
     assert has_element?(view, "#company-address")
+    assert has_element?(view, "#company-display-name")
+    assert has_element?(view, "#vat")
   end
 
   test "a company that already exists in Firmowid goes through the step like any other" do
     AccountsFixtures.admin_fixture()
     [organization | _others] = Core.list_organizations!(authorize?: false)
-    {:ok, view, _html} = live(build_conn(), @path)
+    {:ok, view, _html} = live(visitor_conn(), @path)
 
     type_nip(view, organization.nip)
 
     # Nothing says the company has an account: the step goes on as for a company found in the register.
     refute has_element?(view, "#nip-status [data-kind=notice]")
     refute has_element?(view, ~s(#nip-form a[href="/rejestracja/zespol"]))
-    assert has_element?(view, "#email")
 
     view
     |> form("#nip-form", %{
       company_name: "Acme Sp. z o.o.",
-      address: "ul. Przykładowa 1, Warszawa",
-      email: "biuro@example.com"
+      address: "ul. Przykładowa 1, Warszawa"
     })
     |> render_change()
 
@@ -142,48 +144,15 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert draft.nip == organization.nip
   end
 
-  test "an address that already has an account keeps what was typed and leads to the login" do
-    taken = to_string(AccountsFixtures.admin_fixture().email)
-    {:ok, view, _html} = live(build_conn(), @path)
-    type_nip(view, @found_nip)
-
-    view |> form("#nip-form", %{email: taken}) |> render_change()
-    assert has_element?(view, "#email-account-notice")
-    refute has_element?(view, "#nip-form button[type=submit][disabled]")
-
-    assert {:error, {:live_redirect, %{to: "/rejestracja/logowanie?z=branza"}}} =
-             view |> element("#nip-form") |> render_submit()
-
-    assert [%{nip: @found_nip, last_step: :company} = draft] = drafts()
-    assert to_string(draft.email) == taken
-  end
-
-  test "over the limit of the check before saving, the step is refused whatever the address" do
-    {:ok, view, _html} = live(build_conn(), @path)
-    type_nip(view, @found_nip)
-
-    for _hit <- 1..20,
-        do: CompanyLookupRateLimiter.hit("email_account_save:127.0.0.1", to_timeout(hour: 1), 20)
-
-    view |> form("#nip-form", %{email: "nikt@example.com"}) |> render_change()
-    view |> element("#nip-form") |> render_submit()
-
-    assert has_element?(view, "#email-error")
-    refute has_element?(view, "#email-account-notice")
-    assert drafts() == []
-  end
-
   test "what the visitor corrects after Edit goes into the draft, next to the register's snapshot" do
-    {:ok, view, _html} = live(build_conn(), @path)
+    {:ok, view, _html} = live(visitor_conn(), @path)
 
     type_nip(view, @found_nip)
     assert notice_kind(view, "status") == "success"
 
     view |> element("[data-part=action]") |> render_click()
 
-    view
-    |> form("#nip-form", %{company_name: "Acme Polska Sp. z o.o.", email: "biuro@example.com"})
-    |> render_change()
+    view |> form("#nip-form", %{company_name: "Acme Polska Sp. z o.o."}) |> render_change()
 
     assert render(view) =~ "Acme Polska"
 
@@ -194,20 +163,18 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert draft.legal_form == :limited_company
     assert draft.is_vat_payer
     assert draft.registry_snapshot["name"] == "Acme sp. z o.o."
-    assert to_string(draft.email) == "biuro@example.com"
   end
 
-  test "a changed NIP drops the company of the earlier one with its stamps and later answers, and keeps the e-mail" do
+  test "a changed NIP drops the company of the earlier one with its stamps and later answers" do
     {conn, token} = visitor()
     {:ok, view, _html} = live(conn, @path)
     type_nip(view, @found_nip)
-    view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
+    view |> element("#nip-form") |> render_submit()
 
-    # The visitor went on: industry answered, KSeF connected, the bank skipped.
+    # The visitor went on: KSeF connected, the bank skipped.
     {:ok, draft} = Core.get_onboarding_draft(token)
 
     Ash.Seed.update!(draft, %{
-      industry: :services,
       ksef_state: :connected,
       bank_state: :skipped,
       last_step: :bank
@@ -226,25 +193,23 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
 
     assert {:ok, saved} = Core.get_onboarding_draft(token)
     assert saved.nip == @unknown_nip
-    assert is_nil(saved.industry)
     assert saved.bank_state == :none and saved.last_step == :company
     assert saved.ksef_state == :none
-    assert to_string(saved.email) == "biuro@example.com"
 
-    # The industry step is to be taken again: the later steps send the visitor back to it.
-    for path <- ~w(/rejestracja/ksef /rejestracja/bank /rejestracja/plan) do
-      assert {:error, {:live_redirect, %{to: "/rejestracja/branza"}}} = live(recycle(conn), path)
+    # KSeF is to be taken again: the steps after it send the visitor back to it.
+    for path <- ~w(/rejestracja/bank /rejestracja/plan) do
+      assert {:error, {:live_redirect, %{to: "/rejestracja/ksef"}}} = live(recycle(conn), path)
     end
   end
 
-  test "a signed-in account founds the company with its own address, which the step does not let change" do
-    user = AccountsFixtures.user_fixture()
+  test "a signed-in account has no e-mail field, and the draft it starts is its own" do
+    user = AccountsFixtures.user_without_company_fixture()
     conn = get(log_in_user(build_conn(), user), @path)
     token = get_session(conn, "onboarding_draft_token")
     {:ok, view, _html} = live(recycle(conn), @path)
 
     refute has_element?(view, "#email")
-    assert has_element?(view, ~s(#account-email[disabled][value="#{user.email}"]))
+    refute has_element?(view, "#account-email")
 
     type_nip(view, @unknown_nip)
 
@@ -252,46 +217,86 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     |> form("#nip-form", %{company_name: "Pracownia Nowak", address: "ul. Ogrodowa 5, Kraków"})
     |> render_submit()
 
-    assert_patch(view, "/rejestracja/branza")
+    assert_patch(view, "/rejestracja/ksef")
     assert {:ok, draft} = Core.get_onboarding_draft(token)
-    assert to_string(draft.email) == to_string(user.email)
     assert draft.user_id == user.id
   end
 
-  test "re-submitting the same NIP does not lose the VAT answer of the industry step" do
+  test "VAT starts from what the register said, and the answer is saved and comes back after a refresh" do
     {conn, token} = visitor()
     {:ok, view, _html} = live(conn, @path)
-    type_nip(view, @unknown_nip)
+    type_nip(view, @found_nip)
+
+    assert has_element?(view, ~s(#vat button[phx-value-choice="payer"][aria-pressed="true"]))
+    assert has_element?(view, "#company-card", "Czynny podatnik VAT")
+
+    view |> element("#vat button[phx-value-choice=exempt]") |> render_click()
+    assert has_element?(view, "#company-card", "Zwolniony z VAT")
+    view |> element("#nip-form") |> render_submit()
+    assert_patch(view, "/rejestracja/ksef")
+
+    assert {:ok, %{is_vat_payer: false, vat_exemption_type: :art_113}} =
+             Core.get_onboarding_draft(token)
+
+    # Back on the step the answer is the visitor's, not the register's, and pressing the button again keeps it.
+    {:ok, view, _html} = live(recycle(conn), @path)
+    assert has_element?(view, ~s(#vat button[phx-value-choice="exempt"][aria-pressed="true"]))
+    assert has_element?(view, ~s(#vat-exemption-type option[value="art_113"][selected]))
+
+    view |> element("#nip-form") |> render_submit()
+    assert_patch(view, "/rejestracja/ksef")
+    assert {:ok, %{is_vat_payer: false}} = Core.get_onboarding_draft(token)
+  end
+
+  test "a company exempt from VAT says the kind of exemption, and the legal basis of the other kind is required" do
+    {conn, token} = visitor()
+    {:ok, view, _html} = live(conn, @path)
+    type_nip(view, @found_nip)
+
+    refute has_element?(view, "#vat-exemption-type")
+    view |> element("#vat button[phx-value-choice=exempt]") |> render_click()
+    assert has_element?(view, "#vat-exemption-type")
+    refute has_element?(view, "#vat-exemption-basis")
+
+    view |> form("#nip-form", %{vat_exemption_type: "other"}) |> render_change()
+    assert has_element?(view, "#vat-exemption-basis")
+
+    # Without the basis nothing is saved.
+    view |> element("#nip-form") |> render_submit()
+    assert has_element?(view, "#vat-exemption-basis-error")
+    assert_push_event(view, "onboarding:show-error", %{})
+    assert {:ok, nil} = Core.get_onboarding_draft(token)
+
+    # Spaces alone are no basis either.
+    view
+    |> form("#nip-form", %{vat_exemption_type: "other", vat_exemption_basis: "   "})
+    |> render_change()
+
+    view |> element("#nip-form") |> render_submit()
+    assert has_element?(view, "#vat-exemption-basis-error")
+    assert {:ok, nil} = Core.get_onboarding_draft(token)
 
     view
     |> form("#nip-form", %{
-      company_name: "Pracownia Nowak",
-      address: "ul. Ogrodowa 5, Kraków",
-      email: "biuro@example.com"
+      vat_exemption_type: "other",
+      vat_exemption_basis: "Art. 43 ust. 1 pkt 19"
     })
-    |> render_submit()
+    |> render_change()
 
-    # The visitor went on and answered the industry step as a company exempt from VAT.
-    {:ok, draft} = Core.get_onboarding_draft(token)
-
-    Ash.Seed.update!(draft, %{
-      industry: :gastronomy,
-      is_vat_payer: false,
-      vat_exemption_type: :art_113,
-      last_step: :industry
-    })
-
-    # Coming back and pressing "This is my company" again, with nothing changed.
-    {:ok, view, _html} = live(recycle(conn), @path)
     view |> element("#nip-form") |> render_submit()
-    assert_patch(view, "/rejestracja/branza", 2_000)
+    assert_patch(view, "/rejestracja/ksef")
 
-    assert has_element?(view, "#industry-gastronomy.border-teal-400")
-    assert has_element?(view, "#vat button[phx-value-choice=exempt][aria-pressed=true]")
+    assert {:ok,
+            %{
+              is_vat_payer: false,
+              vat_exemption_type: :other,
+              vat_exemption_basis: "Art. 43 ust. 1 pkt 19"
+            }} = Core.get_onboarding_draft(token)
 
-    assert {:ok, saved} = Core.get_onboarding_draft(token)
-    assert saved.industry == :gastronomy
-    refute saved.is_vat_payer
+    # What was saved comes back after a reload.
+    {:ok, view, _html} = live(recycle(conn), @path)
+    assert has_element?(view, ~s(#vat-exemption-type option[value="other"][selected]))
+    assert has_element?(view, ~s(#vat-exemption-basis[value="Art. 43 ust. 1 pkt 19"]))
   end
 
   test "the full form of a limited company is written as its abbreviation, in the draft and in the company" do
@@ -302,8 +307,7 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     view
     |> form("#nip-form", %{
       company_name: "ACME SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
-      address: "ul. Przykładowa 1, Kraków",
-      email: "biuro@example.com"
+      address: "ul. Przykładowa 1, Kraków"
     })
     |> render_submit()
 
@@ -311,8 +315,9 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert draft.name == "ACME sp. z o.o."
     assert draft.legal_form == :limited_company
 
-    user = AccountsFixtures.user_fixture()
-    Ash.Seed.update!(draft, %{industry: :services, last_step: :plan})
+    # The draft is the logged-in account's, which founds the company.
+    user = Core.get_user!(draft.user_id, authorize?: false)
+    Ash.Seed.update!(draft, %{last_step: :plan})
 
     assert {:ok, %{organization: organization}} =
              Core.finalize_onboarding_draft(draft.id, user, actor: user)
@@ -346,15 +351,14 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert has_element?(view, ~s(#company-display-name[value="Acme"]))
     assert render(view) =~ "Na fakturach zostaje pełna nazwa z rejestru."
 
-    view
-    |> form("#nip-form", %{display_name: "Acme Polska", email: "biuro@example.com"})
-    |> render_submit()
+    view |> form("#nip-form", %{display_name: "Acme Polska"}) |> render_submit()
 
     assert {:ok, draft} = Core.get_onboarding_draft(token)
     assert draft.display_name == "Acme Polska"
 
-    user = AccountsFixtures.user_fixture()
-    Ash.Seed.update!(draft, %{industry: :services, last_step: :plan})
+    # The draft is the logged-in account's, which founds the company.
+    user = Core.get_user!(draft.user_id, authorize?: false)
+    Ash.Seed.update!(draft, %{last_step: :plan})
 
     assert {:ok, %{organization: organization}} =
              Core.finalize_onboarding_draft(draft.id, user, actor: user)
@@ -372,62 +376,46 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
     assert html =~ "Acme sp. z o.o."
     refute html =~ "Sp. z o.o."
 
-    view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
+    view |> element("#nip-form") |> render_submit()
     assert {:ok, draft} = Core.get_onboarding_draft(token)
     assert draft.name == "Acme sp. z o.o."
     assert draft.registry_snapshot["name"] == "Acme sp. z o.o."
   end
 
-  test "the e-mail address is required and must look like one" do
-    {:ok, view, _html} = live(build_conn(), @path)
-    type_nip(view, @found_nip)
-
-    view |> element("#nip-form") |> render_submit()
-    assert has_element?(view, "#email-error")
-
-    view |> form("#nip-form", %{email: "nie-adres"}) |> render_submit()
-    assert has_element?(view, "#email-error")
-    assert drafts() == []
-  end
-
-  test "the activity of the register reaches the draft and the card of the later steps" do
-    conn = get(build_conn(), @path)
+  test "the activity of the register reaches the draft" do
+    conn = get(visitor_conn(), @path)
     {:ok, view, _html} = live(conn)
     type_nip(view, @found_nip)
-    view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
-    assert_patch(view, "/rejestracja/branza")
+    view |> element("#nip-form") |> render_submit()
+    assert_patch(view, "/rejestracja/ksef")
 
     assert [%{registry_snapshot: %{"activity" => "62.01.Z Programowanie"}}] = drafts()
-
-    {:ok, _industry, html} = live(recycle(conn), "/rejestracja/branza")
-    assert html =~ "62.01.Z Programowanie"
   end
 
   test "a refresh brings the saved answers back" do
-    conn = get(build_conn(), @path)
+    conn = get(visitor_conn(), @path)
     {:ok, view, _html} = live(conn)
     type_nip(view, @found_nip)
-    view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
+    view |> element("#nip-form") |> render_submit()
 
     {:ok, view, _html} = live(recycle(conn), @path)
 
     assert has_element?(view, ~s(#nip[value="999 179 20 98"]))
-    assert has_element?(view, ~s(#email[value="biuro@example.com"]))
     assert notice_kind(view, "status") == "success"
   end
 
   test "going back to the start keeps the answers" do
-    conn = get(build_conn(), @path)
+    conn = get(visitor_conn(), @path)
     {:ok, view, _html} = live(conn)
     type_nip(view, @found_nip)
-    view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
-    assert_patch(view, "/rejestracja/branza")
+    view |> element("#nip-form") |> render_submit()
+    assert_patch(view, "/rejestracja/ksef")
 
     {:ok, view, _html} = live(recycle(conn), @path)
 
     # The steps are one LiveView: going back patches to the start, and the card stays.
     view |> element("#nip-back") |> render_click()
-    assert_patch(view, "/rejestracja")
+    assert_patch(view, "/rejestracja/start")
     assert has_element?(view, "#start-company")
     assert has_element?(view, "#company-card")
 
@@ -436,14 +424,13 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
   end
 
   test "another visitor does not see someone else's draft" do
-    conn = get(build_conn(), @path)
+    conn = get(visitor_conn(), @path)
     {:ok, view, _html} = live(conn)
     type_nip(view, @found_nip)
-    view |> form("#nip-form", %{email: "biuro@example.com"}) |> render_submit()
+    view |> element("#nip-form") |> render_submit()
 
-    {:ok, other, _html} = live(build_conn(), @path)
+    {:ok, other, _html} = live(visitor_conn(), @path)
 
     refute has_element?(other, ~s(#nip[value="999 179 20 98"]))
-    refute has_element?(other, ~s(#email[value="biuro@example.com"]))
   end
 end

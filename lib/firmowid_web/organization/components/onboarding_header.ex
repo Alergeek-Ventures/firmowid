@@ -18,7 +18,7 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
 
   alias Phoenix.LiveView.Rendered
 
-  @step_count 5
+  @default_step_count 5
 
   @doc "Renders the header. `exit_path` leads a member into the app; without it the user can log out."
   @spec onboarding_header(map()) :: Rendered.t()
@@ -31,6 +31,10 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
       "the sign-up flow's visitor: `:guest` offers `login_path` where the exit would be, `:none` offers nothing; without it the exit or the logout"
 
   attr :login_path, :string, default: nil
+
+  attr :account_email, :string,
+    default: nil,
+    doc: "the signed-in account's address, set beside the logout; below 640px only a screen reader reads it"
 
   attr :home, :boolean,
     default: false,
@@ -50,13 +54,15 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
     default: nil,
     doc: "the step number, `:done` once every step is behind, or nil for no progress"
 
+  attr :step_count, :integer,
+    default: @default_step_count,
+    doc: "how many steps the flow has: the old first steps have five, the sign-up flow four"
+
   attr :connecting_client, :map,
     default: nil,
     doc: "the AI client the person returns to after the last step, named with its logo beside the progress"
 
   def onboarding_header(assigns) do
-    assigns = assign(assigns, :step_count, @step_count)
-
     ~H"""
     <%!-- The wordmark is set in Lexend, which the app layout does not preload; hint it
     here so the browser fetches it together with the page instead of late. --%>
@@ -188,7 +194,8 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
           </p>
           <div class={[
             "shrink-0",
-            @centered && "max-lg:size-12 lg:col-start-3 lg:flex lg:justify-end"
+            @centered &&
+              "max-lg:min-w-12 max-sm:size-12 lg:col-start-3 lg:flex lg:min-w-0 lg:justify-end"
           ]}>
             <%= cond do %>
               <% @account == :none -> %>
@@ -231,11 +238,22 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
                   <.form
                     for={%{}}
                     id="organization-logout-form"
-                    class="flex"
+                    class={[
+                      "flex",
+                      @account_email && "min-w-0 items-center gap-2 max-lg:justify-end"
+                    ]}
                     action={~p"/wyloguj"}
                     method="delete"
                     data-posthog-reset-on-submit="true"
                   >
+                    <%!-- One line, cut with an ellipsis at 360px; a phone keeps only the icon. --%>
+                    <span
+                      :if={@account_email}
+                      id="onboarding-account-email"
+                      class="max-w-[360px] min-w-0 truncate text-sm/normal text-grey-600 max-sm:sr-only"
+                    >
+                      {@account_email}
+                    </span>
                     <.tooltip
                       id="organization-logout-tooltip"
                       title={pgettext("organization onboarding", "Log out")}
@@ -246,7 +264,13 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
                         variant="unstyled"
                         type="submit"
                         aria-label={pgettext("organization onboarding", "Log out")}
-                        class="flex size-6 items-center justify-center rounded text-grey-900 transition-opacity hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) max-lg:size-12"
+                        class={[
+                          "flex items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) max-lg:size-12",
+                          @account_email &&
+                            "relative size-4.5 text-grey-600 transition-colors after:absolute after:-inset-0.75 after:content-[''] hover:text-grey-900 max-lg:after:hidden",
+                          !@account_email &&
+                            "size-6 text-grey-900 transition-opacity hover:opacity-60"
+                        ]}
                       >
                         <Lucideicons.log_out class="size-[18px]" aria-hidden="true" />
                       </.button>

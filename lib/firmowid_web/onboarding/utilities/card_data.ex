@@ -54,12 +54,6 @@ defmodule FirmowidWeb.Onboarding.Utilities.CardData do
     {base, form}
   end
 
-  @doc "Names an industry as the tile of the industry step and the industry stamp do."
-  @spec industry_name(:services | :gastronomy | :retail) :: String.t()
-  def industry_name(:services), do: pgettext("registration", "Services")
-  def industry_name(:gastronomy), do: pgettext("registration", "Gastronomy")
-  def industry_name(:retail), do: pgettext("registration", "Retail")
-
   @doc "Names the VAT status of a company; nil while it is not known."
   @spec vat_label(boolean() | nil) :: String.t() | nil
   def vat_label(true), do: pgettext("registration", "Active VAT payer")
@@ -72,7 +66,6 @@ defmodule FirmowidWeb.Onboarding.Utilities.CardData do
 
   def from_draft(draft) do
     {name, legal_form} = split_name(draft.name)
-    snapshot = draft.registry_snapshot || %{}
 
     %{
       name: name,
@@ -83,22 +76,18 @@ defmodule FirmowidWeb.Onboarding.Utilities.CardData do
         rows(
           NIP: format_nip(draft.nip || ""),
           Address: draft.address,
-          PKD: snapshot["activity"],
           VAT: vat_label(draft.is_vat_payer)
         )
     }
   end
 
   @doc "The stamps a draft has earned, for the card."
-  @spec stamped(struct() | nil) :: [:industry | :ksef | :bank]
+  @spec stamped(struct() | nil) :: [:ksef | :bank]
   def stamped(nil), do: []
 
   def stamped(draft) do
-    # The industry stamp is earned by saving an industry, whenever the visitor looks at the card:
-    # gating it on the furthest step reached would hide a saved industry on an earlier step.
     Enum.reject(
       [
-        if(draft.industry, do: :industry),
         if(draft.ksef_state == :connected, do: :ksef),
         if(draft.bank_state == :connected, do: :bank)
       ],

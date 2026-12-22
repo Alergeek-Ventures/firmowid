@@ -17,6 +17,7 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
   """
   use Ash.Resource.Actions.Implementation
 
+  alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Core
   alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.OnboardingDraft.Connections
@@ -53,7 +54,7 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
 
   defp found(_draft, _user, _scope), do: {:ok, %{error: :not_yours}}
 
-  defp complete?(draft), do: draft.last_step == :plan and not is_nil(draft.industry) and not is_nil(draft.nip)
+  defp complete?(draft), do: draft.last_step == :plan and not is_nil(draft.nip)
 
   defp found_organization(draft, user, scope) do
     with {:ok, organization} <- Core.create_organization(attrs(draft, user), actor: user),
@@ -66,7 +67,7 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
     end
   end
 
-  # The sign-up flow has taken the details, the industry and the connections the first steps ask for, so the
+  # The sign-up flow has taken the details and the connections the first steps ask for, so the
   # onboarding is over once the company exists: the owner goes straight into the app, and what they skipped
   # they connect in the company settings. The welcome email, queued by `start_onboarding`, then leads there.
   # No analytics here: the caller captures the founding after this transaction commits, so the
@@ -96,11 +97,10 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
         nip: draft.nip,
         address: draft.address,
         legal_form: draft.legal_form,
-        industry: draft.industry,
+        industry: industry(draft),
         is_vat_payer: draft.is_vat_payer,
         vat_exemption_type: vat_exemption_type(draft),
         vat_exemption_basis: draft.vat_exemption_basis,
-        invoice_email: contact_email(draft, user),
         owner_name: owner_name(user),
         start_onboarding: true
       },
@@ -113,19 +113,19 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
   defp display_name(%{display_name: ""}), do: nil
   defp display_name(%{display_name: display_name}), do: display_name
 
+  # The sign-up does not ask for the industry: the PKD the register gave suggests it, and services are the rest.
+  defp industry(%{industry: nil, registry_snapshot: %{"activity" => activity}}) when is_binary(activity) do
+    [pkd | _name] = String.split(activity, " ", parts: 2)
+    IndustryTemplate.industry_for_pkd(pkd)
+  end
+
+  defp industry(%{industry: nil}), do: :services
+  defp industry(draft), do: draft.industry
+
   # A company that is not a VAT payer is exempt, as the first steps of the app assume: without a
   # chosen basis it is the small-business exemption of art. 113, the one they default to.
   defp vat_exemption_type(%{is_vat_payer: false, vat_exemption_type: nil}), do: :art_113
   defp vat_exemption_type(draft), do: draft.vat_exemption_type
-
-  # The account may carry another address than the visitor gave in the steps (Google's): the one
-  # from the steps stays with the company as the address its clients write to.
-  defp contact_email(%{email: nil}, _user), do: nil
-
-  defp contact_email(draft, user) do
-    email = to_string(draft.email)
-    if String.downcase(email) == String.downcase(to_string(user.email)), do: nil, else: email
-  end
 
   # The visitor was never asked their name; the member carries the address's local part until
   # they set one in their profile.

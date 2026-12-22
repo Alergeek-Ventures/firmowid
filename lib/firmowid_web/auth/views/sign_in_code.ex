@@ -8,10 +8,8 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
 
   alias Firmowid.Core.User
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
-  alias FirmowidWeb.Auth.Utilities.SignInCodeLink
 
-  # The address the code was sent to; the sign-in callback puts it in the session after
-  # sending, and the link in the email carries it for another browser.
+  # The address the code was sent to; the sign-in callback puts it in the session after sending.
   @session_key "sign_in_code_email"
 
   @doc "The session key holding the address a sign-in code was sent to."
@@ -68,13 +66,11 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
   attr :field, Phoenix.HTML.FormField, required: true
 
   # Six cells over one real input, which still takes typing, pasting and the browser's
-  # one-time-code autofill. The cells show its value: the server fills them for a link, the
-  # hook after each keystroke. Without the hook the input shows its own text over them.
+  # one-time-code autofill. The cells show its value: the hook fills them after each keystroke.
+  # Without the hook the input shows its own text over them.
   defp code_input(assigns) do
     assigns =
-      assigns
-      |> assign(:code, assigns.field.value || "")
-      |> assign(:code_length, AshAuthentication.Info.strategy!(User, :otp).otp_length)
+      assign(assigns, :code_length, AshAuthentication.Info.strategy!(User, :otp).otp_length)
 
     ~H"""
     <div>
@@ -85,19 +81,16 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
             :for={index <- 0..(@code_length - 1)}
             data-cell
             class="flex aspect-square items-center justify-center rounded-lg border border-grey-200 bg-white text-2xl font-semibold text-grey-900 data-active:border-grey-900 data-active:ring-1 data-active:ring-grey-900"
-          >
-            {String.at(@code, index)}
-          </span>
+          ></span>
         </div>
+        <%!-- No maxlength: the browser would cut a pasted code with a space in it before the hook drops it. --%>
         <input
           id={@field.id}
           name={@field.name}
-          value={@code}
           type="text"
           autocomplete="one-time-code"
           autocapitalize="characters"
           spellcheck="false"
-          maxlength={@code_length}
           pattern={"[A-Za-z]{#{@code_length}}"}
           required
           class="absolute inset-0 w-full rounded-lg border-0 bg-transparent px-3 text-2xl tracking-[1.2em] text-grey-900 group-data-enhanced:text-transparent group-data-enhanced:caret-transparent group-data-enhanced:selection:bg-transparent focus:ring-0"
@@ -116,7 +109,9 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
               const value = this.input.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, this.length);
               if (value !== this.input.value) this.input.value = value;
               this.render();
-              if (value.length === this.length) this.input.form.requestSubmit();
+              // Sent once when the code is complete; a key typed past its end changes nothing.
+              if (value.length === this.length && value !== this.code) this.input.form.requestSubmit();
+              this.code = value;
             });
             // Typing always continues at the end, like in the cells.
             const toEnd = () => this.input.setSelectionRange(this.input.value.length, this.input.value.length);
@@ -141,30 +136,17 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
     """
   end
 
-  def mount(%{"token" => token}, session, socket) do
-    case SignInCodeLink.verify(token) do
-      {:ok, %{"email" => email, "code" => code}} ->
-        {:ok, assign_page(socket, session, email, code)}
-
-      {:error, _reason} ->
-        {:ok,
-         socket
-         |> put_flash(:error, gettext("The link has expired. Request a new code."))
-         |> redirect(to: ~p"/zaloguj")}
-    end
-  end
-
   def mount(_params, session, socket) do
     case session[@session_key] do
-      email when is_binary(email) -> {:ok, assign_page(socket, session, email, nil)}
+      email when is_binary(email) -> {:ok, assign_page(socket, session, email)}
       _no_address -> {:ok, redirect(socket, to: ~p"/zaloguj")}
     end
   end
 
-  defp assign_page(socket, session, email, code) do
+  defp assign_page(socket, session, email) do
     socket
     |> assign(:email, email)
-    |> assign(:form, to_form(%{"email" => email, "otp" => code}, as: "user"))
+    |> assign(:form, to_form(%{"email" => email}, as: "user"))
     |> assign(:connecting_client, PendingAuthorization.client(session))
     |> assign(no_padding: true)
     |> assign(:page_title, gettext("Log in with a code"))

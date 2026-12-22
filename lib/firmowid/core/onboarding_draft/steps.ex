@@ -8,15 +8,17 @@ defmodule Firmowid.Core.OnboardingDraft.Steps do
   `:company` (`Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany`).
   """
 
-  @steps [:company, :industry, :ksef, :bank, :plan]
+  @steps [:company, :ksef, :bank, :plan]
 
-  @type step :: :company | :industry | :ksef | :bank | :plan
+  @type step :: :company | :ksef | :bank | :plan
 
   @doc "The steps a draft goes through, in order."
   @spec all() :: [step()]
   def all, do: @steps
 
-  @doc "Whether the visitor of `draft` has been through `step`; `nil` (no step) is always behind."
+  @doc """
+  Whether the visitor of `draft` has been through `step`; `nil` (no step) is always behind.
+  """
   @spec reached?(%{last_step: step() | nil} | nil, step() | nil) :: boolean()
   def reached?(_draft, nil), do: true
   def reached?(nil, _step), do: false

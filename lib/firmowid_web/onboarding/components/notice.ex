@@ -41,11 +41,11 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
       data-kind={@kind}
       class={
         [
-          "z-0! items-start!",
+          "z-0!",
           notice_styles(@kind),
           (@kind == :info and not @on_white) && "bg-white!",
-          # The icon stands on the first line, whatever the number of lines (a title sets its own).
-          is_nil(@title) && "[&>span:first-child]:pt-[1.5px]"
+          # The flow's info glyph is black, unlike the toast's grey one (Figma).
+          @kind == :info && "[&>span[aria-hidden]]:text-black"
         ]
       }
     >

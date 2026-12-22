@@ -1,6 +1,6 @@
 defmodule FirmowidWeb.Onboarding.Views.Ready do
   @moduledoc """
-  The last screen of the sign-up flow (Figma "09 – Gotowe"): the company is founded. The visitor
+  The last screen of the sign-up flow (Figma "08 – Gotowe"): the company is founded. The visitor
   may say where they heard of Firmowid, and goes on into the app, in the new company.
 
   The draft is gone by now, so the card shows the company that was founded.
@@ -17,8 +17,11 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
   alias Firmowid.Ksef
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DevPreview
+  alias Phoenix.Socket.Broadcast
 
   @impl true
   def mount(params, session, socket) do
@@ -34,7 +37,6 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
       focused: true,
       no_padding: true,
       page_title: pgettext("registration", "The company is ready"),
-      current_user: nil,
       organization: preview.organization,
       card: preview.card,
       connections: preview.connections,
@@ -49,6 +51,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
     with %{} <- user,
          %{} = organization <- own_organization(user, organization_id) do
       connections = connections(user, organization)
+      if connected?(socket), do: subscribe(organization.id)
 
       {:ok,
        assign(socket,
@@ -57,17 +60,17 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
          no_padding: true,
          page_title: pgettext("registration", "The company is ready"),
          organization: organization,
-         card: card(organization, user, connections),
+         card: card(organization, connections),
          connections: connections,
          heard_from: nil,
          trigger?: false
        )}
     else
-      _no_company -> {:ok, push_navigate(socket, to: ~p"/rejestracja")}
+      _no_company -> {:ok, push_navigate(socket, to: Navigation.account_path())}
     end
   end
 
-  defp mount_company(_params, _session, socket), do: {:ok, push_navigate(socket, to: ~p"/rejestracja")}
+  defp mount_company(_params, _session, socket), do: {:ok, push_navigate(socket, to: Navigation.account_path())}
 
   # Only a company the account belongs to is shown, and only the account's own.
   defp own_organization(user, organization_id) do
@@ -76,6 +79,18 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
     |> Enum.find_value(fn member ->
       member.organization_id == organization_id && member.organization
     end)
+  end
+
+  # What finishes in the background once the company exists: the bank's answer (the requisition the company adopted is
+  # accepted, rejected or expired), the credential KSeF's connection hands over, and a KSeF connection that fails.
+  defp subscribe(organization_id) do
+    for topic <-
+          ~w(requisition:linked requisition:rejected requisition:expired credential:authenticating) do
+      Endpoint.subscribe(topic <> ":" <> organization_id)
+    end
+
+    with %{id: draft_id} <- connecting_draft(organization_id),
+         do: Core.subscribe_onboarding_draft(draft_id)
   end
 
   # What the steps connected by now: KSeF and the bank each are :done, still :connecting (a bank waiting for its
@@ -87,7 +102,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
     ksef =
       cond do
         ksef_credential?(scope) -> :done
-        ksef_connecting?(organization.id) -> :connecting
+        connecting_draft(organization.id) -> :connecting
         true -> :none
       end
 
@@ -106,66 +121,81 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
   defp ksef_credential?(scope), do: Ksef.connection_status!(scope: scope).status in [:connected, :connecting]
 
   # The draft stays after the founding only while KSeF still answers; it is marked with the company.
-  defp ksef_connecting?(organization_id) do
+  defp connecting_draft(organization_id) do
     link = %Scope{actor: %SystemActor{org_id: nil, role: :onboarding_link}, tenant: nil}
-    not is_nil(Core.get_connecting_onboarding_draft!(organization_id, scope: link))
+    Core.get_connecting_onboarding_draft!(organization_id, scope: link)
   end
 
   defp all_connected?(%{ksef: :done, bank: :done}), do: true
   defp all_connected?(_connections), do: false
 
   # The stamps on the card are those of the steps that are done.
-  defp stamped(connections) do
-    [:industry] ++
-      for({stamp, :done} <- [ksef: connections.ksef, bank: connections.bank], do: stamp)
-  end
+  defp stamped(connections), do: for({stamp, :done} <- [ksef: connections.ksef, bank: connections.bank], do: stamp)
 
-  # What is left to say about the steps that are not done, as the old first steps said it.
-  defp connect_later_hint(%{ksef: ksef, bank: bank}) do
-    ksef? = ksef != :none
-    bank? = bank != :none
+  # What is left to say about the steps that are not done, one sentence for each of them: what still
+  # connects, and what is missing. The two that connect, or that are missing, are said in one.
+  defp subtitle(%{ksef: ksef, bank: bank}) do
+    case {ksef, bank} do
+      {:connecting, :connecting} ->
+        [
+          pgettext(
+            "registration",
+            "KSeF and the bank are still connecting. The stamps will appear by themselves."
+          )
+        ]
 
-    cond do
-      not ksef? and not bank? ->
-        gettext("You can connect KSeF and the bank at any time in the settings.")
+      {:none, :none} ->
+        [
+          pgettext(
+            "registration",
+            "You can connect KSeF and the bank account at any time in the company settings."
+          )
+        ]
 
-      not ksef? ->
-        gettext("You can connect KSeF at any time in the settings.")
-
-      not bank? ->
-        gettext("You can connect the bank at any time in the settings.")
-
-      true ->
-        nil
+      {ksef, bank} ->
+        Enum.reject([ksef_sentence(ksef), bank_sentence(bank)], &is_nil/1)
     end
   end
 
-  defp card(organization, user, connections) do
-    scope = Scope.new!(Core.load_member(user, organization.id), organization.id)
-    activity = activity(organization.nip, scope)
+  defp ksef_sentence(:connecting),
+    do: pgettext("registration", "KSeF is still connecting. The stamp will appear by itself when we finish.")
+
+  defp ksef_sentence(:none),
+    do: pgettext("registration", "You can connect KSeF invoices at any time in the company settings.")
+
+  defp ksef_sentence(:done), do: nil
+
+  defp bank_sentence(:connecting),
+    do: pgettext("registration", "The bank is still confirming the consent. The stamp will appear by itself.")
+
+  defp bank_sentence(:none),
+    do: pgettext("registration", "You can connect the bank account at any time in the company settings.")
+
+  defp bank_sentence(:done), do: nil
+
+  defp card(organization, connections) do
     {name, legal_form} = CardData.split_name(organization.name)
 
-    %{
-      name: name,
-      legal_form: legal_form,
-      ksef_state: if(connections.ksef == :connecting, do: :connecting),
-      bank_state: if(connections.bank == :connecting, do: :connecting),
-      rows:
-        CardData.rows(
-          NIP: CardData.format_nip(organization.nip),
-          Address: organization.address,
-          PKD: activity,
-          VAT: CardData.vat_label(organization.is_vat_payer)
-        )
-    }
+    Map.merge(
+      %{
+        name: name,
+        legal_form: legal_form,
+        rows:
+          CardData.rows(
+            NIP: CardData.format_nip(organization.nip),
+            Address: organization.address,
+            VAT: CardData.vat_label(organization.is_vat_payer)
+          )
+      },
+      card_states(connections)
+    )
   end
 
-  # The registers' answer the lookup kept for this NIP.
-  defp activity(nip, scope) do
-    case Core.list_registered_companies!([nip], scope: scope) do
-      [company | _others] -> Firmowid.Core.RegisteredCompany.activity(company)
-      [] -> nil
-    end
+  defp card_states(connections) do
+    %{
+      ksef_state: if(connections.ksef == :connecting, do: :connecting),
+      bank_state: if(connections.bank == :connecting, do: :connecting)
+    }
   end
 
   @impl true
@@ -190,17 +220,29 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
     {:noreply, assign(socket, :trigger?, true)}
   end
 
+  # The stamps are read again whenever the bank or KSeF answers.
+  @impl true
+  def handle_info(%Broadcast{}, socket), do: {:noreply, refresh(socket)}
+
+  def handle_info({:onboarding_draft_changed, %{ksef_state: :failed}}, socket), do: {:noreply, refresh(socket)}
+
+  def handle_info(_message, socket), do: {:noreply, socket}
+
+  defp refresh(%{assigns: %{current_user: user, organization: organization, card: card}} = socket) do
+    connections = connections(user, organization)
+    assign(socket, connections: connections, card: Map.merge(card, card_states(connections)))
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
     <.step_page
       step_id="step-ready"
       bars={:done}
+      reserve_back={false}
       current_user={@current_user}
       card={@card}
       stamped={stamped(@connections)}
-      active={if @connections.ksef == :connecting, do: :ksef}
-      industry={@organization.industry}
       register
     >
       <div class="flex flex-col gap-4">
@@ -208,23 +250,14 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
           <%= if all_connected?(@connections) do %>
             {pgettext("registration", "The company is ready.")}
           <% else %>
-            {gettext("The company is almost ready.")}
+            {pgettext("registration", "You can get started.")}
           <% end %>
         </h1>
         <p class="text-base/[22px] text-grey-700">
           <%= if all_connected?(@connections) do %>
             {pgettext("registration", "The card has all the stamps.")}
           <% else %>
-            <span :if={@connections.bank == :done}>
-              {gettext("Transfers will be matched with invoices.")}
-            </span>
-            <span :if={@connections.ksef == :connecting}>
-              {pgettext(
-                "registration",
-                "KSeF is connecting in the background - the stamp will appear by itself once the invoices arrive."
-              )}
-            </span>
-            {connect_later_hint(@connections)}
+            {Enum.join(subtitle(@connections), " ")}
           <% end %>
         </p>
       </div>
@@ -258,7 +291,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
               phx-click="skad"
               phx-value-choice={source}
               class={[
-                "cursor-pointer rounded-sm border px-3 py-1.5 text-sm font-medium transition-colors duration-100 ease-out max-md:min-h-12",
+                "cursor-pointer rounded-sm border px-3 py-1.5 text-sm/[1.125rem] font-medium transition-colors duration-100 ease-out max-md:min-h-12",
                 if(@heard_from == source,
                   do: "border-teal-400 bg-teal-200 text-teal-700",
                   else: "border-grey-200 bg-white text-grey-700 hover:bg-grey-200"

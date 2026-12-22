@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Core
+  alias Firmowid.Core.OnboardingDraft.Steps
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Ksef.CredentialMetadata
   alias FirmowidWeb.Onboarding.Navigation
@@ -47,11 +48,14 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       page_title: pgettext("registration", "Connect KSeF"),
       method: :trusted_profile,
       pressed: if(draft.ksef_state == :connected, do: [:ksef], else: []),
+      advancing?: false,
       uploaded_file: nil,
       cert: nil,
       client_ip: session[ClientAddress.session_key()],
       requested?: false,
       restart?: false,
+      credential_field: nil,
+      credential_fields: %{},
       preview?: true,
       onboarding_draft: draft,
       notice: if(draft.ksef_state == :failed, do: {:failure, draft.ksef_failure}),
@@ -69,33 +73,45 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         {:ok, push_patch(socket, to: path)}
 
       :ok ->
+        socket = DraftChanges.subscribe(socket, draft)
+        # Read again: KSeF may have answered while the visitor was on a step that does not listen.
+        draft = Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token) || draft
+
         {:ok,
          socket
          |> assign(
            focused: true,
            no_padding: true,
            page_title: pgettext("registration", "Connect KSeF"),
-           method: :trusted_profile,
+           method: used_method(draft),
+           onboarding_draft: draft,
            pressed: [],
+           advancing?: false,
            uploaded_file: nil,
            cert: nil,
            client_ip: session[ClientAddress.session_key()],
            requested?: false,
            restart?: false,
-           notice: nil
+           notice: nil,
+           credential_field: nil,
+           credential_fields: %{}
          )
          |> allow_uploads()
-         |> subscribe(draft)
-         |> assign_state(draft)}
+         |> assign_state(draft)
+         |> press_on_arrival(draft)}
     end
   end
 
+  # A step entered again opens on the way the visitor used, as far as the draft knows it.
+  defp used_method(%{ksef_auth_type: :certificate}), do: :certificate
+  defp used_method(_draft), do: :trusted_profile
+
   # The certificate is public, so it is read as soon as it is up, to tell until when it is valid; the
-  # key stays in its upload until it is sent.
+  # key stays in its upload until KSeF takes it.
   # sobelow_skip ["Traversal.FileModule"]
   # LiveView supplies managed temporary paths, never paths derived from client filenames.
   defp credential_progress(:ksef_credentials, %{done?: true} = entry, socket) do
-    if String.downcase(Path.extname(entry.client_name), :ascii) == ".crt" do
+    if extension(entry) == ".crt" do
       [pem] =
         consume_uploaded_entry(socket, entry, fn %{path: path} -> {:ok, [File.read!(path)]} end)
 
@@ -108,11 +124,24 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
       {:noreply, assign(socket, :cert, cert)}
     else
-      {:noreply, socket}
+      {:noreply, keep_one_key(socket, entry)}
     end
   end
 
   defp credential_progress(_name, _entry, socket), do: {:noreply, socket}
+
+  # The key chosen last is the one sent: it takes the place of one kept from a refused attempt.
+  defp keep_one_key(socket, %{ref: ref} = entry) do
+    if extension(entry) == ".key" do
+      socket.assigns.uploads.ksef_credentials.entries
+      |> Enum.filter(&(&1.ref != ref and extension(&1) == ".key"))
+      |> Enum.reduce(socket, &cancel_upload(&2, :ksef_credentials, &1.ref))
+    else
+      socket
+    end
+  end
+
+  defp extension(entry), do: String.downcase(Path.extname(entry.client_name), :ascii)
 
   # A file that is no certificate has no date to tell.
   defp valid_until(pem) do
@@ -132,7 +161,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         else:
           allow_upload(&1, :ksef_credentials,
             accept: ~w(.crt .key),
-            max_entries: 2,
+            # The pair, and a key kept from a refused attempt until the new one takes its place.
+            max_entries: 3,
             auto_upload: true,
             progress: fn name, entry, socket -> credential_progress(name, entry, socket) end
           )
@@ -146,16 +176,9 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
     )
   end
 
-  defp subscribe(socket, draft) do
-    if connected?(socket) and not Map.get(socket.assigns, :ksef_subscribed?, false) do
-      Core.subscribe_onboarding_draft(draft.id)
-      assign(socket, :ksef_subscribed?, true)
-    else
-      socket
-    end
-  end
-
   defp assign_state(socket, draft) do
+    before = socket.assigns.onboarding_draft.ksef_state
+
     # An answer from KSeF replaces what was said before; a new attempt clears it.
     notice =
       case draft.ksef_state do
@@ -172,13 +195,26 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         stamped: CardData.stamped(draft)
       )
 
-    if draft.ksef_state == :connected and socket.assigns.pressed == [] do
-      draft = Core.update_onboarding_draft!(draft, %{step: :ksef})
-      Process.send_after(self(), {:go_on, :ksef}, @stamping_ms)
-      assign(socket, onboarding_draft: draft, pressed: [:ksef])
-    else
-      socket
+    # Only a connection made before the visitor's eyes moves on by itself.
+    cond do
+      draft.ksef_state == :connected and before != :connected -> press(socket, draft)
+      draft.ksef_state == :failed and before != :failed -> show_notice(socket)
+      true -> socket
     end
+  end
+
+  # Coming in from outside to a step whose connection was made meanwhile counts as seeing it made, once.
+  defp press_on_arrival(socket, draft) do
+    if connected?(socket) and socket.assigns[:arrived?] == true and draft.ksef_state == :connected and
+         not Steps.reached?(draft, :ksef),
+       do: press(socket, draft),
+       else: socket
+  end
+
+  defp press(socket, draft) do
+    draft = Core.update_onboarding_draft!(draft, %{step: :ksef})
+    Process.send_after(self(), {:go_on, :ksef}, @stamping_ms)
+    assign(socket, onboarding_draft: draft, pressed: [:ksef], advancing?: true)
   end
 
   @impl true
@@ -195,78 +231,71 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
   def handle_event("metoda-klawisz", _params, socket), do: {:noreply, socket}
 
-  def handle_event(event, _params, socket) when event in ["sprawdz-wniosek", "sprawdz-certyfikat"], do: {:noreply, socket}
+  def handle_event("sprawdz-wniosek", _params, socket), do: {:noreply, socket}
+
+  # Both fields share one upload: a refused file is told under the field it was chosen in, and under the
+  # first empty one when that is not known.
+  def handle_event("sprawdz-certyfikat", _params, socket) do
+    field = socket.assigns.credential_field || if(socket.assigns.cert, do: :key, else: :cert)
+
+    fields =
+      Enum.reduce(
+        socket.assigns.uploads.ksef_credentials.entries,
+        socket.assigns.credential_fields,
+        fn entry, fields ->
+          Map.put_new(fields, entry.ref, field)
+        end
+      )
+
+    {:noreply, assign(socket, credential_fields: fields, credential_field: nil)}
+  end
+
+  def handle_event("pole-certyfikatu", %{"pole" => field}, socket) when field in ~w(cert key),
+    do: {:noreply, assign(socket, :credential_field, String.to_existing_atom(field))}
 
   # The signed request is made for the request just downloaded, so it is downloaded first.
-  def handle_event("pobierz", _params, socket) do
-    with true <- within_limit?(socket),
-         {:ok, xml} <- Core.request_onboarding_ksef_document(socket.assigns.onboarding_draft) do
-      draft = Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token)
-
-      {:noreply,
-       socket
-       |> assign(onboarding_draft: draft, requested?: true, restart?: false, notice: nil)
-       |> push_event("download-ksef-auth-token-request", %{content: xml, filename: "wniosek.xml"})}
-    else
-      _refused ->
-        {:noreply, put_flash(socket, :error, gettext("Could not download the document from KSeF."))}
-    end
-  end
+  def handle_event("pobierz", _params, socket), do: with_draft(socket, &download_request(socket, &1))
 
   # The upload is consumed on submit, so the connecting view remembers which file went in.
-  # sobelow_skip ["Traversal.FileModule"]
-  # LiveView supplies managed temporary paths, never paths derived from client filenames.
-  def handle_event("wyslij-wniosek", _params, socket) do
-    if request_downloaded?(socket) do
-      file = List.first(socket.assigns.uploads.signed_request.entries)
-
-      signed =
-        consume_uploaded_entries(socket, :signed_request, fn %{path: path}, _entry ->
-          File.read(path)
-        end)
-
-      case signed do
-        [xml] ->
-          connect(socket, &Core.connect_onboarding_ksef_with_signed_document(&1, xml), file)
-
-        _none ->
-          {:noreply, socket}
-      end
-    else
-      {:noreply, refuse_unrequested_file(socket)}
-    end
-  end
+  def handle_event("wyslij-wniosek", _params, socket), do: with_draft(socket, &send_request(socket, &1))
 
   # sobelow_skip ["Traversal.FileModule"]
   # LiveView supplies managed temporary paths, never paths derived from client filenames.
   def handle_event("wyslij-certyfikat", %{"private_key_password" => password}, socket) do
+    # The key is read where it lies and stays there, so a refused attempt (a mistyped password) keeps both
+    # files for the next one. Neither the key nor the password is kept anywhere else.
     files =
       consume_uploaded_entries(socket, :ksef_credentials, fn %{path: path}, entry ->
         with {:ok, contents} <- File.read(path) do
-          {:ok, {String.downcase(Path.extname(entry.client_name), :ascii), contents}}
+          {:postpone, {extension(entry), contents}}
         end
       end)
 
-    # The submit consumed the key, so the remembered certificate goes with it: whatever KSeF
-    # answers, another attempt asks for both files (and the password) again.
-    cert = socket.assigns.cert
-    socket = assign(socket, :cert, nil)
-
-    with %{pem: certificate} <- cert,
+    with %{pem: certificate} <- socket.assigns.cert,
          {".key", key} <- List.keyfind(files, ".key", 0) do
-      connect(
-        socket,
-        &Core.connect_onboarding_ksef_with_certificate(
-          &1,
-          certificate,
-          key,
-          blank_to_nil(password)
-        ),
-        nil
-      )
+      {:noreply, socket} =
+        connect(
+          socket,
+          &Core.connect_onboarding_ksef_with_certificate(
+            &1,
+            certificate,
+            key,
+            blank_to_nil(password)
+          ),
+          nil
+        )
+
+      {:noreply,
+       if(connecting?(socket.assigns.onboarding_draft),
+         do: forget_credentials(socket),
+         else: show_notice(socket)
+       )}
     else
       _missing ->
-        {:noreply, assign(socket, :notice, {:text, gettext("Choose a certificate and a private key.")})}
+        {:noreply,
+         socket
+         |> assign(:notice, {:text, gettext("Choose a certificate and a private key.")})
+         |> show_notice()}
     end
   end
 
@@ -280,11 +309,17 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
   def handle_event("zamknij", _params, socket), do: {:noreply, assign(socket, :notice, nil)}
 
+  def handle_event("zamknij-restart", _params, socket), do: {:noreply, assign(socket, :restart?, false)}
+
   # Not now: no stamp, and the step is done.
   def handle_event("pomin", _params, socket) do
     draft = Core.skip_onboarding_ksef!(socket.assigns.onboarding_draft)
 
-    {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:ksef))}
+    {:noreply,
+     socket
+     |> forget_credentials()
+     |> assign(:onboarding_draft, draft)
+     |> push_patch(to: Navigation.next_path(:ksef))}
   end
 
   # The wrong file went in: the attempt is given up and the upload is empty again. An answer that came in
@@ -303,9 +338,71 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
      )}
   end
 
-  def handle_event("wgraj-ponownie", _params, socket) do
-    draft = Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token)
+  def handle_event("wgraj-ponownie", _params, socket), do: with_draft(socket, &give_up(socket, &1))
 
+  # The connection goes on in the background: the visitor goes on to the bank.
+  def handle_event("dalej", _params, socket) do
+    draft = socket.assigns.onboarding_draft
+    draft = Core.update_onboarding_draft!(draft, %{step: :ksef})
+
+    {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:ksef))}
+  end
+
+  # The draft may have moved to another device meanwhile (signing in there gives it a new token), and then
+  # this one's token opens nothing: a full load of the step gives the draft back to this browser.
+  defp with_draft(%{assigns: %{preview?: true, onboarding_draft: draft}}, fun), do: fun.(draft)
+
+  defp with_draft(socket, fun) do
+    case Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token) do
+      nil -> {:noreply, redirect(socket, to: Navigation.path(:ksef))}
+      draft -> fun.(draft)
+    end
+  end
+
+  defp download_request(socket, draft) do
+    with true <- within_limit?(socket),
+         {:ok, xml} <- Core.request_onboarding_ksef_document(draft) do
+      draft = Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token)
+
+      {:noreply,
+       socket
+       |> assign(onboarding_draft: draft, requested?: true, restart?: false, notice: nil)
+       |> push_event("download-ksef-auth-token-request", %{content: xml, filename: "wniosek.xml"})}
+    else
+      _refused ->
+        {:noreply, put_flash(socket, :error, gettext("Could not download the document from KSeF."))}
+    end
+  end
+
+  # A signed request answers the challenge of the request the draft was given; with none, there is nothing the
+  # file could answer, and KSeF is not asked.
+  # sobelow_skip ["Traversal.FileModule"]
+  # LiveView supplies managed temporary paths, never paths derived from client filenames.
+  defp send_request(socket, draft) do
+    if socket.assigns[:preview?] || draft.ksef_challenge do
+      file = List.first(socket.assigns.uploads.signed_request.entries)
+
+      signed =
+        consume_uploaded_entries(socket, :signed_request, fn %{path: path}, _entry ->
+          File.read(path)
+        end)
+
+      case signed do
+        [xml] ->
+          {:noreply, socket} =
+            connect(socket, &Core.connect_onboarding_ksef_with_signed_document(&1, xml), file)
+
+          {:noreply, if(connecting?(socket.assigns.onboarding_draft), do: socket, else: show_notice(socket))}
+
+        _none ->
+          {:noreply, socket}
+      end
+    else
+      {:noreply, socket |> refuse_unrequested_file() |> show_notice()}
+    end
+  end
+
+  defp give_up(socket, draft) do
     if draft.ksef_state == :connecting do
       # The challenge goes with the attempt: a request signed for it is of no use, and the next one is downloaded.
       restart? = draft.ksef_auth_type == :generated_certificate
@@ -324,14 +421,6 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
     else
       {:noreply, socket}
     end
-  end
-
-  # The connection goes on in the background: the visitor goes on to the bank.
-  def handle_event("dalej", _params, socket) do
-    draft = socket.assigns.onboarding_draft
-    draft = Core.update_onboarding_draft!(draft, %{step: :ksef})
-
-    {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:ksef))}
   end
 
   # An anonymous visitor may ask KSeF only so often, as they may look companies up: per address.
@@ -370,6 +459,17 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
     end
   end
 
+  # Once KSeF has taken the certificate, or the step is skipped, its files leave the page.
+  defp forget_credentials(socket) do
+    socket.assigns.uploads.ksef_credentials.entries
+    |> Enum.reduce(socket, &cancel_upload(&2, :ksef_credentials, &1.ref))
+    |> assign(:cert, nil)
+  end
+
+  # On a phone the message stands under the drawer (see `StepPage`, `onboarding:show-error`).
+  defp show_notice(%{assigns: %{notice: nil}} = socket), do: socket
+  defp show_notice(socket), do: push_event(socket, "onboarding:show-error", %{to: "#ksef-notice"})
+
   defp remembered(%{client_name: name, client_size: size}), do: %{name: name, size: size}
 
   defp blank_to_nil(value), do: if(String.trim(value || "") == "", do: nil, else: value)
@@ -391,15 +491,10 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
   defp notice_body({:text, text}), do: text
   defp notice_body({:hint, text}), do: text
 
-  defp notice_title({:hint, _text}), do: nil
-  defp notice_title(_notice), do: pgettext("registration", "KSeF rejected the file.")
+  # Only a refused file has a title; the other answers are one message (Figma "06 – KSeF").
+  defp notice_title({:failure, :invalid_credentials}), do: pgettext("registration", "KSeF rejected the file.")
 
-  # A signed request answers the challenge of the request the draft was given; with none, there is nothing the
-  # file could answer, and KSeF is not asked.
-  defp request_downloaded?(%{assigns: %{preview?: true}}), do: true
-
-  defp request_downloaded?(socket),
-    do: not is_nil(Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token).ksef_challenge)
+  defp notice_title(_notice), do: nil
 
   defp refuse_unrequested_file(socket) do
     socket =
@@ -459,12 +554,10 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       back={Navigation.previous_path(:ksef)}
       back_id="ksef-back"
       back_patch
-      login_path={Navigation.header_login_path(@onboarding_draft, :ksef)}
       card={@card}
       stamped={@stamped}
       pressed={@pressed}
       active={:ksef}
-      industry={@onboarding_draft.industry || :services}
       register={@onboarding_draft.registry_snapshot != nil}
     >
       <div class="flex flex-col gap-4">
@@ -481,7 +574,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
       <.method_tabs method={@method} />
       <%= cond do %>
-        <% @onboarding_draft.ksef_state == :connecting -> %>
+        <%!-- Once connected the progress stays while the stamp presses: the form never comes back. --%>
+        <% connecting?(@onboarding_draft) -> %>
           <.connecting_frame {assigns} />
         <% @method == :certificate -> %>
           <.certificate_form {assigns} />
@@ -499,6 +593,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
   # The steps of the form give way to the progress of the connection, in the same frame. The way back
   # is a line under it, as the ways on stand under the button.
   defp connecting_frame(assigns) do
+    assigns = assign(assigns, :done?, assigns.onboarding_draft.ksef_state == :connected)
+
     ~H"""
     <div class="flex flex-col gap-6">
       <div
@@ -507,37 +603,28 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       >
         <%!-- The way back stands in the frame's header, at the right: beside the first row the steps would run into it. --%>
         <.button
+          :if={!@done? or @advancing?}
           id="ksef-reupload"
           variant="unstyled"
           type="button"
           phx-click="wgraj-ponownie"
           aria-label={pgettext("registration", "Upload another file")}
-          class="relative -mb-2 inline-flex cursor-pointer items-center gap-1 self-end rounded text-sm/[1.125rem] font-medium text-grey-700 after:absolute after:-inset-x-2 after:top-[-18px] after:-bottom-3 after:content-[''] hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black lg:after:hidden"
+          class={[
+            "relative -mb-3 inline-flex cursor-pointer items-center self-end rounded text-sm/[1.125rem] font-medium text-grey-700 after:absolute after:-inset-x-2 after:top-[-18px] after:-bottom-3 after:content-[''] hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black lg:after:hidden",
+            @done? && "invisible"
+          ]}
         >
-          <svg
-            class="size-4"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.33"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M6 9.333 3.333 6.667 6 4" />
-            <path d="M3.333 6.667h7.334a2.667 2.667 0 0 1 0 5.333H10" />
-          </svg>
           {pgettext("registration", "Upload another file")}
         </.button>
-        <ol class="flex flex-col gap-3.5 text-[0.9375rem]">
-          <.timeline_item state={:done} title={gettext("Authorization request sent")} />
+        <ol class="flex flex-col gap-5 text-sm/6 font-medium">
+          <.timeline_item state={:done} title={pgettext("registration", "Request sent")} />
           <.timeline_item
-            state={:running}
-            title={gettext("KSeF is issuing a certificate for Firmowid")}
+            state={if @done?, do: :done, else: :running}
+            title={pgettext("registration", "KSeF is issuing the certificate for Firmowid")}
           />
           <.timeline_item
-            state={:waiting}
-            title={gettext("Cost and sales invoices from the last 30 days")}
+            state={if @done?, do: :done, else: :waiting}
+            title={pgettext("registration", "Invoices from the last 30 days")}
           />
         </ol>
       </div>
@@ -551,20 +638,22 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
   defp timeline_item(assigns) do
     ~H"""
-    <li class={["flex items-start gap-3", @state == :waiting && "text-grey-600"]}>
+    <li class={[
+      "flex items-center gap-3",
+      if(@state == :waiting, do: "text-grey-600", else: "text-grey-900")
+    ]}>
       <span
         :if={@state == :done}
-        class="grid size-5.5 shrink-0 place-items-center rounded-full bg-moss-200 text-moss-700"
+        class="grid size-6 shrink-0 place-items-center rounded-full bg-moss-200 text-moss-700"
       >
-        <Lucideicons.check class="size-3.5" aria-hidden="true" />
+        <Lucideicons.check class="size-4" aria-hidden="true" />
+      </span>
+      <span :if={@state == :running} class="grid size-6 shrink-0 place-items-center text-moss-700">
+        <Lucideicons.refresh_cw class="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
       </span>
       <span
-        :if={@state == :running}
-        class="size-5.5 shrink-0 rounded-full border-2 border-moss-200 border-t-moss-700 motion-safe:animate-spin"
-      ></span>
-      <span
         :if={@state == :waiting}
-        class="size-5.5 shrink-0 rounded-full border-[1.5px] border-dashed border-grey-400"
+        class="size-6 shrink-0 rounded-full border border-dashed border-grey-500"
       ></span>
       <span>{@title}</span>
     </li>
@@ -580,7 +669,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
     <div
       role="tablist"
       aria-label={gettext("KSeF authentication method")}
-      class="flex h-9 w-full items-center gap-0.5 overflow-hidden rounded border border-grey-200 bg-white max-md:h-12"
+      class="flex h-9 w-full items-center gap-0.5 overflow-hidden rounded border border-grey-200 max-md:h-12"
     >
       <.button
         :for={
@@ -599,10 +688,10 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         phx-keydown="metoda-klawisz"
         phx-value-method={method}
         class={[
-          "flex h-full flex-1 cursor-pointer items-center justify-center px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black",
+          "flex h-full flex-1 cursor-pointer items-center justify-center rounded-[2px] px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black",
           if(@method == method,
-            do: "rounded-l-[2px] bg-grey-200 text-grey-900",
-            else: "rounded-full text-grey-700 hover:bg-grey-50"
+            do: "bg-grey-200 text-grey-900",
+            else: "text-grey-700 hover:bg-grey-50"
           )
         ]}
       >
@@ -657,7 +746,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       target="_blank"
       rel="noopener noreferrer"
       class="font-medium text-grey-900 underline underline-offset-2"
-    >KSeF</.link>{@between}<span class="font-medium text-grey-900">„Uwierzytelnienie w systemie KSeF”</span>{@after_purpose}
+    >KSeF</.link>{@between}„Uwierzytelnienie w systemie KSeF”{@after_purpose}
     """
   end
 
@@ -682,10 +771,11 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
               id="ksef-restart-notice"
               kind={:info}
               on_white
+              dismiss="zamknij-restart"
               body={
                 pgettext(
                   "registration",
-                  "Download the request again and sign it - the previous one will no longer be valid."
+                  "Download the request again and sign it – the previous one will stop being valid."
                 )
               }
             />
@@ -714,7 +804,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
           </div>
         </div>
         <%!-- The upload stands under the heading of the step, across the whole width of the frame's content, so its
-        margins are even on both sides (Figma indents it under the text: a proposal). --%>
+        margins are even on both sides. --%>
         <div class="flex flex-col gap-2">
           <div class="flex items-start gap-3">
             <.step_number n={3} />
@@ -729,6 +819,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
                       name={entry.client_name}
                       size={entry.client_size}
                       note={pgettext("registration", "Trusted Profile signature")}
+                      signed_request
                       remove="usun-wniosek"
                       ref={entry.ref}
                     />
@@ -745,6 +836,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
                     name={@uploaded_file.name}
                     size={@uploaded_file.size}
                     note={pgettext("registration", "Trusted Profile signature")}
+                    signed_request
                   />
                 <% true -> %>
                   <label
@@ -752,7 +844,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
                     phx-drop-target={@upload.ref}
                     class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-grey-300 bg-grey-50 px-4 py-5 text-center transition-colors hover:border-grey-500 active:opacity-80"
                   >
-                    <Lucideicons.upload class="size-5 text-grey-900" aria-hidden="true" />
+                    <Lucideicons.upload class="size-5 text-black" aria-hidden="true" />
                     <span class="text-sm/5 font-medium text-grey-900">{gettext("Drag the .xml file")}</span>
                     <span class="flex items-center gap-1">
                       <span class="text-sm/[1.125rem] text-grey-600">{pgettext(
@@ -790,7 +882,11 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         certs: certs,
         keys: keys,
         cert: cert,
-        rejected: upload.entries -- (certs ++ keys)
+        rejected:
+          Enum.group_by(
+            upload.entries -- (certs ++ keys),
+            &Map.get(assigns.credential_fields, &1.ref, :cert)
+          )
       )
 
     ~H"""
@@ -802,56 +898,100 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       phx-submit="wyslij-certyfikat"
       class="flex flex-col gap-6"
     >
-      <div class="flex flex-col gap-4 rounded border border-grey-200 bg-white p-6">
-        <div class="flex flex-col gap-0.5">
-          <p class="text-sm/6 font-medium text-grey-900">{gettext("Generate a KSeF certificate")}</p>
-          <p class="text-sm/5 text-grey-600"><.certificate_hint /></p>
-        </div>
-        <p class="text-sm/5 text-grey-600">
-          {pgettext(
-            "registration",
-            "Do you already have a certificate from the KSeF Taxpayer Application? Upload it together with the private key."
-          )}
-        </p>
-        <div class="flex flex-col gap-3 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black">
-          <div class="flex flex-col gap-1.5">
-            <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
-            <.certificate_file :if={@cert} cert={@cert} />
-            <.credential :if={!@cert} entries={@certs} upload={@upload} />
+      <div class="flex flex-col gap-5 rounded border border-grey-200 bg-white p-6">
+        <div class="flex items-start gap-3">
+          <.step_number n={1} />
+          <div class="flex min-w-0 flex-col gap-2">
+            <p class="text-sm/6 font-medium text-grey-900">
+              {gettext("Generate a KSeF certificate")}
+            </p>
+            <p class="text-sm/5 text-grey-600"><.certificate_hint /></p>
+            <p class="text-xs/4 text-grey-600">
+              {pgettext(
+                "registration",
+                "Do you already have a certificate from the KSeF Taxpayer Application? Upload it together with the private key."
+              )}
+            </p>
           </div>
-          <div class="flex flex-col gap-1.5">
-            <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
-            <.credential entries={@keys} upload={@upload} />
-          </div>
-          <.credential_file :for={entry <- @rejected} entry={entry} upload={@upload} />
-          <.live_file_input upload={@upload} class="sr-only" />
         </div>
-        <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
-          {upload_error(error)}
-        </p>
-        <div class="relative">
-          <.onboarding_field
-            id="ksef-key-password"
-            name="private_key_password"
-            type="password"
-            label={pgettext("registration", "Key password")}
-            placeholder={pgettext("registration", "Password set when generating the key")}
-            autocomplete="off"
-          />
-          <.button
-            variant="unstyled"
-            type="button"
-            id="show-key-password"
-            phx-click={JS.toggle_attribute({"type", "password", "text"}, to: "#ksef-key-password")}
-            aria-label={pgettext("registration", "Show or hide the password")}
-            class="absolute top-[25px] right-1 flex size-9 cursor-pointer items-center justify-center rounded-sm text-grey-700 hover:text-grey-900"
-          >
-            <Lucideicons.eye class="size-4" aria-hidden="true" />
-          </.button>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-start gap-3">
+            <.step_number n={2} />
+            <p class="text-sm/6 font-medium text-grey-900">
+              {gettext("Upload the certificate and private key")}
+            </p>
+          </div>
+          <div class="flex min-w-0 flex-col gap-3 pl-9">
+            <div
+              id="ksef-credential-fields"
+              phx-hook=".CredentialFields"
+              class="flex flex-col gap-3 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black"
+            >
+              <div class="flex flex-col gap-1.5" data-credential="cert">
+                <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
+                <.certificate_file :if={@cert} cert={@cert} />
+                <.credential :if={!@cert} entries={@certs} upload={@upload} />
+                <.credential_file
+                  :for={entry <- Map.get(@rejected, :cert, [])}
+                  entry={entry}
+                  upload={@upload}
+                />
+              </div>
+              <div class="flex flex-col gap-1.5" data-credential="key">
+                <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
+                <.credential entries={@keys} upload={@upload} />
+                <.credential_file
+                  :for={entry <- Map.get(@rejected, :key, [])}
+                  entry={entry}
+                  upload={@upload}
+                />
+              </div>
+              <.live_file_input upload={@upload} class="sr-only" />
+            </div>
+            <p :for={error <- upload_errors(@upload)} class="text-sm text-brick-700" role="alert">
+              {upload_error(error)}
+            </p>
+            <div class="relative">
+              <.onboarding_field
+                id="ksef-key-password"
+                name="private_key_password"
+                type="password"
+                label={pgettext("registration", "Key password")}
+                placeholder={pgettext("registration", "Password set when generating the key")}
+                autocomplete="off"
+              />
+              <.button
+                variant="unstyled"
+                type="button"
+                id="show-key-password"
+                phx-click={
+                  JS.toggle_attribute({"type", "password", "text"}, to: "#ksef-key-password")
+                }
+                aria-label={pgettext("registration", "Show or hide the password")}
+                class="absolute top-[25px] right-1 flex size-9 cursor-pointer items-center justify-center rounded-sm text-grey-700 hover:text-grey-900"
+              >
+                <Lucideicons.eye class="size-4" aria-hidden="true" />
+              </.button>
+            </div>
+          </div>
         </div>
       </div>
       <.footer {assigns} disabled={is_nil(@cert) or @keys == [] or failed?(@upload)} />
     </.form>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".CredentialFields">
+      // Says which of the two fields a file is chosen in, by a click or a drop, before the file arrives.
+      export default {
+        mounted() {
+          const note = (event) => {
+            const field = event.target.closest("[data-credential]");
+            if (field) this.pushEvent("pole-certyfikatu", { pole: field.dataset.credential });
+          };
+          this.el.addEventListener("click", note);
+          this.el.addEventListener("drop", note);
+        },
+      };
+    </script>
     """
   end
 
@@ -865,7 +1005,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       phx-drop-target={@upload.ref}
       class="flex cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded border border-dashed border-grey-300 bg-grey-50 p-3 text-center transition-colors hover:border-grey-500 active:opacity-80"
     >
-      <Lucideicons.upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
+      <Lucideicons.cloud_upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
       <span class="text-sm/[1.125rem] text-grey-600">{pgettext("upload-dropzone", "Drag a file or")}</span>
       <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">{gettext(
         "choose from disk"
@@ -921,11 +1061,21 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
   attr :note, :string, default: nil
   attr :remove, :string, default: nil
   attr :ref, :string, default: nil
+  attr :signed_request, :boolean, default: false
 
   defp file_row(assigns) do
     ~H"""
     <div class="flex items-center gap-3 rounded border border-grey-200 bg-white p-3">
-      <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
+      <Lucideicons.file_text
+        :if={@signed_request}
+        class="size-5 shrink-0 text-black"
+        aria-hidden="true"
+      />
+      <Lucideicons.file
+        :if={!@signed_request}
+        class="size-5 shrink-0 text-black"
+        aria-hidden="true"
+      />
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <p class="truncate text-sm/5 font-medium text-grey-900" title={@name}>{@name}</p>
         <p class="text-xs/4 text-grey-600">
@@ -965,19 +1115,24 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
     ~H"""
     <%!-- 24px between what stands above the button and the button, as in Figma; the line under it is 12px away. --%>
     <div class="flex w-full flex-col gap-6">
-      <.notice
-        :if={@notice}
-        id="ksef-notice"
-        kind={:error}
-        title={notice_title(@notice)}
-        body={notice_body(@notice)}
-        dismiss="zamknij"
-      />
+      <%!-- A message stands 12px above the button. --%>
+      <div :if={@notice} class="lg:-mb-3">
+        <.notice
+          id="ksef-notice"
+          kind={:error}
+          title={notice_title(@notice)}
+          body={notice_body(@notice)}
+          dismiss="zamknij"
+        />
+      </div>
       <%!-- Connecting goes on in the background: the way on to the bank is a line like the one that skips the step. --%>
       <.submit_button {assigns} class="max-lg:hidden" />
       <p
-        :if={@onboarding_draft.ksef_state == :connecting}
-        class="-mt-3 flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]"
+        :if={@onboarding_draft.ksef_state == :connecting or @advancing?}
+        class={[
+          "-mt-3 flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]",
+          @onboarding_draft.ksef_state == :connected && "invisible"
+        ]}
       >
         <span class="text-grey-600">{pgettext("registration", "Don't want to wait?")}</span>
         <.button
@@ -985,13 +1140,14 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
           variant="unstyled"
           type="button"
           phx-click="dalej"
+          phx-value-step="ksef"
           class="cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         >
-          {pgettext("registration", "Go to connecting the bank")}
+          {pgettext("registration", "Go to the bank")}
         </.button>
       </p>
       <p
-        :if={@onboarding_draft.ksef_state not in [:connecting, :connected]}
+        :if={not connecting?(@onboarding_draft)}
         class="-mt-3 flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]"
       >
         <span class="text-grey-600">{gettext("Don't have access right now?")}</span>
@@ -1000,12 +1156,24 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
           variant="unstyled"
           type="button"
           phx-click="pomin"
+          phx-value-step="ksef"
           class="cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         >
           {gettext("I will do it later")}
         </.button>
       </p>
     </div>
+    """
+  end
+
+  # Entered when already connected: nothing to send, only the way on.
+  defp submit_button(%{onboarding_draft: %{ksef_state: :connected}, advancing?: false} = assigns) do
+    ~H"""
+    <.next_step_button
+      step={:ksef}
+      id={if Map.get(assigns, :submit_id, "ksef-submit"), do: "ksef-continue"}
+      class={@class}
+    />
     """
   end
 
@@ -1038,8 +1206,13 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       disabled={@disabled?}
       class={["h-12 w-full gap-1.5 text-base/none lg:h-9", @class]}
     >
+      <Lucideicons.refresh_cw
+        :if={connecting?(@onboarding_draft)}
+        class="size-4 motion-safe:animate-spin"
+        aria-hidden="true"
+      />
       {if connecting?(@onboarding_draft),
-        do: pgettext("registration", "Connecting to KSeF..."),
+        do: pgettext("registration", "Linking with KSeF…"),
         else: pgettext("registration", "Connect to KSeF")}
     </.button>
     """

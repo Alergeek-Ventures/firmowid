@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorizationTest do
   alias AshAuthentication.Oauth2Server.Register
   alias Firmowid.Core
   alias Firmowid.Oauth2Server
+  alias Firmowid.Test.Support.AuthEmailHelpers
 
   @redirect_uri "https://chatgpt.example/connector/oauth/callback"
 
@@ -123,7 +124,7 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorizationTest do
     assert redirected_to(conn) == ~p"/organizacja"
 
     # No client is remembered, so the person goes on in the sign-up flow, which does not promise a return.
-    assert {:error, {:redirect, %{to: "/rejestracja"}}} =
+    assert {:error, {:redirect, %{to: "/rejestracja/start"}}} =
              live(recycle(conn), ~p"/organizacja")
   end
 
@@ -143,6 +144,20 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorizationTest do
 
     render_submit(form)
     conn = follow_trigger_action(form, recycle(conn))
+
+    # No account before the code; the authorization request waits through the step.
+    assert redirected_to(conn) == ~p"/zaloguj-kodem"
+    assert {:error, _not_found} = Core.get_user_by_email(context.email, authorize?: false)
+
+    {:ok, _code_screen, code_html} = live(recycle(conn), ~p"/zaloguj-kodem")
+    assert code_html =~ "ChatGPT"
+
+    code = AuthEmailHelpers.extract_code_from_email!()
+
+    conn =
+      post(recycle(conn), ~p"/auth/user/otp/sign_in", %{
+        "user" => %{"email" => context.email, "otp" => code}
+      })
 
     assert redirected_to(conn) == context.authorize_path
     conn

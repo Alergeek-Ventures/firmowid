@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   import FirmowidWeb.Organization.Components.BankCard
 
   alias Firmowid.Core
+  alias Firmowid.Core.OnboardingDraft.Steps
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Degradation
   alias FirmowidWeb.Core.Endpoint
@@ -49,9 +50,16 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         {:ok, push_patch(socket, to: path)}
 
       :ok ->
+        socket = DraftChanges.subscribe(socket, draft)
+
+        # Read again: the bank may have answered while the visitor was on a step that does not listen.
+        draft = Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token) || draft
+
         {:ok,
          socket
          |> assign(
+           onboarding_draft: draft,
+           advancing?: false,
            client_ip: session[ClientAddress.session_key()],
            focused: true,
            no_padding: true,
@@ -63,23 +71,15 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
            institutions: socket.assigns[:institutions] || [],
            institutions_failed?: false
          )
-         |> subscribe(draft)
          |> assign_state(draft)
+         |> press_on_arrival(draft)
          |> assign_institutions()}
     end
   end
 
-  # Only the connected view hears the answer of the bank, and one subscription is enough.
-  defp subscribe(socket, draft) do
-    if connected?(socket) and not Map.get(socket.assigns, :subscribed?, false) do
-      Core.subscribe_onboarding_draft(draft.id)
-      assign(socket, :subscribed?, true)
-    else
-      socket
-    end
-  end
-
   defp assign_state(socket, draft) do
+    before = socket.assigns.onboarding_draft.bank_state
+
     socket =
       assign(socket,
         onboarding_draft: draft,
@@ -87,13 +87,24 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         stamped: CardData.stamped(draft)
       )
 
-    if draft.bank_state == :connected and socket.assigns.pressed == [] do
-      draft = Core.update_onboarding_draft!(draft, %{step: :bank})
-      Process.send_after(self(), {:go_on, :bank}, @stamping_ms)
-      assign(socket, onboarding_draft: draft, pressed: [:bank])
-    else
-      socket
-    end
+    # Only a consent that comes in before the visitor's eyes moves on by itself.
+    if draft.bank_state == :connected and before != :connected,
+      do: press(socket, draft),
+      else: socket
+  end
+
+  # Coming back from the bank with the consent given counts as seeing it made, once.
+  defp press_on_arrival(socket, draft) do
+    if connected?(socket) and socket.assigns[:arrived?] == true and draft.bank_state == :connected and
+         not Steps.reached?(draft, :bank),
+       do: press(socket, draft),
+       else: socket
+  end
+
+  defp press(socket, draft) do
+    draft = Core.update_onboarding_draft!(draft, %{step: :bank})
+    Process.send_after(self(), {:go_on, :bank}, @stamping_ms)
+    assign(socket, onboarding_draft: draft, pressed: [:bank], advancing?: true)
   end
 
   # Without the list the step still offers its skip; coming back to it tries again.
@@ -147,16 +158,23 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
     {:noreply, socket |> assign(:onboarding_draft, draft) |> push_patch(to: Navigation.next_path(:bank))}
   end
 
-  # A visitor who came back from the bank without giving consent picks a bank again. The reset
-  # forgets the requisition, so its checks stop and a late answer no longer finds the draft.
-  # A second click of the same button finds the list shown already.
-  def handle_event("wybierz-ponownie", _params, %{assigns: %{onboarding_draft: %{bank_state: state}}} = socket)
-      when state in [:connecting, :failed] do
-    draft = Core.restart_onboarding_bank!(socket.assigns.onboarding_draft)
-    {:noreply, assign_state(socket, draft)}
-  end
+  # A visitor who waits for a consent that may never come, as after closing the bank's page, picks a bank
+  # again. The requisition is forgotten, so a consent given there later finds no draft. The draft is read
+  # afresh: a consent that came in meanwhile stands.
+  def handle_event("wybierz-ponownie", _params, socket) do
+    case Core.get_onboarding_draft!(socket.assigns.onboarding_draft_token) do
+      nil ->
+        {:noreply, redirect(socket, to: Navigation.path(:bank))}
 
-  def handle_event("wybierz-ponownie", _params, socket), do: {:noreply, socket}
+      %{bank_state: state} = draft when state in [:connecting, :failed] ->
+        draft = Core.restart_onboarding_bank!(draft)
+
+        {:noreply, socket |> assign(failed_id: nil) |> assign_state(draft) |> assign_institutions()}
+
+      draft ->
+        {:noreply, assign_state(socket, draft)}
+    end
+  end
 
   def handle_event("zamknij", _params, socket), do: {:noreply, assign(socket, :error_dismissed?, true)}
 
@@ -229,21 +247,26 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       back={Navigation.previous_path(:bank)}
       back_id="bank-back"
       back_patch
-      login_path={Navigation.header_login_path(@onboarding_draft, :bank)}
       card={@card}
       stamped={@stamped}
       pressed={@pressed}
       active={:bank}
-      industry={@onboarding_draft.industry || :services}
       register={@onboarding_draft.registry_snapshot != nil}
     >
       <%= if @onboarding_draft.bank_state in [:connecting, :connected] do %>
         <.waiting state={@onboarding_draft.bank_state} />
+        <.next_step_button
+          :if={@onboarding_draft.bank_state == :connected and not @advancing?}
+          step={:bank}
+          id="bank-continue"
+          class="max-lg:hidden"
+        />
       <% else %>
         <.picker {assigns} />
       <% end %>
-      <:action :if={@onboarding_draft.bank_state == :connecting}>
-        <.next_button button_id={nil} />
+
+      <:action :if={@onboarding_draft.bank_state == :connected and not @advancing?}>
+        <.next_step_button step={:bank} />
       </:action>
     </.step_page>
     """
@@ -256,7 +279,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
     <div class="flex flex-col gap-4">
       <h1 class="page-title">
         <%= if @state == :connected do %>
-          {gettext("The bank is connected.")}
+          {pgettext("registration", "The bank is connected.")}
         <% else %>
           {gettext("Waiting for the bank's consent.")}
         <% end %>
@@ -270,50 +293,38 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           )}
         <% end %>
       </p>
-      <p :if={@state == :connecting} class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+    </div>
+    <div :if={@state == :connecting} class="-mt-3 flex flex-col items-start gap-2 text-sm/[1.125rem]">
+      <p class="flex flex-wrap items-center gap-1.5">
+        <span class="text-grey-600">{pgettext("registration", "Don't want to wait?")}</span>
         <.button
-          id="bank-again"
+          id="bank-next"
           variant="unstyled"
           type="button"
-          phx-click="wybierz-ponownie"
-          class="cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          phx-click="dalej"
+          phx-value-step="bank"
+          class={waiting_link_styles()}
         >
-          {pgettext("registration", "Choose another bank")}
-        </.button>
-        <span class="text-grey-400" aria-hidden="true">·</span>
-        <.button
-          id="bank-skip"
-          variant="unstyled"
-          type="button"
-          phx-click="pomin"
-          class="cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-        >
-          {gettext("Skip for now")}
+          {pgettext("registration", "Go on")}
         </.button>
       </p>
+      <.button
+        id="bank-again"
+        variant="unstyled"
+        type="button"
+        phx-click="wybierz-ponownie"
+        phx-value-step="bank"
+        class={waiting_link_styles()}
+      >
+        {pgettext("registration", "Choose another bank")}
+      </.button>
     </div>
-    <.next_button :if={@state == :connecting} class="max-lg:hidden" />
     """
   end
 
-  attr :class, :any, default: nil
-  # The step page repeats the button in its action bar for phones; one copy must not take the id.
-  attr :button_id, :any, default: "bank-next"
-
-  defp next_button(assigns) do
-    ~H"""
-    <.button
-      id={@button_id}
-      variant="special"
-      type="button"
-      phx-click="dalej"
-      class={["h-12 w-full gap-1.5 text-base/none lg:h-9", @class]}
-    >
-      {pgettext("registration", "Next")}
-      <.figma_icon name="chevron_right" class="size-5" />
-    </.button>
-    """
-  end
+  defp waiting_link_styles,
+    do:
+      "cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
 
   defp picker(assigns) do
     ~H"""
@@ -363,7 +374,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
     <div class="flex flex-col gap-2">
       <.form for={%{}} id="bank-search" phx-change="szukaj">
         <label class="flex h-10 items-center gap-2 rounded border border-grey-200 bg-grey-100 p-2 focus-within:border-grey-900">
-          <Lucideicons.search class="size-6 shrink-0 text-grey-700" aria-hidden="true" />
+          <Lucideicons.search class="size-6 shrink-0 text-grey-500" aria-hidden="true" />
           <span class="sr-only">{gettext("Search for your bank")}</span>
           <input
             name="query"
@@ -380,8 +391,8 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           :if={@institutions_failed?}
           class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
         >
-          <Lucideicons.search_x class="size-6 text-grey-500" aria-hidden="true" />
-          <p class="text-sm/5 text-grey-600">
+          <Lucideicons.search class="size-6 text-black" aria-hidden="true" />
+          <p class="mt-2 text-sm/5 text-grey-600">
             {gettext("We cannot load the banks right now. Try again in a moment or skip this step.")}
           </p>
         </div>
@@ -389,7 +400,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           :if={visible(@institutions, @query) == [] and @institutions != []}
           class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
         >
-          <Lucideicons.search class="size-6 text-grey-900" aria-hidden="true" />
+          <Lucideicons.search class="size-6 text-black" aria-hidden="true" />
           <p class="mt-2 text-sm/5 font-medium text-grey-900">
             {gettext("We did not find “%{query}”.", query: String.trim(@query))}
           </p>
@@ -430,6 +441,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         variant="unstyled"
         type="button"
         phx-click="pomin"
+        phx-value-step="bank"
         class="cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
       >
         {gettext("Skip for now")}

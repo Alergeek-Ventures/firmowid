@@ -11,29 +11,22 @@ defmodule FirmowidWeb.Auth.Views.ConfirmEmailTest do
 
   setup :set_swoosh_global
 
+  # A password account made before the code came first: still unconfirmed, and signed in.
   test "user can confirm email from emailed link", %{conn: conn} do
-    conn =
-      conn
-      |> Plug.Test.init_test_session(%{})
-      |> FirmowidWeb.Auth.Utilities.PendingAuthorization.put(
-        %{name: "ChatGPT", app: :chatgpt},
-        nil
-      )
-
-    {:ok, registration_lv, _html} = live(conn, ~p"/zarejestruj")
-
     email = unique_user_email()
 
-    registration_form =
-      form(registration_lv, "#registration_form", user: valid_user_attributes(email: email))
+    user =
+      Core.register_with_password!(%{email: email, password: valid_user_password()},
+        authorize?: false,
+        actor: %{}
+      )
 
-    render_submit(registration_form)
-    registration_conn = follow_trigger_action(registration_form, conn)
-
-    assert redirected_to(registration_conn) == ~p"/czasosledz"
-
-    user = Core.get_user_by_email!(email, authorize?: false)
     assert is_nil(user.confirmed_at)
+
+    registration_conn =
+      post(conn, ~p"/auth/user/password/sign_in", %{
+        "user" => %{"email" => email, "password" => valid_user_password()}
+      })
 
     confirmation_token = extract_token_from_email!("/potwierdz-email/")
 

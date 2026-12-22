@@ -16,14 +16,14 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
   import FirmowidUI.Components.Button
 
   import FirmowidWeb.Organization.Components.CompanyCard,
-    only: [stamp: 1, done_stamp: 1, stamp_slot: 1]
+    only: [done_stamp: 1, stamp_place: 1]
 
   alias FirmowidWeb.Organization.Components.CompanyCard
   alias Phoenix.LiveView.Rendered
 
   @doc """
-  Renders the drawer. `stamps` are maps with `:kind` (`:industry`, `:ksef` or `:bank`), `:state` (`:waiting`,
-  `:preview` or `:done`), `:label`, `:hint` and `:rotate`. The `:action` slot is the step's main action.
+  Renders the drawer. `stamps` are maps with `:state` (`:waiting`, `:preview` or `:done`), `:label`, `:hint` and
+  `:rotate`. The `:action` slot is the step's main action.
   """
   @spec card_drawer(map()) :: Rendered.t()
   attr :id, :string, default: "card-drawer"
@@ -172,7 +172,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
             <div :if={@stamps != []} class="flex w-full flex-col gap-3 py-2">
               <div class="flex w-full items-start justify-between text-sm">
                 <p class="font-semibold text-grey-900">{gettext("Stamps to collect")}</p>
-                <p data-role="count" class="text-[#737373]">{@collected}/3</p>
+                <p data-role="count" class="text-[#737373]">{@collected}/{length(@stamps)}</p>
               </div>
               <div class="flex w-full items-start justify-center gap-4">
                 <.stamp_field :for={stamp <- @stamps} stamp={stamp} card={@card} faint={@faint} />
@@ -182,7 +182,11 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
         </div>
 
         <%!-- The step's own action stays at the bottom of the one panel, closed and open. --%>
-        <div data-role="action" class="mx-auto mt-4 flex w-full max-w-[640px] flex-col">
+        <div
+          :if={@action != []}
+          data-role="action"
+          class="mx-auto mt-4 flex w-full max-w-[640px] flex-col"
+        >
           {render_slot(@action)}
         </div>
       </section>
@@ -410,27 +414,10 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
     <div class="flex size-[94px] shrink-0 items-center justify-center">
       <div class="flex-none" style={"rotate: #{@stamp.rotate}deg"}>
         <div class="relative size-[88px]">
-          <%= case {@stamp.kind, @stamp.state} do %>
-            <% {:industry, :done} -> %>
-              <.stamp
-                faint={@faint}
-                card={@card}
-                text={@stamp.text}
-                icon={@stamp.icon}
-                rotate={@stamp.rotate}
-              />
-            <% {:industry, :preview} -> %>
-              <.stamp
-                faint={@faint}
-                card={@card}
-                text={@stamp.text}
-                icon={@stamp.icon}
-                rotate={@stamp.rotate}
-                preview
-              />
-            <% {_kind, :done} -> %>
+          <%= case @stamp.state do %>
+            <% :done -> %>
               <.done_stamp card={@card} label={@stamp.label} rotate={@stamp.rotate} faint={@faint} />
-            <% {_kind, :preview} -> %>
+            <% :preview -> %>
               <.done_stamp
                 faint={@faint}
                 card={@card}
@@ -438,10 +425,10 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
                 rotate={@stamp.rotate}
                 preview
               />
-            <% {_kind, _state} -> %>
+            <% _waiting -> %>
               <%!-- The card's printed rings are drawn for a field twice this size, so the stroke is widened
               to stay one pixel once the drawing is scaled down. --%>
-              <.stamp_slot
+              <.stamp_place
                 label={@stamp.label}
                 hint={@stamp.hint}
                 class="size-full [&_circle]:stroke-[1.65]"
@@ -455,5 +442,6 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
 
   defp peek_meta(_collected, []), do: gettext("Company card")
 
-  defp peek_meta(collected, _stamps), do: gettext("Company card · %{count}/3 stamps", count: collected)
+  defp peek_meta(collected, stamps),
+    do: gettext("Company card · %{count}/%{total} stamps", count: collected, total: length(stamps))
 end

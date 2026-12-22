@@ -22,11 +22,10 @@ defmodule Firmowid.Core.User.AuthenticationTest do
 
   @authentication_context %{private: %{ash_authentication?: true}}
 
-  test "Google cannot link an unconfirmed password account or issue its credentials" do
-    user =
-      valid_user_attributes()
-      |> Core.register_with_password!(authorize?: false)
-      |> Core.load_member()
+  test "Google cannot take over an unconfirmed password account, and nothing on it changes" do
+    user = Core.load_member(user_fixture())
+    organization_id = user.member.organization_id
+    key = Core.create_api_key!(%{name: "Skrypt"}, actor: user, tenant: organization_id)
 
     assert is_nil(user.confirmed_at)
     tokens_before = Token.read!(context: @authentication_context)
@@ -41,7 +40,12 @@ defmodule Firmowid.Core.User.AuthenticationTest do
     assert Enum.any?(errors, &match?(%CannotConfirmUnconfirmedUser{}, &1))
     assert [] = UserIdentity.read!(actor: user)
     assert Token.read!(context: @authentication_context) == tokens_before
-    assert User.get!(user.id, actor: user).hashed_password == user.hashed_password
+    assert [%{id: id}] = Core.list_api_keys!(actor: user, tenant: organization_id)
+    assert id == key.id
+
+    stored = User.get!(user.id, actor: user)
+    assert is_nil(stored.confirmed_at)
+    assert stored.hashed_password == user.hashed_password
   end
 
   test "a new account created through Google records the accepted terms" do

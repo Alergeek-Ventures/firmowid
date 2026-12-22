@@ -176,6 +176,19 @@ body {
    from step to step instead of moving by the width of the scrollbar. */
 html:has([data-onboarding-flow]) {
   scrollbar-gutter: stable;
+  /* What takes the focus, or is scrolled to, comes to rest above the cookie banner. */
+  scroll-padding-bottom: var(--cookie-banner-h, 0px);
+}
+
+/* Below the desktop width the closed card drawer covers the bottom too, taller with the step's button. */
+@media (width < 64rem) {
+  html:has([data-onboarding-flow] #card-sheet) {
+    scroll-padding-bottom: calc(var(--cookie-banner-h, 0px) + 99px);
+  }
+
+  html:has([data-onboarding-flow] #card-sheet [data-role="action"]) {
+    scroll-padding-bottom: calc(var(--cookie-banner-h, 0px) + 163px);
+  }
 }
 
 /* Prevent text selection on non-button interactive chrome */

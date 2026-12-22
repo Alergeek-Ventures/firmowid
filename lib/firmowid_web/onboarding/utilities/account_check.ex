@@ -1,20 +1,17 @@
 defmodule FirmowidWeb.Onboarding.Utilities.AccountCheck do
   @moduledoc """
   Whether the e-mail address a visitor of the sign-up flow typed already has an account, so the
-  step can refuse it.
+  account screen can offer the password instead of a code.
 
   This tells anyone who asks which addresses have an account; the product accepts that, and
-  limits it: every question counts against the visitor's address, with limits of their own next
-  to the one of the company look-up, one for the check while typing and one for the check before
-  saving. Over the first one nothing is said, as if the address were free; over the second the
-  step is refused without an answer about the address.
+  limits it: every question counts against the visitor's address, with a limit of its own next
+  to the one of the company look-up. Over it nothing is said, as if the address were free.
   """
 
   alias Firmowid.Core
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.SystemActor
-
-  @email_format ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  alias FirmowidWeb.Onboarding.Utilities.CodeRequest
 
   # A person typing or correcting an address is far below this, a script is not.
   @checks_per_hour 20
@@ -27,23 +24,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.AccountCheck do
   def registered?(email, address) do
     email = String.trim(email)
 
-    Regex.match?(@email_format, email) and allowed?("email_account:#{address}") and ask(email)
-  end
-
-  @doc """
-  The check before the step saves: `:registered` or `:free`, or `:limited` when the visitor's
-  address asked too often, which says nothing about the address.
-  """
-  @spec before_save(String.t(), String.t() | nil) :: :free | :registered | :limited
-  def before_save(email, address) do
-    email = String.trim(email)
-
-    cond do
-      not Regex.match?(@email_format, email) -> :free
-      not allowed?("email_account_save:#{address}") -> :limited
-      ask(email) -> :registered
-      true -> :free
-    end
+    CodeRequest.address?(email) and allowed?("email_account:#{address}") and ask(email)
   end
 
   defp allowed?(key) do

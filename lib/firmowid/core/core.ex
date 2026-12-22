@@ -474,6 +474,7 @@ defmodule Firmowid.Core do
       define :get_onboarding_draft_by_id, action: :by_id, args: [:id], not_found_error?: false
       define :get_own_onboarding_draft, action: :own, not_found_error?: false
       define :rekey_onboarding_draft, action: :rekey, args: [:token]
+      define :claim_onboarding_draft, action: :claim
       define :finalize_onboarding_draft, action: :finalize, args: [:draft_id, :user]
       define :update_onboarding_draft, action: :update
       define :request_onboarding_ksef_document, action: :ksef_request_document, args: [:draft]
@@ -527,7 +528,6 @@ defmodule Firmowid.Core do
       define :skip_onboarding_bank, action: :skip_bank
       define :restart_onboarding_bank, action: :restart_bank
       define :hand_over_onboarding_draft, action: :hand_over, args: [:organization_id]
-      define :assign_onboarding_draft_user, action: :assign_user, args: [:user_id]
       define :destroy_onboarding_draft, action: :destroy
       define :expunge_onboarding_drafts, action: :expunge
       define :read_onboarding_drafts, action: :read

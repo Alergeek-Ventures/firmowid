@@ -1,7 +1,7 @@
 // The segment after each of these identifies something private: a password reset,
 // e-mail confirmation or sign-in code token, a shared invoice's token, or a counterparty's
 // website domain.
-const SENSITIVE_ROUTES = new Set(["resetuj-haslo", "potwierdz-email", "zaloguj-kodem", "wejdz", "link-wygasl", "faktura", "logotypy"]);
+const SENSITIVE_ROUTES = new Set(["resetuj-haslo", "potwierdz-email", "zaloguj-kodem", "faktura", "logotypy"]);
 const DELEGATION_ROUTE = "delegacje";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX_ID = /^[0-9a-f]{32}$/i;

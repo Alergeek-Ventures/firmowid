@@ -25,6 +25,27 @@ defmodule Firmowid.Test.Support.AuthEmailHelpers do
   end
 
   @doc """
+  The sign-in code in the most recently sent email.
+  """
+  @spec extract_code_from_email!() :: String.t()
+  def extract_code_from_email! do
+    assert_email_sent(fn email ->
+      send(self(), {:captured_email, email})
+      true
+    end)
+
+    assert_receive {:captured_email, email}
+    code_in(email.text_body)
+  end
+
+  @doc "The sign-in code in the text of its email, on a line of its own."
+  @spec code_in(String.t()) :: String.t()
+  def code_in(text_body) do
+    [code] = Regex.run(~r/^([A-Z]{6})$/m, text_body, capture: :all_but_first)
+    code
+  end
+
+  @doc """
   Removes already delivered Swoosh test emails from the current test process mailbox.
   """
   @spec drain_sent_emails() :: :ok

@@ -420,6 +420,7 @@ defmodule Firmowid.Core.User do
       # Before the strategy's change, which needs the stored address and whose hook checks
       # the code and only then issues the session, after the claim revoked the old ones.
       change Firmowid.Core.User.Changes.UseAccountEmail
+      change Firmowid.Core.User.Changes.SetPendingPassword
       change Firmowid.Core.User.Changes.ClaimUnconfirmedAccount
       change AshAuthentication.Strategy.Otp.SignInChange
       change MaybeGenerateTokenChange

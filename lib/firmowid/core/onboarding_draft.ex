@@ -1,18 +1,18 @@
 defmodule Firmowid.Core.OnboardingDraft do
   @moduledoc """
-  What a visitor has told the new sign-up flow so far, before they have an account.
+  What a visitor has told the sign-up flow so far, between making the account and founding the company.
 
-  The flow collects the company (NIP and e-mail, industry, KSeF, bank, plan) first and asks for
-  a login last, so the answers wait here. The visitor holds a random token in a cookie (see
+  The flow makes the account first and then collects the company (NIP with its VAT status, KSeF,
+  bank, plan), so the answers wait here until the plan step founds it. The visitor holds a random token in a cookie (see
   `Firmowid.Core.OnboardingDraft.Token`); the table keeps only its hash and the token is the
   only way to a draft: `:by_token` filters on the hash and no other action reads. A draft
   expires 30 days after `last_activity_at`; reading skips expired drafts and
   `Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker` deletes them.
 
-  `user_id` is set when a signed-in user starts a draft for another company, or when a visitor
-  logs in in the middle of the steps. Such a draft is also its account's: `:own` finds it for that
-  account and `:rekey` gives it a new token, so the account opens it again after signing out,
-  which deletes the cookie, or in another browser.
+  `user_id` is the account the draft was started for, or, for one begun without an account, the first to
+  sign in with its token (`:claim`). The draft is also its account's: `:own` finds
+  it for that account and `:rekey` gives it a new token, so the account opens it again after
+  signing out, which deletes the cookie, or in another browser.
 
   Updating and destroying take a draft that `:create` or `:by_token` returned, so holding
   the record is holding the token; the resource offers no way to reach another visitor's draft.
@@ -92,7 +92,6 @@ defmodule Firmowid.Core.OnboardingDraft do
     :is_vat_payer,
     :vat_exemption_type,
     :vat_exemption_basis,
-    :email,
     :industry
   ]
 
@@ -217,13 +216,6 @@ defmodule Firmowid.Core.OnboardingDraft do
       change set_attribute(:last_activity_at, &DateTime.utc_now/0)
     end
 
-    update :assign_user do
-      description "Ties the draft to the account of a visitor who logged in in the middle of the steps."
-      require_atomic? false
-      accept [:user_id]
-      change set_attribute(:last_activity_at, &DateTime.utc_now/0)
-    end
-
     action :finalize, :map do
       description """
       Founds the company of a draft for the signed-in actor, which `user` must be, hands it the KSeF and bank connections the draft
@@ -266,7 +258,7 @@ defmodule Firmowid.Core.OnboardingDraft do
 
     # A signed link names the draft: whoever holds one proved the draft's mailbox. The login
     # that began in the flow names it too, from the session (see `LoginIntent`).
-    policy action([:by_id, :assign_user, :connecting_for_organization]) do
+    policy action([:by_id, :connecting_for_organization]) do
       authorize_if {SystemActorRole, roles: [:onboarding_link]}
     end
 
