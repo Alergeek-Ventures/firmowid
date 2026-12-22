@@ -138,6 +138,125 @@
 }
 
 /* ── Page title: the H1 of a page, one spec for the app and onboarding (DESIGN.md) ── */
+/* Text roles (DESIGN.md "Text roles"): one utility per role. Colour and weight set with
+   zero specificity, so ledger and status colours win. Never applied on invoice screens. */
+@utility role-section {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 600;
+  :where(&) {
+    color: var(--color-grey-900);
+  }
+}
+
+/* A section heading that shares its row with a badge: one step smaller on phones. */
+@utility role-section-compact {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 600;
+  @variant md {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+  }
+  :where(&) {
+    color: var(--color-grey-900);
+  }
+}
+
+@utility role-subsection {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 600;
+  :where(&) {
+    color: var(--color-grey-900);
+  }
+}
+
+@utility role-card-title {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 500;
+  :where(&) {
+    color: var(--color-grey-900);
+  }
+}
+
+/* A title or list heading inside a dense card. */
+@utility role-card-title-dense {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 500;
+  :where(&) {
+    color: var(--color-grey-900);
+  }
+}
+
+@utility role-body {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+  :where(&) {
+    color: var(--color-grey-900);
+  }
+}
+
+/* Size stays with the element (14/20 or 12/16). */
+@utility role-secondary {
+  font-weight: 400;
+  :where(&) {
+    color: var(--color-grey-600);
+  }
+}
+
+/* Where 500 would make a label wrap more, add `font-normal`. */
+@utility role-label {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 500;
+  :where(&) {
+    color: var(--color-grey-600);
+  }
+}
+
+@utility role-table-header {
+  font-size: var(--text-caps-sm);
+  line-height: var(--text-caps-sm--line-height);
+  font-weight: 500;
+  text-transform: uppercase;
+  :where(&) {
+    color: var(--color-grey-600);
+  }
+}
+
+@utility role-amount {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility role-figure {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A plan price written with words: only bare figures are bold. */
+@utility role-price {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility role-big-figure {
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 @utility page-title {
   color: var(--color-grey-900);
   font-weight: 600;

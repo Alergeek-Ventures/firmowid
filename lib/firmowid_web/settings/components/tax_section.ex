@@ -216,7 +216,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
     ~H"""
     <section id="podatki" class="flex scroll-mt-6 flex-col gap-6 rounded-md bg-white p-5">
       <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 class="text-lg font-semibold text-grey-900">{gettext("Taxes and ZUS")}</h2>
+        <h2 class="role-section">{gettext("Taxes and ZUS")}</h2>
         <div
           :if={@legal_form}
           role="group"
@@ -241,7 +241,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
           </.button>
         </div>
       </div>
-      <div class="-mt-4 flex flex-col gap-2 text-sm text-grey-600">
+      <div class="-mt-4 flex flex-col gap-2 text-sm role-secondary">
         <p>
           {gettext(
             "We use these settings to work out how much you pay and when: ZUS and income tax advances by the 20th, VAT by the 25th of the month."

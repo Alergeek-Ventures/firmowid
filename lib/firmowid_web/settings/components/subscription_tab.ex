@@ -37,11 +37,11 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
       <div class="grid w-full gap-8">
         <section class="space-y-4">
           <div class="space-y-2">
-            <h2 class="min-h-8 text-base/none font-semibold text-grey-900">
+            <h2 class="min-h-8 role-section">
               {gettext("Current plan")}
             </h2>
 
-            <p class="max-w-prose text-sm text-grey-700">
+            <p class="max-w-prose text-sm role-secondary">
               {gettext("The plan assigned to your organization and what it includes.")}
             </p>
           </div>
@@ -73,7 +73,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
           />
 
           <div class="space-y-3 rounded-lg bg-grey-50 p-4">
-            <h3 class="text-sm/none font-medium text-grey-900">
+            <h3 class="role-card-title">
               {gettext("Included in the plan")}
             </h3>
 
@@ -90,7 +90,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
           </div>
 
           <div :if={@worksheet.over_limit?} class="space-y-2 rounded-lg bg-rust-100 p-4 text-sm">
-            <h3 class="leading-none font-medium text-grey-900">
+            <h3 class="role-card-title">
               {gettext("Above the plan limits")}
             </h3>
 
@@ -104,7 +104,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
           <div
             :if={!@worksheet.over_limit?}
-            class="rounded-lg bg-grey-50 p-4 text-sm text-grey-700"
+            class="rounded-lg bg-grey-50 p-4 text-sm role-secondary"
           >
             {gettext("Your current usage is within the plan limits.")}
           </div>
@@ -112,7 +112,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
         <section :if={@purchase} id="subscription-plans" class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-base/none font-semibold text-grey-900">
+            <h2 class="role-section">
               {gettext("Compare plans")}
             </h2>
 
@@ -141,7 +141,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
             >
               <div>
                 <div class="flex min-h-7 flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-base/none font-semibold text-grey-900">
+                  <h3 class="role-card-title">
                     {Worksheet.plan_label(plan)}
                   </h3>
                   <span :if={plan == @worksheet.selected_plan} class={plan_badge_styles(plan)}>
@@ -149,7 +149,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                   </span>
                 </div>
 
-                <p class="mt-3 text-2xl/none font-semibold tracking-tight text-grey-900 tabular-nums">
+                <p class="mt-3 role-price">
                   {price_text(plan, @purchase.billing_period)}
                 </p>
               </div>
@@ -163,7 +163,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                   class="flex items-baseline justify-between gap-4 border-grey-200 py-2 not-first:border-t"
                 >
                   <dt class="min-w-0 text-grey-700">{label}</dt>
-                  <dd class="shrink-0 text-right font-semibold text-grey-900">
+                  <dd class="shrink-0 text-right role-amount">
                     {Enum.at(values, index)}
                   </dd>
                 </div>
@@ -172,8 +172,8 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
               <%!-- The Free plan is the one the company has; only what a paid plan adds is listed. --%>
               <div>
                 <div :if={plan in PlanCatalog.paid_plans()} class="border-t border-grey-200 pt-4">
-                  <p class="text-sm font-medium text-grey-900">{added_heading(plan)}</p>
-                  <ul class="mt-2 space-y-1.5 text-sm text-grey-700">
+                  <p class="role-card-title-dense">{added_heading(plan)}</p>
+                  <ul class="mt-2 space-y-1.5 role-body">
                     <li :for={{label, _value} <- PlanOffer.added(plan)} class="flex gap-2">
                       <.icon name="hero-check-mini" class="mt-0.5 size-4 shrink-0 text-grey-900" />
                       <span>{label}</span>
@@ -199,7 +199,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
             </article>
           </div>
 
-          <p class="text-sm text-grey-600">
+          <p class="text-sm role-secondary">
             {if @purchase.free_trial?,
               do: gettext("Next you enter the card on Stripe's page. Nothing is charged today."),
               else: gettext("Next you pay with a card on Stripe's page.")}
@@ -208,10 +208,10 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
         <section class="space-y-4">
           <div class="space-y-2">
-            <h2 class="text-base/none font-semibold text-grey-900">
+            <h2 class="role-section">
               {gettext("Current counters")}
             </h2>
-            <p class="max-w-prose text-sm text-grey-700">
+            <p class="max-w-prose text-sm role-secondary">
               {gettext("What your organization uses right now.")}
             </p>
           </div>
@@ -227,7 +227,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                     </div>
 
                     <div class="shrink-0 text-right">
-                      <p class="font-medium text-grey-900">{row.total_text}</p>
+                      <p class="role-amount">{row.total_text}</p>
                       <p :if={row.over_limit > 0} class="text-rust-700">
                         {gettext("+%{count} over the limit", count: row.over_limit)}
                       </p>
@@ -242,7 +242,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                     </div>
                   </div>
 
-                  <div class="flex items-center justify-between gap-4 text-xs text-grey-700">
+                  <div class="flex items-center justify-between gap-4 text-xs role-secondary">
                     <span>{gettext("Included in the price: %{units}", units: row.limit_text)}</span>
                     <span :if={row.usage_text}>{row.usage_text}</span>
                   </div>
@@ -253,7 +253,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
         </section>
       </div>
     <% else %>
-      <div class="rounded-lg bg-grey-50 p-4 text-sm text-grey-700">
+      <div class="rounded-lg bg-grey-50 p-4 text-sm role-secondary">
         {gettext("This preview is available only to the organization owner.")}
       </div>
     <% end %>
@@ -268,7 +268,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
   defp funding(%{subscription: %{}} = assigns) do
     ~H"""
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class={["text-sm", payment_line_styles(@subscription)]}>
+      <p class={["role-body", payment_line_styles(@subscription)]}>
         {payment_line(@subscription)}
       </p>
       <.button
@@ -287,7 +287,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
   defp funding(%{plan_granted?: true} = assigns) do
     ~H"""
-    <p class="text-sm text-grey-700">
+    <p class="text-sm role-secondary">
       {gettext("This plan is granted to your organization. Nothing is charged for it.")}
     </p>
     """

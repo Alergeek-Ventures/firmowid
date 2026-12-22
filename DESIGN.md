@@ -345,6 +345,27 @@ h5 18/26, lg 20/28, xl 23/28, 2xl 27/32 and 3xl 40/48 (the page title is 40/48 o
 exceptions are `leading-none` on icons, badges and fixed-height pills, and figures. The
 invoice document (preview and PDF), emails and the landing page keep their own line heights.
 
+### Text roles
+One `role-*` utility per role (`assets/css/shared.css`); use it instead of size, weight and grey classes. Colour and weight of the grey are set with zero specificity, so ledger and status colours always win.
+
+| Role | Utility | Style |
+| --- | --- | --- |
+| Section heading | `role-section` | 20/28 600 grey-900 |
+| Section heading next to a badge or button | `role-section-compact` | 16/24 600 below 768px, 20/28 600 from 768px |
+| Subheading inside a card | `role-subsection` | 14/20 600 grey-900 |
+| Card or list-item title | `role-card-title` | 16/24 500 grey-900 |
+| Title or list heading in a dense card | `role-card-title-dense` | 14/20 500 grey-900 |
+| Body | `role-body` | 14/20 400 grey-900 |
+| Secondary | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |
+| Label | `role-label` | 14/20 500 grey-600; 400 where 500 would wrap more |
+| Table header | `role-table-header` | 11/16 500 caps grey-600 |
+| Inline amount | `role-amount` | 14/20 500 tabular figures |
+| Card figure | `role-figure` | 27/32 700 tabular figures |
+| Price written with words | `role-price` | 27/32 600 |
+| Big figure | `role-big-figure` | 40/48 700 tabular figures |
+
+Three rules stand behind the exceptions: tight places go one step smaller; 700 is only for bare figures; toggles and selectors have their own styles and take no role. Button text follows the button variant. The amounts in Skrzynka's "This month" card keep their 14px size. Invoices are excluded for now.
+
 ### Invoices
 Invoices have their own typography: the list, sales and cost details, creator, edit, summary, preview, PDF and invoice-only modals. Do not apply the app's type scale or text roles to them, and do not restyle them when the app's text tokens change. Their `--text-*` values are pinned in `assets/css/app.css` under `[data-invoice-screen]` (set on the layout's `<main>` and the shared invoice page) and `.document-lines` (the A4 page and PDF body), with no line height per size. A component shared with the rest of the app keeps its invoice look through that scope. The sidebar and top bar belong to the app.
 

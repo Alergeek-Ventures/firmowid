@@ -609,7 +609,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
            the bar at the bottom. --%>
       <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2">
         <div class="flex min-w-0 flex-col max-md:flex-1 max-md:gap-0.5 md:shrink-0">
-          <p class="truncate text-sm text-grey-600">
+          <p class="truncate text-sm role-secondary">
             {short_company_name(@current_org.name)} ·
             <span class="max-md:hidden">{TimeFormatter.format_date(@today, "EEEE, d MMMM y")}</span>
             <%!-- On phones the short weekday, without its dot, and no year: "śr, 11 listopada". --%>
@@ -682,7 +682,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             <.all_done :if={@items == [] and not @session?} class="flex-1 justify-center" />
             <p
               :if={@items != [] and @shown == []}
-              class="rounded-sm bg-white px-5 py-4 text-sm text-grey-600"
+              class="rounded-sm bg-white px-5 py-4 text-sm role-secondary"
             >
               {gettext("No items match your search.")}
             </p>

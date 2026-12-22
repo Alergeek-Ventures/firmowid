@@ -19,12 +19,33 @@ defmodule Storybook.Tokens do
     {"page-title", "40/48 · phone 32/38"}
   ]
   @radii ~w(rounded-sm rounded-md rounded-lg rounded-full)
+  @roles [
+    {"role-section", "20/28 600"},
+    {"role-section-compact", "16/24 → 20/28 600"},
+    {"role-subsection", "14/20 600"},
+    {"role-card-title", "16/24 500"},
+    {"role-card-title-dense", "14/20 500"},
+    {"role-body", "14/20 400"},
+    {"role-secondary", "rozmiar elementu, 400"},
+    {"role-label", "14/20 500"},
+    {"role-table-header", "11/16 500"},
+    {"role-amount", "14/20 500"},
+    {"role-figure", "27/32 700"},
+    {"role-price", "27/32 600"},
+    {"role-big-figure", "40/48 700"}
+  ]
 
   def doc, do: "Tokeny z DESIGN.md: kolory, typografia, promienie, cienie i focus."
 
   def render(assigns) do
     assigns =
-      assign(assigns, palettes: @palettes, steps: @steps, text_sizes: @text_sizes, radii: @radii)
+      assign(assigns,
+        palettes: @palettes,
+        steps: @steps,
+        text_sizes: @text_sizes,
+        radii: @radii,
+        roles: @roles
+      )
 
     ~H"""
     <div class="flex flex-col gap-12 pb-16">
@@ -55,6 +76,16 @@ defmodule Storybook.Tokens do
           <div :for={{class, size} <- @text_sizes} class="flex items-baseline gap-4">
             <span class="w-40 shrink-0 font-mono text-xs text-grey-600">{class} · {size}</span>
             <span class={["text-grey-900", sample_styles(class)]}>Faktura FV/10/2026 za 4 480,00 zł</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-4">
+        <h2 class="text-lg font-semibold text-grey-900">Role tekstu</h2>
+        <div class="flex flex-col gap-3">
+          <div :for={{role, spec} <- @roles} class="flex items-baseline gap-4">
+            <span class="w-64 shrink-0 font-mono text-xs text-grey-600">{role} · {spec}</span>
+            <span class={sample_styles(role)}>Faktura FV/10/2026 za 4 480,00 zł</span>
           </div>
         </div>
       </section>

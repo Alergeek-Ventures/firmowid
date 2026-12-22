@@ -74,7 +74,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         <Lucideicons.render! name={@item.icon} class="size-6" aria-hidden="true" />
       </.button>
       <div class="flex min-w-0 flex-1 flex-col gap-1 max-md:gap-0.5">
-        <h3 class="text-base font-medium text-black">
+        <h3 class="role-card-title">
           <%!-- On phones the whole row opens the item, as the chevron says. --%>
           <.link
             :if={Map.has_key?(@item, :href)}
@@ -93,8 +93,8 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         :if={Map.has_key?(@item, :amount)}
         class="flex shrink-0 flex-col items-end gap-1 whitespace-nowrap max-md:gap-0.5"
       >
-        <p class="text-base font-medium text-black">{@item.amount}</p>
-        <p class="text-sm text-brick-700 max-md:text-xs max-md:font-medium">
+        <p class="role-card-title">{@item.amount}</p>
+        <p class="text-sm role-secondary text-brick-700 max-md:text-xs">
           {ngettext("%{count} day late", "%{count} days late", @item.days_late)}
         </p>
       </div>
@@ -220,7 +220,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
   defp meta_line(assigns) do
     ~H"""
     <p class={[
-      "text-sm text-grey-600 max-md:block max-md:whitespace-normal",
+      "text-sm role-secondary max-md:block max-md:whitespace-normal",
       if(Map.get(@item, :wrap_context?),
         do: "block",
         else: "flex min-w-0 gap-x-1.5 whitespace-nowrap"
@@ -284,7 +284,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         </span>
       </:trigger>
       <p
-        class="px-3 pt-2 pb-1 text-caps-sm font-medium text-grey-600 uppercase"
+        class="px-3 pt-2 pb-1 role-table-header"
         aria-hidden="true"
       >
         {gettext("Put aside until")}
@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         phx-click={leave(@item.id, "snooze_item")}
       >
         <span>{gettext("Remove notification")}</span>
-        <span class="text-sm whitespace-normal text-grey-600">{hide_for_good_note(@item)}</span>
+        <span class="text-sm role-secondary whitespace-normal">{hide_for_good_note(@item)}</span>
       </.menu_item>
     </.menu>
     """
@@ -553,13 +553,13 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <section id="inbox-put-aside" class={["flex flex-col gap-3", @class]}>
       <div class="flex items-baseline gap-2">
-        <h2 class="text-caps-sm/none font-medium text-grey-900 uppercase">
+        <h2 class="role-table-header">
           {pgettext("inbox section", "Put aside")}
         </h2>
         <span class="flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-grey-200 px-1.5 text-caps-sm font-semibold text-grey-700 tabular-nums">
           {length(@entries)}
         </span>
-        <p class="truncate text-sm text-grey-600 max-md:hidden">
+        <p class="truncate text-sm role-secondary max-md:hidden">
           {gettext("They will come back to the inbox on their own, on the chosen day.")}
         </p>
       </div>
@@ -577,12 +577,12 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
             <Lucideicons.render! name={item.icon} class="size-6" aria-hidden="true" />
           </span>
           <div class="flex min-w-0 flex-1 flex-col gap-1 max-md:basis-[calc(100%-3.25rem)] max-md:gap-0.5">
-            <p class="truncate text-base font-medium text-black max-md:whitespace-normal">
+            <p class="truncate role-card-title max-md:whitespace-normal">
               {item.title}<span :if={Map.has_key?(item, :date_range)}>, {item.date_range}</span>
             </p>
             <.meta_line item={Map.update!(item, :context, &(Map.get(item, :amount) || &1))} />
           </div>
-          <p class="shrink-0 text-sm whitespace-nowrap text-grey-600 max-md:-mt-2.5 max-md:basis-full max-md:pl-13">
+          <p class="shrink-0 text-sm role-secondary whitespace-nowrap max-md:-mt-2.5 max-md:basis-full max-md:pl-13">
             {gettext("comes back %{date}",
               date:
                 snooze.until
@@ -672,14 +672,14 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           <div class="h-1 w-8 rounded-[2px] bg-grey-300"></div>
         </div>
         <div class="flex flex-col gap-0.5 px-4 pt-2 pb-4">
-          <h2 id={"item-#{@item.id}-sheet-title"} class="text-h5 font-medium text-grey-900">
+          <h2 id={"item-#{@item.id}-sheet-title"} class="role-section">
             {gettext("Put the item aside")}
           </h2>
-          <p class="truncate text-sm text-grey-600">
+          <p class="truncate text-sm role-secondary">
             {@item.title}<span :if={@item.person}> · {@item.person}</span>
           </p>
         </div>
-        <p class="px-4 pb-1 text-caps-sm font-medium text-grey-700 uppercase" aria-hidden="true">
+        <p class="px-4 pb-1 role-table-header" aria-hidden="true">
           {gettext("Put aside until")}
         </p>
         <.button
@@ -691,8 +691,8 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           }
           class="flex h-12 cursor-pointer items-center gap-3 border-t border-grey-100 px-4 text-left active:bg-grey-50"
         >
-          <span class="min-w-0 flex-1 text-base text-grey-900">{label}</span>
-          <span class="shrink-0 text-sm whitespace-nowrap text-grey-600">
+          <span class="min-w-0 flex-1 role-body">{label}</span>
+          <span class="shrink-0 text-sm role-secondary whitespace-nowrap">
             {Queue.short_date(Date.add(@today, days), @today)}
           </span>
         </.button>
@@ -702,8 +702,8 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           phx-click={leave(@item.id, "snooze_item") |> hide_snooze_sheet(@item.id)}
           class="flex cursor-pointer flex-col items-start gap-0.5 border-t border-grey-100 px-4 py-3 text-left active:bg-grey-50"
         >
-          <span class="text-base font-medium text-brick-700">{gettext("Remove notification")}</span>
-          <span class="text-sm text-grey-600">{hide_for_good_note(@item)}</span>
+          <span class="role-card-title text-brick-700">{gettext("Remove notification")}</span>
+          <span class="text-sm role-secondary">{hide_for_good_note(@item)}</span>
         </.button>
       </div>
     </div>
@@ -758,7 +758,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <div class="flex items-baseline gap-2 max-md:flex-wrap max-md:items-center max-md:gap-y-0.5">
       <h2 class={[
-        "text-caps-sm/none font-medium uppercase",
+        "role-table-header",
         header_styles(@tier)
       ]}>
         {Queue.tier_label(@tier)}
@@ -772,7 +772,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
       <%!-- On phones the hint takes a line of its own under the name; the team's
            requests go without one, as in Figma "DO AKCEPTACJI". --%>
       <p class={[
-        "truncate text-sm text-grey-600 max-md:w-full max-md:whitespace-normal",
+        "truncate text-sm role-secondary max-md:w-full max-md:whitespace-normal",
         @tier == :people && "max-md:hidden"
       ]}>
         {Queue.tier_hint(@tier)}
@@ -832,10 +832,10 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <section id="inbox-shortcuts" class="flex flex-col gap-3 max-md:gap-2">
       <div class="flex items-baseline gap-3">
-        <h2 class="text-caps-sm/none font-medium text-grey-900 uppercase max-md:text-grey-700">
+        <h2 class="role-table-header">
           {gettext("Shortcuts")}
         </h2>
-        <p class="truncate text-sm text-grey-600 max-md:hidden">
+        <p class="truncate text-sm role-secondary max-md:hidden">
           {gettext("What your company does most often.")}
         </p>
       </div>
@@ -934,7 +934,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         class="pointer-events-none absolute -top-18 right-16.75 w-84.5 max-w-none opacity-5 select-none max-md:-right-24"
       />
       <div class="relative flex items-center justify-between gap-3">
-        <h2 class="text-caps-sm font-medium text-grey-600 uppercase">{gettext("Your session")}</h2>
+        <h2 class="role-table-header">{gettext("Your session")}</h2>
         <%!-- The compact card has no room for the badge; the switch takes its place. --%>
         <.workplace_switch :if={@compact && @session} id={@id} remote={@session.is_remote} />
         <span
@@ -958,7 +958,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         >
           <span data-timer-main>00:00</span><span data-timer-seconds class="text-grey-200">:00</span>
         </span>
-        <p class="truncate text-sm text-grey-600">
+        <p class="truncate text-sm role-secondary">
           <%= cond do %>
             <% @session -> %>
               {session_summary(@session)}
@@ -1104,8 +1104,8 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
       class="flex flex-col gap-4 rounded-sm bg-white px-5 pt-5 pb-4 max-md:hidden"
     >
       <div class="flex items-center justify-between gap-2 text-grey-600">
-        <h2 class="text-caps-sm font-medium uppercase">{gettext("Today at the company")}</h2>
-        <span class="text-sm tabular-nums">
+        <h2 class="role-table-header">{gettext("Today at the company")}</h2>
+        <span class="text-sm role-secondary">
           <span aria-hidden="true">{length(@working)}/{length(@presence)}</span>
           <span class="sr-only">
             {gettext("%{working} of %{count} working",
@@ -1122,7 +1122,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
             data-person
             data-absent={person.status not in [:office, :remote]}
             hidden={person.status not in [:office, :remote]}
-            class="flex items-center gap-2.5 text-sm"
+            class="flex items-center gap-2.5 role-body"
           >
             <.presence_dot status={person.status} />
             <span class="min-w-0 flex-1 truncate text-black">{person_name(person)}</span>
@@ -1149,7 +1149,10 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         </.button>
       </div>
       <div class="h-px bg-grey-100"></div>
-      <ul class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-grey-600" aria-hidden="true">
+      <ul
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm role-secondary"
+        aria-hidden="true"
+      >
         <li :for={status <- [:office, :remote, :away]} class="flex items-center gap-1.5">
           <.presence_dot status={status} />{status_label(status)}
         </li>
@@ -1293,7 +1296,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
 
     ~H"""
     <section id="inbox-presence-summary" class="flex flex-col gap-2 md:hidden">
-      <h2 class="text-caps-sm font-medium text-grey-700 uppercase">
+      <h2 class="role-table-header">
         {gettext("Today at the company")}
       </h2>
       <%!-- A card within the page's margins, as the month's tiles above it. --%>
@@ -1311,7 +1314,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           class="group flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left"
         >
           <span class="flex min-w-0 flex-1 flex-col gap-1">
-            <span class="text-base font-medium text-grey-900">
+            <span class="role-card-title">
               {ngettext(
                 "%{working} of %{count} person working",
                 "%{working} of %{count} people working",
@@ -1319,7 +1322,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
                 working: @working
               )}
             </span>
-            <span class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-grey-600">
+            <span class="flex flex-wrap gap-x-3 gap-y-1 text-sm role-secondary">
               <span :for={{status, count} <- @legend} class="flex items-center gap-1.5">
                 <.presence_dot status={status} />{count} {status_label(status)}
               </span>
@@ -1335,7 +1338,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           hidden
           class="flex flex-col gap-3 border-t border-grey-100 px-4 py-3"
         >
-          <li :for={person <- @people} class="flex items-center gap-2.5 text-sm">
+          <li :for={person <- @people} class="flex items-center gap-2.5 role-body">
             <.presence_dot status={person.status} />
             <span class="min-w-0 flex-1 truncate text-black">{person_name(person)}</span>
             <span class="sr-only">{status_label(person.status)}</span>
@@ -1371,10 +1374,10 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <section id="inbox-team" class="flex flex-col gap-3.5 rounded-sm bg-white p-5">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-caps-sm font-medium text-grey-600 uppercase">
+        <h2 class="role-table-header">
           {gettext("Today at the company")}
         </h2>
-        <span class="text-sm text-grey-700 tabular-nums">
+        <span class="role-body">
           {gettext("%{working} of %{count} working",
             working: length(@working),
             count: length(@presence)
@@ -1382,7 +1385,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         </span>
       </div>
       <div :if={@markable} class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span class="text-sm text-grey-700">{gettext("You today")}</span>
+        <span class="role-body">{gettext("You today")}</span>
         <.workplace_switch
           id="inbox-team"
           remote={@workplace && @workplace.is_remote}
@@ -1402,7 +1405,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
               <.presence_dot status={person.status} />
             </span>
           </span>
-          <span class="min-w-0 flex-1 truncate text-sm font-medium text-black">
+          <span class="min-w-0 flex-1 truncate role-body">
             {person_name(person)}
           </span>
           <span class="sr-only">{status_label(person.status)}</span>
@@ -1477,7 +1480,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         <ul id="inbox-team-absent" hidden class="flex flex-col gap-3">
           <li :for={person <- @absent} class="flex items-center gap-2.5">
             <.initials person={person} class="size-7 bg-grey-200 text-grey-700" />
-            <span class="min-w-0 flex-1 truncate text-sm text-grey-700">
+            <span class="min-w-0 flex-1 truncate role-body">
               {person_name(person)}
             </span>
             <span class="sr-only">{status_label(person.status)}</span>
@@ -1547,10 +1550,10 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
       id="inbox-personal-month"
       class="relative flex flex-col gap-2 rounded-sm bg-white p-5 pr-18"
     >
-      <h2 class={["text-caps-sm font-medium uppercase", @color]}>
+      <h2 class={["role-table-header", @color]}>
         {Firmowid.Cldr.Date.to_string!(@today, format: "LLLL")} · {gettext("Hours worked")}
       </h2>
-      <p class="text-lg font-medium text-black tabular-nums">
+      <p class="role-figure">
         {hours_and_minutes(@duration)}
       </p>
       <Lucideicons.render!
@@ -1595,7 +1598,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <%!-- On phones (Figma "Ten miesiąc") each number is a tile of its own, two to a row. --%>
     <section class="flex flex-col gap-2.5 rounded-sm bg-white p-5 max-md:gap-2 max-md:rounded-none max-md:bg-transparent max-md:p-0">
-      <h2 class="text-caps-sm font-medium text-grey-600 uppercase max-md:text-grey-700">
+      <h2 class="role-table-header">
         {gettext("This month")}
       </h2>
       <dl class="flex flex-col gap-2.5 max-md:grid max-md:grid-cols-2 max-md:gap-2">

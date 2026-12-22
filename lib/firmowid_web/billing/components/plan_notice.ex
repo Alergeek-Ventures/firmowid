@@ -72,7 +72,7 @@ defmodule FirmowidWeb.Billing.Components.PlanNotice do
 
     ~H"""
     <p
-      class={["flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-grey-600", @class]}
+      class={["flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm role-secondary", @class]}
       {@rest}
     >
       <Lucideicons.lock class="size-4 shrink-0" aria-hidden="true" />
