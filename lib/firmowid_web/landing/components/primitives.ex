@@ -46,12 +46,6 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
         <div class="flex items-center sm:gap-4">
           <div class="flex items-center gap-2">
             <a
-              href={~p"/funkcje"}
-              class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
-            >
-              {gettext("Features")}
-            </a>
-            <a
               href={~p"/ksef"}
               class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
             >
@@ -62,6 +56,12 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
               class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
             >
               {gettext("Pricing")}
+            </a>
+            <a
+              href={~p"/funkcje"}
+              class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
+            >
+              {gettext("Features")}
             </a>
             <a
               href={@repository}
@@ -129,9 +129,9 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
           <.link kind="unstyled" navigate={~p"/zaloguj"} class="min-[360px]:hidden">
             {gettext("Log in")}
           </.link>
+          <a href={~p"/ksef"}>KSeF</a>
           <a href={~p"/cennik"}>{gettext("Pricing")}</a>
           <a href={~p"/funkcje"}>{gettext("Features")}</a>
-          <a href={~p"/ksef"}>KSeF</a>
           <.form
             for={%{}}
             action={~p"/jezyk"}
