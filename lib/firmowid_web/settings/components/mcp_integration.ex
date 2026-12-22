@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
                   <li class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
                     <.client_logo app={:chatgpt} class="size-9 rounded-md p-2" />
                     <span class="flex min-w-40 flex-1 flex-col">
-                      <span class="font-medium text-grey-900">ChatGPT</span>
+                      <span class="role-card-title">ChatGPT</span>
                       <span>{gettext("Install the Firmowid plugin there")}</span>
                     </span>
                     <.link
@@ -60,7 +60,7 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
                     <span class="flex items-center gap-4">
                       <.client_logo app={:claude} class="size-9 rounded-md p-2" />
                       <span class="flex flex-col">
-                        <span class="font-medium text-grey-900">
+                        <span class="role-card-title">
                           {gettext("Claude, Cursor and other programs")}
                         </span>
                         <span>{gettext("Add this MCP server; in Claude it is a custom connector")}</span>
@@ -130,16 +130,16 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
       aria-label={gettext("Example")}
       class="flex flex-col gap-4 lg:border-l lg:border-grey-200 lg:ps-12"
     >
-      <h2 class="text-h5 font-medium text-grey-900">{gettext("For example")}</h2>
-      <p class="max-w-[85%] self-end rounded-md bg-grey-100 px-3 py-2 text-sm text-grey-900">
+      <h2 class="role-tile-title">{gettext("For example")}</h2>
+      <p class="max-w-[85%] self-end rounded-md bg-grey-100 px-3 py-2 role-body text-grey-900">
         {gettext("Issue an invoice to Acme Sp. z o.o. for the rollout, 1,230 PLN net")}
       </p>
-      <p class="text-sm text-grey-700">
+      <p class="role-body text-grey-700">
         {gettext("I have prepared the invoice. Check it and confirm, and it goes to KSeF.")}
       </p>
       <div class="flex flex-col gap-3 rounded-md border border-grey-200 bg-white p-4">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-medium text-grey-900">{gettext("Sales invoice")}</span>
+          <span class="role-card-title">{gettext("Sales invoice")}</span>
           <.badge tone="sales">{gettext("Preview")}</.badge>
         </div>
         <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
@@ -148,7 +148,7 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
           <dt class="text-grey-600">{gettext("Net")}</dt>
           <dd class="text-end text-grey-900 tabular-nums">1 230,00 zł</dd>
           <dt class="text-grey-600">{gettext("Gross")}</dt>
-          <dd class="text-end font-semibold text-grey-900 tabular-nums">1 512,90 zł</dd>
+          <dd class="text-end role-amount text-grey-900">1 512,90 zł</dd>
         </dl>
         <span
           class="inline-flex h-7.5 items-center justify-center rounded-sm bg-teal-700 px-2 text-sm font-medium text-white"

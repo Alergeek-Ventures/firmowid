@@ -28,7 +28,9 @@ defmodule FirmowidWeb.Assistant.Components.Records do
           <:meta>{meta(@record)}</:meta>
         </.row>
       <% else %>
-        <p class="py-2 text-sm text-brick-700">{gettext("This record is no longer available.")}</p>
+        <p class="py-2 text-sm role-secondary text-brick-700">
+          {gettext("This record is no longer available.")}
+        </p>
       <% end %>
     </div>
     """
@@ -119,15 +121,15 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         />
         <span class="truncate text-grey-600 [grid-area:c]">
           <span class="inline-block text-grey-900 tabular-nums min-inline-[3.3em]">{candidate.date}</span>
-          <span class="font-medium text-grey-900">{candidate.counterparty}</span>
+          <span class="role-card-title-dense">{candidate.counterparty}</span>
           <span aria-hidden="true"> · </span>{candidate.title}
         </span>
-        <span class="text-xs text-grey-700 [grid-area:y] @min-[37.5rem]:text-nowrap [&_em]:text-rust-700 [&_em]:not-italic">
+        <span class="text-xs role-secondary [grid-area:y] @min-[37.5rem]:text-nowrap [&_em]:text-rust-700 [&_em]:not-italic">
           {candidate.evidence}
         </span>
         <span
           class={[
-            "justify-self-end rounded-sm px-1.5 py-0.5 text-sm font-medium text-nowrap tabular-nums [grid-area:a]",
+            "justify-self-end rounded-sm px-1.5 py-0.5 role-amount text-nowrap [grid-area:a]",
             amount_styles(candidate.amount_tone)
           ]}
           data-tone={candidate.amount_tone}
@@ -149,14 +151,14 @@ defmodule FirmowidWeb.Assistant.Components.Records do
     ~H"""
     <div class="flex items-center gap-3 p-3 block-15 @min-[37.5rem]:gap-4 @min-[37.5rem]:px-4 @min-[37.5rem]:block-auto">
       <p class="flex flex-1 flex-col min-inline-0">
-        <span class="truncate text-sm font-medium text-grey-900 [&_a]:underline [&_a]:decoration-grey-300 [&_a]:underline-offset-[.2em]">
+        <span class="truncate role-card-title-dense [&_a]:underline [&_a]:decoration-grey-300 [&_a]:underline-offset-[.2em]">
           {@row.title}
         </span>
-        <span :for={cell <- @first} class="truncate text-xs text-grey-600">{cell}</span>
+        <span :for={cell <- @first} class="truncate text-xs role-secondary">{cell}</span>
       </p>
       <p
         :if={@details != []}
-        class="hidden flex-none truncate text-sm text-grey-600 inline-40 @min-[37.5rem]:block"
+        class="hidden flex-none truncate text-sm role-secondary inline-40 @min-[37.5rem]:block"
       >
         <.details cells={@details} />
       </p>
@@ -164,14 +166,14 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         <span
           :if={@row.amount}
           class={[
-            "text-sm font-medium text-nowrap tabular-nums",
+            "role-amount text-nowrap",
             amount_text_styles(@row.amount_tone)
           ]}
           data-tone={@row.amount_tone}
         >{@row.amount}</span>
         <span
           :if={@details != []}
-          class="text-xs text-nowrap text-grey-600 @min-[37.5rem]:hidden"
+          class="text-xs role-secondary text-nowrap @min-[37.5rem]:hidden"
         >
           <.details cells={@details} />
         </span>
@@ -204,12 +206,12 @@ defmodule FirmowidWeb.Assistant.Components.Records do
   def row(assigns) do
     ~H"""
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,.85fr)_minmax(7.5em,auto)] items-baseline gap-x-4 py-2 [grid-template-areas:'t_m_a'] @max-[31.25rem]:grid-cols-[minmax(0,1fr)_auto] @max-[31.25rem]:gap-y-px @max-[31.25rem]:[grid-template-areas:'t_a''m_m']">
-      <p class="truncate text-sm font-medium text-grey-900 [grid-area:t]">{render_slot(@title)}</p>
-      <p class="truncate text-xs text-grey-600 [grid-area:m]">{render_slot(@meta)}</p>
+      <p class="truncate role-card-title-dense [grid-area:t]">{render_slot(@title)}</p>
+      <p class="truncate text-xs role-secondary [grid-area:m]">{render_slot(@meta)}</p>
       <span
         :if={@amount}
         class={[
-          "justify-self-end rounded-sm px-1.5 py-0.5 text-sm font-medium text-nowrap tabular-nums [grid-area:a]",
+          "justify-self-end rounded-sm px-1.5 py-0.5 role-amount text-nowrap [grid-area:a]",
           amount_styles(@amount_tone)
         ]}
         data-tone={@amount_tone}
@@ -232,7 +234,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
       aria-label={gettext("Proposed changes")}
     >
       <div :for={call <- @plan.calls} class="flex flex-col gap-1">
-        <h4 class="text-sm font-semibold text-grey-900">{call.label}</h4>
+        <h4 class="role-card-title-dense">{call.label}</h4>
         <div
           :if={call.records != []}
           class="flex flex-col divide-y divide-grey-200 border-y border-grey-200"
@@ -243,11 +245,11 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         <p :if={call.warning} class="py-1 text-sm/snug text-grey-600" data-warning>{call.warning}</p>
         <p :if={call.refusal} class="py-1 text-sm/snug text-brick-700" data-refusal>{call.refusal}</p>
       </div>
-      <p :if={!@plan.readable?} class="text-sm text-brick-700">
+      <p :if={!@plan.readable?} class="role-body text-brick-700">
         {gettext("Some records could not be read. Reject this plan and ask for a new one.")}
       </p>
       <div class="flex flex-wrap items-center justify-end gap-2">
-        <p class="me-auto text-xs text-grey-600">
+        <p class="me-auto text-xs role-secondary">
           {gettext("Only the changes listed above will be applied.")}
         </p>
         <Button.button
@@ -289,7 +291,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
             class="mx-1.5 inline-block size-3.5 -translate-y-px text-grey-400"
             aria-hidden="true"
           />
-          <ins :if={change.to} class="font-medium text-grey-900 no-underline">{change.to}</ins>
+          <ins :if={change.to} class="role-body text-grey-900 no-underline">{change.to}</ins>
           <span :if={!change.to} class="text-grey-400">{gettext("none")}</span>
         </dd>
       <% end %>

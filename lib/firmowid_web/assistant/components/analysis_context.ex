@@ -42,7 +42,7 @@ defmodule FirmowidWeb.Assistant.Components.AnalysisContext do
       class={["flex flex-col gap-3 py-3", @class]}
       aria-label={gettext("Analysis the conversation is about")}
     >
-      <div class="flex items-center justify-between gap-3 text-xs text-grey-700">
+      <div class="flex items-center justify-between gap-3 text-xs role-secondary">
         <span class="flex items-center gap-1.5">
           <Lucideicons.chart_column class="size-3.5" aria-hidden="true" />
           {view_label(@view)}
@@ -59,7 +59,7 @@ defmodule FirmowidWeb.Assistant.Components.AnalysisContext do
         <p class="text-base/tight font-medium text-grey-900">
           {@period}<span :if={@filters} class="text-grey-700"> · {@filters}</span>
         </p>
-        <p class={["text-sm font-medium tabular-nums", result_styles(@result)]}>
+        <p class={["role-amount", result_styles(@result)]}>
           {gettext("Result %{amount}", amount: whole_money(@result))}
         </p>
       </div>
@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Assistant.Components.AnalysisContext do
           style={"flex: #{segment.share} 1 0"}
         />
       </div>
-      <p class="text-sm text-grey-700">
+      <p class="text-sm role-secondary">
         {if @strip.kept,
           do:
             gettext("Of every %{hundred} of income, %{amount} stayed.",

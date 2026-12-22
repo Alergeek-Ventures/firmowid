@@ -87,7 +87,7 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
         aria-expanded={to_string(@history_open?)}
         aria-controls="assistant-history"
       ><Lucideicons.history aria-hidden="true" /></.icon_button>
-      <h2 class="flex-1 truncate text-sm font-medium text-grey-900">{@title}</h2>
+      <h2 class="flex-1 truncate role-card-title-dense">{@title}</h2>
       <Button.button
         id="assistant-new-conversation"
         type="button"
@@ -204,10 +204,10 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
       hidden={@history_open?}
     >
       <input type="hidden" name="conversation_id" value={@conversation_id} />
-      <p :if={@form_error} class="mbs-1 mbe-2 text-sm text-brick-700" role="alert">
+      <p :if={@form_error} class="mbs-1 mbe-2 role-body text-brick-700" role="alert">
         {@form_error}
       </p>
-      <p :if={@status == :awaiting_approval} class="mbe-2 text-xs text-grey-700">
+      <p :if={@status == :awaiting_approval} class="mbe-2 text-xs role-secondary">
         {gettext("Confirm or reject the plan before sending another message.")}
       </p>
       <div

@@ -137,7 +137,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
             </Helpers.settings_field>
 
             <Helpers.settings_display_field>
-              <div class="flex items-start gap-4 rounded-lg bg-grey-50 p-4 text-sm text-grey-700">
+              <div class="flex items-start gap-4 rounded-lg bg-grey-50 p-4 role-body text-grey-700">
                 <span class="shrink-0"><.icon name="hero-information-circle" class="size-5" /></span>
                 <p>
                   {gettext(
@@ -464,7 +464,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
               label={pgettext("account settings", "Guide emails")}
               color="teal"
             />
-            <p class="text-sm text-grey-600">
+            <p class="text-sm role-secondary">
               {pgettext(
                 "account settings",
                 "Tips on what else Firmowid can do for you. Applies only to you."
@@ -553,7 +553,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         </h3>
       </:header>
 
-      <p class="text-sm text-grey-700">
+      <p class="role-body text-grey-700">
         {gettext(
           "We will delete your account. Employee records in companies you do not own stay with those companies."
         )}
@@ -565,7 +565,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         <% end %>
       </p>
 
-      <p :if={not @recent_sign_in?} class="mt-3 text-sm text-grey-700">
+      <p :if={not @recent_sign_in?} class="mt-3 role-body text-grey-700">
         {gettext(
           "To protect your account, log in again before closing it. After logging in you will come back here."
         )}

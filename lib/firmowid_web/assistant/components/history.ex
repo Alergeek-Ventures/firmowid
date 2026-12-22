@@ -137,7 +137,7 @@ defmodule FirmowidWeb.Assistant.Components.History do
         id={"assistant-history-#{conversation.id}"}
         type="button"
         variant="unstyled"
-        class="group flex flex-none cursor-pointer flex-col items-stretch justify-center gap-0.5 rounded-lg border border-transparent px-3 py-2.5 text-start text-sm/[1.35] font-normal whitespace-normal select-none inline-full min-block-11 hover:bg-grey-100 active:bg-grey-200 aria-current:bg-grey-100 phx-click-loading:opacity-75"
+        class="group flex flex-none cursor-pointer flex-col items-stretch justify-center gap-0.5 rounded-lg border border-transparent px-3 py-2.5 text-start role-body whitespace-normal select-none inline-full min-block-11 hover:bg-grey-100 active:bg-grey-200 aria-current:bg-grey-100 phx-click-loading:opacity-75"
         phx-click="select_conversation"
         phx-value-id={conversation.id}
         aria-current={if(conversation.id == @conversation_id, do: "true")}
@@ -145,9 +145,9 @@ defmodule FirmowidWeb.Assistant.Components.History do
         <span class="line-clamp-2 overflow-clip wrap-anywhere group-aria-current:font-medium">
           {conversation.title || gettext("New conversation")}
         </span>
-        <span class="flex flex-wrap gap-x-3 text-xs text-grey-600">
+        <span class="flex flex-wrap gap-x-3 role-body text-grey-600">
           <span>{Calendar.strftime(conversation.inserted_at, "%d.%m.%Y")}</span>
-          <span :if={conversation.status != :idle} class="text-grey-700">
+          <span :if={conversation.status != :idle} class="role-secondary">
             {Presentation.status_label(conversation.status)}
           </span>
         </span>
