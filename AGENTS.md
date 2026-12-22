@@ -85,8 +85,17 @@ overriding a decision the owner recorded. Do all the work that does not depend o
 answer, ask every such question at once with your recommendation, and stop at
 a ready PR.
 
+Such a decision is settled once the owner, or a person the owner authorized for
+that matter in the team's wiki, has made it and the task or the wiki records it
+with the person and the date. A PR that only carries out settled decisions holds
+none of the owner's open decisions. Whatever they leave open stays the owner's,
+and so does a decision whose record you cannot check. An agent's recommendation
+or assumption settles nothing. In this repository and its PRs, say that the
+decision is recorded, not who made it.
+
 Merging follows the same test, because a merge to main deploys to production.
-When a PR holds none of the owner's decisions, take it through review, CI and
+When a PR holds none of the owner's open decisions and does not need the
+designer's acceptance (see "Design and UI work"), take it through review, CI and
 merge yourself (full-send skill) and verify the deploy (deploy-check skill);
 otherwise stop at a ready PR (full-stop skill). This section is the owner's
 standing, explicit request for those skills.
@@ -184,9 +193,20 @@ on Doop, the design canvas, use the
   classes picked in the template: then it exports to Doop with its variants by
   construction. Commit the `assets/css/primitives.css` that `mix compile`
   rewrites; CI fails when it is stale.
-- Provisional design decisions waiting for the designer carry
+- A redesign of an existing view and the UI of a new feature wait for the
+  designer: get their acceptance of the design before you merge, and stop at a
+  ready PR without it. Every other UI change, such as a fix, or a state or field
+  added to an existing feature, does not wait for the designer.
+- Provisional design decisions in a change you merge yourself carry
   `TODO(design-review):` (now, alternative); a re-review starts from
   `git grep -n "TODO(design-review)"`.
+- When a view and DESIGN.md disagree, the designer's recorded decision wins;
+  without one, DESIGN.md does. Correct whichever is wrong in the same pull
+  request, so the next agent decides it right without asking: the view, or
+  DESIGN.md (PRODUCT.md for a product principle), where a decision for one view
+  only goes in as an exception. When the rules on who decides were unclear or
+  misled you, clarify them in this file too; giving a decision to someone else is
+  the owner's call.
 - When the work settles a durable fact about users, their context or a product
   principle, update PRODUCT.md in the same pull request.
 - A lesson from the user's design feedback that applies beyond the current
