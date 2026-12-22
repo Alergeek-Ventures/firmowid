@@ -242,6 +242,7 @@
 
 /* A plan price written with words: only bare figures are bold. */
 @utility role-price {
+  letter-spacing: var(--tracking-tight);
   font-size: var(--text-2xl);
   line-height: var(--text-2xl--line-height);
   font-weight: 600;
