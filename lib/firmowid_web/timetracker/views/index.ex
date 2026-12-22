@@ -328,6 +328,22 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     end)
   end
 
+  @doc """
+  The rows of a session list, each with only its own part of the page's state: its unsaved
+  form, the split of one of its sessions, the tasks that session can move to and whether
+  the list just jumped to it. LiveView compares these values row by row. An assign read in
+  the row itself, such as `@session_drafts`, would render every row again when it changes.
+  """
+  @spec rows([[Session.t()]], map(), map() | nil, String.t() | nil) :: [tuple()]
+  def rows(tasks, drafts, split, highlighted_id) do
+    Enum.map(tasks, fn sessions ->
+      split_here? = split != nil and Enum.any?(sessions, &(&1.id == split.id))
+      jumped? = Enum.any?(sessions, &(&1.id == highlighted_id))
+
+      {sessions, drafts[hd(sessions).id], if(split_here?, do: split), if(split_here?, do: tasks, else: []), jumped?}
+    end)
+  end
+
   @doc "Grey pill with the total time beside a session list's heading."
   @spec total_pill_classes() :: String.t()
   def total_pill_classes do

@@ -55,7 +55,8 @@ export const Timer = {
       const main = this.el.querySelector("[data-timer-main]");
       main.textContent = time.slice(0, cut);
       seconds.textContent = time.slice(cut);
-    } else {
+    } else if (this.el.textContent.trim() !== time) {
+      // Most ticks change nothing on a clock without seconds, and each write restyles the page.
       this.el.textContent = time;
     }
   },

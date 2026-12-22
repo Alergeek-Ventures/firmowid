@@ -210,7 +210,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           class={
             [
               # Figma "Czas (aktywny)": the time sits on grey-200 while its form is open.
-              "block text-sm/7 font-semibold text-grey-900 tabular-nums group-has-[[data-edit-popover][style*='display:_block']]/row:bg-grey-200",
+              "block text-sm/7 font-semibold text-grey-900 tabular-nums group-has-[[data-edit-popover][data-popover-open]]/row:bg-grey-200",
               row_control_styles()
             ]
           }
@@ -283,7 +283,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
       <% single? = length(@sessions) == 1 %>
       <%!-- Below 1024px: the dim behind the sheet, over the sidebar and top bar; a tap on it closes the sheet. --%>
       <div
-        class="pointer-events-auto fixed inset-0 z-60 hidden bg-black/40 max-lg:group-has-[[data-edit-popover][style*='display:_block']]/row:block"
+        class="pointer-events-auto fixed inset-0 z-60 hidden bg-black/40 max-lg:group-has-[[data-edit-popover][data-popover-open]]/row:block"
         phx-click={
           if split_here,
             do: close_edit(popover_id) |> JS.push("cancel_split"),
@@ -677,14 +677,14 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
         )
       }
       class={[
-        "group/mode -ml-1 flex cursor-pointer items-center group-has-[[role=dialog][style*='display:_block']]/mode-slot:bg-grey-100",
+        "group/mode -ml-1 flex cursor-pointer items-center group-has-[[role=dialog][data-popover-open]]/mode-slot:bg-grey-100",
         row_control_styles()
       ]}
     >
       <.work_mode_icon
         mode={@mode}
         class={[
-          "transition group-hover/mode:opacity-100 group-focus-visible/mode:opacity-100 group-has-[[role=dialog][style*='display:_block']]/mode-slot:opacity-100",
+          "transition group-hover/mode:opacity-100 group-focus-visible/mode:opacity-100 group-has-[[role=dialog][data-popover-open]]/mode-slot:opacity-100",
           work_mode_icon_styles(@mode)
         ]}
       />
