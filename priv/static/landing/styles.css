@@ -78,7 +78,7 @@ h2{font-size:var(--fs-48);line-height:var(--lh-tight);font-weight:700;letter-spa
 .logo{font-weight:800;font-size:var(--fs-24);letter-spacing:-.01em}
 .logo--light{color:var(--cream)}
 .nav__links{display:flex;align-items:center;gap:8px}
-.nav__links>a:not(.btn){padding:8px 16px;font-weight:500;font-size:var(--fs-16);border-radius:4px}
+.nav__links>a:not(.btn){padding:8px 16px;font-weight:500;font-size:var(--fs-16);border-radius:4px;white-space:nowrap}
 .nav__links>a:not(.btn):hover{color:var(--r600)}
 .nav__links>.btn{margin-left:4px}
 .lang{position:relative;border-bottom:0}
@@ -106,6 +106,8 @@ h2{font-size:var(--fs-48);line-height:var(--lh-tight);font-weight:700;letter-spa
 .menu__list{position:absolute;right:0;top:calc(100% + 10px);z-index:5;display:grid;gap:4px;width:206px;padding:8px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 8px 12px rgba(0,0,0,.1)}
 .menu__list a{padding:12px;border-radius:6px;font-size:var(--fs-16);font-weight:500}
 .menu__list a:hover{background:#f0f0f0}
+/* shown only where the bar itself has no room for the trial button */
+.menu__list .menu__trial{display:none}
 
 /* ---------- hero ---------- */
 .hero{padding:32px 0 64px}
@@ -534,6 +536,8 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 
 /* ---------- responsive ---------- */
 @media (max-width:1460px){.hero__fig{display:none}}
+/* just above the phone menu the links sit closer, so none of them wraps */
+@media (min-width:961px) and (max-width:1100px){.nav__links{gap:4px}.nav__links>a:not(.btn){padding-inline:8px}}
 @media (max-width:960px){
   .cursor{display:none}
   .nav__links>a:not(.btn){display:none}
@@ -563,6 +567,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .btn--nav-ghost:hover{color:var(--r600)}
   .btn--nav{padding:0 8px;font-size:var(--fs-14)}
   body:not(.ks):not(.cs) .nav__links>.btn--nav{display:none}
+  body:not(.ks):not(.cs) .menu__list .menu__trial{display:block}
   body:not(.ks):not(.cs) .nav__links>.btn--nav-ghost{margin-left:8px;padding:0 16px;background:#fff;border:1px solid var(--g200)}
   body:not(.ks):not(.cs) .nav__links>.btn--nav-ghost:hover{background:var(--g200);color:var(--ink);transform:none}
   .hero{padding-top:12px}
