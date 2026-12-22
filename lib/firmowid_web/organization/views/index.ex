@@ -3,7 +3,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   Onboarding of an account without a company to work in, or with one more to add.
 
   An owner builds the company card in three steps: the path, the NIP with the
-  register data it finds, and the industry, hourly billing and VAT status. Creating
+  register data it finds, and the industry and VAT status. Creating
   the company switches to it and continues with the first steps (KSeF, bank). An
   employee joins with an invite code instead.
 
@@ -120,8 +120,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
           <%!-- Not pressed yet: the stamp waits faint until the company is created. --%>
           <.stamp
             card={card}
-            text={billing_stamp_text(@industry, @bills_hourly)}
-            icon={billing_icon(@bills_hourly)}
+            text={industry_stamp_text(@industry)}
+            icon={:receipt}
             rotate={-9}
             preview
           />
@@ -377,32 +377,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
           </fieldset>
 
           <fieldset class="flex flex-col">
-            <legend class="mb-2 text-sm/[20px] text-grey-900">
-              {gettext("Do you bill clients by the hour?")}
-            </legend>
-            <div class="grid gap-2 sm:grid-cols-2">
-              <.option
-                name="bills_hourly"
-                value="true"
-                checked={@bills_hourly == true}
-                title={gettext("Yes, for hours")}
-                description={gettext("We will turn on Czasośledź")}
-              />
-              <.option
-                name="bills_hourly"
-                value="false"
-                checked={@bills_hourly == false}
-                title={gettext("No")}
-                description={gettext("A flat fee or goods")}
-              />
-            </div>
-            <p class="mt-2 flex gap-1 px-1 text-sm/[20px] text-grey-600">
-              <span aria-hidden="true">*</span>
-              <span>{gettext("Czasośledź is our own tool for measuring time.")}</span>
-            </p>
-          </fieldset>
-
-          <fieldset class="flex flex-col">
             <legend class="mb-2 text-sm/[20px] text-grey-900">{gettext("VAT")}</legend>
             <div class="grid h-9 grid-cols-2 gap-0.5 rounded border border-grey-200 bg-white">
               <label class="flex cursor-pointer items-center justify-center rounded-l-[2px] px-3 text-sm/[18px] font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
@@ -463,7 +437,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
         <.primary_action
           id="create-company"
           label={gettext("Stamp it")}
-          disabled={is_nil(@industry) or is_nil(@bills_hourly) or not is_nil(@switch_to)}
+          disabled={is_nil(@industry) or not is_nil(@switch_to)}
           class="max-lg:hidden"
         />
       </.form>
@@ -587,20 +561,20 @@ defmodule FirmowidWeb.Organization.Views.Index do
   defp sheet_stamps(%{step: :dolacz}), do: []
 
   defp sheet_stamps(assigns) do
-    billing =
+    industry =
       if assigns.step == :branza and not is_nil(assigns.industry) do
         %{
-          kind: :billing,
+          kind: :industry,
           state: :preview,
-          text: billing_stamp_text(assigns.industry, assigns.bills_hourly),
-          icon: billing_icon(assigns.bills_hourly),
+          text: industry_stamp_text(assigns.industry),
+          icon: :receipt,
           rotate: -9,
           label: gettext("Industry"),
           hint: gettext("step %{number}", number: 3)
         }
       else
         %{
-          kind: :billing,
+          kind: :industry,
           state: :waiting,
           rotate: -4,
           label: gettext("Industry"),
@@ -609,7 +583,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       end
 
     [
-      billing,
+      industry,
       %{
         kind: :ksef,
         state: :waiting,
@@ -648,7 +622,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       form="industry-form"
       size={:large}
       label={gettext("Stamp it")}
-      disabled={is_nil(@industry) or is_nil(@bills_hourly) or not is_nil(@switch_to)}
+      disabled={is_nil(@industry) or not is_nil(@switch_to)}
     />
     """
   end
@@ -995,7 +969,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
        errors: %{},
        banner_dismissed: false,
        industry: nil,
-       bills_hourly: nil,
        vat_payer: true,
        vat_exemption_type: nil,
        vat_exemption_basis: nil,
@@ -1034,7 +1007,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
       manual?: true,
       display_name: organization.display_name,
       industry: organization.industry,
-      bills_hourly: organization.bills_hourly,
       vat_payer: organization.is_vat_payer,
       vat_exemption_type: organization.vat_exemption_type && Atom.to_string(organization.vat_exemption_type),
       vat_exemption_basis: organization.vat_exemption_basis
@@ -1118,7 +1090,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
     end
   end
 
-  # ── Industry, billing and VAT ────────────────────────────────────────
+  # ── Industry and VAT ─────────────────────────────────────────────────
 
   def handle_event("industry_changed", params, socket) do
     {:noreply, assign_industry_params(socket, params)}
@@ -1266,7 +1238,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
       address: assigns.company.address,
       display_name: assigns.display_name,
       industry: assigns.industry,
-      bills_hourly: assigns.bills_hourly,
       is_vat_payer: assigns.vat_payer,
       vat_exemption_type: assigns.vat_exemption_type,
       vat_exemption_basis: assigns.vat_exemption_basis
@@ -1328,14 +1299,11 @@ defmodule FirmowidWeb.Organization.Views.Index do
     }
   end
 
-  # The PKD suggests the industry, the industry suggests hourly billing, and the
-  # white list knows the VAT status; the owner can change each of them.
+  # The PKD suggests the industry, and the white list knows the VAT status; the
+  # owner can change both.
   defp assign_industry_defaults(%{assigns: %{industry: nil, company: company}} = socket) do
-    industry = company.suggested_industry || :services
-
     assign(socket,
-      industry: industry,
-      bills_hourly: industry == :services,
+      industry: company.suggested_industry || :services,
       vat_payer: company.vat_payer?
     )
   end
@@ -1347,7 +1315,6 @@ defmodule FirmowidWeb.Organization.Views.Index do
 
     assign(socket,
       industry: parse_industry(params["industry"]) || socket.assigns.industry,
-      bills_hourly: parse_boolean(params["bills_hourly"], socket.assigns.bills_hourly),
       vat_payer: parse_boolean(params["vat_payer"], socket.assigns.vat_payer),
       vat_exemption_type: exemption,
       vat_exemption_basis: params["vat_exemption_basis"]

@@ -1,7 +1,7 @@
 defmodule Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany do
   @moduledoc """
   Drops what a draft knows of the company it was made for when its NIP changes: the answers of the later
-  steps (industry, hourly billing, VAT exemption) and the bank, which are that company's. The KSeF
+  steps (industry, VAT exemption) and the bank, which are that company's. The KSeF
   connection goes with the NIP too (see `Firmowid.Core.OnboardingDraft.Changes.ResetConnections`). The
   visitor's address stays. The draft goes back to the first step, so the steps are taken again.
   """
@@ -13,7 +13,6 @@ defmodule Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany do
       changeset
       |> forget([
         :industry,
-        :bills_hourly,
         :vat_exemption_type,
         :vat_exemption_basis,
         :bank_requisition_id

@@ -77,7 +77,6 @@ defmodule FirmowidWeb.Onboarding.Utilities.CardData do
     %{
       name: name,
       legal_form: legal_form,
-      bills_hourly: draft.bills_hourly,
       bank_state: draft.bank_state,
       ksef_state: draft.ksef_state,
       rows:

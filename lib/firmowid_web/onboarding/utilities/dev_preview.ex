@@ -66,7 +66,6 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
     is_vat_payer: true,
     email: "biuro@acme.pl",
     industry: :services,
-    bills_hourly: true,
     last_step: :industry,
     registry_snapshot: %{"activity" => "62.01.Z Programowanie"}
   }
@@ -117,7 +116,6 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
         card: %{
           name: "Acme",
           legal_form: "sp. z o.o.",
-          bills_hourly: true,
           ksef_state: if(connections.ksef == :connecting, do: :connecting),
           rows:
             FirmowidWeb.Onboarding.Utilities.CardData.rows(

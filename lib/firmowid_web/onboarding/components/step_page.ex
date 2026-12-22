@@ -55,7 +55,7 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
 
   attr :card, :map,
     required: true,
-    doc: "`%{name:, legal_form:, rows:, bills_hourly:}`, see `CardData`"
+    doc: "`%{name:, legal_form:, rows:}`, see `CardData`"
 
   attr :drawer, :boolean,
     default: true,
@@ -165,8 +165,8 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
                     <.stamp
                       faint
                       card={card}
-                      text={billing_stamp_text(@industry, @card[:bills_hourly])}
-                      icon={billing_icon(@card[:bills_hourly])}
+                      text={industry_stamp_text(@industry)}
+                      icon={:receipt}
                       rotate={-9}
                       pressed={:industry in @pressed}
                     />
@@ -174,8 +174,8 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
                     <.stamp
                       faint
                       card={card}
-                      text={billing_stamp_text(@industry, @card[:bills_hourly])}
-                      icon={billing_icon(@card[:bills_hourly])}
+                      text={industry_stamp_text(@industry)}
+                      icon={:receipt}
                       rotate={-9}
                       preview
                     />
@@ -278,15 +278,15 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
 
     [
       %{
-        kind: :billing,
+        kind: :industry,
         state:
           cond do
             industry? -> :done
             :industry in assigns.preview -> :preview
             true -> :waiting
           end,
-        text: billing_stamp_text(assigns.industry, assigns.card[:bills_hourly]),
-        icon: billing_icon(assigns.card[:bills_hourly]),
+        text: industry_stamp_text(assigns.industry),
+        icon: :receipt,
         rotate: -9,
         label: gettext("Industry"),
         hint: gettext("step %{number}", number: 3)

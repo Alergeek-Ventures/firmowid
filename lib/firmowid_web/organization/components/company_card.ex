@@ -9,9 +9,11 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   alias FirmowidWeb.Analysis.Utilities.Industry
   alias Phoenix.LiveView.Rendered
 
+  # Length of the circle a stamp's text runs along (radius 52, see the `-ring` path).
+  @ring_length 326
+
   # Lucide icon paths drawn inside the stamps' own SVG.
   @icons %{
-    clock: ~s(<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>),
     receipt:
       ~s(<path d="M13 16H8M14 8H8M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/>),
     plug: ~s(<path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>),
@@ -257,7 +259,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
     doc: "the card id, whose ink filter and ring the stamp uses"
 
   attr :text, :string, required: true
-  attr :icon, :atom, required: true, values: [:clock, :receipt, :plug, :landmark, :users]
+  attr :icon, :atom, required: true, values: [:receipt, :plug, :landmark, :users]
   attr :rotate, :integer, default: 0
   attr :pressed, :boolean, default: false, doc: "animates the stamp being pressed onto the card"
 
@@ -279,6 +281,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
       assigns
       |> assign(:icon_paths, Map.fetch!(@icons, assigns.icon))
       |> assign(:ring_text, ring_text(assigns.text))
+      |> assign(:ring_length, @ring_length)
 
     ~H"""
     <div class="relative aspect-square w-full">
@@ -300,7 +303,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
           <circle cx="75" cy="75" r="66" stroke-width="3.6" />
           <circle cx="75" cy="75" r="40" stroke-width="1.6" />
           <text fill="var(--color-moss-800)" stroke="none" class="text-xs font-bold tracking-[.14em]">
-            <textPath href={"##{@card}-ring"}>
+            <textPath href={"##{@card}-ring"} textLength={@ring_length} lengthAdjust="spacing">
               {@ring_text}
             </textPath>
           </text>
@@ -320,7 +323,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
 
   @doc """
   The stamp of a finished step: a double ring with the step's name and a small
-  \"DONE\" inside, pressed onto the card like the billing stamp.
+  \"DONE\" inside, pressed onto the card like the industry stamp.
   """
   @spec done_stamp(map()) :: Rendered.t()
   attr :card, :string,
@@ -395,12 +398,14 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   defp ink_filter(card, _preview), do: "url(##{card}-ink)"
 
   # The ring holds about 34 letters. A short text repeats to fill it like a real
-  # stamp's; dots separate the repeats, so none dangles at the end of the ring.
+  # stamp's, and `textLength` spreads the letters over the whole ring. A dot follows
+  # every repeat, so the last one separates the end from the start; the no-break space
+  # after it survives SVG's whitespace trimming.
   @ring_letters 34
 
   defp ring_text(text) do
     copies = max(div(@ring_letters, String.length(text) + 3), 1)
-    text |> List.duplicate(copies) |> Enum.join(" · ")
+    String.duplicate("#{text} ·\u00A0", copies)
   end
 
   @doc """
@@ -495,17 +500,9 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
   defp field_stroke_styles(:waiting), do: "stroke-[#E9E9E9]"
   defp field_stroke_styles(_state), do: "stroke-[#CFCFCF]"
 
-  @doc "Text of the billing stamp: the industry, and hourly billing when the company bills by the hour."
-  @spec billing_stamp_text(atom(), boolean()) :: String.t()
-  def billing_stamp_text(industry, true),
-    do: String.upcase(gettext("%{industry} · hourly billing", industry: Industry.label(industry)))
-
-  def billing_stamp_text(industry, _bills_hourly), do: String.upcase(Industry.label(industry))
-
-  @doc "Icon of the billing stamp."
-  @spec billing_icon(boolean()) :: :clock | :receipt
-  def billing_icon(true), do: :clock
-  def billing_icon(_bills_hourly), do: :receipt
+  @doc "Text of the industry stamp."
+  @spec industry_stamp_text(atom()) :: String.t()
+  def industry_stamp_text(industry), do: String.upcase(Industry.label(industry))
 
   @doc "Groups the ten digits of a NIP the way it is printed: `616 152 58 11`."
   @spec format_nip(String.t()) :: String.t()

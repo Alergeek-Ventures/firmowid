@@ -93,8 +93,7 @@ defmodule Firmowid.Core.OnboardingDraft do
     :vat_exemption_type,
     :vat_exemption_basis,
     :email,
-    :industry,
-    :bills_hourly
+    :industry
   ]
 
   postgres do
@@ -330,8 +329,6 @@ defmodule Firmowid.Core.OnboardingDraft do
     attribute :industry, :atom,
       public?: true,
       constraints: [one_of: IndustryTemplate.industries()]
-
-    attribute :bills_hourly, :boolean, public?: true
 
     attribute :ksef_state, :atom,
       public?: true,

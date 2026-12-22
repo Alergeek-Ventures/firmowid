@@ -594,10 +594,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         # The last item brought back or removed closes the list.
         showing_put_aside?: assigns.showing_put_aside and assigns.put_aside != [],
         folded: @folded,
-        # A session still running stays stoppable after hourly billing is turned off.
-        session?:
-          assigns.layer == :me and
-            (assigns.current_org.bills_hourly or not is_nil(assigns.session))
+        session?: assigns.layer == :me
       )
 
     ~H"""

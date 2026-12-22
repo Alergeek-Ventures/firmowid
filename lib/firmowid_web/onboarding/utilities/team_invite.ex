@@ -38,7 +38,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.TeamInvite do
   holder of a valid code is the company's invited employee.
   """
   @spec card(struct() | nil) :: map()
-  def card(nil), do: %{name: nil, legal_form: nil, bills_hourly: nil, rows: []}
+  def card(nil), do: %{name: nil, legal_form: nil, rows: []}
 
   def card(invite) do
     # The company's data is public (the registers' own) and shown to the holder of a valid code, who has no
@@ -54,7 +54,6 @@ defmodule FirmowidWeb.Onboarding.Utilities.TeamInvite do
     %{
       name: name,
       legal_form: legal_form,
-      bills_hourly: nil,
       rows:
         CardData.rows(
           NIP: CardData.format_nip(organization.nip),

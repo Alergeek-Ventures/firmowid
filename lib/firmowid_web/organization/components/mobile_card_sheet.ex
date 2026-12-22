@@ -15,7 +15,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
   alias Phoenix.LiveView.Rendered
 
   @doc """
-  Renders the sheet. `stamps` are maps with `:kind` (`:billing`, `:ksef` or
+  Renders the sheet. `stamps` are maps with `:kind` (`:industry`, `:ksef` or
   `:bank`), `:state` (`:waiting`, `:preview` or `:done`), `:label`, `:hint` and
   `:rotate`; `register` marks data that came from the register. The `:action`
   slot holds the step's main action and is rendered in the peek and again at the
@@ -413,14 +413,14 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
       <div class="flex-none" style={"rotate: #{@stamp.rotate}deg"}>
         <div class="relative size-[88px]">
           <%= case {@stamp.kind, @stamp.state} do %>
-            <% {:billing, :done} -> %>
+            <% {:industry, :done} -> %>
               <.stamp
                 card={@card}
                 text={@stamp.text}
                 icon={@stamp.icon}
                 rotate={@stamp.rotate}
               />
-            <% {:billing, :preview} -> %>
+            <% {:industry, :preview} -> %>
               <.stamp
                 card={@card}
                 text={@stamp.text}

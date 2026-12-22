@@ -148,7 +148,6 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
     %{
       name: name,
       legal_form: legal_form,
-      bills_hourly: organization.bills_hourly,
       ksef_state: if(connections.ksef == :connecting, do: :connecting),
       bank_state: if(connections.bank == :connecting, do: :connecting),
       rows:

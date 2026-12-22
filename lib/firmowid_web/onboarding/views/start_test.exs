@@ -81,7 +81,6 @@ defmodule FirmowidWeb.Onboarding.Views.StartTest do
 
     start_draft(token, %{
       industry: :services,
-      bills_hourly: true,
       ksef_state: :skipped,
       bank_state: :skipped,
       last_step: :bank

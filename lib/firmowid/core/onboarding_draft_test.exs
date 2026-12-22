@@ -48,7 +48,6 @@ defmodule Firmowid.Core.OnboardingDraftTest do
         legal_form: :limited_company,
         email: "biuro@example.com",
         industry: :services,
-        bills_hourly: false,
         is_vat_payer: false,
         vat_exemption_type: :other,
         vat_exemption_basis: "Art. 43 ust. 1 pkt 19 ustawy o VAT",

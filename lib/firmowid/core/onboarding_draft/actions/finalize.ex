@@ -97,7 +97,6 @@ defmodule Firmowid.Core.OnboardingDraft.Actions.Finalize do
         address: draft.address,
         legal_form: draft.legal_form,
         industry: draft.industry,
-        bills_hourly: draft.bills_hourly,
         is_vat_payer: draft.is_vat_payer,
         vat_exemption_type: vat_exemption_type(draft),
         vat_exemption_basis: draft.vat_exemption_basis,

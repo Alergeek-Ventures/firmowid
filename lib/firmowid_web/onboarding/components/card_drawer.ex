@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
   alias Phoenix.LiveView.Rendered
 
   @doc """
-  Renders the drawer. `stamps` are maps with `:kind` (`:billing`, `:ksef` or `:bank`), `:state` (`:waiting`,
+  Renders the drawer. `stamps` are maps with `:kind` (`:industry`, `:ksef` or `:bank`), `:state` (`:waiting`,
   `:preview` or `:done`), `:label`, `:hint` and `:rotate`. The `:action` slot is the step's main action.
   """
   @spec card_drawer(map()) :: Rendered.t()
@@ -411,7 +411,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
       <div class="flex-none" style={"rotate: #{@stamp.rotate}deg"}>
         <div class="relative size-[88px]">
           <%= case {@stamp.kind, @stamp.state} do %>
-            <% {:billing, :done} -> %>
+            <% {:industry, :done} -> %>
               <.stamp
                 faint={@faint}
                 card={@card}
@@ -419,7 +419,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
                 icon={@stamp.icon}
                 rotate={@stamp.rotate}
               />
-            <% {:billing, :preview} -> %>
+            <% {:industry, :preview} -> %>
               <.stamp
                 faint={@faint}
                 card={@card}

@@ -43,7 +43,6 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
           is_vat_payer: true,
           email: unique_email(),
           industry: :services,
-          bills_hourly: true,
           last_step: :plan
         },
         attrs
@@ -660,7 +659,7 @@ defmodule FirmowidWeb.Onboarding.Views.LoginTest do
 
   test "a code login in the middle of the steps returns to that step, and the draft comes back after signing out and in again" do
     {conn, token} = visitor()
-    draft = finished_draft(token, %{industry: nil, bills_hourly: nil, last_step: :company})
+    draft = finished_draft(token, %{industry: nil, last_step: :company})
     email = to_string(draft.email)
 
     {code, _link} =

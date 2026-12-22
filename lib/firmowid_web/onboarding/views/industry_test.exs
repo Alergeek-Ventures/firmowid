@@ -38,7 +38,6 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
     {:ok, view, _html} = live(conn, "/rejestracja/branza")
 
     view |> element("#industry-gastronomy") |> render_click()
-    view |> element("#hourly-yes") |> render_click()
     view |> element("#vat button[phx-value-choice=exempt]") |> render_click()
     view |> element("#industry-form") |> render_submit()
 
@@ -47,7 +46,6 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
     {:ok, saved} = Core.get_onboarding_draft(token)
     assert saved.id == draft.id
     assert saved.industry == :gastronomy
-    assert saved.bills_hourly
     refute saved.is_vat_payer
     assert saved.last_step == :industry
   end
@@ -104,25 +102,18 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
     assert has_element?(view, ~s(#vat-exemption-basis[value="Art. 43 ust. 1 pkt 19"]))
   end
 
-  test "the industry the PKD suggests is chosen at first, and billing by the hour follows the industry until it is answered" do
+  test "the industry the PKD suggests is chosen at first, and the visitor can choose another" do
     {conn, token} = visitor()
     start_draft(token, %{registry_snapshot: %{"activity" => "62.01.Z Programowanie"}})
     {:ok, view, html} = live(conn, "/rejestracja/branza")
 
-    # A service PKD: services, billed by the hour, with the PKD named on the tile; the stamp is only a preview.
+    # A service PKD: services, with the PKD named on the tile; the stamp is only a preview.
     assert has_element?(view, "#industry-services.border-teal-400", "62.01.Z")
-    assert has_element?(view, "#hourly-yes.border-teal-400")
     assert html =~ "opacity-[.16]"
     refute has_element?(view, "#industry-form button[disabled]")
 
     view |> element("#industry-retail") |> render_click()
     assert has_element?(view, "#industry-retail.border-teal-400")
-    assert has_element?(view, "#hourly-no.border-teal-400")
-
-    # Once the visitor answers, another industry leaves the answer alone.
-    view |> element("#hourly-yes") |> render_click()
-    view |> element("#industry-gastronomy") |> render_click()
-    assert has_element?(view, "#hourly-yes.border-teal-400")
   end
 
   test "a retail PKD chooses retail, and no PKD chooses services" do
@@ -130,14 +121,12 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
     start_draft(token, %{registry_snapshot: %{"activity" => "47.11.Z Sprzedaż detaliczna"}})
     {:ok, view, _html} = live(conn, "/rejestracja/branza")
     assert has_element?(view, "#industry-retail.border-teal-400", "47.11.Z")
-    assert has_element?(view, "#hourly-no.border-teal-400")
 
     {conn, token} = visitor()
     start_draft(token, %{})
     {:ok, view, _html} = live(conn, "/rejestracja/branza")
     assert has_element?(view, "#industry-services.border-teal-400")
     refute has_element?(view, "#industry-services", "PKD")
-    assert has_element?(view, "#hourly-yes.border-teal-400")
   end
 
   test "a pressed industry stays pressed, another one chosen is a faint preview until it is pressed" do
@@ -174,7 +163,6 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
     start_draft(token, %{
       email: "biuro@example.com",
       industry: :gastronomy,
-      bills_hourly: false,
       last_step: :industry
     })
 
@@ -190,7 +178,6 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
     view |> element("#nip-form") |> render_submit()
     assert_patch(view, "/rejestracja/branza")
     assert has_element?(view, ~s(#industry-gastronomy[aria-checked="true"]))
-    assert has_element?(view, ~s(#hourly-no[aria-checked="true"]))
   end
 
   test "the stamp's timer moves the visitor on to KSeF once, and not after they went back" do
