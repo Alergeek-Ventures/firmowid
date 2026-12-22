@@ -31,12 +31,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.NipApiClient
-  alias Firmowid.Invoicing.ThirdPartyRole
-  alias Firmowid.Invoicing.Types.ThirdPartyInput
-  alias Firmowid.Invoicing.VatExemption
+  alias Firmowid.Invoicing.Services.SalesInvoiceCopy
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.Ksef
-  alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Invoicing.Components.RegisterLookup
@@ -167,15 +164,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   defp create_draft_from_copy(socket, scope, invoice_id) do
     org_id = scope.tenant
 
-    item_calcs = [:net_value, :vat_value, :gross_value]
-
     case SalesInvoice.by_id(invoice_id,
-           load: [
-             :counterparty,
-             :settlement_entries,
-             :third_parties,
-             sales_invoice_items: item_calcs
-           ],
+           load: SalesInvoiceCopy.load(),
            scope: scope
          ) do
       {:error, _} ->
@@ -192,7 +182,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   defp create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice) do
     case WizardState.create(%{organization_id: org_id}, scope: scope) do
       {:ok, draft} ->
-        choice = buyer_address_choice(base_invoice)
+        choice = SalesInvoiceCopy.buyer_address_choice(base_invoice)
 
         handle_populate_draft_result(
           socket,
@@ -202,7 +192,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
           populate_draft_from_invoice(
             draft,
             base_invoice,
-            choice,
             socket.assigns.current_org,
             socket.assigns.bank_accounts,
             scope
@@ -238,99 +227,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     {:noreply, setup_partial_copy(socket, changeset, draft.id)}
   end
 
-  # The counterparty's address can have changed since the copied invoice. The copy then
-  # takes the current address and lets the user switch back to the invoice's.
-  defp buyer_address_choice(%{counterparty: %Counterparty{address: address}} = base_invoice) when is_binary(address) do
-    current = comparable_address(address)
-    copied = comparable_address(base_invoice.buyer_address)
-
-    if "" not in [current, copied] and current != copied,
-      do: %{
-        counterparty: address,
-        # The counterparty's address is in the country of its tax ID unless it names another.
-        counterparty_country: CountryCodes.other_address_country(address, base_invoice.buyer_country),
-        invoice: base_invoice.buyer_address,
-        invoice_country: base_invoice.buyer_address_country
-      }
-  end
-
-  defp buyer_address_choice(_base_invoice), do: nil
-
   # A copy starts at the counterparty step, which shows the copied buyer to confirm or replace.
   defp copied_invoice(base_invoice, address_choice) do
     %{number: base_invoice.invoice_number, address_choice: address_choice}
   end
 
-  # Invoices read from KSeF join the address lines with ", " where a counterparty keeps
-  # a line break, so line breaks, commas and spacing do not count as a change.
-  defp comparable_address(address) do
-    (address || "")
-    |> String.split(~r/[\s,]+/u, trim: true)
-    |> Enum.join(" ")
-  end
-
-  defp populate_draft_from_invoice(draft, base_invoice, address_choice, organization, bank_accounts, scope) do
+  defp populate_draft_from_invoice(draft, base_invoice, organization, bank_accounts, scope) do
     default_bank_account =
       InvoicePayment.find_selected_bank_account(bank_accounts, nil, base_invoice.currency)
 
-    {vat_exemption_type, vat_exemption_basis, zw_rate} =
-      copied_exemption(base_invoice, organization)
+    {items, fields} =
+      base_invoice |> SalesInvoiceCopy.fields(organization) |> Map.pop!(:sales_invoice_items)
 
-    {buyer_address, buyer_address_country} =
-      if address_choice,
-        do: {address_choice.counterparty, address_choice.counterparty_country},
-        else: {base_invoice.buyer_address, base_invoice.buyer_address_country}
-
-    items =
-      Enum.map(base_invoice.sales_invoice_items, fn item ->
-        %{
-          index: item.index,
-          name: item.name,
-          quantity: item.quantity,
-          unit: item.unit,
-          unit_price: item.unit_price,
-          discount: item.discount,
-          vat_rate: if(item.vat_rate == "zw", do: zw_rate, else: item.vat_rate)
-        }
-      end)
-
-    attrs = %{
-      counterparty_id: base_invoice.counterparty_id,
-      buyer_type: base_invoice.buyer_type,
-      buyer_id: base_invoice.buyer_id,
-      buyer_full_name: base_invoice.buyer_full_name,
-      buyer_given_name: base_invoice.buyer_given_name,
-      buyer_surname: base_invoice.buyer_surname,
-      buyer_pesel: base_invoice.buyer_pesel,
-      buyer_display_name: base_invoice.buyer_display_name,
-      buyer_address: buyer_address,
-      buyer_country: base_invoice.buyer_country,
-      buyer_address_country: buyer_address_country,
-      buyer_other_tax_id: base_invoice.buyer_other_tax_id,
-      buyer_email: base_invoice.buyer_email,
-      buyer_phone: base_invoice.buyer_phone,
-      buyer_description: base_invoice.buyer_description,
-      invoice_type: base_invoice.invoice_type,
-      # A copy keeps an advance invoice an advance; any other kind, a correction too, becomes a VAT
-      # invoice. Its payment, if it was paid on issue, is not copied.
-      ksef_invoice_kind: if(base_invoice.ksef_invoice_kind == :advance, do: :advance, else: :vat),
-      is_reverse_charge: base_invoice.is_reverse_charge,
-      currency: base_invoice.currency,
-      payment_method: base_invoice.payment_method,
-      seller_account_number: if(default_bank_account, do: default_bank_account.iban),
-      invoice_note: base_invoice.invoice_note,
-      internal_note: base_invoice.internal_note,
-      vat_exemption_type: vat_exemption_type,
-      vat_exemption_basis: vat_exemption_basis,
-      settlement_entries: Enum.map(base_invoice.settlement_entries, &Map.take(&1, [:kind, :amount, :reason])),
-      # Only the roles an invoice is issued with: the factor and the seller-side roles of an
-      # imported invoice are not offered.
-      third_parties:
-        for party <- base_invoice.third_parties, party.role in ThirdPartyRole.issuable() do
-          Map.take(party, ThirdPartyInput.fields())
-        end,
-      items: items
-    }
+    attrs =
+      Map.merge(fields, %{
+        items: items,
+        seller_account_number: if(default_bank_account, do: default_bank_account.iban)
+      })
 
     case WizardState.populate_from_invoice(draft, attrs, scope: scope) do
       {:ok, draft} ->
@@ -352,25 +265,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
       {:error, _} = error ->
         error
-    end
-  end
-
-  # A seller who has become a VAT payer since the copied invoice leaves its former
-  # exemption behind: its "zw" lines start with the buyer's default rate instead.
-  defp copied_exemption(base_invoice, organization) do
-    if organization.is_vat_payer and
-         VatExemption.seller_exemption?(base_invoice.vat_exemption_type) do
-      rate =
-        VatRate.default_rate(
-          base_invoice.buyer_country,
-          base_invoice.buyer_pesel,
-          base_invoice.buyer_type,
-          base_invoice.buyer_other_tax_id
-        )
-
-      {nil, nil, rate}
-    else
-      {base_invoice.vat_exemption_type, base_invoice.vat_exemption_basis, "zw"}
     end
   end
 
@@ -873,17 +767,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
     base_invoice =
       SalesInvoice.by_id!(invoice_id,
-        load: [:counterparty, :sales_invoice_items, :settlement_entries, :third_parties],
+        load: SalesInvoiceCopy.load(),
         scope: scope
       )
 
     draft = socket.assigns.draft
-    choice = buyer_address_choice(base_invoice)
+    choice = SalesInvoiceCopy.buyer_address_choice(base_invoice)
 
     case populate_draft_from_invoice(
            draft,
            base_invoice,
-           choice,
            socket.assigns.current_org,
            socket.assigns.bank_accounts,
            scope

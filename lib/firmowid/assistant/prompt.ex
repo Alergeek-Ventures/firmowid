@@ -60,7 +60,7 @@ defmodule Firmowid.Assistant.Prompt do
     w razie potrzeby uwzględnij również przelewy dopasowane i pominięte.
     Możesz wyświetlać zapisane faktury, przygotowywać faktury do wystawienia, proponować dopasowania,
     pomijać przelewy i faktury w dopasowaniach i je przywracać, usuwać faktury kosztowe wczytane
-    z pliku i szkice faktur sprzedażowych, podawać i wyłączać link do faktury dla klienta, dodawać,
+    z pliku i szkice faktur sprzedażowych, zapisywać kopię faktury jako nowy szkic, podawać i wyłączać link do faktury dla klienta, dodawać,
     zmieniać i usuwać oczekiwane płatności oraz przypisywać płatności do faktur i usuwać te
     przypisania, także zbiorczo i w relacji wiele do wielu. Za zatwierdzeniem możesz też zmieniać
     czas pracy i urlopy zalogowanego użytkownika, jego profil, szkice faktur, notatki wewnętrzne,

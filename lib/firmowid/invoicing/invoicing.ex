@@ -260,6 +260,25 @@ defmodule Firmowid.Invoicing do
       load [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
     end
 
+    tool :copy_sales_invoice_to_draft, SalesInvoice, :copy_to_draft do
+      annotations title: "Copy invoice to a draft",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Save a new draft like an existing sales invoice when the user asks for a similar one to issue later. " <>
+                    "It copies the buyer, items, currency, payment method, notes and third parties as they are after the " <>
+                    "invoice's corrections; a cancelled invoice as it was before the cancellation. A correction carries " <>
+                    "no charges, deductions or advance kind, so the draft of a corrected invoice is a VAT invoice " <>
+                    "without them; otherwise an advance invoice stays an advance. A collective correction is not " <>
+                    "taken into account. The number and the payment are not copied. When the " <>
+                    "counterparty's address has changed since, the draft takes the current one. Ask the user for " <>
+                    "sale_date and due_date. To change anything else, use update_sales_invoice_draft once the draft is saved."
+
+      load [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
+    end
+
     tool :update_sales_invoice_draft, SalesInvoice, :revise do
       annotations title: "Update invoice draft",
                   read_only_hint: false,
@@ -1374,6 +1393,7 @@ defmodule Firmowid.Invoicing do
       define :toggle_sales_invoice_skip, action: :toggle_skip
       define :skip_sales_invoice, action: :skip_for_matching
       define :restore_sales_invoice, action: :restore_for_matching
+      define :copy_sales_invoice_to_draft, action: :copy_to_draft
       define :create_sales_invoice_client_link, action: :create_client_link, args: [:invoice_id]
       define :revoke_sales_invoice_client_link, action: :revoke_client_link, args: [:invoice_id]
       define :settle_sales_invoice_history, action: :settle_history, args: [:skip]

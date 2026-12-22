@@ -948,6 +948,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("skip_sales_invoice"), do: gettext("Skip the sales invoice in matching")
   defp tool_label("restore_sales_invoice"), do: gettext("Restore the skipped sales invoice")
   defp tool_label("delete_sales_invoice_draft"), do: gettext("Delete the invoice draft")
+
+  defp tool_label("copy_sales_invoice_to_draft"), do: gettext("Save a copy of the invoice as a draft")
+
   defp tool_label("create_sales_invoice_client_link"), do: gettext("Get the client link")
   defp tool_label("revoke_sales_invoice_client_link"), do: gettext("Turn off the client link")
   defp tool_label("create_expected_transaction"), do: gettext("Add an expected transaction")

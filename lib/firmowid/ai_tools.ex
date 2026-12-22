@@ -88,6 +88,7 @@ defmodule Firmowid.AiTools do
     :skip_sales_invoice,
     :restore_sales_invoice,
     :delete_sales_invoice_draft,
+    :copy_sales_invoice_to_draft,
     :create_sales_invoice_client_link,
     :revoke_sales_invoice_client_link,
     # Reads the public registers, whose daily limits all organizations share.
