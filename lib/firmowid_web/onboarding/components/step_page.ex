@@ -100,11 +100,14 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
 
     ~H"""
     <div
-      class={[
-        "min-h-screen w-full bg-grey-100",
-        @drawer && "[--onboarding-page-pb:220px]",
-        !@drawer && "[--onboarding-page-pb:48px]"
-      ]}
+      class={
+        [
+          "min-h-screen w-full bg-grey-100",
+          # The closed drawer is 163px high, 205px with a company name on three lines.
+          @drawer && "[--onboarding-page-pb:max(220px,calc(207px+var(--cookie-banner-h,0px)))]",
+          !@drawer && "[--onboarding-page-pb:max(48px,var(--cookie-banner-h,0px))]"
+        ]
+      }
       data-onboarding-flow
       phx-mounted={!@drawer && JS.set_attribute({"data-drawer-seen", "0"}, to: "html")}
     >
@@ -120,10 +123,10 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
       />
 
       <div class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 pt-8 max-lg:pt-6">
-        <div class="flex w-full flex-col gap-10 px-4 pb-[calc(var(--cookie-banner-h,0px)+var(--onboarding-page-pb))] sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-(--onboarding-column-gap) lg:pr-(--onboarding-gutter-right) lg:pb-12 lg:pl-(--onboarding-gutter-left)">
+        <div class="flex w-full flex-col gap-10 px-4 pb-(--onboarding-page-pb) sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-(--onboarding-column-gap) lg:pr-(--onboarding-gutter-right) lg:pb-12 lg:pl-(--onboarding-gutter-left)">
           <section class={
             [
-              "mx-auto flex w-full max-w-[640px] flex-col gap-4 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0",
+              "mx-auto flex w-full max-w-[640px] flex-col gap-4 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0 lg:pb-[calc(var(--cookie-banner-h,0px)-3rem)]",
               # The title stands at the same height on every screen: the place of the way back is always kept,
               # and the login screens, which put 8px more under it, take them off the top.
               if(@roomy_back, do: "pt-2 lg:pt-0", else: "pt-2")

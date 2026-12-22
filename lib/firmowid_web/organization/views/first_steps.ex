@@ -55,7 +55,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         back={header_back(@step)}
         connecting_client={@connecting_client}
       />
-      <div class="mx-auto flex w-full max-w-360 flex-col gap-8 pt-8 pb-[calc(220px+var(--cookie-banner-h,0px))] max-lg:pt-6 lg:pb-12">
+      <div class="mx-auto flex w-full max-w-360 flex-col gap-8 pt-8 pb-[max(220px,calc(188px+var(--cookie-banner-h,0px)))] max-lg:pt-6 lg:pb-12">
         <div class="flex w-full flex-col gap-10 px-4 sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-(--onboarding-column-gap) lg:pr-(--onboarding-gutter-right) lg:pl-(--onboarding-gutter-left)">
           <section class={form_column_styles(@step)} aria-live="polite">
             <.back_link :if={@step != :gotowe} step={@step} />
@@ -1215,10 +1215,12 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   # The form column keeps the gap the step files use: 16px around the form, 24px around the plan.
   defp form_column_styles(step) when step in [:plan, :gotowe],
-    do: "mx-auto flex w-full max-w-[640px] flex-col gap-6 pt-2 lg:mx-0 lg:w-[404px] lg:shrink-0 xl:max-w-[404px]"
+    do:
+      "mx-auto flex w-full max-w-[640px] flex-col gap-6 pt-2 lg:mx-0 lg:w-[404px] lg:shrink-0 lg:pb-[calc(var(--cookie-banner-h,0px)-3rem)] xl:max-w-[404px]"
 
   defp form_column_styles(_step),
-    do: "mx-auto flex w-full max-w-[640px] flex-col gap-4 pt-2 max-lg:pt-0 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0"
+    do:
+      "mx-auto flex w-full max-w-[640px] flex-col gap-4 pt-2 max-lg:pt-0 lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0 lg:pb-[calc(var(--cookie-banner-h,0px)-3rem)]"
 
   defp heading_styles, do: "text-[2rem]/[2.25rem] font-semibold text-grey-900 lg:text-[2.625rem]/[3rem]"
 

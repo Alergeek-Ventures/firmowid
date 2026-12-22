@@ -60,13 +60,13 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       crossorigin
     />
     <%!-- Wide enough for the two 720px halves of the design; below that the panel moves under the form. --%>
-    <%!-- The page grows by the cookie banner's height on every width, and the form column keeps that
-    much room under its content, so the whole form scrolls above the banner; the black panel still
-    reaches the bottom. With the banner accepted the variable is 0 and the layout is the design's. --%>
-    <div class="flex min-h-[calc(100vh+var(--cookie-banner-h,0px))] w-full flex-col overflow-x-clip bg-white lg:flex-row">
+    <%!-- The cookie banner lies over the empty background under the form. The room kept for it hangs
+    below the form as overflow (its `after`), so it never moves the form, and the page grows only when
+    the banner would cover it. The black panel's shadow paints that extra strip. --%>
+    <div class="flex min-h-screen w-full flex-col overflow-x-clip bg-white lg:flex-row">
       <section class={
         [
-          "flex w-full flex-col p-6 pb-[calc(var(--cookie-banner-h,0px)+1.5rem)] sm:px-12 sm:py-10 sm:pb-[calc(var(--cookie-banner-h,0px)+2.5rem)] lg:w-1/2",
+          "flex w-full flex-col p-6 sm:px-12 sm:py-10 lg:w-1/2",
           # Without the panel below lg the form column has to reach the bottom itself.
           @panel == :plain && "max-lg:flex-1"
         ]
@@ -76,14 +76,14 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
         </div>
         <div class={
           [
-            "flex flex-1 justify-center",
+            "flex flex-1 flex-col items-center",
             if(@steady,
               # The block of the choice screen (the way back's place, the title, the three buttons, the
               # consent and the sign-up link: 335px) stands in the middle of the window like the black
               # panel's text, but never closer to the logo than the sign-up flow keeps its title (75px);
               # every login screen uses this same distance, so the title does not move between them.
-              do: "items-start py-10 lg:pt-[max(75px,calc((100svh-335px)/2-70px))] lg:pb-0",
-              else: "items-center py-10 lg:py-0"
+              do: "py-10 lg:pt-[max(75px,calc((100svh-335px)/2-70px))] lg:pb-0",
+              else: "justify-center py-10 lg:py-0"
             )
           ]
         }>
@@ -91,7 +91,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
           <div
             id={@steady && "auth-steps"}
             phx-hook={@steady && "FirmowidWeb.Auth.Components.AuthPage.AuthSteps"}
-            class="w-full max-w-[400px]"
+            class="relative w-full max-w-[400px] after:pointer-events-none after:absolute after:top-full after:left-0 after:h-(--cookie-banner-h) after:w-px"
           >
             <script :if={@steady} :type={Phoenix.LiveView.ColocatedHook} name=".AuthSteps">
               // The title stays where it is: only what is under it leaves with a short fade and comes in
@@ -192,7 +192,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       <aside class={
         [
           # Below lg it is the last block of the column, so it fills what is left of the window.
-          "relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white max-lg:flex-1 sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 xl:px-20",
+          "relative flex w-full flex-col justify-center gap-10 overflow-clip bg-black px-6 py-10 text-white max-lg:flex-1 sm:px-12 lg:w-1/2 lg:px-12 lg:py-16 lg:shadow-[0_var(--cookie-banner-h,0px)_0_0_var(--color-black)] xl:px-20",
           @panel == :plain && "max-lg:hidden"
         ]
       }>
@@ -227,8 +227,16 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
             </span>
           </li>
         </ul>
-        <%!-- Figma crops the drawing to its frame: a touch taller than the frame, shifted up. --%>
-        <div class="pointer-events-none absolute right-[58px] bottom-[67px] hidden h-[248.24px] w-[183px] overflow-hidden lg:block">
+        <%!-- Figma crops the drawing to its frame: a touch taller than the frame, shifted up.
+        Beside the benefits, in a window lower than the design's 900px, it first moves down and then
+        shrinks, so it stays under the text, whose lower half takes about 135px from the middle. --%>
+        <div class={[
+          "pointer-events-none absolute right-[58px] hidden aspect-[183/248.24] overflow-hidden lg:block",
+          if(@panel == :benefits,
+            do: "bottom-[clamp(24px,calc(50vh-383px),67px)] h-[min(248.24px,calc(50vh-159px))]",
+            else: "bottom-[67px] h-[248.24px]"
+          )
+        ]}>
           <img
             src={~p"/images/figurine.png"}
             alt=""
