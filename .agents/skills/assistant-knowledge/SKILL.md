@@ -23,7 +23,8 @@ failed is repeated by the next one.
 
 1. Look for an open PR of this check: `gh pr list --head docs/assistant-knowledge`.
    If there is one, continue on its branch, rebased onto `origin/main`, and add
-   to its table. Otherwise start anew; if a merged PR left its worktree and local
+   to its table; if it is in the merge queue, stop here, because a push would
+   throw it out, and leave the rest to the next check. Otherwise start anew; if a merged PR left its worktree and local
    branch behind, remove them first (`wt remove -D docs/assistant-knowledge`). The check only reads code and edits text, so skip the
    hooks, which would build and start the whole application:
 
@@ -60,7 +61,11 @@ failed is repeated by the next one.
    table: what the file said, what it says now, and the `path:line` that decides.
    Merge it as AGENTS.md says; the texts state what the code does, so they hold
    no decision of the owner. CI runs the test of the files, so there is no need
-   to run it. When nothing was wrong, open no PR.
+   to run it. Once CI is green, confirm that the PR is in the merge queue
+   (`isInMergeQueue`): auto-merge alone has left green PRs outside it, and then
+   the GraphQL mutation `enqueuePullRequest` adds them. A feature PR may correct
+   the same file meanwhile: on a conflict keep its text and add only what it
+   lacks. When nothing was wrong, open no PR.
 8. Move the ref: `git push --force origin "$head:refs/assistant-knowledge/checked"`.
 
 If the code looks wrong rather than the text, describe what the code does and
