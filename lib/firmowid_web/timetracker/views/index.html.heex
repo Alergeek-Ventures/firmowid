@@ -36,7 +36,7 @@
     </.link>
   </div>
 
-  <div class="relative z-30 mbs-4 flex w-full flex-col justify-between gap-10 max-lg:has-[[data-edit-popover][style*='display:_block']]:z-auto max-md:gap-0 lg:mbs-6 lg:gap-14 xl:flex-row">
+  <div class="relative z-30 mbs-4 flex w-full flex-col justify-between gap-10 max-lg:has-[[data-edit-popover][data-popover-open]]:z-auto max-md:gap-0 lg:mbs-6 lg:gap-14 xl:flex-row">
     <div class="mx-auto w-full max-w-md md:mx-0 md:max-w-100">
       <%= if Enum.empty?(@active_projects) do %>
         <div class="w-full py-8 text-center text-grey-700">
@@ -70,7 +70,7 @@
             end
           }
           for={@form}
-          class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-40 flex w-full flex-col max-lg:[body:has([data-edit-popover][style*='display:_block'])_&]:z-30"
+          class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-40 flex w-full flex-col max-lg:[body:has([data-edit-popover][data-popover-open])_&]:z-30"
         >
           <div class="flex flex-col gap-4">
             <% is_hours_record_submitted = @is_hours_record_submitted %>
@@ -445,16 +445,19 @@
 
       <div>
         <FirmowidWeb.Timetracker.Components.Session.render
-          :for={sessions <- @filtered_tasks}
+          :for={
+            {sessions, draft, split, _day_tasks, jumped?} <-
+              rows(@filtered_tasks, @session_drafts, @split, @highlighted_session)
+          }
           :key={hd(sessions).id}
           sessions={sessions}
           active_projects={@active_projects}
           projects_by_id={@projects_by_id}
           filter={@filter}
           highlighted={hd(sessions).id == @highlighted_task}
-          highlighted_session={Enum.any?(sessions, &(&1.id == @highlighted_session))}
-          split={@split}
-          draft={@session_drafts[hd(sessions).id]}
+          highlighted_session={jumped?}
+          split={split}
+          draft={draft}
         />
       </div>
     </div>
@@ -515,15 +518,18 @@
         </div>
         <div>
           <FirmowidWeb.Timetracker.Components.Session.render
-            :for={sessions <- @today_sessions}
+            :for={
+              {sessions, draft, split, day_tasks, jumped?} <-
+                rows(@today_sessions, @session_drafts, @split, @highlighted_session)
+            }
             :key={hd(sessions).id}
             sessions={sessions}
             active_projects={@active_projects}
             projects_by_id={@projects_by_id}
-            highlighted_session={Enum.any?(sessions, &(&1.id == @highlighted_session))}
-            split={@split}
-            draft={@session_drafts[hd(sessions).id]}
-            day_tasks={@today_sessions}
+            highlighted_session={jumped?}
+            split={split}
+            draft={draft}
+            day_tasks={day_tasks}
           />
         </div>
       </div>
@@ -545,15 +551,18 @@
               </p>
               <div>
                 <FirmowidWeb.Timetracker.Components.Session.render
-                  :for={sessions <- session_group}
+                  :for={
+                    {sessions, draft, split, day_tasks, jumped?} <-
+                      rows(session_group, @session_drafts, @split, @highlighted_session)
+                  }
                   :key={hd(sessions).id}
                   sessions={sessions}
                   active_projects={@active_projects}
                   projects_by_id={@projects_by_id}
-                  highlighted_session={Enum.any?(sessions, &(&1.id == @highlighted_session))}
-                  split={@split}
-                  draft={@session_drafts[hd(sessions).id]}
-                  day_tasks={session_group}
+                  highlighted_session={jumped?}
+                  split={split}
+                  draft={draft}
+                  day_tasks={day_tasks}
                 />
               </div>
             </div>
@@ -595,10 +604,11 @@
 </div>
 
 <%!-- Figma "Pasek Ewidencji": on phones the month's total and the way into the timesheet float
-at the bottom. They step aside while a field is focused, as the keyboard pushes them up. The
+at the bottom. They step aside while a field is focused, as the keyboard pushes them up; only there, as
+`body:has()` restyles the whole page whenever the focus moves. The
 strip behind them is the list's grey down to the screen's edge, which Safari carries into its
 own bar below. --%>
-<div class="fixed inset-x-0 bottom-0 z-30 bg-grey-50 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden [body:has(:is(input,textarea):focus)_&]:hidden [body:has([data-edit-popover][style*='display:_block'])_&]:hidden">
+<div class="fixed inset-x-0 bottom-0 z-30 bg-grey-50 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden max-md:[body:has(:is(input,textarea):focus)_&]:hidden max-md:[body:has([data-edit-popover][data-popover-open])_&]:hidden">
   <.link
     id="timesheet-bar"
     navigate={Navigation.hours_record_index_path(@timesheet_month.date)}

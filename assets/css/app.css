@@ -143,7 +143,7 @@ img[data-progressive]:not([data-loaded]) {
 
 /* The session form is a bottom sheet below 1024px: the page behind it stays put. */
 @media (max-width: 1023px) {
-  body:has([data-edit-popover][style*="display: block"]) {
+  body:has([data-edit-popover][data-popover-open]) {
     overflow: hidden;
   }
 }
