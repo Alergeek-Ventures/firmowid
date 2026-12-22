@@ -36,8 +36,10 @@ function markAnswer(banner, consent) {
  * Values: "accepted" | "rejected"
  *
  * It also publishes the height the banner covers on `:root` as
- * `--cookie-banner-h`, so a page can end its content above the banner instead of
- * underneath it. The variable is `0px` while the banner is hidden.
+ * `--cookie-banner-h`, so a page can keep its content clear of the banner. Reserve that
+ * room inside the page's `min-h-screen`, never on top of it: the banner then lies over empty
+ * background, and the page grows only when content would be covered. The variable is `0px`
+ * while the banner is hidden.
  *
  * @type {import("phoenix_live_view").ViewHook}
  */

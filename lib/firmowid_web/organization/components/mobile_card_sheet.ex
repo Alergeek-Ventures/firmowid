@@ -110,7 +110,8 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
         </div>
       </div>
 
-      <%!-- Open: the full card, over the dimmed page. --%>
+      <%!-- Open: the full card, over the dimmed page. It stands on the cookie banner, so closed it moves
+      down by the banner's height too (and its shadow's), or its top would show around the banner. --%>
       <section
         id={@id <> "-panel"}
         data-role="panel"
@@ -119,7 +120,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
         aria-label={gettext("Company card")}
         inert
         style="bottom: var(--cookie-banner-h, 0px)"
-        class="fixed inset-x-0 z-20 flex max-h-[calc(88vh-var(--cookie-banner-h,0px))] translate-y-full flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-t bg-white px-4 pt-2 pb-8 shadow-[0_-4px_24px_rgba(0,0,0,0.12)] transition-transform duration-300 ease-out motion-reduce:transition-none"
+        class="fixed inset-x-0 z-20 flex max-h-[calc(88vh-var(--cookie-banner-h,0px))] translate-y-full flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-t bg-white px-4 pt-2 pb-8 shadow-[0_-4px_24px_rgba(0,0,0,0.12)] transition-transform duration-300 ease-out motion-reduce:transition-none [&.translate-y-full]:translate-y-[calc(100%+var(--cookie-banner-h,0px)+2rem)]"
       >
         <div class="h-1 w-8 shrink-0 rounded bg-[#D9D9D9]"></div>
 

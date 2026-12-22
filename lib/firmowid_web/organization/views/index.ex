@@ -50,9 +50,9 @@ defmodule FirmowidWeb.Organization.Views.Index do
       />
 
       <div class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 pt-8 max-lg:pt-6">
-        <div class="flex w-full flex-col gap-10 px-4 pb-[calc(220px+var(--cookie-banner-h,0px))] sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-(--onboarding-column-gap) lg:pr-(--onboarding-gutter-right) lg:pb-12 lg:pl-(--onboarding-gutter-left)">
+        <div class="flex w-full flex-col gap-10 px-4 pb-[max(220px,calc(188px+var(--cookie-banner-h,0px)))] sm:px-8 lg:mx-0 lg:max-w-none lg:flex-row lg:items-start lg:justify-between lg:gap-(--onboarding-column-gap) lg:pr-(--onboarding-gutter-right) lg:pb-12 lg:pl-(--onboarding-gutter-left)">
           <section
-            class="mx-auto w-full max-w-[640px] lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0"
+            class="mx-auto w-full max-w-[640px] lg:mx-0 lg:w-[404px] lg:max-w-none lg:shrink-0 lg:pb-[calc(var(--cookie-banner-h,0px)-3rem)]"
             aria-live="polite"
           >
             <.onboarding_step id={"step-#{@step}"}>
