@@ -32,7 +32,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
       class="group/navbar sticky top-0 z-50 h-(--landing-nav-height) px-2 py-1.5 transition-none lg:px-8 lg:pt-5 lg:pb-2.5"
     >
       <nav
-        class="mx-auto flex h-13 max-w-324 items-center justify-between rounded-lg border border-white/50 bg-[rgb(203_203_203/0.6)] px-4 py-1.5 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-180 group-data-[theme=dark]/navbar:border-[rgb(245_241_234/0.28)] group-data-[theme=dark]/navbar:bg-[rgb(245_241_234/0.1)] group-data-[theme=dark]/navbar:shadow-[0_0.625rem_1.875rem_rgb(0_0_0/0.18)] lg:h-16.5 lg:px-6"
+        class="mx-auto flex h-13 max-w-324 items-center justify-between rounded-lg border border-white/50 bg-[rgb(203_203_203/0.6)] px-4 py-1.5 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-180 group-data-[theme=dark]/navbar:border-[rgb(245_241_234/0.28)] group-data-[theme=dark]/navbar:bg-[rgb(245_241_234/0.1)] group-data-[theme=dark]/navbar:shadow-[0_0.625rem_1.875rem_rgb(0_0_0/0.18)] max-sm:pr-2 max-sm:pl-3 lg:h-16.5 lg:px-6"
         aria-label={gettext("Main navigation")}
       >
         <.link
@@ -43,7 +43,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
           Firmowid
         </.link>
 
-        <div class="flex items-center gap-4">
+        <div class="flex items-center sm:gap-4">
           <div class="flex items-center gap-2">
             <a
               href={~p"/funkcje"}
@@ -73,24 +73,88 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
             </a>
             <.locale_switcher />
           </div>
-          <div class="hidden items-center gap-4 lg:flex">
+          <div class="flex items-center sm:gap-4">
             <.landing_button
               navigate={~p"/zaloguj"}
               variant={:navbar_outline}
+              class="max-[360px]:hidden max-sm:w-auto max-sm:px-1 max-sm:text-sm max-sm:whitespace-nowrap max-sm:before:hidden"
             >
               {gettext("Log in")}
             </.landing_button>
             <.landing_button
               navigate={~p"/zarejestruj"}
               variant={:navbar_filled}
+              class="max-sm:w-24 max-sm:px-2 max-sm:text-sm max-sm:before:w-[97px] max-sm:before:mask-size-[100%_100%]"
               data-landing-cta="navbar_trial"
             >
               {gettext("Try it")}
             </.landing_button>
+            <.mobile_menu />
           </div>
         </div>
       </nav>
     </header>
+    """
+  end
+
+  # What the bar has no room for: page links on phones and tablets, the language
+  # up to 410px and the login below 360px. The trial always stays in the bar.
+  defp mobile_menu(assigns) do
+    assigns =
+      assign(assigns,
+        locale: Gettext.get_locale(Firmowid.Gettext),
+        languages: Locale.languages()
+      )
+
+    ~H"""
+    <div class="lg:hidden">
+      <button
+        id="landing-menu-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-label={pgettext("main navigation", "Navigation menu")}
+        phx-click={show_popover("landing-menu")}
+        class="grid size-9 cursor-pointer place-content-center rounded-md text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:bg-black/6 group-data-[theme=dark]/navbar:hover:bg-white/12"
+      >
+        <Lucideicons.menu class="size-5" aria-hidden="true" />
+      </button>
+      <.popover
+        id="landing-menu"
+        reference_id="landing-menu-trigger"
+        placement="bottom-end"
+        aria-label={pgettext("main navigation", "Navigation menu")}
+      >
+        <div class="mt-4.25 flex w-51.5 flex-col gap-0.5 rounded-lg border border-black/8 bg-white p-1.5 font-landing text-base/6 font-medium text-black shadow-[0_0.5rem_0.75rem_rgb(0_0_0/0.1)] *:rounded-md *:p-3 *:hover:bg-[#f0f0f0]">
+          <.link kind="unstyled" navigate={~p"/zaloguj"} class="min-[360px]:hidden">
+            {gettext("Log in")}
+          </.link>
+          <a href={~p"/cennik"}>{gettext("Pricing")}</a>
+          <a href={~p"/funkcje"}>{gettext("Features")}</a>
+          <a href={~p"/ksef"}>KSeF</a>
+          <.form
+            for={%{}}
+            action={~p"/jezyk"}
+            id="landing-menu-locale-switcher"
+            aria-label={gettext("Language")}
+            class="flex gap-0.5 p-0! hover:bg-transparent! min-[411px]:hidden"
+          >
+            <button
+              :for={{code, name} <- @languages}
+              type="submit"
+              name="jezyk"
+              value={code}
+              lang={code}
+              aria-label={name}
+              aria-current={code == @locale && "true"}
+              class="flex-1 cursor-pointer rounded-md py-3 hover:bg-[#f0f0f0] aria-current:bg-[#f0f0f0]"
+            >
+              {locale_code(code)}
+            </button>
+          </.form>
+        </div>
+      </.popover>
+    </div>
     """
   end
 
@@ -102,28 +166,28 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
       )
 
     ~H"""
-    <div class="flex">
+    <div class="flex max-[411px]:hidden">
       <button
         id="landing-locale-trigger"
         type="button"
         aria-haspopup="menu"
         aria-label={gettext("Language")}
         phx-click={show_popover("landing-locale-menu")}
-        class="flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-4 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:bg-black/6 group-data-[theme=dark]/navbar:hover:bg-white/12"
+        class="flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-4 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:bg-black/6 group-data-[theme=dark]/navbar:hover:bg-white/12 max-sm:gap-1 max-sm:px-1"
       >
         <img
           src={~p"/images/landing/icons/globe.svg"}
           alt=""
           width="18"
           height="18"
-          class="size-4.5 group-data-[theme=dark]/navbar:hidden"
+          class="size-4.5 group-data-[theme=dark]/navbar:hidden max-sm:hidden"
         />
         <img
           src={~p"/images/landing/icons/globe-inverse.svg"}
           alt=""
           width="18"
           height="18"
-          class="hidden size-4.5 group-data-[theme=dark]/navbar:block"
+          class="hidden size-4.5 sm:group-data-[theme=dark]/navbar:block"
         />
         {locale_code(@locale)}
         <img

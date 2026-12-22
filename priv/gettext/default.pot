@@ -12023,6 +12023,7 @@ msgid "Nature:"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/sidebar.ex
+#: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgctxt "main navigation"
 msgid "Navigation menu"
