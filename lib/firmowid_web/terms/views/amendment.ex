@@ -98,7 +98,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
     <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-8 sm:px-8 lg:px-20 lg:pb-10">
       <.onboarding_header exit_path={@exit_path} />
       <div class="mx-auto w-full max-w-2xl">
-        <h1 class="text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 sm:text-[2.625rem]/[1.1]">
+        <h1 class="page-title">
           {heading(@owner?, @suspended?, @organization.display_name, @date)}
         </h1>
         <p class="mt-4 text-[1.0625rem]/relaxed text-grey-700">

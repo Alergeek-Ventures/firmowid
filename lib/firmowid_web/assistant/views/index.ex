@@ -33,7 +33,7 @@ defmodule FirmowidWeb.Assistant.Views.Index do
       )}
     <% else %>
       <div class="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-12">
-        <h1 class="text-3xl/[1.3] font-bold text-grey-900">{@page_title}</h1>
+        <h1 class="page-title">{@page_title}</h1>
         <.plan_notice feature={:assistant} current_org={@current_org} current_user={@current_user} />
         <.mcp_offer />
       </div>

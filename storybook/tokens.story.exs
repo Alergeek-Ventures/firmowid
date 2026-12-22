@@ -15,7 +15,8 @@ defmodule Storybook.Tokens do
     {"text-lg", "20px"},
     {"text-xl", "23px"},
     {"text-2xl", "27px"},
-    {"text-3xl", "40px"}
+    {"text-3xl", "40px"},
+    {"page-title", "40/48 · phone 32/38"}
   ]
   @radii ~w(rounded-sm rounded-md rounded-lg rounded-full)
 

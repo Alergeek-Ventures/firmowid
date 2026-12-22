@@ -102,6 +102,9 @@ typography:
   "3xl":
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "40px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.5px"
 rounded:
   sm: "0.25rem"
   md: "0.25rem"
@@ -324,8 +327,7 @@ user may compare character by character: IBANs, NIPs, OAuth scopes and URIs.
 The frontmatter `typography` keys are the Tailwind text sizes; only `fontSize`
 becomes a CSS token. Weight and line height describe how each role is set.
 
-- **Page title** (`text-3xl/[1.3]`, 40px, 700, `grey-900`): the H1 at the top of a page (52px tall), with the page's actions on the right, aligned to its bottom, 12px apart.
-- **Onboarding title** (`text-[42px]/[48px]`, 42px, 600, `grey-900`, tracking -1.05px): the H1 of the onboarding screens (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`); the first step's title sits on 46.2px (`text-[42px]/[46.2px]`). Below 1024px it becomes 32/36 with tracking -0.6px. Ordinary application pages keep the 40/700 Page title. The log-in and registration form's title (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) is not this role: it stays the Headline, `text-2xl/tight` (27px, 600, 1.25), in `black`.
+- **Page title** (`page-title`, `grey-900`, 600): the H1 at the top of every page. From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart. Invoice pages are the exception: they keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in and registration form's title (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) is not this role: it stays the Headline, `text-2xl/tight` (27px, 600, 1.25), in `black`.
 - **Headline** (`text-2xl`, 27px, 600): section titles, used sparingly.
 - **Title** (`text-lg`, 20px, 600): card and panel titles, and the headings of modals in the old default size. A `size="large"` modal sets its title in `text-xl/[1.3]` medium (see Modals).
 - **Subtitle** (`text-h5`, 18px, 500): sub-panel headings and invoice section headers.
@@ -333,14 +335,14 @@ becomes a CSS token. Weight and line height describe how each role is set.
 - **Body** (`text-sm`, 14px): the default for the whole app. Tables, lists, descriptions and small buttons are 14px.
 - **Label** (`text-xs`, 12px, 500): meta text in `grey-600`, table annotations and tooltip text.
 - **Caps** (`text-caps-sm`, 11px, 500): uppercase micro-labels, table column headers and the sidebar's layer heading. Table headers and that heading are set in uppercase.
-- `text-xl` (23px) and `text-3xl` (40px) are larger steps for headings and big figures.
+- `text-xl` (23px) and `text-3xl` (40px) are larger steps. Page titles use the `page-title` style (600), not a bare `text-3xl`; big figures at 40px are set in 700.
 
 Line heights come from the Tailwind scale through the size shorthand
 (`text-sm/snug`, `text-base/tight`). Dense copy and labels use `snug` (1.375);
 the landing's 1.35 from the original Figma was folded into it.
 
 ### Named Rules
-**The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is for figures that must jump out, such as totals and big numbers.
+**The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for figures that must jump out, such as totals and big numbers; page titles are 600, except on invoice pages.
 
 **The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, the landing navigation and footer, and the email header. Headings, empty states and modals stay in Geist.
 

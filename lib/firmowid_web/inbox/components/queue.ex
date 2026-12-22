@@ -336,12 +336,12 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
   def title(assigns) do
     ~H"""
     <%!-- On phones the title stays on one line beside its buttons: a long one ("Wszystko
-         załatwione") shrinks from 40px until it fits (`.FitTitle`),
-         centred in the 52px line a 40px title takes, as in Figma. --%>
+         załatwione") shrinks from 32px until it fits (`.FitTitle`),
+         set on the 38px line of the phone page title. --%>
     <h1
       id="inbox-title"
       phx-hook=".FitTitle"
-      class="flex flex-wrap items-baseline gap-x-1 text-3xl/[normal] font-bold max-md:h-13 max-md:min-w-0 max-md:flex-nowrap max-md:items-center max-md:whitespace-nowrap"
+      class="flex flex-wrap items-baseline gap-x-1 page-title max-md:min-w-0 max-md:flex-nowrap max-md:items-center max-md:whitespace-nowrap"
     >
       <.button
         id="inbox-title-queue"
@@ -352,10 +352,10 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         class={
           [
             "transition-colors duration-300 ease-out disabled:cursor-default motion-reduce:transition-none",
-            # On phones the put-aside button shows which list is open, so the title stays black.
+            # On phones the put-aside button shows which list is open, so the title stays grey-900.
             if(@showing_put_aside,
-              do: "cursor-pointer text-grey-400 hover:text-grey-500 max-md:text-black",
-              else: "text-black"
+              do: "cursor-pointer text-grey-400 hover:text-grey-500 max-md:text-grey-900",
+              else: "text-grey-900"
             )
           ]
         }

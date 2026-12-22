@@ -571,7 +571,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
     <div id="analysis-dashboard" class="mx-auto flex w-full max-w-7xl flex-col gap-6 py-4">
       <div class="flex flex-col gap-6">
         <header class="flex flex-wrap items-end justify-between gap-4">
-          <h1 class="text-3xl/[1.3] font-bold text-grey-900">
+          <h1 class="page-title">
             {pgettext("main navigation", "Analysis")}
           </h1>
           <AskAssistant.button

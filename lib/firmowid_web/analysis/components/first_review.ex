@@ -167,7 +167,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         <h2
           id={"#{@id}-title"}
           tabindex="-1"
-          class="text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 outline-none sm:text-[2.625rem]/[1.1]"
+          class="page-title outline-none"
         >
           {gettext("This is how Firmowid sorts your money")}
         </h2>
@@ -258,7 +258,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
       <section class="lg:sticky lg:top-28">
         <h2
           id={"#{@id}-title"}
-          class="text-2xl/tight font-semibold tracking-tight wrap-anywhere text-grey-900 sm:text-[2.625rem]/[1.1]"
+          class="page-title wrap-anywhere"
         >
           <span id={"#{@step_id}-name"} tabindex="-1" class="outline-none">{@group.name}</span>
         </h2>
@@ -385,7 +385,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         <h2
           id={"#{@id}-title"}
           tabindex="-1"
-          class="text-2xl/tight font-semibold tracking-tight text-balance text-grey-900 outline-none sm:text-[2.625rem]/[1.1]"
+          class="page-title outline-none"
         >
           {gettext("Review finished")}
         </h2>

@@ -293,7 +293,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
     ~H"""
     <div class="flex w-full flex-col px-4 py-6 md:px-10 md:pt-8 md:pb-12">
       <header class="flex items-end justify-between gap-4">
-        <h1 class="text-3xl/[1.3] font-bold text-grey-900">
+        <h1 class="page-title">
           {pgettext("management navigation", "Counterparties")}
         </h1>
         <.page_actions>

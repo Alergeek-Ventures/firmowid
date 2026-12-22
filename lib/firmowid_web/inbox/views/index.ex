@@ -624,7 +624,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             showing_put_aside={@showing_put_aside?}
           />
         </div>
-        <div class="flex min-w-0 items-center gap-3 max-md:gap-0">
+        <div class="flex min-w-0 items-center gap-3 max-md:-mb-1.25 max-md:gap-0">
           <.put_aside_button
             :if={length(@put_aside) > 0}
             count={length(@put_aside)}
