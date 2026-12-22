@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Landing.Views.IndexTest do
              |> LazyHTML.query(~s(#landing-navbar a[data-landing-cta="navbar_trial"]))
              |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
 
-    assert ["/zaloguj", "/cennik", "/funkcje", "/ksef"] ==
+    assert ["/zaloguj", "/ksef", "/cennik", "/funkcje"] ==
              page |> LazyHTML.query("#landing-menu a") |> LazyHTML.attribute("href")
 
     assert ["pl", "en", "uk"] ==
