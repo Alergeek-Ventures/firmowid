@@ -79,6 +79,7 @@ defmodule Firmowid.Core do
 
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Billing.Snapshot
+  alias Firmowid.Core.ApiKey
   alias Firmowid.Core.McpFeedback
   alias Firmowid.Core.Member
   alias Firmowid.Core.OauthAuthorizationCode
@@ -137,6 +138,180 @@ defmodule Firmowid.Core do
       ],
       description: "Returns the authenticated user's shared birthday (nil if not shared)"
 
+    tool :list_members, Member, :list_management do
+      annotations title: "List company members",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the company's memberships with each person's role in the organization, archive and plan " <>
+                    "suspension state, contact details and tax profile assumptions. Role is one of employee, " <>
+                    "sales_invoicing (invoice issuing only, ranking as an employee), invoicing, accountant or admin. " <>
+                    "archived_at is the day the membership ended: the person no longer works in this company but their " <>
+                    "records stay, and user_id nil means their account was deleted and detached, so nobody can sign " <>
+                    "in as them. suspended_by_plan_at is set when a plan limit switched the member off; a higher plan " <>
+                    "restores them. display_name falls back to the account email when name is blank, and user email " <>
+                    "and user_id join to the person's account. Only an admin sees everyone's membership; other roles " <>
+                    "see only their own."
+
+      select [
+        :id,
+        :role,
+        :archived_at,
+        :suspended_by_plan_at,
+        :name,
+        :phone,
+        :slack_url,
+        :bank_account_number,
+        :tax_profile,
+        :avatar_blob_id,
+        :user_id,
+        :organization_id,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:display_name, user: [:email]]
+      load_strict? true
+    end
+
+    tool :list_organization_invites, OrganizationInvite, :read do
+      annotations title: "List organization invites",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List invitations to join the company with the role each invite grants and whether it was used. " <>
+                    "An invite with consumed_at set was accepted and that person joined, with consumed_by_id naming " <>
+                    "their account; an unconsumed invite whose expires_at has passed expired unused, and one still " <>
+                    "before expires_at can still be redeemed. issued_by_id names the account that created it. The " <>
+                    "invite code itself is never returned. Only admins can read invites."
+
+      select [
+        :id,
+        :role,
+        :expires_at,
+        :consumed_at,
+        :issued_by_id,
+        :consumed_by_id,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
+    tool :get_organization, Organization, :current do
+      annotations title: "Get company settings",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Read this company's own data and settings: registered name and display name, NIP and addresses, " <>
+                    "legal form, VAT payer status and exemption, industry template, invoice email, cash accounting " <>
+                    "memory, payment reminders, branding choice, billing plan and plan limit decision date. " <>
+                    "is_vat_payer false means the company does not charge VAT, and vat_exemption_type and " <>
+                    "vat_exemption_basis then say why, with the basis kept only for type other. nip_status, " <>
+                    "nip_checked_at and nip_registers are what the public registers last said about the NIP, where " <>
+                    "unconfirmed alone contradicts nothing. bills_hourly false hides time tracking in the app. " <>
+                    "is_cash_account is only the method the last domestic invoice used, offered as the starting " <>
+                    "choice on the next one. hide_firmowid_branding is the company's choice but applies only on " <>
+                    "plans that include unbranded invoices. payment_reminders_enabled controls the weekly reminders " <>
+                    "about overdue invoices sent by email. plan_granted? true means a paid plan set by hand rather " <>
+                    "than bought, plan_limit_decision_on is nil while usage fits the plan, and owner_id joins to " <>
+                    "list_members by user_id. Every member can read these settings."
+
+      select [
+        :id,
+        :name,
+        :display_name,
+        :nip,
+        :address,
+        :correspondence_address,
+        :is_vat_payer,
+        :legal_form,
+        :industry,
+        :bills_hourly,
+        :onboarding_completed_at,
+        :welcome_period_started_at,
+        :avatar_blob_id,
+        :billing_plan,
+        :plan_limit_decision_on,
+        :plan_limit_free_month_used_at,
+        :hide_firmowid_branding,
+        :payment_reminders_enabled,
+        :invoice_email,
+        :vat_exemption_type,
+        :vat_exemption_basis,
+        :is_cash_account,
+        :nip_status,
+        :nip_checked_at,
+        :nip_registers,
+        :owner_id,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [
+        :terms_accepted?,
+        :welcome_period_ends_at,
+        :in_welcome_period?,
+        :ksef_invoice_emails?,
+        :plan_granted?
+      ]
+    end
+
+    tool :list_api_keys, ApiKey, :list do
+      annotations title: "List API keys",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the API keys of this company that the caller may see, with each key's name, expiry, owner " <>
+                    "and kind. A personal key has user_id set and acts as that person with their role at request " <>
+                    "time; a company key has service_account_id set instead and acts as the company account with " <>
+                    "the role in service_account.role, independent of any person. expires_at nil means the key " <>
+                    "works until revoked, and valid is false once expires_at has passed. The key secret itself is never " <>
+                    "returned, and no last used date is stored. Members see only their own personal keys; admins " <>
+                    "also see the company's keys."
+
+      select [
+        :id,
+        :name,
+        :expires_at,
+        :user_id,
+        :service_account_id,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:valid, service_account: [:role]]
+      load_strict? true
+    end
+
+    tool :list_oauth_consents, OauthConsent, :list do
+      annotations title: "List connected AI apps",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the signed-in person's connected AI and OAuth apps, with the scopes they granted and when. " <>
+                    "Each row is one consent of this person to one client (client_id) and holds only while the " <>
+                    "connection is connected: disconnecting the app, leaving the company or changing the password " <>
+                    "removes it. Scope only ever widens. organization_id can be nil for consents granted before a " <>
+                    "company was chosen on the consent screen, and consents in other companies of the same person " <>
+                    "appear here too. Client names cannot be read through this operation."
+
+      select [
+        :id,
+        :client_id,
+        :scope,
+        :granted_at,
+        :user_id,
+        :organization_id,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
     tool :send_feedback, McpFeedback, :send,
       annotations: [
         title: "Send feedback to Firmowid",
@@ -156,6 +331,7 @@ defmodule Firmowid.Core do
   resources do
     resource Organization do
       define :get_organization, action: :read, get_by: [:id]
+      define :get_current_organization, action: :current
       define :create_organization, action: :create
       define :update_organization, action: :update
       define :complete_organization_onboarding, action: :complete_onboarding
@@ -239,7 +415,7 @@ defmodule Firmowid.Core do
       define :destroy_invite, action: :destroy
     end
 
-    resource Firmowid.Core.ApiKey do
+    resource ApiKey do
       define :list_api_keys, action: :list
       define :create_api_key, action: :create
       define :create_company_api_key, action: :create_for_company

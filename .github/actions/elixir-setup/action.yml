@@ -147,6 +147,7 @@ runs:
           _build/${{ env.MIX_ENV || 'dev' }}/lib
           _build/${{ env.MIX_ENV || 'dev' }}/.mix
           _build/${{ env.MIX_ENV || 'dev' }}/consolidated
+          _build/script
         key: build-${{ inputs.cache-key }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ env.MIX_ENV || 'dev' }}-${{ hashFiles('mix.exs', 'config/**/*.exs') }}-${{ hashFiles('mix.lock') }}-${{ github.event.pull_request.head.sha || github.sha }}
         restore-keys: |
           build-${{ inputs.cache-key }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ env.MIX_ENV || 'dev' }}-${{ hashFiles('mix.exs', 'config/**/*.exs') }}-${{ hashFiles('mix.lock') }}-
@@ -220,4 +221,5 @@ runs:
           _build/${{ env.MIX_ENV || 'dev' }}/lib
           _build/${{ env.MIX_ENV || 'dev' }}/.mix
           _build/${{ env.MIX_ENV || 'dev' }}/consolidated
+          _build/script
         key: ${{ steps.build-cache.outputs.cache-primary-key }}

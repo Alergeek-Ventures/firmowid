@@ -12,11 +12,15 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.FailureReporter
+  alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SkippedKsefSalesInvoice
+  alias Firmowid.Invoicing.StripeConnection
   alias Firmowid.Invoicing.StripePayment
+  alias Firmowid.Invoicing.StripeRefund
   alias Firmowid.Ksef
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -433,6 +437,545 @@ defmodule Firmowid.Invoicing do
       select [:id, :invoice_identifier]
       load [:transactions]
     end
+
+    tool :list_sales_invoice_records, SalesInvoice, :list do
+      annotations title: "List sales invoices in full",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's sales invoices in full, each in its state after corrections unless documents or a correction kind is asked for. " <>
+                    "amount is the total the document states and effective_amount the total after its corrections, including collective correction shares, and effective_amount_due is that total plus settlement charges minus deductions, negative when deductions exceed it. " <>
+                    "The effective_ fields show the latest correction's values where it has them, so effective_due_date and effective_counterparty_id name the current due date and buyer. " <>
+                    "is_draft means no invoice_number was assigned yet, is_cancelled means the latest correction or collective shares bring the total to zero, and invoice_source is ksef, draft or document. " <>
+                    "ksef_submission_status is not_submitted, submitting, submitted when KSeF confirmed it and gave ksef_number, or failed after an attempt; the wait_for_ksef_submissions tool, called outside a script, tells why KSeF rejected a recent one. " <>
+                    "reconciliation_status is matched when a bank transaction or an expected transaction is linked, or for a paid advance correction, skipped when skip_invoicing excludes it from matching, else pending, and the linked bank and expected transactions are found by joining list_transaction_records and list_expected_transaction_records on their sales invoice links. " <>
+                    "corrected_invoice_id links a correction to the invoice it corrects, latest_correction names the newest one, and kind kor lists corrections as documents of their own when the documents argument is set. " <>
+                    "Line items, third parties, settlement entries and e-mail deliveries are separate operations by invoice id."
+
+      select [
+        :id,
+        :invoice_type,
+        :invoice_number,
+        :external_id,
+        :sale_date,
+        :issue_date,
+        :due_date,
+        :paid_on,
+        :payment_method,
+        :payment_description,
+        :currency,
+        :currency_rate_source,
+        :nbp_table,
+        :nbp_table_date,
+        :stated_vat_pln,
+        :seller_nip,
+        :seller_vat_prefix,
+        :seller_display_name,
+        :seller_address,
+        :seller_name,
+        :seller_surname,
+        :seller_account_number,
+        :seller_account_swift,
+        :seller_account_own_bank,
+        :seller_account_bank_name,
+        :seller_account_description,
+        :buyer_type,
+        :buyer_id,
+        :buyer_full_name,
+        :buyer_given_name,
+        :buyer_surname,
+        :buyer_display_name,
+        :buyer_address,
+        :buyer_country,
+        :buyer_address_country,
+        :buyer_other_tax_id,
+        :buyer_is_different_mail_address,
+        :buyer_mail_address,
+        :buyer_mail_country,
+        :buyer_email,
+        :buyer_phone,
+        :buyer_description,
+        :is_cash_account,
+        :split_payment,
+        :is_reverse_charge,
+        :related_parties,
+        :receipt_invoice,
+        :skip_invoicing,
+        :awaiting_history_reconciliation,
+        :should_send_emails,
+        :item_names,
+        :ksef_number,
+        :ksef_session_reference_number,
+        :locked_at,
+        :ksef_permanent_storage_date,
+        :ksef_invoice_kind,
+        :correction_reason,
+        :corrected_invoice_number,
+        :corrected_invoice_date,
+        :correction_effect,
+        :invoice_note,
+        :internal_note,
+        :vat_exemption_type,
+        :vat_exemption_basis,
+        :inserted_at,
+        :updated_at,
+        :counterparty_id,
+        :corrected_invoice_id
+      ]
+
+      load [
+        :amount,
+        :effective_amount,
+        :amount_due,
+        :effective_amount_due,
+        :net_value,
+        :vat_value,
+        :gross_value,
+        :settlement_charges,
+        :settlement_deductions,
+        :collective_correction_gross,
+        :rounded_gross_value,
+        :effective_sale_date,
+        :effective_due_date,
+        :effective_payment_method,
+        :effective_counterparty_id,
+        :effective_buyer_id,
+        :effective_seller_nip,
+        :effective_seller_display_name,
+        :effective_seller_address,
+        :effective_buyer_display_name_label,
+        :buyer_display_name_label,
+        :buyer_id_type,
+        :ksef_submission_status,
+        :reconciliation_status,
+        :is_draft,
+        :is_confirmed,
+        :is_correction,
+        :is_cancelled,
+        :is_cancellable,
+        :is_correctable,
+        :is_deletable,
+        :is_paid_on_issue,
+        :is_paid_advance_correction,
+        :payment_date,
+        :invoice_source,
+        :is_editable,
+        latest_correction: [:id, :invoice_number, :ksef_invoice_kind, :issue_date],
+        collective_correction_shares: [:id, :correction_id, :net, :vat, :gross],
+        given_correction_shares: [:id, :sales_invoice_id, :net, :vat, :gross]
+      ]
+
+      load_strict? true
+    end
+
+    tool :list_sales_invoice_items, SalesInvoice, :list do
+      annotations title: "List a sales invoice's items",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the line items of sales invoices, one record per invoice with its lines in sales_invoice_items. " <>
+                    "net_value, vat_value and gross_value are the amounts the line shows: the ones its document states when KSeF imported it, otherwise quantity times unit_price minus discount at vat_rate, with VAT unrounded per line. " <>
+                    "stated_net_value, stated_vat_value and stated_gross_value hold the imported document's own amounts and are null on a line Firmowid computed. " <>
+                    "currency_rate is the PLN rate of one unit of the invoice currency on the line, null on a PLN invoice. Pass the invoice ids in the ids argument, or leave it out to read all invoices the other arguments match."
+
+      select [:id, :invoice_number]
+
+      load sales_invoice_items: [
+             :id,
+             :index,
+             :name,
+             :quantity,
+             :unit,
+             :unit_price,
+             :discount,
+             :vat_rate,
+             :gtu,
+             :annex_15,
+             :currency_rate,
+             :stated_net_value,
+             :stated_vat_value,
+             :stated_gross_value,
+             :sales_invoice_id,
+             :net_value,
+             :vat_value,
+             :gross_value,
+             :vat_rate_numeric
+           ]
+
+      load_strict? true
+    end
+
+    tool :list_sales_invoice_third_parties, SalesInvoice, :list do
+      annotations title: "List a sales invoice's third parties",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the third parties stated on sales invoices, one record per invoice with its parties in third_parties. " <>
+                    "These are the parties the invoice was issued with, frozen on the document, so they can differ from the buyer's current default third parties. " <>
+                    "counterparty_id links the party snapshot back to a counterparty when the invoice has one, and role is the party's role on this invoice. " <>
+                    "Pass the invoice ids in the ids argument, or leave it out to read all invoices the other arguments match."
+
+      select [:id, :invoice_number]
+
+      load third_parties: [
+             :id,
+             :index,
+             :role,
+             :role_description,
+             :share,
+             :type,
+             :tax_id,
+             :internal_id,
+             :country,
+             :full_name,
+             :given_name,
+             :surname,
+             :address,
+             :mail_address,
+             :mail_country,
+             :email,
+             :phone,
+             :customer_number,
+             :send_email,
+             :account_number,
+             :account_swift,
+             :bank_name,
+             :counterparty_id,
+             :sales_invoice_id
+           ]
+
+      load_strict? true
+    end
+
+    tool :list_sales_invoice_settlement_entries, SalesInvoice, :list do
+      annotations title: "List a sales invoice's settlement entries",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the settlement entries of sales invoices, one record per invoice with its entries in settlement_entries. " <>
+                    "A charge entry adds to what the buyer pays and a deduction subtracts from it, which is how amount_due differs from the gross total. " <>
+                    "advance_invoice_id names the advance invoice a deduction settles when there is one. " <>
+                    "Pass the invoice ids in the ids argument, or leave it out to read all invoices the other arguments match."
+
+      select [:id, :invoice_number]
+
+      load settlement_entries: [
+             :id,
+             :index,
+             :kind,
+             :amount,
+             :reason,
+             :advance_invoice_id,
+             :sales_invoice_id
+           ]
+
+      load_strict? true
+    end
+
+    tool :list_sales_invoice_email_deliveries, SalesInvoice, :list do
+      annotations title: "List a sales invoice's e-mail deliveries",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the e-mail delivery outcomes of sales invoices, one record per invoice with its deliveries in email_deliveries. " <>
+                    "delivery_type is basic, reminder or invoice_correction, status is sent or failed, and recipient_email is who it went to, with error_message saying why a failed one did not go. " <>
+                    "sent_at is set on a sent delivery and failed_at on a failed one, and sales_invoice_third_party_id names the third party mailed instead of the buyer when set. " <>
+                    "Pass the invoice ids in the ids argument, or leave it out to read all invoices the other arguments match."
+
+      select [:id, :invoice_number]
+
+      load email_deliveries: [
+             :id,
+             :delivery_type,
+             :status,
+             :recipient_email,
+             :resend_email_id,
+             :error_message,
+             :sent_at,
+             :failed_at,
+             :inserted_at,
+             :updated_at,
+             :sales_invoice_third_party_id,
+             :sales_invoice_id
+           ]
+
+      load_strict? true
+    end
+
+    tool :list_cost_invoice_records, CostInvoice, :list do
+      annotations title: "List cost invoices in full",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's cost invoices (bills received) in full, with seller and payment data taken from the latest correction where one has them. " <>
+                    "Amounts are stored negative, and effective_amount adds the correction deltas recorded on the linked corrections to amount, in the same currency only. " <>
+                    "invoice_source is ksef for an invoice imported from KSeF and document otherwise, and is_deletable is true only for one that was not imported from KSeF. " <>
+                    "reconciliation_status is matched when a bank transaction is linked, skipped when skip_invoicing excludes it from matching, else pending, and transactions_join_assoc names the linked records in transaction_id. " <>
+                    "is_in_ksef_digest and ksef_invoice_digest_item say whether and in which digest the invoice was already reported, and original_invoice_ksef_number links a correction to its original. " <>
+                    "items_list holds the document's own lines as the file or KSeF import recorded them. Use after/before keyset cursors with the same filters to navigate pages."
+
+      select [
+        :id,
+        :seller,
+        :seller_address,
+        :seller_display_name,
+        :account_number,
+        :account_swift,
+        :sale_date,
+        :issue_date,
+        :due_date,
+        :amount,
+        :vat_amount,
+        :description,
+        :invoice_identifier,
+        :internal_note,
+        :items_list,
+        :skip_invoicing,
+        :awaiting_history_reconciliation,
+        :ksef_number,
+        :ksef_permanent_storage_date,
+        :ksef_downloaded_at,
+        :seller_nip,
+        :seller_country_code,
+        :seller_email,
+        :seller_phone,
+        :invoice_type,
+        :original_invoice_ksef_number,
+        :payment_method,
+        :blob_id,
+        :inserted_at,
+        :updated_at,
+        :counterparty_id
+      ]
+
+      load [
+        :effective_amount,
+        :effective_sale_date,
+        :effective_due_date,
+        :effective_seller,
+        :effective_seller_address,
+        :effective_seller_display_name,
+        :effective_seller_nip,
+        :effective_payment_method,
+        :effective_account_number,
+        :effective_account_swift,
+        :reconciliation_status,
+        :is_ksef_imported,
+        :invoice_source,
+        :is_in_ksef_digest,
+        :is_deletable,
+        :amount_value,
+        :amount_currency,
+        :corrections_amount,
+        transactions_join_assoc: [:transaction_id],
+        ksef_invoice_digest_item: [:digest_id],
+        latest_correction_invoice: [:id, :invoice_identifier, :issue_date],
+        original_invoice: [:id, :invoice_identifier]
+      ]
+
+      load_strict? true
+    end
+
+    tool :list_counterparty_records, Counterparty, :list do
+      annotations title: "List counterparties in full",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's counterparties (clients and sellers kept for reuse) in full, with contact, register and VAT check data. " <>
+                    "The list action shows active ones by default: pass status archived or all to include archived counterparties, whose archived_at is set. " <>
+                    "vat_id_status is the last check of the tax ID: active, inactive, invalid, exempt, no_vat, closed or unconfirmed when no register lists it, with vat_id_checked_at saying when it was checked and nip_registers what each register answered. " <>
+                    "cooperation_value is the total of the counterparty's matched sales invoices after corrections, in their currency, converted to PLN when several currencies are involved, and null when there are none. " <>
+                    "tax_id_type classifies tax_id as nip, eu_vat, other_id, optional_id or no_id. Counterparty PESEL is never returned. Use after/before keyset cursors with the same filters to navigate pages."
+
+      select [
+        :id,
+        :type,
+        :tax_id,
+        :full_name,
+        :given_name,
+        :surname,
+        :display_name,
+        :address,
+        :country,
+        :archived_at,
+        :is_different_mail_address,
+        :mail_address,
+        :mail_country,
+        :email,
+        :phone,
+        :description,
+        :website_domain,
+        :website_checked_at,
+        :vat_id_status,
+        :vat_id_checked_at,
+        :nip_registers,
+        :krs,
+        :regon,
+        :internal_id,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:display_label, :tax_id_type, :cooperation_value, :has_invoices]
+    end
+
+    tool :list_counterparty_third_parties, CounterpartyThirdParty, :list do
+      annotations title: "List counterparties' default third parties",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List which counterparties take part in a buyer's invoices by default, as buyer_id and party_id pairs with the party's role. " <>
+                    "is_default true means the party is suggested for every new invoice of that buyer, and share is the co-buyer share in percent when the role carries one. " <>
+                    "Filter with the buyer_id or party_id arguments, or with is_default for only the default relations. These defaults only suggest parties when an invoice is issued; the invoice keeps its own copy."
+
+      select [
+        :id,
+        :role,
+        :role_description,
+        :share,
+        :is_default,
+        :buyer_id,
+        :party_id,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
+    tool :list_skipped_ksef_sales_invoices, SkippedKsefSalesInvoice, :list do
+      annotations title: "List sales invoices skipped by the KSeF import",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the sales invoices stored in KSeF that an import skipped instead of saving, oldest issue date first. " <>
+                    "reason says why each one was skipped, and gross_total and currency are the totals the KSeF document stated. " <>
+                    "A skipped invoice is not in Firmowid as a sales invoice; the next import records it again once its cause is fixed, walking forward from the oldest skipped one's permanent storage date."
+
+      select [
+        :id,
+        :ksef_number,
+        :invoice_number,
+        :issue_date,
+        :buyer_name,
+        :gross_total,
+        :currency,
+        :reason,
+        :ksef_permanent_storage_date,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
+    tool :list_ksef_invoice_digests, KsefInvoiceDigest, :list do
+      annotations title: "List KSeF cost invoice digests",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's KSeF cost invoice digests, the notifications reporting received cost invoices to the admins. " <>
+                    "delivered_at is set once a digest was sent and null while it is still waiting, and invoice_count is how many cost invoices it holds. " <>
+                    "digest_items holds one row per reported invoice, naming it in cost_invoice_id, which joins to list_cost_invoice_records. " <>
+                    "Pass the delivered? argument to list only sent or only waiting digests."
+
+      select [:id, :delivered_at, :inserted_at, :updated_at]
+
+      load [:invoice_count, digest_items: [:cost_invoice_id]]
+      load_strict? true
+    end
+
+    tool :get_stripe_connection, StripeConnection, :read do
+      annotations title: "Get the Stripe connection",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the organization's Stripe connection: an empty result means Stripe is not connected, and a record means payments from the connected account are fetched and invoiced. " <>
+                    "invoice_consumers says whether buyers without a tax ID get an invoice, and invoice_kind is whether new payments get a VAT invoice paid on the day or an advance invoice. " <>
+                    "fetch_error and fetch_failed_at remember why the periodic fetch of Stripe payments last failed, cleared by the next successful fetch, and events_since is the moment from which payments are still to be read. " <>
+                    "api_key_expires_at is when the connected app's access token stops working and is null for a restricted-key connection. The connection credential itself is never returned. Requires the admin role."
+
+      select [
+        :id,
+        :api_key_expires_at,
+        :stripe_account_id,
+        :invoice_consumers,
+        :invoice_kind,
+        :events_since,
+        :fetch_error,
+        :fetch_failed_at,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
+    tool :list_stripe_payments, StripePayment, :list do
+      annotations title: "List Stripe payments and their invoices",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the payments recorded from the organization's connected Stripe account, newest first, with the sales invoice each one got. " <>
+                    "status pending means its invoice is being issued, invoiced means it was issued and sales_invoice names it, skipped means the payment's metadata or settings say not to invoice it, untaxed means Stripe charged no tax on a line of a VAT payer's payment, and failed carries why in error. " <>
+                    "amount is what Stripe took in the currency's main unit, and invoice_requested_at is set when an admin asked for the invoice of a skipped or failed payment after all. " <>
+                    "Requires the admin role."
+
+      select [
+        :id,
+        :payment_intent_id,
+        :paid_at,
+        :amount,
+        :currency,
+        :status,
+        :error,
+        :invoice_requested_at,
+        :notified_at,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load sales_invoice: [:id, :invoice_number, :ksef_number, :ksef_submission_status]
+      load_strict? true
+    end
+
+    tool :list_stripe_refunds, StripeRefund, :list do
+      annotations title: "List Stripe refunds and their corrections",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the refunds of recorded Stripe payments, newest first, with the correction invoice each refund produced. " <>
+                    "status pending means its correction is being issued, corrected means sales_invoice names that correction, skipped means no correction was needed or issued, manual means the refund is left to the company with manual_reason saying why, and failed carries why in error. " <>
+                    "amount is what Stripe returned in the currency's main unit, and stripe_payment joins the refund to the payment it refunds by payment_intent_id. " <>
+                    "Requires the admin role."
+
+      select [
+        :id,
+        :refund_id,
+        :payment_intent_id,
+        :refunded_at,
+        :amount,
+        :currency,
+        :status,
+        :manual_reason,
+        :error,
+        :notified_at,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load sales_invoice: [:id, :invoice_number, :ksef_number, :ksef_submission_status],
+           stripe_payment: [:id, :payment_intent_id, :status]
+
+      load_strict? true
+    end
   end
 
   resources do
@@ -447,7 +990,7 @@ defmodule Firmowid.Invoicing do
       define :record_counterparty_proposal, action: :record
     end
 
-    resource Firmowid.Invoicing.StripeConnection do
+    resource StripeConnection do
       define :get_stripe_connection, action: :current, not_found_error?: false
       define :connect_stripe, action: :connect, args: [:api_key]
       define :connect_stripe_app, action: :connect_app, args: [:code]
@@ -476,7 +1019,7 @@ defmodule Firmowid.Invoicing do
       define :request_stripe_invoice, action: :request_invoice
     end
 
-    resource Firmowid.Invoicing.StripeRefund do
+    resource StripeRefund do
       define :record_stripe_refund, action: :record
       define :list_stripe_refunds, action: :list
       define :reopen_stripe_refunds, action: :reopen
@@ -533,7 +1076,7 @@ defmodule Firmowid.Invoicing do
         not_found_error?: false
     end
 
-    resource Firmowid.Invoicing.KsefInvoiceDigest
+    resource KsefInvoiceDigest
     resource Firmowid.Invoicing.KsefInvoiceDigestItem
 
     resource SalesInvoice do
@@ -587,7 +1130,7 @@ defmodule Firmowid.Invoicing do
 
     resource Firmowid.Invoicing.SalesInvoiceCorrectionShare
 
-    resource Firmowid.Invoicing.CounterpartyThirdParty do
+    resource CounterpartyThirdParty do
       define :list_counterparty_third_parties, action: :list
       define :create_counterparty_third_party, action: :create
       define :update_counterparty_third_party, action: :update
@@ -821,6 +1364,8 @@ defmodule Firmowid.Invoicing do
     }
   end
 
+  # ── Cost invoice orchestration ──────────────────────────────────────
+
   @doc """
   Fetches the KSeF FA(3) XML for a cost invoice missing a blob, creates a blob
   from it, and attaches it to the invoice.
@@ -858,8 +1403,6 @@ defmodule Firmowid.Invoicing do
         invoice
     end
   end
-
-  # ── Cost invoice orchestration ──────────────────────────────────────
 
   def hydrate_invoice_with_fa3_blob(invoice), do: invoice
 

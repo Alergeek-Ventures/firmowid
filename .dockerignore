@@ -33,6 +33,8 @@
 
 # Mix artifacts
 /_build/
+/priv/native/
+/native/script/target/
 /deps/
 *.ez
 

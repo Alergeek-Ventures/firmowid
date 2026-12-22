@@ -10,13 +10,14 @@ defmodule Firmowid.Blobs.Preparations.StillProcessing do
 
   @impl true
   def prepare(query, _opts, _context) do
-    target = Ash.Query.get_argument(query, :processing_target)
+    query = Ash.Query.filter(query, processing_state in [:pending, :processing])
 
+    # A permission check runs the action without its arguments.
     query =
-      Ash.Query.filter(
-        query,
-        processing_target == ^target and processing_state in [:pending, :processing]
-      )
+      case Ash.Query.get_argument(query, :processing_target) do
+        nil -> query
+        target -> Ash.Query.filter(query, processing_target == ^target)
+      end
 
     case Ash.Query.get_argument(query, :transaction_id) do
       nil ->

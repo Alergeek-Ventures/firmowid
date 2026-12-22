@@ -1,0 +1,18 @@
+[package]
+name = "firmowid-script"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.1"
+publish = false
+license = "AGPL-3.0-or-later"
+description = "Runs one read-only script of the in-app assistant and asks Firmowid for its data over stdio."
+
+[dependencies]
+futures-channel = "0.3"
+libc = "0.2"
+psychoscript = { version = "=0.10.3", default-features = false, features = ["compiler", "preserve-order"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+strip = true

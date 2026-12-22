@@ -6,7 +6,7 @@ defmodule Firmowid.Blobs do
   Blobs are organization-scoped binary objects (PDFs, images, XML files) used
   by cost invoices, hours records, avatars, and other features.
   """
-  use Ash.Domain
+  use Ash.Domain, extensions: [AshAi]
 
   alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Changes.InvalidChanges
@@ -19,6 +19,52 @@ defmodule Firmowid.Blobs do
   alias Firmowid.SystemActor
 
   require Ash.Query
+
+  tools do
+    tool :list_files, Blob, :list do
+      annotations title: "List uploaded files",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Files in the uploaded documents list: for a member their own employment contract uploads, for an administrator every file in the organization. " <>
+                    "original_filename is the name as uploaded. processing_target is none, cost_invoice or employment_contract, and processing_state is pending, processing, succeeded or failed, so a failed state means the upload was not processed into a document. document? is true when the file is a document upload (its processing target is not none) or a record other than an avatar holds it. Join a file to the record holding it, such as a cost invoice or an employment contract, by matching this id to that record blob_id. No file content, storage path, checksum or download address is returned."
+
+      select [
+        :id,
+        :original_filename,
+        :processing_target,
+        :processing_state,
+        :picture_variants_failed,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:document?]
+    end
+
+    tool :list_processing_files, Blob, :list_processing do
+      annotations title: "List files being processed",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Uploaded files still waiting to be read or being read, with processing_state pending or processing. " <>
+                    "Pass processing_target cost_invoice or employment_contract, and optionally transaction_id to only get files sent from that bank transaction page. A file missing here has finished processing, failed, been removed after failing, or is not visible to the caller: cost invoice uploads appear for invoicing, accountant and administrator roles, employment contract uploads for administrators. Fields are as in list_files."
+
+      select [
+        :id,
+        :original_filename,
+        :processing_target,
+        :processing_state,
+        :picture_variants_failed,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:document?]
+    end
+  end
 
   resources do
     resource Blob do

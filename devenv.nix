@@ -103,6 +103,13 @@ in
     libxslt
     cacert
 
+    # Builds native/script, which runs the assistant's scripts. Keep in sync with the image
+    # of the script stage in deployment/Containerfile.app.
+    cargo
+    rustc
+    rustfmt
+    clippy
+
     # For dev.up.
     openssl
     postgresql

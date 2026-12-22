@@ -3,7 +3,7 @@ defmodule Firmowid.Events do
   Ash domain for the centralized event log: bank account synchronizations and
   invoice to transaction matches.
   """
-  use Ash.Domain
+  use Ash.Domain, extensions: [AshAi]
 
   import Ash.Expr
 
@@ -45,6 +45,22 @@ defmodule Firmowid.Events do
 
   defp apply_sync_before_filter(query, before) do
     Ash.Query.filter(query, expr(occurred_at < ^before))
+  end
+
+  tools do
+    tool :list_events, Event, :read do
+      annotations title: "List bank sync and matching events",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List when bank accounts were synchronized and when invoices were connected to or disconnected from transactions. " <>
+                    "record_id is the bank account or the invoice, resource its kind and action what happened. " <>
+                    "Firmowid records no other changes here and not who made them, so an empty result does not " <>
+                    "mean that nothing changed."
+
+      select [:id, :record_id, :resource, :action, :occurred_at]
+    end
   end
 
   resources do

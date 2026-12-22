@@ -40,6 +40,26 @@ defmodule Firmowid.Ksef do
 
       description "Check KSeF connection status before invoice work. KSeF is connected only by an organization admin in the Firmowid web app, never through this tool or the conversation; if disconnected or expired, send the user to the KSeF settings there. Stored invoices remain readable while disconnected. A connected status does not guarantee current invoice data: data_freshness is unknown."
     end
+
+    tool :get_ksef_offline_certificate, OfflineCertificate, :get do
+      annotations title: "Get the KSeF offline certificate state",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Get the organization's KSeF offline (offline24) certificate state: enabled says whether invoices may be issued offline, and expires_on is the day the stored certificate stops being valid. " <>
+                    "requested_at is set while a certificate is being issued or renewed in the background, and an empty result means no offline certificate was ever requested. " <>
+                    "The certificate material itself is never returned. Requires an organization admin, like the KSeF connection screen that shows this state."
+
+      select [
+        :id,
+        :expires_on,
+        :requested_at,
+        :enabled,
+        :inserted_at,
+        :updated_at
+      ]
+    end
   end
 
   resources do

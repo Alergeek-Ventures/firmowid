@@ -12,6 +12,7 @@ defmodule Firmowid.Timetracker do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.PlanIncludes
   alias Firmowid.Timetracker.DayWorkplace
+  alias Firmowid.Timetracker.HoursRecord
   alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
@@ -38,7 +39,7 @@ defmodule Firmowid.Timetracker do
   resources do
     resource DayWorkplace
 
-    resource Firmowid.Timetracker.HoursRecord do
+    resource HoursRecord do
       define :list_hours_records, action: :list
     end
 
@@ -204,6 +205,143 @@ defmodule Firmowid.Timetracker do
                   open_world_hint: false
 
       description "List all projects of the authenticated user"
+    end
+
+    tool :list_team_sessions, Session, :list do
+      annotations title: "List team work sessions",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List work sessions in this company, with the member, project, place and times of each one. " <>
+                    "Unlike list_sessions, which covers only the signed-in person, this can cover the whole team " <>
+                    "where the caller's role allows it: admins see everyone's sessions, other roles only their own. " <>
+                    "duration is in seconds from start to end, and for a running session (end_datetime nil) it is " <>
+                    "the elapsed time so far. member_id joins to list_members and project_id to " <>
+                    "list_company_projects. Pass member_id, project_id, month and year, running_only, or " <>
+                    "started_from and started_to to narrow; started_to is exclusive."
+
+      select [
+        :id,
+        :title,
+        :start_datetime,
+        :end_datetime,
+        :is_remote,
+        :member_id,
+        :project_id,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:duration]
+    end
+
+    tool :list_team_leave_requests, LeaveRequest, :list do
+      annotations title: "List team leave requests",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List leave and absence requests in this company with dates, category, status and working days, " <>
+                    "without the reason or the note. category is leave or absence; the request reason (such as " <>
+                    "sick or vacation) and the free text note are deliberately not returned here. status pending " <>
+                    "waits for an admin decision, accepted and declined are decided. days_count counts weekdays " <>
+                    "only (Monday to Friday) between starts_on and ends_on inclusive. member_id joins to " <>
+                    "list_members. Unlike list_leave_requests, which covers only the signed-in person, admins see " <>
+                    "the whole team's requests and other roles only their own. Pass member_id, status, start_date " <>
+                    "(requests ending on or after) or end_date (starting on or before) to narrow."
+
+      select [
+        :id,
+        :member_id,
+        :starts_on,
+        :ends_on,
+        :category,
+        :status,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:days_count]
+    end
+
+    tool :list_hours_records, HoursRecord, :list do
+      annotations title: "List hours records",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List monthly hours records (submitted timesheets) of members, with the hours total, submission " <>
+                    "state and any change request. submission_status submitted is a lodged record; withdrawn means " <>
+                    "an accepted change request withdrew it. The list action defaults to submitted only, so pass " <>
+                    "submission_status withdrawn for withdrawn ones. A pending change request has " <>
+                    "change_requested_at set and change_request_decision nil; change_request_kind is correction or " <>
+                    "cancellation, change_request_reason is what the employee wrote, and change_reviewer_id names " <>
+                    "the admin who decided. member_id joins to list_members. Admins see the team's records, other " <>
+                    "roles only their own."
+
+      select [
+        :id,
+        :member_id,
+        :month,
+        :year,
+        :number_of_hours,
+        :submission_status,
+        :change_request_kind,
+        :change_request_reason,
+        :change_requested_at,
+        :change_request_decision,
+        :change_reviewed_at,
+        :change_reviewer_id,
+        :inserted_at,
+        :updated_at
+      ]
+    end
+
+    tool :list_workplaces, DayWorkplace, :read do
+      annotations title: "List workplace marks",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List members' workplace marks: office or remote for a day, one mark per member per day which " <>
+                    "replaces the earlier one. is_remote true means remote work, false means the office, and " <>
+                    "member_id joins to list_members. A mark records where someone works that day without tracking " <>
+                    "hours. Filter by date to see one day. Admins see the whole team's marks, other roles only " <>
+                    "their own."
+
+      select [:id, :date, :is_remote, :member_id, :inserted_at, :updated_at]
+    end
+
+    tool :list_company_projects, Project, :list do
+      annotations title: "List company projects",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List this company's projects, not only the signed-in person's, with assignment, tag, " <>
+                    "counterparty and archive state. archived_at set means the project is archived and no longer " <>
+                    "offered for new work, and suspended_by_plan_at is set when a plan limit switched it off; a " <>
+                    "higher plan restores it. tag_definition_id is the analysis tag pinned to the project and " <>
+                    "counterparty_id the customer it bills, joining to the records of those operations. " <>
+                    "members_join_assoc holds one short row per assigned member, naming them in member_id, and " <>
+                    "first_session_at is the start of the earliest logged session. Roles invoicing and above " <>
+                    "see all projects; an employee sees only projects assigned to them. Pass member_id, " <>
+                    "tag_definition_id or status active or archived to narrow."
+
+      select [
+        :id,
+        :name,
+        :archived_at,
+        :suspended_by_plan_at,
+        :counterparty_id,
+        :tag_definition_id,
+        :inserted_at,
+        :updated_at
+      ]
+
+      load [:first_session_at, members_join_assoc: [:member_id]]
+      load_strict? true
     end
   end
 

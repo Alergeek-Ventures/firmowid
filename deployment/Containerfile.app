@@ -1,7 +1,16 @@
 # syntax=docker/dockerfile:1
 
 ARG BUILDER_IMAGE="hexpm/elixir:1.20.5-erlang-29.2-alpine-3.25.0@sha256:79f1f3a6f7230206772be0d15acae43b0492a0a3f2d3cdec054238616a267a34"
+ARG RUST_IMAGE="rust:1.99.1-alpine@sha256:44819b27be4c97b0e4d7203bd2e02c4820f97700211b6a37fb4c246a2de59383"
 ARG RUNNER_IMAGE="alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
+
+# Builds the program that runs the assistant's scripts (Mix.Tasks.Compile.Script). Its Rust version
+# is the rust-version of native/script/Cargo.toml.
+FROM ${RUST_IMAGE} AS script
+
+WORKDIR /script
+COPY native/script ./
+RUN cargo build --release --locked
 
 FROM ${BUILDER_IMAGE} AS builder
 
@@ -55,6 +64,7 @@ COPY assets/.npmrc assets/.npmrc
 RUN npm ci --prefix assets
 
 COPY priv priv
+COPY --from=script /script/target/release/firmowid-script priv/native/firmowid-script
 
 COPY lib lib
 COPY accent.json ./accent.json

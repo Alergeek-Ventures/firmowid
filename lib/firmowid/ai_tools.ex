@@ -70,6 +70,78 @@ defmodule Firmowid.AiTools do
   # to the user, and the assistant reads it with wait_for_ksef_submissions when asked.
   @assistant_only [:wait_for_ksef_submissions]
 
+  # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the
+  # whole company to the person asking about it; an outside client and the API get what they need
+  # from the shared tools, and adding one here changes neither.
+  # Bank and transactions: accounts, consents, full transaction and expectation records.
+  @script_only [
+    :list_bank_accounts,
+    :list_requisitions,
+    :list_transaction_records,
+    :list_expected_transaction_records,
+    # Analysis, files and exchange rates: stored classifier and
+    # counterparty categories, uploaded files and cached rates by date.
+    :list_counterparty_categories,
+    :list_entry_categories,
+    :list_entity_tags,
+    :list_events,
+    :list_files,
+    :list_processing_files,
+    :list_exchange_rates,
+    # Invoices, KSeF, Stripe and counterparties: full invoice records and their parts by invoice id.
+    :list_sales_invoice_records,
+    :list_sales_invoice_items,
+    :list_sales_invoice_third_parties,
+    :list_sales_invoice_settlement_entries,
+    :list_sales_invoice_email_deliveries,
+    :list_cost_invoice_records,
+    :list_counterparty_records,
+    :list_counterparty_third_parties,
+    :list_skipped_ksef_sales_invoices,
+    :list_ksef_invoice_digests,
+    :get_ksef_offline_certificate,
+    :get_stripe_connection,
+    :list_stripe_payments,
+    :list_stripe_refunds,
+    # Team, time, payroll, delegations, company settings and billing: who works here with what
+    # role and status, team-wide sessions, leave, hours records, workplaces and projects,
+    # salaries, contracts, payroll inputs and tax declarations, delegations with expenses,
+    # the company's data and switches, API keys, connected AI clients, support accesses and
+    # the plan with its frozen monthly usage snapshots.
+    :list_members,
+    :list_organization_invites,
+    :get_organization,
+    :list_api_keys,
+    :list_oauth_consents,
+    :list_team_sessions,
+    :list_hours_records,
+    :list_team_leave_requests,
+    :list_workplaces,
+    :list_company_projects,
+    :list_salaries,
+    :list_employment_contracts,
+    :list_payroll_inputs,
+    :list_tax_declarations,
+    :list_delegations,
+    :list_delegation_expenses,
+    :list_billing_snapshots,
+    :get_plan_usage
+  ]
+
+  # The previews open a card in the conversation instead of answering. The rest are superseded in
+  # scripts by their richer *_records siblings, which name the fields they return: get_sales_invoice
+  # returns every public one, also a private buyer's PESEL.
+  @not_in_scripts [
+    :preview_sales_invoice,
+    :preview_sales_invoice_correction,
+    :get_sales_invoice,
+    :list_transactions,
+    :list_expected_transactions,
+    :list_sales_invoices,
+    :list_cost_invoices,
+    :list_counterparties
+  ]
+
   # Another system's order is issued over the API without anyone confirming it, so a store can
   # invoice its orders; MCP issues an invoice only after the user confirms it in its widget.
   # A store with its own Stripe checkout asks what became of its own payment; the people using MCP
@@ -100,6 +172,10 @@ defmodule Firmowid.AiTools do
   @doc "Returns the tools exposed to the in-app assistant."
   @spec assistant() :: [atom()]
   def assistant, do: @shared ++ @assistant_only
+
+  @doc "Returns the tools the in-app assistant's scripts may call; they run only the read-only ones."
+  @spec script() :: [atom()]
+  def script, do: (@shared -- @not_in_scripts) ++ @script_only
 
   @doc "Returns the tools exposed by the public API, one endpoint each."
   @spec api() :: [atom()]
