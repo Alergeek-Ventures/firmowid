@@ -3,4 +3,6 @@ self-hosted-runner:
   # selenge has 8 CPUs for builds and tests, selenge-small 2 CPUs for light jobs.
   # linux-any: the selenge pool and the Linux arm64 VMs on the office Macs together;
   # linux-any-small: selenge-small and those VMs.
-  labels: [selenge, selenge-small, linux-any, linux-any-small]
+  # linux-pr: linux-any's runners and other people's Macs that lend free capacity. Only for
+  # jobs with a read-only token and no secrets, on pull requests from this repository.
+  labels: [selenge, selenge-small, linux-any, linux-any-small, linux-pr]

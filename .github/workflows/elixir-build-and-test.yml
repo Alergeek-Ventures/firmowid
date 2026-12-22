@@ -103,7 +103,12 @@ jobs:
     # Pull requests and the merge queue take the first free runner on selenge or on the office
     # Macs' Linux VMs (linux-any: amd64 or arm64; both have Docker and an arm64-capable
     # SeaweedFS image). A direct push to main and the coverage benchmark stay on selenge.
-    runs-on: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-any' || 'selenge' }}
+    # A pull request from this repository may also run on a lent Mac (linux-pr); the merge
+    # queue may not, so what lands on main was always tested on our own machines.
+    runs-on: >-
+      ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'linux-pr'
+          || (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-any'
+          || 'selenge' }}
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 120 || 360 }}
 
     needs:
