@@ -173,7 +173,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
               <div>
                 <div :if={plan in PlanCatalog.paid_plans()} class="border-t border-grey-200 pt-4">
                   <p class="role-card-title-dense">{added_heading(plan)}</p>
-                  <ul class="mt-2 space-y-1.5 role-body">
+                  <ul class="mt-2 space-y-1.5 role-body text-grey-700">
                     <li :for={{label, _value} <- PlanOffer.added(plan)} class="flex gap-2">
                       <.icon name="hero-check-mini" class="mt-0.5 size-4 shrink-0 text-grey-900" />
                       <span>{label}</span>

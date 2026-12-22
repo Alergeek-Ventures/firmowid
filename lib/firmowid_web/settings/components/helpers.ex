@@ -121,7 +121,7 @@ defmodule FirmowidWeb.Settings.Components.Helpers do
   def settings_field(%{layout: :row} = assigns) do
     ~H"""
     <div class={["grid grid-cols-2 items-center gap-x-5", @class]}>
-      <label for={@for} class={["text-right role-label", @label_class]}>
+      <label for={@for} class={["text-right role-label max-md:font-normal", @label_class]}>
         {@label}
       </label>
       <div class={["min-w-0", @block_class]}>{render_slot(@inner_block)}</div>
@@ -132,7 +132,7 @@ defmodule FirmowidWeb.Settings.Components.Helpers do
   def settings_field(assigns) do
     ~H"""
     <label for={@for} class={["flex flex-col gap-1", @class]}>
-      <span class={["role-label", @label_class]}>{@label}</span>
+      <span class={["role-label max-md:font-normal", @label_class]}>{@label}</span>
       {render_slot(@inner_block)}
     </label>
     """
@@ -154,10 +154,10 @@ defmodule FirmowidWeb.Settings.Components.Helpers do
   def settings_display_field(assigns) do
     ~H"""
     <div class={["grid grid-cols-2 items-baseline gap-x-5", @class]}>
-      <div class={["text-right role-label", @label_class]}>
+      <div class={["text-right role-label max-md:font-normal", @label_class]}>
         {@label}
       </div>
-      <div class={["role-body", @value_class]}>
+      <div class={["role-body text-grey-900", @value_class]}>
         {render_slot(@inner_block)}
       </div>
     </div>

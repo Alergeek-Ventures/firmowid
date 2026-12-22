@@ -691,7 +691,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           }
           class="flex h-12 cursor-pointer items-center gap-3 border-t border-grey-100 px-4 text-left active:bg-grey-50"
         >
-          <span class="min-w-0 flex-1 role-body">{label}</span>
+          <span class="min-w-0 flex-1 role-body text-grey-900">{label}</span>
           <span class="shrink-0 text-sm role-secondary whitespace-nowrap">
             {Queue.short_date(Date.add(@today, days), @today)}
           </span>
@@ -1377,7 +1377,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         <h2 class="role-table-header">
           {gettext("Today at the company")}
         </h2>
-        <span class="role-body">
+        <span class="role-body text-grey-700">
           {gettext("%{working} of %{count} working",
             working: length(@working),
             count: length(@presence)
@@ -1385,7 +1385,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         </span>
       </div>
       <div :if={@markable} class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span class="role-body">{gettext("You today")}</span>
+        <span class="role-body text-grey-700">{gettext("You today")}</span>
         <.workplace_switch
           id="inbox-team"
           remote={@workplace && @workplace.is_remote}
@@ -1405,7 +1405,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
               <.presence_dot status={person.status} />
             </span>
           </span>
-          <span class="min-w-0 flex-1 truncate role-body">
+          <span class="min-w-0 flex-1 truncate role-body text-black">
             {person_name(person)}
           </span>
           <span class="sr-only">{status_label(person.status)}</span>
@@ -1480,7 +1480,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         <ul id="inbox-team-absent" hidden class="flex flex-col gap-3">
           <li :for={person <- @absent} class="flex items-center gap-2.5">
             <.initials person={person} class="size-7 bg-grey-200 text-grey-700" />
-            <span class="min-w-0 flex-1 truncate role-body">
+            <span class="min-w-0 flex-1 truncate role-body text-grey-700">
               {person_name(person)}
             </span>
             <span class="sr-only">{status_label(person.status)}</span>
