@@ -87,7 +87,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
   defp invoice_subpreview(assigns) do
     ~H"""
     <div class="flex w-full min-w-0 flex-col gap-2">
-      <p class="ml-1 text-sm font-medium text-grey-700">
+      <p class="ml-1 text-sm/tight font-medium text-grey-700">
         {@label}
       </p>
       <.invoice_preview_border>
@@ -111,13 +111,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
 
     ~H"""
     <div class="flex flex-col items-end justify-between gap-2 pl-1">
-      <label class="text-sm text-grey-700" for="total-amount">
+      <label class="text-sm/snug text-grey-700" for="total-amount">
         {invoice_amount_label(@lang, @is_refund, @paid)}
       </label>
       <p
         id="total-amount"
         class={[
-          "rounded bg-[#DEDEDE4C] px-4 py-2 text-lg",
+          "rounded bg-[#DEDEDE4C] px-4 py-2 text-lg/tight",
           @is_cost_invoice && "text-rust-700",
           !@is_cost_invoice && "text-teal-700"
         ]}
@@ -179,7 +179,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
     >
       <label
         for="internal-note-input"
-        class={[if(@accent, do: "sr-only", else: "text-sm text-grey-700")]}
+        class={[if(@accent, do: "sr-only", else: "text-sm/snug text-grey-700")]}
       >
         {gettext("Comment")}
       </label>
@@ -217,14 +217,14 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
   def invoice_notes(assigns) do
     ~H"""
     <div class="flex flex-col gap-2 py-2 pl-1">
-      <label class="pb-1 text-sm text-nowrap text-grey-700">
+      <label class="pb-1 text-sm/snug text-nowrap text-grey-700">
         Komentarze
       </label>
       <ol class="list-inside list-disc">
         <%= for note <- @internal_notes do %>
           <li
             id={"internal_note-#{note}"}
-            class=""
+            class="leading-snug"
           >
             {note}
           </li>
@@ -342,7 +342,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
       <label
         for={@piece_id}
         class={[
-          "text-sm text-nowrap text-grey-700",
+          "text-sm/snug text-nowrap text-grey-700",
           !@multiline && "self-center"
         ]}
       >
@@ -350,7 +350,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
       </label>
       <p
         id={@piece_id}
-        class={["max-md:wrap-anywhere", @multiline && "mb-8"]}
+        class={["leading-snug max-md:wrap-anywhere", @multiline && "mb-8"]}
       >
         {@value}
       </p>

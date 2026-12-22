@@ -65,7 +65,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
       <div class={["flex flex-col gap-2 pbs-0.5 min-inline-0", !@invoice && "col-span-full"]}>
         <div class="flex items-start justify-between gap-3">
           <div class="min-inline-0">
-            <h3 class="text-sm font-semibold text-grey-900">{title(@issuance)}</h3>
+            <h3 class="text-sm/snug font-semibold text-grey-900">{title(@issuance)}</h3>
             <p :if={@invoice} class="text-sm wrap-anywhere text-grey-600">{buyer(@issuance)}</p>
           </div>
           <Button.button

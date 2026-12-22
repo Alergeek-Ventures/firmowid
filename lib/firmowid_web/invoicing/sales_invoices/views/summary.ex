@@ -92,7 +92,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
       <%= cond do %>
         <% SubmissionInfo.awaiting_ksef?(@invoice) and SubmissionInfo.submitting?(@submission_info) -> %>
           <div>
-            <h1 class="text-2xl font-medium">{gettext("Invoice issued offline")}</h1>
+            <h1 class="text-2xl/tight font-medium">{gettext("Invoice issued offline")}</h1>
             <p id="offline-deadline" class="mt-1 text-sm text-grey-600">
               {gettext("Firmowid sends it to KSeF by %{date}.",
                 date:
@@ -103,7 +103,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             </p>
           </div>
         <% SubmissionInfo.submitting?(@submission_info) -> %>
-          <h1 class="flex items-baseline gap-1 text-2xl font-medium">
+          <h1 class="flex items-baseline gap-1 text-2xl/tight font-medium">
             {gettext("Invoice is being sent")}
             <span class="inline-flex gap-1">
               <span class="size-1.5 rounded-full bg-grey-400 [animation-delay:-0.3s] motion-safe:animate-bounce motion-reduce:animate-pulse"></span>
@@ -112,16 +112,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             </span>
           </h1>
         <% SubmissionInfo.submitted?(@submission_info) -> %>
-          <h1 class="text-2xl font-medium">{gettext("Invoice sent to KSeF")}</h1>
+          <h1 class="text-2xl/tight font-medium">{gettext("Invoice sent to KSeF")}</h1>
         <% SubmissionInfo.failed?(@submission_info) -> %>
           <div id="ksef-failure" role="alert">
-            <h1 class="text-2xl font-medium text-brick-700">
+            <h1 class="text-2xl/tight font-medium text-brick-700">
               {gettext("Sending to KSeF failed")}
             </h1>
             <p
               :if={SubmissionInfo.awaiting_ksef?(@invoice)}
               id="offline-kept-notice"
-              class="mt-1 max-w-xl text-sm text-grey-700"
+              class="mt-1 max-w-xl text-sm/snug text-grey-700"
             >
               {gettext(
                 "The invoice was issued offline, so it keeps its number. Send it again: the codes already handed to the buyer keep working."
@@ -130,7 +130,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             <p
               :if={not SubmissionInfo.awaiting_ksef?(@invoice)}
               id="returned-to-draft-notice"
-              class="mt-1 max-w-xl text-sm text-grey-700"
+              class="mt-1 max-w-xl text-sm/snug text-grey-700"
             >
               {gettext(
                 "The invoice returned to a draft without a number. Correct the details and issue it again."
@@ -150,13 +150,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
                   aria-hidden="true"
                 />
               </summary>
-              <p class="mt-2 text-xs wrap-break-word text-grey-600">
+              <p class="mt-2 text-xs/normal wrap-break-word text-grey-600">
                 {@submission_info.error}
               </p>
             </details>
           </div>
         <% true -> %>
-          <h1 class="text-2xl font-medium">{gettext("Invoice issued")}</h1>
+          <h1 class="text-2xl/tight font-medium">{gettext("Invoice issued")}</h1>
       <% end %>
 
       <div class="flex items-center justify-between">
@@ -266,7 +266,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             :for={previous_invoice <- @previous_invoices}
             class="space-y-2"
           >
-            <p class="pl-1 text-sm text-grey-700">
+            <p class="pl-1 text-sm/tight text-grey-700">
               {previous_invoice.invoice_number}
             </p>
             <div

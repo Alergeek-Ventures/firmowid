@@ -56,7 +56,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   # How many of the buyer's latest invoices are read for the parties they named.
   @history_invoices 10
 
-  @heading "text-lg font-medium text-grey-900"
+  @heading "text-lg/tight font-medium text-grey-900"
 
   # The fields of the buyer's question whether its address is in another country.
   @address_country_fields ["different_address_country", "address_country"]
@@ -1061,7 +1061,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     <div id={@id}>
       <%!-- Without a buyer: who the invoice is for, and nothing else. --%>
       <section :if={not @buyer?} id="buyer-picker" class="flex max-w-3xl flex-col gap-4">
-        <p :if={@draft.third_parties != []} id="kept-parties" class="text-sm text-grey-700">
+        <p :if={@draft.third_parties != []} id="kept-parties" class="text-sm/snug text-grey-700">
           {gettext("Staying on the invoice: %{parties}. Choose the buyer.",
             parties:
               Enum.map_join(@draft.third_parties, ", ", &"#{party_name(&1)} (#{role_label(&1)})")
@@ -1096,14 +1096,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         <%!-- Three sections, further from each other than anything inside them. --%>
         <div class="flex flex-col gap-12">
           <section aria-label={gettext("Parties on the invoice")} class="flex flex-col gap-3">
-            <p :if={@copied_invoice && @copied_invoice.number} class="text-sm text-grey-600">
+            <p :if={@copied_invoice && @copied_invoice.number} class="text-sm/snug text-grey-600">
               {gettext("Copied from invoice %{number}.", number: @copied_invoice.number)}
             </p>
             <div
               id="parties"
               class="grid grid-cols-[minmax(0,1fr)_10rem_11rem_max-content] gap-x-6 gap-y-2"
             >
-              <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm text-grey-600">
+              <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm/snug text-grey-600">
                 <p>{gettext("Party")}</p>
                 <p>{gettext("Role")}</p>
                 <p>{pgettext("sales invoice creator", "Identifier")}</p>
@@ -1247,7 +1247,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             <div id="suggested" class="flex flex-col gap-2">
               <div
                 :for={row <- @suggested}
-                class="flex flex-row items-center gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm text-grey-700"
+                class="flex flex-row items-center gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700"
               >
                 <p class="min-w-0 flex-1 truncate">
                   <span class="font-medium text-grey-900">{row.name}</span>
@@ -1332,7 +1332,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
               :if={@blocked > 0}
               id="parties-problems"
               role="alert"
-              class="flex items-start gap-2 rounded-md bg-brick-100 px-3 py-2 text-sm text-brick-900"
+              class="flex items-start gap-2 rounded-md bg-brick-100 px-3 py-2 text-sm/snug text-brick-900"
             >
               <Lucideicons.triangle_alert class="mt-0.5 size-4 shrink-0" />
               {ngettext(
@@ -1440,7 +1440,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     assigns = assign(assigns, visible: visible, named: named)
 
     ~H"""
-    <div id="invoice-recipients" class={["flex flex-col gap-4 text-sm text-grey-700", @class]}>
+    <div id="invoice-recipients" class={["flex flex-col gap-4 text-sm/snug text-grey-700", @class]}>
       <div class="flex flex-col gap-1.5">
         <p class="flex items-center gap-2 font-medium text-grey-900">
           <Lucideicons.eye class="size-4 shrink-0 text-grey-600" />
@@ -1488,7 +1488,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     <div
       id={@id}
       role="status"
-      class="col-span-full flex flex-row items-start gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm text-grey-700"
+      class="col-span-full flex flex-row items-start gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700"
     >
       <Lucideicons.lightbulb class="size-5 shrink-0 text-teal-700" />
       <div class="flex min-w-0 flex-1 flex-col gap-2.5">
@@ -1690,7 +1690,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       }
       class="flex flex-col gap-4"
     >
-      <p :if={@editing.errors[:base]} role="alert" class="text-sm text-brick-700">
+      <p :if={@editing.errors[:base]} role="alert" class="text-sm/snug text-brick-700">
         {@editing.errors[:base]}
       </p>
       <div class="grid gap-4 sm:grid-cols-2">
@@ -1765,7 +1765,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             id={"#{@dom_id}-tax-id-country"}
             for={"#{@dom_id}-identifier"}
             title={CountryCodes.country_name(@tax_id_country)}
-            class="absolute top-[2.4rem] right-3 max-w-32 cursor-text truncate text-sm text-grey-600"
+            class="absolute top-[2.4rem] right-3 max-w-32 cursor-text truncate text-sm/snug text-grey-600"
           >
             {CountryCodes.flag(@tax_id_country)} {CountryCodes.country_name(@tax_id_country)}
           </label>
@@ -1786,7 +1786,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           <p
             :if={@address_hint?}
             id={"#{@dom_id}-address-hint"}
-            class="mt-1 text-sm text-grey-600 group-focus-within:hidden"
+            class="mt-1 text-sm/snug text-grey-600 group-focus-within:hidden"
           >
             {gettext("The address does not say its country. If it is outside Poland, say so below.")}
           </p>
@@ -1801,7 +1801,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             field={@address_country[:different_address_country]}
             label={gettext("Address in a different country?")}
             color="teal"
-            class="self-center text-sm"
+            class="self-center text-sm/snug"
           />
           <div :if={
             Phoenix.HTML.Form.normalize_value(
@@ -1820,7 +1820,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             <p
               :if={@recognized?}
               id={"#{@dom_id}-address-country-note"}
-              class="mt-1 text-sm text-grey-600"
+              class="mt-1 text-sm/snug text-grey-600"
             >
               {gettext("Recognized from the address")}
             </p>
@@ -1852,7 +1852,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         />
       </div>
 
-      <p :if={@new?} class="flex items-center gap-2 text-sm text-grey-700">
+      <p :if={@new?} class="flex items-center gap-2 text-sm/snug text-grey-700">
         <Lucideicons.info class="size-4 shrink-0" />
         <span>
           <span class="font-medium text-grey-900">{gettext("Only on this invoice.")}</span>
@@ -1867,7 +1867,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         label={gettext("Changes only on this invoice")}
         color="teal"
         disabled={not @can_record?}
-        class="self-start text-sm"
+        class="self-start text-sm/snug"
       />
 
       <div class="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -2012,7 +2012,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       </form>
 
       <div :if={@picker.recent? and @recent != [] and @blank?} class="flex flex-col gap-3">
-        <p class="text-sm text-grey-600">{gettext("Issue like last time")}</p>
+        <p class="text-sm/snug text-grey-600">{gettext("Issue like last time")}</p>
         <div class="grid grid-cols-3 gap-3 max-md:grid-cols-1">
           <.tile
             :for={invoice <- @recent}
@@ -2027,7 +2027,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       </div>
 
       <div :if={@relations != []} class="flex flex-col gap-3">
-        <p class="text-sm text-grey-600">{gettext("Usually with this buyer")}</p>
+        <p class="text-sm/snug text-grey-600">{gettext("Usually with this buyer")}</p>
         <div class="grid grid-cols-3 gap-3 max-md:grid-cols-1">
           <.tile
             :for={relation <- @relations}
@@ -2108,8 +2108,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     >
       <Lucideicons.plus class="size-4 shrink-0 text-teal-700" />
       <span class="flex min-w-0 flex-1 flex-col gap-1.5 self-stretch">
-        <span class="line-clamp-2 text-sm font-medium wrap-anywhere text-grey-900">{@title}</span>
-        <span :if={@note} class="mt-auto text-sm text-grey-600">{@note}</span>
+        <span class="line-clamp-2 text-sm/snug font-medium wrap-anywhere text-grey-900">{@title}</span>
+        <span :if={@note} class="mt-auto text-sm/snug text-grey-600">{@note}</span>
       </span>
     </.button>
     """

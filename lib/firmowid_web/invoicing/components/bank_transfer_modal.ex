@@ -57,13 +57,13 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
       >
         <:header>
           <div class="flex flex-col gap-2">
-            <h3 id="bank-transfer-modal-title" class="text-xl font-medium text-black">
+            <h3 id="bank-transfer-modal-title" class="text-xl/[1.3] font-medium text-black">
               {title(@sales?)}
             </h3>
             <p
               :if={due_date(@invoice)}
               id="bank-transfer-modal-description"
-              class="text-base text-black"
+              class="text-base/[1.35] text-black"
             >
               <.due_line date={due_date(@invoice)} />
             </p>
