@@ -211,7 +211,7 @@ defmodule Firmowid.Core do
                     "is_vat_payer false means the company does not charge VAT, and vat_exemption_type and " <>
                     "vat_exemption_basis then say why, with the basis kept only for type other. nip_status, " <>
                     "nip_checked_at and nip_registers are what the public registers last said about the NIP, where " <>
-                    "unconfirmed alone contradicts nothing. bills_hourly false hides time tracking in the app. " <>
+                    "unconfirmed alone contradicts nothing. " <>
                     "is_cash_account is only the method the last domestic invoice used, offered as the starting " <>
                     "choice on the next one. hide_firmowid_branding is the company's choice but applies only on " <>
                     "plans that include unbranded invoices. payment_reminders_enabled controls the weekly reminders " <>
@@ -229,7 +229,6 @@ defmodule Firmowid.Core do
         :is_vat_payer,
         :legal_form,
         :industry,
-        :bills_hourly,
         :onboarding_completed_at,
         :welcome_period_started_at,
         :avatar_blob_id,

@@ -90,6 +90,20 @@ defmodule Firmowid.Assistant.CodeModeTest do
     end
   end
 
+  # Ash checks these names only when the operation runs, so a removed attribute goes unnoticed.
+  test "every field an operation returns exists", %{scope: scope} do
+    missing =
+      for operation <- Operations.available(scope),
+          field <-
+            missing_fields(
+              operation.resource,
+              List.wrap(operation.select) ++ List.wrap(operation.load)
+            ),
+          do: {operation.name, field}
+
+    assert missing == []
+  end
+
   # Without `load_strict?` AshAi returns every public field of a related record, not the listed ones.
   test "an operation only scripts read returns just the fields it names" do
     script_only = AiTools.script() -- AiTools.assistant()
@@ -121,6 +135,18 @@ defmodule Firmowid.Assistant.CodeModeTest do
       booking_date: ~D[2026-01-10],
       value_date: ~D[2026-01-10]
     })
+  end
+
+  defp missing_fields(resource, fields) do
+    Enum.flat_map(fields, fn field ->
+      {name, nested} = if is_tuple(field), do: field, else: {field, []}
+
+      case Ash.Resource.Info.field(resource, name) do
+        nil -> [{resource, name}]
+        %{destination: destination} -> missing_fields(destination, nested)
+        _value -> []
+      end
+    end)
   end
 
   defp run(scope, code) do
