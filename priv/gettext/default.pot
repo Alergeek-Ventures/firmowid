@@ -12380,7 +12380,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
-msgid "No card, no trial period"
+msgid "No card"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex

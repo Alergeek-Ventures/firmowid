@@ -16,7 +16,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
       key: "no_plan",
       plan: :free,
       name: gettext_noop("Free"),
-      monthly_detail: gettext_noop("No card, no trial period"),
+      monthly_detail: gettext_noop("No card"),
       cta: gettext_noop("Create a free account")
     },
     %{
