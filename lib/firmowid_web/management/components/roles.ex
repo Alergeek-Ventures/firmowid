@@ -121,7 +121,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
       class="max-w-lg"
     >
       <:header>
-        <h3 class="mb-8 role-section">{gettext("Invite a new employee")}</h3>
+        <h3 class="mb-8 text-xl font-medium">{gettext("Invite a new employee")}</h3>
         <p :if={not @impersonated?}>
           {gettext(
             "Choose a role, then generate a code. An employee who enters it when creating an account will automatically join your organization."
@@ -202,7 +202,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
       class="max-w-lg"
     >
       <:header>
-        <h3 class="mb-8 role-section">{gettext("Changing the role")}</h3>
+        <h3 class="mb-8 text-xl font-medium">{gettext("Changing the role")}</h3>
         <p>
           {gettext("You are changing the role of user %{user}. Their current role is:",
             user: present(@member.display_name)

@@ -645,7 +645,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
     <.modal id={"confirm_delete_bank_account_#{@account.id}"}>
       <:header>
-        <h3 class="role-section">
+        <h3 class="text-lg font-semibold text-grey-900">
           {gettext("Confirm deletion")}
         </h3>
         <p class="mt-3 role-body text-grey-700">
@@ -689,7 +689,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
       on_cancel={hide_modal("manual_bank_account_modal_company")}
     >
       <:header>
-        <h3 class="role-section">
+        <h3 class="text-lg font-semibold text-grey-900">
           {gettext("Add a bank account manually")}
         </h3>
         <p class="mt-2 role-body text-grey-700">

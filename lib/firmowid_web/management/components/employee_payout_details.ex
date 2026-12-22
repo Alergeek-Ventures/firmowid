@@ -114,7 +114,7 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
 
       <.modal id="salary-history-modal">
         <:header>
-          <h2 class="role-section">{gettext("Rate history")}</h2>
+          <h2 class="text-xl font-medium">{gettext("Rate history")}</h2>
         </:header>
         <div class="flex scrollbar-card max-h-[400px] flex-col gap-2 divide-grey-100 overflow-y-auto">
           <%= if Enum.empty?(@salary_history) do %>

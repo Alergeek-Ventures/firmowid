@@ -228,7 +228,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
         on_cancel={JS.push("close-tax-details", target: @myself)}
       >
         <:header>
-          <h2 id={"#{@id}-dialog-title"} class="role-section">
+          <h2 id={"#{@id}-dialog-title"} class="text-lg font-medium">
             {gettext("Declaration history")}
           </h2>
           <p id={"#{@id}-dialog-description"} class="mt-2 text-sm role-secondary">
