@@ -17,7 +17,7 @@
 .ks .ab-row h2{margin-bottom:0;font-size:clamp(24px,2.6vw,34px);line-height:1.15}
 .ab-row p{max-width:58ch;font-size:17px;line-height:1.6;color:var(--g700)}
 .ab-row p+p{margin-top:14px}
-.ab-row a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r400)}
+.ab-row a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r500)}
 .ab-row a:hover{color:var(--r700)}
 .ab-row .ab-legal{font-size:15px}
 
