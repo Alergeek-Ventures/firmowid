@@ -69,8 +69,8 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorker do
         :ok
 
       {status, registers} ->
-        Invoicing.record_counterparty_vat_id_check!(
-          counterparty,
+        counterparty
+        |> Invoicing.record_counterparty_vat_id_check(
           %{
             vat_id_status: status,
             nip_registers: registers,
@@ -78,6 +78,7 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorker do
           },
           scope: scope
         )
+        |> skip_stale!()
     end
   end
 
@@ -92,14 +93,15 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorker do
           %{nip_status: status, nip_registers: registers, nip_checked_at: DateTime.utc_now()},
           scope: scope
         )
-        |> case do
-          {:ok, _organization} -> :ok
-          # The NIP changed meanwhile; its own check records the answer.
-          {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Changes.StaleRecord{}]}} -> :ok
-          {:error, error} -> raise error
-        end
+        |> skip_stale!()
     end
   end
+
+  defp skip_stale!({:ok, _record}), do: :ok
+  # The number changed meanwhile; its own check records the answer.
+  defp skip_stale!({:error, %Ash.Error.Invalid{errors: [%Ash.Error.Changes.StaleRecord{}]}}), do: :ok
+
+  defp skip_stale!({:error, error}), do: raise(error)
 
   defp result(%{country: "PL", tax_id: nip, krs: krs}), do: NipRegistration.check(nip, krs)
 

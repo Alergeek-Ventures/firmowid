@@ -171,6 +171,27 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorkerTest do
     refute Enum.any?(inbox_ids, &String.starts_with?(&1, "vat-id-#{in_krs.id}-"))
   end
 
+  test "drops the answer about a number changed while the registers answered" do
+    admin = admin_fixture()
+    org_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: org_id}
+    counterparty = counterparty!(org_id, "PL", "2222222222")
+
+    # The user saves another NIP, whose own check runs inline, before the search answers.
+    Req.Test.stub(:nip_api, fn conn ->
+      Invoicing.update_counterparty!(counterparty, %{tax_id: "5260250995"}, scope: scope)
+      Req.Test.json(conn, %{"result" => %{"subject" => nil}})
+    end)
+
+    assert :ok = perform_job(VatIdCheckWorker, %{organization_id: org_id})
+
+    assert %{
+             tax_id: "5260250995",
+             vat_id_status: :active,
+             nip_registers: %{white_list: :active}
+           } = Invoicing.get_counterparty!(counterparty.id, scope: scope)
+  end
+
   test "the daily run queues a check for every organization" do
     admin = admin_fixture()
 

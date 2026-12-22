@@ -15,6 +15,19 @@ defmodule Firmowid.Invoicing.Counterparty.VatIdCheck do
     update :record_vat_id_check do
       description "Record the result of the periodic EU VAT number or NIP check."
       accept [:vat_id_status, :vat_id_checked_at, :nip_registers]
+      require_atomic? false
+
+      # A number, country or KRS number saved while the registers answered has a check of
+      # its own, so an answer about the ones the caller read is stale and fails with
+      # `StaleRecord`. The KRS number is often nil, which `==` never matches.
+      change fn changeset, _context ->
+        %{tax_id: tax_id, country: country, krs: krs} = changeset.data
+
+        Ash.Changeset.filter(
+          changeset,
+          expr(tax_id == ^tax_id and country == ^country and is_not_distinct_from(krs, ^krs))
+        )
+      end
     end
   end
 
