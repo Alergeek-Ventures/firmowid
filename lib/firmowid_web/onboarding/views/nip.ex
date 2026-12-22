@@ -511,7 +511,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
         <h1 class="page-title">
           {pgettext("registration", "Enter your NIP. We'll find the rest.")}
         </h1>
-        <p class="text-base/[22px] text-grey-700">
+        <p class="text-base text-grey-700">
           {pgettext(
             "registration",
             "We'll fetch the name and address from the register. On the card you'll see right away what we found."

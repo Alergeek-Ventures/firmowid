@@ -116,7 +116,7 @@ defmodule FirmowidWeb.Delegations.Views.DelegationForm do
         <.back navigate={@back_path} class="inline-flex text-sm" />
       </div>
       <main class="px-0 pb-12 sm:px-32">
-        <h1 class="text-2xl/tight font-normal">{@page_title}</h1>
+        <h1 class="text-2xl font-normal">{@page_title}</h1>
         <.plan_notice
           :if={@plan_locked?}
           feature={:delegations}

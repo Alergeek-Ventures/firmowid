@@ -127,7 +127,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
           {pgettext("registration", "You're starting")}<br />
           {pgettext("registration", "for free.")}
         </h1>
-        <p class="text-base/[22px] text-grey-700">
+        <p class="text-base text-grey-700">
           {pgettext(
             "registration",
             "The Free plan needs no card and does not end after a trial period."
@@ -135,7 +135,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
         </p>
       </div>
 
-      <dl class="flex flex-col overflow-clip rounded-sm border border-grey-200 bg-white text-sm/5">
+      <dl class="flex flex-col overflow-clip rounded-sm border border-grey-200 bg-white text-sm">
         <div
           :for={{label, value} <- limits()}
           class="flex items-center justify-between gap-4 border-b border-grey-200 px-4 py-3 last:border-b-0"
@@ -145,7 +145,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
         </div>
       </dl>
 
-      <div class="flex flex-col gap-2 text-sm/5">
+      <div class="flex flex-col gap-2 text-sm">
         <h2 class="font-medium text-grey-900">
           {pgettext("registration", "When will you need a paid plan?")}
         </h2>

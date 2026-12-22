@@ -138,7 +138,7 @@ defmodule FirmowidUI.Components.Inputs do
           aria-hidden="true"
           data-select-label-override
           class={[
-            "pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base/tight",
+            "pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base",
             if(@value in [nil, ""], do: "text-grey-300", else: "text-grey-900")
           ]}
         >
@@ -232,7 +232,7 @@ defmodule FirmowidUI.Components.Inputs do
 
   def label(assigns) do
     ~H"""
-    <label for={@for} class={["block text-sm/6 text-grey-900", @class]}>
+    <label for={@for} class={["block text-sm text-grey-900", @class]}>
       {render_slot(@inner_block)}
     </label>
     """
@@ -269,7 +269,7 @@ defmodule FirmowidUI.Components.Inputs do
 
   def error(assigns) do
     ~H"""
-    <p class="mt-3 flex gap-3 text-sm/6 text-brick-600">
+    <p class="mt-3 flex gap-3 text-sm text-brick-600">
       <.icon name="hero-exclamation-circle-mini" class="mt-0.5 size-5 flex-none" />
       {render_slot(@inner_block)}
     </p>

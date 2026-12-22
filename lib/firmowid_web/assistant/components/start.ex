@@ -21,12 +21,12 @@ defmodule FirmowidWeb.Assistant.Components.Start do
 
     ~H"""
     <div class="mx-auto flex flex-none flex-col gap-2 px-4 pbs-8 pbe-8 inline-full max-inline-3xl motion-safe:animate-step-in @min-[40rem]/assistant:px-6 @min-[40rem]/assistant:pbs-18">
-      <h2 class="text-[1.6875rem]/[normal] font-medium text-grey-900">
+      <h2 class="text-2xl font-medium text-grey-900">
         {if @first_name,
           do: gettext("Good morning, %{name}", name: @first_name),
           else: gettext("Good morning")}
       </h2>
-      <p class="text-base/normal text-grey-700">
+      <p class="text-base text-grey-700">
         {gettext(
           "Ask about invoices, transfers, the team or projects. I answer from your company's data and show where I got it from."
         )}
@@ -68,8 +68,8 @@ defmodule FirmowidWeb.Assistant.Components.Start do
         >
           <.page_tile key={tile.key} />
           <span class="flex flex-1 flex-col gap-1 text-sm min-inline-0">
-            <span class="leading-[normal] font-medium text-grey-900">{tile.title}</span>
-            <span class="leading-[1.35] text-grey-600">{tile.context}</span>
+            <span class="font-medium text-grey-900">{tile.title}</span>
+            <span class="text-grey-600">{tile.context}</span>
           </span>
         </Button.button>
       </div>
@@ -79,7 +79,7 @@ defmodule FirmowidWeb.Assistant.Components.Start do
         class="flex flex-col gap-2 border-bs border-grey-200 pbs-5 motion-safe:animate-step-in motion-safe:[animation-delay:240ms]"
         aria-labelledby="assistant-recent-heading"
       >
-        <h3 id="assistant-recent-heading" class="text-sm/[normal] font-medium text-grey-900">
+        <h3 id="assistant-recent-heading" class="text-sm font-medium text-grey-900">
           {gettext("Back to a conversation")}
         </h3>
         <div class="flex flex-col">
@@ -92,10 +92,10 @@ defmodule FirmowidWeb.Assistant.Components.Start do
             phx-click="select_conversation"
             phx-value-id={conversation.id}
           >
-            <span class="truncate text-sm/[1.35] text-grey-800 decoration-transparent underline-offset-[.2em] group-active:text-grey-900 motion-safe:transition-[color,text-decoration-color] motion-safe:duration-150 pointer-fine:group-hover:text-grey-900 pointer-fine:group-hover:underline pointer-fine:group-hover:decoration-current">
+            <span class="truncate text-sm text-grey-800 decoration-transparent underline-offset-[.2em] group-active:text-grey-900 motion-safe:transition-[color,text-decoration-color] motion-safe:duration-150 pointer-fine:group-hover:text-grey-900 pointer-fine:group-hover:underline pointer-fine:group-hover:decoration-current">
               {conversation.title || gettext("New conversation")}
             </span>
-            <span class="flex-none text-xs/[normal] text-grey-600">{when_used(conversation.updated_at)}</span>
+            <span class="flex-none text-xs text-grey-600">{when_used(conversation.updated_at)}</span>
           </Button.button>
         </div>
       </section>

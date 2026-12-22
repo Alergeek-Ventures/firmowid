@@ -354,7 +354,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
           <% else %>
             <div
               :for={session <- @project.sessions}
-              class="flex justify-between gap-x-4 text-base/snug text-grey-700"
+              class="flex justify-between gap-x-4 text-base text-grey-700"
             >
               <p class="min-w-0 wrap-break-word">{session.title}</p>
               <p class="shrink-0 text-nowrap">

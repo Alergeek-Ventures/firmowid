@@ -28,7 +28,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
           <:meta>{meta(@record)}</:meta>
         </.row>
       <% else %>
-        <p class="py-2 text-sm/5 text-brick-700">{gettext("This record is no longer available.")}</p>
+        <p class="py-2 text-sm text-brick-700">{gettext("This record is no longer available.")}</p>
       <% end %>
     </div>
     """
@@ -67,7 +67,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         :if={@rest != []}
         type="button"
         variant="unstyled"
-        class="group flex cursor-pointer items-center justify-center gap-1 border-bs border-grey-200 text-sm/[normal] font-medium text-grey-800 inline-full min-block-11 active:bg-grey-100 pointer-fine:hover:text-grey-900"
+        class="group flex cursor-pointer items-center justify-center gap-1 border-bs border-grey-200 text-sm font-medium text-grey-800 inline-full min-block-11 active:bg-grey-100 pointer-fine:hover:text-grey-900"
         aria-expanded="false"
         aria-controls={"#{@records.id}-rest"}
         phx-click={
@@ -127,7 +127,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         </span>
         <span
           class={[
-            "justify-self-end rounded-sm px-1.5 py-0.5 text-sm/5 font-medium text-nowrap tabular-nums [grid-area:a]",
+            "justify-self-end rounded-sm px-1.5 py-0.5 text-sm font-medium text-nowrap tabular-nums [grid-area:a]",
             amount_styles(candidate.amount_tone)
           ]}
           data-tone={candidate.amount_tone}
@@ -149,14 +149,14 @@ defmodule FirmowidWeb.Assistant.Components.Records do
     ~H"""
     <div class="flex items-center gap-3 p-3 block-15 @min-[37.5rem]:gap-4 @min-[37.5rem]:px-4 @min-[37.5rem]:block-auto">
       <p class="flex flex-1 flex-col min-inline-0">
-        <span class="truncate text-sm/[normal] font-medium text-grey-900 [&_a]:underline [&_a]:decoration-grey-300 [&_a]:underline-offset-[.2em]">
+        <span class="truncate text-sm font-medium text-grey-900 [&_a]:underline [&_a]:decoration-grey-300 [&_a]:underline-offset-[.2em]">
           {@row.title}
         </span>
-        <span :for={cell <- @first} class="truncate text-xs/[normal] text-grey-600">{cell}</span>
+        <span :for={cell <- @first} class="truncate text-xs text-grey-600">{cell}</span>
       </p>
       <p
         :if={@details != []}
-        class="hidden flex-none truncate text-sm/[1.35] text-grey-600 inline-40 @min-[37.5rem]:block"
+        class="hidden flex-none truncate text-sm text-grey-600 inline-40 @min-[37.5rem]:block"
       >
         <.details cells={@details} />
       </p>
@@ -164,14 +164,14 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         <span
           :if={@row.amount}
           class={[
-            "text-sm/[normal] font-medium text-nowrap tabular-nums",
+            "text-sm font-medium text-nowrap tabular-nums",
             amount_text_styles(@row.amount_tone)
           ]}
           data-tone={@row.amount_tone}
         >{@row.amount}</span>
         <span
           :if={@details != []}
-          class="text-xs/[normal] text-nowrap text-grey-600 @min-[37.5rem]:hidden"
+          class="text-xs text-nowrap text-grey-600 @min-[37.5rem]:hidden"
         >
           <.details cells={@details} />
         </span>
@@ -209,7 +209,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
       <span
         :if={@amount}
         class={[
-          "justify-self-end rounded-sm px-1.5 py-0.5 text-sm/5 font-medium text-nowrap tabular-nums [grid-area:a]",
+          "justify-self-end rounded-sm px-1.5 py-0.5 text-sm font-medium text-nowrap tabular-nums [grid-area:a]",
           amount_styles(@amount_tone)
         ]}
         data-tone={@amount_tone}
@@ -232,7 +232,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
       aria-label={gettext("Proposed changes")}
     >
       <div :for={call <- @plan.calls} class="flex flex-col gap-1">
-        <h4 class="text-sm/snug font-semibold text-grey-900">{call.label}</h4>
+        <h4 class="text-sm font-semibold text-grey-900">{call.label}</h4>
         <div
           :if={call.records != []}
           class="flex flex-col divide-y divide-grey-200 border-y border-grey-200"
@@ -243,11 +243,11 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         <p :if={call.warning} class="py-1 text-sm/snug text-grey-600" data-warning>{call.warning}</p>
         <p :if={call.refusal} class="py-1 text-sm/snug text-brick-700" data-refusal>{call.refusal}</p>
       </div>
-      <p :if={!@plan.readable?} class="text-sm/snug text-brick-700">
+      <p :if={!@plan.readable?} class="text-sm text-brick-700">
         {gettext("Some records could not be read. Reject this plan and ask for a new one.")}
       </p>
       <div class="flex flex-wrap items-center justify-end gap-2">
-        <p class="me-auto text-xs/snug text-grey-600">
+        <p class="me-auto text-xs text-grey-600">
           {gettext("Only the changes listed above will be applied.")}
         </p>
         <Button.button

@@ -34,7 +34,7 @@ defmodule FirmowidUI.Components.InvoiceSourceBadge do
     sales_ksef: "bg-teal-200"
 
   styles :size, [small: "size-4", big: "size-5"], part: "icon"
-  styles :size, [small: "text-[10px] leading-[1.55]", big: "text-xs/[1.4]"], part: "ksef"
+  styles :size, [small: "text-xs ", big: "text-xs"], part: "ksef"
   styles :variant, [cost_ksef: "text-[#013066]", sales_ksef: "text-black"], part: "ksef"
 
   def invoice_source_badge(assigns) do

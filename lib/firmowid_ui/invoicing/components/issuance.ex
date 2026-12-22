@@ -56,7 +56,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
     ]}>
       <div class="flex items-start justify-between gap-2">
         <h1 class={[
-          "flex items-baseline gap-1 text-xl/tight font-medium",
+          "flex items-baseline gap-1 text-xl font-medium",
           @issuance.phase not in [:review, :submitting, :submitted] && "text-brick-600"
         ]}>
           {Issuance.heading(@issuance)}

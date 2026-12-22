@@ -8,10 +8,10 @@
   >
     <div class="flex flex-row items-start justify-between">
       <div class="space-y-1">
-        <p :if={@live_action == :edit} class="text-sm/snug text-grey-600">
+        <p :if={@live_action == :edit} class="text-sm text-grey-600">
           {@counterparty.display_label}
         </p>
-        <p class="text-2xl/tight font-medium">
+        <p class="text-2xl font-medium">
           {case @live_action do
             :new -> gettext("New counterparty")
             :edit -> gettext("Edit counterparty")
@@ -54,7 +54,7 @@
     <div class="grid grid-rows-2 gap-16 md:grid-cols-2 md:grid-rows-1">
       <section class="flex flex-col gap-8">
         <div class="flex flex-col gap-4">
-          <h2 class="mb-6 text-base/tight font-medium text-grey-900">
+          <h2 class="mb-6 text-base font-medium text-grey-900">
             {gettext("Basic information")}
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5">
@@ -195,7 +195,7 @@
           </div>
         </div>
         <div class="flex flex-col gap-4">
-          <h2 class="mb-6 text-base/tight font-medium text-grey-900">{gettext("Additional")}</h2>
+          <h2 class="mb-6 text-base font-medium text-grey-900">{gettext("Additional")}</h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">
             <label class="text-sm text-nowrap text-grey-700" for={@form[:description].id}>
               {gettext("Notes")}
@@ -212,7 +212,7 @@
 
       <section>
         <div class="flex flex-col gap-4">
-          <h2 class="mb-6 text-base/tight font-medium text-grey-900">
+          <h2 class="mb-6 text-base font-medium text-grey-900">
             {gettext("Contact and address details")}
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-3">

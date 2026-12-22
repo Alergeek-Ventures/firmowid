@@ -210,7 +210,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
               </.button>
             </div>
           </div>
-          <p class="text-sm/snug text-grey-700 tabular-nums">
+          <p class="text-sm text-grey-700 tabular-nums">
             {gettext("%{shown} of %{total} organizations", shown: length(@rows), total: @total_count)}
           </p>
         </div>
@@ -228,7 +228,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
       <div :if={@rows != []} class="rounded-sm bg-white">
         <div class={[
-          "hidden gap-x-8 border-b border-grey-200 py-3 ps-4 pe-12 text-xs/snug font-medium text-grey-700 lg:grid",
+          "hidden gap-x-8 border-b border-grey-200 py-3 ps-4 pe-12 text-xs font-medium text-grey-700 lg:grid",
           columns_styles()
         ]}>
           <p>{gettext("Organization and owner")}</p>
@@ -243,7 +243,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
             :key={row.org.id}
             id={"organization-#{row.org.id}"}
             class={[
-              "relative grid grid-cols-2 items-start gap-x-8 gap-y-3 py-3 ps-4 pe-12 text-sm/snug",
+              "relative grid grid-cols-2 items-start gap-x-8 gap-y-3 py-3 ps-4 pe-12 text-sm",
               columns_styles()
             ]}
           >
@@ -333,7 +333,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   # The header row names the columns on wide screens; stacked rows name each section.
   defp column_label(assigns) do
     ~H"""
-    <p class="text-xs/snug font-medium text-grey-700 lg:hidden">{render_slot(@inner_block)}</p>
+    <p class="text-xs font-medium text-grey-700 lg:hidden">{render_slot(@inner_block)}</p>
     """
   end
 

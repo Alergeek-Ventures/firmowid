@@ -23,7 +23,7 @@ defmodule FirmowidWeb.Auth.Views.ForgotPassword do
         class="flex items-start gap-3 rounded border border-grey-700/10 bg-brick-200 p-4 text-sm text-brick-700"
       >
         <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <p class="leading-[1.35]">{@reset_error}</p>
+        <p class="">{@reset_error}</p>
       </div>
 
       <%!-- Form posts to ash_authentication password reset request endpoint --%>
@@ -58,7 +58,7 @@ defmodule FirmowidWeb.Auth.Views.ForgotPassword do
 
       <hr class="border-grey-200" />
 
-      <p class="text-sm/normal text-grey-600">
+      <p class="text-sm text-grey-600">
         <.link
           kind="unstyled"
           navigate={~p"/zarejestruj"}

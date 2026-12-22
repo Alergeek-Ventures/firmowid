@@ -80,7 +80,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
               </span>
             </span>
             <span class={[
-              "text-center text-xs/[1.35] @2xl:text-sm/[1.35]",
+              "text-center text-xs @2xl:text-sm",
               bar_label_styles(bar, @selected_month)
             ]}>
               {bar.label}
@@ -112,7 +112,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
       ]}
     >
       <span class={[
-        "absolute inset-x-0 hidden text-center text-sm/[1.3] font-medium whitespace-nowrap tabular-nums @xl:block",
+        "absolute inset-x-0 hidden text-center text-sm font-medium whitespace-nowrap tabular-nums @xl:block",
         if(@mark.side == :loss, do: "-bottom-6.5 text-brick-700", else: "-top-6.5 text-grey-700")
       ]}>
         {@mark.label}

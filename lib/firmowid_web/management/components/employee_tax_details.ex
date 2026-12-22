@@ -75,7 +75,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
             phx-target={@myself}
             class="flex flex-col gap-4"
           >
-            <p class="text-sm/snug text-grey-600">
+            <p class="text-sm text-grey-600">
               {if match?({:correction, _}, @mode) and not @effective_date_locked?,
                 do:
                   gettext("Add the missing dates. These details will apply from the date you choose."),
@@ -89,7 +89,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
                 readonly={@effective_date_locked?}
               />
             </div>
-            <p class="text-xs/snug text-grey-600">
+            <p class="text-xs text-grey-600">
               {gettext("Leave unconfirmed information blank.")}
             </p>
             <.declaration_field
@@ -127,7 +127,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
                 label={gettext("No other tax preferences or copyright costs")}
               />
             </div>
-            <details :if={not @no_additional} id="additional-tax-declarations" class="text-sm/snug">
+            <details :if={not @no_additional} id="additional-tax-declarations" class="text-sm">
               <summary class="min-h-11 cursor-pointer rounded-sm font-medium active:bg-grey-100">
                 {gettext("Other declarations (record only)")}
               </summary>
@@ -147,7 +147,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
           </.form>
         <% else %>
           <div :if={@incomplete_declaration} class="flex flex-col items-start gap-2">
-            <p class="text-sm/snug text-grey-700">
+            <p class="text-sm text-grey-700">
               {gettext("A document is missing dates. Complete them to use its details.")}
             </p>
             <.button
@@ -162,18 +162,18 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
 
           <%= cond do %>
             <% @contract_type == :b2b -> %>
-              <p class="text-sm/snug text-grey-600">
+              <p class="text-sm text-grey-600">
                 {gettext("B2B contractor taxes are not employee payroll deductions.")}
               </p>
             <% is_nil(@contract_type) -> %>
-              <p class="text-sm/snug text-grey-600">
+              <p class="text-sm text-grey-600">
                 {gettext("Set the contract in the employee profile.")}
               </p>
             <% @current -> %>
-              <p class="text-xs/snug text-grey-600">
+              <p class="text-xs text-grey-600">
                 {gettext("Effective from %{date}", date: format_date(@current.applies_from))}
               </p>
-              <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm/snug">
+              <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
                 <%= for key <- @summary_fields do %>
                   <dt class="text-grey-600">{summary_label(key)}</dt>
                   <dd class={[
@@ -184,12 +184,12 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
                   </dd>
                 <% end %>
               </dl>
-              <p :if={not no_additional?(@current)} class="text-xs/snug text-grey-600">
+              <p :if={not no_additional?(@current)} class="text-xs text-grey-600">
                 {gettext("Check the other declarations before calculating pay.")}
               </p>
             <% true -> %>
               <div class="flex flex-col gap-3">
-                <p class="text-sm/snug text-grey-600">
+                <p class="text-sm text-grey-600">
                   {gettext("No declarations are effective today.")}
                 </p>
                 <.button
@@ -228,24 +228,24 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
         on_cancel={JS.push("close-tax-details", target: @myself)}
       >
         <:header>
-          <h2 id={"#{@id}-dialog-title"} class="text-lg/snug font-medium">
+          <h2 id={"#{@id}-dialog-title"} class="text-lg font-medium">
             {gettext("Declaration history")}
           </h2>
-          <p id={"#{@id}-dialog-description"} class="mt-2 text-sm/snug text-grey-600">
+          <p id={"#{@id}-dialog-description"} class="mt-2 text-sm text-grey-600">
             {gettext("Choose a date to see the employee's declarations.")}
           </p>
         </:header>
         <div class="flex flex-col gap-6">
           <details :for={declaration <- @declarations} class="border-bs border-grey-200 pbs-4">
-            <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm text-sm/snug active:bg-grey-100">
+            <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-sm text-sm active:bg-grey-100">
               <span class="font-medium">{format_date(declaration.applies_from)}</span>
-              <span class="text-xs/snug text-grey-600">{version_status(declaration, @current)}</span>
+              <span class="text-xs text-grey-600">{version_status(declaration, @current)}</span>
             </summary>
             <div class="flex flex-col gap-4 pbs-3">
-              <p class="text-xs/snug text-grey-600">
+              <p class="text-xs text-grey-600">
                 {gettext("Received on %{date}", date: format_date(declaration.received_on))}
               </p>
-              <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm/snug">
+              <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
                 <%= for field <- recorded_fields(declaration) do %>
                   <dt class="text-grey-600">{field.label}</dt>
                   <dd class="text-end text-balance">

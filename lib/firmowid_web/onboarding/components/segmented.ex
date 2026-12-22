@@ -32,7 +32,7 @@ defmodule FirmowidWeb.Onboarding.Components.Segmented do
   def segmented(assigns) do
     ~H"""
     <div class="flex flex-col gap-2">
-      <p id={@id <> "-label"} class="text-sm/5 font-medium text-grey-900">{@label}</p>
+      <p id={@id <> "-label"} class="text-sm font-medium text-grey-900">{@label}</p>
       <div
         id={@id}
         role="group"

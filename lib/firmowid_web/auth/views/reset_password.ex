@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Auth.Views.ResetPassword do
         phx-update="ignore"
         data-submit-once
       >
-        <p :if={@form.errors != []} class="mb-4 text-sm/normal text-brick-600">
+        <p :if={@form.errors != []} class="mb-4 text-sm text-brick-600">
           {gettext("Oops, something went wrong! Check the errors below.")}
         </p>
 
@@ -51,7 +51,7 @@ defmodule FirmowidWeb.Auth.Views.ResetPassword do
 
       <hr class="border-grey-200" />
 
-      <p class="text-sm/normal text-grey-600">
+      <p class="text-sm text-grey-600">
         <.link
           kind="unstyled"
           navigate={~p"/zarejestruj"}

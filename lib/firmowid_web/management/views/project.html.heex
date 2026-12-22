@@ -6,7 +6,7 @@
   <div class="mx-auto w-full max-w-7xl space-y-8">
     <div class="flex flex-row items-start justify-between gap-4 max-md:flex-col">
       <div class="min-w-0 space-y-1">
-        <p class="text-sm/snug text-grey-600">
+        <p class="text-sm text-grey-600">
           <%= if @project.counterparty do %>
             <.link
               kind="unstyled"
@@ -19,11 +19,11 @@
             {CounterpartyHelpers.party_label(@project.counterparty, @current_org)}
           <% end %>
         </p>
-        <p class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-2xl/tight font-medium wrap-break-word">
+        <p class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-2xl font-medium wrap-break-word">
           {@project.name}
           <span
             :if={@project.archived_at}
-            class="inline-flex items-center gap-2 rounded-full bg-grey-200 px-4 py-1 text-sm/snug font-normal text-grey-700"
+            class="inline-flex items-center gap-2 rounded-full bg-grey-200 px-4 py-1 text-sm font-normal text-grey-700"
           >
             <Lucideicons.archive class="size-4" /> {gettext("archived")}
           </span>
@@ -61,7 +61,7 @@
     >
       <Lucideicons.info class="size-4 shrink-0" />
 
-      <p class="text-sm/snug text-balance max-md:basis-[calc(100%-2rem)]">
+      <p class="text-sm text-balance max-md:basis-[calc(100%-2rem)]">
         {gettext(
           "The project was archived on %{date}. The data is read-only. To edit the project or log time, restore it to active projects.",
           date: Firmowid.Cldr.Date.to_string!(@project.archived_at, format: :long)
@@ -89,19 +89,19 @@
     <div class="flex flex-col gap-8">
       <div class="grid grid-cols-[repeat(4,minmax(min-content,1fr))] gap-4 max-md:grid-cols-2 max-md:gap-3">
         <div class="rounded-sm bg-white p-4">
-          <p class="mb-6 leading-snug text-grey-600">{gettext("Hours worked")}</p>
-          <p class="mb-1 text-lg/tight font-medium text-nowrap text-black">
+          <p class="mb-6 text-grey-600">{gettext("Hours worked")}</p>
+          <p class="mb-1 text-lg font-medium text-nowrap text-black">
             {TimeFormatter.format_duration(@total_time_worked)}
           </p>
 
           <%= cond do %>
             <% @project.archived_at -> %>
-              <p class="text-sm/snug text-grey-600">
+              <p class="text-sm text-grey-600">
                 {gettext("Final state")}
               </p>
             <% @cost_delta -> %>
               <p class={[
-                "text-sm/snug",
+                "text-sm",
                 case @hours_delta.direction do
                   :increase -> "text-moss-600"
                   :decrease -> "text-brick-700"
@@ -115,8 +115,8 @@
         </div>
 
         <div class="rounded-sm bg-white p-4">
-          <p class="mb-6 leading-snug text-grey-600">{gettext("Employee costs")}</p>
-          <p class="mb-1 text-lg/tight font-medium text-black">
+          <p class="mb-6 text-grey-600">{gettext("Employee costs")}</p>
+          <p class="mb-1 text-lg font-medium text-black">
             <%= if @total_cost do %>
               {:PLN
               |> Money.new(@total_cost)
@@ -128,12 +128,12 @@
 
           <%= cond do %>
             <% @project.archived_at -> %>
-              <p class="text-sm/snug text-grey-600">
+              <p class="text-sm text-grey-600">
                 {gettext("Final state")}
               </p>
             <% @cost_delta -> %>
               <p class={[
-                "text-sm/snug",
+                "text-sm",
                 case @cost_delta.direction do
                   :increase -> "text-brick-700"
                   :decrease -> "text-moss-600"
@@ -148,7 +148,7 @@
       </div>
       <div class="space-y-4 rounded-sm bg-white p-4">
         <div class="flex flex-row items-center justify-between">
-          <p class="text-lg/tight">
+          <p class="text-lg">
             {gettext("Employees")}
           </p>
 
@@ -206,7 +206,7 @@
                   <.link
                     kind="unstyled"
                     navigate={Navigation.employee_path(user.id, %{miesiac: @selected_date})}
-                    class="min-w-0 leading-snug wrap-break-word underline decoration-grey-300 underline-offset-4 hover:decoration-current"
+                    class="min-w-0 wrap-break-word underline decoration-grey-300 underline-offset-4 hover:decoration-current"
                   >
                     {user.member.name || user.email}
                   </.link>
@@ -264,7 +264,7 @@
                 >
                   <div
                     :for={session <- user.sessions_with_duration}
-                    class="col-span-full grid grid-cols-subgrid pl-12 leading-snug text-grey-700 max-md:pl-10"
+                    class="col-span-full grid grid-cols-subgrid pl-12 text-grey-700 max-md:pl-10"
                   >
                     <p>{session.title}</p>
                     <p class="col-start-3 text-right text-nowrap max-md:col-start-2">
@@ -275,7 +275,7 @@
               </div>
             </div>
 
-            <div class="col-span-full grid grid-cols-subgrid items-center p-2 leading-snug">
+            <div class="col-span-full grid grid-cols-subgrid items-center p-2">
               <p class="text-sm text-grey-600">
                 {pgettext("project members table", "Total")}
               </p>

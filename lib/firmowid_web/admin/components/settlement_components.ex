@@ -79,10 +79,10 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
         <div class="flex min-w-0 flex-1 basis-72 items-center gap-4">
           <.org_logo logo={@logo} name={@selected_org.display_name} class="size-14 text-base" />
           <div class="min-w-0">
-            <h1 class="text-2xl/tight font-medium wrap-break-word text-grey-900">
+            <h1 class="text-2xl font-medium wrap-break-word text-grey-900">
               {@selected_org.display_name}
             </h1>
-            <div class="mbs-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm/snug text-grey-700">
+            <div class="mbs-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-grey-700">
               <span class="tabular-nums">NIP {@selected_org.nip}</span>
               <.stage_badge stage={@stage} />
             </div>
@@ -137,11 +137,11 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
       </dl>
 
       <div id="organization-progress" class="border-bs border-grey-200 pbs-6">
-        <h2 class="text-base/tight font-medium text-grey-900">{gettext("Progress in Firmowid")}</h2>
+        <h2 class="text-base font-medium text-grey-900">{gettext("Progress in Firmowid")}</h2>
         <div class="mbs-4 grid gap-x-12 gap-y-5 sm:grid-cols-2">
           <div>
-            <h3 class="text-sm/snug text-grey-600">{gettext("Setup")}</h3>
-            <dl class="mbs-2 flex flex-col gap-2 text-sm/snug">
+            <h3 class="text-sm text-grey-600">{gettext("Setup")}</h3>
+            <dl class="mbs-2 flex flex-col gap-2 text-sm">
               <.fact
                 label={gettext("First steps")}
                 tone={fact_tone(not is_nil(@selected_org.onboarding_completed_at))}
@@ -161,8 +161,8 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
           </div>
 
           <div>
-            <h3 class="text-sm/snug text-grey-600">{gettext("Usage")}</h3>
-            <dl class="mbs-2 flex flex-col gap-2 text-sm/snug">
+            <h3 class="text-sm text-grey-600">{gettext("Usage")}</h3>
+            <dl class="mbs-2 flex flex-col gap-2 text-sm">
               <.fact
                 label={gettext("Sales invoices")}
                 tone={fact_tone(@progress.overview.sales_invoices_count > 0)}
@@ -212,8 +212,8 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   def plan_panel(assigns) do
     ~H"""
     <section id="plan" class="flex flex-col gap-4 rounded-lg bg-white p-6 shadow-card">
-      <h2 class="text-base/tight font-medium text-grey-900">{gettext("Plan")}</h2>
-      <dl class="flex flex-col gap-2 text-sm/snug">
+      <h2 class="text-base font-medium text-grey-900">{gettext("Plan")}</h2>
+      <dl class="flex flex-col gap-2 text-sm">
         <div class="flex items-baseline justify-between gap-4">
           <dt class="text-grey-700">{gettext("Billing")}</dt>
           <dd class="text-right font-medium text-grey-900">
@@ -257,7 +257,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
         </.button>
       </.form>
 
-      <div class="flex flex-col gap-2 text-sm/snug text-grey-700">
+      <div class="flex flex-col gap-2 text-sm text-grey-700">
         <p>
           {gettext(
             "A plan change applies to the current and future months. The historical snapshot below stays unchanged."
@@ -330,8 +330,8 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   defp detail(assigns) do
     ~H"""
     <div class="flex min-w-0 flex-col gap-1">
-      <dt class="text-sm/snug text-grey-700">{@label}</dt>
-      <dd class="text-base/snug text-grey-900">{render_slot(@inner_block)}</dd>
+      <dt class="text-sm text-grey-700">{@label}</dt>
+      <dd class="text-base text-grey-900">{render_slot(@inner_block)}</dd>
     </div>
     """
   end
@@ -399,23 +399,23 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
     ~H"""
     <section class="flex flex-col gap-5 rounded-lg bg-white p-6 shadow-card">
       <div class="flex flex-col gap-1">
-        <h2 class="text-base/tight font-medium text-grey-900">
+        <h2 class="text-base font-medium text-grey-900">
           {gettext("Organization activity")}
         </h2>
-        <p class="text-sm/snug text-grey-700">
+        <p class="text-sm text-grey-700">
           {gettext(
             "Recorded events in the organization, independent of the selected billing month. The numbers cover the last 30 days (rolling 720 hours). These are not sign-in dates."
           )}
         </p>
       </div>
       <.trace_table rows={activity_rows(@activity)} />
-      <p class="text-sm/snug text-grey-700 tabular-nums">
+      <p class="text-sm text-grey-700 tabular-nums">
         {last_sign_in_text(@activity.last_sign_in)}
       </p>
 
       <div class="flex flex-col gap-1 border-bs border-grey-200 pbs-5">
-        <h3 class="text-sm/snug font-medium text-grey-900">{gettext("Paid features")}</h3>
-        <p class="text-sm/snug text-grey-700">
+        <h3 class="text-sm font-medium text-grey-900">{gettext("Paid features")}</h3>
+        <p class="text-sm text-grey-700">
           {gettext(
             "Features the pricing page offers only in paid plans. Today every plan can use them."
           )}
@@ -432,13 +432,13 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   def support_access_panel(assigns) do
     ~H"""
     <section id="support-access" class="flex flex-col gap-4 rounded-lg bg-white p-6 shadow-card">
-      <h2 class="text-base/tight font-medium text-grey-900">
+      <h2 class="text-base font-medium text-grey-900">
         {gettext("Firmowid team access to this organization")}
       </h2>
-      <p :if={@accesses == []} class="text-sm/snug text-grey-700">
+      <p :if={@accesses == []} class="text-sm text-grey-700">
         {gettext("No Firmowid team access to this organization has been recorded.")}
       </p>
-      <div :if={@accesses != []} class="divide-y divide-grey-200 text-sm/snug">
+      <div :if={@accesses != []} class="divide-y divide-grey-200 text-sm">
         <dl :for={access <- @accesses} class="flex flex-col gap-1 py-3 first:pbs-0 last:pbe-0">
           <div class="break-all">
             <dt class="sr-only">{pgettext("support access", "Who")}</dt>
@@ -471,9 +471,9 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
 
   defp trace_table(assigns) do
     ~H"""
-    <table class="w-full text-sm/snug">
+    <table class="w-full text-sm">
       <thead>
-        <tr class="text-xs/snug text-grey-600">
+        <tr class="text-xs text-grey-600">
           <th scope="col" class="pbe-2 text-start font-normal"></th>
           <th scope="col" class="ps-3 pbe-2 text-end font-normal">
             {pgettext("activity column", "Last")}
@@ -542,10 +542,10 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
     >
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex max-w-3xl flex-col gap-1">
-          <h2 class="text-base/tight font-medium text-grey-900">
+          <h2 class="text-base font-medium text-grey-900">
             {gettext("Organization deletion")}
           </h2>
-          <p class="text-sm/snug text-grey-700">
+          <p class="text-sm text-grey-700">
             {gettext(
               "Deleting the organization and its data from the database is permanent. User accounts are kept and detached from the organization. Data in external services is cleaned up immediately; if that fails, it may require manual intervention, and full data deletion happens within 30 days."
             )}
@@ -616,12 +616,12 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex min-w-0 flex-1 basis-72 flex-col gap-1">
           <div class="flex flex-wrap items-center gap-3">
-            <h2 class="text-base/tight font-medium text-grey-900">
+            <h2 class="text-base font-medium text-grey-900">
               {gettext("Settlement worksheet")}
             </h2>
             <.badge>{status_chip_label(@status)}</.badge>
           </div>
-          <p class="text-sm/snug text-grey-700">
+          <p class="text-sm text-grey-700">
             {status_description(@status)}
             <span :if={@status.kind == :snapshot} class="tabular-nums">
               {gettext("Frozen %{date}", date: format_local_datetime(@status.frozen_at))}
@@ -640,8 +640,8 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
       <div class="grid gap-10 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
         <div class="flex flex-col gap-6">
           <div class="flex flex-col gap-2">
-            <h3 class="text-sm/snug font-medium text-grey-900">{gettext("Plan")}</h3>
-            <dl class="divide-y divide-grey-200 text-sm/snug">
+            <h3 class="text-sm font-medium text-grey-900">{gettext("Plan")}</h3>
+            <dl class="divide-y divide-grey-200 text-sm">
               <div class="flex items-center justify-between gap-4 py-2">
                 <dt class="text-grey-700">{gettext("Plan for the selected month")}</dt>
                 <dd class="font-medium text-grey-900">{@worksheet.selected_plan_label}</dd>
@@ -656,26 +656,26 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
           </div>
 
           <div class="flex flex-col gap-2">
-            <h3 class="text-sm/snug font-medium text-grey-900">
+            <h3 class="text-sm font-medium text-grey-900">
               {gettext("Plan that fits the usage")}
             </h3>
-            <div class="flex items-center justify-between gap-4 py-2 text-sm/snug">
+            <div class="flex items-center justify-between gap-4 py-2 text-sm">
               <span class={fitting_plan_styles(@worksheet)}>{@worksheet.fitting_plan_label}</span>
               <span class="font-medium text-grey-900 tabular-nums">
                 {@worksheet.fitting_plan_price_text}
               </span>
             </div>
-            <p :if={@worksheet.over_limit?} class="text-sm/snug text-grey-700">
+            <p :if={@worksheet.over_limit?} class="text-sm text-grey-700">
               {gettext("The usage is above the limits of the assigned plan.")}
             </p>
           </div>
         </div>
 
         <div class="flex flex-col gap-2">
-          <h3 class="text-sm/snug font-medium text-grey-900">{gettext("Usage counters")}</h3>
+          <h3 class="text-sm font-medium text-grey-900">{gettext("Usage counters")}</h3>
           <div class="divide-y divide-grey-200 rounded-sm bg-grey-50 px-4">
             <div :for={row <- @worksheet.usage_rows} class="flex flex-col gap-2 py-3">
-              <div class="flex items-start justify-between gap-4 text-sm/snug">
+              <div class="flex items-start justify-between gap-4 text-sm">
                 <div class="min-w-0">
                   <p class="text-grey-900">{row.label}</p>
                   <p class="text-grey-700">{row.context}</p>
@@ -693,7 +693,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
                 <div class={counter_bar_fill_styles(row)} style={"width: #{row.bar_width}%"}></div>
               </div>
 
-              <div class="flex items-center justify-between gap-4 text-xs/snug text-grey-700">
+              <div class="flex items-center justify-between gap-4 text-xs text-grey-700">
                 <span>{gettext("Included in the price: %{units}", units: row.limit_text)}</span>
                 <span :if={row.usage_text}>{row.usage_text}</span>
               </div>
@@ -708,7 +708,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   @doc "Renders the message shown when there is no organization to settle."
   def empty_state(assigns) do
     ~H"""
-    <section class="rounded-lg bg-white p-6 text-sm/snug text-grey-700 shadow-card">
+    <section class="rounded-lg bg-white p-6 text-sm text-grey-700 shadow-card">
       {gettext("No organizations to settle.")}
     </section>
     """

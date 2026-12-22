@@ -16,13 +16,13 @@ defmodule FirmowidWeb.Payroll.Components.MonthlyPayout do
     ~H"""
     <section id="monthly-payout" class="flex min-w-0 flex-col gap-4">
       <div class="flex flex-col gap-1">
-        <h3 class="text-sm/snug text-grey-700">{gettext("Amount to pay")}</h3>
-        <p class="text-2xl/snug font-semibold text-grey-900 tabular-nums">{@amount || "—"}</p>
-        <p class="text-xs/snug text-grey-600">{TimeFormatter.format_date(@month, "LLLL yyyy")}</p>
+        <h3 class="text-sm text-grey-700">{gettext("Amount to pay")}</h3>
+        <p class="text-2xl font-semibold text-grey-900 tabular-nums">{@amount || "—"}</p>
+        <p class="text-xs text-grey-600">{TimeFormatter.format_date(@month, "LLLL yyyy")}</p>
       </div>
 
       <%= if @amount do %>
-        <div class="flex flex-col gap-2 border-bs border-grey-200 pbs-4 text-sm/snug tabular-nums">
+        <div class="flex flex-col gap-2 border-bs border-grey-200 pbs-4 text-sm tabular-nums">
           <dl class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 font-medium">
             <dt>{gross_label(@calculation.gross_source)}</dt>
             <dd class="text-end text-nowrap text-grey-600">{@calculation.result.gross}</dd>
@@ -37,7 +37,7 @@ defmodule FirmowidWeb.Payroll.Components.MonthlyPayout do
           </dl>
         </div>
       <% else %>
-        <div class="flex flex-col gap-2 border-bs border-grey-200 pbs-4 text-sm/snug">
+        <div class="flex flex-col gap-2 border-bs border-grey-200 pbs-4 text-sm">
           <p class="font-medium">{status_label(@calculation)}</p>
           <ul
             :if={@calculation}

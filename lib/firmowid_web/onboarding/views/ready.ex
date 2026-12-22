@@ -253,7 +253,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
             {pgettext("registration", "You can get started.")}
           <% end %>
         </h1>
-        <p class="text-base/[22px] text-grey-700">
+        <p class="text-base text-grey-700">
           <%= if all_connected?(@connections) do %>
             {pgettext("registration", "The card has all the stamps.")}
           <% else %>
@@ -273,7 +273,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
       >
         <input type="hidden" name="organizacja" value={@organization.id} />
         <div class="flex flex-col gap-3">
-          <div class="flex flex-col gap-0.5 text-sm/5">
+          <div class="flex flex-col gap-0.5 text-sm">
             <p id="heard-label" class="font-medium text-grey-900">
               {pgettext("registration", "Where did you hear about Firmowid?")}
             </p>

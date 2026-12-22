@@ -39,7 +39,7 @@ defmodule FirmowidWeb.Settings.Components.Integrations do
           <span class="mbs-4 text-lg font-semibold text-grey-900">
             {Navigation.integration_title(integration)}
           </span>
-          <span class="mbs-1 flex-1 text-sm/snug text-grey-700">{description(integration)}</span>
+          <span class="mbs-1 flex-1 text-sm text-grey-700">{description(integration)}</span>
           <.integration_preview integration={integration} />
           <span class="mbs-5 flex items-center gap-1 border-t border-grey-200 pbs-4 text-sm font-medium text-grey-900">
             {call_to_action(integration)}
@@ -146,7 +146,7 @@ defmodule FirmowidWeb.Settings.Components.Integrations do
       <div class="text-base font-medium text-grey-900">{render_slot(@title)}</div>
       <div
         :for={content <- @content}
-        class={["col-start-2 mbs-1 text-sm/snug text-grey-700", @content_class]}
+        class={["col-start-2 mbs-1 text-sm text-grey-700", @content_class]}
       >
         {render_slot(content)}
       </div>

@@ -37,7 +37,7 @@ defmodule FirmowidWeb.Auth.Views.DisabledAccount do
       <div class="flex flex-col gap-6">
         <hr class="border-grey-200" />
 
-        <p class="text-sm/normal text-grey-600">
+        <p class="text-sm text-grey-600">
           <.link
             kind="unstyled"
             navigate={~p"/zaloguj"}

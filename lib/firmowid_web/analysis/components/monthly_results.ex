@@ -30,11 +30,11 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
       aria-labelledby="analysis-monthly-results-title"
       class="@container flex flex-col gap-3 pt-4"
     >
-      <h2 id="analysis-monthly-results-title" class="text-lg/[1.3] font-medium text-grey-900">
+      <h2 id="analysis-monthly-results-title" class="text-lg font-medium text-grey-900">
         {gettext("Month by month")}
       </h2>
       <%!-- Separate rows: each month is a white card 8px from the next. --%>
-      <table class="-my-2 w-full border-separate border-spacing-x-0 border-spacing-y-2 text-sm/[1.35] tabular-nums">
+      <table class="-my-2 w-full border-separate border-spacing-x-0 border-spacing-y-2 text-sm tabular-nums">
         <thead>
           <tr class="text-grey-600 [&>th]:py-1 [&>th]:font-normal">
             <th scope="col" class="ps-4 text-start">{gettext("Month")}</th>

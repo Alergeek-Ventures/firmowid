@@ -27,7 +27,7 @@ defmodule FirmowidWeb.Infrastructure.Components.UploadBadge do
         gettext("The files are being processed and will be available in Firmowid in a few moments")
       }
       data-upload-badge
-      class="flex items-center justify-center rounded-full bg-rust-600 px-1 text-[0.6875rem]/none font-semibold text-white tabular-nums motion-safe:animate-pulse"
+      class="flex items-center justify-center rounded-full bg-rust-600 px-1 text-caps-sm/none font-semibold text-white tabular-nums motion-safe:animate-pulse"
     >
       <Lucideicons.arrow_up
         :if={@uploading > 0 or @processing == 1}

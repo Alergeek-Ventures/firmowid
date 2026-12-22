@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
               {gettext("Current plan")}
             </h2>
 
-            <p class="max-w-prose text-sm/snug text-grey-700">
+            <p class="max-w-prose text-sm text-grey-700">
               {gettext("The plan assigned to your organization and what it includes.")}
             </p>
           </div>
@@ -79,7 +79,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
             <div class="space-y-3">
               <%= for row <- @worksheet.usage_rows do %>
-                <div class="flex items-start justify-between gap-4 text-sm/snug">
+                <div class="flex items-start justify-between gap-4 text-sm">
                   <p class="min-w-0 text-grey-900">{row.label}</p>
                   <p class="shrink-0 text-right text-grey-700">
                     {gettext("Included in the price: %{units}", units: row.limit_text)}
@@ -89,7 +89,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
             </div>
           </div>
 
-          <div :if={@worksheet.over_limit?} class="space-y-2 rounded-lg bg-rust-100 p-4 text-sm/snug">
+          <div :if={@worksheet.over_limit?} class="space-y-2 rounded-lg bg-rust-100 p-4 text-sm">
             <h3 class="leading-none font-medium text-grey-900">
               {gettext("Above the plan limits")}
             </h3>
@@ -104,7 +104,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
           <div
             :if={!@worksheet.over_limit?}
-            class="rounded-lg bg-grey-50 p-4 text-sm/[1.35] text-grey-700"
+            class="rounded-lg bg-grey-50 p-4 text-sm text-grey-700"
           >
             {gettext("Your current usage is within the plan limits.")}
           </div>
@@ -155,7 +155,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
               </div>
 
               <dl
-                class="mt-4 grid grid-rows-subgrid text-sm/snug"
+                class="mt-4 grid grid-rows-subgrid text-sm"
                 style={"grid-row: span #{length(@purchase.quotas)}"}
               >
                 <div
@@ -173,7 +173,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
               <div>
                 <div :if={plan in PlanCatalog.paid_plans()} class="border-t border-grey-200 pt-4">
                   <p class="text-sm font-medium text-grey-900">{added_heading(plan)}</p>
-                  <ul class="mt-2 space-y-1.5 text-sm/snug text-grey-700">
+                  <ul class="mt-2 space-y-1.5 text-sm text-grey-700">
                     <li :for={{label, _value} <- PlanOffer.added(plan)} class="flex gap-2">
                       <.icon name="hero-check-mini" class="mt-0.5 size-4 shrink-0 text-grey-900" />
                       <span>{label}</span>
@@ -211,7 +211,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
             <h2 class="text-base/none font-semibold text-grey-900">
               {gettext("Current counters")}
             </h2>
-            <p class="max-w-prose text-sm/snug text-grey-700">
+            <p class="max-w-prose text-sm text-grey-700">
               {gettext("What your organization uses right now.")}
             </p>
           </div>
@@ -220,7 +220,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
             <div class="divide-y divide-grey-200">
               <%= for row <- @worksheet.usage_rows ++ List.wrap(@ocr_documents_row) do %>
                 <div class="space-y-2 py-4 first:pt-0 last:pb-0">
-                  <div class="flex items-start justify-between gap-4 text-sm/snug">
+                  <div class="flex items-start justify-between gap-4 text-sm">
                     <div class="min-w-0">
                       <p class="text-grey-900">{row.label}</p>
                       <p class="text-grey-700">{row.context}</p>
@@ -242,7 +242,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                     </div>
                   </div>
 
-                  <div class="flex items-center justify-between gap-4 text-xs/snug text-grey-700">
+                  <div class="flex items-center justify-between gap-4 text-xs text-grey-700">
                     <span>{gettext("Included in the price: %{units}", units: row.limit_text)}</span>
                     <span :if={row.usage_text}>{row.usage_text}</span>
                   </div>
@@ -253,7 +253,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
         </section>
       </div>
     <% else %>
-      <div class="rounded-lg bg-grey-50 p-4 text-sm/[1.35] text-grey-700">
+      <div class="rounded-lg bg-grey-50 p-4 text-sm text-grey-700">
         {gettext("This preview is available only to the organization owner.")}
       </div>
     <% end %>
@@ -268,7 +268,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
   defp funding(%{subscription: %{}} = assigns) do
     ~H"""
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class={["text-sm/snug", payment_line_styles(@subscription)]}>
+      <p class={["text-sm", payment_line_styles(@subscription)]}>
         {payment_line(@subscription)}
       </p>
       <.button
@@ -287,7 +287,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
 
   defp funding(%{plan_granted?: true} = assigns) do
     ~H"""
-    <p class="text-sm/snug text-grey-700">
+    <p class="text-sm text-grey-700">
       {gettext("This plan is granted to your organization. Nothing is charged for it.")}
     </p>
     """
@@ -367,10 +367,10 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
   defp plan_badge_label(:no_plan), do: gettext("no plan")
   defp plan_badge_label(_plan), do: gettext("active")
 
-  defp plan_badge_styles(:no_plan), do: "rounded-full bg-grey-200 px-3 py-1 text-sm/tight text-grey-700"
+  defp plan_badge_styles(:no_plan), do: "rounded-full bg-grey-200 px-3 py-1 text-sm text-grey-700"
 
   defp plan_badge_styles(_plan) do
-    "rounded-full bg-rust-100 px-3 py-1 text-sm/tight text-rust-700"
+    "rounded-full bg-rust-100 px-3 py-1 text-sm text-rust-700"
   end
 
   defp counter_bar_fill_styles(%{over_limit: over_limit}) when over_limit > 0, do: "h-full rounded-full bg-rust-500"

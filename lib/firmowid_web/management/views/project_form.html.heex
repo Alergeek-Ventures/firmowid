@@ -7,10 +7,10 @@
   >
     <div class="flex flex-row items-start justify-between">
       <div class="space-y-1">
-        <p :if={@live_action == :edit} class="text-sm/snug text-grey-600">
+        <p :if={@live_action == :edit} class="text-sm text-grey-600">
           {@project.name}
         </p>
-        <p class="flex flex-row items-center gap-4 text-2xl/tight font-medium">
+        <p class="flex flex-row items-center gap-4 text-2xl font-medium">
           {case @live_action do
             :new -> gettext("New project")
             :edit -> gettext("Edit project")
@@ -123,7 +123,7 @@
                 if (data.results.length === 0) {
                   const info = document.createElement("p");
                   info.textContent = this.el.dataset.noResults;
-                  info.className = "p-2 text-sm/snug";
+                  info.className = "p-2 text-sm";
                   list.appendChild(info);
                 }
               },
@@ -132,7 +132,7 @@
               tabSelect: true,
             },
             resultItem: {
-              class: "p-2 cursor-pointer rounded hover:bg-grey-100 text-sm/snug truncate text-nowrap",
+              class: "p-2 cursor-pointer rounded hover:bg-grey-100 text-sm truncate text-nowrap",
               selected: "bg-grey-100",
               element: (item, data) => {
                 // Names are member-controlled, so build nodes instead of HTML strings.
@@ -191,7 +191,7 @@
         id="project_users_list"
         class="flex flex-1 items-center justify-center rounded-lg border border-grey-200 p-6"
       >
-        <p class="max-w-sm text-center text-sm/snug text-balance text-grey-700">
+        <p class="max-w-sm text-center text-sm text-balance text-grey-700">
           {gettext(
             "To add an employee to this project, type their first or last name, then click the chosen person in the results list."
           )}

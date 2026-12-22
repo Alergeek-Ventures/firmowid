@@ -41,10 +41,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <div class="flex min-w-0 items-center gap-3">
         <.account_badge account={Map.get(@transaction, :bank_account)} />
         <div class="flex min-w-0 flex-col">
-          <h1 class="truncate text-2xl/tight font-semibold text-grey-900">
+          <h1 class="truncate text-2xl font-semibold text-grey-900">
             {@transaction.counterparty_display_name}
           </h1>
-          <p id="transaction-account-line" class="text-sm/[normal] font-medium text-grey-700">
+          <p id="transaction-account-line" class="text-sm font-medium text-grey-700">
             {account_line(@transaction)}
           </p>
         </div>
@@ -90,7 +90,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         <p
           id="transaction-upload-status"
           role="status"
-          class="flex items-center gap-1.5 text-xs/[1.4] font-medium whitespace-nowrap text-grey-700"
+          class="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-grey-700"
         >
           <%!-- The upload badge's pulse (rust-600, Tailwind's pulse); it stands still under reduced motion. --%>
           <span
@@ -392,7 +392,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   defp options(assigns) do
     ~H"""
     <div :if={@assistant? or @can_skip? or @invoice_upload != []} class="flex flex-col gap-3 pt-4">
-      <h3 :if={@heading?} class="text-sm/normal font-medium text-grey-900">
+      <h3 :if={@heading?} class="text-sm font-medium text-grey-900">
         {gettext("What else can you do?")}
       </h3>
       <InvoicePage.option_row :if={@invoice_upload != []}>
@@ -471,7 +471,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   # "98% · matched automatically" with the model's score bars, or just how it was matched.
   defp match_origin(%{match: %{source: :auto_match, confidence_score: score}} = assigns) when is_number(score) do
     ~H"""
-    <p class="flex min-w-0 items-center text-xs/[1.4] font-medium text-grey-600">
+    <p class="flex min-w-0 items-center text-xs font-medium text-grey-600">
       <InvoicePage.match_score id={@id} score={@match.confidence_score} highest_green />
       <span class="truncate whitespace-pre"> · {pgettext("transaction page", "matched automatically")}</span>
     </p>
@@ -482,7 +482,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     assigns = assign(assigns, :text, origin_text(source))
 
     ~H"""
-    <p id={@id} class="truncate text-xs/[1.4] font-medium text-grey-600">{@text}</p>
+    <p id={@id} class="truncate text-xs font-medium text-grey-600">{@text}</p>
     """
   end
 
@@ -505,23 +505,23 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           :if={@card.navigate}
           kind="unstyled"
           navigate={@card.navigate}
-          class="truncate text-sm/normal font-medium text-grey-900 group-hover:underline after:absolute after:inset-0 after:content-['']"
+          class="truncate text-sm font-medium text-grey-900 group-hover:underline after:absolute after:inset-0 after:content-['']"
         >
           {@card.title}
         </.link>
-        <p :if={!@card.navigate} class="truncate text-sm/normal font-medium text-grey-900">
+        <p :if={!@card.navigate} class="truncate text-sm font-medium text-grey-900">
           {@card.title}
         </p>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <p class="truncate text-xs/[1.4] font-medium text-grey-600">{@card.meta}</p>
-          <p :if={@card.note} class="truncate text-xs/[1.4] font-medium text-grey-600">
+          <p class="truncate text-xs font-medium text-grey-600">{@card.meta}</p>
+          <p :if={@card.note} class="truncate text-xs font-medium text-grey-600">
             {@card.note}
           </p>
           <.match_origin :if={@card.match} id={"match-origin-#{@card.id}"} match={@card.match} />
         </div>
       </div>
       <p class={[
-        "text-sm/normal font-medium whitespace-nowrap",
+        "text-sm font-medium whitespace-nowrap",
         if(@accent == "rust", do: "text-rust-700", else: "text-teal-700")
       ]}>
         {@card.amount}

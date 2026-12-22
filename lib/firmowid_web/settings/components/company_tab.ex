@@ -237,7 +237,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
             input_class="w-full sm:max-w-sm"
           />
         </Helpers.settings_field>
-        <p class="text-sm/snug text-grey-600">
+        <p class="text-sm text-grey-600">
           {gettext(
             "Invoices sent from Firmowid come from faktury@mail.firmowid.pl with your company's name. When a client replies, the reply goes to this address, or to the owner's address when it is empty."
           )}
@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           color="teal"
           disabled={not @included?}
         />
-        <p class="text-sm/snug text-grey-600">
+        <p class="text-sm text-grey-600">
           {gettext(
             "Invoices lose the footer “Invoice generated with Firmowid.pl”, and invoice emails to clients the note that the invoice was issued in Firmowid."
           )}
@@ -331,7 +331,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           color="teal"
           disabled={not @reminders_included?}
         />
-        <p class="text-sm/snug text-grey-600">
+        <p class="text-sm text-grey-600">
           {pgettext(
             "company settings",
             "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue."
@@ -357,7 +357,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
     <p
       id="organization-register-status"
       data-result={@register.result}
-      class="text-sm/snug text-grey-700"
+      class="text-sm text-grey-700"
     >
       <span class={[@register.danger? && "font-medium text-brick-700"]}>{@register.label}</span>
       <span :if={@register.meta}>· {@register.meta}</span>
@@ -409,7 +409,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         </div>
       </div>
 
-      <div :if={Enum.empty?(@bank_accounts)} class="text-sm/[1.35] text-grey-700">
+      <div :if={Enum.empty?(@bank_accounts)} class="text-sm text-grey-700">
         {gettext("No bank accounts have been added yet.")}
       </div>
 
@@ -439,7 +439,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           <.icon name="hero-arrow-path" class="size-5 animate-spin" />
         </span>
 
-        <div class="space-y-1 text-sm/[1.35] text-grey-900">
+        <div class="space-y-1 text-sm text-grey-900">
           <p class="font-medium">{gettext("The bank connection is being set up.")}</p>
           <p>
             {gettext(
@@ -752,7 +752,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   defp bank_detail_row(assigns) do
     ~H"""
     <label for={@for} class="text-sm text-grey-700">{@label}</label>
-    <div class="text-base/snug">
+    <div class="text-base">
       {render_slot(@inner_block)}
     </div>
     """

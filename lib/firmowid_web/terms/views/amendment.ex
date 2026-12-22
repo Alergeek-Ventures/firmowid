@@ -101,7 +101,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
         <h1 class="page-title">
           {heading(@owner?, @suspended?, @organization.display_name, @date)}
         </h1>
-        <p class="mt-4 text-[1.0625rem]/relaxed text-grey-700">
+        <p class="mt-4 text-h5 text-grey-700">
           {lead(@owner?, @suspended?, @decision, @organization.display_name, @date)}
         </p>
 
@@ -110,8 +110,8 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
           class="mt-8 rounded-2xl border border-grey-300 bg-white p-5 sm:p-6"
         >
           <h2 class="text-xl font-semibold text-grey-900">{@summary.title}</h2>
-          <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">{@summary.body}</p>
-          <.document_links class="mt-4 text-[0.9375rem]" />
+          <p class="mt-1.5 text-sm text-grey-700">{@summary.body}</p>
+          <.document_links class="mt-4 text-sm" />
           <.decision_form
             :if={@owner?}
             id="terms-decision"
@@ -120,7 +120,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
           />
         </section>
 
-        <p :if={@can_close?} class="mt-6 text-[0.9375rem]/relaxed text-grey-700">
+        <p :if={@can_close?} class="mt-6 text-sm text-grey-700">
           {gettext("If you do not agree to the new terms, you can delete your account.")}
           <.button
             id="terms-close-account"
@@ -144,7 +144,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
           for={%{}}
           id="terms-switch"
           action={~p"/organizacja/przelacz"}
-          class="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.9375rem]/relaxed text-grey-700"
+          class="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-grey-700"
         >
           {gettext("Go to another company:")}
           <.button

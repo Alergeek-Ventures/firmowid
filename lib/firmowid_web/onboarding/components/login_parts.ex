@@ -18,7 +18,7 @@ defmodule FirmowidWeb.Onboarding.Components.LoginParts do
     assigns = assign(assigns, :parts, parts)
 
     ~H"""
-    <p class="text-sm/5 text-grey-600"><.terms_part :for={part <- @parts} part={part} /></p>
+    <p class="text-sm text-grey-600"><.terms_part :for={part <- @parts} part={part} /></p>
     """
   end
 
@@ -61,7 +61,7 @@ defmodule FirmowidWeb.Onboarding.Components.LoginParts do
 
   def change_email(assigns) do
     ~H"""
-    <p class="flex items-center gap-1 text-sm/5 text-grey-600">
+    <p class="flex items-center gap-1 text-sm text-grey-600">
       {pgettext("registration", "Not this address?")}
       <.link
         id="change-email"

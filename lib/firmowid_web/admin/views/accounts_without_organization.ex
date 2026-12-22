@@ -36,19 +36,19 @@ defmodule FirmowidWeb.Admin.Views.AccountsWithoutOrganization do
     <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 py-4">
       <AdminTabs.admin_tabs active={:accounts_without_organization} />
 
-      <p class="text-sm/snug text-grey-700">
+      <p class="text-sm text-grey-700">
         {gettext(
           "People who signed up but have not created a company yet. Employees are not here: accepting an invitation adds them to its company."
         )}
       </p>
 
-      <p :if={@accounts == []} class="text-sm/snug text-grey-700">
+      <p :if={@accounts == []} class="text-sm text-grey-700">
         {gettext("Every account belongs to a company.")}
       </p>
 
       <div :if={@accounts != []} class="overflow-x-auto rounded-sm bg-white">
-        <table id="accounts-without-organization" class="w-full text-left text-sm/snug">
-          <thead class="border-b border-grey-200 text-xs/tight text-grey-700">
+        <table id="accounts-without-organization" class="w-full text-left text-sm">
+          <thead class="border-b border-grey-200 text-xs text-grey-700">
             <tr>
               <th class="px-4 py-3 font-normal">{gettext("E-mail")}</th>
               <th class="px-4 py-3 font-normal">{gettext("Registered")}</th>

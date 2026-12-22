@@ -35,7 +35,7 @@
       phx-click="toggle_wages_view"
     >
       <:label_slot>
-        <span class="text-sm/[1.35] text-grey-700 group-has-[input:disabled]/switch:text-grey-400">
+        <span class="text-sm text-grey-700 group-has-[input:disabled]/switch:text-grey-400">
           {gettext("Payroll view")}
         </span>
       </:label_slot>
@@ -73,7 +73,7 @@
               # An empty archive keeps the heading's room, so the empty state stays in place.
               (@live_action == :archive and @employees == []) && "invisible",
               # below the sticky toolbar: a row of big (h-9) buttons with py-6 around it
-              "top-21 py-1 text-sm/[1.35] text-grey-600"
+              "top-21 py-1 text-sm text-grey-600"
             ]
           }
           phx-hook="ScrollStyle"
@@ -166,7 +166,7 @@
                 true -> gettext("There are no active employees to show.")
               end
             }
-            class="col-span-full gap-4! py-16! [&_p]:leading-[normal] [&_p+div]:max-w-none [&_p+div]:leading-[1.35]"
+            class="[&_p+ col-span-full gap-4! py-16! [&_p+div]:max-w-none"
           >
             <:icon><.figma_icon name="zespol" class="text-grey-400" /></:icon>
             <%= if @search == "" and @live_action == :archive do %>
@@ -227,13 +227,13 @@
                 </.link>
                 <span
                   :if={is_nil(employee.member.user_id)}
-                  class="shrink-0 text-xs/snug text-grey-600"
+                  class="shrink-0 text-xs text-grey-600"
                 >
                   {gettext("Account closed")}
                 </span>
                 <span
                   :if={@view != :standard and MonthlyPayout.amount(employee.monthly_payout)}
-                  class="shrink-0 rounded-sm bg-grey-100 px-1.5 py-0.5 text-xs/snug text-grey-700"
+                  class="shrink-0 rounded-sm bg-grey-100 px-1.5 py-0.5 text-xs text-grey-700"
                 >
                   {PayoutEstimates.contract_label(employee.monthly_payout.result.variant)}
                 </span>
@@ -330,8 +330,8 @@
                   <span class={[
                     "text-nowrap transition-[color,font-size] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none",
                     if(@view == :wage_editor,
-                      do: "text-sm/[1.35] text-grey-600",
-                      else: "text-base/[1.35] text-grey-900"
+                      do: "text-sm text-grey-600",
+                      else: "text-base text-grey-900"
                     )
                   ]}>
                     {gettext("PLN/h")}
@@ -425,7 +425,7 @@
         class="flex flex-col gap-2 has-[h2]:pbe-14"
       >
         <%= if @invites != [] and @live_action == :index do %>
-          <h2 class="mbs-4 px-4 text-sm/snug text-grey-700">{gettext("Active invitations")}</h2>
+          <h2 class="mbs-4 px-4 text-sm text-grey-700">{gettext("Active invitations")}</h2>
           <.invite_row
             :for={invite <- @invites}
             invite={invite}

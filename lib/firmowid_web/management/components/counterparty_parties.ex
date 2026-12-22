@@ -185,7 +185,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
       </div>
 
       <ul :if={@party_of != []} id={"#{@id}-party-of"} class="mt-4 space-y-1">
-        <li :for={relation <- @party_of} class="text-sm/snug text-grey-700">
+        <li :for={relation <- @party_of} class="text-sm text-grey-700">
           {gettext("%{role} on the invoices of:", role: ThirdPartyRoles.party_label(relation))}
           <.link
             kind="text"
@@ -205,18 +205,18 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
                 <.link
                   kind="unstyled"
                   navigate={Navigation.counterparty_path(relation.party_id)}
-                  class="truncate text-base/snug font-medium text-grey-900 hover:underline"
+                  class="truncate text-base font-medium text-grey-900 hover:underline"
                 >
                   {relation.party.display_label}
                 </.link>
                 <span
                   :if={relation.is_default}
-                  class="rounded-full bg-grey-200 px-2 py-0.5 text-xs/snug whitespace-nowrap text-grey-700"
+                  class="rounded-full bg-grey-200 px-2 py-0.5 text-xs whitespace-nowrap text-grey-700"
                 >
                   {gettext("suggested first")}
                 </span>
               </div>
-              <p class="text-sm/snug text-grey-700">
+              <p class="text-sm text-grey-700">
                 {ThirdPartyRoles.party_label(relation)}
                 <span :if={relation.share}>
                   ({Decimal.to_string(Decimal.normalize(relation.share), :normal)}%)
@@ -278,7 +278,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
         </li>
       </ul>
 
-      <p :if={@relations == [] and @editing == nil} class="mt-4 text-sm/snug text-grey-600">
+      <p :if={@relations == [] and @editing == nil} class="mt-4 text-sm text-grey-600">
         {gettext("No third parties yet.")}
       </p>
 
@@ -350,7 +350,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
         value={@editing.form["is_default"]}
         label={gettext("Suggest right under the buyer on every new invoice")}
       />
-      <p :for={message <- @editing.errors} class="text-red-700 text-sm/snug" role="alert">
+      <p :for={message <- @editing.errors} class="text-red-700 text-sm" role="alert">
         {message}
       </p>
       <div class="flex flex-row justify-end gap-2">

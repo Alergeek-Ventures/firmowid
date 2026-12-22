@@ -329,7 +329,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
     ~H"""
     <span
       :if={@appearance == "text" or (@appearance == "row" and length(@tags) <= 1)}
-      class="text-sm/normal font-medium text-grey-900"
+      class="text-sm font-medium text-grey-900"
       title={Enum.map_join(@tags, ", ", &tag_label/1)}
     >
       {if @tags == [], do: gettext("Unassigned"), else: Enum.map_join(@tags, ", ", &tag_label/1)}

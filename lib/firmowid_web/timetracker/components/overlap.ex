@@ -28,7 +28,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
       </h3>
       <div class="flex flex-col gap-1 rounded-sm bg-grey-100 p-2">
         <.session_heading title={@title} project={@project} />
-        <p class="text-sm/[1.4] text-grey-600 tabular-nums">
+        <p class="text-sm text-grey-600 tabular-nums">
           {format_date_local(@date, @timezone)}, {format_datetime_local(@start_datetime, @timezone)} – {format_datetime_local(
             @end_datetime,
             @timezone
@@ -66,7 +66,7 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
           {trim_action_label(@action)}
         </.badge>
       </.session_heading>
-      <p class="text-sm/[1.4] text-grey-600 tabular-nums">
+      <p class="text-sm text-grey-600 tabular-nums">
         <span class="line-through">{time_range(@session.start_datetime, @session.end_datetime, @timezone)}</span>{trim_action_after(
           @action,
           @session,
@@ -86,8 +86,8 @@ defmodule FirmowidWeb.Timetracker.Components.Overlap do
     ~H"""
     <div class="flex items-center gap-2">
       {render_slot(@inner_block)}
-      <p class="min-w-0 flex-1 truncate text-sm/[1.4] font-medium text-grey-900">{@title}</p>
-      <p :if={@project} class="shrink-0 text-xs/[1.4] font-medium text-grey-600 uppercase">
+      <p class="min-w-0 flex-1 truncate text-sm font-medium text-grey-900">{@title}</p>
+      <p :if={@project} class="shrink-0 text-xs font-medium text-grey-600 uppercase">
         {@project.name}
       </p>
     </div>

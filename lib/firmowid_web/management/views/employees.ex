@@ -472,7 +472,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
       </h2>
       <dl class="flex flex-col gap-2">
         <div :for={{label, value} <- @rows} class="flex items-baseline justify-between gap-3 text-sm">
-          <dt class="truncate leading-[1.35] text-grey-700">{label}</dt>
+          <dt class="truncate text-grey-700">{label}</dt>
           <dd class="shrink-0 font-medium text-grey-900 tabular-nums">{value}</dd>
         </div>
       </dl>

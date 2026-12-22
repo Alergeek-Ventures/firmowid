@@ -185,7 +185,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
               navigate={@back}
               data-auth-step
               class={[
-                "group mb-4 flex w-fit items-center gap-1 rounded text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:relative max-lg:after:absolute max-lg:after:-inset-x-2 max-lg:after:-inset-y-4 max-lg:after:content-['']",
+                "group mb-4 flex w-fit items-center gap-1 rounded text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:relative max-lg:after:absolute max-lg:after:-inset-x-2 max-lg:after:-inset-y-4 max-lg:after:content-['']",
                 @back_hidden && "invisible"
               ]}
             >
@@ -240,31 +240,31 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
       }>
         <%!-- The design breaks the heading after "really"; the width holds that break
         while narrower screens wrap on their own. --%>
-        <p :if={@panel == :benefits} class="text-2xl/tight font-semibold lg:max-w-[440px]">
+        <p :if={@panel == :benefits} class="text-2xl font-semibold lg:max-w-[440px]">
           {gettext("See which projects really pay for themselves")}
         </p>
         <ul :if={@panel == :benefits} class="flex flex-col gap-3">
           <li class="flex items-start gap-3">
             <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
-            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+            <span class="text-base text-grey-200 sm:text-lg">
               {gettext("KSeF invoices download themselves")}
             </span>
           </li>
           <li class="flex items-start gap-3">
             <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
-            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+            <span class="text-base text-grey-200 sm:text-lg">
               {gettext("A bank transfer attaches itself to the invoice")}
             </span>
           </li>
           <li class="flex items-start gap-3">
             <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
-            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+            <span class="text-base text-grey-200 sm:text-lg">
               {gettext("It learns from your decisions - you confirm a counterparty's category once")}
             </span>
           </li>
           <li class="flex items-start gap-3">
             <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
-            <span class="text-base/[1.4] text-grey-200 sm:text-lg/[1.4]">
+            <span class="text-base text-grey-200 sm:text-lg">
               {gettext("Works in ChatGPT and Claude")}
             </span>
           </li>
@@ -346,7 +346,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     ~H"""
     <div class="flex items-center gap-3">
       <span class="h-px flex-1 bg-grey-200"></span>
-      <span class="text-sm/normal text-grey-600">{gettext("or by email")}</span>
+      <span class="text-sm text-grey-600">{gettext("or by email")}</span>
       <span class="h-px flex-1 bg-grey-200"></span>
     </div>
     """
@@ -367,7 +367,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
   def auth_field(assigns) do
     ~H"""
     <div>
-      <label for={@id} class="mb-1.5 block text-sm/[1.35] font-normal text-grey-700">{@label}</label>
+      <label for={@id} class="mb-1.5 block text-sm font-normal text-grey-700">{@label}</label>
       <div
         id={"password-field-#{@id}"}
         class="relative"
@@ -432,7 +432,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
           </svg>
         </.button>
       </div>
-      <p :for={message <- @errors} class="mt-1.5 text-sm/normal text-brick-600">{message}</p>
+      <p :for={message <- @errors} class="mt-1.5 text-sm text-brick-600">{message}</p>
     </div>
     """
   end
@@ -463,7 +463,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
     assigns = assign(assigns, :parts, parts)
 
     ~H"""
-    <p class={["text-sm/normal text-grey-600", @class]}>
+    <p class={["text-sm text-grey-600", @class]}>
       {render_slot(@inner_block)}
       <.terms_part :for={part <- @parts} part={part} />
     </p>

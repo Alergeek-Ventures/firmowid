@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
       :if={@filters != []}
       kind="unstyled"
       navigate={@analysis_path}
-      class="text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
+      class="text-xs font-medium text-grey-600 underline hover:text-grey-700"
     >
       {gettext("See in analysis")}
     </.link>

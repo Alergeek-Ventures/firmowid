@@ -903,7 +903,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     <.button
       type="button"
       variant="unstyled"
-      class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm/4.5 font-medium text-brick-700 hover:text-brick-800"
+      class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm font-medium text-brick-700 hover:text-brick-800"
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -1079,8 +1079,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp modal_heading(assigns) do
     ~H"""
     <div class="flex flex-col gap-2">
-      <h3 id={"#{@id}-title"} class="text-xl/[1.3] font-medium text-black">{@title}</h3>
-      <p :if={@inner_block != []} id={"#{@id}-description"} class="text-base/[1.35] text-black">
+      <h3 id={"#{@id}-title"} class="text-xl font-medium text-black">{@title}</h3>
+      <p :if={@inner_block != []} id={"#{@id}-description"} class="text-base text-black">
         {render_slot(@inner_block)}
       </p>
     </div>

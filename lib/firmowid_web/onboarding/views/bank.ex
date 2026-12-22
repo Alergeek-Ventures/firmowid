@@ -284,7 +284,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           {gettext("Waiting for the bank's consent.")}
         <% end %>
       </h1>
-      <p class="text-base/[22px] text-grey-700">
+      <p class="text-base text-grey-700">
         <%= if @state == :connected do %>
           {gettext("Transfers will be matched with invoices automatically.")}
         <% else %>
@@ -332,7 +332,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       <h1 class="page-title lg:max-w-[404px]">
         {pgettext("registration", "Connect the company account.")}
       </h1>
-      <p class="text-base/[22px] text-grey-700">
+      <p class="text-base text-grey-700">
         {pgettext(
           "registration",
           "We'll check which invoices are already paid and which are waiting for a transfer."
@@ -404,7 +404,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           <p class="mt-2 text-sm/5 font-medium text-grey-900">
             {gettext("We did not find “%{query}”.", query: String.trim(@query))}
           </p>
-          <p class="text-sm/5 text-grey-600">
+          <p class="text-sm text-grey-600">
             {pgettext(
               "registration",
               "Not every bank offers a connection. Skip this step - you'll upload the statement later in Transactions."
@@ -434,7 +434,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         </.button>
       </div>
     </div>
-    <p class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+    <p class="flex flex-wrap items-center gap-1.5 text-sm">
       <span class="text-grey-600">{gettext("Your bank is not on the list?")}</span>
       <.button
         id="bank-skip"

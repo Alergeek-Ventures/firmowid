@@ -139,8 +139,8 @@ defmodule FirmowidWeb.Development.Views.Modals do
       <.frame source="lib/firmowid_web/management/components/employee_tax_details.ex">
         <.modal id="gallery-declarations" class="max-w-xl!">
           <:header>
-            <h2 class="text-lg/snug font-medium">{gettext("Declaration history")}</h2>
-            <p class="mt-2 text-sm/snug text-grey-600">
+            <h2 class="text-lg font-medium">{gettext("Declaration history")}</h2>
+            <p class="mt-2 text-sm text-grey-600">
               {gettext("Choose a date to see the employee's declarations.")}
             </p>
           </:header>

@@ -163,7 +163,7 @@ defmodule FirmowidUI.Components.Link do
 
   slot :inner_block, required: true
 
-  styles :size, big: "text-base/[21px]", small: "text-sm/4.5"
+  styles :size, big: "text-base", small: "text-sm"
 
   def link_text(assigns) do
     ~H"""

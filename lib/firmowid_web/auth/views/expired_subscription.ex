@@ -54,7 +54,7 @@ defmodule FirmowidWeb.Auth.Views.ExpiredSubscription do
           {gettext("Contact us about the subscription")}
         </.link>
 
-        <p class="text-sm/normal text-grey-600">
+        <p class="text-sm text-grey-600">
           {gettext("If the button does not work, write to:")}
           <.link
             kind="unstyled"
