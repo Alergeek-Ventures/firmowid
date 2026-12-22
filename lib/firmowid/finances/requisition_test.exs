@@ -66,6 +66,35 @@ defmodule Firmowid.Finances.RequisitionTest do
     end
   end
 
+  describe "fetch_access_expiry" do
+    test "stores the date from the GoCardless agreement for an already accepted requisition" do
+      user = admin_fixture()
+
+      Req.Test.stub(:bank_data_requisition, fn conn ->
+        case conn.path_info do
+          ["api", "v2", "requisitions", _id] ->
+            Req.Test.json(conn, %{"status" => "LN", "agreement" => "agreement-1"})
+
+          ["api", "v2", "agreements", "enduser", "agreement-1"] ->
+            Req.Test.json(conn, %{
+              "accepted" => "2026-12-01T10:15:30Z",
+              "access_valid_for_days" => 90
+            })
+        end
+      end)
+
+      requisition =
+        Ash.Seed.seed!(Requisition, %{id: Ecto.UUID.generate(), status: :accepted}, tenant: user.member.organization_id)
+
+      AshOban.run_trigger(requisition, :fetch_access_expiry)
+
+      assert Firmowid.Finances.get_requisition!(requisition.id,
+               tenant: user.member.organization_id,
+               actor: user
+             ).access_expires_at == ~U[2027-03-01 10:15:30Z]
+    end
+  end
+
   describe "auto_reject" do
     test "uses a valid state-machine transition from pending" do
       user = admin_fixture()

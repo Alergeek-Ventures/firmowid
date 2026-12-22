@@ -9,6 +9,7 @@ defmodule Firmowid.Finances.BankAccountTest do
   alias Ash.Error.Invalid
   alias Firmowid.Finances
   alias Firmowid.Finances.BankAccount
+  alias Firmowid.Finances.BankAccount.Worker.SyncTransactions
   alias Firmowid.Finances.Requisition
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -17,6 +18,72 @@ defmodule Firmowid.Finances.BankAccountTest do
     test "keeps sync_transactions on bank_data queue" do
       assert :bank_data ==
                AshOban.Info.oban_trigger(BankAccount, :sync_transactions).queue
+    end
+  end
+
+  describe "sync_now" do
+    setup do
+      admin = admin_fixture()
+      tenant = admin.member.organization_id
+
+      requisition =
+        Ash.Seed.seed!(Requisition, %{id: Ecto.UUID.generate(), status: :accepted}, tenant: tenant)
+
+      account =
+        Ash.Seed.seed!(
+          BankAccount,
+          %{
+            iban: "PL44114020040000300201355370",
+            currency: "PLN",
+            gocardless_id: "account-1",
+            requisition_id: requisition.id
+          },
+          tenant: tenant
+        )
+
+      {:ok, account: account, scope: %Scope{actor: admin, tenant: tenant}}
+    end
+
+    test "queues one synchronization no matter how many times it is asked for", ctx do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        # The scheduled synchronization counts too.
+        AshOban.run_trigger(ctx.account, :sync_transactions)
+
+        assert {:ok, _} = Finances.sync_bank_account_now(ctx.account.id, scope: ctx.scope)
+        assert {:ok, _} = Finances.sync_bank_account_now(ctx.account.id, scope: ctx.scope)
+
+        assert [_job] = all_enqueued(worker: SyncTransactions)
+      end)
+    end
+
+    test "is refused with the next possible time while the bank's daily limit is used up", ctx do
+      Ash.Seed.update!(ctx.account, %{sync_limited_until: ~U[2099-03-05 13:20:00Z]})
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert {:error, %Invalid{errors: [%{field: :sync_limited_until, vars: vars}]}} =
+                 Finances.sync_bank_account_now(ctx.account.id, scope: ctx.scope)
+
+        assert vars[:time] == "05.03.2099, 14:20"
+        assert [] = all_enqueued(worker: SyncTransactions)
+
+        Ash.Seed.update!(ctx.account, %{sync_limited_until: ~U[2020-03-05 13:20:00Z]})
+        assert {:ok, _} = Finances.sync_bank_account_now(ctx.account.id, scope: ctx.scope)
+      end)
+    end
+
+    test "is refused without an active connection and to members who do not manage accounts",
+         ctx do
+      accountant = user_in_org_fixture(ctx.scope.tenant, %{role: :accountant})
+
+      assert {:error, %Forbidden{}} =
+               Finances.sync_bank_account_now(ctx.account.id,
+                 scope: %Scope{actor: accountant, tenant: ctx.scope.tenant}
+               )
+
+      Ash.Seed.update!(ctx.account, %{suspended_by_plan_at: DateTime.utc_now()})
+
+      assert {:error, %Invalid{errors: [%{field: :requisition_id}]}} =
+               Finances.sync_bank_account_now(ctx.account.id, scope: ctx.scope)
     end
   end
 

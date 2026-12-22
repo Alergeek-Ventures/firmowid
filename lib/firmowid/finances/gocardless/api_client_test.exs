@@ -76,7 +76,64 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
     end
   end
 
+  describe "get_access_expiry/1" do
+    test "counts the agreement's days from the moment the owner accepted it" do
+      stub_agreement(%{
+        "accepted" => "2026-12-01T10:15:30.123456Z",
+        "access_valid_for_days" => 90
+      })
+
+      assert {:ok, ~U[2027-03-01 10:15:30.123456Z]} = ApiClient.get_access_expiry("req-1")
+    end
+
+    test "returns no date for an agreement without an acceptance" do
+      stub_agreement(%{"accepted" => nil, "access_valid_for_days" => 90})
+
+      assert {:ok, nil} = ApiClient.get_access_expiry("req-1")
+    end
+
+    defp stub_agreement(agreement) do
+      Req.Test.stub(:bank_data_requisition, fn conn ->
+        case conn.request_path do
+          "/api/v2/requisitions/req-1" -> Req.Test.json(conn, %{"agreement" => "agreement-1"})
+          "/api/v2/agreements/enduser/agreement-1/" -> Req.Test.json(conn, agreement)
+        end
+      end)
+    end
+  end
+
   describe "get_booked_transactions_for_account/1" do
+    test "reports when the bank allows the next fetch once the daily limit is used up" do
+      Req.Test.stub(:bank_data_transactions, fn conn ->
+        conn
+        |> Plug.Conn.put_resp_header("http_x_ratelimit_account_success_remaining", "0")
+        |> Plug.Conn.put_resp_header("http_x_ratelimit_account_success_reset", "3600")
+        |> Req.Test.json(%{transactions: %{booked: [], pending: []}})
+      end)
+
+      assert {:ok, %{limited_until: limited_until}} =
+               ApiClient.get_booked_transactions_for_account("acc-1")
+
+      assert_in_delta DateTime.diff(limited_until, DateTime.utc_now()), 3600, 5
+    end
+
+    test "reports when the bank allows the next fetch after refusing one" do
+      Req.Test.stub(:bank_data_transactions, fn conn ->
+        conn
+        |> Plug.Conn.put_status(429)
+        |> Req.Test.json(%{
+          summary: "Rate limit exceeded",
+          detail: "The rate limit for this resource is 4/day. Please try again in 7200 seconds",
+          status_code: 429
+        })
+      end)
+
+      assert {:error, {:rate_limited, limited_until}} =
+               ApiClient.get_booked_transactions_for_account("acc-1")
+
+      assert_in_delta DateTime.diff(limited_until, DateTime.utc_now()), 7200, 5
+    end
+
     test "returns {:ok, transactions} on 200" do
       Req.Test.stub(:bank_data_transactions, fn conn ->
         Req.Test.json(conn, %{
@@ -87,7 +144,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         })
       end)
 
-      assert {:ok, [%{"transactionId" => "1"}]} =
+      assert {:ok, %{booked: [%{"transactionId" => "1"}], limited_until: nil}} =
                ApiClient.get_booked_transactions_for_account("acc-1")
     end
 
