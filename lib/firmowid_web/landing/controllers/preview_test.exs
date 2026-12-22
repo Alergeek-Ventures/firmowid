@@ -182,7 +182,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
       "pricing_mini" => ["Wypróbuj za darmo"],
       "pricing_przedsiebiorca" => ["Wypróbuj za darmo"],
       "pricing_firma" => ["Wypróbuj za darmo"],
-      "final_trial" => ["Zacznij za darmo"],
+      "final_trial" => ["Załóż darmowe konto"],
       "demo_booking" => ["Umów 15-minutową rozmowę"],
       "github" => ["GitHub", "Zobacz na GitHubie"],
       "open_source" => ["Więcej o open source"]
