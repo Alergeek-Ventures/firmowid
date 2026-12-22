@@ -32,8 +32,8 @@ defmodule Storybook.Tokens do
     {"role-table-header", "14/20 400"},
     {"role-caps", "11/16 500 wersaliki"},
     {"role-amount", "14/20 500"},
-    {"role-figure", "27/32 700"},
-    {"role-price", "27/32 600"},
+    {"role-figure", "20/28 500"},
+    {"role-figure-main", "27/32 600"},
     {"role-big-figure", "40/48 700"}
   ]
 

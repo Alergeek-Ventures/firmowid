@@ -248,16 +248,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The figure in a small tile. No colour: ledger and status colours come from the element. */
 @utility role-figure {
-  font-size: var(--text-2xl);
-  line-height: var(--text-2xl--line-height);
-  font-weight: 700;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-/* A plan price written with words: only bare figures are bold. */
-@utility role-price {
-  letter-spacing: var(--tracking-tight);
+/* The one main figure of a screen or panel, and a plan price. */
+@utility role-figure-main {
   font-size: var(--text-2xl);
   line-height: var(--text-2xl--line-height);
   font-weight: 600;

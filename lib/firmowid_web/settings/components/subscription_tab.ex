@@ -149,7 +149,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                   </span>
                 </div>
 
-                <p class="mt-3 role-price">
+                <p class="mt-3 role-figure-main tracking-tight">
                   {price_text(plan, @purchase.billing_period)}
                 </p>
               </div>

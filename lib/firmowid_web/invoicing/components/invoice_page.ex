@@ -172,7 +172,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     <p
       id={@id}
       class={[
-        "text-2xl/tight font-semibold whitespace-nowrap not-in-data-invoice-screen:role-figure",
+        "text-2xl/tight font-semibold whitespace-nowrap not-in-data-invoice-screen:role-figure-main",
         if(@accent == "rust", do: "text-rust-700", else: "text-teal-700")
       ]}
     >

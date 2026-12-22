@@ -789,7 +789,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
     ~H"""
     <div class="flex flex-col gap-1">
       <p class="role-label">{pgettext("leave days", "Used this year:")}</p>
-      <p class="role-figure text-grey-900">
+      <p class="role-figure-main text-grey-900">
         {ngettext("%{count} day", "%{count} days", @leave_days)}
       </p>
     </div>
