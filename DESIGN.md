@@ -362,19 +362,19 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Column header of a list or table | `role-table-header` | 14/20 400 grey-600, sentence case |
 | Small section label | `role-caps` | 11/16 500 caps grey-600 |
 | Inline amount | `role-amount` | 14/20 500 tabular figures |
-| Card figure | `role-figure` | 27/32 700 tabular figures |
-| Price written with words | `role-price` | 27/32 600 |
+| Figure in a small tile | `role-figure` | 20/28 500 tabular figures |
+| Main figure of a screen or panel, plan price | `role-figure-main` | 27/32 600 tabular figures; a price written with words adds `tracking-tight` |
 | Big figure | `role-big-figure` | 40/48 700 tabular figures |
 
 Which heading: one that sits straight on the page background ("Aktualny plan") is `role-section`; one inside a white tile or panel ("Szczegóły", "Faktury") is `role-tile-title`. Modal titles are not tiles and keep their own style.
 
-Three rules stand behind the exceptions: tight places go one step smaller; 700 is only for bare figures; toggles and selectors have their own styles and take no role. Button text follows the button variant. The amounts in Skrzynka's "This month" card keep their 14px size. Invoices are excluded for now.
+Three rules stand behind the exceptions: tight places go one step smaller; 700 is only for the big 40 px figure; toggles and selectors have their own styles and take no role. Button text follows the button variant. The amounts in Skrzynka's "This month" card keep their 14px size. Invoices are excluded for now.
 
 ### Invoices
 Invoices have their own typography: the list, sales and cost details, creator, edit, summary, preview, PDF and invoice-only modals. Do not apply the app's type scale or text roles to them, and do not restyle them when the app's text tokens change. Their `--text-*` values are pinned in `assets/css/app.css` under `[data-invoice-screen]` (set on the layout's `<main>` and the shared invoice page) and `.document-lines` (the A4 page and PDF body), with no line height per size. A component shared with the rest of the app keeps its invoice look through that scope. The sidebar and top bar belong to the app.
 
 ### Named Rules
-**The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for figures that must jump out, such as totals and big numbers; page titles are 600, except on invoice pages.
+**The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for the big 40 px figure (`role-big-figure`); page titles are 600, except on invoice pages.
 
 **The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, the landing navigation and footer, and the email header. The header title of a Ukrainian email is Geist, because Lexend has no Cyrillic. Headings, empty states and modals stay in Geist.
 
