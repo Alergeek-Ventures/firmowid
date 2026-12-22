@@ -462,6 +462,7 @@ a.case:hover .case__go{color:var(--r700)}a.case:hover .case__go i{translate:4px 
 .plan--top li{background-image:none;position:relative}.plan--top li::before{content:"✓";position:absolute;left:0;color:var(--r500)}
 .plan .btn{margin-top:auto}
 .pricing__fine{margin:-16px 0 32px;font-size:var(--fs-14);color:var(--g700)}
+.pricing__more{margin-top:32px}.pricing__more .step__more{margin-top:0}
 
 /* ---------- oss / team / faq ---------- */
 .oss{background:var(--ink);color:var(--cream)}
@@ -511,24 +512,24 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 .end__brand{order:1;margin-top:32px;padding-top:8px;border-top:1px solid rgba(245,241,234,.2)}
 .end__brand .logo{font-size:var(--fs-18)}
 .end__brand p{margin-top:12px;font-size:var(--fs-14);line-height:var(--lh-body);color:var(--cream-muted)}
-.end__cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.end__cols{display:grid;grid-template-columns:1fr 1fr;gap:32px 24px}
 .end__cols p{margin-bottom:16px;font-size:var(--fs-12);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .end__cols a{display:block;padding:4px 0;font-size:var(--fs-16);color:var(--cream-muted)}
 .end__cols a:hover{color:#fff}
 .end__legal{order:2;margin-top:8px;display:flex;flex-direction:column-reverse;gap:8px;font-size:var(--fs-12);line-height:var(--lh-body);color:var(--cream-muted)}
 .end__legal p{font-weight:300}
-.end__legal div{display:flex;gap:16px;font-size:var(--fs-14)}
+.end__legal div{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:var(--fs-14)}
 .end__legal a:hover{color:#fff}
 @media (min-width:1024px){
   .end__foot{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:68px;padding:104px 0 40px}
   .end__brand{order:0;grid-column:1;grid-row:1;margin:0;padding:0;border:0}
   .end__brand .logo{font-size:var(--fs-24)}
   .end__brand p{margin-top:4px;line-height:20px}
-  .end__cols{grid-column:2;grid-row:1;gap:68px}
+  .end__cols{grid-column:2;grid-row:1;grid-template-columns:repeat(3,auto);gap:68px}
   .end__cols p{margin-bottom:12px}
   .end__cols a{font-size:var(--fs-14);line-height:18px}
   .end__legal{grid-column:1 / -1;grid-row:2;margin-top:32px;padding-top:40px;flex-direction:row;align-items:center;justify-content:space-between;gap:32px;font-size:var(--fs-12);background:url(/images/landing/decorations/dark-separator.svg) top/100% 2px no-repeat}
-  .end__legal div{font-size:var(--fs-12)}
+  .end__legal div{flex:none;flex-wrap:nowrap;font-size:var(--fs-12)}
 }
 @media (max-width:640px){.end__btns .btn{flex:1 1 100%}}
 
@@ -681,6 +682,8 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 .step{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding:calc(var(--sec) / 2) 0;transition:opacity .4s}
 /* half a section gap above and below each step: 120 px between steps, 120 px to the sections around them */
 .step:first-child{padding-top:0}.step:last-child{padding-bottom:0}
+/* the steps alternate sides, as the feature rows do in Figma: every second one has its card on the left */
+@media (min-width:861px){.step:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.step:nth-child(even) .shot{order:-1}}
 .step__text{display:flex;flex-direction:column;align-items:flex-start}
 .js .step:not(.on){opacity:.3}
 .step h3{text-wrap:balance;font-size:var(--fs-64);line-height:var(--lh-tight);font-weight:700;letter-spacing:-.04em}
@@ -689,35 +692,43 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 .step__more{margin-top:20px;font-size:var(--fs-16);font-weight:500;color:var(--g500);text-decoration:underline;text-decoration-color:var(--g300);text-underline-offset:4px;text-decoration-thickness:1px;transition:color .2s,text-decoration-color .2s}
 .step__more:hover{color:var(--r700);text-decoration-color:currentColor}
 .step__cta{display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-top:40px}.step__cta .step__more{margin-top:0}
-.step__more span{display:inline-block;transition:transform .3s var(--ease)}
+.step__more span{display:inline-block;color:var(--r700);transition:transform .3s var(--ease)}
 .step__more:hover span{transform:translateX(5px)}
-.shot{display:flex;min-height:clamp(300px,32vw,420px);flex-direction:column;justify-content:center;padding:clamp(24px,3.4vw,44px);background:#fff;border-radius:10px;box-shadow:0 1px 0 var(--g200),0 34px 70px -34px rgba(87,54,35,.45);font-family:var(--app)}
+/* a step card is a piece of the product inside a marketing frame: the frame is the hand-drawn card outline
+   (frames/card-ink.svg, the team card outline in ink), everything inside it looks like the app (its typeface, plain bars, tags and hairlines) */
+.shot{display:flex;flex-direction:column;justify-content:center;position:relative;padding:4px 12px;border:16px solid transparent;font-family:var(--app)}
+/* the outline is sliced into corners and edges so it keeps its line weight on a card of any size; each card turns it */
+.shot::before{content:"";position:absolute;inset:-16px;border:16px solid transparent;border-image:url(/images/landing/frames/card-ink.svg) 16 / 16px stretch;pointer-events:none}
+.step:nth-child(2) .shot::before{scale:-1 1}.step:nth-child(3) .shot::before{scale:-1 -1}.step:nth-child(4) .shot::before{scale:1 -1}.step:nth-child(5) .shot::before{scale:-1 1}
 .shot .ok{color:var(--keep)}.shot .late{color:var(--r700)}
-.shot__rows li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--g200);font-size:var(--fs-18)}
-.shot__rows b{font-weight:600}
-.shot__rows span{font-variant-numeric:tabular-nums;color:var(--g700);white-space:nowrap}
-.shot__rows b{white-space:nowrap}
-.shot__rows em{font-style:normal;font-weight:600;color:var(--keep);white-space:nowrap}
-.shot__pair{display:grid;gap:16px;justify-items:stretch}
-.shot__pair>div{padding:24px 24px;background:var(--g50);border:1px solid var(--g200);border-radius:6px}
+.shot__rows li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:20px;min-height:72px;font-size:var(--fs-18)}
+.shot__rows li+li,.shot__proj li+li{border-top:1px solid var(--g200)}
+.shot__rows b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shot__rows em{order:1;padding:4px 8px;background:var(--keep-soft);border-radius:3px;font-style:normal;font-size:var(--fs-12);font-weight:600;letter-spacing:.02em;color:#475E45;white-space:nowrap}
+.shot__rows span{order:2;min-width:6.5em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* a narrow card gets smaller type and tighter columns so the number stays whole */
+@media (max-width:1100px){.shot__rows li{gap:8px;min-height:60px;font-size:var(--fs-14)}}
+.shot__pair{display:grid;justify-items:start}
+.shot__pair>div{padding:16px 0}
 .shot__pair small{display:block;font-size:var(--fs-16);color:var(--g600)}
 .shot__pair b{display:block;margin-top:8px;font-size:var(--fs-40);line-height:var(--lh-tight);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.shot__pair i{justify-self:center;font-style:normal;font-size:var(--fs-24);line-height:1;color:var(--r600)}
-.shot__pair .to{border-color:var(--keep);background:var(--keep-soft)}.shot__pair .to b{color:var(--keep)}
-.shot__proj li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px 16px;padding:16px 0}
-.shot__proj b{font-size:var(--fs-20);font-weight:600}
+.shot__pair i{font-style:normal;font-size:var(--fs-24);line-height:1;color:var(--r600)}
+.shot__pair .to b{color:var(--keep)}
+.shot__proj li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:12px 16px;padding:20px 0}
+.shot__proj b{font-size:var(--fs-18);font-weight:500}
 .shot__proj strong{font-size:var(--fs-40);line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.shot__proj i{grid-column:1/-1;height:10px;width:calc(var(--w)*1%);background:var(--keep);border-radius:3px}
+.shot__proj i{grid-column:1/-1;height:8px;width:calc(var(--w)*1%);background:var(--keep);border-radius:2px}
 .shot__proj li:nth-child(2) i{opacity:.55}.shot__proj i.neg{background:var(--r600)}
-.shot__ask{display:flex;gap:8px}
-.shot__q{align-self:flex-end;margin-top:24px;padding:16px 20px;background:var(--g100);color:var(--ink);border-radius:18px 18px 4px 18px;font-size:var(--fs-20)}
-.shot__a{align-self:flex-start;margin-top:16px;padding:16px 20px;background:#fff;border:1px solid var(--g200);border-radius:18px 18px 18px 4px;font-size:var(--fs-24);line-height:var(--lh-snug)}
-.shot__a span{display:block;width:max-content;max-width:100%;margin-top:12px;padding:8px 16px;background:var(--t700);color:#fff;border-radius:6px;font-size:.72em;font-weight:500}
+.shot__ask{display:flex;gap:8px;margin-top:16px}
+.shot__q{align-self:flex-end;margin-top:24px;padding:12px 18px;background:var(--r200);color:var(--ink);border-radius:18px 18px 4px 18px;font-size:var(--fs-18)}
+.shot__a{align-self:flex-start;margin:20px 0 16px;font-size:var(--fs-24);line-height:var(--lh-snug)}
+.shot__a span{display:block;width:max-content;max-width:100%;margin-top:12px;padding:8px 16px;background:var(--t700);color:#fff;border-radius:6px;font-size:.67em;font-weight:500}
+.shot__panel{padding:20px 0}
 .shot__num{white-space:nowrap;font-size:var(--fs-64);line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--keep);font-variant-numeric:tabular-nums}
-.shot__bar{display:flex;gap:4px;height:20px;margin-top:24px;border-radius:4px;overflow:hidden}
-.shot__bar span{flex:none;width:calc(var(--w)*1% - 2px);background:var(--r600)}
+.shot__bar{display:flex;gap:4px;height:16px;margin-top:24px}
+.shot__bar span{flex:none;width:calc(var(--w)*1% - 2px);background:var(--r600);border-radius:2px}
 .shot__bar span:nth-child(2){background:var(--r400)}.shot__bar span:nth-child(3){background:var(--r300)}.shot__bar span:nth-child(4){background:var(--g300)}.shot__bar span:nth-child(5){background:var(--keep)}
-.shot__foot{margin-top:16px;font-family:var(--land);font-size:var(--fs-20);color:var(--g700)}.shot__foot b{color:var(--keep)}
+.shot__foot{margin-top:16px;font-size:var(--fs-20);color:var(--g700)}.shot__foot b{color:var(--keep)}
 /* progress through the steps: pinned to the bottom of the screen while the steps are on it,
    one label per step, the line under them fills as the reader scrolls. Without JavaScript it stays hidden. */
 .stepbar{display:none}
@@ -733,15 +744,14 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 @media (max-width:860px){
   /* on a phone the floating bar would cover the text */
   .js .stepbar{display:none}
-  .shot{min-height:0;padding:20px;box-shadow:0 1px 0 var(--g200),0 14px 28px -18px rgba(87,54,35,.38)}
-  .shot__rows li{padding:8px 0;font-size:var(--fs-14);gap:8px}
+  .shot{padding:0 4px}
+  .shot__rows li{min-height:52px}
   .shot__rows li:nth-child(3){display:none}
-  
-  .shot__pair{gap:8px}.shot__pair>div{padding:12px 16px}.shot__pair small{font-size:var(--fs-14)}.shot__pair b{font-size:var(--fs-24)}.shot__pair i{font-size:var(--fs-18)}
-  .shot__proj li{padding:8px 0;gap:8px 8px}.shot__proj strong{font-size:var(--fs-24)}.shot__proj i{height:7px}
+  .shot__pair>div{padding:12px 0}.shot__pair small{font-size:var(--fs-14)}.shot__pair b{font-size:var(--fs-24)}.shot__pair i{font-size:var(--fs-18)}
+  .shot__proj li{padding:14px 0;gap:8px 8px}.shot__proj b{font-size:var(--fs-16)}.shot__proj strong{font-size:var(--fs-24)}.shot__proj i{height:6px}
   .shot__ask{display:none}
-  .shot__q{margin-top:0;font-size:var(--fs-16);padding:8px 16px}.shot__a{font-size:var(--fs-18);padding:12px 16px}
-  .shot__num{font-size:48px}.shot__bar{margin-top:16px;height:14px}.shot__foot{font-size:var(--fs-16)}
+  .shot__q{margin-top:12px;font-size:var(--fs-16);padding:8px 14px}.shot__a{margin:12px 0;font-size:var(--fs-18)}
+  .shot__panel{padding:16px 0}.shot__num{font-size:48px}.shot__bar{margin-top:16px;height:14px}.shot__foot{font-size:var(--fs-16)}
   .step h3{font-size:32px}.step{grid-template-columns:1fr;gap:24px}
   .js .step:not(.on){opacity:1}
   .step__more{margin-top:16px;font-size:var(--fs-14)}
