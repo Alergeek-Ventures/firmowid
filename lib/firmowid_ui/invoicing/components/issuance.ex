@@ -49,11 +49,15 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
     ~H"""
     <%!-- Inline, the heading, the notices and the form share one centred column of 37.5rem; --%>
     <%!-- with the preview beside the form, 67rem, so a wide frame does not stretch the form. --%>
-    <div class={[
-      "grid gap-4",
-      !@stacked &&
-        "@max-[58rem]:mx-auto @max-[58rem]:inline-full @max-[58rem]:max-inline-150 @min-[58rem]:max-inline-268"
-    ]}>
+    <%!-- An invoice screen wherever it is embedded (DESIGN.md, "Invoices"). --%>
+    <div
+      data-invoice-screen
+      class={[
+        "grid gap-4",
+        !@stacked &&
+          "@max-[58rem]:mx-auto @max-[58rem]:inline-full @max-[58rem]:max-inline-150 @min-[58rem]:max-inline-268"
+      ]}
+    >
       <div class="flex items-start justify-between gap-2">
         <h1 class={[
           "flex items-baseline gap-1 text-xl/tight font-medium",

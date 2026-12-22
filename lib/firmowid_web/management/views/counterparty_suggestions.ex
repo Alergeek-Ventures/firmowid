@@ -799,7 +799,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   defp notice_tone_styles("neutral"), do: "bg-grey-100"
   defp notice_tone_styles("success"), do: "bg-moss-100"
 
-  defp section_label_styles, do: "text-caps-sm font-medium tracking-[0.22px] text-grey-900 uppercase"
+  defp section_label_styles, do: "role-caps tracking-[0.22px] text-grey-900"
 
   # Figma "Pole formularza": 16px text, a teal border while focused on the sales side.
   defp field_input_styles,
@@ -845,7 +845,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
         aria-hidden="true"
       />
       <div class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-        <p class={["role-body", if(@tone == "success", do: "text-moss-900", else: "text-grey-900")]}>
+        <p class={["font-medium", if(@tone == "success", do: "text-moss-900", else: "text-grey-900")]}>
           {@title}
         </p>
         <p class={[if(@tone == "success", do: "text-moss-900", else: "text-grey-600")]}>

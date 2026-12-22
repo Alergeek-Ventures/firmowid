@@ -80,7 +80,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
               </span>
             </span>
             <span class={[
-              "text-center role-label @2xl:text-sm",
+              "text-center text-xs @2xl:text-sm",
               bar_label_styles(bar, @selected_month)
             ]}>
               {bar.label}

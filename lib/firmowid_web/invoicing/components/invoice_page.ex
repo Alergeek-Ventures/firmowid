@@ -153,7 +153,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       </p>
       <p
         :if={@note}
-        class="text-xs/[1.4] font-medium whitespace-nowrap text-grey-600 not-in-data-invoice-screen:role-secondary"
+        class="text-xs font-medium whitespace-nowrap text-grey-600 not-in-data-invoice-screen:role-secondary in-data-invoice-screen:leading-[1.4]"
       >
         {@note}
       </p>
@@ -354,13 +354,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         <% end %>
         <p
           :if={@note}
-          class="text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+          class="text-xs font-medium text-grey-600 not-in-data-invoice-screen:role-secondary in-data-invoice-screen:leading-[1.4]"
         >
           {@note}
         </p>
         <p
           :if={@extra_note}
-          class="text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+          class="text-xs font-medium text-grey-600 not-in-data-invoice-screen:role-secondary in-data-invoice-screen:leading-[1.4]"
         >
           {@extra_note}
         </p>
@@ -509,13 +509,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         <div class="flex min-w-0 flex-col gap-0.5">
           <p
             :if={@meta}
-            class="truncate text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+            class="truncate text-xs font-medium text-grey-600 not-in-data-invoice-screen:role-secondary in-data-invoice-screen:leading-[1.4]"
           >
             {@meta}
           </p>
           <p
             :if={@meta_extra}
-            class="truncate text-xs/[1.4] font-medium text-grey-600 not-in-data-invoice-screen:role-secondary"
+            class="truncate text-xs font-medium text-grey-600 not-in-data-invoice-screen:role-secondary in-data-invoice-screen:leading-[1.4]"
           >
             {@meta_extra}
           </p>

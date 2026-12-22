@@ -365,7 +365,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         <.icon name="hero-paper-clip" class="size-4" />
       </span>
 
-      <span class="shrink-0 role-amount">
+      <span class="shrink-0 role-card-title-dense tabular-nums">
         {LeavePresentation.format_range(@request.starts_on, @request.ends_on)}
       </span>
 

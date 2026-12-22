@@ -121,8 +121,8 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
         >
           <Lucideicons.file_text class="size-4 shrink-0" />
           <span class="flex min-w-0">
-            <span class="min-w-0 truncate role-body">Umowa_{@current_user.member.name || "pracownik"}</span>
-            <span class="shrink-0 role-body">_{@current_contract.starts_at}.pdf</span>
+            <span class="min-w-0 truncate font-medium">Umowa_{@current_user.member.name || "pracownik"}</span>
+            <span class="shrink-0 font-medium">_{@current_contract.starts_at}.pdf</span>
           </span>
         </.link>
         <form :if={@document_upload && @contracts_included?} phx-submit="upload" phx-change="upload">
@@ -239,7 +239,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               download
             >
               <Lucideicons.file_text class="size-4" />
-              <span class="role-body">{gettext("Contract")}</span>
+              <span class="font-medium">{gettext("Contract")}</span>
             </.link>
           </li>
           <li>
@@ -252,7 +252,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               external="https://podpis.gov.pl/podpisz-dokument-elektronicznie/"
               target="_blank"
             >
-              <span class="role-body">{gettext("With a Trusted Profile")}</span>
+              <span class="font-medium">{gettext("With a Trusted Profile")}</span>
               <Lucideicons.external_link class="size-4" />
             </.link>
           </li>
@@ -294,7 +294,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
                   class="z-10 w-full text-sm text-teal-700"
                 >
                   <div class="flex items-center justify-between">
-                    <span class="flex min-w-0 items-center gap-1 truncate role-body"><Lucideicons.file_text class="size-4" /> {entry.client_name}</span>
+                    <span class="flex min-w-0 items-center gap-1 truncate font-medium"><Lucideicons.file_text class="size-4" /> {entry.client_name}</span>
                     <span :if={!entry.done?} class="shrink-0 tabular-nums">{entry.progress}%</span>
                     <.button
                       variant="unstyled"

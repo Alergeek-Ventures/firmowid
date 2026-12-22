@@ -329,12 +329,8 @@ The frontmatter `typography` keys are the Tailwind text sizes; only `fontSize`
 becomes a CSS token. Weight and line height describe how each role is set.
 
 - **Page title** (`page-title`, `grey-900`, 600): the H1 at the top of every page. From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart. Invoice pages are the exception: they keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in and registration form's title (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) is not this role: it stays the Headline, `text-2xl/tight` (27px, 600, 1.25), in `black`.
-- **Headline** (`text-2xl`, 27px, 600): section titles, used sparingly.
-- **Title** (`text-lg`, 20px, 600): card and panel titles, and the headings of modals in the old default size. A `size="large"` modal sets its title in `text-xl/[1.3]` medium (see Modals).
-- **Subtitle** (`text-h5`, 18px, 500): sub-panel headings and invoice section headers.
-- **Body Large** (`text-base`, 16px): form controls and big buttons, set tight (1.25) so controls stay compact.
-- **Body** (`text-sm`, 14px): the default for the whole app. Tables, lists, descriptions and small buttons are 14px.
-- **Label** (`text-xs`, 12px, 500): meta text in `grey-600`, table annotations and tooltip text.
+- **Everything below the page title** takes its size, line height and weight from one role in the "Text roles" table; that table is the only place that states them.
+- **Sizes without a role:** `text-base` (16/24) for form controls and big buttons, `text-sm` (14/20) for small buttons, `text-xs` (12/16) for meta and tooltip text, and modal titles (see Modals).
 - **Caps** (`text-caps-sm`, 11px, 500): uppercase only for small section labels (Skrzynka section headings, day headings in Czasośledź, the sidebar's layer heading). Column headers and new elements use sentence case (`role-table-header`). Invoice screens keep their own headers.
 - `text-xl` (23px) and `text-3xl` (40px) are larger steps. Page titles use the `page-title` style (600), not a bare `text-3xl`; big figures at 40px are set in 700.
 
@@ -342,11 +338,12 @@ becomes a CSS token. Weight and line height describe how each role is set.
 `text-sm` is 14/20 with no suffix. The scale is caps-sm 11/16, xs 12/16, sm 14/20, base 16/24,
 h5 18/26, lg 20/28, xl 23/28, 2xl 27/32 and 3xl 40/48 (the page title is 40/48 on desktop and
 32/38 on phones). Do not write `text-sm/snug`, `text-sm/[1.35]` or a `leading-*` beside a size; the
-exceptions are `leading-none` on icons, badges and fixed-height pills, and figures. The
+exceptions are `leading-none` on icons, badges and fixed-height pills, row controls whose line is
+their height, modal titles and descriptions (see Modals), figures, and sizes outside the scale. The
 invoice document (preview and PDF), emails and the landing page keep their own line heights.
 
 ### Text roles
-One `role-*` utility per role (`assets/css/shared.css`); use it instead of size, weight and grey classes. Colour and weight of the grey are set with zero specificity, so ledger and status colours always win.
+One `role-*` utility per role (`assets/css/shared.css`); use it instead of size, weight and grey classes. Colour and weight of the grey are set with zero specificity, so ledger and status colours always win. The grey gives way only to a colour class on the same element, not to a colour inherited from a parent.
 
 | Role | Utility | Style |
 | --- | --- | --- |
@@ -371,7 +368,7 @@ Which heading: one that sits straight on the page background ("Aktualny plan") i
 Three rules stand behind the exceptions: tight places go one step smaller; 700 is only for the big 40 px figure; toggles and selectors have their own styles and take no role. Button text follows the button variant. The amounts in Skrzynka's "This month" card keep their 14px size. Invoices are excluded for now.
 
 ### Invoices
-Invoices have their own typography: the list, sales and cost details, creator, edit, summary, preview, PDF and invoice-only modals. Do not apply the app's type scale or text roles to them, and do not restyle them when the app's text tokens change. Their `--text-*` values are pinned in `assets/css/app.css` under `[data-invoice-screen]` (set on the layout's `<main>` and the shared invoice page) and `.document-lines` (the A4 page and PDF body), with no line height per size. A component shared with the rest of the app keeps its invoice look through that scope. The sidebar and top bar belong to the app.
+Invoices have their own typography: the list, sales and cost details, creator, edit, summary, preview, PDF and invoice-only modals. Do not apply the app's type scale or text roles to them, and do not restyle them when the app's text tokens change. Their `--text-*` values are pinned in `assets/css/app.css` under `[data-invoice-screen]` (set on the layout's `<main>`, the shared invoice page and the issuance widget in the assistant and ChatGPT) and `.document-lines` (the A4 page and PDF body), with no line height per size. A component shared with the rest of the app keeps its invoice look through that scope. The sidebar and top bar belong to the app.
 
 ### Named Rules
 **The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for the big 40 px figure (`role-big-figure`); page titles are 600, except on invoice pages.
@@ -670,7 +667,7 @@ copy of one of them is drift.
 | Need | Primitive | Notes |
 |---|---|---|
 | Action | `FirmowidUI.Components.Button.button` / `Link.link kind="button"` | Variants and sizes below. |
-| Text link | `Link.link kind="text"` | Figma's "Link": Geist Medium, small 14/18 or big 16/21, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
+| Text link | `Link.link kind="text"` | Figma's "Link": Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | 24px pill; tones `neutral`, `success`, `danger`, `cost`, `sales`. |
@@ -718,9 +715,9 @@ expression of the Two Sides of the Ledger Rule.
 - **Component:** `FirmowidWeb.Core.Toast` styles LiveToast; Figma's "Toast" (General components, Toasty [DESIGN.md]).
 - **Shape:** 384px wide in the bottom right corner, a 1px `grey-700` border at 10% (rgba(78,78,78,0.1)), 4px radius, the small shadow. Kinds: info (`grey-100`, black text, `grey-700` info icon), success (`moss-200`, `moss-700`, circle check), notice (`teal-200`, `teal-800`, inbox), error (`brick-200`, `brick-700`, alert circle). The icon is 16px, 12px before the text.
 - **Inline on a grey page:** an info notice placed inline on the grey page background, such as in the sign-up flow, is white instead of `grey-100`, so it stands out from the background (`FirmowidWeb.Onboarding.Components.Notice`).
-- **Text:** the icon, the message (14/1.35) and a 20px close button with a 16px cross in the text's colour; one line, 12px by 16px padding, at least 52px tall. For news with nothing to do, such as files being processed.
-- **Text and action:** the same line with an action in place of the close button. Actions are small text links (Geist Medium 14/18, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error): "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports.
-- **Title and text:** 16px padding, at least 76px tall; the title in Geist Medium 14/18, 4px above the message, and the close button at the top right.
+- **Text:** the icon, the message (14/20) and a 20px close button with a 16px cross in the text's colour; one line, 12px by 16px padding, at least 52px tall. For news with nothing to do, such as files being processed.
+- **Text and action:** the same line with an action in place of the close button. Actions are small text links (Geist Medium 14/20, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error): "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports.
+- **Title and text:** 16px padding, at least 76px tall; the title in Geist Medium 14/20, 4px above the message, and the close button at the top right.
 - **When:** offer Undo only when there is something to undo. A toast stays 6 seconds; one that reports a removal stays 10. The time stops while the toast is hovered or focused and while the tab is hidden.
 
 ### Inputs / Fields

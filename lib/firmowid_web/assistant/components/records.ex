@@ -291,7 +291,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
             class="mx-1.5 inline-block size-3.5 -translate-y-px text-grey-400"
             aria-hidden="true"
           />
-          <ins :if={change.to} class="role-body text-grey-900 no-underline">{change.to}</ins>
+          <ins :if={change.to} class="font-medium text-grey-900 no-underline">{change.to}</ins>
           <span :if={!change.to} class="text-grey-400">{gettext("none")}</span>
         </dd>
       <% end %>

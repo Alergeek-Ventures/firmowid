@@ -158,7 +158,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
             <dt class={
               [
                 "text-grey-600",
-                if(is_nil(@name) and not @steady, do: "text-sm", else: "text-sm"),
+                "text-sm",
                 # the label stands level with the first line of the value
                 @steady && "sm:pt-[3.5px]"
               ]
@@ -169,7 +169,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
                  over the bar it replaces without the rows jumping. --%>
             <dd class={[
               "grid text-h5 font-medium text-grey-900",
-              if(not is_nil(@name) or @steady, do: "min-h-[25px] items-center"),
+              if(not is_nil(@name) or @steady, do: "min-h-6.5 items-center"),
               @steady && "sm:items-start"
             ]}>
               <div

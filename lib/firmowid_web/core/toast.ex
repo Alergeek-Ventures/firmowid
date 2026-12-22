@@ -85,10 +85,10 @@ defmodule FirmowidWeb.Core.Toast do
       <% end %>
     </span>
     <div class="flex min-w-0 grow flex-col gap-1">
-      <p :if={@title} data-part="title" class="text-sm font-medium">
+      <p :if={@title} data-part="title" class="text-sm font-medium in-data-invoice-screen:leading-4.5">
         {if @flash?, do: flash_title(@kind), else: @title}
       </p>
-      <p class="text-sm">{@body}</p>
+      <p class="text-sm in-data-invoice-screen:leading-[1.35]">{@body}</p>
     </div>
     {@action && @action.(assigns)}
     <.button
@@ -127,7 +127,7 @@ defmodule FirmowidWeb.Core.Toast do
       variant="unstyled"
       data-part="action"
       phx-click={@on_click |> LiveToast.dismiss()}
-      class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm font-medium text-grey-700 group-data-[kind=error]/toast:text-brick-700 hover:text-grey-900 group-data-[kind=error]/toast:hover:text-brick-800"
+      class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm font-medium text-grey-700 group-data-[kind=error]/toast:text-brick-700 hover:text-grey-900 group-data-[kind=error]/toast:hover:text-brick-800 in-data-invoice-screen:leading-4.5"
     >
       {gettext("Undo")}
       <svg

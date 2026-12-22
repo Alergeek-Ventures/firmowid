@@ -61,7 +61,7 @@ defmodule FirmowidWeb.Management.Components.DelegationsTab do
           class="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
         >
           <p class="min-w-0 flex-1 truncate role-card-title">{delegation.title}</p>
-          <p class="shrink-0 role-amount">
+          <p class="shrink-0 role-card-title-dense tabular-nums">
             <.date_range start_date={delegation.start_date} end_date={delegation.end_date} />
           </p>
           <.delegation_status delegation={delegation} employee_id={@employee_id} />

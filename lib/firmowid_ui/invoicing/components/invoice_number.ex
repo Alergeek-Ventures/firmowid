@@ -84,7 +84,7 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
               variant="tertiary"
               accent="teal"
               size="small"
-              class="text-xs"
+              class="text-xs in-data-invoice-screen:leading-none"
             >
               {gettext("Use %{number}", number: suggestion)}
             </.button>

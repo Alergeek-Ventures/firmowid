@@ -149,7 +149,7 @@ defmodule FirmowidUI.Components.KsefConnection do
               class="mbs-0.5 size-5 shrink-0 text-rust-800"
             />
             <div class="text-rust-800">
-              <p class="role-card-title">{gettext("Method being phased out")}</p>
+              <p class="text-base font-semibold">{gettext("Method being phased out")}</p>
               <p class="mbs-1">
                 {gettext(
                   "KSeF tokens will be supported only until 1 January 2027. We recommend authenticating with a Trusted Profile or a KSeF certificate."
@@ -494,7 +494,7 @@ defmodule FirmowidUI.Components.KsefConnection do
             class="inline-flex items-center gap-1 text-sm text-rust-700 underline underline-offset-4"
           >
             {@link_label}
-          </.link><% "__PURPOSE__" -> %><span class="role-body">{@purpose}</span><% text -> %>{text}<% end %><% end %></span>
+          </.link><% "__PURPOSE__" -> %><span class="font-medium">{@purpose}</span><% text -> %>{text}<% end %><% end %></span>
     """
   end
 

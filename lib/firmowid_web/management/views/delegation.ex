@@ -377,7 +377,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
           <.settlement_summary document={@document}>
             <div class="mt-5 border-t border-grey-100 pt-5">
-              <h3 class="role-tile-title">{gettext("Proof of expenses")}</h3>
+              <h3 class="role-subsection">{gettext("Proof of expenses")}</h3>
               <p :if={@document.attachments == []} class="mt-3 text-sm role-secondary">
                 {gettext("No attached documents.")}
               </p>
