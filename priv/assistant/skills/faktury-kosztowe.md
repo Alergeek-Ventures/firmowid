@@ -18,6 +18,7 @@ sources:
   - lib/firmowid_web/invoicing/components/download_modal.ex
   - lib/firmowid/invoicing/services/month_download_entries.ex
   - lib/firmowid/blobs/blobs.ex
+  - lib/firmowid/assistant/invoice_card.ex
 ---
 
 ## Gdzie to jest
@@ -129,13 +130,17 @@ sources:
 - Pytanie o podpięcie kontrahenta kosztowego: asystent nie ma do tego narzędzia, a aplikacja podpina kontrahenta tylko do faktury z pustym `counterparty_id`.
 - Pytanie o kategorię albo projekt: w skrypcie znajdź w wynikach `list_analysis_entries` wpis o `entity_type` równym `cost_invoice` i o `id` faktury. Zapis wykonaj narzędziem bezpośrednim `set_analysis_entry_category` albo `set_analysis_entry_project_tags`.
 - Pytanie o notatkę wewnętrzną: narzędzie bezpośrednie `update_cost_invoice_internal_note` zastępuje wyłącznie `internal_note` i wymaga zatwierdzenia użytkownika.
-- Pytanie o PDF: żadne narzędzie asystenta nie zwraca adresu PDF, a identyfikator do ścieżki strony bierzesz z `list_cost_invoice_records`.
+- Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `cost` i jej `id`.
+- Karta ma „Podgląd” i „Pobierz” dla jednego dokumentu, a faktura wgrana jako zdjęcie pokazuje i pobiera to zdjęcie.
+- PDF z karty w rozmowie nie zawiera komentarza wewnętrznego, a paczkę ZIP z korektami pobiera się na stronie faktury.
+- Żadne narzędzie asystenta nie zwraca adresu pliku ani jego treści.
 
 ## Jak to zrobić
 
 - Dodanie faktury spoza KSeF: na stronie /fakturowanie kliknij „Faktura spoza KSeF” i wybierz plik, a rolę z prawem tworzenia faktur kosztowych ma „księgowość” albo „admin”.
 - Dodanie faktury do przelewu: na stronie transakcji wydatku wgrywasz plik w sekcji faktury, a dopasowanie następuje przy wyniku powyżej 0,9.
 - Podgląd dokumentu: na stronie faktury kliknij „Pokaż fakturę”, a szczegóły wracają przyciskiem „Pokaż szczegóły”.
+- Podgląd albo pobranie w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.
 - Pobranie pojedynczej faktury: na stronie faktury kliknij „Pobierz”, a przy rodzinie korekt przycisk „Pobierz ZIP” pobiera wszystkie dokumenty.
 - Dane do przelewu: przy fakturze z kwotą do zapłaty kliknij na jej stronie „Dane do przelewu” i kopiuj pola osobno. Pole kwoty ma wartość bezwzględną.
 - Dopasowanie przelewu: na stronie faktury wybierz propozycję albo użyj wyszukiwania starszych transakcji.

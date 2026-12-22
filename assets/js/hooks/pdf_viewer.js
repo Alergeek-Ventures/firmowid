@@ -17,11 +17,17 @@ export const PDFViewer = {
       return;
     }
 
+    const errorMessage = this.el.querySelector("[data-pdf-error]");
+
     try {
       await renderPdf(this.el, this.el.getAttribute("data-pdf-url"));
       this.loaded = true;
     } catch (error) {
       console.error("Error rendering PDF:", error);
+      if (errorMessage) {
+        errorMessage.hidden = false;
+        this.el.replaceChildren(errorMessage);
+      }
     }
   },
 };

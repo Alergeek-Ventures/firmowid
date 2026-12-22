@@ -17,6 +17,7 @@ sources:
   - lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
   - lib/firmowid_web/invoicing/views/index.ex
   - lib/firmowid/ai_tools.ex
+  - lib/firmowid/assistant/invoice_card.ex
 ---
 
 ## Gdzie to jest
@@ -86,7 +87,8 @@ sources:
 - Faktury offline bez numeru KSeF nie da się anulować ani skorygować. Zrobisz to dopiero, gdy KSeF ją przyjmie; do tego czasu nie wystawiaj drugiej za tę samą sprzedaż.
 - Asystent nie ma osobnego narzędzia wysyłki e-maila ani przypomnienia, ale e-mail może pójść przy wystawieniu przez czat z wysyłką do nabywcy.
 - Asystent nie tworzy ani nie odwołuje linku dla klienta.
-- Asystent nie generuje PDF istniejącej faktury z czatu, bo PDF pobiera się przyciskiem „Pobierz”.
+- Asystent nie czyta treści PDF i nie podaje adresu pliku, a tylko pokazuje kartę z podglądem i pobraniem.
+- PDF z karty w rozmowie nie zawiera komentarza wewnętrznego; wersję z komentarzem pobiera się na stronie faktury.
 - Asystent nie pokazuje tokenu linku dla klienta, nawet na żądanie.
 
 ## Jak odpowiadać
@@ -119,7 +121,9 @@ sources:
 - Pytanie o wysłane e-maile: `list_sales_invoice_email_deliveries` podaje typ `basic`, `reminder`/`invoice_correction`, status `sent`/`failed` oraz adres i błąd, gdy występują.
 - Pytanie o brak przypomnienia: sprawdź warunki automatu, kadencję siedmiu dni, ostatnią dostawę do odbiorcy oraz włączone przypomnienia w planie.
 - Pytanie o wysyłkę: nabywca wymaga `should_send_emails`, a osoba trzecia własnego oznaczenia wysyłki.
-- Pytanie o link albo PDF: nie podawaj tokenu i nie obiecuj pliku, bo link tworzy użytkownik przyciskiem „Link dla klienta…”, a PDF pobiera przyciskiem „Pobierz”.
+- Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`.
+- Karta ma „Podgląd” i „Pobierz”, a przy kilku fakturach wywołaj narzędzie osobno dla każdej.
+- Pytanie o link dla klienta: nie podawaj tokenu, bo link tworzy użytkownik przyciskiem „Link dla klienta…”.
 - Pytanie o notatki: `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy.
 - `invoice_note` jest częścią dokumentu u nabywcy.
 - Pytanie o notatkę w czacie: `update_sales_invoice_internal_note` jest narzędziem bezpośrednim, zastępuje notatkę po zatwierdzeniu na karcie i przyjmuje `null`, żeby ją wyczyścić.
@@ -151,5 +155,6 @@ sources:
 - Link dla klienta: strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”.
 - Link tworzą role „wystawianie faktur”, „księgowość”, „admin”; istniejący może skopiować każdy widzący menu.
 - Odwołanie linku: „Link dla klienta…” → „Wyłącz go” → „Wyłącz link” wyłącza link także w korektach i w już wysłanych wiadomościach.
+- PDF w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
 - Notatka wewnętrzna: panel „Opis wewnętrzny” zapisuje tekst do 10000 znaków (role: „wystawianie faktur”, „księgowość”, „admin”).

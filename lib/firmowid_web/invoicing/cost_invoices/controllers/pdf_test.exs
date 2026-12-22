@@ -170,6 +170,25 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
     end
   end
 
+  test "a photographed invoice is served from storage only to those who may see it", %{conn: conn} do
+    admin = admin_fixture()
+    employee = user_fixture(%{role: :employee, organization_id: admin.member.organization_id})
+    photo = 10 |> Image.new!(10) |> Image.write!(:memory, suffix: ".png")
+    document = invoice(admin, ksef_number: nil, file: {".png", "image/png", photo})
+
+    for {path, disposition} <- [
+          {Navigation.cost_invoice_pdf_path(document), "attachment"},
+          {Navigation.cost_invoice_pdf_preview_path(document), "inline"}
+        ] do
+      address = conn |> log_in_user(admin) |> get(path) |> redirected_to()
+      assert address =~ "response-content-disposition=#{disposition}"
+      assert Req.get!(address).status == 200
+
+      for user <- [employee, admin_fixture()],
+          do: assert(conn |> log_in_user(user) |> get(path) |> response(404))
+    end
+  end
+
   test "missing source PDF returns an error instead of an empty archive", %{conn: conn} do
     user = admin_fixture()
     document = invoice(user, ksef_number: nil, blob_id: nil)
@@ -221,9 +240,12 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
       </Faktura>
       """)
 
-    path = Briefly.create!(extname: ".xml")
-    File.write!(path, xml)
-    {:ok, blob} = Blobs.create_blob(path, "application/xml", "invoice.xml", scope: scope)
+    {extension, content_type, content} =
+      Keyword.get(overrides, :file, {".xml", "application/xml", xml})
+
+    path = Briefly.create!(extname: extension)
+    File.write!(path, content)
+    {:ok, blob} = Blobs.create_blob(path, content_type, "invoice" <> extension, scope: scope)
 
     Ash.Seed.seed!(
       CostInvoice,
@@ -241,7 +263,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
           amount: Money.new!(:PLN, -100),
           organization_id: user.member.organization_id
         },
-        overrides |> Keyword.delete(:xml) |> Map.new()
+        overrides |> Keyword.drop([:xml, :file]) |> Map.new()
       )
     )
   end

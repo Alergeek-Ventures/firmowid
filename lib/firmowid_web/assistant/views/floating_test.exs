@@ -10,9 +10,11 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Assistant
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.Conversation.Worker.Respond
+  alias Firmowid.Assistant.InvoiceCard
   alias Firmowid.Assistant.Message
   alias Firmowid.Assistant.Prompt
   alias Firmowid.Billing.PlanCatalog
+  alias Firmowid.Blobs
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -283,6 +285,81 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
       assert invoice_id == invoice.id
     end)
+  end
+
+  test "an invoice the assistant shows gets a card with its document only if the user may see it",
+       %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    issuer = user_fixture(%{role: :sales_invoicing, organization_id: scope.tenant})
+    stranger = admin_fixture()
+
+    sales = seed_draft(scope)
+    cost = seed_document_invoice(scope)
+    foreign = seed_draft(Scope.new!(stranger, stranger.member.organization_id))
+
+    shown = [{"sales", sales.id}, {"cost", cost.id}, {"foreign", foreign.id}]
+
+    for {user, visible} <- [{owner, ["sales", "cost"]}, {issuer, ["sales"]}] do
+      user_scope = Scope.new!(user, scope.tenant)
+      {_tool, show} = InvoiceCard.tool(user_scope)
+
+      results =
+        for {name, id} <- shown, into: %{} do
+          kind = if name == "cost", do: "cost", else: "sales"
+          {:ok, content} = show.(%{"kind" => kind, "id" => id}, %{})
+          {name, content}
+        end
+
+      for {name, content} <- results, do: assert(content =~ ~s("shown":true) == name in visible)
+
+      # As if every call had succeeded: the card depends on the user's access now, not back then.
+      seed_conversation(user_scope, user, :idle, [
+        {:user, [%{"type" => "text", "text" => "Pokaż mi ostatnią fakturę."}]},
+        {:assistant,
+         for {name, id} <- shown do
+           arguments =
+             Jason.encode!(%{kind: if(name == "cost", do: "cost", else: "sales"), id: id})
+
+           %{
+             "type" => "tool_call",
+             "id" => name,
+             "name" => "show_invoice",
+             "arguments" => arguments
+           }
+         end},
+        {:tool,
+         for {name, _id} <- shown do
+           %{
+             "type" => "tool_result",
+             "id" => name,
+             "name" => "show_invoice",
+             "content" => ~s({"shown":true})
+           }
+         end}
+      ])
+
+      {:ok, page, _html} = conn |> log_in_user(user) |> live(~p"/fakturowanie?filtr=faktury")
+      assistant = find_live_child(page, "floating-assistant-#{scope.tenant}")
+
+      for {name, _id} <- shown do
+        assert has_element?(assistant, "#assistant-document-#{name}") == name in visible
+      end
+
+      assert has_element?(
+               assistant,
+               "#assistant-download-sales[data-download-url^='/sprzedazowe/#{sales.id}/pobierz']"
+             )
+
+      assistant
+      |> element("#assistant-document-sales button[phx-click='invoice_open']")
+      |> render_click()
+
+      assert has_element?(
+               assistant,
+               "#assistant-pdf-sales[data-pdf-url^='/sprzedazowe/#{sales.id}/pdf']"
+             )
+    end
   end
 
   test "a malformed pending plan stays rejectable and cannot be approved",
@@ -783,6 +860,24 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     view |> element("#assistant-launcher") |> render_click()
 
     %{view: view, id: "#assistant-plan-#{conversation.version}"}
+  end
+
+  defp seed_document_invoice(scope) do
+    path = Briefly.create!(extname: ".pdf")
+    File.write!(path, "%PDF-1.4")
+    {:ok, blob} = Blobs.create_blob(path, "application/pdf", "faktura.pdf", scope: scope)
+
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: "Acme Sp. z o.o.",
+      seller_display_name: "Acme Sp. z o.o.",
+      invoice_identifier: "FK/1",
+      description: "Usługa",
+      sale_date: ~D[2026-03-10],
+      issue_date: ~D[2026-03-10],
+      amount: Money.new!(:PLN, -100),
+      organization_id: scope.tenant,
+      blob_id: blob.id
+    })
   end
 
   # A draft of an organization whose seller data is complete enough to preview it.

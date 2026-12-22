@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   alias FirmowidWeb.Analysis.Utilities.Navigation, as: AnalysisNavigation
   alias FirmowidWeb.Assistant.Components.AnalysisContext
   alias FirmowidWeb.Assistant.Components.Controls
+  alias FirmowidWeb.Assistant.Components.Document
   alias FirmowidWeb.Assistant.Components.History
   alias FirmowidWeb.Assistant.Components.Invoice
   alias FirmowidWeb.Assistant.Components.Records
@@ -39,6 +40,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
             page_path: session["page_path"],
             open: page?,
             open_invoice: nil,
+            document_error: nil,
             ksef_subscribed?: false
           )
           |> load_history()
@@ -118,6 +120,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           conversation={@conversation}
           form_error={@form_error}
           invoices={@invoices}
+          documents={@documents}
           open_invoice={@open_invoice}
           dismissed_invoices={@dismissed_invoices}
         />
@@ -141,10 +144,12 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           more?={@history_more?}
         />
       </div>
-      <Invoice.panel
+      <.invoice_panel
         :if={@open_invoice}
         id={@open_invoice}
         issuance={@invoices[@open_invoice]}
+        document={@documents[@open_invoice]}
+        error={@document_error}
         class="border-s border-grey-200 max-md:fixed max-md:inset-0 max-md:z-50 max-md:border-0"
       />
     </section>
@@ -200,14 +205,17 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           conversation={@conversation}
           form_error={@form_error}
           invoices={@invoices}
+          documents={@documents}
           open_invoice={@open_invoice}
           dismissed_invoices={@dismissed_invoices}
         />
-        <%!-- The panel is narrow: the invoice widget opens over the whole of it. --%>
-        <Invoice.panel
+        <%!-- The panel is narrow: the invoice opens over the whole of it. --%>
+        <.invoice_panel
           :if={@open_invoice}
           id={@open_invoice}
           issuance={@invoices[@open_invoice]}
+          document={@documents[@open_invoice]}
+          error={@document_error}
           class="absolute inset-0 z-10"
         />
       </section>
@@ -215,6 +223,21 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       <Controls.launcher open={@open} status={@conversation_status} />
     </aside>
     """
+  end
+
+  attr :id, :string, required: true
+  attr :issuance, :map, default: nil
+  attr :document, :map, default: nil
+  attr :error, :string, default: nil
+  attr :class, :any, required: true
+
+  # One invoice is open at a time: one to confirm, or an existing one's document.
+  defp invoice_panel(%{document: nil} = assigns) do
+    ~H"<Invoice.panel id={@id} issuance={@issuance} class={@class} />"
+  end
+
+  defp invoice_panel(assigns) do
+    ~H"<Document.panel id={@id} document={@document} error={@error} class={@class} />"
   end
 
   attr :start?, :boolean, default: false, doc: "The page's start screen, before a conversation."
@@ -231,6 +254,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   attr :conversation, :map, default: nil
   attr :form_error, :string, default: nil
   attr :invoices, :map, required: true
+  attr :documents, :map, required: true
   attr :open_invoice, :string, default: nil
   attr :dismissed_invoices, :any, required: true
 
@@ -265,6 +289,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       error={@conversation_error}
       history_open?={@history_open?}
       invoices={@invoices}
+      documents={@documents}
       open_invoice={@open_invoice}
       dismissed_invoices={@dismissed_invoices}
     >
@@ -419,10 +444,24 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   end
 
   def handle_event("invoice_open", %{"call" => id}, socket) do
-    {:noreply, assign(socket, :open_invoice, if(socket.assigns.open_invoice != id, do: id))}
+    {:noreply,
+     assign(socket,
+       open_invoice: if(socket.assigns.open_invoice != id, do: id),
+       document_error: nil
+     )}
   end
 
   def handle_event("invoice_close", _params, socket), do: {:noreply, assign(socket, :open_invoice, nil)}
+
+  def handle_event("pdf-download-error", _params, socket) do
+    # An open panel may cover the composer, where other errors show.
+    key =
+      if Map.has_key?(socket.assigns.documents, socket.assigns.open_invoice),
+        do: :document_error,
+        else: :form_error
+
+    {:noreply, assign(socket, key, gettext("Could not generate the PDF."))}
+  end
 
   # Rejecting only puts the card away: the preview saved nothing and issues nothing.
   def handle_event("invoice_reject", %{"call" => id}, socket) do
@@ -607,6 +646,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       turns: [],
       plan: %{available?: true, readable?: true, calls: []},
       invoices: %{},
+      documents: %{},
       open_invoice: nil,
       dismissed_invoices: MapSet.new()
     )
@@ -634,7 +674,8 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   end
 
   # Each invoice preview in the conversation gets one confirmation, loaded once and then kept:
-  # the card and the panel render the same state.
+  # the card and the panel render the same state. An existing invoice is read again on every
+  # update, so its card goes when the user's access does.
   defp assign_invoices(socket, conversation, turns) do
     same? = match?(%{id: id} when id == conversation.id, socket.assigns[:conversation])
 
@@ -663,10 +704,14 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
            |> Issuance.load(scope)}
       end)
 
+    documents = Presentation.documents(turns, scope)
+    open = socket.assigns.open_invoice
+
     assign(socket,
       invoices: invoices,
+      documents: documents,
       dismissed_invoices: dismissed,
-      open_invoice: if(Map.has_key?(invoices, socket.assigns.open_invoice), do: socket.assigns.open_invoice),
+      open_invoice: if(Map.has_key?(invoices, open) or Map.has_key?(documents, open), do: open),
       ksef_subscribed?: socket.assigns.ksef_subscribed? or subscribe?
     )
   end

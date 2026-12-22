@@ -349,6 +349,7 @@ defmodule FirmowidWeb.Core.Router do
     get "/kosztowe/:id/pdf", CostInvoicePdf, :preview
     get "/kosztowe/:id/pobierz-zestaw", CostInvoicePdf, :archive
     get "/sprzedazowe/:id/pobierz", Pdf, :pdf
+    get "/sprzedazowe/:id/pdf", Pdf, :preview
     get "/pobierz-miesiac", Infrastructure.Controllers.FileDownload, :batch
     get "/czasosledz/projekty/csv", Csv, :salaries
     get "/czasosledz/projekty/:id/csv", Csv, :project

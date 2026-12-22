@@ -1,15 +1,16 @@
 defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.Pdf do
-  @moduledoc "Serves authorized cost-invoice PDFs and complete correction archives."
+  @moduledoc "Serves authorized cost-invoice documents (a PDF or a photo) and complete correction archives."
   use FirmowidWeb, :controller
 
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Services.CostInvoicePdf
   alias Firmowid.Invoicing.Services.MonthDownloadEntries
+  alias Firmowid.S3Client
   alias FirmowidWeb.Invoicing.Utilities.InvoiceDownloadParams
 
-  def pdf(conn, params), do: send_pdf(conn, params, :attachment)
+  def pdf(conn, params), do: send_document(conn, params, :attachment)
 
-  def preview(conn, params), do: send_pdf(conn, params, :inline)
+  def preview(conn, params), do: send_document(conn, params, :inline)
 
   def archive(conn, %{"id" => id}) do
     opts = [
@@ -60,33 +61,50 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.Pdf do
     |> String.replace(~r/[^a-z0-9_-]/, "_")
   end
 
+  defp send_document(conn, %{"id" => id}, disposition) do
+    with {:ok, invoice} <- CostInvoice.by_id(id, scope: conn.assigns.ash_scope),
+         {:ok, %{blob: blob} = invoice} <- Ash.load(invoice, :blob, scope: conn.assigns.ash_scope) do
+      case CostInvoicePdf.format(invoice) do
+        :image -> redirect_to_photo(conn, blob, disposition)
+        _pdf_or_none -> send_pdf(conn, invoice, disposition)
+      end
+    else
+      {:error, _reason} -> send_resp(conn, 404, "Not found")
+    end
+  end
+
   # sobelow_skip ["XSS.SendResp"]
   # Generated PDF bytes are served with application/pdf, never as HTML.
-  defp send_pdf(conn, %{"id" => id}, disposition) do
+  defp send_pdf(conn, invoice, disposition) do
     include_internal_note = InvoiceDownloadParams.parse_include_internal_note(conn.params)
 
-    case CostInvoice.by_id(id, scope: conn.assigns.ash_scope) do
-      {:ok, invoice} ->
-        case CostInvoicePdf.generate(invoice,
-               scope: conn.assigns.ash_scope,
-               include_internal_note: include_internal_note
-             ) do
-          {:ok, pdf_binary} ->
-            filename = cost_invoice_filename(invoice, conn.assigns.ash_scope)
+    case CostInvoicePdf.generate(invoice,
+           scope: conn.assigns.ash_scope,
+           include_internal_note: include_internal_note
+         ) do
+      {:ok, pdf_binary} ->
+        filename = cost_invoice_filename(invoice, conn.assigns.ash_scope)
 
-            send_download(conn, {:binary, pdf_binary},
-              disposition: disposition,
-              filename: filename,
-              content_type: "application/pdf"
-            )
-
-          {:error, _reason} ->
-            send_resp(conn, 500, "PDF generation failed")
-        end
+        send_download(conn, {:binary, pdf_binary},
+          disposition: disposition,
+          filename: filename,
+          content_type: "application/pdf"
+        )
 
       {:error, _reason} ->
-        send_resp(conn, 404, "Not found")
+        send_resp(conn, 500, "PDF generation failed")
     end
+  end
+
+  # The storage address expires after minutes, so it is made for each request.
+  defp redirect_to_photo(conn, blob, disposition) do
+    {:ok, url} =
+      S3Client.presigned_get_url(blob.blob_path,
+        expires_in: 200,
+        response: [content_disposition: to_string(disposition)]
+      )
+
+    redirect(conn, external: url)
   end
 
   defp cost_invoice_filename(invoice, scope) do

@@ -3,6 +3,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
   use FirmowidWeb, :html
 
   alias FirmowidUI.Components.Button
+  alias FirmowidWeb.Assistant.Components.Document
   alias FirmowidWeb.Assistant.Components.Invoice
   alias FirmowidWeb.Assistant.Components.Records
   alias FirmowidWeb.Assistant.Utilities.Presentation
@@ -19,6 +20,11 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
   attr :error, :string, default: nil
   attr :history_open?, :boolean, required: true
   attr :invoices, :map, required: true, doc: "Confirmations by preview tool call."
+
+  attr :documents, :map,
+    required: true,
+    doc: "Existing invoices by the tool call that showed them."
+
   attr :open_invoice, :string, default: nil
   attr :dismissed_invoices, :any, required: true
   slot :inner_block
@@ -113,6 +119,13 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
                 issuance={@invoices[id]}
                 open?={@open_invoice == id}
                 dismissed?={MapSet.member?(@dismissed_invoices, id)}
+              />
+              <Document.card
+                :for={id <- turn.documents}
+                :if={@documents[id]}
+                id={id}
+                document={@documents[id]}
+                open?={@open_invoice == id}
               />
             </div>
           </article>

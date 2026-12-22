@@ -4449,7 +4449,7 @@ msgstr ""
 msgid "Close assistant"
 msgstr ""
 
-#: lib/firmowid_web/assistant/components/invoice.ex
+#: lib/firmowid_web/assistant/components/side_panel.ex
 #, elixir-autogen, elixir-format
 msgid "Close the invoice preview"
 msgstr ""
@@ -5743,6 +5743,8 @@ msgstr ""
 msgid "Could not fetch the rate"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/document.ex
+#: lib/firmowid_web/assistant/views/floating.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
@@ -6931,6 +6933,7 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/hours_record/components/document.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -7055,6 +7058,7 @@ msgstr ""
 msgid "Downloaded from KSeF"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/hours_record/components/document.ex
 #: lib/firmowid_web/hours_record/components/upload_form.ex
 #: lib/firmowid_web/management/views/project.html.heex
@@ -9285,6 +9289,7 @@ msgstr ""
 msgid "Hi,"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "Hide"
@@ -11365,6 +11370,7 @@ msgstr ""
 msgid "Load more invoices"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
@@ -13509,6 +13515,7 @@ msgstr ""
 msgid "Open invoice %{number}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Open invoice preview in a new tab"
@@ -14564,6 +14571,7 @@ msgid "Preparing the file..."
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
+#: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/assistant/components/invoice.ex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
@@ -16610,6 +16618,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/work_distribution.ex
 #, elixir-autogen, elixir-format
 msgid "Show all months"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Show an invoice"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -19976,6 +19989,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice covers all transactions from the previous month"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/document.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice has no document."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
