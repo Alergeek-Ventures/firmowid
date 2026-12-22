@@ -187,7 +187,10 @@ config :firmowid, Oban,
        {"20 * * * *", Firmowid.Core.Workers.ExpungeExpiredAuthRecordsWorker, args: %{}},
        {"45 * * * *", Firmowid.Analysis.Workers.CategoryDispatcher, args: %{}},
        {"0 */2 * * *", Firmowid.Ksef.Workers.FetchDispatcher, args: %{}},
-       {"30 5 * * *", Firmowid.Invoicing.Workers.VatIdCheckWorker, args: %{}},
+       # After the night: member states take their VIES registers down at night for backups,
+       # and a check that finds one down waits a whole day for the next run. Still before
+       # the working day, which shares the queue and the white list's daily limit.
+       {"30 7 * * *", Firmowid.Invoicing.Workers.VatIdCheckWorker, args: %{}},
        {"0 4 * * *", Firmowid.Invoicing.Workers.CounterpartyWebsiteWorker, args: %{}},
        {"30 3 * * *", Firmowid.Invoicing.Workers.ItemSuggestionsWorker, args: %{}},
        {"0 9 * * *", Firmowid.Billing.Workers.PlanLimitsWorker, args: %{}},
