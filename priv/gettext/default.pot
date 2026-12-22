@@ -945,6 +945,7 @@ msgstr ""
 msgid "A correction cannot change the invoice's currency."
 msgstr ""
 
+#: lib/firmowid/invoicing/sales_invoice.ex
 #: lib/firmowid/invoicing/validations/settled_on_its_own.ex
 #, elixir-autogen, elixir-format
 msgid "A correction is settled with the invoice it corrects. Choose that invoice instead."
@@ -1004,6 +1005,11 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "A new cost invoice has arrived in KSeF."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "A new link. Anyone who has it opens the invoice without signing in."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
@@ -4433,6 +4439,7 @@ msgstr ""
 msgid "Click to confirm the connection"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Client link"
@@ -6536,6 +6543,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Delete the expected transaction"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Delete the invoice draft"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -9044,6 +9056,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Generating PDF…"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Get the client link"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -13364,6 +13381,11 @@ msgstr ""
 msgid "Only a company from another EU country, with its tax ID, can be identified by a tax ID other than its EU VAT number."
 msgstr ""
 
+#: lib/firmowid/invoicing/sales_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "Only a draft can be deleted. An issued invoice is changed or cancelled with a correction."
+msgstr ""
+
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
 #, elixir-autogen, elixir-format
 msgid "Only a limited company pays CIT."
@@ -13382,6 +13404,17 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Only an administrator can update the organization."
+msgstr ""
+
+#: lib/firmowid/invoicing/sales_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "Only an issued invoice can be skipped."
+msgstr ""
+
+#: lib/firmowid/invoicing/actions/client_link.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Only an issued invoice can have a client link."
 msgstr ""
 
 #: lib/firmowid/finances/changes/connect_salary.ex
@@ -15495,6 +15528,11 @@ msgstr ""
 msgid "Restore the skipped cost invoice"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Restore the skipped sales invoice"
+msgstr ""
+
 #: lib/firmowid_web/management/views/projects.ex
 #, elixir-autogen, elixir-format
 msgctxt "projects archive"
@@ -16900,6 +16938,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Skip the cost invoice in matching"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Skip the sales invoice in matching"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -18753,6 +18796,11 @@ msgstr ""
 msgid "The document is in the employee's profile."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The draft will be deleted for good. This cannot be undone."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The email to %{email} failed"
@@ -18806,6 +18854,11 @@ msgstr ""
 #: lib/firmowid_web/infrastructure/components/error_html.ex
 #, elixir-autogen, elixir-format
 msgid "The error has been reported automatically — our team will look into it as soon as possible."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The existing link, shown in the chat"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -19202,6 +19255,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The link does not expire on its own. A person who can edit invoices can revoke it. The old address then stops working, including in e-mails already sent. The next copy or e-mail creates a new link. Send the link only to the invoice recipient."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The link will stop working for everyone who has it, also in emails already sent and for the invoice's corrections. A link created later will have another address."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -20815,6 +20873,11 @@ msgstr ""
 msgid "Turn off link"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Turn off the client link"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Turn off the client link?"
@@ -20833,6 +20896,16 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Turn on when the sale was already rung up on a fiscal cash register and this invoice documents the receipt. The marker is carried over from the corrected invoice – change it only if it was set wrong there."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Turned off"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Turned on"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex

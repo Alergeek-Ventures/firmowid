@@ -20,8 +20,11 @@ defmodule Firmowid.Assistant.ToolsTest do
   alias Firmowid.Scope
 
   @writes ~w(skip_transaction_for_matching create_expected_transaction update_expected_transaction
-             delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice)a
+             delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice
+             skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
+             revoke_sales_invoice_client_link)a
   @admin_writes [:delete_cost_invoice]
+  @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link)a
 
   setup do
     owner = admin_fixture(%{plan: :przedsiebiorca})
@@ -44,11 +47,12 @@ defmodule Firmowid.Assistant.ToolsTest do
     accountant_names = scope |> ToolPolicy.tools() |> Enum.map(& &1.name)
     assert Enum.filter(@writes, &(&1 in accountant_names)) == @writes -- @admin_writes
 
-    for role <- [:employee, :sales_invoicing, :invoicing] do
+    for {role, writes} <- [employee: [], invoicing: [], sales_invoicing: @issuer_writes] do
       member = user_in_org_fixture(scope.tenant, %{role: role})
       names = member |> Scope.new!(scope.tenant) |> ToolPolicy.tools() |> Enum.map(& &1.name)
 
-      assert Enum.filter(@writes, &(&1 in names)) == [], "#{role} sees a write it may not use"
+      assert Enum.filter(@writes, &(&1 in names)) == writes,
+             "#{role} sees other writes than it may use"
     end
 
     assert @writes -- (AiTools.mcp() ++ AiTools.api() ++ AiTools.script()) == @writes
@@ -181,6 +185,92 @@ defmodule Firmowid.Assistant.ToolsTest do
     assert {:ok, nil} = Blobs.get_blob(blob.id, scope: admin, not_found_error?: false)
   end
 
+  test "skipping and restoring a sales invoice sets the state; a paid one, a draft and a correction are refused",
+       %{owner: owner, scope: scope} do
+    invoice = seed_sales_invoice(scope)
+
+    for {name, status} <- [skip_sales_invoice: :skipped, restore_sales_invoice: :pending],
+        _repeated <- 1..2 do
+      assert {:ok, _result} = run(scope, name, %{"id" => invoice.id})
+      assert sales_status(invoice, scope) == status
+    end
+
+    correction =
+      seed_sales_invoice(scope, %{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+
+    draft = seed_sales_invoice(scope, %{invoice_number: nil})
+
+    Invoicing.connect_sales_invoice_transactions!(invoice, [seed_transaction(owner).id], scope: scope)
+
+    for refused <- [invoice, draft, correction] do
+      assert {:error, _reason} = run(scope, :skip_sales_invoice, %{"id" => refused.id})
+      refute Invoicing.get_sales_invoice!(refused.id, scope: scope).skip_invoicing
+    end
+  end
+
+  test "someone who issues invoices deletes a draft, but not an issued invoice", %{scope: scope} do
+    issuer = issuer_scope(scope)
+    draft = seed_sales_invoice(scope, %{invoice_number: nil})
+    issued = seed_sales_invoice(scope)
+
+    assert {:ok, _result} = run(issuer, :delete_sales_invoice_draft, %{"id" => draft.id})
+
+    # The accountant may delete an unsent invoice in the app, but the assistant deletes only drafts.
+    for member <- [issuer, scope] do
+      assert {:error, _reason} = run(member, :delete_sales_invoice_draft, %{"id" => issued.id})
+    end
+
+    assert [%{id: id}] = Invoicing.list_sales_invoices!(%{}, scope: scope, page: false)
+    assert id == issued.id
+  end
+
+  test "a client link is shared with the corrections, stays out of reads and can be turned off",
+       %{scope: scope} do
+    issuer = issuer_scope(scope)
+    invoice = seed_sales_invoice(scope)
+
+    correction =
+      seed_sales_invoice(scope, %{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+
+    draft = seed_sales_invoice(scope, %{invoice_number: nil})
+
+    assert {:ok, result} =
+             run(issuer, :create_sales_invoice_client_link, %{
+               "input" => %{"invoice_id" => correction.id}
+             })
+
+    assert {:ok, ^result} =
+             run(issuer, :create_sales_invoice_client_link, %{
+               "input" => %{"invoice_id" => correction.id}
+             })
+
+    token = Invoicing.get_sales_invoice!(invoice.id, scope: scope).share_token
+    assert result =~ "/faktura/#{token}"
+
+    for {name, arguments} <- [
+          get_sales_invoice: %{"id" => invoice.id},
+          list_sales_invoices: %{}
+        ] do
+      assert {:ok, read} = run(scope, name, arguments)
+      assert read =~ invoice.id
+      refute read =~ token
+    end
+
+    for _repeated <- 1..2 do
+      assert {:ok, _result} =
+               run(issuer, :revoke_sales_invoice_client_link, %{
+                 "input" => %{"invoice_id" => correction.id}
+               })
+
+      assert Invoicing.get_sales_invoice!(invoice.id, scope: scope).share_token == nil
+    end
+
+    assert {:error, _reason} =
+             run(issuer, :create_sales_invoice_client_link, %{
+               "input" => %{"invoice_id" => draft.id}
+             })
+  end
+
   test "another organization's records are out of reach", %{scope: scope} do
     other = admin_fixture(%{plan: :przedsiebiorca})
     other_scope = Scope.new!(other, other.member.organization_id)
@@ -195,6 +285,17 @@ defmodule Firmowid.Assistant.ToolsTest do
     invoice = seed_cost_invoice(other_scope)
     assert {:error, _reason} = run(scope, :skip_cost_invoice, %{"id" => invoice.id})
     assert cost_status(invoice, other_scope) == :pending
+
+    issued = seed_sales_invoice(other_scope)
+    assert {:error, _reason} = run(scope, :skip_sales_invoice, %{"id" => issued.id})
+
+    assert {:error, _reason} =
+             run(scope, :create_sales_invoice_client_link, %{
+               "input" => %{"invoice_id" => issued.id}
+             })
+
+    assert %{share_token: nil, skip_invoicing: false} =
+             Invoicing.get_sales_invoice!(issued.id, scope: other_scope)
 
     assert status(transaction, other_scope) == :pending
     assert Finances.get_expected_transaction!(expected.id, scope: other_scope)
@@ -215,6 +316,28 @@ defmodule Firmowid.Assistant.ToolsTest do
 
   defp cost_status(invoice, scope) do
     Invoicing.get_cost_invoice!(invoice.id, scope: scope, load: [:reconciliation_status]).reconciliation_status
+  end
+
+  defp sales_status(invoice, scope) do
+    Invoicing.get_sales_invoice!(invoice.id, scope: scope, load: [:reconciliation_status]).reconciliation_status
+  end
+
+  defp issuer_scope(scope), do: scope.tenant |> user_in_org_fixture(%{role: :sales_invoicing}) |> Scope.new!(scope.tenant)
+
+  defp seed_sales_invoice(scope, attributes \\ %{}) do
+    Ash.Seed.seed!(
+      SalesInvoice,
+      Map.merge(
+        %{
+          organization_id: scope.tenant,
+          invoice_number: "FV/#{System.unique_integer([:positive])}",
+          seller_display_name: "Test Organization",
+          issue_date: ~D[2026-01-05],
+          currency: "PLN"
+        },
+        attributes
+      )
+    )
   end
 
   defp seed_cost_invoice(scope, attributes \\ %{}) do

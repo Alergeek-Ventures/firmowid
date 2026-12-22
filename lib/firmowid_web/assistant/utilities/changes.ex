@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
@@ -48,12 +49,23 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @categories %{"company" => :company, "taxes" => :taxes, "internal" => :internal}
   @leave_reasons %{"indisposition" => :indisposition, "rest" => :rest, "other" => :other}
 
+  # The tools that skip a record in payment matching or return it there, and what each acts on.
+  @skips %{
+    "skip_transaction_for_matching" => {:transaction, true},
+    "skip_cost_invoice" => {:cost, true},
+    "restore_cost_invoice" => {:cost, false},
+    "skip_sales_invoice" => {:sales, true},
+    "restore_sales_invoice" => {:sales, false}
+  }
+
   @tools Map.keys(@note_kinds) ++
+           Map.keys(@skips) ++
            ~w(connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
-              skip_transaction_for_matching create_expected_transaction update_expected_transaction
-              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice sync_bank_account_now
+              create_expected_transaction update_expected_transaction
+              delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
+              create_sales_invoice_client_link revoke_sales_invoice_client_link sync_bank_account_now
               add_cost_invoice_from_attachment)
 
   @type record_ref :: {atom(), String.t()}
@@ -70,6 +82,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   def warning("delete_cost_invoice"),
     do: gettext("The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone.")
+
+  def warning("delete_sales_invoice_draft"), do: gettext("The draft will be deleted for good. This cannot be undone.")
+
+  def warning("revoke_sales_invoice_client_link") do
+    gettext(
+      "The link will stop working for everyone who has it, also in emails already sent and for the invoice's corrections. A link created later will have another address."
+    )
+  end
 
   def warning(_name), do: nil
 
@@ -95,18 +115,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  # The next seven build the action's own changeset, so the card shows the values the action casts
+  # The next ones, up to the salaries, build the action's own changeset, so the card shows the values the action casts
   # and tells why it would reject the call.
-  defp preview("skip_transaction_for_matching", %{"id" => id}, scope) do
-    with {:ok, transaction} <- read(:transaction, id, scope, [:reconciliation_status]) do
-      if transaction.reconciliation_status == :skipped do
-        unchanged([{:transaction, id}])
+  defp preview(name, %{"id" => id}, scope) when is_map_key(@skips, name) do
+    {kind, skip?} = Map.fetch!(@skips, name)
+
+    with {:ok, record} <- read(kind, id, scope, [:reconciliation_status]) do
+      if record.skip_invoicing == skip? do
+        unchanged([{kind, id}])
       else
-        transaction
-        |> Finances.changeset_to_skip_transaction_for_matching(scope: scope)
-        |> planned([{:transaction, id}], [
-          skip_change(transaction, true)
-        ])
+        name
+        |> skip_changeset(record, scope)
+        |> planned([{kind, id}], [skip_change(record, skip?)])
       end
     end
   end
@@ -136,35 +156,47 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  defp preview("skip_cost_invoice", %{"id" => id}, scope) do
-    with {:ok, invoice} <- read(:cost, id, scope, [:reconciliation_status]) do
-      if invoice.skip_invoicing do
-        unchanged([{:cost, id}])
-      else
-        invoice
-        |> Invoicing.changeset_to_skip_cost_invoice(scope: scope)
-        |> planned([{:cost, id}], [skip_change(invoice, true)])
-      end
-    end
-  end
-
-  defp preview("restore_cost_invoice", %{"id" => id}, scope) do
-    with {:ok, invoice} <- read(:cost, id, scope, [:reconciliation_status]) do
-      if invoice.skip_invoicing do
-        invoice
-        |> Invoicing.changeset_to_restore_cost_invoice(scope: scope)
-        |> planned([{:cost, id}], [skip_change(invoice, false)])
-      else
-        unchanged([{:cost, id}])
-      end
-    end
-  end
-
   defp preview("delete_cost_invoice", %{"id" => id}, scope) do
     with {:ok, invoice} <- read(:cost, id, scope) do
       invoice
       |> Invoicing.changeset_to_destroy_cost_invoice(scope: scope)
       |> planned([{:cost, id}], [])
+    end
+  end
+
+  defp preview("delete_sales_invoice_draft", %{"id" => id}, scope) do
+    with {:ok, invoice} <- read(:sales, id, scope) do
+      invoice
+      |> Invoicing.changeset_to_discard_sales_invoice_draft(scope: scope)
+      |> planned([{:sales, id}], [])
+    end
+  end
+
+  # A link that exists already is worth approving too: the user asked for its address.
+  defp preview("create_sales_invoice_client_link", %{"input" => %{"invoice_id" => id}}, scope) do
+    with {:ok, invoice} <- read(:sales, id, scope) do
+      if is_nil(invoice.invoice_number) do
+        {:refused, [{:sales, id}], gettext("Only an issued invoice can have a client link.")}
+      else
+        {references, linked?} = client_link(invoice, scope)
+
+        link =
+          if linked?,
+            do: gettext("The existing link, shown in the chat"),
+            else: gettext("A new link. Anyone who has it opens the invoice without signing in.")
+
+        {:ok, references, [change(gettext("Client link"), nil, link)]}
+      end
+    end
+  end
+
+  defp preview("revoke_sales_invoice_client_link", %{"input" => %{"invoice_id" => id}}, scope) do
+    with {:ok, invoice} <- read(:sales, id, scope) do
+      {references, linked?} = client_link(invoice, scope)
+
+      if linked?,
+        do: {:ok, references, [change(gettext("Client link"), gettext("Turned on"), gettext("Turned off"))]},
+        else: unchanged(references)
     end
   end
 
@@ -403,6 +435,27 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview(_name, _arguments, _scope), do: :error
+
+  defp skip_changeset("skip_transaction_for_matching", transaction, scope),
+    do: Finances.changeset_to_skip_transaction_for_matching(transaction, scope: scope)
+
+  defp skip_changeset("skip_cost_invoice", invoice, scope),
+    do: Invoicing.changeset_to_skip_cost_invoice(invoice, scope: scope)
+
+  defp skip_changeset("restore_cost_invoice", invoice, scope),
+    do: Invoicing.changeset_to_restore_cost_invoice(invoice, scope: scope)
+
+  defp skip_changeset("skip_sales_invoice", invoice, scope),
+    do: Invoicing.changeset_to_skip_sales_invoice(invoice, scope: scope)
+
+  defp skip_changeset("restore_sales_invoice", invoice, scope),
+    do: Invoicing.changeset_to_restore_sales_invoice(invoice, scope: scope)
+
+  # A correction shares the link of the invoice it corrects, so its card names that invoice too.
+  defp client_link(invoice, scope) do
+    root = SalesInvoiceChain.root_invoice(invoice, scope: scope)
+    {Enum.uniq([{:sales, invoice.id}, {:sales, root.id}]), not is_nil(root.share_token)}
+  end
 
   defp skip_change(record, skip?) do
     current =
