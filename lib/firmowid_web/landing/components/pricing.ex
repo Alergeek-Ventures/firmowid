@@ -70,7 +70,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
     ~H"""
     <section
       id="cennik"
-      class="bg-white py-18 lg:py-26 max-lg:[&_dd]:text-[13px] max-lg:[&_dt]:text-sm"
+      class="bg-white py-18 lg:py-26 max-lg:[&_dd]:text-xs max-lg:[&_dt]:text-sm"
     >
       <div class="mx-auto w-[calc(100%-var(--spacing)*8)] max-w-284.75 lg:w-[calc(100%-var(--spacing)*16)]">
         <div class="mx-auto max-w-180 text-center lg:max-w-225">
@@ -201,7 +201,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
 
           <div
             id="landing-pricing-plans"
-            class="group/pricing sticky top-(--landing-nav-height) z-20 grid grid-cols-4 rounded-md bg-(--landing-beige) *:px-1.5 *:py-3 *:text-center *:text-[13px] *:font-semibold lg:col-[2/6] lg:row-2 lg:rounded-t-2xl lg:rounded-b-none lg:*:flex lg:*:min-h-17 lg:*:flex-col lg:*:justify-center lg:*:py-2.5 lg:*:text-sm lg:*:transition-colors lg:*:duration-200 lg:data-[stuck=true]:overflow-hidden lg:data-[stuck=true]:rounded-2xl lg:motion-reduce:*:transition-none"
+            class="group/pricing sticky top-(--landing-nav-height) z-20 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] rounded-md bg-(--landing-beige) *:py-3 *:text-center *:text-caps-sm *:font-semibold min-[360px]:*:text-xs lg:col-[2/6] lg:row-2 lg:grid-cols-4 lg:rounded-t-2xl lg:rounded-b-none lg:*:flex lg:*:min-h-17 lg:*:flex-col lg:*:justify-center lg:*:px-1.5 lg:*:py-2.5 lg:*:text-sm lg:*:transition-colors lg:*:duration-200 lg:data-[stuck=true]:overflow-hidden lg:data-[stuck=true]:rounded-2xl lg:motion-reduce:*:transition-none"
           >
             <span
               :for={plan <- @plans}
@@ -223,7 +223,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
             </span>
           </div>
 
-          <p class="text-caps-sm font-bold tracking-[0.08em] text-rust-700 uppercase lg:col-1 lg:row-2 lg:self-end lg:pb-7">
+          <p class="text-caps-sm font-bold tracking-[0.08em] text-rust-700 uppercase max-lg:-mb-4 lg:col-1 lg:row-2 lg:self-end lg:pb-7">
             {gettext("Key differences")}
           </p>
 
@@ -234,8 +234,16 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
               note={@notes[label]}
               values={values}
               plans={@plans}
+              highlighted
             />
           </dl>
+
+          <div
+            aria-hidden="true"
+            class="hidden h-6 lg:col-span-full lg:grid lg:grid-cols-[1.45fr_repeat(4,minmax(0,1fr))]"
+          >
+            <span class="col-4 rounded-b-2xl bg-grey-900"></span>
+          </div>
 
           <div
             id="landing-pricing-features"
@@ -246,9 +254,8 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
           >
             <div class="min-h-0 overflow-hidden">
               <section :for={{title, rows} <- @sections}>
-                <h4 class="grid grid-cols-4 lg:grid-cols-[1.45fr_repeat(4,minmax(0,1fr))]">
-                  <span class="col-span-full pt-6 pb-2 text-caps-sm font-bold tracking-[0.08em] text-rust-700 uppercase lg:col-span-1 lg:py-5">{title}</span>
-                  <span aria-hidden="true" class="hidden lg:col-4 lg:block lg:bg-grey-900"></span>
+                <h4 class="pt-6 pb-2 text-caps-sm font-bold tracking-[0.08em] text-rust-700 uppercase lg:py-5">
+                  {title}
                 </h4>
                 <dl>
                   <.comparison_row
@@ -260,14 +267,6 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
                 </dl>
               </section>
             </div>
-          </div>
-
-          <div
-            id="landing-pricing-tab-end"
-            aria-hidden="true"
-            class="hidden h-6 lg:col-span-full lg:grid lg:grid-cols-[1.45fr_repeat(4,minmax(0,1fr))]"
-          >
-            <span class="col-4 rounded-b-2xl bg-grey-900"></span>
           </div>
 
           <button
@@ -313,9 +312,13 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
   attr :values, :list, required: true
   attr :plans, :list, required: true
 
+  attr :highlighted, :boolean,
+    default: false,
+    doc: "continues the dark column of the featured plan"
+
   defp comparison_row(assigns) do
     ~H"""
-    <div class="grid grid-cols-4 border-b border-(--landing-line) text-xs lg:grid-cols-[1.45fr_repeat(4,minmax(0,1fr))] lg:text-sm [&_dt]:col-span-full [&_dt]:pt-3 [&_dt]:pb-0.5 [&_dt]:font-normal lg:[&_dt]:col-auto lg:[&_dt]:py-4 lg:[&_dt]:pr-6">
+    <div class="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] border-b border-(--landing-line) text-xs lg:grid-cols-[1.45fr_repeat(4,minmax(0,1fr))] lg:text-sm [&_dt]:col-span-full [&_dt]:pt-3 [&_dt]:pb-0.5 [&_dt]:font-normal lg:[&_dt]:col-auto lg:[&_dt]:py-4 lg:[&_dt]:pr-6">
       <dt>
         {@label}
         <small :if={@note} class="block text-xs font-normal text-grey-700">{@note}</small>
@@ -323,8 +326,9 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
       <dd
         :for={{value, index} <- Enum.with_index(@values)}
         class={[
-          "px-1 pt-0.5 pb-3 text-center font-semibold text-[#0f0f0f] lg:px-3 lg:py-4",
-          Enum.at(@plans, index).featured && "bg-transparent lg:bg-grey-900 lg:text-[#f5f1ea]"
+          "pt-0.5 pb-3 text-center font-semibold text-[#0f0f0f] lg:px-3 lg:py-4",
+          @highlighted && Enum.at(@plans, index).featured &&
+            "bg-transparent lg:bg-grey-900 lg:text-[#f5f1ea]"
         ]}
       >
         <span class="sr-only">{Enum.at(@plans, index).name}: </span>
@@ -333,7 +337,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
           aria-hidden="true"
           class={[
             "mx-auto inline-block h-3.25 w-3 bg-rust-700 mask-[url('/images/landing/icons/check.svg')] mask-contain mask-center mask-no-repeat",
-            Enum.at(@plans, index).featured && "lg:bg-rust-500"
+            @highlighted && Enum.at(@plans, index).featured && "lg:bg-rust-500"
           ]}
         ></span>
         <span :if={value == false} aria-hidden="true" class="text-[#737373]">–</span>

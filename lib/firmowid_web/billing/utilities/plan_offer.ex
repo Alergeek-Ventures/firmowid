@@ -33,16 +33,19 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
        gettext_noop("unlimited")
      ]},
     {gettext_noop("Banks"), :bank_institutions},
-    {gettext_noop("Document OCR"), :monthly_ocr_documents},
-    {gettext_noop("AI assistant in the app"), :monthly_assistant_questions},
+    {gettext_noop("OCR: documents per month"), :monthly_ocr_documents},
+    {gettext_noop("AI assistant: questions per month"), :monthly_assistant_questions},
+    {gettext_noop("ChatGPT plugin and MCP server"), :mcp},
     {gettext_noop("Users"), :users}
   ]
 
   # A label that needs a word of explanation on the pricing page, with that word.
   @notes [
     {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")},
-    {gettext_noop("Document OCR"),
-     gettext_noop("Firmowid reads the data from a PDF or a photo. Invoices from KSeF do not count towards the limit.")}
+    {gettext_noop("OCR: documents per month"),
+     gettext_noop("Firmowid reads the data from a PDF or a photo. Invoices from KSeF do not count towards the limit.")},
+    {gettext_noop("ChatGPT plugin and MCP server"),
+     gettext_noop("Also works with Claude, Cursor, Grok and other AI assistants.")}
   ]
 
   @sections [
@@ -75,9 +78,8 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
        {gettext_noop("Income and cost analysis"), [true, true, true, true]},
        {gettext_noop("Project cost"), [true, true, true, true]}
      ]},
-    {gettext_noop("ChatGPT and integrations"),
+    {gettext_noop("AI and integrations"),
      [
-       {gettext_noop("Integration with AI assistants (Claude, ChatGPT, Cursor, Grok and others)"), :mcp},
        {gettext_noop("The assistant on the most capable AI model"), :advanced_assistant},
        {gettext_noop("Invoices from Stripe payments, sent to KSeF"), [true, true, true, true]},
        {gettext_noop("REST API"), [true, true, true, true]}
@@ -172,22 +174,13 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
     end)
   end
 
-  defp catalog_value(%{monthly_ocr_documents: :unlimited}, :monthly_ocr_documents), do: gettext("unlimited")
+  defp catalog_value(plan, monthly) when monthly in [:monthly_ocr_documents, :monthly_assistant_questions],
+    do: limit(Map.fetch!(plan, monthly))
 
-  defp catalog_value(%{monthly_ocr_documents: limit}, :monthly_ocr_documents),
-    do: gettext("%{count} per month", count: limit)
-
-  defp catalog_value(%{monthly_assistant_questions: :unlimited}, :monthly_assistant_questions), do: gettext("unlimited")
-
-  defp catalog_value(%{monthly_assistant_questions: limit}, :monthly_assistant_questions),
-    do: ngettext("%{count} question a month", "%{count} questions a month", limit)
-
-  defp catalog_value(%{limits: limits}, limited) when is_map_key(limits, limited) do
-    case limits[limited] do
-      :unlimited -> gettext("unlimited")
-      limit -> Integer.to_string(limit)
-    end
-  end
+  defp catalog_value(%{limits: limits}, limited) when is_map_key(limits, limited), do: limit(limits[limited])
 
   defp catalog_value(%{features: features}, feature), do: feature in features
+
+  defp limit(:unlimited), do: gettext("unlimited")
+  defp limit(limit), do: Integer.to_string(limit)
 end
