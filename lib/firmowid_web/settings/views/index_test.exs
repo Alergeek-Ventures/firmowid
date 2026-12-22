@@ -1,6 +1,7 @@
 defmodule FirmowidWeb.Settings.Views.IndexTest do
   @moduledoc false
   use FirmowidWeb.ConnCase, async: true
+  use Oban.Testing, repo: Firmowid.Repo, prefix: "oban"
 
   import Firmowid.AccountsFixtures
   import Firmowid.BillingFixtures
@@ -12,10 +13,13 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
   alias Firmowid.Core
   alias Firmowid.Core.OauthRefreshToken
   alias Firmowid.Finances
+  alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.Requisition
   alias Firmowid.Ksef.Credential
+  alias Firmowid.LocalDate
   alias Firmowid.Oauth2Server
   alias Firmowid.Scope
+  alias Firmowid.SystemActor
   alias Firmowid.TimeFormatter
   alias FirmowidWeb.Settings.Components.Helpers
 
@@ -122,6 +126,85 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
     assert html =~ "Trwa konfiguracja połączenia bankowego."
     assert html =~ "Konto pojawi się na liście"
     assert html =~ "po zakończeniu autoryzacji"
+  end
+
+  test "a bank account shows the end of the consent and synchronizes on demand", %{conn: conn} do
+    admin = admin_fixture()
+    tenant = admin.member.organization_id
+    expires_at = :second |> DateTime.utc_now() |> DateTime.shift(day: 5)
+
+    requisition =
+      Ash.Seed.seed!(
+        Requisition,
+        %{id: Ecto.UUID.generate(), status: :accepted, access_expires_at: expires_at},
+        tenant: tenant
+      )
+
+    account =
+      Ash.Seed.seed!(
+        BankAccount,
+        %{
+          iban: "PL44114020040000300201355380",
+          currency: "PLN",
+          gocardless_id: "account-1",
+          requisition_id: requisition.id
+        },
+        tenant: tenant
+      )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/ustawienia/konta-bankowe")
+
+    card = "#konto-bankowe-#{account.id}"
+    button = "#bank_account_sync_#{account.id}"
+
+    assert has_element?(
+             view,
+             "#{card} [data-consent=ending]",
+             TimeFormatter.format_date(LocalDate.of(expires_at))
+           )
+
+    # The job only waits in the queue here. Oban reads the testing mode from the process that
+    # queues the job, the view's, and from the ones that called it.
+    :sys.replace_state(view.pid, fn state ->
+      Process.put(:oban_testing, :manual)
+      state
+    end)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      view |> element(button) |> render_click()
+      assert [_job] = all_enqueued(worker: BankAccount.Worker.SyncTransactions)
+    end)
+
+    assert has_element?(view, "#{button}[disabled]")
+
+    limited_until = :second |> DateTime.utc_now() |> DateTime.shift(hour: 2)
+
+    {:ok, _} =
+      Finances.record_bank_account_sync_limit(account, limited_until,
+        actor: %SystemActor{org_id: tenant, role: :bank_sync},
+        tenant: tenant
+      )
+
+    assert has_element?(
+             view,
+             "#bank_account_sync_limit_#{account.id}",
+             TimeFormatter.format_local_datetime(limited_until)
+           )
+
+    assert has_element?(view, "#{button}[disabled]")
+
+    # A sync that failed for good leaves the consent valid; a consent withdrawn at the bank does not.
+    system = [actor: %SystemActor{org_id: tenant, role: :bank_sync}, tenant: tenant]
+
+    {:ok, _} =
+      account
+      |> Ash.Changeset.for_update(:mark_sync_failed, %{}, system)
+      |> Ash.update(authorize?: false)
+
+    assert has_element?(view, "#{card} [data-consent=ending]")
+
+    {:ok, _} = Requisition.expire(requisition, system)
+    refute has_element?(view, "#{card} [data-consent]")
   end
 
   test "an employee saves their contact details on their organization member", %{conn: conn} do

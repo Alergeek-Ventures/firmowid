@@ -86,6 +86,21 @@ defmodule Firmowid.Finances.Requisition do
         scheduler_module_name Firmowid.Finances.Requisition.Scheduler.CleanupOrphan
       end
 
+      # :accept starts it right away; the schedule repeats it for the requisitions still
+      # without the date, such as those accepted before it was stored.
+      trigger :fetch_access_expiry do
+        action :fetch_access_expiry
+        read_action :read_global
+        where expr(status == :accepted and is_nil(access_expires_at))
+        # Daily, because GoCardless may never report the date of some of them.
+        scheduler_cron "30 4 * * *"
+        max_attempts 3
+        queue :requisition_checks
+
+        worker_module_name Firmowid.Finances.Requisition.Worker.FetchAccessExpiry
+        scheduler_module_name Firmowid.Finances.Requisition.Scheduler.FetchAccessExpiry
+      end
+
       trigger :delete_remote do
         action :delete_remote
         read_action :read_global
@@ -107,6 +122,7 @@ defmodule Firmowid.Finances.Requisition do
     define :persist, action: :persist
     define :adopt_from_onboarding, action: :adopt_from_onboarding
     define :check_status, action: :check_status
+    define :fetch_access_expiry, action: :fetch_access_expiry
     define :auto_reject, action: :auto_reject
     define :delete_remote, action: :delete_remote
     define :accept
@@ -220,6 +236,13 @@ defmodule Firmowid.Finances.Requisition do
       require_atomic? false
       change transition_state(:accepted)
       change Firmowid.Finances.Changes.CreateBankAccounts
+      change run_oban_trigger(:fetch_access_expiry)
+    end
+
+    update :fetch_access_expiry do
+      description "Store when the bank access granted with the requisition ends, as GoCardless reports it."
+      require_atomic? false
+      change Firmowid.Finances.Changes.FetchAccessExpiry
     end
 
     update :reject do
@@ -295,7 +318,7 @@ defmodule Firmowid.Finances.Requisition do
     end
 
     # Internal lifecycle actions run through the AshOban interaction bypass.
-    policy action([:check_status, :accept, :reject]) do
+    policy action([:check_status, :accept, :reject, :fetch_access_expiry]) do
       forbid_if always()
     end
 
@@ -339,6 +362,12 @@ defmodule Firmowid.Finances.Requisition do
       public?: true
 
     attribute :remote_deleted_at, :utc_datetime, public?: true
+
+    attribute :access_expires_at, :utc_datetime do
+      public? true
+
+      description "When the owner's consent to read the bank ends and the bank has to be connected again. Empty when GoCardless does not report it."
+    end
 
     Resource.firmowid_timestamps()
   end

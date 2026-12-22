@@ -13,12 +13,19 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
   expires the parent requisition after the sync transaction rolls back,
   so expiration persists without recording a successful sync. Sync must run
   outside an existing transaction so the expiration can commit independently.
+
+  ## Daily limit
+
+  Banks let an account be fetched only a few times a day. The change stores on the account
+  until when GoCardless refuses the next fetch. A sync above the limit is not a failure: its
+  job waits for that moment and runs again.
   """
   use Ash.Resource.Change
 
   import Ash.Expr
 
   alias AshOban.Errors.CancelJob
+  alias AshOban.Errors.SnoozeJob
   alias Firmowid.ErrorKind
   alias Firmowid.Events
   alias Firmowid.Finances
@@ -55,7 +62,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
         {:ok, _} ->
           {:ok, bank_account}
 
-        {:error, %CancelJob{} = reason} ->
+        {:error, %oban_return{} = reason} when oban_return in [CancelJob, SnoozeJob] ->
           {:error, reason}
 
         {:error, reason} ->
@@ -74,6 +81,15 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
           result
         end
 
+      {:snooze, seconds} ->
+        bank_account = changeset.data
+        limited_until = DateTime.shift(DateTime.utc_now(:second), second: seconds)
+
+        with {:ok, _bank_account} <-
+               record_sync_limit(bank_account, limited_until, build_sync_scope(bank_account)) do
+          result
+        end
+
       _ ->
         result
     end
@@ -81,13 +97,24 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
 
   defp after_sync_transaction(_changeset, result), do: result
 
+  defp record_sync_limit(bank_account, nil, _scope), do: {:ok, bank_account}
+
+  defp record_sync_limit(bank_account, limited_until, scope) do
+    Finances.record_bank_account_sync_limit(bank_account, limited_until, scope: scope)
+  end
+
   defp perform_sync(bank_account, scope, sync_started_at) do
     with {:ok, previous_successful_sync_at} <-
            previous_successful_sync_at(bank_account, scope, sync_started_at),
-         {:ok, booked} <- fetch_transactions(bank_account),
+         {:ok, %{booked: booked, limited_until: limited_until}} <-
+           fetch_transactions(bank_account),
          :ok <- upsert_transactions(booked, bank_account, previous_successful_sync_at, scope) do
-      {:ok, bank_account}
+      record_sync_limit(bank_account, limited_until, scope)
     else
+      {:error, {:rate_limited, limited_until}} ->
+        snooze_for = limited_until |> DateTime.diff(DateTime.utc_now(:second)) |> max(1)
+        {:error, SnoozeJob.exception(snooze_for: snooze_for)}
+
       {:error, :expired_eua} ->
         {:error, CancelJob.exception(reason: :bank_connection_expired)}
 

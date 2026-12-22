@@ -289,6 +289,13 @@ msgid_plural "%{count} days late"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} day left"
+msgid_plural "%{count} days left"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} document a month"
@@ -2992,6 +2999,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Bank accounts with transfer matching"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Bank consent"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/hero.ex
@@ -17412,6 +17424,16 @@ msgstr ""
 msgid "Synced bank accounts"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Synchronize now"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Synchronizing..."
+msgstr ""
+
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "Take back the cancellation request"
@@ -18297,6 +18319,12 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "The bank is connected."
+msgstr ""
+
+#: lib/firmowid/finances/validations/syncable_now.ex
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgid "The bank's daily synchronization limit is used up. You can synchronize again after %{time}."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
@@ -19681,6 +19709,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "This account already exists."
+msgstr ""
+
+#: lib/firmowid/finances/validations/syncable_now.ex
+#, elixir-autogen, elixir-format
+msgid "This account has no active bank connection, so it cannot be synchronized."
 msgstr ""
 
 #: lib/firmowid_web/auth/views/disabled_account.ex
@@ -23729,6 +23762,18 @@ msgstr ""
 msgid "end of current month"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgctxt "bank consent"
+msgid "ended %{date}"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgctxt "bank consent"
+msgid "ends today"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "entry data when choosing a category in Analysis: the counterparty's name, its business activity from the register, invoice line items or payment reference, amount,"
@@ -25059,6 +25104,12 @@ msgstr ""
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
+msgid "valid until %{date}"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgctxt "bank consent"
 msgid "valid until %{date}"
 msgstr ""
 

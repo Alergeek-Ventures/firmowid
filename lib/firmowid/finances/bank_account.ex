@@ -2,10 +2,8 @@ defmodule Firmowid.Finances.BankAccount do
   @moduledoc """
   Bank accounts synced from GoCardless or created manually.
 
-  Uses AshEvents to track sync history. Sync status is derived via unrelated
-  aggregates on the Event resource:
-  - `has_successful_sync?` — exists aggregate, true if any sync succeeded
-  - `broken?` — expression calculation over `latest_sync_action` first aggregate
+  Uses AshEvents to track sync history; `Firmowid.Finances.BankAccount.SyncStatus` derives
+  the sync status from it.
 
   Uses AshOban for periodic transaction sync from GoCardless.
   """
@@ -14,11 +12,12 @@ defmodule Firmowid.Finances.BankAccount do
     domain: Firmowid.Finances,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshEvents.Events, AshOban]
+    extensions: [AshEvents.Events, AshOban],
+    notifiers: [Ash.Notifier.PubSub],
+    fragments: [Firmowid.Finances.BankAccount.SyncStatus]
 
   use Gettext, backend: Firmowid.Gettext
 
-  alias Elixir.Firmowid.Finances.BankAccount
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Events.Event
@@ -198,6 +197,26 @@ defmodule Firmowid.Finances.BankAccount do
       emit Firmowid.Finances.Signals, :bank_account_synced, fields: [bank_account_id: :id]
     end
 
+    update :sync_now do
+      # Writes nothing: a running sync locks the row until the bank answers. The trigger's job is
+      # unique per account, so asking again while one waits or runs adds no other.
+      require_atomic? false
+      accept []
+
+      description """
+      Synchronizes the account with the bank as soon as possible instead of waiting for the schedule.
+      Refused when the bank's daily limit is used up.
+      """
+
+      validate Firmowid.Finances.Validations.SyncableNow
+      change run_oban_trigger(:sync_transactions)
+    end
+
+    update :record_sync_limit do
+      description "Store until when the bank refuses another synchronization of the account."
+      accept [:sync_limited_until]
+    end
+
     update :mark_sync_failed do
       require_atomic? false
 
@@ -235,7 +254,7 @@ defmodule Firmowid.Finances.BankAccount do
     end
 
     bypass {SystemActorRole, roles: [:bank_sync]} do
-      authorize_if action(:sync_from_bank)
+      authorize_if action([:sync_from_bank, :record_sync_limit])
     end
 
     policy action(:read_global_for_sync) do
@@ -252,13 +271,29 @@ defmodule Firmowid.Finances.BankAccount do
     # User-facing writes: admin only. An admin switches accounts off when
     # choosing what stays within the plan; only the plan limits actor turns
     # them back on.
-    policy action([:create_manual, :update, :clear_default, :destroy, :suspend_by_plan]) do
+    policy action([
+             :create_manual,
+             :update,
+             :clear_default,
+             :destroy,
+             :suspend_by_plan,
+             :sync_now
+           ]) do
       authorize_if {ActorRole, role: :admin}
     end
 
-    policy action(:sync_from_bank) do
+    policy action([:sync_from_bank, :record_sync_limit]) do
       forbid_if always()
     end
+  end
+
+  pub_sub do
+    module FirmowidWeb.Core.Endpoint
+    prefix "bank_account"
+
+    publish :sync_from_gocardless, ["sync_ended", :_tenant]
+    publish :mark_sync_failed, ["sync_ended", :_tenant]
+    publish :record_sync_limit, ["sync_ended", :_tenant]
   end
 
   multitenancy do
@@ -281,6 +316,12 @@ defmodule Firmowid.Finances.BankAccount do
     # Set while the plan limit stops the synchronization; a higher plan resumes it.
     attribute :suspended_by_plan_at, :utc_datetime_usec, public?: true
 
+    attribute :sync_limited_until, :utc_datetime do
+      public? true
+
+      description "When the bank's daily limit of synchronizations allows the next one. A past or empty value means no limit."
+    end
+
     Resource.firmowid_timestamps()
   end
 
@@ -297,67 +338,6 @@ defmodule Firmowid.Finances.BankAccount do
     end
 
     has_many :transactions, Firmowid.Finances.Transaction
-  end
-
-  calculations do
-    calculate :syncable?,
-              :boolean,
-              expr(
-                not is_nil(gocardless_id) and is_nil(suspended_by_plan_at) and
-                  (is_nil(requisition_id) or
-                     exists(requisition, status == :accepted and is_nil(remote_deleted_at)))
-              )
-
-    calculate :broken?, :boolean, expr(latest_sync_action == :mark_sync_failed) do
-      public? true
-      description "True if the most recent sync failed permanently."
-    end
-
-    calculate :sync_stopped?,
-              :boolean,
-              expr(
-                cond do
-                  is_nil(gocardless_id) -> false
-                  exists(requisition, status in [:rejected, :expired]) or broken? -> true
-                  true -> false
-                end
-              )
-  end
-
-  aggregates do
-    exists :has_successful_sync?, Event do
-      filter expr(
-               record_id == parent(id) and
-                 resource == BankAccount and
-                 action == :sync_from_gocardless
-             )
-
-      public? true
-      description "True if at least one sync has succeeded."
-    end
-
-    first :latest_sync_action, Event, :action do
-      filter expr(
-               record_id == parent(id) and
-                 resource == BankAccount and
-                 action in [:sync_from_gocardless, :mark_sync_failed]
-             )
-
-      sort occurred_at: :desc
-      description "The action name of the most recent sync-related event."
-    end
-
-    first :latest_successful_sync_at, Event, :occurred_at do
-      filter expr(
-               record_id == parent(id) and
-                 resource == BankAccount and
-                 action == :sync_from_gocardless
-             )
-
-      sort occurred_at: :desc
-      public? true
-      description "Timestamp of the latest successful synchronization."
-    end
   end
 
   identities do

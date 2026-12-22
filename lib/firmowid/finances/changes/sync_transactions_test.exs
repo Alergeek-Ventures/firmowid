@@ -523,6 +523,64 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
     end
   end
 
+  describe "daily limit" do
+    test "waits for the moment GoCardless names instead of failing the sync", ctx do
+      requisition = seed_requisition(ctx.org_id, :accepted)
+      bank_account = seed_bank_account_with_requisition(ctx.org_id, requisition.id)
+
+      Req.Test.stub(:bank_data_transactions, fn conn ->
+        conn
+        |> Plug.Conn.put_status(429)
+        |> Req.Test.json(%{
+          summary: "Rate limit exceeded",
+          detail: "Please try again in 7200 seconds"
+        })
+      end)
+
+      job = %Oban.Job{
+        args: %{"primary_key" => %{"id" => bank_account.id}, "tenant" => ctx.org_id},
+        attempt: 5,
+        max_attempts: 5
+      }
+
+      capture_log(fn ->
+        assert {:snooze, snooze_for} =
+                 Oban.Testing.with_testing_mode(:manual, fn -> SyncTransactions.perform(job) end)
+
+        assert_in_delta snooze_for, 7200, 5
+      end)
+
+      limited =
+        Finances.get_bank_account!(bank_account.id,
+          actor: ctx.user,
+          tenant: ctx.org_id,
+          load: [:sync_stopped?]
+        )
+
+      assert_in_delta DateTime.diff(limited.sync_limited_until, DateTime.utc_now()), 7200, 5
+      refute limited.sync_stopped?
+    end
+
+    test "stores the limit a successful sync used up", ctx do
+      Req.Test.stub(:bank_data_transactions, fn conn ->
+        conn
+        |> Plug.Conn.put_resp_header("http_x_ratelimit_account_success_remaining", "0")
+        |> Plug.Conn.put_resp_header("http_x_ratelimit_account_success_reset", "3600")
+        |> Req.Test.json(%{transactions: %{booked: [], pending: []}})
+      end)
+
+      assert {:ok, _} =
+               ctx.bank_account_1
+               |> Ash.Changeset.for_update(:sync_from_gocardless, %{}, ctx.ash_oban)
+               |> Ash.update()
+
+      limited =
+        Finances.get_bank_account!(ctx.bank_account_1.id, actor: ctx.user, tenant: ctx.org_id)
+
+      assert_in_delta DateTime.diff(limited.sync_limited_until, DateTime.utc_now()), 3600, 5
+    end
+  end
+
   describe "fallback dedupe" do
     test "dedupes sparse legacy own-side fields against completed parser fields", ctx do
       previous_sync_at = DateTime.shift(DateTime.utc_now(), day: -10)

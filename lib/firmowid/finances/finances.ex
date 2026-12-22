@@ -388,6 +388,11 @@ defmodule Firmowid.Finances do
       define :suspend_bank_account_by_plan, action: :suspend_by_plan
       define :restore_bank_account_from_plan, action: :restore_from_plan
       define :list_bank_accounts_for_sync, action: :read_global_for_sync
+      define :sync_bank_account_now, action: :sync_now, get_by: [:id]
+
+      define :record_bank_account_sync_limit,
+        action: :record_sync_limit,
+        args: [:sync_limited_until]
     end
 
     resource Firmowid.Finances.Institution do

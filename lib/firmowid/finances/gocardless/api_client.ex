@@ -63,6 +63,27 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   end
 
   @doc """
+  Returns when the access granted with a requisition ends, or `nil` when GoCardless does not say.
+
+  The agreement behind the requisition is valid for `access_valid_for_days` counted from the
+  moment the owner accepted it at the bank.
+  """
+  @spec get_access_expiry(String.t()) :: {:ok, DateTime.t() | nil} | {:error, term()}
+  def get_access_expiry(requisition_id) do
+    with {:ok, %{"agreement" => agreement_id}} when is_binary(agreement_id) <-
+           get_requisition(requisition_id),
+         {:ok, %{"accepted" => accepted, "access_valid_for_days" => days}}
+         when is_binary(accepted) and is_integer(days) <-
+           request(:get, "/agreements/enduser/#{agreement_id}/", :bank_data_requisition),
+         {:ok, accepted_at, _offset} <- DateTime.from_iso8601(accepted) do
+      {:ok, DateTime.shift(accepted_at, day: days)}
+    else
+      {:ok, _without_acceptance} -> {:ok, nil}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc """
   Fetches institution details by GoCardless institution ID.
   """
   @spec get_institution(String.t()) :: {:ok, map()} | {:error, term()}
@@ -124,9 +145,13 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   @doc """
   Fetches booked transactions for a GoCardless account.
   Uses extended timeouts since bank APIs can be slow.
+
+  A bank lets an account's transactions be fetched only a few times a day. `limited_until` is
+  when it allows the next fetch, set once this one used up the limit. A fetch above the limit
+  returns `{:error, {:rate_limited, limited_until}}`.
   """
   @spec get_booked_transactions_for_account(String.t()) ::
-          {:ok, list(map())} | {:error, term()}
+          {:ok, %{booked: list(map()), limited_until: DateTime.t() | nil}} | {:error, term()}
   def get_booked_transactions_for_account(account_id) do
     options = [
       receive_timeout: @bank_sync_timeout,
@@ -134,16 +159,47 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
       max_retries: 1
     ]
 
-    case request(:get, "/accounts/#{account_id}/transactions", :bank_data_transactions, options) do
+    path = "/accounts/#{account_id}/transactions"
+    response = send_request(:get, path, :bank_data_transactions, options)
+
+    case handle_response(response, "GET #{path}") do
       {:ok, %{"transactions" => %{"booked" => booked}}} ->
-        {:ok, booked}
+        {:ok, %{booked: booked, limited_until: limited_until(response)}}
 
       {:ok, _unexpected_body} ->
         {:error, :unexpected_response}
 
+      {:error, :rate_limited} ->
+        case limited_until(response) do
+          nil -> {:error, :rate_limited}
+          limited_until -> {:error, {:rate_limited, limited_until}}
+        end
+
       error ->
         error
     end
+  end
+
+  # GoCardless reports the account's daily limit in the headers of a successful fetch, and in
+  # the text of a refusal, e.g. "Please try again in 6321 seconds".
+  defp limited_until({:ok, %Req.Response{status: 429, body: %{"detail" => detail}}}) when is_binary(detail) do
+    case Regex.run(~r/try again in (\d+) seconds/, detail) do
+      [_text, seconds] -> seconds_from_now(seconds)
+      nil -> nil
+    end
+  end
+
+  defp limited_until({:ok, %Req.Response{} = response}) do
+    with ["0"] <- Req.Response.get_header(response, "http_x_ratelimit_account_success_remaining"),
+         [seconds] <- Req.Response.get_header(response, "http_x_ratelimit_account_success_reset") do
+      seconds_from_now(seconds)
+    else
+      _limit_not_used_up -> nil
+    end
+  end
+
+  defp seconds_from_now(seconds) do
+    DateTime.shift(DateTime.utc_now(:second), second: String.to_integer(seconds))
   end
 
   @doc """
@@ -231,10 +287,15 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   # Sends an authorized request; in tests the Req.Test stub named by `stub`
   # (config :firmowid, :bank_data_api_client) answers it.
   defp request(method, path, stub, options \\ []) do
+    method
+    |> send_request(path, stub, options)
+    |> handle_response("#{method |> Atom.to_string() |> String.upcase()} #{path}")
+  end
+
+  defp send_request(method, path, stub, options) do
     [method: method, url: @base_url <> path, auth: {:bearer, get_access_token!()}]
     |> Keyword.merge(options)
     |> Req.request(mock_data(stub))
-    |> handle_response("#{method |> Atom.to_string() |> String.upcase()} #{path}")
   end
 
   # --- Shared response handler ---

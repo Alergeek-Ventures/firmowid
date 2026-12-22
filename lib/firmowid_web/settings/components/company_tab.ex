@@ -15,7 +15,9 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Billing.PlanCatalog
+  alias Firmowid.Finances.Validations.SyncableNow
   alias Firmowid.Invoicing
+  alias Firmowid.LocalDate
   alias Firmowid.TimeFormatter
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Analysis.Utilities.Industry
@@ -25,6 +27,9 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   alias FirmowidWeb.Settings.Utilities.RegisterCheck
   alias Phoenix.LiveView.JS
   alias Phoenix.LiveView.Rendered
+
+  # Two weeks leave time to connect the bank again before the synchronization stops.
+  @consent_warning_days 14
 
   @doc """
   Renders the company settings route.
@@ -39,6 +44,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :bank_accounts, :list, required: true
   attr :bank_institutions, :map, required: true
   attr :pending_requisitions, :list, required: true
+  attr :syncing_account_ids, :any, required: true
   attr :uploads, :map, required: true
   attr :ksef_fetching?, :boolean, required: true
   attr :current_org, :map, required: true
@@ -96,6 +102,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         bank_accounts={@bank_accounts}
         bank_institutions={@bank_institutions}
         pending_requisitions={@pending_requisitions}
+        syncing_account_ids={@syncing_account_ids}
       />
     </div>
     """
@@ -374,6 +381,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :bank_accounts, :list, required: true
   attr :bank_institutions, :map, required: true
   attr :pending_requisitions, :list, required: true
+  attr :syncing_account_ids, :any, required: true
 
   defp bank_accounts_section(assigns) do
     ~H"""
@@ -413,6 +421,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           :for={account <- @bank_accounts}
           account={account}
           bank_institutions={@bank_institutions}
+          syncing?={account.id in @syncing_account_ids}
           status={bank_account_status(account, account.requisition && account.requisition.status)}
         />
       </div>
@@ -446,10 +455,13 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :account, :map, required: true
   attr :bank_institutions, :map, required: true
   attr :status, :atom, default: nil
+  attr :syncing?, :boolean, required: true
 
   defp bank_card(assigns) do
     assigns =
       assign(assigns,
+        consent: bank_consent(assigns.status, assigns.account.requisition),
+        sync_limited?: SyncableNow.limited?(assigns.account),
         default_parts:
           "Default %{currency}"
           |> gettext(currency: "__CURRENCY__")
@@ -570,10 +582,44 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
             {gettext("Paused by the plan")}
           </.badge>
         </.bank_detail_row>
+        <.bank_detail_row :if={@consent} label={gettext("Bank consent")}>
+          <span
+            data-consent={@consent.state}
+            class="flex flex-wrap items-center gap-2"
+          >
+            <%= case @consent.state do %>
+              <% :ended -> %>
+                <span class="font-medium text-brick-800">
+                  {pgettext("bank consent", "ended %{date}", date: @consent.date)}
+                </span>
+              <% :ending -> %>
+                {pgettext("bank consent", "valid until %{date}", date: @consent.date)}
+                <.badge tone="danger">{consent_days_left(@consent.days_left)}</.badge>
+              <% :valid -> %>
+                {pgettext("bank consent", "valid until %{date}", date: @consent.date)}
+            <% end %>
+          </span>
+        </.bank_detail_row>
 
-        <div class="col-span-2 pt-2">
+        <div class="col-span-2 flex flex-wrap items-center gap-2.5 pt-2">
           <.button
-            :if={@status in [:broken, :disconnected]}
+            :if={@account.syncable?}
+            id={"bank_account_sync_#{@account.id}"}
+            variant="outline"
+            size="small"
+            phx-click="sync_bank_account_now"
+            phx-value-account_id={@account.id}
+            disabled={@syncing? or @sync_limited?}
+          >
+            <Lucideicons.refresh_cw class={["size-4", @syncing? && "motion-safe:animate-spin"]} />
+            <span class="inline-flex">
+              {if @syncing?, do: gettext("Synchronizing..."), else: gettext("Synchronize now")}
+            </span>
+          </.button>
+          <.button
+            :if={
+              @status in [:broken, :disconnected] or (@consent && @consent.state in [:ending, :ended])
+            }
             variant="outline"
             size="small"
             phx-click="reconnect_bank_account"
@@ -583,6 +629,16 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
             <Lucideicons.unplug class="size-4" />
             <span class="inline-flex">{gettext("Reconnect")}</span>
           </.button>
+          <p
+            :if={@account.syncable? and @sync_limited?}
+            id={"bank_account_sync_limit_#{@account.id}"}
+            class="w-full text-sm text-grey-700"
+          >
+            {gettext(
+              "The bank's daily synchronization limit is used up. You can synchronize again after %{time}.",
+              time: TimeFormatter.format_local_datetime(@account.sync_limited_until)
+            )}
+          </p>
         </div>
       </div>
     </article>
@@ -723,6 +779,29 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   defp bank_account_status(account, _requisition_status) when account.has_successful_sync?, do: :connected
 
   defp bank_account_status(_account, _requisition_status), do: :disconnected
+
+  # The end of the owner's consent at the bank. A disconnected account and a consent
+  # withdrawn earlier show it only once it passed, when it explains the disconnection.
+  defp bank_consent(status, %{access_expires_at: %DateTime{} = expires_at} = requisition) do
+    date = LocalDate.of(expires_at)
+    days_left = Date.diff(date, LocalDate.today())
+    ended? = DateTime.before?(expires_at, DateTime.utc_now())
+
+    state =
+      cond do
+        ended? -> :ended
+        status == :disconnected or requisition.status != :accepted -> nil
+        days_left <= @consent_warning_days -> :ending
+        true -> :valid
+      end
+
+    state && %{state: state, date: TimeFormatter.format_date(date), days_left: days_left}
+  end
+
+  defp bank_consent(_status, _requisition), do: nil
+
+  defp consent_days_left(0), do: pgettext("bank consent", "ends today")
+  defp consent_days_left(days), do: ngettext("%{count} day left", "%{count} days left", days)
 
   defp format_last_sync_info(:manual, _datetime), do: gettext("account added manually")
   defp format_last_sync_info(_status, nil), do: gettext("not synchronized yet")

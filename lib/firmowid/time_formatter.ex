@@ -69,6 +69,14 @@ defmodule Firmowid.TimeFormatter do
     end
   end
 
+  @doc """
+  Formats a moment as the date and time in Poland, e.g. "05.03.2026, 14:20".
+  """
+  @spec format_local_datetime(DateTime.t()) :: String.t()
+  def format_local_datetime(%DateTime{} = datetime) do
+    datetime |> DateTime.shift_zone!("Europe/Warsaw") |> Calendar.strftime("%d.%m.%Y, %H:%M")
+  end
+
   def format_date(date, format) do
     Cldr.Date.to_string!(date, Firmowid.Cldr, format: format)
   end

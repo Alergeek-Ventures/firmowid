@@ -22,6 +22,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   import FirmowidWeb.Settings.Components.SubscriptionTab
   import Phoenix.Component, except: [link: 1]
 
+  alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Forbidden.Policy
   alias Ash.Error.Invalid
   alias Ash.Notifier.Notification
@@ -148,6 +149,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
      |> assign(:editing_profile_contact, false)
      |> assign(:editing_credentials, false)
      |> assign(:settings_tab, :account)
+     |> assign(:syncing_account_ids, MapSet.new())
      |> assign(:subscription_worksheet, nil)
      |> assign(:ocr_documents_row, nil)
      |> assign(:active_subscription, nil)
@@ -287,6 +289,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
       Endpoint.subscribe("requisition:linked:#{organization_id}")
       Endpoint.subscribe("requisition:rejected:#{organization_id}")
       Endpoint.subscribe("requisition:expired:#{organization_id}")
+      Endpoint.subscribe("bank_account:sync_ended:#{organization_id}")
     end
   end
 
@@ -808,6 +811,18 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
+  def handle_event("sync_bank_account_now", %{"account_id" => account_id}, socket) do
+    case Finances.sync_bank_account_now(account_id, scope: socket.assigns.ash_scope) do
+      {:ok, bank_account} ->
+        {:noreply, update(socket, :syncing_account_ids, &MapSet.put(&1, bank_account.id))}
+
+      # The account changed since the page showed it: say why it cannot be synchronized.
+      {:error, %Invalid{errors: [%InvalidAttribute{message: message, vars: vars} | _rest]}} ->
+        LiveToast.send_toast(:error, Inputs.translate_error({message, vars}))
+        {:noreply, assign_bank_accounts(socket)}
+    end
+  end
+
   def handle_event("create_manual_bank_account", params, socket) do
     scope = socket.assigns.ash_scope
 
@@ -1173,6 +1188,17 @@ defmodule FirmowidWeb.Settings.Views.Index do
     Connection.handle_info(message, socket, socket.assigns.ash_scope)
   end
 
+  def handle_info(%Broadcast{topic: "bank_account:sync_ended:" <> _, payload: %Notification{data: bank_account}}, socket) do
+    socket = update(socket, :syncing_account_ids, &MapSet.delete(&1, bank_account.id))
+
+    # A page that has not opened the bank accounts yet loads them when it does.
+    {:noreply,
+     if(Map.has_key?(socket.assigns, :bank_accounts),
+       do: assign_bank_accounts(socket),
+       else: socket
+     )}
+  end
+
   # Handle Ash native PubSub broadcasts for requisition status changes
   def handle_info(
         %Broadcast{topic: "requisition:" <> _, payload: %Notification{resource: Requisition, action: %{name: action}}},
@@ -1199,7 +1225,8 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     LiveToast.send_toast(toast_type, message)
 
-    {:noreply, assign_bank_accounts(socket)}
+    # A connection that ended takes the synchronizations it had running with it.
+    {:noreply, socket |> assign(:syncing_account_ids, MapSet.new()) |> assign_bank_accounts()}
   end
 
   def handle_info(
@@ -1362,6 +1389,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
             ksef_offline_certificate={@ksef_offline_certificate}
             bank_accounts={@bank_accounts}
             bank_institutions={@bank_institutions}
+            syncing_account_ids={@syncing_account_ids}
             pending_requisitions={@pending_requisitions}
             uploads={@uploads}
             current_org={@current_org}
@@ -1489,7 +1517,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
     accounts =
       Finances.list_bank_accounts!(
         scope: scope,
-        load: [:sync_stopped?, :has_successful_sync?, :requisition]
+        load: [:sync_stopped?, :syncable?, :has_successful_sync?, :requisition]
       )
 
     accounts
