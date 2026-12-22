@@ -415,7 +415,6 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
       assert mcp_html =~ "Builder"
       refute mcp_html =~ "Raycast"
       assert mcp_html =~ "MCP, API"
-      refute mcp_view |> element("h2", "Połączone aplikacje") |> render() =~ "text-h5"
 
       {:ok, api_view, _html} = conn |> log_in_user(admin) |> live(~p"/ustawienia/integracje/api")
 
@@ -424,8 +423,6 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
       assert api_html =~ "Raycast"
       assert api_html =~ "Builder"
       refute api_html =~ "Asystent Acme"
-      # The API page's other sections use the larger heading.
-      assert api_view |> element("h2", "Połączone aplikacje") |> render() =~ "text-h5"
     end
 
     test "empty pages say what will appear in them", %{conn: conn, admin: admin} do

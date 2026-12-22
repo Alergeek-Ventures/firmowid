@@ -157,8 +157,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
           <div class="flex flex-col gap-0.5 sm:contents">
             <dt class={
               [
-                "text-grey-600",
-                "text-sm",
+                "text-sm text-grey-600",
                 # the label stands level with the first line of the value
                 @steady && "sm:pt-[3.5px]"
               ]
