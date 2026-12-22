@@ -10,6 +10,9 @@ sources:
   - lib/firmowid/analysis/project_profitability.ex
   - lib/firmowid/analysis/own_accounts.ex
   - lib/firmowid_web/analysis/views/dashboard.ex
+  - lib/firmowid_web/analysis/components/project_switcher.ex
+  - lib/firmowid_web/analysis/components/entry_categories.ex
+  - lib/firmowid_web/analysis/components/period_details.ex
   - lib/firmowid/taxes/taxes.ex
   - lib/firmowid/taxes/tax_year/actions/forecast.ex
   - lib/firmowid/taxes/forecast/period.ex
@@ -24,17 +27,20 @@ sources:
 - Podsumowanie pokazuje zdanie i pasek ze 100 zł oraz kolumny „Koszty” i „Przychody” według kategorii i kontrahentów.
 - Przycisk „Sprawdź kategorie” otwiera przegląd kategorii kontrahentów w Podsumowaniu.
 - Trendy pokazują wykres wyniku miesięcznego i tabelę „Miesiąc po miesiącu”, której wiersz „Razem” sumuje wyłącznie miesiące domknięte okresu.
-- Przełącznik projektu w Trendach zawęża widok do całej firmy albo jednego projektu, bez wyboru funkcji firmy.
+- Przełącznik przy „Podsumowanie” i „Trendy” zawęża oba widoki naraz do projektu, własnej kategorii, „Firma” albo „Podatki”; funkcje firmy liczą się w „Firma”.
 - Kliknięcie domkniętego miesiąca w Trendach całej firmy otwiera Podsumowanie zawężone do tego miesiąca.
-- W Trendach jednego projektu kliknięcie miesiąca nie otwiera Podsumowania.
+- W Trendach po zawężeniu kliknięcie miesiąca nie otwiera Podsumowania.
+- Przy przelewie dopasowanym albo pominiętym odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania, zawężone do kategorii jego faktur albo przelewu.
+- Gdy adres określa kilka zawężeń naraz, przycisk przełącznika pokazuje pierwsze z nich i liczbę pozostałych.
+- Po zawężeniu bez wpisów ani nieopłaconych faktur objętych zawężeniem w pokazanych miesiącach aplikacja zamiast liczb pokazuje informację o ich braku.
 - Ustawienia podatkowe są w ustawieniach firmy pod adresem /ustawienia, w karcie „Podatki i ZUS”, osobno dla każdego roku.
 
 ## Statusy i co znaczą
 
 - **Niedomknięty** oznacza miesiąc niezakończony albo z więcej niż dwiema fakturami czekającymi na zapłatę.
-- Miesiąc „Niedomknięty” nie ma wyniku i nie wchodzi do sumy okresu.
+- Miesiąc „Niedomknięty” nie wchodzi do sumy całego okresu.
 - Miesiąc staje się domknięty po zakończeniu, gdy zostanie co najwyżej dwie jego nieopłacone faktury.
-- **Brak wpisów** oznacza domknięty miesiąc bez przychodów i kosztów oraz bez nieopłaconych faktur w analizie.
+- **Brak wpisów** oznacza domknięty miesiąc bez przychodów i kosztów oraz bez nieopłaconych faktur; po zawężeniu liczą się tylko wybrane kategorie.
 - Komunikat „Poza sumą: nieopłacone faktury …” oznacza kwotę faktur czekających na zapłatę, która nie weszła do wyniku.
 - **Do przypisania** oznacza grupę bez kategorii branżowej pokazaną osobie, która może edytować kategorie.
 - **Bez kategorii** oznacza grupę bez kategorii branżowej pokazaną osobie bez prawa edycji i w legendzie paska.
@@ -97,8 +103,8 @@ sources:
 ## Czego aplikacja nie robi
 
 - Ekran „Analiza” nie ma eksportu podsumowania ani trendów do pliku.
-- Analiza nie pokazuje wyniku miesiąca niedomkniętego i nie wlicza nieopłaconych faktur do wyniku.
-- Analiza nie pokazuje nieopłaconych kwot po zawężeniu do firmy, podatków albo projektu.
+- Analiza nie wlicza nieopłaconych faktur do wyniku. Niedomknięty miesiąc pokazuje kwoty tylko po otwarciu osobnym odnośnikiem do jego Podsumowania, z dopiskiem, że miesiąc jeszcze się nie domknął.
+- Po zawężeniu kwoty nieopłaconych faktur nie pokazują udziałów spoza zawężenia ani wpisów bez przypisania.
 - Trendy jednego projektu nie doliczają kosztów firmy ani podatków według godzin pracy.
 - Funkcje firmy nie mają osobnego wyniku projektu w Trendach.
 - Prognoza podatków nie jest deklaracją podatkową ani księgowym wyliczeniem zobowiązania.
@@ -113,7 +119,7 @@ sources:
 
 ## Jak odpowiadać
 
-- Pytanie o sumę za okres: w skrypcie albo bezpośrednio użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy.
+- Pytanie o sumę za okres: w skrypcie albo bezpośrednio użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy. Sumę miesiąca niedomkniętego podaj osobno i zaznacz, że kwoty mogą się zmienić.
 - Pytanie o okres dłuższy niż 12 miesięcy: `list_analysis_entries` przyjmuje co najwyżej 12 całych miesięcy naraz, więc dziel okres na kolejne wywołania.
 - Pytanie o miesiąc wpisu: rozstrzyga pole `month`. Dla faktury jest to miesiąc sprzedaży, dla samodzielnego przelewu miesiąc księgowania, a dla przelewu wynagrodzenia miesiąc wynagrodzenia.
 - Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, bo narzędzia nie podają takich sum.
@@ -146,9 +152,8 @@ sources:
 - Otwierasz analizę adresem /analiza; wymaga roli „fakturowanie”, „księgowość” albo „admin”.
 - Rola „pracownik” i rola „wystawianie faktur” są przekierowywane z /analiza do strony głównej.
 - Okres zmieniasz wybierakiem „Okres”; „Ten rok” wraca do bieżącego roku.
-- Projekt wybierasz przełącznikiem w Trendach; „Cała firma” wraca do całej firmy.
+- Zawężenie do projektu, własnej kategorii, firmy albo podatków wybierasz przełącznikiem przy widokach „Podsumowanie” i „Trendy”; „Cała firma” usuwa zawężenie.
 - Szczegóły miesiąca otwierasz kliknięciem domkniętego miesiąca w Trendach całej firmy; „Pokaż cały okres” przywraca cały okres.
-- W Trendach jednego projektu miesiące nie prowadzą do Podsumowania.
 - Potwierdzenie kategorii kontrahenta wykonujesz wyborem kategorii przy kontrahencie w Podsumowaniu; wymaga roli „księgowość” albo „admin”.
 - Cofnięcie potwierdzenia wykonujesz przyciskiem „Cofnij” w powiadomieniu w ciągu 10 sekund.
 - Przypisanie wpisu zmieniasz selektorem kategorii przy fakturze albo przelewie, na liście albo w szczegółach; wymaga roli „księgowość” albo „admin”.
@@ -156,4 +161,4 @@ sources:
 - Nową kategorię tworzysz opcją „Nowa kategoria” po wpisaniu nazwy niepasującej do istniejącej; przypisuje się do tego wpisu.
 - Przypisanie czyścisz opcją „Wyczyść kategorie” w tym selektorze.
 - Ustawienia podatkowe roku zapisuje wyłącznie rola „admin” w karcie „Podatki i ZUS” w ustawieniach firmy.
-- Nieopłacone kwoty widać po najechaniu na słupek miesiąca w Trendach całej firmy i pod kolumnami w Podsumowaniu.
+- Nieopłacone kwoty widać po najechaniu na słupek miesiąca w Trendach i pod kolumnami w Podsumowaniu, także po zawężeniu.
