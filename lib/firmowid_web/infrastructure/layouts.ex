@@ -261,9 +261,14 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   # Invoice screens keep their production design: the text scale does not apply to them.
   defp invoice_screen?(%{socket: %{view: view}} = assigns) do
     case Module.split(view) do
-      ["FirmowidWeb", "Invoicing", kind | _] when kind in ["SalesInvoices", "CostInvoices"] -> true
-      ["FirmowidWeb", "Invoicing", "Views", "Index"] -> not match?(%{params: %{filter: :transactions}}, assigns)
-      _ -> false
+      ["FirmowidWeb", "Invoicing", kind | _] when kind in ["SalesInvoices", "CostInvoices"] ->
+        true
+
+      ["FirmowidWeb", "Invoicing", "Views", "Index"] ->
+        not match?(%{params: %{filter: :transactions}}, assigns)
+
+      _ ->
+        false
     end
   end
 
