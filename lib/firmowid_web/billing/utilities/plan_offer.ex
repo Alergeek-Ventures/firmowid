@@ -32,21 +32,17 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
        gettext_noop("unlimited"),
        gettext_noop("unlimited")
      ]},
-    {gettext_noop("Users"), :users},
     {gettext_noop("Banks"), :bank_institutions},
-    {gettext_noop("Time tracking"),
-     [
-       gettext_noop("up to 3 projects"),
-       gettext_noop("up to 10 projects"),
-       gettext_noop("unlimited"),
-       gettext_noop("unlimited")
-     ]},
-    {gettext_noop("Leave requests with approval"), :leave_requests}
+    {gettext_noop("Document OCR"), :monthly_ocr_documents},
+    {gettext_noop("AI assistant in the app"), :monthly_assistant_questions},
+    {gettext_noop("Users"), :users}
   ]
 
   # A label that needs a word of explanation on the pricing page, with that word.
   @notes [
-    {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")}
+    {gettext_noop("Banks"), gettext_noop("One bank includes all your accounts in it.")},
+    {gettext_noop("Document OCR"),
+     gettext_noop("Firmowid reads the data from a PDF or a photo. Invoices from KSeF do not count towards the limit.")}
   ]
 
   @sections [
@@ -64,29 +60,46 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
        {gettext_noop("Invoices in 33 currencies"), [true, true, true, true]},
        {gettext_noop("Reverse charge for EU customers (automatic)"), [true, true, true, true]},
        {gettext_noop("ZIP package for your accountant"), [true, true, true, true]},
+       {gettext_noop("Separate role for your accountant"), [true, true, true, true]},
+       {gettext_noop("Emails about new purchase invoices in KSeF"), :ksef_invoice_emails},
        {gettext_noop("Invoices without the Firmowid logo"), :unbranded_invoices},
-       {gettext_noop("Payment reminders to clients"), :payment_reminders},
-       {gettext_noop("Document OCR"), :monthly_ocr_documents}
+       {gettext_noop("Payment reminders to clients"), :payment_reminders}
      ]},
-    {gettext_noop("Banking and payments"), [{gettext_noop("Email notifications"), :ksef_invoice_emails}]},
-    {gettext_noop("Team and working time"),
+    {gettext_noop("Banking and payments"),
      [
-       {gettext_noop("Project cost"), [true, true, true, true]},
-       {gettext_noop("PDF time tracking and payroll report"), [true, true, true, true]}
+       {gettext_noop("27 banks and fintechs, including Revolut and Wise"), [true, true, true, true]},
+       {gettext_noop("Automatic matching of transfers to invoices"), [true, true, true, true]}
      ]},
-    {gettext_noop("HR"),
+    {gettext_noop("Analysis"),
      [
-       {gettext_noop("Employee contracts and documents"), :employee_contracts},
-       {gettext_noop("Business trips"), :delegations}
+       {gettext_noop("Income and cost analysis"), [true, true, true, true]},
+       {gettext_noop("Project cost"), [true, true, true, true]}
      ]},
     {gettext_noop("ChatGPT and integrations"),
      [
        {gettext_noop("Integration with AI assistants (Claude, ChatGPT, Cursor, Grok and others)"), :mcp},
-       {gettext_noop("Assistant in the app"), :monthly_assistant_questions},
        {gettext_noop("The assistant on the most capable AI model"), :advanced_assistant},
+       {gettext_noop("Invoices from Stripe payments, sent to KSeF"), [true, true, true, true]},
        {gettext_noop("REST API"), [true, true, true, true]}
      ]},
-    {gettext_noop("Data and security"), [{gettext_noop("Self-host, open source (AGPL-3.0)"), [true, true, true, true]}]}
+    {gettext_noop("Data and security"), [{gettext_noop("Self-host, open source (AGPL-3.0)"), [true, true, true, true]}]},
+    {gettext_noop("Team and working time"),
+     [
+       {gettext_noop("Time tracking"),
+        [
+          gettext_noop("up to 3 projects"),
+          gettext_noop("up to 10 projects"),
+          gettext_noop("unlimited"),
+          gettext_noop("unlimited")
+        ]},
+       {gettext_noop("PDF time tracking and payroll report"), [true, true, true, true]}
+     ]},
+    {gettext_noop("HR"),
+     [
+       {gettext_noop("Leave requests with approval"), :leave_requests},
+       {gettext_noop("Employee contracts and documents"), :employee_contracts},
+       {gettext_noop("Business trips"), :delegations}
+     ]}
   ]
 
   @doc "Returns the offered plans, cheapest first: the order of every row's values."
@@ -162,7 +175,7 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
   defp catalog_value(%{monthly_ocr_documents: :unlimited}, :monthly_ocr_documents), do: gettext("unlimited")
 
   defp catalog_value(%{monthly_ocr_documents: limit}, :monthly_ocr_documents),
-    do: ngettext("%{count} document", "%{count} documents", limit)
+    do: gettext("%{count} per month", count: limit)
 
   defp catalog_value(%{monthly_assistant_questions: :unlimited}, :monthly_assistant_questions), do: gettext("unlimited")
 
