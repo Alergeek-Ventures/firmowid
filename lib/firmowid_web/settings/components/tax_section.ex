@@ -241,7 +241,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
           </.button>
         </div>
       </div>
-      <div class="-mt-4 flex flex-col gap-2 text-sm/snug text-grey-600">
+      <div class="-mt-4 flex flex-col gap-2 text-sm text-grey-600">
         <p>
           {gettext(
             "We use these settings to work out how much you pay and when: ZUS and income tax advances by the 20th, VAT by the 25th of the month."
@@ -279,13 +279,13 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
                   checked={@legal_form == value}
                   class="peer sr-only"
                 />
-                <span class="inline-block border-b-2 border-transparent pb-1 text-2xl/tight font-medium text-grey-600 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
+                <span class="inline-block border-b-2 border-transparent pb-1 text-2xl font-medium text-grey-600 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
                   {label}
                 </span>
               </label>
             </div>
           </.form>
-          <p :if={is_nil(@legal_form)} class="text-sm/snug text-grey-600">
+          <p :if={is_nil(@legal_form)} class="text-sm text-grey-600">
             {gettext("Choose the legal form to set up the company's taxes and ZUS.")}
           </p>
         </div>
@@ -362,7 +362,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
       </div>
       <div :if={!@organization.is_vat_payer} class={answer_styles()}>
         <input type="hidden" name={@form[:vat_period].name} value="" />
-        <p class="text-sm/snug text-grey-600">{not_vat_payer_text()}</p>
+        <p class="text-sm text-grey-600">{not_vat_payer_text()}</p>
       </div>
 
       <%= if @legal_form == :limited_company do %>
@@ -442,7 +442,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
             <Lucideicons.plus class="size-4" aria-hidden="true" />
             {gettext("Add partner")}
           </.button>
-          <p :if={@legal_form == :civil_partnership} class="text-sm/snug text-grey-600">
+          <p :if={@legal_form == :civil_partnership} class="text-sm text-grey-600">
             {gettext("Partners are chosen from the team. Their shares add up to 100%.")}
           </p>
         </div>
@@ -464,7 +464,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
           />
           <span class="text-sm text-grey-600">%</span>
         </div>
-        <p class="text-sm/snug text-grey-600">{accident_insurance_hint()}</p>
+        <p class="text-sm text-grey-600">{accident_insurance_hint()}</p>
       </div>
 
       <div class="col-span-full flex justify-end">
@@ -715,7 +715,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
     <p
       :if={@mode}
       class={[
-        "mt-1.5 flex items-start gap-1 text-sm/snug text-grey-600",
+        "mt-1.5 flex items-start gap-1 text-sm text-grey-600",
         if(@nowrap, do: "whitespace-nowrap", else: "w-0 min-w-full")
       ]}
     >
@@ -796,15 +796,15 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
     ~H"""
     <%= if @for do %>
       <label for={@for} id={@id} class="col-span-2 grid grid-cols-subgrid">
-        <span class="text-sm/snug font-medium text-grey-900 tabular-nums">{@number}.</span>
-        <span class="col-start-2 -col-end-1 pe-12 text-sm/snug text-grey-600">
+        <span class="text-sm font-medium text-grey-900 tabular-nums">{@number}.</span>
+        <span class="col-start-2 -col-end-1 pe-12 text-sm text-grey-600">
           {render_slot(@inner_block)}
         </span>
       </label>
     <% else %>
       <p id={@id} class="col-span-2 grid grid-cols-subgrid">
-        <span class="text-sm/snug font-medium text-grey-900 tabular-nums">{@number}.</span>
-        <span class="col-start-2 -col-end-1 pe-12 text-sm/snug text-grey-600">
+        <span class="text-sm font-medium text-grey-900 tabular-nums">{@number}.</span>
+        <span class="col-start-2 -col-end-1 pe-12 text-sm text-grey-600">
           {render_slot(@inner_block)}
         </span>
       </p>

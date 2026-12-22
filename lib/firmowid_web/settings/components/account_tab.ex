@@ -464,7 +464,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
               label={pgettext("account settings", "Guide emails")}
               color="teal"
             />
-            <p class="text-sm/snug text-grey-600">
+            <p class="text-sm text-grey-600">
               {pgettext(
                 "account settings",
                 "Tips on what else Firmowid can do for you. Applies only to you."

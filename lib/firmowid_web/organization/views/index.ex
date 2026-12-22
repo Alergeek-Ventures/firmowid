@@ -147,7 +147,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
           {gettext("Welcome to Firmowid.")}
         <% end %>
       </h1>
-      <p class="mt-4 text-base/[22px] text-grey-700">
+      <p class="mt-4 text-base text-grey-700">
         <%= if @connecting_client do %>
           {gettext(
             "Set up your company to use Firmowid in %{client}. Every step stamps the company card, and after five steps you will approve the connection and return to %{client}.",
@@ -353,7 +353,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
             <h1 class="page-title">
               {gettext("What does your company do?")}
             </h1>
-            <p class="text-base/[22px] text-grey-700">
+            <p class="text-base text-grey-700">
               {gettext(
                 "Firmowid will adapt to your industry. You can change it later in the company settings."
               )}
@@ -374,9 +374,9 @@ defmodule FirmowidWeb.Organization.Views.Index do
           </fieldset>
 
           <fieldset class="flex flex-col">
-            <legend class="mb-2 text-sm/[20px] text-grey-900">{gettext("VAT")}</legend>
+            <legend class="mb-2 text-sm text-grey-900">{gettext("VAT")}</legend>
             <div class="grid h-9 grid-cols-2 gap-0.5 rounded border border-grey-200 bg-white">
-              <label class="flex cursor-pointer items-center justify-center rounded-l-[2px] px-3 text-sm/[18px] font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
+              <label class="flex cursor-pointer items-center justify-center rounded-l-[2px] px-3 text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
                 <input
                   type="radio"
                   name="vat_payer"
@@ -386,7 +386,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
                 />
                 {gettext("Active VAT payer")}
               </label>
-              <label class="flex cursor-pointer items-center justify-center px-3 text-sm/[18px] font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:rounded-none has-checked:rounded-r-[2px] has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
+              <label class="flex cursor-pointer items-center justify-center px-3 text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:rounded-none has-checked:rounded-r-[2px] has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
                 <input
                   type="radio"
                   name="vat_payer"
@@ -676,7 +676,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       id="onboarding-back"
       kind="unstyled"
       patch={@path}
-      class="flex w-fit items-center gap-1 rounded text-sm/[18px] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-900 max-lg:hidden"
+      class="flex w-fit items-center gap-1 rounded text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-900 max-lg:hidden"
     >
       <Lucideicons.chevron_left class="size-4" aria-hidden="true" />
       <span>{gettext("Back")}</span>
@@ -706,8 +706,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
         <Lucideicons.render! name={@icon} class="size-5" aria-hidden="true" />
       </span>
       <span class="flex min-w-0 flex-1 flex-col">
-        <span class="block text-lg/[28px] font-semibold text-grey-900">{@title}</span>
-        <span class="block text-sm/[22px] text-grey-600">{@description}</span>
+        <span class="block text-lg font-semibold text-grey-900">{@title}</span>
+        <span class="block text-sm text-grey-600">{@description}</span>
       </span>
     </.link>
     """
@@ -735,8 +735,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
         <Lucideicons.render! name={@icon} class="size-5" aria-hidden="true" />
       </span>
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span class="text-base/[24px] font-medium text-grey-900">{@title}</span>
-        <span class="text-sm/[20px] text-grey-600">{@description}</span>
+        <span class="text-base font-medium text-grey-900">{@title}</span>
+        <span class="text-sm text-grey-600">{@description}</span>
         <span :if={@note} class="text-xs font-medium text-moss-700">{@note}</span>
       </span>
     </label>
@@ -799,7 +799,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   defp text_field(assigns) do
     ~H"""
     <div class="flex flex-col gap-1.5">
-      <label for={@id} class="text-sm/[19px] text-grey-700">{@label}</label>
+      <label for={@id} class="text-sm text-grey-700">{@label}</label>
       <div class="relative">
         <input
           id={@id}
@@ -821,8 +821,8 @@ defmodule FirmowidWeb.Organization.Views.Index do
           <span class="size-3.5 rounded-full border-2 border-moss-200 border-t-moss-700 motion-safe:animate-spin"></span>
         </span>
       </div>
-      <p :if={@error} class="text-xs/[18px] text-brick-700">{@error}</p>
-      <p :if={@hint && is_nil(@error)} class="text-xs/[18px] text-grey-600">{@hint}</p>
+      <p :if={@error} class="text-xs text-brick-700">{@error}</p>
+      <p :if={@hint && is_nil(@error)} class="text-xs text-grey-600">{@hint}</p>
     </div>
     """
   end
@@ -876,7 +876,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
         aria-hidden="true"
       />
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <p :if={@title} class="text-sm/[18px] font-medium">{@title}</p>
+        <p :if={@title} class="text-sm font-medium">{@title}</p>
         <p :if={@body_mobile}>
           <span class="lg:hidden">{@body_mobile}</span>
           <span class="hidden lg:inline">{@body}</span>
@@ -888,7 +888,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
         variant="unstyled"
         type="button"
         phx-click={@action.click}
-        class="shrink-0 self-center rounded text-sm/[18px] font-medium text-grey-700 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2"
+        class="shrink-0 self-center rounded text-sm font-medium text-grey-700 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {@action.label}
       </.button>

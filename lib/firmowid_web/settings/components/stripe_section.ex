@@ -233,7 +233,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
           <.payment_flow />
         <% true -> %>
           <div class="flex flex-col gap-4 rounded-md bg-white p-6 md:p-8">
-            <p class="text-sm/snug text-grey-700">
+            <p class="text-sm text-grey-700">
               {gettext(
                 "Invoices of Stripe payments go to KSeF, so connect the company to KSeF before Stripe."
               )}
@@ -299,10 +299,10 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         </.segmented_control>
       </div>
 
-      <p :if={@activity == [] and @filter == :all} class="text-sm/snug text-grey-600">
+      <p :if={@activity == [] and @filter == :all} class="text-sm text-grey-600">
         {gettext("No payments since the connection yet. Each new one appears here with its invoice.")}
       </p>
-      <p :if={@activity == [] and @filter == :problems} class="text-sm/snug text-grey-600">
+      <p :if={@activity == [] and @filter == :problems} class="text-sm text-grey-600">
         {gettext("Nothing to check: every payment and refund got its invoice or correction.")}
       </p>
 
@@ -342,7 +342,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     <div
       id="stripe-fetch-error"
       role="alert"
-      class="flex gap-3 rounded-md bg-brick-100 p-4 text-sm/snug text-grey-800"
+      class="flex gap-3 rounded-md bg-brick-100 p-4 text-sm text-grey-800"
     >
       <Lucideicons.circle_alert class="mbs-0.5 size-4 flex-none text-brick-700" aria-hidden="true" />
       <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -430,7 +430,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
           <Lucideicons.circle_alert class="size-4 flex-none text-brick-700" aria-hidden="true" />
           {gettext("Problem with reading payments")}
         </p>
-        <p class="ps-6 text-sm/snug text-grey-600">
+        <p class="ps-6 text-sm text-grey-600">
           <%= if @connection.fetch_error do %>
             {gettext("Connected %{time}",
               time: local_time(@connection.inserted_at, "%d.%m.%Y, %H:%M")
@@ -504,7 +504,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
           </fieldset>
         </form>
 
-        <p class="-mbs-1 text-xs/snug text-grey-600">
+        <p class="-mbs-1 text-xs text-grey-600">
           {gettext("The change applies to the next payments. Issued invoices stay as they are.")}
         </p>
       </div>
@@ -595,7 +595,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
           aria-hidden="true"
         />
       </summary>
-      <div class="flex flex-col gap-3 pbe-4 text-sm/snug text-grey-700">
+      <div class="flex flex-col gap-3 pbe-4 text-sm text-grey-700">
         {render_slot(@inner_block)}
       </div>
     </details>
@@ -678,7 +678,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
             <span :if={!@row.buyer} class="text-base text-grey-600 max-md:block max-md:truncate">
               {gettext("Stripe payment")}
             </span>
-            <span class="max-md:mbs-0.5 max-md:block max-md:leading-snug">
+            <span class="max-md:mbs-0.5 max-md:block">
               <span :if={@row.kind} class="text-grey-600">{@row.kind} ·</span>
               {render_slot(@inner_block)}<span :if={@state != []}> · {render_slot(@state)}</span>
             </span>
@@ -701,7 +701,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
         </summary>
         <%!-- The panel continues the row's columns: a status dot under the badge for each step,
              the text on the buyer's edge, one text style, and the actions on the last line. --%>
-        <div class="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3.5 gap-y-1 ps-5 pe-5 pbs-1 pbe-5 text-sm/6 text-grey-700 tabular-nums md:gap-x-4">
+        <div class="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3.5 gap-y-1 ps-5 pe-5 pbs-1 pbe-5 text-sm text-grey-700 tabular-nums md:gap-x-4">
           <p :if={@note} class="col-start-2">{@note}</p>
           <p :if={@reason} class="col-start-2 wrap-break-word text-grey-600">{@reason}</p>
           <ul :if={@details != []} class="col-span-2 grid grid-cols-subgrid gap-y-1">
@@ -1131,7 +1131,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   defp key_flow(assigns) do
     ~H"""
     <div class={["flex w-full max-w-xl flex-col gap-8", @install_url && "mx-auto"]}>
-      <p class={["text-sm/snug text-grey-700", @install_url && "text-center"]}>
+      <p class={["text-sm text-grey-700", @install_url && "text-center"]}>
         {gettext(
           "Connect Stripe and every successful payment from then on becomes an invoice issued as paid and sent to KSeF. Payments made before the connection get no invoices."
         )}
@@ -1294,7 +1294,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       )
 
     ~H"""
-    <div id="stripe-invoice-metadata" class="flex flex-col gap-1.5 text-sm/snug text-grey-600">
+    <div id="stripe-invoice-metadata" class="flex flex-col gap-1.5 text-sm text-grey-600">
       <p>{elem(@intro, 0)}<.metadata_code>firmowid_invoice</.metadata_code>{elem(@intro, 1)}</p>
       <ul class="flex list-disc flex-col gap-1.5 ps-5">
         <li>
@@ -1332,7 +1332,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       )
 
     ~H"""
-    <div id="stripe-own-checkout" class="flex flex-col gap-1.5 text-sm/snug text-grey-600">
+    <div id="stripe-own-checkout" class="flex flex-col gap-1.5 text-sm text-grey-600">
       <p>
         {elem(@intro, 0)}<.metadata_code>amount_details.line_items</.metadata_code>{elem(@intro, 1)}
       </p>
@@ -1372,7 +1372,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   defp limit_items(assigns) do
     ~H"""
-    <ul class="flex list-disc flex-col gap-1.5 ps-5 text-sm/snug text-grey-700">
+    <ul class="flex list-disc flex-col gap-1.5 ps-5 text-sm text-grey-700">
       <li>
         {gettext(
           "Partial refunds without a credit note: Stripe does not say which lines went back. Refund a Stripe invoice with a credit note."
@@ -1424,7 +1424,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       />
       <span class="flex flex-col gap-0.5">
         <span class="text-sm font-medium text-grey-900">{@label}</span>
-        <span class="text-sm/snug text-grey-600">{@description}</span>
+        <span class="text-sm text-grey-600">{@description}</span>
       </span>
     </label>
     """

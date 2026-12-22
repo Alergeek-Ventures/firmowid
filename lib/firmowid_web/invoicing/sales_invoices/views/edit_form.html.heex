@@ -204,7 +204,7 @@
         <div
           :if={@corrected_parties != []}
           id="correction-third-parties"
-          class="mt-4 flex flex-col gap-2 rounded-lg bg-grey-200/60 p-4 text-sm/snug text-grey-700"
+          class="mt-4 flex flex-col gap-2 rounded-lg bg-grey-200/60 p-4 text-sm text-grey-700"
         >
           <p class="font-medium text-grey-900">
             {gettext("The correction keeps the third parties of the corrected invoice:")}
@@ -330,7 +330,7 @@
       <div class="col-span-full my-14 flex flex-col items-center justify-center gap-14 xl:flex-row">
         <%= if @invoice.invoice_number do %>
           <div class="space-y-4">
-            <p class="text-lg/6 font-medium text-black">
+            <p class="text-lg font-medium text-black">
               {gettext("Invoice %{number}", number: @invoice.invoice_number)}
             </p>
 
@@ -346,7 +346,7 @@
           </div>
 
           <div class="space-y-4">
-            <p class="text-lg/6 font-medium text-black">
+            <p class="text-lg font-medium text-black">
               {gettext("Correction invoice %{number}", number: @preview_invoice.invoice_number)}
             </p>
 

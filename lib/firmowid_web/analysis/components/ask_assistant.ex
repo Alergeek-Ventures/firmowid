@@ -96,7 +96,7 @@ defmodule FirmowidWeb.Analysis.Components.AskAssistant do
               type="button"
               variant="unstyled"
               phx-click={ask(@context, question)}
-              class="group flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-start text-sm/[1.3] font-medium whitespace-normal text-grey-900 select-none active:bg-grey-200 motion-safe:transition-colors motion-safe:duration-150 pointer-fine:hover:bg-grey-100 phx-click-loading:opacity-75"
+              class="group flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-start text-sm font-medium whitespace-normal text-grey-900 select-none active:bg-grey-200 motion-safe:transition-colors motion-safe:duration-150 pointer-fine:hover:bg-grey-100 phx-click-loading:opacity-75"
             >
               <.assistant_icon />
               <span class="min-w-0 flex-1">{question.question}</span>
@@ -123,18 +123,18 @@ defmodule FirmowidWeb.Analysis.Components.AskAssistant do
           class="group flex w-full cursor-pointer flex-col items-stretch gap-3 rounded-sm bg-white p-4 text-start font-normal whitespace-normal select-none active:bg-grey-200 motion-safe:transition-colors motion-safe:duration-150 phx-click-loading:opacity-75"
         >
           <span :if={question.figure} class="flex flex-col gap-1">
-            <span class={["text-xl/[1.3] font-medium tabular-nums", tone_styles(question.tone)]}>
+            <span class={["text-xl font-medium tabular-nums", tone_styles(question.tone)]}>
               {question.figure}
             </span>
-            <span class="text-sm/[1.35] text-grey-600">{question.caption}</span>
+            <span class="text-sm text-grey-600">{question.caption}</span>
           </span>
           <%!-- Without a figure the question takes its place, and the bottom row asks the
           assistant, in line with the other cards' questions. --%>
-          <span :if={!question.figure} class="text-sm/[1.3] font-medium text-grey-900">
+          <span :if={!question.figure} class="text-sm font-medium text-grey-900">
             {question.question}
           </span>
           <span class="mt-auto h-px shrink-0 bg-grey-100" aria-hidden="true" />
-          <span class="flex items-start gap-2 text-sm/[1.3] font-medium text-grey-900">
+          <span class="flex items-start gap-2 text-sm font-medium text-grey-900">
             <.assistant_icon />
             <span class="min-w-0 flex-1">
               {if question.figure, do: question.question, else: gettext("Ask the assistant")}

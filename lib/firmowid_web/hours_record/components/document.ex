@@ -24,7 +24,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
 
   def in_progress(assigns) do
     ~H"""
-    <p class="text-sm/[21px] text-grey-600">
+    <p class="text-sm text-grey-600">
       {gettext(
         "The month is still in progress, so the hours may change. You can send the timesheet now, but sending it locks this month's hours."
       )}
@@ -78,7 +78,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
       @animate &&
         "transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none starting:translate-y-2 starting:opacity-0"
     ]}>
-      <p class="text-sm/[21px] text-grey-600">
+      <p class="text-sm text-grey-600">
         <%= if @pending? do %>
           {pending_description(@record.change_request_kind,
             date: format_date(@requested_at, "d MMMM"),
@@ -94,8 +94,8 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
       <div class="flex items-center gap-3 rounded-sm border border-grey-200 bg-grey-50 p-3">
         <.file_icon />
         <div class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
-          <p class="truncate text-sm/5 text-grey-900">{@record.blob.original_filename}</p>
-          <p class="text-xs/[17px] text-grey-600">
+          <p class="truncate text-sm text-grey-900">{@record.blob.original_filename}</p>
+          <p class="text-xs text-grey-600">
             {gettext("sent %{date}", date: Calendar.strftime(@sent_at, "%-d.%-m"))}
           </p>
         </div>
@@ -114,7 +114,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
       id="hours-record-withdraw-change"
       type="button"
       variant="unstyled"
-      class="flex cursor-pointer items-center gap-1 self-end text-sm/[18px] font-medium text-grey-700 hover:text-grey-900"
+      class="flex cursor-pointer items-center gap-1 self-end text-sm font-medium text-grey-700 hover:text-grey-900"
       phx-click="withdraw-change-request"
       phx-disable-with={gettext("Saving...")}
     >
@@ -125,7 +125,7 @@ defmodule FirmowidWeb.HoursRecord.Components.Document do
       id="hours-record-request-change"
       type="button"
       variant="unstyled"
-      class="flex cursor-pointer items-center gap-1 self-end text-sm/[18px] font-medium text-grey-700 hover:text-grey-900"
+      class="flex cursor-pointer items-center gap-1 self-end text-sm font-medium text-grey-700 hover:text-grey-900"
       phx-click={show_modal("hours-record-change-request")}
     >
       {gettext("Withdraw and upload another file")} <.arrow_back_icon />

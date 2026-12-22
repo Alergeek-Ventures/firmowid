@@ -84,7 +84,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         {@current_user.email |> to_string() |> String.first()}
       </span>
       <div class="flex min-w-0 flex-col gap-0.5">
-        <span class="text-caps-sm/[14px] text-grey-500">{pgettext("avatar menu", "Logged in as")}</span>
+        <span class="text-caps-sm text-grey-500">{pgettext("avatar menu", "Logged in as")}</span>
         <span class="truncate text-[13px]/[17px] font-medium text-white lowercase">
           {@current_user.email}
         </span>
@@ -92,7 +92,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     </div>
     <.account_menu_separator />
     <div id="organization-switcher" class="flex flex-col gap-0.5">
-      <div class="truncate px-2 pt-1 pb-1.5 text-caps-sm/[14px] font-semibold tracking-[0.04em] text-grey-500 uppercase">
+      <div class="truncate px-2 pt-1 pb-1.5 text-caps-sm font-semibold tracking-[0.04em] text-grey-500 uppercase">
         {pgettext("avatar menu", "Organizations")}
       </div>
       <div
@@ -221,7 +221,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     ~H"""
     <span
       class={[
-        "flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] leading-none font-semibold",
+        "flex size-6 shrink-0 items-center justify-center rounded-sm text-xs/none font-semibold",
         @class
       ]}
       aria-hidden="true"

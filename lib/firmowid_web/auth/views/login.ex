@@ -54,7 +54,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
             kind="unstyled"
             redirect={~p"/resetuj-haslo"}
             data-auth-step
-            class="text-sm/normal font-medium text-black underline"
+            class="text-sm font-medium text-black underline"
           >{gettext("Forgot your password?")}</.link>
         </div>
 
@@ -187,7 +187,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
       <p
         id="signup-hint"
         class={[
-          "text-sm/normal text-grey-600",
+          "text-sm text-grey-600",
           if(@email_open, do: "hidden", else: "block")
         ]}
       >

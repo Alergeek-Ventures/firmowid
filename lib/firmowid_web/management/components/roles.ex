@@ -33,7 +33,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
   def role_badge(%{neutral: true} = assigns) do
     ~H"""
     <span class={[
-      "flex w-full items-center justify-between gap-1 rounded-[6px] py-1 pr-2 pl-2.5 text-sm/[1.35] whitespace-nowrap",
+      "flex w-full items-center justify-between gap-1 rounded-[6px] py-1 pr-2 pl-2.5 text-sm whitespace-nowrap",
       neutral_badge_styles(@role),
       @class
     ]}>
@@ -45,7 +45,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
   def role_badge(assigns) do
     ~H"""
     <span class={[
-      "inline-flex min-w-28 items-center justify-center gap-1 rounded-sm px-3 py-1 text-sm/[1.35]",
+      "inline-flex min-w-28 items-center justify-center gap-1 rounded-sm px-3 py-1 text-sm",
       role_badge_styles(@role),
       @class
     ]}>
@@ -129,7 +129,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
         </p>
       </:header>
       <div class="space-y-8">
-        <p :if={@impersonated?} class="text-sm/snug text-grey-900">
+        <p :if={@impersonated?} class="text-sm text-grey-900">
           {gettext("Not available while you are using the app as a customer.")}
         </p>
         <.form

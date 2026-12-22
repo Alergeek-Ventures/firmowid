@@ -130,7 +130,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
               />
             </div>
           <% else %>
-            <h3 class="text-base/tight font-medium text-grey-900">
+            <h3 class="text-base font-medium text-grey-900">
               <div class="flex items-center justify-between">
                 {gettext("Uploaded documents")}
                 <.toolbar

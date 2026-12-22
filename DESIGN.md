@@ -65,45 +65,46 @@ typography:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 500
-    lineHeight: 1.6
+    lineHeight: "16px"
   xs:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
-    lineHeight: 1.4
+    lineHeight: "16px"
   sm:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: "20px"
   base:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
-    lineHeight: 1.25
+    lineHeight: "24px"
   h5:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "18px"
     fontWeight: 500
-    lineHeight: 1.4
+    lineHeight: "26px"
   lg:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "20px"
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: "28px"
   xl:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "23px"
+    lineHeight: "28px"
   "2xl":
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "27px"
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: "32px"
   "3xl":
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "40px"
     fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: "48px"
     letterSpacing: "-0.5px"
 rounded:
   sm: "0.25rem"
@@ -337,9 +338,12 @@ becomes a CSS token. Weight and line height describe how each role is set.
 - **Caps** (`text-caps-sm`, 11px, 500): uppercase micro-labels, table column headers and the sidebar's layer heading. Table headers and that heading are set in uppercase.
 - `text-xl` (23px) and `text-3xl` (40px) are larger steps. Page titles use the `page-title` style (600), not a bare `text-3xl`; big figures at 40px are set in 700.
 
-Line heights come from the Tailwind scale through the size shorthand
-(`text-sm/snug`, `text-base/tight`). Dense copy and labels use `snug` (1.375);
-the landing's 1.35 from the original Figma was folded into it.
+**One line height per size.** Every text size carries its line height as a token, so
+`text-sm` is 14/20 with no suffix. The scale is caps-sm 11/16, xs 12/16, sm 14/20, base 16/24,
+h5 18/26, lg 20/28, xl 23/28, 2xl 27/32 and 3xl 40/48 (the page title is 40/48 on desktop and
+32/38 on phones). Do not write `text-sm/snug`, `text-sm/[1.35]` or a `leading-*` beside a size; the
+exceptions are `leading-none` on icons, badges and fixed-height pills, and figures. The
+invoice document (preview and PDF), emails and the landing page keep their own line heights.
 
 ### Named Rules
 **The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for figures that must jump out, such as totals and big numbers; page titles are 600, except on invoice pages.

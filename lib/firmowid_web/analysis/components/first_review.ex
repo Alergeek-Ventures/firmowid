@@ -102,7 +102,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
           type="button"
           variant="unstyled"
           phx-click={JS.push("first-review-step", value: %{index: @index - 1})}
-          class="group -ml-1 flex w-fit cursor-pointer items-center gap-1.5 rounded-lg px-1 py-2 text-[0.9375rem] font-medium text-grey-700 transition-colors hover:text-black max-sm:ml-0 max-sm:size-10.5 max-sm:justify-center max-sm:border max-sm:border-grey-300 max-sm:bg-white max-sm:p-0 max-sm:text-grey-900"
+          class="group -ml-1 flex w-fit cursor-pointer items-center gap-1.5 rounded-lg px-1 py-2 text-sm font-medium text-grey-700 transition-colors hover:text-black max-sm:ml-0 max-sm:size-10.5 max-sm:justify-center max-sm:border max-sm:border-grey-300 max-sm:bg-white max-sm:p-0 max-sm:text-grey-900"
         >
           <Lucideicons.arrow_left
             class="size-4 transition-transform group-hover:-translate-x-0.5 max-sm:size-4.5"
@@ -137,7 +137,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         type="button"
         variant="unstyled"
         phx-click="first-review-close"
-        class="col-start-3 cursor-pointer justify-self-end rounded-lg px-1 py-2 text-[0.9375rem] font-medium whitespace-nowrap text-grey-700 underline underline-offset-4 hover:text-black"
+        class="col-start-3 cursor-pointer justify-self-end rounded-lg px-1 py-2 text-sm font-medium whitespace-nowrap text-grey-700 underline underline-offset-4 hover:text-black"
       >
         {if @stage == :done, do: gettext("Close"), else: gettext("Finish later")}
       </FirmowidUI.Components.Button.button>
@@ -171,10 +171,10 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         >
           {gettext("This is how Firmowid sorts your money")}
         </h2>
-        <p class="mt-4 text-[1.0625rem]/relaxed text-grey-700">
+        <p class="mt-4 text-h5 text-grey-700">
           {gettext("Industry: %{industry}.", industry: Industry.label(@review.industry))}
         </p>
-        <p class="mt-4 text-[1.0625rem]/relaxed text-grey-700">
+        <p class="mt-4 text-h5 text-grey-700">
           <%= cond do %>
             <% @uncertain > 0 -> %>
               {gettext(
@@ -262,10 +262,10 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         >
           <span id={"#{@step_id}-name"} tabindex="-1" class="outline-none">{@group.name}</span>
         </h2>
-        <p class="mt-3 text-[1.0625rem]/relaxed text-grey-700">
+        <p class="mt-3 text-h5 text-grey-700">
           {gettext("%{amount} in this period", amount: whole_money(@amount))}
         </p>
-        <ul class="mt-4 grid gap-2 text-[0.9375rem]">
+        <ul class="mt-4 grid gap-2 text-sm">
           <li
             :for={entry <- Enum.take(@entries, @shown_entries)}
             class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3"
@@ -279,13 +279,13 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
           {gettext("Other entries: %{count}", count: length(@entries) - @shown_entries)}
         </p>
         <%= if @confirmed do %>
-          <p class="mt-6 text-[1.0625rem]/relaxed text-grey-900">
+          <p class="mt-6 text-h5 text-grey-900">
             {gettext("Saved: %{category}. Future entries of this counterparty go there too.",
               category: PeriodDetails.category_label(@group.category)
             )}
           </p>
         <% else %>
-          <p class="mt-6 text-xl/snug font-medium text-grey-900">
+          <p class="mt-6 text-xl font-medium text-grey-900">
             <%= if @hesitating do %>
               {gettext("Firmowid hesitates. Which category fits?")}
             <% else %>
@@ -294,7 +294,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
               )}
             <% end %>
           </p>
-          <p class="mt-2 text-[0.9375rem]/relaxed text-grey-600">
+          <p class="mt-2 text-sm text-grey-600">
             <span :if={!@hesitating}>{certainty(CategoryReview.certainty(@group.probability))}</span>
             {gettext("Your choice covers all entries of this counterparty, also future ones.")}
           </p>
@@ -306,7 +306,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
             type="button"
             variant="unstyled"
             phx-click={choose(@group, option)}
-            class="flex w-full cursor-pointer items-center rounded-xl border border-grey-300 bg-white px-4.5 py-3.5 text-start text-[0.9375rem] text-grey-900 transition-colors hover:border-black"
+            class="flex w-full cursor-pointer items-center rounded-xl border border-grey-300 bg-white px-4.5 py-3.5 text-start text-sm text-grey-900 transition-colors hover:border-black"
           >
             {PeriodDetails.category_label(option)}
           </FirmowidUI.Components.Button.button>
@@ -340,7 +340,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
             type="button"
             variant="unstyled"
             phx-click={JS.push("first-review-step", value: %{index: @index + 1})}
-            class="group flex cursor-pointer items-center gap-1.5 py-2 text-[0.9375rem] font-medium text-grey-700 hover:text-black"
+            class="group flex cursor-pointer items-center gap-1.5 py-2 text-sm font-medium text-grey-700 hover:text-black"
           >
             {gettext("Skip for now")}
             <Lucideicons.arrow_right
@@ -389,10 +389,10 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         >
           {gettext("Review finished")}
         </h2>
-        <p class="mt-4 text-[1.0625rem]/relaxed text-grey-900">
+        <p class="mt-4 text-h5 text-grey-900">
           {gettext("Confirmed: %{checked} of %{count}", checked: @checked, count: length(@steps))}
         </p>
-        <p class="mt-2 text-[1.0625rem]/relaxed text-grey-700">
+        <p class="mt-2 text-h5 text-grey-700">
           {gettext(
             "Skipped counterparties stay as they are; %{button} brings you back to them. You can change any category later in the analysis.",
             button: gettext("Check categories")

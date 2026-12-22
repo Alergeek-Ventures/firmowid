@@ -299,6 +299,6 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
   # Collapsed, a count rides the icon's top right corner as a 16 px white disc
   # with a black ring that cuts it out of the icon (Figma "Licznik").
   defp collapsed_badge_styles do
-    "md:in-data-[sidebar=collapsed]:-top-1.5 md:in-data-[sidebar=collapsed]:-right-1.5 md:in-data-[sidebar=collapsed]:ml-0 md:in-data-[sidebar=collapsed]:size-4 md:in-data-[sidebar=collapsed]:border-2 md:in-data-[sidebar=collapsed]:border-black md:in-data-[sidebar=collapsed]:bg-white md:in-data-[sidebar=collapsed]:text-[10px] md:in-data-[sidebar=collapsed]:text-black"
+    "md:in-data-[sidebar=collapsed]:-top-1.5 md:in-data-[sidebar=collapsed]:-right-1.5 md:in-data-[sidebar=collapsed]:ml-0 md:in-data-[sidebar=collapsed]:size-4 md:in-data-[sidebar=collapsed]:border-2 md:in-data-[sidebar=collapsed]:border-black md:in-data-[sidebar=collapsed]:bg-white md:in-data-[sidebar=collapsed]:text-xs md:in-data-[sidebar=collapsed]:text-black"
   end
 end

@@ -355,20 +355,20 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
               <%!-- With skipped buyers below, neither "all added" nor "not found" holds. --%>
               <%= cond do %>
                 <% @skipped_groups != [] -> %>
-                  <p class="leading-[normal] font-medium text-black">
+                  <p class="font-medium text-black">
                     {gettext("No new counterparty is waiting for a decision")}
                   </p>
                 <% @search != "" -> %>
-                  <p class="leading-[normal] font-medium text-black">
+                  <p class="font-medium text-black">
                     {gettext("We could not find the counterparty you are looking for.")}
                   </p>
                 <% true -> %>
-                  <p class="leading-[normal] font-medium text-black">
+                  <p class="font-medium text-black">
                     {gettext("Every company from your invoices is already in your counterparties")}
                   </p>
               <% end %>
               <%= if @search == "" do %>
-                <p class="leading-[1.35] text-grey-600">
+                <p class="text-grey-600">
                   {gettext(
                     "When an invoice from a new company appears in KSeF, you will see it here."
                   )}
@@ -418,8 +418,8 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   defp group_header(assigns) do
     ~H"""
     <header class="flex items-center gap-2 px-4 py-1 max-md:flex-col max-md:items-start max-md:gap-1">
-      <h2 class="text-caps-sm/[normal] font-medium text-grey-900 uppercase">{@title}</h2>
-      <p class="text-sm/[1.35] text-grey-600">{render_slot(@inner_block)}</p>
+      <h2 class="text-caps-sm font-medium text-grey-900 uppercase">{@title}</h2>
+      <p class="text-sm text-grey-600">{render_slot(@inner_block)}</p>
     </header>
     """
   end
@@ -463,13 +463,13 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
 
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <h3 class={[
-            "truncate text-base/[normal] font-medium",
+            "truncate text-base font-medium",
             if(@skipped, do: "text-grey-600", else: "text-black")
           ]}>
             {title(@group, @kind, @attributes)}
           </h3>
           <p class={[
-            "flex flex-wrap items-center gap-x-1.5 text-sm/[1.35]",
+            "flex flex-wrap items-center gap-x-1.5 text-sm",
             if(@skipped, do: "text-grey-400", else: "text-grey-600")
           ]}>
             <%= for {part, index} <- Enum.with_index(meta_parts(@group, @skipped)) do %>
@@ -697,7 +697,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                 <.link
                   kind="unstyled"
                   navigate={Navigation.counterparty_path(@group.match.counterparty.id)}
-                  class="text-base/[1.35] text-grey-900 hover:underline"
+                  class="text-base text-grey-900 hover:underline"
                 >
                   {Enum.join(
                     Enum.reject(
@@ -727,7 +727,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                       redirect={InvoicingNavigation.sales_invoice_show_path(invoice.id)}
                       target="_blank"
                       rel="noopener"
-                      class="block rounded-full bg-teal-200 px-4 py-1 text-sm/[1.35] text-teal-700 transition-colors hover:bg-teal-300 focus-visible:outline-2 focus-visible:outline-teal-700"
+                      class="block rounded-full bg-teal-200 px-4 py-1 text-sm text-teal-700 transition-colors hover:bg-teal-300 focus-visible:outline-2 focus-visible:outline-teal-700"
                     >
                       {invoice.number}
                     </.link>
@@ -746,7 +746,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
                       redirect={InvoicingNavigation.cost_invoice_show_path(invoice.id)}
                       target="_blank"
                       rel="noopener"
-                      class="block rounded-full bg-rust-200 px-4 py-1 text-sm/[1.35] text-rust-700 transition-colors hover:bg-rust-300 focus-visible:outline-2 focus-visible:outline-rust-700"
+                      class="block rounded-full bg-rust-200 px-4 py-1 text-sm text-rust-700 transition-colors hover:bg-rust-300 focus-visible:outline-2 focus-visible:outline-rust-700"
                     >
                       {invoice.number || gettext("Cost invoice")}
                     </.link>
@@ -755,7 +755,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
               </section>
 
               <footer class="flex items-center justify-between gap-4 max-md:flex-col max-md:items-stretch">
-                <p class="text-sm/[1.35] text-grey-600">
+                <p class="text-sm text-grey-600">
                   <%= if @kind == :link do %>
                     {gettext("After adding, the invoices are linked to %{name}.",
                       name: @group.match.counterparty.display_label
@@ -799,12 +799,12 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   defp notice_tone_styles("neutral"), do: "bg-grey-100"
   defp notice_tone_styles("success"), do: "bg-moss-100"
 
-  defp section_label_styles, do: "text-caps-sm/[1.35] font-medium tracking-[0.22px] text-grey-900 uppercase"
+  defp section_label_styles, do: "text-caps-sm font-medium tracking-[0.22px] text-grey-900 uppercase"
 
   # Figma "Pole formularza": 16px text, a teal border while focused on the sales side.
   defp field_input_styles,
     do:
-      "text-base/[1.35] text-black placeholder:text-grey-500 focus:border-teal-300 focus:shadow-[inset_0_0_0_1px_var(--color-teal-300)]"
+      "text-base text-black placeholder:text-grey-500 focus:border-teal-300 focus:shadow-[inset_0_0_0_1px_var(--color-teal-300)]"
 
   attr :label, :string, required: true
   attr :field, Phoenix.HTML.FormField, required: true
@@ -844,7 +844,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
         class="size-5 shrink-0 text-moss-700"
         aria-hidden="true"
       />
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm/[1.35]">
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
         <p class={["font-medium", if(@tone == "success", do: "text-moss-900", else: "text-grey-900")]}>
           {@title}
         </p>

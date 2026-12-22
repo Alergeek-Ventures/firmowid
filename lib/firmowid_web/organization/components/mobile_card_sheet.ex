@@ -89,10 +89,10 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
         <div class="h-1 w-8 shrink-0 rounded bg-[#D9D9D9]"></div>
         <div class="mx-auto flex w-full max-w-[640px] items-center justify-between gap-3">
           <div class="flex min-w-0 flex-col gap-0.5">
-            <p class="truncate text-base/[21px] font-semibold text-grey-900">
+            <p class="truncate text-base font-semibold text-grey-900">
               {@name || gettext("Your company")}
             </p>
-            <p class="truncate text-xs/[16px] text-[#737373]">{peek_meta(@collected, @stamps)}</p>
+            <p class="truncate text-xs text-[#737373]">{peek_meta(@collected, @stamps)}</p>
           </div>
           <.button
             variant="unstyled"
@@ -152,7 +152,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
           </.button>
         </div>
 
-        <dl :if={@rows != []} class="mx-auto flex w-full max-w-[640px] flex-col text-sm/[18px]">
+        <dl :if={@rows != []} class="mx-auto flex w-full max-w-[640px] flex-col text-sm">
           <div
             :for={{row, index} <- Enum.with_index(@rows)}
             class="flex items-start justify-between gap-4 border-b border-grey-100 py-3 last:border-b-0"

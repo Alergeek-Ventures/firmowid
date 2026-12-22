@@ -158,7 +158,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
             <dt class={
               [
                 "text-grey-600",
-                if(is_nil(@name) and not @steady, do: "text-sm/[21px]", else: "text-sm/[18px]"),
+                if(is_nil(@name) and not @steady, do: "text-sm", else: "text-sm"),
                 # the label stands level with the first line of the value
                 @steady && "sm:pt-[3.5px]"
               ]
@@ -168,7 +168,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
             <%!-- The value and the blank bar share one cell: a value can then fade in
                  over the bar it replaces without the rows jumping. --%>
             <dd class={[
-              "grid text-[1.125rem]/[1.5625rem] font-medium text-grey-900",
+              "grid text-h5 font-medium text-grey-900",
               if(not is_nil(@name) or @steady, do: "min-h-[25px] items-center"),
               @steady && "sm:items-start"
             ]}>
@@ -460,14 +460,14 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
       </svg>
       <div class="absolute inset-0 flex flex-col items-center justify-center gap-px text-center">
         <span class={[
-          "text-xs/[16.8px] font-medium",
+          "text-xs font-medium",
           @state == :pending && "text-moss-700",
           @state != :pending && "text-grey-600"
         ]}>
           {@label}
         </span>
         <span class={[
-          "max-w-[80%] text-xs/[18px] text-balance",
+          "max-w-[80%] text-xs text-balance",
           @breathe? && "motion-safe:animate-breathe",
           @state == :pending && "font-medium text-moss-700",
           @state != :pending && "text-grey-600"

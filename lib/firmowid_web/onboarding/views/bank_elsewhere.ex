@@ -51,7 +51,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankElsewhere do
             {pgettext("registration", "The connection with the bank did not work.")}
           <% end %>
         </h1>
-        <p class="text-base/[22px] text-grey-700">
+        <p class="text-base text-grey-700">
           {pgettext(
             "registration",
             "Go back to the browser where you started setting up the company – the step will go on by itself."

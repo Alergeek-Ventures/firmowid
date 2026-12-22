@@ -142,7 +142,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.ForeignCurrency do
         <.button
           type="button"
           variant="unstyled"
-          class="inline-flex cursor-pointer items-center gap-1 text-sm/6 font-medium text-teal-700"
+          class="inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-teal-700"
           phx-click="foreign-currency-action"
           phx-value-action="notice"
           phx-value-expense-id={@expense.id}

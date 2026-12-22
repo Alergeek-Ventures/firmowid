@@ -10,7 +10,7 @@
   <div class="sticky top-navbar z-40 flex items-center justify-between gap-4 bg-white py-4 max-md:static max-md:-mt-4 max-md:pb-2">
     <div class="flex shrink-0 items-center gap-2 max-md:min-w-0 max-md:shrink">
       <.figma_icon name="calendar" class="size-5" />
-      <p class="line-clamp-1 font-medium text-grey-900 max-md:line-clamp-2 max-md:leading-[1.4]">
+      <p class="line-clamp-1 font-medium text-grey-900 max-md:line-clamp-2">
         {format_current_day_header(Date.utc_today())}
       </p>
     </div>
@@ -190,7 +190,7 @@
             >
               <div class="flex w-full gap-2">
                 <div class="flex w-40 shrink-0 flex-col gap-1">
-                  <label for={@form[:date].id} class="text-xs/[1.4] font-medium text-grey-600">
+                  <label for={@form[:date].id} class="text-xs font-medium text-grey-600">
                     {gettext("Date")}
                   </label>
                   <FirmowidWeb.Timetracker.Components.Session.date_field
@@ -201,7 +201,7 @@
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
                   <label
                     for={@form[:start_time].id}
-                    class="text-xs/[1.4] font-medium text-grey-600"
+                    class="text-xs font-medium text-grey-600"
                   >
                     {pgettext("time range column", "From")}
                   </label>
@@ -212,7 +212,7 @@
                   />
                 </div>
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
-                  <label for={@form[:end_time].id} class="text-xs/[1.4] font-medium text-grey-600">
+                  <label for={@form[:end_time].id} class="text-xs font-medium text-grey-600">
                     {pgettext("time range column", "To")}
                   </label>
                   <FirmowidWeb.Timetracker.Components.Session.time_field
@@ -226,12 +226,12 @@
                 <% {:error, _field, message} -> %>
                   <p
                     id="current-session-times-error"
-                    class="text-xs/[1.4] font-medium text-brick-700"
+                    class="text-xs font-medium text-brick-700"
                   >
                     {message}
                   </p>
                 <% _ok -> %>
-                  <p class="text-xs/[1.4] font-medium text-grey-600">
+                  <p class="text-xs font-medium text-grey-600">
                     {gettext("Leave “To” empty and the session will go on until you stop it.")}
                   </p>
               <% end %>
@@ -301,7 +301,7 @@
                 >
                   <div class="flex w-full gap-2">
                     <div class="flex w-40 shrink-0 flex-col gap-1">
-                      <label for={@form[:date].id} class="text-xs/[1.4] font-medium text-grey-600">
+                      <label for={@form[:date].id} class="text-xs font-medium text-grey-600">
                         {gettext("Date")}
                       </label>
                       <FirmowidWeb.Timetracker.Components.Session.date_field field={@form[:date]} />
@@ -310,7 +310,7 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <label
                         for={@form[:start_time].id}
-                        class="text-xs/[1.4] font-medium text-grey-600"
+                        class="text-xs font-medium text-grey-600"
                       >
                         {pgettext("time range column", "From")}
                       </label>
@@ -323,7 +323,7 @@
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <label
                         for={@form[:end_time].id}
-                        class="text-xs/[1.4] font-medium text-grey-600"
+                        class="text-xs font-medium text-grey-600"
                       >
                         {pgettext("time range column", "To")}
                       </label>
@@ -408,8 +408,8 @@
       <% month_sessions = List.flatten(@filtered_tasks) %>
       <% total = calculate_total_duration(month_sessions) %>
       <div class="flex items-center justify-between gap-4 pb-1 pl-2">
-        <p class="flex min-w-0 items-baseline gap-2 leading-[1.4]">
-          <span class="truncate text-h5/[1.4] font-medium text-grey-900">
+        <p class="flex min-w-0 items-baseline gap-2">
+          <span class="truncate text-h5 font-medium text-grey-900">
             {@filter.project.name} · {month_name(@filter.month)}
           </span>
           <span class="text-sm whitespace-nowrap text-grey-600">
@@ -477,10 +477,10 @@
         class="flex flex-1 flex-col items-center justify-center gap-2 rounded border border-dashed border-grey-300 px-8 py-12 text-center"
       >
         <.figma_icon name="czasosledz" class="mb-3 size-6 text-grey-900" />
-        <p class="text-h5/[1.4] font-medium text-grey-900">
+        <p class="text-h5 font-medium text-grey-900">
           {gettext("Your sessions will appear here")}
         </p>
-        <p class="max-w-90 text-sm/normal text-grey-600">
+        <p class="max-w-90 text-sm text-grey-600">
           {gettext(
             "Type what you are working on, choose a project and click Start. Sessions will line up here chronologically, and their totals will go to the timesheet."
           )}
@@ -503,7 +503,7 @@
 
       <div :if={not Enum.empty?(@today_sessions)}>
         <div class="flex items-center justify-between pb-2 pl-2">
-          <p class="text-h5/[1.4] font-medium text-grey-900">{gettext("Your sessions today")}</p>
+          <p class="text-h5 font-medium text-grey-900">{gettext("Your sessions today")}</p>
           <% today_time = @today_sessions |> List.flatten() |> calculate_total_duration() %>
           <p
             class={total_pill_classes()}
@@ -546,7 +546,7 @@
           <div :if={Enum.empty?(@today_sessions)} />
           <div class="flex flex-col gap-10 max-md:gap-4">
             <div :for={{day, session_group} <- days} :key={day}>
-              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 text-caps-sm/[1.6] font-medium text-grey-600 uppercase max-md:bg-grey-50">
+              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 text-caps-sm font-medium text-grey-600 uppercase max-md:bg-grey-50">
                 {format_day_header(day)}
               </p>
               <div>
@@ -617,11 +617,11 @@ own bar below. --%>
   >
     <span class="flex min-w-0 flex-1 items-center gap-1.5">
       <.timesheet_icon />
-      <span class="truncate text-base/[normal] font-medium text-grey-900">
+      <span class="truncate text-base font-medium text-grey-900">
         {@timesheet_month.duration}
       </span>
     </span>
-    <span class="text-base/[normal] font-medium text-black">
+    <span class="text-base font-medium text-black">
       {pgettext("timesheet link", "Timesheet")}
     </span>
     <.figma_icon name="chevron_right" class="size-4 text-grey-700" />
@@ -639,10 +639,10 @@ each session it changes, its old times struck through before the new ones. --%>
   on_cancel={JS.push("cancel_overlap_save")}
 >
   <:header>
-    <h2 id="overlap-confirmation-title" class="text-xl/[30px] font-medium text-black">
+    <h2 id="overlap-confirmation-title" class="text-xl font-medium text-black">
       {gettext("Sessions overlap")}
     </h2>
-    <p id="overlap-confirmation-description" class="mt-2 text-base/[1.35] text-black">
+    <p id="overlap-confirmation-description" class="mt-2 text-base text-black">
       {if Map.has_key?(@trim_plan, :edited_session),
         do:
           ngettext(

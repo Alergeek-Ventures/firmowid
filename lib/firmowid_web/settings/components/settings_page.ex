@@ -36,7 +36,7 @@ defmodule FirmowidWeb.Settings.Components.SettingsPage do
           {render_slot(@icon)}
           <div class="flex flex-col gap-1">
             <h1 class="text-2xl font-semibold text-grey-900">{@title}</h1>
-            <p :if={@description} class="text-sm/snug text-grey-700">{@description}</p>
+            <p :if={@description} class="text-sm text-grey-700">{@description}</p>
           </div>
         </div>
         {render_slot(@actions)}

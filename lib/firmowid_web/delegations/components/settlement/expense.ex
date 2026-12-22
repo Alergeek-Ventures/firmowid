@@ -362,7 +362,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
   defp skeleton_field(assigns) do
     ~H"""
     <div class={["w-full min-w-0", @class]}>
-      <div class="mb-2 flex items-center gap-1 text-sm/6 text-grey-700">
+      <div class="mb-2 flex items-center gap-1 text-sm text-grey-700">
         <Lucideicons.sparkles :if={@shimmer?} class="size-4" aria-hidden="true" />
         {@label}
       </div>
@@ -374,7 +374,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
   defp skeleton_amount_field(assigns) do
     ~H"""
     <div class="w-full min-w-0">
-      <div class="mb-2 flex items-center gap-1 text-sm/6 text-grey-700">
+      <div class="mb-2 flex items-center gap-1 text-sm text-grey-700">
         <Lucideicons.sparkles class="size-4" aria-hidden="true" /> {gettext("Amount")}
       </div>
       <div class="flex items-end gap-2">

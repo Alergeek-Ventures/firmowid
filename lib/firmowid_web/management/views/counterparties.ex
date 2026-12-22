@@ -243,13 +243,13 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
           <.link
             kind="unstyled"
             navigate={counterparty_path(counterparty, @live_action, @params)}
-            class="block truncate text-sm/[1.35] font-medium text-grey-900 hover:underline"
+            class="block truncate text-sm font-medium text-grey-900 hover:underline"
           >
             {counterparty.display_label}
           </.link>
         </li>
       </ul>
-      <p class="text-sm/[1.35] text-grey-600">
+      <p class="text-sm text-grey-600">
         {gettext("Fill in the identifier in the counterparty's profile.")}
       </p>
     </.panel_card>

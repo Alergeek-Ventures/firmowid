@@ -37,7 +37,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Card do
   def card_header(assigns) do
     ~H"""
     <div class="flex min-h-8.5 flex-row items-center gap-2">
-      <h3 class="text-base/tight font-medium text-grey-900">
+      <h3 class="text-base font-medium text-grey-900">
         {render_slot(@inner_block)}
       </h3>
       <div :if={Enum.any?(@actions)} class="flex items-center gap-2">

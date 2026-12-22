@@ -87,7 +87,7 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
         aria-expanded={to_string(@history_open?)}
         aria-controls="assistant-history"
       ><Lucideicons.history aria-hidden="true" /></.icon_button>
-      <h2 class="flex-1 truncate text-sm/[normal] font-medium text-grey-900">{@title}</h2>
+      <h2 class="flex-1 truncate text-sm font-medium text-grey-900">{@title}</h2>
       <Button.button
         id="assistant-new-conversation"
         type="button"
@@ -113,7 +113,7 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
   def page_history_header(assigns) do
     ~H"""
     <header class="flex flex-none items-center justify-between gap-2 ps-4 pe-2 min-block-13">
-      <h1 class="text-base/tight font-medium">{gettext("History")}</h1>
+      <h1 class="text-base font-medium">{gettext("History")}</h1>
       <.icon_button
         label={gettext("Back to the conversation")}
         class="min-block-9 min-inline-9 pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
@@ -204,10 +204,10 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
       hidden={@history_open?}
     >
       <input type="hidden" name="conversation_id" value={@conversation_id} />
-      <p :if={@form_error} class="mbs-1 mbe-2 text-sm/5 text-brick-700" role="alert">
+      <p :if={@form_error} class="mbs-1 mbe-2 text-sm text-brick-700" role="alert">
         {@form_error}
       </p>
-      <p :if={@status == :awaiting_approval} class="mbe-2 text-xs/5 text-grey-700">
+      <p :if={@status == :awaiting_approval} class="mbe-2 text-xs text-grey-700">
         {gettext("Confirm or reject the plan before sending another message.")}
       </p>
       <div

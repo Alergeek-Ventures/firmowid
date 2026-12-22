@@ -40,7 +40,7 @@ defmodule FirmowidWeb.Onboarding.Components.Field do
     <%!-- The caption (a hint or an error) stands 6px under the field, as far as the label stands above it. --%>
     <div class="flex flex-col gap-1.5">
       <div class="flex flex-col gap-1.5">
-        <label for={@id} class="text-sm/[1.35] text-grey-700">{@label}</label>
+        <label for={@id} class="text-sm text-grey-700">{@label}</label>
         <.input
           id={@id}
           name={@name}

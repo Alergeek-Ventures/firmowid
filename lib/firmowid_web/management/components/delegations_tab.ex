@@ -54,7 +54,7 @@ defmodule FirmowidWeb.Management.Components.DelegationsTab do
   defp delegations_section(assigns) do
     ~H"""
     <section>
-      <h2 class="text-base/tight font-medium text-grey-900">{@title}</h2>
+      <h2 class="text-base font-medium text-grey-900">{@title}</h2>
       <ul class="mt-4 divide-y divide-grey-100">
         <li
           :for={delegation <- @delegations}

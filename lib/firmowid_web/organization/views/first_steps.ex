@@ -172,7 +172,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               )}
             </p>
           </div>
-          <ol class="flex flex-col gap-3.5 text-[0.9375rem]">
+          <ol class="flex flex-col gap-3.5 text-sm">
             <.timeline_item state={:done} title={gettext("Authorization request sent")} />
             <.timeline_item
               state={:running}
@@ -315,7 +315,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
             >
               <Lucideicons.search_x class="size-6 text-grey-500" aria-hidden="true" />
-              <p class="text-sm/5 text-grey-600">
+              <p class="text-sm text-grey-600">
                 {gettext(
                   "We cannot load the banks right now. Try again in a moment or skip this step."
                 )}
@@ -326,10 +326,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
             >
               <Lucideicons.search class="size-6 text-grey-900" aria-hidden="true" />
-              <p class="mt-2 text-sm/5 font-medium text-grey-900">
+              <p class="mt-2 text-sm font-medium text-grey-900">
                 {gettext("We did not find “%{query}”.", query: String.trim(@bank_query))}
               </p>
-              <p class="text-sm/5 text-grey-600">
+              <p class="text-sm text-grey-600">
                 {gettext(
                   "Not every bank offers a connection. Skip this step – you will upload the statement later in Transactions."
                 )}
@@ -352,7 +352,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             </.button>
           </div>
         </div>
-        <p class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+        <p class="flex flex-wrap items-center gap-1.5 text-sm">
           <span class="text-grey-600">{gettext("Your bank is not on the list?")}</span>
           <.link
             kind="unstyled"
@@ -376,7 +376,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           {gettext("The Free plan needs no card and does not run out after a trial.")}
         </p>
       </div>
-      <dl class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm/5">
+      <dl class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm">
         <div
           :for={{label, value} <- free_plan_limits()}
           class="flex items-center justify-between gap-3 p-3 sm:gap-4 sm:px-4"
@@ -385,7 +385,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           <dd class="shrink-0 text-right font-medium text-grey-900">{value}</dd>
         </div>
       </dl>
-      <div class="flex flex-col gap-2 text-sm/5">
+      <div class="flex flex-col gap-2 text-sm">
         <p class="font-medium text-grey-900">{gettext("When will you need a paid plan?")}</p>
         <p class="text-grey-700">
           {gettext(
@@ -433,10 +433,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       </div>
       <.form for={%{}} id="finish-form" phx-submit="finish" class="flex flex-col gap-6">
         <fieldset class="flex w-full flex-col">
-          <legend class="text-sm/5 font-medium text-grey-900">
+          <legend class="text-sm font-medium text-grey-900">
             {gettext("How did you hear about Firmowid?")}
           </legend>
-          <p class="mt-0.5 text-sm/5 text-grey-600">
+          <p class="mt-0.5 text-sm text-grey-600">
             {gettext("Optional... but it helps us a lot.")}
           </p>
           <div class="mt-3 flex flex-wrap gap-2">
@@ -718,8 +718,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         <div class="flex items-start gap-3">
           <span class={ksef_step_number_styles()} aria-hidden="true">2</span>
           <div class="flex min-w-0 flex-col gap-0.5">
-            <p class="text-sm/6 font-medium text-grey-900">{gettext("Sign the file")}</p>
-            <p class="text-sm/5 text-grey-600">
+            <p class="text-sm font-medium text-grey-900">{gettext("Sign the file")}</p>
+            <p class="text-sm text-grey-600">
               <.ksef_sentence
                 text={
                   gettext("Sign the downloaded file with %{link} or a qualified signature.",
@@ -736,7 +736,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         <div class="flex items-start gap-3">
           <span class={ksef_step_number_styles()} aria-hidden="true">3</span>
           <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <p class="text-sm/6 font-medium text-grey-900">{gettext("Upload the signed file")}</p>
+            <p class="text-sm font-medium text-grey-900">{gettext("Upload the signed file")}</p>
             <%!-- The input never leaves the page, so its focus ring marks the whole upload area. --%>
             <div class="flex flex-col gap-1 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black">
               <%= cond do %>
@@ -746,12 +746,12 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
                       <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
                       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <p
-                          class="truncate text-sm/5 font-medium text-grey-900"
+                          class="truncate text-sm font-medium text-grey-900"
                           title={entry.client_name}
                         >
                           {entry.client_name}
                         </p>
-                        <p class="text-xs/4 text-grey-600">{file_size(entry.client_size)}</p>
+                        <p class="text-xs text-grey-600">{file_size(entry.client_size)}</p>
                       </div>
                       <.button
                         variant="unstyled"
@@ -776,10 +776,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
                   <div class={ksef_file_row_styles()}>
                     <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
                     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <p class="truncate text-sm/5 font-medium text-grey-900" title={@file.name}>
+                      <p class="truncate text-sm font-medium text-grey-900" title={@file.name}>
                         {@file.name}
                       </p>
-                      <p class="text-xs/4 text-grey-600">{file_size(@file.size)}</p>
+                      <p class="text-xs text-grey-600">{file_size(@file.size)}</p>
                     </div>
                   </div>
                 <% true -> %>
@@ -789,14 +789,14 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
                     class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-grey-300 bg-grey-50 px-4 py-5 text-center transition-colors hover:border-grey-500 active:opacity-80"
                   >
                     <Lucideicons.upload class="size-5 text-grey-900" aria-hidden="true" />
-                    <span class="text-sm/5 font-medium text-grey-900">
+                    <span class="text-sm font-medium text-grey-900">
                       {gettext("Drag the .xml file")}
                     </span>
                     <span class="flex items-center gap-1">
-                      <span class="text-sm/[1.125rem] text-grey-600">
+                      <span class="text-sm text-grey-600">
                         {pgettext("upload-dropzone", "or")}
                       </span>
-                      <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
+                      <span class="text-sm font-medium text-grey-700 underline-offset-4 hover:underline">
                         {gettext("choose from disk")}
                       </span>
                     </span>
@@ -839,7 +839,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       >
         {gettext("Connect to KSeF")}
       </.button>
-      <p class="flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]">
+      <p class="flex flex-wrap items-center gap-1.5 text-sm">
         <span class="text-grey-600">{gettext("Don't have access right now?")}</span>
         <.link
           kind="unstyled"
@@ -881,10 +881,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         <div class="flex items-start gap-3">
           <span class={ksef_step_number_styles()} aria-hidden="true">1</span>
           <div class="flex min-w-0 flex-col gap-0.5">
-            <p class="text-sm/6 font-medium text-grey-900">
+            <p class="text-sm font-medium text-grey-900">
               {gettext("Generate a KSeF certificate")}
             </p>
-            <p class="text-sm/5 text-grey-600">
+            <p class="text-sm text-grey-600">
               <.ksef_sentence
                 text={
                   gettext(
@@ -903,14 +903,14 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         <div class="flex items-start gap-3">
           <span class={ksef_step_number_styles()} aria-hidden="true">2</span>
           <div class="flex min-w-0 flex-1 flex-col gap-3">
-            <p class="text-sm/6 font-medium text-grey-900">
+            <p class="text-sm font-medium text-grey-900">
               {gettext("Upload the certificate and private key")}
             </p>
             <%!-- A single upload holds both files, so one input serves both drop zones.
             It never leaves the page, and its focus ring marks the whole upload area. --%>
             <div class="flex flex-col gap-3 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black">
               <div class="flex flex-col gap-1.5">
-                <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
+                <p class="text-sm text-grey-700">{gettext("Certificate (.crt)")}</p>
                 <%= if @cert_entries == [] do %>
                   <.ksef_credential_dropzone upload={@upload} />
                 <% else %>
@@ -918,7 +918,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
                 <% end %>
               </div>
               <div class="flex flex-col gap-1.5">
-                <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
+                <p class="text-sm text-grey-700">{gettext("Private key (.key)")}</p>
                 <%= if @key_entries == [] do %>
                   <.ksef_credential_dropzone upload={@upload} />
                 <% else %>
@@ -965,10 +965,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       class="flex cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded border border-dashed border-grey-300 bg-grey-50 p-3 text-center transition-colors hover:border-grey-500 active:opacity-80"
     >
       <Lucideicons.upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
-      <span class="text-sm/[1.125rem] text-grey-600">
+      <span class="text-sm text-grey-600">
         {pgettext("upload-dropzone", "Drag a file or")}
       </span>
-      <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">
+      <span class="text-sm font-medium text-grey-700 underline-offset-4 hover:underline">
         {gettext("choose from disk")}
       </span>
     </label>
@@ -984,10 +984,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       <div class={ksef_file_row_styles()}>
         <Lucideicons.file_text class="size-5 shrink-0 text-grey-700" aria-hidden="true" />
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p class="truncate text-sm/5 font-medium text-grey-900" title={@entry.client_name}>
+          <p class="truncate text-sm font-medium text-grey-900" title={@entry.client_name}>
             {@entry.client_name}
           </p>
-          <p class="text-xs/4 text-grey-600">{file_size(@entry.client_size)}</p>
+          <p class="text-xs text-grey-600">{file_size(@entry.client_size)}</p>
         </div>
         <.button
           variant="unstyled"
@@ -1016,7 +1016,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   defp ksef_connection_details(assigns) do
     ~H"""
-    <div class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm/5">
+    <div class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm">
       <div class="flex items-center justify-between gap-4 px-4 py-3">
         <span class="text-grey-700">{gettext("Status")}</span>
         <%= if @ksef_auth_status == :refreshing do %>
@@ -1165,7 +1165,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0 text-brick-700" aria-hidden="true" />
       <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm text-brick-700">
         <p class="font-medium">{@title}</p>
-        <p class="leading-[1.35]">{@text}</p>
+        <p class="">{@text}</p>
       </div>
       <.button
         variant="unstyled"
@@ -1225,7 +1225,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   defp heading_styles, do: "page-title"
 
-  defp lead_styles, do: "text-base/[1.375rem] text-grey-700"
+  defp lead_styles, do: "text-base text-grey-700"
 
   attr :step, :atom, required: true
 
@@ -1239,7 +1239,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       kind="unstyled"
       patch={(@back_mode == :patch && @back_path_to) || nil}
       navigate={(@back_mode == :navigate && @back_path_to) || nil}
-      class="group flex w-fit items-center gap-1 rounded text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:hidden"
+      class="group flex w-fit items-center gap-1 rounded text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:hidden"
     >
       <Lucideicons.chevron_left class="size-4" aria-hidden="true" />
       <span>{gettext("Back")}</span>
@@ -1271,7 +1271,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
 
   defp fetch_progress(assigns) do
     ~H"""
-    <ol class="flex flex-col gap-3.5 text-[0.9375rem]">
+    <ol class="flex flex-col gap-3.5 text-sm">
       <.timeline_item state={:done} title={gettext("KSeF issued a certificate for Firmowid")} />
       <.timeline_item
         state={(@fetching? && :running) || :done}

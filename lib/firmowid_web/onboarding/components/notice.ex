@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
       type="button"
       phx-click={@event}
       data-part="action"
-      class="inline-flex shrink-0 cursor-pointer items-center rounded-sm text-sm/4.5 font-medium text-grey-700 transition-colors duration-100 ease-out hover:text-grey-900 max-md:min-h-12 max-md:px-2"
+      class="inline-flex shrink-0 cursor-pointer items-center rounded-sm text-sm font-medium text-grey-700 transition-colors duration-100 ease-out hover:text-grey-900 max-md:min-h-12 max-md:px-2"
     >
       {@label}
     </.button>

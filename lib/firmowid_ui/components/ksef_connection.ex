@@ -327,7 +327,7 @@ defmodule FirmowidUI.Components.KsefConnection do
                     prompt_class="font-medium"
                   />
                   <label for="private_key_password" class="flex w-full flex-col gap-1">
-                    <span class="text-sm/snug text-grey-700">{gettext("Private key password")}</span>
+                    <span class="text-sm text-grey-700">{gettext("Private key password")}</span>
                     <.input
                       type="password"
                       name="private_key_password"
@@ -410,7 +410,7 @@ defmodule FirmowidUI.Components.KsefConnection do
               {gettext("Turn on")}
             </.button>
           </div>
-          <p class="text-sm/snug text-grey-700">
+          <p class="text-sm text-grey-700">
             {gettext(
               "Invoices go to the buyer at once and to KSeF by the next business day, also when KSeF is down."
             )}
@@ -430,7 +430,7 @@ defmodule FirmowidUI.Components.KsefConnection do
               {gettext("Turn off")}
             </.button>
           </div>
-          <p class="text-sm/snug text-grey-700">
+          <p class="text-sm text-grey-700">
             {gettext("Offline certificate valid until %{date}",
               date: Calendar.strftime(@offline_certificate.expires_on, "%d.%m.%Y")
             )}
@@ -450,8 +450,8 @@ defmodule FirmowidUI.Components.KsefConnection do
   defp detail_row(%{layout: :inline} = assigns) do
     ~H"""
     <div class={["flex flex-wrap items-baseline gap-x-5", @class]}>
-      <div class="grow basis-40 text-sm/snug text-grey-700">{@label}</div>
-      <div class="grow-999 basis-0 text-base/snug wrap-break-word text-grey-900 min-inline-1/2">
+      <div class="grow basis-40 text-sm text-grey-700">{@label}</div>
+      <div class="grow-999 basis-0 text-base wrap-break-word text-grey-900 min-inline-1/2">
         {render_slot(@inner_block)}
       </div>
     </div>
@@ -461,8 +461,8 @@ defmodule FirmowidUI.Components.KsefConnection do
   defp detail_row(assigns) do
     ~H"""
     <div class={["grid grid-cols-2 items-baseline gap-x-5", @class]}>
-      <div class="text-end text-sm/snug text-grey-700">{@label}</div>
-      <div class="min-w-0 text-base/snug wrap-break-word text-grey-900">
+      <div class="text-end text-sm text-grey-700">{@label}</div>
+      <div class="min-w-0 text-base wrap-break-word text-grey-900">
         {render_slot(@inner_block)}
       </div>
     </div>

@@ -12,8 +12,8 @@ defmodule FirmowidWeb.Management.Components.Card do
   def user_card_info(assigns) do
     ~H"""
     <div class={["space-y-1", @class]}>
-      <label for={@for} class="block text-sm/snug text-grey-700">{@label}</label>
-      <div class="flex items-center gap-2 text-base/snug">{render_slot(@inner_block)}</div>
+      <label for={@for} class="block text-sm text-grey-700">{@label}</label>
+      <div class="flex items-center gap-2 text-base">{render_slot(@inner_block)}</div>
     </div>
     """
   end

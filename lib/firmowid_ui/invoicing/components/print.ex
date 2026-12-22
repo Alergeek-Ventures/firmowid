@@ -38,7 +38,7 @@ defmodule FirmowidUI.Invoicing.Components.Print do
     ~H"""
     <.a4_page class="mt-4 print:static">
       <div class="flex h-full flex-col">
-        <div class="mt-6 flex-1 text-sm/6 whitespace-pre-wrap text-grey-900">{@internal_note}</div>
+        <div class="mt-6 flex-1 text-sm whitespace-pre-wrap text-grey-900">{@internal_note}</div>
 
         <div
           :if={@firmowid_branding}

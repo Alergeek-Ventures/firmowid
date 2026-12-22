@@ -111,7 +111,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
         ></.button>
 
         <div data-grip class="mx-auto mt-4 flex w-full max-w-[640px] touch-none flex-col gap-0.5">
-          <h2 class="flex flex-wrap items-baseline gap-x-2 text-[calc(16px+8px*var(--drawer-p))] leading-[calc(21px+10px*var(--drawer-p))] font-semibold text-grey-900">
+          <h2 class="flex flex-wrap items-baseline gap-x-2 text-[calc(16px+8px*var(--drawer-p))] font-semibold text-grey-900">
             <span class="wrap-break-word">{@split.base_name || gettext("Your company")}</span>
             <span
               :if={@split.legal_form}
@@ -121,7 +121,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
             </span>
           </h2>
           <%!-- Closed, how many stamps are collected; open, where the data comes from. --%>
-          <div class="grid text-xs/[16px] text-[#737373]">
+          <div class="grid text-xs text-[#737373]">
             <p class="col-start-1 row-start-1 truncate opacity-[calc(1-var(--drawer-p))]">
               {peek_meta(@collected, @stamps)}
             </p>
@@ -140,7 +140,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
           class="mx-auto h-[calc(var(--drawer-p)*var(--drawer-h,0px))] w-full max-w-[640px] overflow-hidden overscroll-contain"
         >
           <div data-role="details-content" class="flex flex-col gap-4 pt-4">
-            <dl :if={@rows != []} class="flex w-full flex-col text-sm/[18px]">
+            <dl :if={@rows != []} class="flex w-full flex-col text-sm">
               <div
                 :for={row <- @rows}
                 class="flex items-start justify-between gap-4 border-b border-grey-100 py-3 last:border-b-0"

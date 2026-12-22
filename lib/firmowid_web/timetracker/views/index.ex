@@ -347,7 +347,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   @doc "Grey pill with the total time beside a session list's heading."
   @spec total_pill_classes() :: String.t()
   def total_pill_classes do
-    "rounded bg-grey-200 px-2.5 py-1 text-base/[1.25] font-semibold text-grey-900 tabular-nums"
+    "rounded bg-grey-200 px-2.5 py-1 text-base font-semibold text-grey-900 tabular-nums"
   end
 
   @doc """

@@ -73,13 +73,13 @@ defmodule FirmowidWeb.Onboarding.Components.Option do
     <span class={["flex min-w-0 flex-1 flex-col", @size == :small && "gap-0.5"]}>
       <span class={[
         "text-grey-900",
-        if(@size == :large, do: "text-lg/[1.4] font-semibold", else: "text-base/6 font-medium")
+        if(@size == :large, do: "text-lg font-semibold", else: "text-base font-medium")
       ]}>
         {@title}
       </span>
       <span class={[
         "text-grey-600",
-        if(@size == :large, do: "pt-0.5 text-sm/[21px]", else: "text-sm/5")
+        if(@size == :large, do: "pt-0.5 text-sm", else: "text-sm")
       ]}>
         {@description}
       </span>

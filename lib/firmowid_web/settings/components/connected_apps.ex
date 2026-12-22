@@ -33,7 +33,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
   def connected_apps(assigns) do
     ~H"""
     <.settings_section title={gettext("Connected apps")} heading_class={@heading_class}>
-      <p class="max-w-xl text-sm/snug text-grey-600">
+      <p class="max-w-xl text-sm text-grey-600">
         {gettext(
           "Apps with access to your companies' data. Disconnecting an app ends its access at once."
         )}
@@ -52,7 +52,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
             />
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="truncate text-sm font-medium text-grey-900">{app_name(app)}</span>
-              <span class="flex min-w-0 items-baseline gap-1.5 text-sm/snug text-grey-600">
+              <span class="flex min-w-0 items-baseline gap-1.5 text-sm text-grey-600">
                 <span :if={app.organization_name} class="truncate">{app.organization_name}</span>
                 <span :if={app.organization_name} aria-hidden="true" class="shrink-0">·</span>
                 <span class="shrink-0 rounded-sm bg-grey-100 px-1.5 font-mono text-xs text-grey-700">
@@ -124,7 +124,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
         </h3>
       </:header>
 
-      <p class="text-sm/snug text-grey-700">{disconnect_body(@app)}</p>
+      <p class="text-sm text-grey-700">{disconnect_body(@app)}</p>
 
       <div class="mt-6 flex w-full flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <.button

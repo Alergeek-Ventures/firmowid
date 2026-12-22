@@ -94,7 +94,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
         <div class="group/title contents max-md:relative max-md:col-span-3 max-md:col-start-1 max-md:row-start-1 max-md:block max-md:min-w-0">
           <span
             aria-hidden="true"
-            class="hidden text-sm/[1.4] wrap-break-word text-grey-900 group-focus-within/title:invisible max-md:line-clamp-2"
+            class="hidden text-sm wrap-break-word text-grey-900 group-focus-within/title:invisible max-md:line-clamp-2"
           >
             {sessions_form[:title].value}
           </span>
@@ -125,7 +125,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
 
         <span
           :if={length(@sessions) > 1}
-          class="shrink-0 text-sm/[1.4] whitespace-nowrap text-grey-600 max-md:col-start-2 max-md:row-start-2 max-md:ml-2"
+          class="shrink-0 text-sm whitespace-nowrap text-grey-600 max-md:col-start-2 max-md:row-start-2 max-md:ml-2"
         >
           | {ngettext("%{count} session", "%{count} sessions", length(@sessions))}
         </span>
@@ -154,7 +154,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           disabled={parent_session.lockdown}
           variant="unstyled"
           class={[
-            "block max-w-full min-w-0 cursor-pointer truncate border-none text-xs/7 font-medium text-grey-600 uppercase focus:ring-0 disabled:pointer-events-none",
+            "block max-w-full min-w-0 cursor-pointer truncate border-none text-xs font-medium text-grey-600 uppercase focus:ring-0 disabled:pointer-events-none",
             row_control_styles()
           ]}
         >
@@ -314,8 +314,8 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           </div>
           <div class="mb-4 flex shrink-0 items-center gap-4 px-4 lg:hidden">
             <div class="min-w-0 flex-1">
-              <p class="truncate text-lg/[1.4] font-medium text-grey-900">{parent_session.title}</p>
-              <p class="truncate text-xs/[1.4] font-medium text-grey-600">
+              <p class="truncate text-lg font-medium text-grey-900">{parent_session.title}</p>
+              <p class="truncate text-xs font-medium text-grey-600">
                 {sheet_subtitle(
                   @projects_by_id[parent_session.project_id],
                   parent_session,
@@ -346,7 +346,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
               else: "lg:grid-cols-[minmax(58px,auto)_136px_109px_109px_120px_24px]"
             )
           ]}>
-            <div class="col-span-full grid grid-cols-subgrid text-sm/[1.55] text-grey-600 max-lg:hidden">
+            <div class="col-span-full grid grid-cols-subgrid text-sm text-grey-600 max-lg:hidden">
               <p class="col-start-2 pr-2 pl-1">{gettext("Date")}</p>
               <p class="pr-2 pl-1">{pgettext("time range column", "From")}</p>
               <p class="pr-2 pl-1">{pgettext("time range column", "To")}</p>
@@ -416,7 +416,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
                     ]}
                   >
                     <p class={[
-                      "max-lg:relative max-lg:top-1 max-lg:col-start-1 max-lg:row-start-1 max-lg:text-sm/[1.4] max-lg:font-normal max-lg:text-grey-900",
+                      "max-lg:relative max-lg:top-1 max-lg:col-start-1 max-lg:row-start-1 max-lg:text-sm max-lg:font-normal max-lg:text-grey-900",
                       session_label_styles(),
                       single? && "max-lg:hidden"
                     ]}>
@@ -954,7 +954,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
     ~H"""
     <span aria-hidden="true" class="flex items-center gap-3 lg:hidden">
       <span class="relative h-6.5 w-12.25 shrink-0 rounded-full bg-grey-200 transition-colors duration-200 ease-out group-has-[input[type=hidden][value=true],input[type=radio][value=true]:checked]/remote:bg-teal-700 after:absolute after:top-0.75 after:left-0.75 after:size-5 after:rounded-full after:bg-white after:transition-transform after:duration-200 after:ease-out after:content-[''] group-has-[input[type=hidden][value=true],input[type=radio][value=true]:checked]/remote:after:translate-x-5.75"></span>
-      <span class="text-sm/[1.4] text-grey-700">{gettext("I work from home")}</span>
+      <span class="text-sm text-grey-700">{gettext("I work from home")}</span>
     </span>
     """
   end
@@ -968,7 +968,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
   defp mobile_field(assigns) do
     ~H"""
     <div class={["max-lg:flex max-lg:flex-col max-lg:gap-1 lg:contents", @class]}>
-      <span class="text-xs/[1.4] font-medium text-grey-600 lg:hidden">{@label}</span>
+      <span class="text-xs font-medium text-grey-600 lg:hidden">{@label}</span>
       {render_slot(@inner_block)}
     </div>
     """
@@ -1016,7 +1016,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           checked={@remote == remote?}
           class="peer sr-only"
         />
-        <span class="flex items-center rounded-[3px] px-2.5 py-1 text-sm/[normal] font-medium whitespace-nowrap text-grey-600 transition-colors peer-checked:bg-white peer-checked:text-black peer-checked:shadow-[0_1px_2px_0_rgb(0_0_0/0.08)] peer-focus-visible:outline-2 peer-focus-visible:outline-(--focus-ring) hover:text-grey-900 max-lg:sr-only">
+        <span class="flex items-center rounded-[3px] px-2.5 py-1 text-sm font-medium whitespace-nowrap text-grey-600 transition-colors peer-checked:bg-white peer-checked:text-black peer-checked:shadow-[0_1px_2px_0_rgb(0_0_0/0.08)] peer-focus-visible:outline-2 peer-focus-visible:outline-(--focus-ring) hover:text-grey-900 max-lg:sr-only">
           {label}
         </span>
       </label>
@@ -1041,7 +1041,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
 
     ~H"""
     <div class="col-span-3 col-start-2 flex flex-col gap-1 max-lg:col-span-full max-lg:col-start-1">
-      <label for={@title_id} class="px-1 text-sm/[1.55] text-grey-600">
+      <label for={@title_id} class="px-1 text-sm text-grey-600">
         {gettext("New task name")}
       </label>
       <%!-- Tasks of the same day show while the field has focus; picking one moves the
@@ -1077,7 +1077,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
             dropdown_panel_styles()
           ]}
         >
-          <p class="px-3 pt-2 pb-1 text-caps-sm/[normal] font-medium text-grey-600 uppercase">
+          <p class="px-3 pt-2 pb-1 text-caps-sm font-medium text-grey-600 uppercase">
             {gettext("Move to a task from this day")}
           </p>
           <%!-- tabindex keeps Safari from dropping the field's focus, and the list with it,
@@ -1090,7 +1090,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
             aria-selected="false"
             tabindex="0"
             phx-click={JS.push("pick_split_task", value: %{title: title, project_id: project_id})}
-            class="flex min-h-9 w-full cursor-pointer items-center justify-between gap-4 rounded-sm px-3 text-left text-sm/[1.35] whitespace-nowrap text-black hover:bg-grey-200 focus-visible:bg-grey-200 focus-visible:outline-none"
+            class="flex min-h-9 w-full cursor-pointer items-center justify-between gap-4 rounded-sm px-3 text-left text-sm whitespace-nowrap text-black hover:bg-grey-200 focus-visible:bg-grey-200 focus-visible:outline-none"
           >
             <span class="min-w-0 truncate">{title}</span>
             <span :if={@projects_by_id[project_id]} class="shrink-0 text-grey-600 uppercase">
@@ -1099,11 +1099,11 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           </.button>
         </div>
       </div>
-      <p :if={@split.error} class="text-xs/[1.4] font-medium text-brick-700">{@split.error}</p>
+      <p :if={@split.error} class="text-xs font-medium text-brick-700">{@split.error}</p>
     </div>
 
     <div class="flex flex-col gap-1 self-start max-lg:col-span-full max-lg:col-start-1">
-      <p class="px-1 text-sm/[1.55] text-grey-600">{gettext("Project")}</p>
+      <p class="px-1 text-sm text-grey-600">{gettext("Project")}</p>
       <div class="relative" phx-click-away={JS.hide(to: "##{@projects_id}")}>
         <.button
           id={"#{@projects_id}-button"}

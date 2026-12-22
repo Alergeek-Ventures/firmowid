@@ -59,7 +59,7 @@
       </.avatar>
       <div>
         <h2 class="text-lg font-medium">{@member.display_name}</h2>
-        <p :if={is_nil(@member.user_id)} class="text-sm/snug text-grey-600">
+        <p :if={is_nil(@member.user_id)} class="text-sm text-grey-600">
           {gettext("Account closed")}
         </p>
         <div
@@ -103,10 +103,10 @@
       :if={@member.archived_at}
       class="flex flex-col items-center gap-4 rounded-lg bg-grey-200 p-4 text-grey-700 shadow-card"
     >
-      <p :if={is_nil(@member.user_id)} class="text-sm/snug text-balance">
+      <p :if={is_nil(@member.user_id)} class="text-sm text-balance">
         {gettext("The account was closed. Their employee records stay in the organization.")}
       </p>
-      <p :if={not is_nil(@member.user_id)} class="text-sm/snug text-balance">
+      <p :if={not is_nil(@member.user_id)} class="text-sm text-balance">
         {gettext(
           "The employee was archived on %{date}. They have no access to the organization until an administrator restores them.",
           date: Firmowid.Cldr.Date.to_string!(@member.archived_at, format: :long)
@@ -160,12 +160,12 @@
     </.user_card_info>
 
     <.user_card_info :if={not Enum.empty?(@member.projects)} label={gettext("Projects")}>
-      <div class="mt-2 flex max-w-sm flex-wrap gap-2 text-sm/tight">
+      <div class="mt-2 flex max-w-sm flex-wrap gap-2 text-sm">
         <.link
           :for={project <- @member.projects}
           kind="unstyled"
           navigate={Navigation.project_path(project.id, %{miesiac: @projects_filter_date})}
-          class="rounded-full bg-teal-200 px-4 py-1 text-sm/snug text-teal-700 transition hover:bg-teal-300 hover:text-teal-800"
+          class="rounded-full bg-teal-200 px-4 py-1 text-sm text-teal-700 transition hover:bg-teal-300 hover:text-teal-800"
         >
           {project.name}
         </.link>
@@ -174,7 +174,7 @@
 
     <span
       :if={@member.shared_birthday != nil}
-      class="mt-auto inline-flex items-center gap-2 text-sm/snug text-grey-700"
+      class="mt-auto inline-flex items-center gap-2 text-sm text-grey-700"
     >
       {format_shared_birthday(@member.shared_birthday)}
       <.icon name="hero-cake" class="size-5" />

@@ -250,7 +250,7 @@ defmodule FirmowidWeb.Management.Components.WorkDistribution do
             style={"left: #{(block.from - @axis_from) / @span * 100}%; width: #{(block.to - block.from) / @span * 100}%"}
           />
         </div>
-        <div class="flex justify-between text-[10px] text-grey-600 tabular-nums">
+        <div class="flex justify-between text-xs text-grey-600 tabular-nums">
           <span :for={tick <- @ticks}>{tick}:00</span>
         </div>
       </div>

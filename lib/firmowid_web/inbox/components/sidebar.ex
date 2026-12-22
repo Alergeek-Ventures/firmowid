@@ -302,7 +302,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
       <span
         :if={@destination[:beta?]}
         id={"app-sidebar-beta-#{@destination.id}"}
-        class="ml-1.5 inline-block rounded bg-white/20 px-1.5 align-top text-xs/5"
+        class="ml-1.5 inline-block rounded bg-white/20 px-1.5 align-top text-xs"
         phx-hook="Tippy"
         data-tippy-content={
           gettext(
@@ -331,7 +331,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
   @spec link_styles(boolean()) :: list(String.t())
   def link_styles(active?) do
     [
-      "relative flex w-full items-center gap-3 px-2 py-1.5 text-left leading-5 transition-colors duration-100 motion-reduce:transition-none md:in-data-[sidebar=collapsed]:px-1.75",
+      "relative flex w-full items-center gap-3 px-2 py-1.5 text-left transition-colors duration-100 motion-reduce:transition-none md:in-data-[sidebar=collapsed]:px-1.75",
       if(active?,
         do:
           "rounded-[2px] bg-grey-900 text-white md:in-data-[sidebar=collapsed]:rounded-sm md:in-data-[sidebar=collapsed]:bg-grey-800",

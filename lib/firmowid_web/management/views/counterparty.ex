@@ -187,7 +187,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         {@counterparty.display_label}
         <span
           :if={@counterparty.archived_at}
-          class="inline-flex items-center gap-2 rounded-full bg-grey-200 px-4 py-2 text-sm/snug font-normal text-grey-700"
+          class="inline-flex items-center gap-2 rounded-full bg-grey-200 px-4 py-2 text-sm font-normal text-grey-700"
         >
           <Lucideicons.archive class="size-4" /> {gettext("archived")}
         </span>
@@ -226,7 +226,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       @class
     ]}>
       <Lucideicons.info class="size-4" />
-      <p class="text-sm/snug text-balance">
+      <p class="text-sm text-balance">
         {gettext(
           "The counterparty was archived on %{date}. The data remains available historically, but the counterparty will not appear in new selections.",
           date: Firmowid.Cldr.Date.to_string!(@counterparty.archived_at, format: :long)
@@ -274,12 +274,12 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           <div class="grid gap-x-12 gap-y-6 sm:grid-cols-[minmax(0,265px)_minmax(0,322px)]">
             <div class="space-y-6">
               <div class="space-y-1">
-                <p class="text-sm/snug text-grey-700">
+                <p class="text-sm text-grey-700">
                   {if @counterparty.type == :individual,
                     do: CountryCodes.personal_id_label(@counterparty.country),
                     else: "NIP / ID"}
                 </p>
-                <div class="flex items-center gap-2 text-base/snug text-black">
+                <div class="flex items-center gap-2 text-base text-black">
                   <p>{CounterpartyHelpers.identifier(@counterparty)}</p>
                   <.button
                     :if={CounterpartyHelpers.identifier(@counterparty) != "—"}
@@ -296,42 +296,42 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               </div>
 
               <div :if={@counterparty.internal_id} id="counterparty-internal-id" class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{gettext("Internal ID (IDWew)")}</p>
-                <p class="text-base/snug text-black">{@counterparty.internal_id}</p>
+                <p class="text-sm text-grey-700">{gettext("Internal ID (IDWew)")}</p>
+                <p class="text-base text-black">{@counterparty.internal_id}</p>
               </div>
 
               <div class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{gettext("Address")}</p>
-                <p class="text-base/snug whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.address)}</p>
+                <p class="text-sm text-grey-700">{gettext("Address")}</p>
+                <p class="text-base whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.address)}</p>
               </div>
 
               <div class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{gettext("Country")}</p>
-                <p class="text-base/snug text-black">{country_label(@counterparty.country)}</p>
+                <p class="text-sm text-grey-700">{gettext("Country")}</p>
+                <p class="text-base text-black">{country_label(@counterparty.country)}</p>
               </div>
             </div>
 
             <div class="space-y-6">
               <div class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{pgettext("counterparty", "Full name")}</p>
-                <p class="text-base/snug text-black">
+                <p class="text-sm text-grey-700">{pgettext("counterparty", "Full name")}</p>
+                <p class="text-base text-black">
                   {CounterpartyHelpers.full_name(@counterparty)}
                 </p>
               </div>
 
               <div :if={@counterparty.krs} class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{gettext("KRS number")}</p>
-                <p class="text-base/snug text-black">{@counterparty.krs}</p>
+                <p class="text-sm text-grey-700">{gettext("KRS number")}</p>
+                <p class="text-base text-black">{@counterparty.krs}</p>
               </div>
 
               <div :if={@counterparty.regon} class="space-y-1">
-                <p class="text-sm/snug text-grey-700">REGON</p>
-                <p class="text-base/snug text-black">{@counterparty.regon}</p>
+                <p class="text-sm text-grey-700">REGON</p>
+                <p class="text-base text-black">{@counterparty.regon}</p>
               </div>
 
               <div class="space-y-2">
-                <p class="text-sm/snug text-grey-700">{gettext("Contact")}</p>
-                <div class="space-y-2 text-base/snug text-black">
+                <p class="text-sm text-grey-700">{gettext("Contact")}</p>
+                <div class="space-y-2 text-base text-black">
                   <div class="flex items-center gap-2">
                     <.icon name="hero-envelope" class="size-4 shrink-0 text-grey-700" />
                     <span>{@counterparty.email || "—"}</span>
@@ -344,8 +344,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               </div>
 
               <div :if={@counterparty.is_different_mail_address} class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{gettext("Correspondence address")}</p>
-                <p class="text-base/snug whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.mail_address)}</p>
+                <p class="text-sm text-grey-700">{gettext("Correspondence address")}</p>
+                <p class="text-base whitespace-pre-line text-black" phx-no-format>{formatted_multiline(@counterparty.mail_address)}</p>
               </div>
             </div>
           </div>
@@ -359,8 +359,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         />
 
         <section class="rounded-lg bg-white p-6 shadow-card">
-          <p class="mb-2 text-sm/snug text-grey-700">{gettext("Notes")}</p>
-          <p class="text-base/snug whitespace-pre-line text-black" phx-no-format>{@counterparty.description || "—"}</p>
+          <p class="mb-2 text-sm text-grey-700">{gettext("Notes")}</p>
+          <p class="text-base whitespace-pre-line text-black" phx-no-format>{@counterparty.description || "—"}</p>
         </section>
       </div>
 
@@ -720,7 +720,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       </div>
 
       <%= if @invoices == [] do %>
-        <div class="py-6 text-center text-sm/snug text-grey-700">
+        <div class="py-6 text-center text-sm text-grey-700">
           {gettext("No invoices for the selected filter.")}
         </div>
       <% else %>
@@ -731,7 +731,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             else: "grid-cols-[220px_min-content_1fr_140px_min-content]"
           )
         ]}>
-          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm/snug text-grey-600">
+          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 text-sm text-grey-600">
             <p>{gettext("Invoice number")}</p>
             <p><span class="sr-only">{gettext("Type")}</span></p>
             <p class="text-left">{gettext("Issue date")}</p>
@@ -958,14 +958,14 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp kind_dot_styles(:sales), do: "size-2 rounded-full bg-teal-700"
   defp kind_dot_styles(:cost), do: "size-2 rounded-full bg-rust-700"
 
-  defp kind_total_styles(:sales), do: "text-xl/tight font-medium text-teal-700"
-  defp kind_total_styles(:cost), do: "text-xl/tight font-medium text-rust-700"
+  defp kind_total_styles(:sales), do: "text-xl font-medium text-teal-700"
+  defp kind_total_styles(:cost), do: "text-xl font-medium text-rust-700"
 
   defp kind_chip_styles(:sales),
-    do: "rounded-full bg-teal-100 px-3 py-0.5 text-center text-xs/snug whitespace-nowrap text-teal-700"
+    do: "rounded-full bg-teal-100 px-3 py-0.5 text-center text-xs whitespace-nowrap text-teal-700"
 
   defp kind_chip_styles(:cost),
-    do: "rounded-full bg-rust-100 px-3 py-0.5 text-center text-xs/snug whitespace-nowrap text-rust-700"
+    do: "rounded-full bg-rust-100 px-3 py-0.5 text-center text-xs whitespace-nowrap text-rust-700"
 
   defp invoice_status(:pending), do: {pgettext("invoice payment status", "unpaid"), "bg-rust-100 text-rust-700"}
 
@@ -1009,7 +1009,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
     ~H"""
     <span class={[
-      "inline-flex min-w-[123px] items-center justify-center rounded-full px-4 py-1 text-sm/snug",
+      "inline-flex min-w-[123px] items-center justify-center rounded-full px-4 py-1 text-sm",
       @class_name
     ]}>
       {@label}

@@ -150,7 +150,7 @@ defmodule FirmowidWeb.Onboarding.Components.StepPage do
               navigate={if(!@back_patch, do: @back)}
               patch={if(@back_patch, do: @back)}
               class={[
-                "group flex w-fit items-center gap-1 rounded text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:hidden",
+                "group flex w-fit items-center gap-1 rounded text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:hidden",
                 @roomy_back && "mb-2"
               ]}
             >

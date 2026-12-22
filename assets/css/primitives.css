@@ -15,13 +15,13 @@
 :where(.fw-invoice-source-badge[data-variant="sales_ksef"]) { @apply bg-teal-200; }
 :where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-icon) { @apply size-4; }
 :where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-icon) { @apply size-5; }
-:where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-ksef) { @apply text-[10px] leading-[1.55]; }
-:where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-ksef) { @apply text-xs/[1.4]; }
+:where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-ksef) { @apply text-xs ; }
+:where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-ksef) { @apply text-xs; }
 :where(.fw-invoice-source-badge[data-variant="cost_ksef"] .fw-invoice-source-badge-ksef) { @apply text-[#013066]; }
 :where(.fw-invoice-source-badge[data-variant="sales_ksef"] .fw-invoice-source-badge-ksef) { @apply text-black; }
 /* FirmowidUI.Components.Link.link_text/1 */
-:where(.fw-link-text[data-size="big"]) { @apply text-base/[21px]; }
-:where(.fw-link-text[data-size="small"]) { @apply text-sm/4.5; }
+:where(.fw-link-text[data-size="big"]) { @apply text-base; }
+:where(.fw-link-text[data-size="small"]) { @apply text-sm; }
 /* FirmowidUI.Utilities.ButtonStyles */
 :where(.fw-button-size[data-size="big"]) { @apply h-9 gap-1.5 rounded-sm px-2.25 py-1.5 text-base/none font-medium [&>svg]:size-5; }
 :where(.fw-button-size[data-size="small"]) { @apply h-7.5 gap-1.5 rounded-sm px-1.75 py-1.5 text-sm/none font-medium [&>svg]:size-4; }

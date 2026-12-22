@@ -61,17 +61,17 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
               <h2 class="text-xl font-semibold text-grey-900">
                 {Worksheet.plan_label(@fitting_plan)}
               </h2>
-              <p :if={is_nil(@offer)} class="text-[0.9375rem] font-medium text-grey-900">
+              <p :if={is_nil(@offer)} class="text-sm font-medium text-grey-900">
                 {gettext("%{price} PLN net / month", price: @fitting_rules.monthly_price_pln)}
               </p>
               <p
                 :if={@offer == :manage}
-                class="text-[0.9375rem] font-medium text-grey-900 tabular-nums"
+                class="text-sm font-medium text-grey-900 tabular-nums"
               >
                 {net_price_text(@fitting_plan, @subscription.billing_period)}
               </p>
             </div>
-            <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">
+            <p class="mt-1.5 text-sm text-grey-700">
               {gettext("This plan includes everything your company uses now.")}
             </p>
             <dl class="mt-3 divide-y divide-grey-200">
@@ -79,8 +79,8 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
                 :for={kind <- PlanCatalog.limited()}
                 class="flex items-baseline justify-between gap-4 py-3"
               >
-                <dt class="text-[0.9375rem] text-grey-700">{Worksheet.limited_label(kind)}</dt>
-                <dd class="shrink-0 text-right text-[0.9375rem] font-medium text-grey-900">
+                <dt class="text-sm text-grey-700">{Worksheet.limited_label(kind)}</dt>
+                <dd class="shrink-0 text-right text-sm font-medium text-grey-900">
                   {Worksheet.limit_text(@fitting_rules.limits[kind])}
                 </dd>
               </div>
@@ -109,18 +109,18 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
                     class="size-4 shrink-0 translate-y-0.5 border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
                   />
                   <span class={[
-                    "flex-1 text-[0.9375rem]",
+                    "flex-1 text-sm",
                     if(period == @billing_period, do: "text-grey-900", else: "text-grey-700")
                   ]}>
                     {Worksheet.period_label(period)}
                   </span>
-                  <span class="shrink-0 text-right text-[0.9375rem] font-medium text-grey-900 tabular-nums">
+                  <span class="shrink-0 text-right text-sm font-medium text-grey-900 tabular-nums">
                     {net_price_text(@fitting_plan, period)}
                   </span>
                 </label>
               </fieldset>
 
-              <p class="mt-3 text-[0.9375rem]/relaxed text-grey-700">
+              <p class="mt-3 text-sm text-grey-700">
                 {Worksheet.first_charge_text(@fitting_plan, @billing_period, @free_trial?)}
               </p>
 
@@ -140,7 +140,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
             </.form>
 
             <div :if={@offer == :manage} id="plan-limit-switch-plan" class="mt-7">
-              <p class="text-[0.9375rem]/relaxed text-grey-700">
+              <p class="text-sm text-grey-700">
                 {gettext(
                   "Before you confirm the switch, Stripe shows how much you pay extra until the end of the current period."
                 )}
@@ -162,7 +162,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
             <h2 class="text-xl font-semibold text-grey-900">
               {gettext("Stay on the %{plan} plan", plan: @plan_label)}
             </h2>
-            <p class="mt-1.5 text-[0.9375rem]/relaxed text-grey-700">
+            <p class="mt-1.5 text-sm text-grey-700">
               {gettext(
                 "Tick what stays switched on. People switched off are archived and cannot sign in, projects are archived, and accounts in banks switched off stop synchronizing. Their history stays."
               )}
@@ -171,7 +171,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
             <.form for={%{}} id="plan-limit-form" phx-change="select" phx-submit="keep" class="mt-6">
               <fieldset :for={list <- @lists} id={"plan-limit-#{list.kind}"} class="mt-6 first:mt-0">
                 <div class="flex items-baseline justify-between gap-4">
-                  <legend class="text-[1.0625rem] font-medium text-grey-900">
+                  <legend class="text-h5 font-medium text-grey-900">
                     {Worksheet.limited_label(list.kind)}
                   </legend>
                   <p class={[
@@ -205,7 +205,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
                         class="size-4 shrink-0 rounded-[3px] border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) disabled:opacity-40"
                       />
                       <span class={[
-                        "min-w-0 flex-1 text-[0.9375rem]",
+                        "min-w-0 flex-1 text-sm",
                         if(MapSet.member?(@selected[list.kind], item.id),
                           do: "text-grey-900",
                           else: "text-grey-600"
@@ -228,7 +228,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
                 </ul>
               </fieldset>
 
-              <p class="mt-6 text-[0.9375rem]/relaxed text-grey-700">
+              <p class="mt-6 text-sm text-grey-700">
                 {switch_off_summary(@lists, @selected)}
                 <span :if={is_nil(@exit_path)}>
                   {gettext(
@@ -257,7 +257,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
             for={%{}}
             id="plan-limit-switch"
             action={~p"/organizacja/przelacz"}
-            class="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[0.9375rem]/relaxed text-grey-700"
+            class="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-grey-700"
           >
             {gettext("Go to another company:")}
             <.button
@@ -547,5 +547,5 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
 
   defp heading_styles, do: "page-title"
 
-  defp lead_styles, do: "mt-4 text-[1.0625rem]/relaxed text-grey-700"
+  defp lead_styles, do: "mt-4 text-h5 text-grey-700"
 end

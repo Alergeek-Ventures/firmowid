@@ -570,7 +570,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         <h1 class="page-title">
           {pgettext("registration", "Connect KSeF.")}
         </h1>
-        <p class="text-base/[22px] text-grey-700">
+        <p class="text-base text-grey-700">
           {pgettext(
             "registration",
             "Invoices will arrive by themselves: cost invoices from the last 30 days will appear in Firmowid, and you'll send sales invoices with one click."
@@ -803,8 +803,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         <div class="flex items-start gap-3">
           <.step_number n={2} />
           <div class="flex min-w-0 flex-col gap-0.5">
-            <p class="text-sm/6 font-medium text-grey-900">{gettext("Sign the file")}</p>
-            <p class="text-sm/5 text-grey-600">
+            <p class="text-sm font-medium text-grey-900">{gettext("Sign the file")}</p>
+            <p class="text-sm text-grey-600">
               <.sign_hint />
               {gettext("You have 10 minutes from the download to sign and upload it.")}
             </p>
@@ -815,7 +815,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         <div class="flex flex-col gap-2">
           <div class="flex items-start gap-3">
             <.step_number n={3} />
-            <p class="text-sm/6 font-medium text-grey-900">{gettext("Upload the signed file")}</p>
+            <p class="text-sm font-medium text-grey-900">{gettext("Upload the signed file")}</p>
           </div>
           <div class="flex min-w-0 flex-col gap-2">
             <div class="flex flex-col gap-1 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black">
@@ -854,11 +854,11 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
                     <Lucideicons.upload class="size-5 text-black" aria-hidden="true" />
                     <span class="text-sm/5 font-medium text-grey-900">{gettext("Drag the .xml file")}</span>
                     <span class="flex items-center gap-1">
-                      <span class="text-sm/[1.125rem] text-grey-600">{pgettext(
+                      <span class="text-sm text-grey-600">{pgettext(
                         "upload-dropzone",
                         "or"
                       )}</span>
-                      <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">{gettext(
+                      <span class="text-sm font-medium text-grey-700 underline-offset-4 hover:underline">{gettext(
                         "choose from disk"
                       )}</span>
                     </span>
@@ -1084,8 +1084,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         aria-hidden="true"
       />
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p class="truncate text-sm/5 font-medium text-grey-900" title={@name}>{@name}</p>
-        <p class="text-xs/4 text-grey-600">
+        <p class="truncate text-sm font-medium text-grey-900" title={@name}>{@name}</p>
+        <p class="text-xs text-grey-600">
           {file_size(@size)}
           <%= if @note do %>
             · {@note}

@@ -83,7 +83,7 @@ defmodule FirmowidWeb.Auth.Views.Registration do
 
         <hr class="border-grey-200" />
 
-        <p class="text-sm/normal text-grey-600">
+        <p class="text-sm text-grey-600">
           {gettext("Already have an account?")}
           <.link
             kind="unstyled"
