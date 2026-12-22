@@ -409,7 +409,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         </div>
       </div>
 
-      <div :if={Enum.empty?(@bank_accounts)} class="role-body">
+      <div :if={Enum.empty?(@bank_accounts)} class="role-body text-grey-700">
         {gettext("No bank accounts have been added yet.")}
       </div>
 
@@ -439,7 +439,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           <.icon name="hero-arrow-path" class="size-5 animate-spin" />
         </span>
 
-        <div class="space-y-1 role-body">
+        <div class="space-y-1 role-body text-grey-900">
           <p class="role-card-title">{gettext("The bank connection is being set up.")}</p>
           <p>
             {gettext(
@@ -648,7 +648,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         <h3 class="role-section">
           {gettext("Confirm deletion")}
         </h3>
-        <p class="mt-3 role-body">
+        <p class="mt-3 role-body text-grey-700">
           {gettext(
             "Are you sure you want to delete this bank account? We will also delete the related transactions."
           )}
@@ -692,7 +692,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         <h3 class="role-section">
           {gettext("Add a bank account manually")}
         </h3>
-        <p class="mt-2 role-body">
+        <p class="mt-2 role-body text-grey-700">
           {gettext(
             "This feature lets you add an account without a bank integration. Transaction synchronization will be disabled."
           )}

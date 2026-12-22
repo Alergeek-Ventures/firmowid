@@ -355,7 +355,7 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Subheading inside a card | `role-subsection` | 14/20 600 grey-900 |
 | Card or list-item title | `role-card-title` | 16/24 500 grey-900 |
 | Title or list heading in a dense card | `role-card-title-dense` | 14/20 500 grey-900 |
-| Body | `role-body` | 14/20 400 grey-900 |
+| Body | `role-body` | 14/20 400 grey-700; text that is grey-900 stays grey-900 (the utility sets no colour) |
 | Secondary | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |
 | Label | `role-label` | 14/20 500 grey-600; 400 where 500 would wrap more |
 | Table header | `role-table-header` | 11/16 500 caps grey-600 |

@@ -191,13 +191,11 @@
   }
 }
 
+/* No colour: body text is grey-700 by default (DESIGN.md) and text that is grey-900 stays so. */
 @utility role-body {
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
   font-weight: 400;
-  :where(&) {
-    color: var(--color-grey-900);
-  }
 }
 
 /* Size stays with the element (14/20 or 12/16). */
