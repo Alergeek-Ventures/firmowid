@@ -1,27 +1,28 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "50 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "52 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
-updated: 2026-12-10
+updated: 2026-12-22
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 50 narzędzi: 26 czyta dane, 24 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego dwie operacje tylko dla programów: fakturę z zamówienia sklepu i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 52 narzędzia: 26 czyta dane, 26 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego dwie operacje tylko dla programów: fakturę z zamówienia sklepu i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
-| Cecha               | Wartość                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| Adres               | `https://firmowid.pl/mcp`                                                             |
-| Transport           | Streamable HTTP                                                                       |
-| Logowanie           | OAuth 2.1, kod autoryzacyjny z PKCE (S256), zakres `mcp`                              |
-| Rejestracja klienta | Client ID Metadata Document albo Dynamic Client Registration (`POST /oauth/register`) |
-| Typ klienta         | publiczny, bez `client_secret`                                                        |
-| Token dostępu       | ważny 1 godzinę                                                                       |
-| Token odświeżania   | ważny 30 dni, wymieniany przy każdym użyciu                                           |
-| Zakres danych       | jedna firma, wybrana na ekranie zgody                                                 |
-| Karta serwera       | `/.well-known/mcp/server-card.json`                                                   |
-| Opis dla agentów    | `/.well-known/agent-skills/firmowid-mcp/SKILL.md`                                     |
+| Cecha               | Wartość                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| Adres               | `https://firmowid.pl/mcp`                                                                  |
+| Transport           | Streamable HTTP                                                                            |
+| Logowanie           | OAuth 2.1, kod autoryzacyjny z PKCE (S256), zakres `mcp`                                   |
+| Rejestracja klienta | Client ID Metadata Document albo Dynamic Client Registration (`POST /oauth/register`)      |
+| Typ klienta         | publiczny, bez `client_secret`                                                             |
+| Token dostępu       | ważny 1 godzinę                                                                            |
+| Token odświeżania   | ważny 30 dni, wymieniany przy każdym użyciu                                                |
+| Zakres danych       | jedna firma, wybrana na ekranie zgody                                                      |
+| Karta serwera       | `/.well-known/mcp/server-card.json`                                                        |
+| Opis dla agentów    | `/.well-known/agent-skills/firmowid-mcp/SKILL.md`                                          |
+| Profil w Glamie     | [Firmowid w katalogu konektorów MCP](https://glama.ai/mcp/connectors/pl.firmowid/firmowid) |
 
 Adres zwrotny klienta musi być w HTTPS. Wyjątkiem jest adres lokalny (`localhost`, `127.0.0.1`), więc Cursor i inne narzędzia uruchamiane na komputerze łączą się bez dodatkowej konfiguracji.
 
@@ -54,31 +55,33 @@ Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin
 
 `create_leave_request` działa w planach Przedsiębiorca i Firma, w tańszych zwraca odmowę, a własne wnioski można przeglądać w każdym planie.
 
-## Faktury i kontrahenci (18)
+## Faktury i kontrahenci (19)
 
-| Narzędzie                               | Typ             | Co robi                                                                                                                    | Rola         |
-| --------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `list_sales_invoices`                   | odczyt          | wyszukuje faktury sprzedażowe po datach, kwocie, walucie, rodzaju, stanie rozliczenia i terminie; kwota uwzględnia korekty | fakturowanie |
-| `list_cost_invoices`                    | odczyt          | wyszukuje faktury kosztowe, także po źródle: z KSeF albo wgrane ręcznie                                                    | fakturowanie |
-| `get_sales_invoice`                     | odczyt          | otwiera jedną fakturę: pozycje, stan po korektach, status w KSeF, lista korekt                                             | fakturowanie |
-| `list_counterparties`                   | odczyt          | wyszukuje kontrahentów, aktywnych albo zarchiwizowanych                                                                    | fakturowanie |
-| `suggest_sales_invoice_transactions`    | odczyt          | układa ranking przelewów, które mogły opłacić fakturę sprzedażową                                                          | fakturowanie |
-| `suggest_cost_invoice_transactions`     | odczyt          | to samo dla faktury kosztowej                                                                                              | fakturowanie |
-| `preview_sales_invoice`                 | odczyt + widżet | sprawdza dane faktury i otwiera podgląd z potwierdzeniem; służy też do wystawienia zapisanego szkicu                       | księgowość   |
-| `preview_sales_invoice_correction`      | odczyt + widżet | pokazuje korektę z wartościami przed i po, wymaga potwierdzenia                                                            | księgowość   |
-| `get_next_sales_invoice_number`         | odczyt          | podaje następny wolny numer dla daty, w formacie miesięcznym albo rocznym, z opcjonalną serią                              | księgowość   |
-| `create_sales_invoice_draft`            | zapis           | zapisuje kompletny szkic bez numeru; działa także bez połączenia z KSeF                                                    | księgowość   |
-| `update_sales_invoice_draft`            | zapis           | zmienia zapisany szkic                                                                                                     | księgowość   |
-| `update_sales_invoice_internal_note`    | zapis           | podmienia notatkę wewnętrzną faktury sprzedażowej; notatka nie trafia do KSeF ani do nabywcy                               | księgowość   |
-| `update_cost_invoice_internal_note`     | zapis           | podmienia notatkę wewnętrzną faktury kosztowej                                                                             | księgowość   |
-| `link_sales_invoice_counterparty`       | zapis           | podpina wystawioną fakturę bez kontrahenta do kontrahenta z bazy; dane nabywcy na fakturze zostają                         | księgowość   |
-| `connect_sales_invoice_transactions`    | zapis           | oznacza fakturę sprzedażową jako opłaconą przez powiązanie z przelewami; można łączyć kilka przelewów i kilka faktur       | księgowość   |
-| `connect_cost_invoice_transactions`     | zapis           | to samo dla faktury kosztowej                                                                                              | księgowość   |
-| `disconnect_sales_invoice_transactions` | zapis           | usuwa błędne powiązanie; faktura i przelew zostają                                                                         | księgowość   |
-| `disconnect_cost_invoice_transactions`  | zapis           | to samo dla faktury kosztowej                                                                                              | księgowość   |
+| Narzędzie                               | Typ             | Co robi                                                                                                                                | Rola         |
+| --------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `list_sales_invoices`                   | odczyt          | wyszukuje faktury sprzedażowe po datach, kwocie, walucie, rodzaju, stanie rozliczenia i terminie; kwota uwzględnia korekty             | fakturowanie |
+| `list_cost_invoices`                    | odczyt          | wyszukuje faktury kosztowe, także po źródle: z KSeF albo wgrane ręcznie                                                                | fakturowanie |
+| `get_sales_invoice`                     | odczyt          | otwiera jedną fakturę: pozycje, stan po korektach, status w KSeF, lista korekt                                                         | fakturowanie |
+| `list_counterparties`                   | odczyt          | wyszukuje kontrahentów, aktywnych albo zarchiwizowanych                                                                                | fakturowanie |
+| `suggest_sales_invoice_transactions`    | odczyt          | układa ranking przelewów, które mogły opłacić fakturę sprzedażową                                                                      | fakturowanie |
+| `suggest_cost_invoice_transactions`     | odczyt          | to samo dla faktury kosztowej                                                                                                          | fakturowanie |
+| `preview_sales_invoice`                 | odczyt + widżet | sprawdza dane faktury i otwiera podgląd z potwierdzeniem; służy też do wystawienia zapisanego szkicu                                   | księgowość   |
+| `preview_sales_invoice_correction`      | odczyt + widżet | pokazuje korektę z wartościami przed i po, wymaga potwierdzenia                                                                        | księgowość   |
+| `get_next_sales_invoice_number`         | odczyt          | podaje następny wolny numer dla daty, w formacie miesięcznym albo rocznym, z opcjonalną serią                                          | księgowość   |
+| `add_cost_invoice_from_file`            | zapis           | dodaje fakturę, paragon albo rachunek spoza KSeF z pliku udostępnionego w rozmowie; ten sam plik wgrany drugi raz nie tworzy duplikatu | księgowość   |
+| `create_sales_invoice_draft`            | zapis           | zapisuje kompletny szkic bez numeru; działa także bez połączenia z KSeF                                                                | księgowość   |
+| `update_sales_invoice_draft`            | zapis           | zmienia zapisany szkic                                                                                                                 | księgowość   |
+| `update_sales_invoice_internal_note`    | zapis           | podmienia notatkę wewnętrzną faktury sprzedażowej; notatka nie trafia do KSeF ani do nabywcy                                           | księgowość   |
+| `update_cost_invoice_internal_note`     | zapis           | podmienia notatkę wewnętrzną faktury kosztowej                                                                                         | księgowość   |
+| `link_sales_invoice_counterparty`       | zapis           | podpina wystawioną fakturę bez kontrahenta do kontrahenta z bazy; dane nabywcy na fakturze zostają                                     | księgowość   |
+| `connect_sales_invoice_transactions`    | zapis           | oznacza fakturę sprzedażową jako opłaconą przez powiązanie z przelewami; można łączyć kilka przelewów i kilka faktur                   | księgowość   |
+| `connect_cost_invoice_transactions`     | zapis           | to samo dla faktury kosztowej                                                                                                          | księgowość   |
+| `disconnect_sales_invoice_transactions` | zapis           | usuwa błędne powiązanie; faktura i przelew zostają                                                                                     | księgowość   |
+| `disconnect_cost_invoice_transactions`  | zapis           | to samo dla faktury kosztowej                                                                                                          | księgowość   |
 
 Najważniejsze zasady przy fakturach:
 
+- `add_cost_invoice_from_file` działa w programach, które przekazują plik z rozmowy, na przykład w ChatGPT. Plik może mieć najwyżej 8 MB: PDF, PNG, JPG, WEBP albo GIF. Odczyt trwa zwykle do minuty i liczy się do miesięcznego limitu dokumentów w planie.
 - Nabywcą musi być firma z NIP albo jego zagranicznym odpowiednikiem. Faktury dla osób prywatnych wystawia się w aplikacji, a istniejące można przez MCP czytać.
 - Numer PESEL nie występuje w danych wejściowych ani w wynikach.
 - Do podglądu potrzebne są: nabywca z adresem, data sprzedaży, termin płatności i pozycje z nazwą, ilością, jednostką, ceną netto i stawką VAT. Sprzedawca, data wystawienia, PLN i przelew na domyślne konto uzupełniają się same.
@@ -125,6 +128,12 @@ KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i
 
 Ustawienia podatkowe zapisuje administrator w ustawieniach firmy. Przez MCP może je czytać tylko administrator, a propozycje z `suggest_tax_settings` niczego nie zmieniają, dopóki administrator nie zapisze roku.
 
+## Zgłoszenia do zespołu Firmowida (1)
+
+| Narzędzie       | Typ   | Co robi                                                                                                        | Rola      |
+| --------------- | ----- | -------------------------------------------------------------------------------------------------------------- | --------- |
+| `send_feedback` | zapis | przekazuje zespołowi Firmowida opis problemu z narzędziami, bez danych firmy; na zgłoszenie nikt nie odpowiada | pracownik |
+
 ## Widżety potwierdzenia
 
 | Widżet                | Otwiera go                         | Co pokazuje                                                                                      |
@@ -136,12 +145,12 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 ## Co może która rola
 
-| Rola         | Zakres                                                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu oraz lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) |
-| fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań        |
-| księgowość   | dodatkowo podglądy i szkice faktur, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie       |
-| admin        | dodatkowo trzy narzędzia podatków i cztery narzędzia wynagrodzeń                                                                    |
+| Rola         | Zakres                                                                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) oraz zgłoszenie problemu (`send_feedback`) |
+| fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                               |
+| księgowość   | dodatkowo podglądy i szkice faktur, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie                    |
+| admin        | dodatkowo trzy narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                           |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 

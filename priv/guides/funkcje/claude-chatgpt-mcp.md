@@ -2,7 +2,7 @@
 title: "Asystent AI i serwer MCP: Firmowid w aplikacji, w Claude i w Cursorze"
 description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka do nich przelewów i liczy zysk z projektu. Przez serwer MCP te same dane masz w Claude, Cursorze i ChatGPT. Fakturę zatwierdzasz sam."
 published: 2026-11-18
-updated: 2026-12-18
+updated: 2026-12-22
 landing:
   kicker: "Funkcje · AI"
   note: "zmiany zatwierdzasz Ty"
@@ -50,7 +50,7 @@ W ChatGPT Firmowid jest oficjalnym pluginem. Instalujesz go z [karty pluginu Fir
 
 W Claude, Cursorze i innych programach obsługujących MCP dodajesz konektor z adresem serwera `https://firmowid.pl/mcp`. W obu przypadkach logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Kroki opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
-AI dostaje 50 narzędzi: faktury, kontrahentów, przelewy, czas pracy, urlopy, Analizę z zyskiem z projektu i prognozę podatków. Widzi tyle, na ile pozwala Twoja rola w firmie, więc pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
+AI dostaje 52 narzędzia: faktury, kontrahentów, przelewy, czas pracy, urlopy, Analizę z zyskiem z projektu i prognozę podatków. Widzi tyle, na ile pozwala Twoja rola w firmie, więc pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
 
 W ChatGPT faktura otwiera się w oknie aplikacji Firmowida wewnątrz czatu. Sprawdzasz ją na podglądzie i dopiero wtedy wysyłasz do KSeF.
 
@@ -105,7 +105,7 @@ Kolumny o przelewach, czasie pracy i zysku z projektu mówią, na jakich danych 
 | Adres serwera MCP              | `https://firmowid.pl/mcp`                                                                                                        |
 | Logowanie                      | konto Firmowida, ekran zgody z wyborem firmy                                                                                     |
 | Plugin w ChatGPT               | [karta pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a), w katalogu od 27.11.2026 |
-| Narzędzia MCP                  | 48: faktury, kontrahenci, przelewy, czas pracy, urlopy, Analiza, podatki                                                         |
+| Narzędzia MCP                  | 52: faktury, kontrahenci, przelewy, czas pracy, urlopy, Analiza, podatki                                                         |
 | Uprawnienia przez MCP          | jak Twoja rola w firmie                                                                                                          |
 | Faktury przez Claude i ChatGPT | tylko dla firm                                                                                                                   |
 
