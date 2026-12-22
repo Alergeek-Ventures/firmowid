@@ -93,12 +93,12 @@ defmodule Firmowid.Events.Event do
       forbid_if always()
     end
 
-    # Only admins read the event log as a whole
-    policy action([:read, :latest_successful_sync]) do
+    # Only admins read the synchronizations
+    policy action(:latest_successful_sync) do
       authorize_if {ActorRole, role: :admin}
     end
 
-    policy action(:list) do
+    policy action([:read, :list]) do
       description "The roles that read transactions see only the events that connect invoices and transactions."
 
       forbid_unless {AtLeastRole, role: :invoicing}

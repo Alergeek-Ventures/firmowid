@@ -57,10 +57,15 @@ defmodule Firmowid.EventsTest do
       assert list.(invoicing, sync, BankAccount, :sync_from_gocardless) == []
       assert list.(accountant, sync, BankAccount, :sync_from_gocardless) == []
 
-      # So does the whole log.
-      read = &Events.read_events!(scope: Firmowid.Scope.new!(&1, org_id))
-      assert length(read.(admin)) == 2
-      assert read.(invoicing) == []
+      # Reading the log without naming the records follows the same rule.
+      read = fn user ->
+        Enum.map(Events.read_events!(scope: Firmowid.Scope.new!(user, org_id)), & &1.id)
+      end
+
+      assert Enum.sort(read.(admin)) == Enum.sort([match.id, sync.id])
+      assert read.(invoicing) == [match.id]
+      assert read.(accountant) == [match.id]
+      assert read.(employee) == []
     end
   end
 end

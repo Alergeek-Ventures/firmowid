@@ -1,27 +1,30 @@
 defmodule Firmowid.Assistant.CodeMode do
   @moduledoc """
-  The assistant's two tools for looking at any of the company's data the user may see:
+  The assistant's tools for knowing the application and any of the company's data the user may
+  see: `read_skill` returns what is written down about an area (`Firmowid.Assistant.Skills`),
   `describe_operations` explains read-only operations (`Firmowid.Assistant.Operations`) and
   `run_script` runs a program that calls and combines them (`Firmowid.Assistant.Script`).
   """
 
   alias Firmowid.Assistant.Operations
   alias Firmowid.Assistant.Script
+  alias Firmowid.Assistant.Skills
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Scope
 
-  @names ~w(describe_operations run_script)
+  @names ~w(read_skill describe_operations run_script)
 
-  @doc "The names of the two tools. Neither can change anything, so neither needs approval."
+  @doc "The names of the tools. None can change anything, so none needs approval."
   @spec names() :: [String.t()]
   def names, do: @names
 
-  @doc "Returns the two tools with their callbacks, for the actor's operations."
+  @doc "Returns the tools with their callbacks, for the actor's operations."
   @spec tools(Scope.t(), map()) :: [{ReqLLM.Tool.t(), (map(), map() -> {:ok, String.t()})}]
   def tools(scope, context) do
     operations = Operations.available(scope)
 
     [
+      {skill_tool(), fn %{"names" => names}, _context -> {:ok, Skills.read(names)} end},
       {describe_tool(operations), fn arguments, _context -> {:ok, describe(operations, arguments)} end},
       {script_tool(), fn arguments, _context -> {:ok, run(operations, arguments, scope, context)} end}
     ]
@@ -44,6 +47,32 @@ defmodule Firmowid.Assistant.CodeMode do
 
     {_status, outcome} = Script.run(code, Enum.map(operations, &to_string(&1.name)), answer)
     Jason.encode!(outcome)
+  end
+
+  defp skill_tool do
+    ReqLLM.Tool.new!(
+      name: "read_skill",
+      description: """
+      Returns what is known about an area of the application: its screens and where to click, what
+      each status means and what causes it, what happens by itself, what the application cannot do
+      and which operation answers which question. Ask for all the areas a question touches at once.
+      The areas:
+      #{Skills.index()}
+      """,
+      parameter_schema: %{
+        "type" => "object",
+        "properties" => %{
+          "names" => %{
+            "type" => "array",
+            "items" => %{"type" => "string", "enum" => Enum.map(Skills.all(), & &1.name)},
+            "description" => "The names of the areas"
+          }
+        },
+        "required" => ["names"],
+        "additionalProperties" => false
+      },
+      callback: &unused/1
+    )
   end
 
   defp describe_tool(operations) do

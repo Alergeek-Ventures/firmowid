@@ -1,0 +1,159 @@
+---
+name: analiza-i-podatki
+description: "Podsumowanie i Trendy analizy: które wpisy liczą się do sum, miesiące domknięte, kategorie i przypisania, waluty, projekty, pensje oraz prognozy VAT, CIT, PIT i ZUS."
+sources:
+  - lib/firmowid/analysis/analysis.ex
+  - lib/firmowid/analysis/category_review.ex
+  - lib/firmowid/analysis/category_totals.ex
+  - lib/firmowid/analysis/actions/list_entries.ex
+  - lib/firmowid/analysis/industry_template.ex
+  - lib/firmowid/analysis/project_profitability.ex
+  - lib/firmowid/analysis/own_accounts.ex
+  - lib/firmowid_web/analysis/views/dashboard.ex
+  - lib/firmowid/taxes/taxes.ex
+  - lib/firmowid/taxes/tax_year/actions/forecast.ex
+  - lib/firmowid/taxes/forecast/period.ex
+  - lib/firmowid/ai_tools.ex
+  - config/config.exs
+---
+
+## Gdzie to jest
+
+- Ekran „Analiza” jest pod adresem /analiza i bez parametru trybu trendów otwiera widok „Podsumowanie”.
+- Wybierak „Okres” ustawia pierwszy i ostatni miesiąc; zakres dłuższy niż 36 miesięcy jest obcinany od najstarszych.
+- Podsumowanie pokazuje zdanie i pasek ze 100 zł oraz kolumny „Koszty” i „Przychody” według kategorii i kontrahentów.
+- Przycisk „Sprawdź kategorie” otwiera przegląd kategorii kontrahentów w Podsumowaniu.
+- Trendy pokazują wykres wyniku miesięcznego i tabelę „Miesiąc po miesiącu”, której wiersz „Razem” sumuje wyłącznie miesiące domknięte okresu.
+- Przełącznik projektu w Trendach zawęża widok do całej firmy albo jednego projektu, bez wyboru funkcji firmy.
+- Kliknięcie domkniętego miesiąca w Trendach całej firmy otwiera Podsumowanie zawężone do tego miesiąca.
+- W Trendach jednego projektu kliknięcie miesiąca nie otwiera Podsumowania.
+- Ustawienia podatkowe są w ustawieniach firmy pod adresem /ustawienia, w karcie „Podatki i ZUS”, osobno dla każdego roku.
+
+## Statusy i co znaczą
+
+- **Niedomknięty** oznacza miesiąc niezakończony albo z więcej niż dwiema fakturami czekającymi na zapłatę.
+- Miesiąc „Niedomknięty” nie ma wyniku i nie wchodzi do sumy okresu.
+- Miesiąc staje się domknięty po zakończeniu, gdy zostanie co najwyżej dwie jego nieopłacone faktury.
+- **Brak wpisów** oznacza domknięty miesiąc bez przychodów i kosztów oraz bez nieopłaconych faktur w analizie.
+- Komunikat „Poza sumą: nieopłacone faktury …” oznacza kwotę faktur czekających na zapłatę, która nie weszła do wyniku.
+- **Do przypisania** oznacza grupę bez kategorii branżowej pokazaną osobie, która może edytować kategorie.
+- **Bez kategorii** oznacza grupę bez kategorii branżowej pokazaną osobie bez prawa edycji i w legendzie paska.
+- **Zatwierdzone** oznacza regułę właściciela, która decyduje o wpisach kontrahenta po tej samej stronie, także przyszłych.
+- Powód „Twój wybór” oznacza kategorię wybraną przez właściciela.
+- Powód „Wynagrodzenie, ZUS lub podatek” oznacza pewny sygnał przelewu wynagrodzenia, składek ZUS albo podatku.
+- Powód „Z dokumentu: …” albo „Na podstawie nazwy kontrahenta” oznacza propozycję klasyfikatora.
+- Powód „Brak propozycji; wybierz kategorię” oznacza grupę czekającą na wybór.
+- Kategorie kosztów to „Towary i surowce”, „Podwykonawcy”, „Wynagrodzenia i ZUS”, „Lokal i media”, „Oprogramowanie i IT”, „Marketing”, „Usługi zewnętrzne”, „Opłaty i prowizje”, „Transport i paliwo”, „Wyposażenie i materiały biurowe”, „Podatki” oraz „Pozostałe koszty”.
+- Kategorie przychodów zależą od branży i obejmują „Sprzedaż”, „Sprzedaż na miejscu”, „Platformy dostaw”, „Catering i eventy”, „Sprzedaż w sklepie”, „Sprzedaż online” oraz „Pozostałe przychody”.
+- **Firma** oznacza udział ogólny firmy.
+- Funkcja firmy ma osobny udział kosztu wspólnego, ale liczy się razem z firmą w sumach tylko firmy.
+- **Podatki** oznacza udział osobny od firmy i projektów.
+- **Pominięte** oznacza wpis wyłączony z sum, ale widoczny na listach.
+- **Bez przypisania** oznacza wpis bez przypisania do firmy, podatków, pominięcia albo projektu.
+- Wpis „Bez przypisania” liczy się do całej firmy, ale nie do zawężeń firmy, podatków ani projektu.
+
+## Co dzieje się samo
+
+- Do sum wchodzą faktury z dopasowanym przelewem spoza własnych kont firmy.
+- Do sum wchodzi też faktura z oczekiwaną płatnością albo oznaczeniem pomijającym fakturowanie.
+- Do sum wchodzą przelewy pominięte i niedopasowane spoza własnych kont oraz przelewy przypięte do wynagrodzeń, a faktura bez tych warunków nie wchodzi do wyniku.
+- Samodzielny przelew między własnymi kontami nie wchodzi do przychodów ani kosztów, także gdy własne konto jest rozpoznane tylko po nazwie firmy.
+- Faktura liczy się w miesiącu sprzedaży, samotny przelew w miesiącu księgowania, a wynagrodzenie w miesiącu wynagrodzenia.
+- Kwoty obce są przeliczane kursem z dnia wpisu, nie późniejszym niż dzisiaj, a brak kursu przerywa liczenie.
+- Kwotę dzieli się po zaokrągleniu do grosza domyślnie po równo; resztowe grosze trafiają do największych reszt.
+- Pensja dzieli się według sekund czasu pracy z miesiąca wynagrodzenia, a bez takiego czasu trafia w całości do firmy.
+- Wynagrodzenie, przelew na konto ZUS płatnika i przelew na mikrorachunek podatkowy dostają kategorię pewną bez klasyfikatora.
+- Kategorię kontrahenta ustala kolejno reguła właściciela, sygnał pewny, klasyfikator albo brak kategorii.
+- Kontrahentów łączą wspólny numer z faktur, nazwy z dopasowanych przelewów i konta tylko z jego faktur.
+- Klasyfikator działa co godzinę o minucie 45 czasu polskiego dla bieżącego i poprzedniego roku w firmach używających analizy.
+- Klasyfikator widzi branżę, opis do 500 znaków, kwotę, nazwę kontrahenta i jego działalność z rejestrów przy numerze z faktury.
+- Pewność co najmniej 0,85 jest prawie pewna, od 0,6 dość pewna, a poniżej 0,6 to zgadywanie.
+- Co godzinę aplikacja nadaje projekt klienta wydanym fakturom sprzedaży bez przypisania.
+- Nadanie działa w firmach używających analizy, gdy co najmniej dwie faktury klienta oznaczył ręcznie człowiek i każda ma wyłącznie ten sam projekt.
+- Otwarcie Podsumowania przez osobę z rolą „księgowość” albo „admin” kolejkuje klasyfikację wpisów bez kategorii.
+- Poprawienie propozycji regułą właściciela odświeża propozycje w tle.
+- Jeden miesiąc porównuje się z miesiącem poprzednim, a wiele miesięcy z tymi samymi miesiącami rok wcześniej.
+- Porównanie znika bez dodatniego przychodu w okresie porównawczym.
+- Okres co najmniej czterech domkniętych miesięcy pokazuje także ostatnie trzy miesiące.
+- Przy jednym wybranym miesiącu dopisek „zwykle” oznacza średnią pozostałych domkniętych miesięcy.
+- Zmiana poniżej 10 procent albo różnica poniżej 2 procent sumy kolumny jest traktowana jak szum.
+- Przy dodatnim przychodzie i wyniku kwoty kosztów i reszty ze 100 zł sumują się do 100.
+- Przy wyniku zerowym albo ujemnym każda pozycja jest zaokrąglana osobno.
+- Prognoza podatków zapisuje oczekiwane płatności codziennie o 5:10 czasu polskiego.
+- Około minutę po zmianie danych aplikacja przelicza prognozę, a po zapisaniu roku podatkowego zaraz.
+- Horyzont sięga końca drugiego miesiąca po dzisiejszym.
+- Okresy po horyzoncie liczą tylko istniejące dokumenty.
+- Bieżący miesiąc dostaje typową resztę miesiąca, a kolejne miesiące typowy miesiąc.
+- Obie wartości są medianą z trzech poprzednich miesięcy dla każdej strony.
+- Gdy prognozy z trzech ostatnich okresów objętych historią banku rozmijają się z wpłatami bardziej niż 1,5 raza, dokumenty nie oddają wpłat.
+- Okres jeszcze przed terminem, w horyzoncie prognozy i z kwotą rozmijającą się z medianą wpłat bardziej niż 1,5 raza dostaje tę medianę zamiast kwoty z dokumentów.
+- Rok bez ustawień używa ostatniego zapisanego wcześniejszego roku.
+- Bez żadnego roku CIT, PIT i ZUS pochodzą z wpłat, a VAT z dokumentów według podpowiedzianego okresu, z taką samą korektą wpłatami. Bez podpowiedzi VAT też pochodzi z wpłat.
+- Nadwyżka VAT przechodzi dalej po odjęciu zwrotu z urzędu.
+- Rok zaczyna bez nadwyżki z poprzedniego roku.
+- CIT i PIT liczy się narastająco od 1 stycznia: podatek do końca okresu minus wcześniejsze zaliczki, nie poniżej 0 zł.
+- Strata obniża późniejsze zaliczki.
+
+## Czego aplikacja nie robi
+
+- Ekran „Analiza” nie ma eksportu podsumowania ani trendów do pliku.
+- Analiza nie pokazuje wyniku miesiąca niedomkniętego i nie wlicza nieopłaconych faktur do wyniku.
+- Analiza nie pokazuje nieopłaconych kwot po zawężeniu do firmy, podatków albo projektu.
+- Trendy jednego projektu nie doliczają kosztów firmy ani podatków według godzin pracy.
+- Funkcje firmy nie mają osobnego wyniku projektu w Trendach.
+- Prognoza podatków nie jest deklaracją podatkową ani księgowym wyliczeniem zobowiązania.
+- Prognoza nie przelicza scenariusza ze zmienionymi ustawieniami, dopóki admin nie zapisze roku podatkowego, i nie liczy CIT z dokumentów przy zaliczkach uproszczonych.
+- Prognoza CIT i PIT nie uwzględnia amortyzacji, ulg ani strat lat ubiegłych.
+- Prognoza nie wyłącza kosztów niestanowiących kosztów uzyskania przychodu.
+- W VAT prognoza nie uwzględnia sprzedaży bez faktur, zakupów z odwrotnym obciążeniem ani ulgi na złe długi.
+- Faktura kosztowa bez kwoty VAT nie daje naliczonego VAT i w CIT liczy się brutto.
+- Przychód z przychodzącego przelewu bez faktury prognoza liczy brutto tylko wtedy, gdy przelew jest pominięty, a analiza przypisała go do kategorii przychodów innej niż „Pozostałe przychody”, więc zawyża przychód podatnika VAT.
+- Asystent nie potwierdza ani nie cofa kategorii branżowej kontrahenta.
+- Asystent nie tworzy nowych tagów projektów, nie oznacza funkcji firmy, nie zapisuje roku i nie uruchamia klasyfikatora.
+
+## Jak odpowiadać
+
+- Pytanie o sumę za okres: w skrypcie albo bezpośrednio użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy.
+- Pytanie o okres dłuższy niż 12 miesięcy: `list_analysis_entries` przyjmuje co najwyżej 12 całych miesięcy naraz, więc dziel okres na kolejne wywołania.
+- Pytanie o miesiąc wpisu: rozstrzyga pole `month`. Dla faktury jest to miesiąc sprzedaży, dla samodzielnego przelewu miesiąc księgowania, a dla przelewu wynagrodzenia miesiąc wynagrodzenia.
+- Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, bo narzędzia nie podają takich sum.
+- Pytanie o wpis pominięty: `internal` równe prawdzie oznacza `amount_pln` puste i zero udziału w sumach.
+- Pytanie o niesklasyfikowane: puste `category` to brak kategorii branżowej, co innego niż `allocation` rodzaju `unassigned`.
+- Pytanie o kategorię i źródło: rozstrzygają `category` i `category_source` (właściciel, reguła albo klasyfikator).
+- Pytanie o alternatywy klasyfikatora: wyłącznie w skrypcie `run_script` użyj `list_entry_categories` i pola `probabilities` dla `entity_type` i `resource_id`.
+- Pytanie o powód klasyfikatora: narzędzia wpisów nie podają powodu z dokumentu; nie wymyślaj go.
+- Pytanie o regułę kontrahenta: wyłącznie w skrypcie `run_script` użyj `list_counterparty_categories`, a `category` działa też dla przyszłych wpisów.
+- Pytanie o podział wpisu: `allocation` podaje udziały `amount_pln` rodzajów `project`, `shared_cost`, `company`, `taxes` albo `unassigned`. `shared_cost` to tag z `overhead` równym prawdzie.
+- Pytanie o tagi wpisu: wyłącznie w skrypcie `run_script` użyj `list_entity_tags`, a `assignment_source` rozróżnia tag ręczny i nadany przez Firmowid.
+- Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu.
+- Faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` nie występuje w `list_analysis_entries`.
+- Pytanie o pensję w projekcie: `allocation` wynika z sekund czasu pracy w miesiącu wpisu (`month`), a przelewów wynagrodzeń nie tagujesz ręcznie.
+- Pytanie o wynik projektu z Trendów: sumuj wyłącznie udziały bezpośrednie projektu, bez kosztów firmy, kosztów wspólnych, podatków i `unassigned`.
+- Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; kwoty „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy.
+- Pytanie o zmianę wpisu na firmę, podatki albo pominięcie: użyj bezpośrednio `set_analysis_entry_category` z `entity_type`, `id` jako `resource_id` i `kind` (`company`, `taxes`, `internal`); wymaga roli „księgowość” albo „admin”.
+- Pytanie o przypisanie wpisu do projektów: użyj narzędzia bezpośredniego `set_analysis_entry_project_tags` z tagami z `list_analysis_tags`; wymaga roli „księgowość” albo „admin”.
+- Pytanie o wiele projektów wpisu: `set_analysis_entry_project_tags` zastępuje wszystkie kategorie wpisu i dzieli kwotę po równo.
+- Pytanie o wyczyszczenie wpisu: pusta lista `tag_definition_ids` w `set_analysis_entry_project_tags` zostawia wpis jako `unassigned`.
+- Pytanie o ustawienia podatkowe: w skrypcie `run_script` albo bezpośrednio użyj `list_tax_years`.
+- Narzędzia `list_tax_years`, `suggest_tax_settings` i `forecast_taxes` wymagają roli „admin”.
+- Pytanie o podpowiedź ustawień: użyj `suggest_tax_settings`, ale propozycja z przelewów staje się ustawieniem dopiero po zapisaniu roku przez admina.
+- Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue`, `typical_payment` i `cost_invoices_without_vat`.
+- Pytanie o typową wpłatę: `documents_amount` i `typical_payment` oznaczają zastąpienie kwoty medianą wpłat.
+- Pytanie o kurs waluty: tylko w skrypcie `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
+
+## Jak to zrobić
+
+- Otwierasz analizę adresem /analiza; wymaga roli „fakturowanie”, „księgowość” albo „admin”.
+- Rola „pracownik” i rola „wystawianie faktur” są przekierowywane z /analiza do strony głównej.
+- Okres zmieniasz wybierakiem „Okres”; „Ten rok” wraca do bieżącego roku.
+- Projekt wybierasz przełącznikiem w Trendach; „Cała firma” wraca do całej firmy.
+- Szczegóły miesiąca otwierasz kliknięciem domkniętego miesiąca w Trendach całej firmy; „Pokaż cały okres” przywraca cały okres.
+- W Trendach jednego projektu miesiące nie prowadzą do Podsumowania.
+- Potwierdzenie kategorii kontrahenta wykonujesz wyborem kategorii przy kontrahencie w Podsumowaniu; wymaga roli „księgowość” albo „admin”.
+- Cofnięcie potwierdzenia wykonujesz przyciskiem „Cofnij” w powiadomieniu w ciągu 10 sekund.
+- Przypisanie wpisu zmieniasz selektorem kategorii przy fakturze albo przelewie, na liście albo w szczegółach; wymaga roli „księgowość” albo „admin”.
+- Selektor nie zmienia przelewu wynagrodzenia ani faktury bez przelewu i bez oznaczenia pomijającego fakturowanie.
+- Nową kategorię tworzysz opcją „Nowa kategoria” po wpisaniu nazwy niepasującej do istniejącej; przypisuje się do tego wpisu.
+- Przypisanie czyścisz opcją „Wyczyść kategorie” w tym selektorze.
+- Ustawienia podatkowe roku zapisuje wyłącznie rola „admin” w karcie „Podatki i ZUS” w ustawieniach firmy.
+- Nieopłacone kwoty widać po najechaniu na słupek miesiąca w Trendach całej firmy i pod kolumnami w Podsumowaniu.
