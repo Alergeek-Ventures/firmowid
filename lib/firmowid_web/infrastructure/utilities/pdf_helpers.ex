@@ -150,7 +150,7 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
           #{css_content}
         </style>
       </head>
-      <body>
+      <body class="document-lines">
         #{content}
       </body>
     </html>

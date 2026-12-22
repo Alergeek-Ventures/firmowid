@@ -147,3 +147,17 @@ img[data-progressive]:not([data-loaded]) {
     overflow: hidden;
   }
 }
+
+/* Documents (invoice preview, PDFs) keep their own line spacing: text sizes set no
+   line height there, so it is inherited, as before the one-line-height-per-size scale. */
+.document-lines {
+  --text-caps-sm--line-height: initial;
+  --text-xs--line-height: initial;
+  --text-sm--line-height: initial;
+  --text-base--line-height: initial;
+  --text-h5--line-height: initial;
+  --text-lg--line-height: initial;
+  --text-xl--line-height: initial;
+  --text-2xl--line-height: initial;
+  --text-3xl--line-height: initial;
+}
