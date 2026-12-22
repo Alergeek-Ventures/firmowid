@@ -70,6 +70,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Signals
+  alias Firmowid.Invoicing.Validations
   alias Firmowid.Preparations.FilterByAmount
   alias Firmowid.Resource
   alias Firmowid.Taxes.Changes.RecalculateForecasts
@@ -535,9 +536,33 @@ defmodule Firmowid.Invoicing.CostInvoice do
       end
     end
 
+    update :skip_for_matching do
+      description "Settle a pending invoice outside the bank; a skipped one stays unchanged."
+      accept []
+      require_atomic? false
+      validate Validations.SettledOnItsOwn
+      validate Validations.NotMatched
+      change set_attribute(:skip_invoicing, true)
+      change filter(expr(reconciliation_status != :matched and not has_original_invoice))
+    end
+
+    update :restore_for_matching do
+      description "Return a skipped invoice to payment matching; one that is not skipped stays unchanged."
+      accept []
+      require_atomic? false
+      validate Validations.SettledOnItsOwn
+      change set_attribute(:skip_invoicing, false)
+      change filter(expr(not has_original_invoice))
+    end
+
     destroy :destroy do
       description "Delete an invoice read from an uploaded document, together with that document."
       require_atomic? false
+
+      validate absent(:ksef_number) do
+        message gettext_noop("An invoice from KSeF cannot be deleted.")
+      end
+
       change filter(expr(is_deletable))
 
       change after_action(fn _changeset, invoice, context ->
@@ -972,6 +997,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
     calculate :is_deletable,
               :boolean,
               expr(not is_ksef_imported)
+
+    calculate :has_original_invoice, :boolean, expr(exists(original_invoice, true))
 
     calculate :reconciliation_status,
               :atom,

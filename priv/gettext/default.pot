@@ -945,6 +945,11 @@ msgstr ""
 msgid "A correction cannot change the invoice's currency."
 msgstr ""
 
+#: lib/firmowid/invoicing/validations/settled_on_its_own.ex
+#, elixir-autogen, elixir-format
+msgid "A correction is settled with the invoice it corrects. Choose that invoice instead."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "A document is missing dates. Complete them to use its details."
@@ -2263,6 +2268,11 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/validate_third_parties.ex
 #, elixir-autogen, elixir-format
 msgid "An invoice can have at most 100 third parties."
+msgstr ""
+
+#: lib/firmowid/invoicing/cost_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "An invoice from KSeF cannot be deleted."
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
@@ -6500,6 +6510,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Delete session"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Delete the cost invoice"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -11711,6 +11726,11 @@ msgstr ""
 msgid "Matched payment"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Matched with a payment"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Matches of transfers to invoices are suggestions. The Service links automatically only matches of very high confidence. The Customer may change any match and is responsible for the final state of settlements."
@@ -15424,6 +15444,11 @@ msgstr ""
 msgid "Restore project"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Restore the skipped cost invoice"
+msgstr ""
+
 #: lib/firmowid_web/management/views/projects.ex
 #, elixir-autogen, elixir-format
 msgctxt "projects archive"
@@ -16824,6 +16849,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Skip for now"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Skip the cost invoice in matching"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -18885,6 +18915,11 @@ msgstr ""
 msgid "The invitation has been deleted."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice could not be issued"
@@ -18946,6 +18981,11 @@ msgstr ""
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is a draft - approve it first"
+msgstr ""
+
+#: lib/firmowid/invoicing/validations/not_matched.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is already matched with a payment. Unlink it first."
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/issuance.ex

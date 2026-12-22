@@ -299,6 +299,48 @@ defmodule Firmowid.Invoicing do
       select [:id, :internal_note]
     end
 
+    tool :skip_cost_invoice, CostInvoice, :skip_for_matching do
+      annotations title: "Skip cost invoice in matching",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Skip a cost invoice settled outside the connected bank accounts, only when the user asks, so that " <>
+                    "matching no longer looks for its payment. Call it once per invoice; several calls share one " <>
+                    "approval. An invoice matched with a payment must be unlinked first, in an approval of its own, and a " <>
+                    "correction is settled with the invoice it corrects. Undo with restore_cost_invoice. Requires an accountant or administrator."
+
+      select [:id, :invoice_identifier, :skip_invoicing]
+    end
+
+    tool :restore_cost_invoice, CostInvoice, :restore_for_matching do
+      annotations title: "Restore skipped cost invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Return a skipped cost invoice to payment matching when the user asks. Call it once per invoice. " <>
+                    "Requires an accountant or administrator."
+
+      select [:id, :invoice_identifier, :skip_invoicing]
+    end
+
+    tool :delete_cost_invoice, CostInvoice, :destroy do
+      annotations title: "Delete cost invoice",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Delete a cost invoice read from an uploaded file, together with that file, only when the user asks. " <>
+                    "It cannot be undone and unlinks the invoice's payments. An invoice from KSeF cannot be deleted; " <>
+                    "offer skip_cost_invoice instead. Call it once per invoice. Requires an administrator."
+
+      select [:id, :invoice_identifier]
+    end
+
     tool :list_counterparties, Counterparty, :list do
       annotations title: "List counterparties",
                   read_only_hint: true,
@@ -1085,6 +1127,8 @@ defmodule Firmowid.Invoicing do
       define :add_cost_invoice_from_file, action: :add_from_file, args: [:file]
       define :toggle_cost_invoice_skip, action: :toggle_skip
       define :settle_cost_invoice_history, action: :settle_history, args: [:skip]
+      define :skip_cost_invoice, action: :skip_for_matching
+      define :restore_cost_invoice, action: :restore_for_matching
       define :destroy_cost_invoice, action: :destroy
 
       define :link_cost_invoice_counterparty,

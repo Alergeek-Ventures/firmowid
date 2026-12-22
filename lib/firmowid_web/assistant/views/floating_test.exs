@@ -866,15 +866,18 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(same.view, same.id, "Czynsz")
     assert has_element?(same.view, "#{same.id} [data-refusal]", "To niczego nie zmienia")
 
-    malformed =
-      open_plan(conn, owner, "create_expected_transaction", %{input: %{date: "2026-11-20"}})
+    for input <- [
+          %{date: "2026-11-20"},
+          %{date: "jutro", amount: %{amount: "-1", currency: "PLN"}, description: "Czynsz"}
+        ] do
+      malformed = open_plan(conn, owner, "create_expected_transaction", %{input: input})
+      refute has_element?(malformed.view, "#{malformed.id} [data-refusal]")
 
-    refute has_element?(malformed.view, "#{malformed.id} [data-refusal]")
-
-    refute has_element?(
-             malformed.view,
-             "#{malformed.id} button[phx-click='approve']:not([disabled])"
-           )
+      refute has_element?(
+               malformed.view,
+               "#{malformed.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
 
     deleted = open_plan(conn, owner, "delete_expected_transaction", %{id: expected.id})
     assert has_element?(deleted.view, deleted.id, "Czynsz")
@@ -891,6 +894,33 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
              forecast.view,
              "#{forecast.id} button[phx-click='approve']:not([disabled])"
            )
+  end
+
+  test "a cost invoice card shows the skip, and a delete card for one from KSeF why it is refused",
+       %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+
+    invoice =
+      Ash.Seed.seed!(CostInvoice, %{
+        organization_id: owner.member.organization_id,
+        invoice_identifier: "FV/7/2026",
+        issue_date: ~D[2026-01-05],
+        due_date: ~D[2026-01-15],
+        seller_display_name: "Acme Sp. z o.o.",
+        amount: Money.new!(:PLN, -100),
+        ksef_number: "KSEF-7"
+      })
+
+    skipped = open_plan(conn, owner, "skip_cost_invoice", %{id: invoice.id})
+    assert has_element?(skipped.view, skipped.id, "Acme Sp. z o.o.")
+    assert has_element?(skipped.view, "#{skipped.id} del", "Czeka na dopasowanie")
+    assert has_element?(skipped.view, "#{skipped.id} ins", "Pomijana")
+    assert has_element?(skipped.view, "#{skipped.id} button[phx-click='approve']:not([disabled])")
+
+    deleted = open_plan(conn, owner, "delete_cost_invoice", %{id: invoice.id})
+    assert has_element?(deleted.view, "#{deleted.id} [data-refusal]")
+    refute has_element?(deleted.view, "#{deleted.id} [data-warning]")
+    refute has_element?(deleted.view, "#{deleted.id} button[phx-click='approve']:not([disabled])")
   end
 
   # Opens the assistant on a conversation that waits for approval of one tool call.

@@ -878,6 +878,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp tool_label("sync_bank_account_now"), do: gettext("Synchronize a bank account")
 
+  defp tool_label("skip_cost_invoice"), do: gettext("Skip the cost invoice in matching")
+  defp tool_label("restore_cost_invoice"), do: gettext("Restore the skipped cost invoice")
+  defp tool_label("delete_cost_invoice"), do: gettext("Delete the cost invoice")
   defp tool_label("create_expected_transaction"), do: gettext("Add an expected transaction")
   defp tool_label("update_expected_transaction"), do: gettext("Change the expected transaction")
   defp tool_label("delete_expected_transaction"), do: gettext("Delete the expected transaction")

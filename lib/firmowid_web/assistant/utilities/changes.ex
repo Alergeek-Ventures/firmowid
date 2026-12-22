@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Changes.InvalidChanges
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
@@ -51,7 +52,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
               skip_transaction_for_matching create_expected_transaction update_expected_transaction
-              delete_expected_transaction sync_bank_account_now)
+              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice sync_bank_account_now)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -64,6 +65,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @spec warning(String.t()) :: String.t() | nil
   def warning("delete_expected_transaction"),
     do: gettext("The expected transaction will be deleted for good. This cannot be undone.")
+
+  def warning("delete_cost_invoice"),
+    do: gettext("The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone.")
 
   def warning(_name), do: nil
 
@@ -89,7 +93,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  # The next four build the action's own changeset, so the card shows the values the action casts
+  # The next seven build the action's own changeset, so the card shows the values the action casts
   # and tells why it would reject the call.
   defp preview("skip_transaction_for_matching", %{"id" => id}, scope) do
     with {:ok, transaction} <- read(:transaction, id, scope, [:reconciliation_status]) do
@@ -99,11 +103,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
         transaction
         |> Finances.changeset_to_skip_transaction_for_matching(scope: scope)
         |> planned([{:transaction, id}], [
-          change(
-            gettext("Matching"),
-            gettext("Waiting for a match"),
-            gettext("Skipped in matching")
-          )
+          skip_change(transaction, true)
         ])
       end
     end
@@ -131,6 +131,38 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       expected
       |> Finances.changeset_to_destroy_manual_expected_transaction(scope: scope)
       |> planned([{:expected, id}], [])
+    end
+  end
+
+  defp preview("skip_cost_invoice", %{"id" => id}, scope) do
+    with {:ok, invoice} <- read(:cost, id, scope, [:reconciliation_status]) do
+      if invoice.skip_invoicing do
+        unchanged([{:cost, id}])
+      else
+        invoice
+        |> Invoicing.changeset_to_skip_cost_invoice(scope: scope)
+        |> planned([{:cost, id}], [skip_change(invoice, true)])
+      end
+    end
+  end
+
+  defp preview("restore_cost_invoice", %{"id" => id}, scope) do
+    with {:ok, invoice} <- read(:cost, id, scope, [:reconciliation_status]) do
+      if invoice.skip_invoicing do
+        invoice
+        |> Invoicing.changeset_to_restore_cost_invoice(scope: scope)
+        |> planned([{:cost, id}], [skip_change(invoice, false)])
+      else
+        unchanged([{:cost, id}])
+      end
+    end
+  end
+
+  defp preview("delete_cost_invoice", %{"id" => id}, scope) do
+    with {:ok, invoice} <- read(:cost, id, scope) do
+      invoice
+      |> Invoicing.changeset_to_destroy_cost_invoice(scope: scope)
+      |> planned([{:cost, id}], [])
     end
   end
 
@@ -358,19 +390,39 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp preview(_name, _arguments, _scope), do: :error
 
+  defp skip_change(record, skip?) do
+    current =
+      if record.reconciliation_status == :matched,
+        do: gettext("Matched with a payment"),
+        else: gettext("Waiting for a match")
+
+    skipped = gettext("Skipped in matching")
+
+    if skip?,
+      do: change(gettext("Matching"), current, skipped),
+      else: change(gettext("Matching"), skipped, current)
+  end
+
   # Keeps the record on the card, so that a plan of several calls shows which one is needless.
   defp unchanged(references), do: {:refused, references, gettext("This changes nothing. Reject the plan.")}
 
   defp planned(%{valid?: true}, references, changes), do: {:ok, references, changes}
 
-  # Only the action's own validations explain themselves to the user; a value that does not cast
-  # is a malformed call.
-  defp planned(%{errors: errors}, references, _changes) do
-    case Enum.find(errors, &is_struct(&1, InvalidChanges)) do
+  # Only the action's own validations explain themselves to the user; an error about a value the
+  # call sent means a malformed call.
+  defp planned(%{errors: errors, params: params}, references, _changes) do
+    case Enum.find(errors, &refusal?(&1, params)) do
       nil -> :error
       %{message: message} -> {:refused, references, Gettext.gettext(Firmowid.Gettext, message)}
     end
   end
+
+  defp refusal?(%InvalidChanges{}, _params), do: true
+
+  defp refusal?(%InvalidAttribute{field: field}, params),
+    do: not (is_map_key(params, field) or is_map_key(params, to_string(field)))
+
+  defp refusal?(_error, _params), do: false
 
   defp expected_changes(saved, changeset) do
     [
