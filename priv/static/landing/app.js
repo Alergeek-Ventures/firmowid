@@ -241,7 +241,7 @@
     { q: T.qa[0][0], a: T.qa[0][1],
       mini: el => { el.className = 'mini'; el.innerHTML = firm.slice(0, 10).map(v => `<span class="${v < 0 ? 'neg' : ''}" data-h="${Math.abs(v) / 21.6 * 100}"></span>`).join(''); setTimeout(() => $$('span', el).forEach((s, i) => { s.style.transitionDelay = i * 40 + 'ms'; s.style.height = s.dataset.h + '%'; }), 60); } },
     { q: T.qa[1][0], a: T.qa[1][1],
-      mini: el => { el.className = 'mini bar'; const c = ['#8B3F13', '#D2936D', '#E9C3AC', '#666', '#5f8f4f'], w = [41, 18, 9, 9, 23]; el.innerHTML = w.map((_, i) => `<span style="background:${c[i]}"></span>`).join(''); setTimeout(() => $$('span', el).forEach((s, i) => { s.style.transitionDelay = i * 90 + 'ms'; s.style.width = `calc(${w[i]}% - 2px)`; }), 60); } },
+      mini: el => { el.className = 'mini bar'; const c = ['#D2936D', '#E9C3AC', '#E6D7CE', '#666', '#5f8f4f'], w = [41, 18, 9, 9, 23]; el.innerHTML = w.map((_, i) => `<span style="background:${c[i]}"></span>`).join(''); setTimeout(() => $$('span', el).forEach((s, i) => { s.style.transitionDelay = i * 90 + 'ms'; s.style.width = `calc(${w[i]}% - 2px)`; }), 60); } },
     { q: T.qa[2][0], a: T.qa[2][1],
       mini: el => { el.className = 'mini cmp2'; el.innerHTML = `<span style="background:#D2936D;color:#000">${T.cmp[0]}</span><span style="background:#555">${T.cmp[1]}</span>`; setTimeout(() => { const s = $$('span', el); s[0].style.width = '92%'; s[1].style.width = '65%'; }, 60); } },
   ];

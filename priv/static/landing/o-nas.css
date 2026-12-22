@@ -18,7 +18,7 @@
 .ab-row p{max-width:58ch;font-size:17px;line-height:1.6;color:var(--g700)}
 .ab-row p+p{margin-top:14px}
 .ab-row a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r500)}
-.ab-row a:hover{color:var(--r700)}
+.ab-row a:hover{opacity:.65}
 .ab-row .ab-legal{font-size:15px}
 
 @media (max-width:860px){

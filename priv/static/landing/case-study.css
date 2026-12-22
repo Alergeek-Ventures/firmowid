@@ -3,7 +3,7 @@
 .cs main section{padding:0}
 .cs .wrap{width:min(1080px,calc(100% - 32px))}
 .cs-back{display:inline-block;margin-bottom:28px;font-size:var(--fs-14);font-weight:500;color:var(--g700)}
-.cs-back:hover{color:var(--r700)}
+.cs-back:hover{color:var(--ink)}
 .cs-text{margin-top:16px;max-width:58ch;font-size:var(--fs-18);line-height:var(--lh-body);color:var(--g700)}
 .cs-text a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--r500)}
 
@@ -19,15 +19,15 @@
 .hours__lab{font-size:var(--fs-14);color:var(--g700)}
 .hours__track{height:28px;background:var(--g100);border-radius:3px;overflow:hidden}
 .hours__bar{display:block;height:100%;border-radius:3px;transition:width 1.4s var(--ease)}
-.hours__bar--before{background:var(--r700)}
+.hours__bar--before{background:var(--r500)}
 .hours__bar--after{background:var(--keep);transition-delay:.5s}
 .hours__bar--before{width:100%}
 .hours__bar--after{width:10%}
 .js .hours:not(.in) .hours__bar{width:0}
 .hours__val{font-size:var(--fs-20);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .hours__val--keep{color:var(--keep)}
-.hours__note{margin-top:16px;font-family:var(--hand);font-size:var(--fs-24);color:var(--r700);rotate:-2deg;transform-origin:left;transition:opacity .6s 1.6s}
-.hours__arrow{position:absolute;right:20px;bottom:-40px;width:58px;stroke:var(--r700);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:opacity .6s 1.8s}
+.hours__note{margin-top:16px;font-family:var(--hand);font-size:var(--fs-24);color:var(--ink);rotate:-2deg;transform-origin:left;transition:opacity .6s 1.6s}
+.hours__arrow{position:absolute;right:20px;bottom:-40px;width:58px;stroke:var(--r500);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:opacity .6s 1.8s}
 .js .hours:not(.in) .hours__note,.js .hours:not(.in) .hours__arrow{opacity:0}
 
 /* facts */
@@ -35,15 +35,15 @@
 .facts{display:grid;grid-template-columns:repeat(3,1fr);margin:0}
 .facts>div{padding:24px 24px;border-left:1px solid var(--r200)}
 .facts>div:first-child{border-left:0;padding-left:0}
-.facts dt{font-size:var(--fs-12);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--r700)}
+.facts dt{font-size:var(--fs-12);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g600)}
 .facts dd{margin:8px 0 0;font-size:var(--fs-18);font-weight:600}
 
 /* story */
 .cs-story{padding:var(--sec) 0 0!important}
 .cs-story__grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,5vw,72px);align-items:center}
 .cs-place{position:relative;display:grid;place-items:center;aspect-ratio:6/5;background:var(--r100);border-radius:4px}
-.cs-place__art{width:72%;stroke:var(--r700);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.cs-place .hand{position:absolute;right:18px;bottom:14px;font-size:var(--fs-24);color:var(--r700)}
+.cs-place__art{width:72%;stroke:var(--r500);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.cs-place .hand{position:absolute;right:18px;bottom:14px;font-size:var(--fs-24);color:var(--ink)}
 
 /* quote */
 .cs-quote{padding:var(--sec) 0 0!important}
@@ -61,7 +61,7 @@
 @media (max-width:1100px){.probs{grid-template-columns:repeat(2,1fr)}}
 .prob{padding:24px 24px 24px;background:#fff;border:1px solid var(--g200);border-radius:4px}
 .prob__ico{display:grid;place-items:center;width:64px;height:64px;margin-bottom:16px;background:var(--r100);border-radius:50%}
-.prob__ico svg{width:34px;height:34px;fill:none;stroke:var(--r700);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.prob__ico svg{width:34px;height:34px;fill:none;stroke:var(--r500);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .prob h3{min-height:2.4em;font-size:var(--fs-20);line-height:var(--lh-snug);font-weight:600;letter-spacing:-.01em;text-wrap:balance}
 .prob p{margin-top:8px;font-size:var(--fs-16);line-height:var(--lh-body);color:var(--g700)}
 .cs-aside{margin-top:28px;max-width:62ch;font-size:var(--fs-16);line-height:var(--lh-body);color:var(--g700);padding-left:16px;border-left:2px solid var(--r500)}
@@ -78,7 +78,7 @@
 .mini-list{display:grid;gap:8px;width:100%;max-width:240px}
 .mini-list div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#fff;color:var(--ink);border-radius:3px;font-size:var(--fs-12);font-weight:500}
 .pill{font-style:normal;font-size:var(--fs-12);font-weight:700;letter-spacing:.04em;padding:4px 8px;border-radius:3px}
-.pill--ksef{background:var(--r100);color:var(--r700)}
+.pill--ksef{background:var(--r100);color:var(--ink)}
 .in .mini-list div{animation:csDrop .6s var(--ease) both}
 .in .mini-list div:nth-child(2){animation-delay:.2s}.in .mini-list div:nth-child(3){animation-delay:.4s}
 .mini-list__new{box-shadow:0 0 0 2px var(--r500)}
@@ -154,15 +154,15 @@
 .probs.solved .prob:nth-child(3),.probs.solved .prob:nth-child(3) *{transition-delay:.4s}
 .probs.solved .prob:nth-child(4),.probs.solved .prob:nth-child(4) *{transition-delay:.6s}
 .bridge{display:flex;flex-direction:column;align-items:center;margin-top:clamp(40px,5vw,64px)}
-.bridge .hand{font-size:var(--fs-32);color:var(--r700);rotate:-2deg}
-.bridge svg{width:34px;margin-top:8px;stroke:var(--r700);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset 1.2s var(--ease) .2s}
+.bridge .hand{font-size:var(--fs-32);color:var(--ink);rotate:-2deg}
+.bridge svg{width:34px;margin-top:8px;stroke:var(--r500);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset 1.2s var(--ease) .2s}
 .bridge.in svg{stroke-dashoffset:0}
 .cs-after{margin-top:0!important;padding-top:calc(var(--sec) + 120px)!important;background:linear-gradient(to bottom,#fff 0,var(--ink) 180px,var(--ink) 100%)!important}
 @media (prefers-reduced-motion:reduce){.prob__done{transition:none}.bridge svg{stroke-dashoffset:0}}
 
 /* first win, its own section */
 .cs-aha{padding:var(--sec) 0 0!important;text-align:center}
-.cs-aha .hand{font-size:var(--fs-40);color:var(--r700);rotate:-2deg}
+.cs-aha .hand{font-size:var(--fs-40);color:var(--ink);rotate:-2deg}
 .cs-aha__text{margin:16px auto 0;max-width:22ch;font-size:var(--fs-64);line-height:var(--lh-tight);font-weight:700;letter-spacing:-.03em;text-wrap:balance}
 
 /* result as paper sheets */
