@@ -39,9 +39,9 @@
 
     <%!-- Stays the form's first field: after a reconnect LiveView sends the form as a change of
     the first one, and a change of the NIP would fetch the data over the user's corrections. --%>
-    <.radio_group field={@form[:type]} aria-label={gettext("Type")}>
-      <:radio value="company">{gettext("Company / sole proprietorship")}</:radio>
-      <:radio value="individual">{gettext("Private individual")}</:radio>
+    <.radio_group field={@form[:type]} aria-label={gettext("Type")} class="justify-center">
+      <:radio value="company" icon="company">{gettext("Company / sole proprietorship")}</:radio>
+      <:radio value="individual" icon="user">{gettext("Private individual")}</:radio>
     </.radio_group>
 
     <div class="grid grid-rows-2 gap-16 md:grid-cols-2 md:grid-rows-1">
