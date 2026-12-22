@@ -183,7 +183,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
             </span>
 
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 class="role-section">
+              <h2 class="font-medium">
                 {LeavePresentation.reason_label(@selected_request.reason)}
               </h2>
               <span class="inline text-grey-600">|</span>
