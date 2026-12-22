@@ -125,7 +125,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
             :for={plan <- @plans}
             data-pricing-card
             class={[
-              "relative flex flex-col rounded-2xl px-6 py-7",
+              "relative flex flex-col rounded-2xl px-6 py-7 lg:px-4",
               if(plan.featured,
                 do: "rounded-b-none bg-grey-900 text-[#f5f1ea]",
                 else: "bg-(--landing-beige)"
@@ -145,7 +145,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
               {plan.name}
             </p>
             <p class={[
-              "mt-0 flex flex-wrap items-baseline gap-2 [&_>_span]:text-sm [&_strong]:text-3xl [&_strong]:leading-none [&_strong]:font-bold [&_strong]:tracking-[-0.04em] lg:[&_strong]:text-3xl",
+              "mt-0 flex flex-wrap items-baseline gap-2 lg:flex-col lg:flex-nowrap lg:items-start [&_>_span]:text-sm [&_strong]:text-3xl [&_strong]:leading-none [&_strong]:font-bold [&_strong]:tracking-[-0.04em] lg:[&_strong]:text-3xl",
               if(plan.featured, do: "[&_>_span]:text-grey-300", else: "[&_>_span]:text-grey-700")
             ]}>
               <strong
@@ -167,7 +167,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
               <span>{if plan.free?, do: gettext("forever"), else: gettext("/ month net")}</span>
             </p>
             <p class={[
-              "mt-5 mb-3 text-xs/normal",
+              "mt-5 mb-3 text-xs/normal lg:min-h-9 lg:text-balance",
               if(plan.featured, do: "text-rust-500", else: "text-(--landing-accent)")
             ]}>
               {plan.detail}
@@ -181,10 +181,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
             <.landing_button
               navigate={~p"/zarejestruj"}
               variant={if plan.featured, do: :rust, else: :pricing_outline}
-              class={[
-                "mt-10 py-0.5! leading-5! max-lg:w-full max-lg:px-2 lg:mt-auto",
-                plan.featured && "lg:px-0"
-              ]}
+              class="mt-10 py-0.5! leading-5! max-lg:w-full max-lg:px-2 lg:mt-auto lg:px-0.5 lg:text-sm"
               data-landing-cta="pricing_register"
               data-landing-plan={plan.key}
               data-landing-billing-period={@billing_period}
