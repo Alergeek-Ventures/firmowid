@@ -201,6 +201,41 @@ defmodule Firmowid.Invoicing.SalesInvoiceThirdPartyTest do
              )
   end
 
+  test "a unit without an identifier is read back from KSeF as a company with its whole name, an employee as a person",
+       %{scope: scope} do
+    unit = %{
+      role: :recipient,
+      full_name: "Szkoła Podstawowa nr 5",
+      country: "PL",
+      address: "ul. Szkolna 5"
+    }
+
+    described = Map.put(%{unit | role: :other}, :role_description, "Odbiorca")
+
+    employee = %{
+      role: :employee,
+      type: :individual,
+      given_name: "Jan Adam",
+      surname: "Kowalski",
+      country: "PL",
+      address: "ul. Pracownicza 1"
+    }
+
+    xml =
+      scope
+      |> issue!([unit, described, employee])
+      |> InvoiceRenderer.render_fa3(scope: scope)
+      |> IO.iodata_to_binary()
+
+    assert {:ok, %{third_parties: parties}} = SalesInvoiceParser.parse(xml)
+
+    assert [
+             %{role: :recipient, type: :company, full_name: "Szkoła Podstawowa nr 5"},
+             %{role: :other, type: :company, full_name: "Szkoła Podstawowa nr 5"},
+             %{role: :employee, type: :individual, given_name: "Jan Adam", surname: "Kowalski"}
+           ] = parties
+  end
+
   test "another organization's counterparty is not a buyer's party", %{scope: scope} do
     other = admin_fixture()
 
