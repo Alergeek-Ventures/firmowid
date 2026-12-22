@@ -25,6 +25,13 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
   }
 
   @key_rows [
+    {gettext_noop("KSeF: sending invoices and downloading purchases"),
+     [
+       gettext_noop("unlimited"),
+       gettext_noop("unlimited"),
+       gettext_noop("unlimited"),
+       gettext_noop("unlimited")
+     ]},
     {gettext_noop("Users"), :users},
     {gettext_noop("Banks"), :bank_institutions},
     {gettext_noop("Time tracking"),
@@ -46,13 +53,6 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
     {gettext_noop("Invoices and KSeF"),
      [
        {gettext_noop("Sales invoices"),
-        [
-          gettext_noop("unlimited"),
-          gettext_noop("unlimited"),
-          gettext_noop("unlimited"),
-          gettext_noop("unlimited")
-        ]},
-       {gettext_noop("KSeF: sending invoices and downloading purchases"),
         [
           gettext_noop("unlimited"),
           gettext_noop("unlimited"),
