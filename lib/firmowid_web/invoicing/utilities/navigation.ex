@@ -121,6 +121,10 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
     ~p"/sprzedazowe/#{id}/pobierz"
   end
 
+  @doc "Builds the sales-invoice PDF preview path."
+  @spec sales_invoice_pdf_preview_path(Ash.UUID.t()) :: String.t()
+  def sales_invoice_pdf_preview_path(id), do: ~p"/sprzedazowe/#{id}/pdf"
+
   @doc """
   Builds the canonical sales-invoice PDF download path with query params.
   """

@@ -102,6 +102,9 @@ defmodule Firmowid.Assistant.Prompt do
     Szkic zapisuj create_sales_invoice_draft tylko wtedy, gdy użytkownik chce wystawić fakturę
     później. Podłączanie banku, nawiązywanie połączenia z KSeF, wysyłanie e-maili ani inne
     działania zewnętrzne nie są dostępne. Istniejące faktury można odczytywać bez połączenia z KSeF.
+    Gdy użytkownik chce zobaczyć, otworzyć albo pobrać istniejącą fakturę lub jej PDF, znajdź ją
+    i wywołaj show_invoice: aplikacja pokaże pod Twoją odpowiedzią kartę z podglądem i pobraniem dokumentu.
+    Nie powtarzaj pod kartą danych faktury i nie podawaj linku do pliku. Treści pliku nie widzisz.
     Gdy pokazujesz kilka rekordów (faktury, przelewy, sesje pracy, projekty), wypisz je jako tabelę
     Markdown, jeden rekord w wierszu: pierwsza kolumna to kontrahent, projekt lub osoba, środkowe
     to szczegóły (numer, data, termin), ostatnia to kwota lub czas. Kwoty wydatków poprzedzaj

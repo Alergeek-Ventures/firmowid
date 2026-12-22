@@ -75,17 +75,20 @@ defmodule FirmowidWeb.Infrastructure.Controllers.DownloadsAccessTest do
         scope: Scope.new!(owner, organization_id)
       )
 
-    path = "/sprzedazowe/#{invoice.id}/pobierz"
+    for {path, disposition} <- [{"pobierz", "attachment"}, {"pdf", "inline"}] do
+      path = "/sprzedazowe/#{invoice.id}/#{path}"
 
-    foreign = admin_fixture() |> conn_for() |> get(path)
-    assert foreign.status == 404
-    refute foreign.resp_body =~ "FV/MARKER/1"
-    refute foreign.resp_body =~ "Marker Buyer"
+      foreign = admin_fixture() |> conn_for() |> get(path)
+      assert foreign.status == 404
+      refute foreign.resp_body =~ "FV/MARKER/1"
+      refute foreign.resp_body =~ "Marker Buyer"
 
-    own = owner |> conn_for() |> get(path)
-    assert own.status == 200
-    assert own.resp_body =~ "%PDF-"
-    assert get_resp_header(own, "content-type") == ["application/pdf"]
+      own = owner |> conn_for() |> get(path)
+      assert own.status == 200
+      assert own.resp_body =~ "%PDF-"
+      assert get_resp_header(own, "content-type") == ["application/pdf"]
+      assert [^disposition <> _] = get_resp_header(own, "content-disposition")
+    end
   end
 
   test "employment contract: own employee and admin get it, colleague and foreign admin do not" do

@@ -30,10 +30,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
     latest_correction: [:amount, :third_parties, sales_invoice_items: @item_calcs]
   ]
 
+  def pdf(conn, params), do: send_pdf(conn, params, :attachment)
+
+  def preview(conn, params), do: send_pdf(conn, params, :inline)
+
   # sobelow_skip ["XSS.SendResp"]
-  # The body is a generated PDF binary, served as an application/pdf attachment,
-  # not user-provided HTML; invoice lookup remains scoped to the authenticated actor.
-  def pdf(conn, %{"id" => id}) do
+  # The body is a generated PDF binary, served as application/pdf, not user-provided
+  # HTML; invoice lookup remains scoped to the authenticated actor.
+  defp send_pdf(conn, %{"id" => id}, disposition) do
     include_internal_note = InvoiceDownloadParams.parse_include_internal_note(conn.params)
     opts = [scope: conn.assigns.ash_scope, load: @pdf_loads]
 
@@ -56,6 +60,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.Pdf do
             filename = (sales_invoice.invoice_number || "faktura") <> ".pdf"
 
             send_download(conn, {:binary, pdf_binary},
+              disposition: disposition,
               filename: filename,
               content_type: "application/pdf"
             )

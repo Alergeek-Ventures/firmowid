@@ -6,6 +6,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
   alias Firmowid.Assistant
   alias Firmowid.Assistant.CodeMode
   alias Firmowid.Assistant.Conversation
+  alias Firmowid.Assistant.InvoiceCard
   alias Firmowid.Assistant.Prompt
   alias Firmowid.Assistant.Telemetry
   alias Firmowid.Assistant.ToolPolicy
@@ -48,7 +49,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
         otp_app: :firmowid,
         model: model,
         tools: Enum.map(tools, & &1.name),
-        extra_tools: CodeMode.tools(scope, tool_context),
+        extra_tools: [InvoiceCard.tool(scope) | CodeMode.tools(scope, tool_context)],
         actor: scope.actor,
         tenant: scope.tenant,
         # Only the analytics source, never the worker's private AshOban authorization context.
@@ -71,9 +72,11 @@ defmodule Firmowid.Assistant.Actions.Respond do
     end
   end
 
-  # Scripts only read, whatever they call.
+  # Scripts only read, whatever they call, and a card only shows an invoice.
   defp approve(call, tools) do
-    if call.name in CodeMode.names(), do: :ok, else: ToolPolicy.approve(call, tools)
+    if call.name in [InvoiceCard.name() | CodeMode.names()],
+      do: :ok,
+      else: ToolPolicy.approve(call, tools)
   end
 
   # Every iteration of a turn sends the same tools and instructions first. Marking the end of the

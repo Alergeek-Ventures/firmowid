@@ -40,6 +40,17 @@ defmodule Firmowid.Invoicing.Services.CostInvoicePdf do
     end
   end
 
+  @doc """
+  Returns the kind of document an invoice with its `blob` loaded has: a PDF, also one generated
+  from XML, a photo, which is served as it is, or none.
+  """
+  @spec format(CostInvoice.t()) :: :pdf | :image | :none
+  def format(%CostInvoice{ksef_number: number}) when not is_nil(number), do: :pdf
+  def format(%CostInvoice{blob: nil}), do: :none
+
+  def format(%CostInvoice{blob: %{blob_path: path}}),
+    do: if(String.ends_with?(path, [".pdf", ".xml"]), do: :pdf, else: :image)
+
   defp generate_base_pdf(%CostInvoice{ksef_number: ksef_number} = invoice, opts) when not is_nil(ksef_number),
     do: Ksef.generate(invoice, opts)
 

@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
   alias FirmowidUI.Invoicing.Components.SalesInvoice, as: InvoicePreview
   alias FirmowidUI.Invoicing.Issuance
   alias FirmowidWeb.Assistant.Components.Records
+  alias FirmowidWeb.Assistant.Components.SidePanel
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
   alias Phoenix.LiveView.Rendered
@@ -185,44 +186,25 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
   @spec panel(map()) :: Rendered.t()
   def panel(assigns) do
     ~H"""
-    <aside
-      id="assistant-invoice-panel"
-      class={["grid grid-rows-[auto_minmax(0,1fr)] bg-grey-50 min-block-0", @class]}
-      aria-label={title(@issuance)}
-    >
-      <div class="flex items-center gap-1 ps-4 pe-2 min-block-13">
-        <span class="flex-1 truncate font-medium text-grey-900">{title(@issuance)}</span>
-        <Button.button
-          type="button"
-          variant="ghost"
-          size="small"
-          class="min-block-9 min-inline-9 pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
-          phx-click="invoice_close"
-          aria-label={gettext("Close the invoice preview")}
-        >
-          <Lucideicons.x class="size-5" aria-hidden="true" />
-        </Button.button>
-      </div>
-      <div class="@container overflow-y-auto overscroll-contain px-4 pbs-1 pbe-8 md:px-6">
-        <IssuanceWidget.issuance
-          issuance={@issuance}
-          footer_logo_url={~p"/images/invoice_firmowid_logo.png"}
-          ksef_settings_url={Endpoint.url() <> SettingsNavigation.canonical_path(:ksef)}
-          call={@id}
-          stacked
-        >
-          <:actions>
-            <Button.button
-              type="button"
-              variant="ghost"
-              size="big"
-              phx-click="invoice_reject"
-              phx-value-call={@id}
-            >{gettext("Reject")}</Button.button>
-          </:actions>
-        </IssuanceWidget.issuance>
-      </div>
-    </aside>
+    <SidePanel.side_panel title={title(@issuance)} class={@class}>
+      <IssuanceWidget.issuance
+        issuance={@issuance}
+        footer_logo_url={~p"/images/invoice_firmowid_logo.png"}
+        ksef_settings_url={Endpoint.url() <> SettingsNavigation.canonical_path(:ksef)}
+        call={@id}
+        stacked
+      >
+        <:actions>
+          <Button.button
+            type="button"
+            variant="ghost"
+            size="big"
+            phx-click="invoice_reject"
+            phx-value-call={@id}
+          >{gettext("Reject")}</Button.button>
+        </:actions>
+      </IssuanceWidget.issuance>
+    </SidePanel.side_panel>
     """
   end
 

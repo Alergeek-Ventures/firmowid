@@ -6,10 +6,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias Ash.Error.Invalid
   alias AshAi.ChatUI.Tools
   alias Firmowid.Assistant
+  alias Firmowid.Assistant.InvoiceCard
   alias Firmowid.Core
   alias Firmowid.Core.UserRole
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Services.CostInvoicePdf
   alias Firmowid.Scope
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
@@ -188,7 +190,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       blocks: blocks(text, id),
       tools: tools,
       steps: steps(tools),
-      invoices: for(%{name: name, status: :done} = tool <- tools, name in @invoice_previews, do: tool.id)
+      invoices: for(%{name: name, status: :done} = tool <- tools, name in @invoice_previews, do: tool.id),
+      documents: for(%{status: :done} = tool <- tools, tool.name == InvoiceCard.name(), do: tool.id)
     }
   end
 
@@ -205,6 +208,63 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
         name in @invoice_previews do
       kind = if name == "preview_sales_invoice_correction", do: :correction, else: :invoice
       %{id: tool.id, kind: kind, arguments: tool.arguments}
+    end
+  end
+
+  @doc """
+  Returns the existing invoices the assistant showed, keyed by tool call, read with the user's
+  scope: one the user may not see, or no longer exists, is left out and gets no card.
+  """
+  @spec documents([map()], Scope.t()) :: %{String.t() => map()}
+  def documents(turns, scope) do
+    shown =
+      for %{role: :assistant, tools: tools} <- turns,
+          %{status: :done, arguments: %{"kind" => kind, "id" => id}} = tool <- tools,
+          tool.name == InvoiceCard.name(),
+          # The model may write the id in capitals; the invoice's own id is in lower case.
+          do: {tool.id, if(kind == "cost", do: :cost, else: :sales), String.downcase(id)}
+
+    documents =
+      shown
+      |> Enum.group_by(&elem(&1, 1), &elem(&1, 2))
+      |> Enum.flat_map(fn {kind, ids} ->
+        for invoice <- read_documents(kind, Enum.uniq(ids), scope),
+            do: {{kind, invoice.id}, Map.merge(record(kind, invoice), document(kind, invoice))}
+      end)
+      |> Map.new()
+
+    for {call_id, kind, id} <- shown,
+        document = documents[{kind, id}],
+        into: %{},
+        do: {call_id, document}
+  end
+
+  defp read_documents(:sales, ids, scope), do: read_records(:sales, ids, scope)
+
+  defp read_documents(:cost, ids, scope), do: :cost |> read_records(ids, scope) |> Ash.load!(:blob, scope: scope)
+
+  # The internal note stays out: a file taken from a conversation may be passed on, and the
+  # invoice's page offers the PDF with it.
+  defp document(:sales, invoice) do
+    %{
+      format: :pdf,
+      preview_url: Navigation.pdf_download_path(Navigation.sales_invoice_pdf_preview_path(invoice.id), false),
+      download_url: Navigation.sales_invoice_pdf_download_path(invoice, false)
+    }
+  end
+
+  # A photographed invoice has no PDF: its page shows and downloads the photo itself too.
+  defp document(:cost, invoice) do
+    case CostInvoicePdf.format(invoice) do
+      :none ->
+        %{format: :none, preview_url: nil, download_url: nil}
+
+      format ->
+        %{
+          format: format,
+          preview_url: Navigation.pdf_download_path(Navigation.cost_invoice_pdf_preview_path(invoice), false),
+          download_url: Navigation.cost_invoice_pdf_download_path(invoice, false)
+        }
     end
   end
 
@@ -831,6 +891,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("get_team_presence"), do: gettext("Check who works today")
   defp tool_label("list_projects"), do: gettext("Search projects")
   defp tool_label("get_sales_invoice"), do: gettext("Open a sales invoice")
+  defp tool_label("show_invoice"), do: gettext("Show an invoice")
   defp tool_label("preview_sales_invoice"), do: gettext("Check invoice details")
   defp tool_label("preview_sales_invoice_correction"), do: gettext("Check correction details")
   defp tool_label("list_analysis_entries"), do: gettext("Search analysis entries")
