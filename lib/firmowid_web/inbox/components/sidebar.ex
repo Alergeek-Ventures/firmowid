@@ -302,7 +302,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
       <span
         :if={@destination[:beta?]}
         id={"app-sidebar-beta-#{@destination.id}"}
-        class="ml-1.5 inline-block rounded bg-white/20 px-1.5 align-top text-xs"
+        class="ml-1.5 inline-block rounded bg-white/20 px-1.5 align-top text-xs/5"
         phx-hook="Tippy"
         data-tippy-content={
           gettext(
