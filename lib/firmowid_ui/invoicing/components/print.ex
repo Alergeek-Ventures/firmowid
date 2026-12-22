@@ -17,7 +17,7 @@ defmodule FirmowidUI.Invoicing.Components.Print do
   def a4_page(assigns) do
     ~H"""
     <div class={[
-      "relative mx-auto box-content flex min-h-[calc(842px-2*32px)] w-[calc(595px-2*32px)] flex-col bg-white p-8 print:h-auto print:min-h-0 print:w-full print:p-0",
+      "document-lines relative mx-auto box-content flex min-h-[calc(842px-2*32px)] w-[calc(595px-2*32px)] flex-col bg-white p-8 print:h-auto print:min-h-0 print:w-full print:p-0",
       @class
     ]}>
       {render_slot(@inner_block)}
@@ -38,7 +38,7 @@ defmodule FirmowidUI.Invoicing.Components.Print do
     ~H"""
     <.a4_page class="mt-4 print:static">
       <div class="flex h-full flex-col">
-        <div class="mt-6 flex-1 text-sm whitespace-pre-wrap text-grey-900">{@internal_note}</div>
+        <div class="mt-6 flex-1 text-sm/6 whitespace-pre-wrap text-grey-900">{@internal_note}</div>
 
         <div
           :if={@firmowid_branding}
