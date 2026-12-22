@@ -41,7 +41,10 @@ defmodule FirmowidWeb.DesignSystem.Components.EmptyState do
       <div :if={@icon != []} class="fw-empty-state-icon flex">{render_slot(@icon)}</div>
       <div class="fw-empty-state-content flex flex-col items-center">
         <p class="fw-empty-state-title font-medium">{@title}</p>
-        <div :if={@inner_block != []} class="max-w-md text-sm text-balance text-grey-600 in-data-invoice-screen:leading-snug">
+        <div
+          :if={@inner_block != []}
+          class="max-w-md text-sm text-balance text-grey-600 in-data-invoice-screen:leading-snug"
+        >
           {render_slot(@inner_block)}
         </div>
       </div>

@@ -29,7 +29,10 @@ defmodule FirmowidWeb.DesignSystem.Components.Alert do
     <div
       role={if(@tone == "danger", do: "alert", else: "status")}
       data-tone={@tone}
-      class={["fw-alert flex gap-3 rounded-lg p-4 text-sm in-data-invoice-screen:leading-snug", @class]}
+      class={[
+        "fw-alert flex gap-3 rounded-lg p-4 text-sm in-data-invoice-screen:leading-snug",
+        @class
+      ]}
       {@rest}
     >
       <Lucideicons.info :if={@tone == "neutral"} class="size-5 shrink-0 text-grey-700" />
