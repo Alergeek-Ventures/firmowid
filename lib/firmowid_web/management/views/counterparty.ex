@@ -130,10 +130,10 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="mx-auto my-4 grid w-full max-w-screen-2xl grid-cols-[96px_minmax(0,1fr)_96px] grid-rows-[repeat(5,max-content)] gap-x-10 gap-y-5">
+    <div class="mx-auto my-4 flex w-full max-w-screen-2xl flex-col gap-x-10 gap-y-5 xl:grid xl:grid-cols-[96px_minmax(0,1fr)_96px] xl:grid-rows-[repeat(5,max-content)]">
       <.back
         navigate={Navigation.counterparty_return_path(@params)}
-        class="col-start-1 row-start-1 self-center"
+        class="col-start-1 row-start-1 self-start xl:self-center"
       />
 
       <.page_header
@@ -182,7 +182,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   defp page_header(assigns) do
     ~H"""
-    <div class={["flex min-h-12 items-center justify-between gap-4", @class]}>
+    <div class={["flex min-h-12 flex-wrap items-center justify-between gap-4", @class]}>
       <p class="flex items-center gap-4 text-2xl/tight font-medium">
         {@counterparty.display_label}
         <span
@@ -264,10 +264,14 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   defp details_and_stats(assigns) do
     ~H"""
-    <div class={["grid gap-5", @stats && "grid-cols-[1.5fr_0.95fr]", @class]}>
+    <div class={[
+      "grid items-start gap-5",
+      (@stats || @vat_id) && "xl:grid-cols-[minmax(0,1.5fr)_minmax(0,0.95fr)]",
+      @class
+    ]}>
       <div class="space-y-5">
         <section class="rounded-lg bg-white p-6 shadow-card">
-          <div class="grid grid-cols-[minmax(0,265px)_minmax(0,322px)] gap-x-12 gap-y-6">
+          <div class="grid gap-x-12 gap-y-6 sm:grid-cols-[minmax(0,265px)_minmax(0,322px)]">
             <div class="space-y-6">
               <div class="space-y-1">
                 <p class="text-sm/snug text-grey-700">
@@ -288,25 +292,6 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
                   >
                     <.icon name="hero-document-duplicate" class="size-5" />
                   </.button>
-                </div>
-                <div
-                  :if={@vat_id}
-                  id="counterparty-vat-id-status"
-                  data-result={@vat_id.result}
-                  class="mbs-2 flex flex-col items-start gap-1"
-                >
-                  <.badge tone={@vat_id.tone}>{@vat_id.badge}</.badge>
-                  <dl
-                    :if={@vat_id.registers != []}
-                    id="counterparty-nip-registers"
-                    class="text-xs/snug text-grey-600"
-                  >
-                    <div :for={{register, answer} <- @vat_id.registers}>
-                      <dt class="inline">{register}:</dt>
-                      <dd class="inline">{answer}</dd>
-                    </div>
-                  </dl>
-                  <p :if={@vat_id.meta} class="text-xs/snug text-grey-600">{@vat_id.meta}</p>
                 </div>
               </div>
 
@@ -364,25 +349,6 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               </div>
             </div>
           </div>
-
-          <.alert
-            :if={@vat_id && @vat_id.problem}
-            id="counterparty-vat-id-alert"
-            tone="danger"
-            class="mbs-6"
-          >
-            {@vat_id.problem}
-            <:actions :if={@vat_id.fix?}>
-              <.link
-                kind="button"
-                variant="outline"
-                size="small"
-                navigate={Navigation.counterparty_edit_path(@counterparty.id, @params)}
-              >
-                {gettext("Correct the number")}
-              </.link>
-            </:actions>
-          </.alert>
         </section>
 
         <.live_component
@@ -398,52 +364,109 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         </section>
       </div>
 
-      <section
-        :if={@stats}
-        class="flex min-h-[318px] flex-col justify-between rounded-lg bg-white p-6 shadow-card"
-      >
-        <div class="space-y-6">
-          <h3 class="text-base/tight font-medium text-grey-900">{gettext("Statistics")}</h3>
-
-          <div :for={kind <- @stats.kinds} class="space-y-4">
-            <p class="flex items-center gap-2 text-sm/snug font-medium text-grey-900">
-              <span class={kind_dot_styles(kind.kind)} aria-hidden="true"></span>
-              {kind_heading(kind.kind)}
-            </p>
-
-            <div class="space-y-1">
-              <p class="text-sm/snug text-grey-700">{pgettext("invoice amount", "Paid")}</p>
-              <p class={kind_total_styles(kind.kind)}>
-                {money_to_string(kind.paid)}
-              </p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-5">
-              <div class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{gettext("Number of invoices")}</p>
-                <p class="text-base/snug text-black">{kind.count}</p>
-              </div>
-
-              <div class="space-y-1">
-                <p class="text-sm/snug text-grey-700">{gettext("Average invoice amount")}</p>
-                <p class="text-base/snug text-black">{money_to_string(kind.average)}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-6 border-t border-grey-200 pt-4">
-          <div class="flex items-center justify-between rounded-lg bg-grey-50 px-3 py-2">
-            <div class="space-y-1">
-              <p class="text-sm/snug text-grey-700">{gettext("Last invoice")}</p>
-              <p class="text-base/snug text-black">{format_date(@stats.last_invoice_date)}</p>
-            </div>
-
-            <.icon name="hero-document-text-solid" class="size-6 text-grey-700" />
-          </div>
-        </div>
-      </section>
+      <div :if={@stats || @vat_id} class="space-y-5">
+        <.verification :if={@vat_id} counterparty={@counterparty} vat_id={@vat_id} params={@params} />
+        <.statistics :if={@stats} stats={@stats} />
+      </div>
     </div>
+    """
+  end
+
+  attr :counterparty, :map, required: true
+  attr :vat_id, :map, required: true, doc: "the status from `vat_id_status/1`"
+  attr :params, :map, required: true
+
+  # What the registers say about the number: the conclusion, then each register's answer.
+  # TODO(design-review): provisional: a card of its own above the statistics (before: small
+  # print under the NIP). Alternative: below the statistics.
+  defp verification(assigns) do
+    ~H"""
+    <section
+      id="counterparty-vat-id-status"
+      data-result={@vat_id.result}
+      class="space-y-4 rounded-lg bg-white p-6 shadow-card"
+    >
+      <h3 class="text-base/tight font-medium text-grey-900">{gettext("Verification")}</h3>
+      <.badge tone={@vat_id.tone}>{@vat_id.badge}</.badge>
+
+      <.alert :if={@vat_id.problem} id="counterparty-vat-id-alert" tone="danger">
+        {@vat_id.problem}
+        <:actions :if={@vat_id.fix?}>
+          <.link
+            kind="button"
+            variant="outline"
+            size="small"
+            navigate={Navigation.counterparty_edit_path(@counterparty.id, @params)}
+          >
+            {gettext("Correct the number")}
+          </.link>
+        </:actions>
+      </.alert>
+
+      <dl
+        :if={@vat_id.registers != []}
+        id="counterparty-nip-registers"
+        class="divide-y divide-grey-200 text-sm/snug"
+      >
+        <div
+          :for={{register, answer} <- @vat_id.registers}
+          class="flex items-baseline justify-between gap-4 py-2"
+        >
+          <dt class="shrink-0 text-grey-700">{register}</dt>
+          <dd class="text-right text-black">{answer}</dd>
+        </div>
+      </dl>
+      <p :if={@vat_id.meta} class="text-xs/snug text-grey-600">{@vat_id.meta}</p>
+    </section>
+    """
+  end
+
+  attr :stats, :map, required: true
+
+  defp statistics(assigns) do
+    ~H"""
+    <section class="rounded-lg bg-white p-6 shadow-card">
+      <div class="space-y-6">
+        <h3 class="text-base/tight font-medium text-grey-900">{gettext("Statistics")}</h3>
+
+        <div :for={kind <- @stats.kinds} class="space-y-4">
+          <p class="flex items-center gap-2 text-sm/snug font-medium text-grey-900">
+            <span class={kind_dot_styles(kind.kind)} aria-hidden="true"></span>
+            {kind_heading(kind.kind)}
+          </p>
+
+          <div class="space-y-1">
+            <p class="text-sm/snug text-grey-700">{pgettext("invoice amount", "Paid")}</p>
+            <p class={kind_total_styles(kind.kind)}>
+              {money_to_string(kind.paid)}
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-5">
+            <div class="space-y-1">
+              <p class="text-sm/snug text-grey-700">{gettext("Number of invoices")}</p>
+              <p class="text-base/snug text-black">{kind.count}</p>
+            </div>
+
+            <div class="space-y-1">
+              <p class="text-sm/snug text-grey-700">{gettext("Average invoice amount")}</p>
+              <p class="text-base/snug text-black">{money_to_string(kind.average)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 border-t border-grey-200 pt-4">
+        <div class="flex items-center justify-between rounded-lg bg-grey-50 px-3 py-2">
+          <div class="space-y-1">
+            <p class="text-sm/snug text-grey-700">{gettext("Last invoice")}</p>
+            <p class="text-base/snug text-black">{format_date(@stats.last_invoice_date)}</p>
+          </div>
+
+          <.icon name="hero-document-text-solid" class="size-6 text-grey-700" />
+        </div>
+      </div>
+    </section>
     """
   end
 
