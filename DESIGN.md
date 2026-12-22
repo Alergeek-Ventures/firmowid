@@ -643,6 +643,7 @@ copy of one of them is drift.
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. |
 | Scope of a list | `segmented_control` | Pills, one active (for example active and archived). |
+| One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
 | Search | `search_field` | Grey field with a leading magnifier (`search_icon`, the Figma lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. |
 | Supplementary hint | `tooltip` | Tippy: the first waits 300ms, the next opens at once (see Motion); never the only place for essential information. |
@@ -688,7 +689,7 @@ expression of the Two Sides of the Ledger Rule.
 - **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding, about 34px tall. Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
 - **Focus:** the border deepens to `grey-700` (see Focus).
 - **Error:** the border turns red and a brick error bubble with an exclamation icon appears. In a form whose fields must not move, `reserve_error` keeps one line for the error under the field; `error_slot/1` keeps the same room for an error and a hint or a status that takes turns with it.
-- **Checkbox / Radio:** 16px squares with a 3px radius and graphite stroke.
+- **Checkbox / Radio:** 16px squares with a 3px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
 - **Switch:** the Figma "Toggle": a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
 
 ### Menus and Dropdowns

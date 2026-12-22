@@ -637,6 +637,40 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert Invoicing.get_counterparty!(saved.id, scope: scope).pesel == "44051401350"
   end
 
+  test "a typed EU company without a VAT number stays on the invoice only" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    buyer = %{
+      buyer_type: :company,
+      buyer_id: "12-34",
+      buyer_full_name: "Acme s.r.o.",
+      buyer_address: "Testowa 1, Praha",
+      buyer_country: "CZ"
+    }
+
+    draft =
+      Ash.Seed.seed!(
+        WizardState,
+        Map.merge(buyer, %{
+          organization_id: admin.member.organization_id,
+          buyer_other_tax_id: true
+        })
+      )
+
+    # A counterparty has no mark for such a number and would refuse it.
+    {:ok, draft} =
+      WizardState.update_counterparty(
+        draft,
+        Map.merge(buyer, %{buyer_address: "Nowa 2, Praha", save_buyer: true}),
+        scope: scope
+      )
+
+    assert draft.buyer_address == "Nowa 2, Praha"
+    assert draft.counterparty_id == nil
+    assert Invoicing.list_counterparties!(%{status: :all}, scope: scope) == []
+  end
+
   test "an individual abroad is a consumer identified by their country's number", %{
     conn: conn
   } do

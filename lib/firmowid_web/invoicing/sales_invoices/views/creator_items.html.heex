@@ -41,38 +41,17 @@
       <:rubric label={gettext("Invoice type")} id="invoice-kind-label">
         <% kind = @items_form[:ksef_invoice_kind] %>
         <div class="flex flex-col gap-3">
-          <div
-            role="radiogroup"
+          <.radio_group
+            field={kind}
+            size="big"
             aria-labelledby="invoice-kind-label"
             aria-describedby={if to_string(kind.value) == "advance", do: "invoice-kind-hint"}
-            class="flex flex-row flex-wrap items-baseline gap-x-8 gap-y-2"
           >
-            <label
-              :for={
-                {value, label} <- [
-                  {"vat",
-                   if(@current_org.is_vat_payer,
-                     do: gettext("VAT invoice"),
-                     else: gettext("Invoice")
-                   )},
-                  {"advance", gettext("Advance invoice")}
-                ]
-              }
-              class="cursor-pointer"
-            >
-              <input
-                type="radio"
-                name={kind.name}
-                id={"#{kind.id}-#{value}"}
-                value={value}
-                checked={to_string(kind.value) == value}
-                class="peer sr-only"
-              />
-              <span class="inline-block border-b-2 border-transparent pb-1 text-2xl/tight font-medium text-grey-600 transition-colors duration-150 ease-out peer-checked:border-grey-900 peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-(--focus-ring) peer-active:text-grey-900 hover:text-grey-800 peer-checked:hover:text-black">
-                {label}
-              </span>
-            </label>
-          </div>
+            <:radio value="vat">
+              {if @current_org.is_vat_payer, do: gettext("VAT invoice"), else: gettext("Invoice")}
+            </:radio>
+            <:radio value="advance">{gettext("Advance invoice")}</:radio>
+          </.radio_group>
           <p
             :if={to_string(kind.value) == "advance"}
             id="invoice-kind-hint"

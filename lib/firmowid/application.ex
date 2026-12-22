@@ -48,6 +48,7 @@ defmodule Firmowid.Application do
         Supervisor.child_spec({Cachex, name: :ksef}, id: :ksef_cache),
         Supervisor.child_spec({Cachex, name: :sidebar_status}, id: :sidebar_status_cache),
         Supervisor.child_spec({Cachex, name: :feature_flags}, id: :feature_flags_cache),
+        Supervisor.child_spec({Cachex, name: :registers}, id: :registers_cache),
         Firmowid.Core.Services.RegisterRateLimiter,
         {Firmowid.Core.Services.SignInCodeRateLimiter, clean_period: to_timeout(minute: 10)},
         {Firmowid.Core.Services.CompanyLookupRateLimiter, clean_period: to_timeout(minute: 10)},

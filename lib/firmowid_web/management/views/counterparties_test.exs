@@ -114,16 +114,12 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
     end)
 
     assert has_element?(view, "label[for='counterparty_tax_id']", "NIP/ID*")
-    assert has_element?(view, "button[phx-click='fetch_by_nip']", "Pobierz dane")
+    assert has_element?(view, "button[phx-click='fetch_by_nip'][aria-label='Pobierz dane']")
     refute has_element?(view, "#counterparty_tax_id[pattern]")
 
     view
     |> form("#counterparty-form", %{"counterparty" => %{"tax_id" => "526-104-08-28"}})
-    |> render_change()
-
-    view
-    |> element("button[phx-click='fetch_by_nip']")
-    |> render_click()
+    |> render_change(%{"_target" => ["counterparty", "tax_id"]})
 
     render_async(view)
 

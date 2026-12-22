@@ -4520,7 +4520,6 @@ msgstr ""
 #: lib/firmowid_web/landing/components/pricing.ex
 #: lib/firmowid_web/landing/components/primitives.ex
 #: lib/firmowid_web/management/views/counterparties.html.heex
-#: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Company"
 msgstr ""
@@ -4533,6 +4532,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Company / sole proprietorship"
 msgstr ""
@@ -8137,8 +8137,7 @@ msgstr ""
 msgid "Fees and commissions"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
-#: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/invoicing/components/register_lookup.ex
 #, elixir-autogen, elixir-format
 msgid "Fetch data"
 msgstr ""
@@ -9866,7 +9865,6 @@ msgid "Indisposition"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
-#: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Individual"
 msgstr ""
@@ -14608,6 +14606,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Private individual"
 msgstr ""
@@ -20687,6 +20686,7 @@ msgstr ""
 msgid "Two steps to start"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #: lib/firmowid_web/settings/components/profile_tab.ex

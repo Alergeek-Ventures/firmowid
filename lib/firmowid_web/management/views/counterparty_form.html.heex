@@ -37,6 +37,13 @@
       </div>
     </div>
 
+    <%!-- Stays the form's first field: after a reconnect LiveView sends the form as a change of
+    the first one, and a change of the NIP would fetch the data over the user's corrections. --%>
+    <.radio_group field={@form[:type]} aria-label={gettext("Type")}>
+      <:radio value="company">{gettext("Company / sole proprietorship")}</:radio>
+      <:radio value="individual">{gettext("Private individual")}</:radio>
+    </.radio_group>
+
     <div class="grid grid-rows-2 gap-16 md:grid-cols-2 md:grid-rows-1">
       <section class="flex flex-col gap-8">
         <div class="flex flex-col gap-4">
@@ -49,24 +56,18 @@
               <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
                 NIP/ID{if @form[:internal_id].value in [nil, ""], do: "*"}
               </label>
-              <div class="flex flex-wrap gap-3">
+              <div class="flex gap-3">
                 <.input
                   field={@form[:tax_id]}
                   autocomplete="off"
+                  phx-debounce="1000"
                   show_error={false}
-                  class="min-w-32 flex-1"
+                  class="min-w-0 flex-1"
                 />
-                <.button
-                  type="button"
-                  variant="secondary"
-                  size="small"
+                <RegisterLookup.lookup_button
+                  lookup={@lookup}
                   phx-click="fetch_by_nip"
-                  phx-value-nip={@form[:tax_id].value}
-                  disabled={RegisterLookup.loading?(@lookup)}
-                  class="w-[107px] bg-grey-200! text-grey-900! hover:bg-grey-300! active:bg-grey-400!"
-                >
-                  {gettext("Fetch data")}
-                </.button>
+                />
               </div>
               <div class="max-xl:col-span-full xl:col-start-2">
                 <RegisterLookup.register_lookup
@@ -83,16 +84,6 @@
                 class="col-start-2 mbe-6"
               />
             <% end %>
-
-            <label class="text-sm text-nowrap text-grey-700" for={@form[:type].id}>{gettext(
-              "Type"
-            )}</label>
-            <.input
-              field={@form[:type]}
-              type="select"
-              container_class="mbe-6"
-              options={[{gettext("Company"), :company}, {gettext("Individual"), :individual}]}
-            />
 
             <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:display_name].id}>
               {gettext("Display name")}

@@ -79,6 +79,9 @@ config :firmowid, :openai_enrichment_module, Firmowid.Test.Support.FixedDescript
 # so tests never wait for the real API; tests needing a response start a stub.
 config :firmowid, :openai_ex, base_url: "http://127.0.0.1:9/v1"
 
+# Tests answer for the same NIP in different ways.
+config :firmowid, :register_cache, false
+
 config :firmowid, :register_rate_limits, %{
   ceidg: %{every_ms: 0, max_wait_ms: 0},
   gus: %{every_ms: 0, max_wait_ms: 0},
