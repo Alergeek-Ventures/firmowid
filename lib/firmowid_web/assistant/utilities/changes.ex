@@ -28,6 +28,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.SalesInvoice.Preview
   alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
+  alias Firmowid.Invoicing.Services.SalesInvoiceCopy
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
@@ -72,6 +73,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
            ~w(connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
+              copy_sales_invoice_to_draft
               create_expected_transaction update_expected_transaction
               delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
               create_sales_invoice_client_link revoke_sales_invoice_client_link sync_bank_account_now
@@ -546,6 +548,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       if draft.skip_invoicing,
         do: :error,
         else: {:ok, counterparty_reference(nil, draft), invoice_changes(nil, draft)}
+    end
+  end
+
+  defp preview("copy_sales_invoice_to_draft", %{"input" => %{"invoice_id" => id} = input}, scope) do
+    with {:ok, sale_date} <- parse(&Date.from_iso8601/1, input["sale_date"]),
+         {:ok, due_date} <-
+           optional(input["due_date"], &parse(fn text -> Date.from_iso8601(text) end, &1)),
+         {:ok, copy} <-
+           result(SalesInvoiceCopy.draft_input(id, %{sale_date: sale_date, due_date: due_date}, scope)),
+         {:ok, draft} <- result(Invoicing.preview_sales_invoice(%{invoice: copy}, scope: scope)) do
+      {:ok, [{:sales, id} | counterparty_reference(nil, draft)],
+       invoice_changes(nil, draft) ++ settlement_changes(copy.settlement_entries)}
     end
   end
 
@@ -1299,6 +1313,22 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     |> Enum.reject(fn {_label, before, later} -> before == later end)
     |> Enum.map(fn {label, before, later} -> change(label, before, later) end)
     |> Kernel.++(item_changes(saved, revised))
+  end
+
+  # They change what the buyer pays, and here come from the copied invoice, not from the user.
+  defp settlement_changes(entries) do
+    for %{kind: kind, amount: amount, reason: reason} <- entries do
+      label =
+        if kind == :charge,
+          do: pgettext("sales invoice settlement", "Charges"),
+          else: pgettext("sales invoice settlement", "Deductions")
+
+      change(
+        label,
+        nil,
+        "#{reason} · #{amount |> Decimal.normalize() |> Decimal.to_string(:normal)}"
+      )
+    end
   end
 
   # Every field the review compares, so a revision changing any of them shows on the card.

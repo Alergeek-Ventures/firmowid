@@ -50,6 +50,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     * `:preview_invoice` / `:preview_correction` — read-only validated document previews
     * `:cancel` — cancel a KSeF-submitted invoice via zero-quantity correction
+    * `:copy_to_draft` — save a copy of an invoice as a new draft
     * `:create_client_link` / `:revoke_client_link` — the public link of an invoice and its corrections
     * `:wait_for_ksef_submissions` — wait for KSeF to accept or reject issued invoices
     * `:get_next_number` — get next available invoice number for date/format/series
@@ -90,6 +91,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
   alias Firmowid.Invoicing.SalesInvoiceTransaction
+  alias Firmowid.Invoicing.Services.SalesInvoiceCopy
   alias Firmowid.Invoicing.Signals
   alias Firmowid.Invoicing.Types.InvoiceInput
   alias Firmowid.Invoicing.Validations
@@ -1208,6 +1210,34 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       run Firmowid.Invoicing.Actions.CancelInvoice
     end
 
+    action :copy_to_draft, :struct do
+      description "Save a new draft with the data of an existing invoice after its corrections, and new dates."
+      constraints instance_of: __MODULE__
+
+      argument :invoice_id, :uuid_v7,
+        allow_nil?: false,
+        description: "ID of the invoice to copy."
+
+      argument :sale_date, :date,
+        allow_nil?: false,
+        description: "Of the new sale; for an advance invoice the day its payment arrived."
+
+      argument :due_date, :date,
+        description: "Required, except for a copy of an advance invoice without corrections, which has none."
+
+      run fn input, context ->
+        scope = %Scope{actor: context.actor, tenant: context.tenant}
+
+        with {:ok, draft} <-
+               SalesInvoiceCopy.draft_input(
+                 input.arguments.invoice_id,
+                 Map.take(input.arguments, [:sale_date, :due_date]),
+                 scope
+               ),
+             do: InvoicingDomain.draft_sales_invoice(%{input: draft}, scope: scope)
+      end
+    end
+
     action :create_client_link, :map do
       description "Return an issued invoice's public link, creating it when there is none."
 
@@ -1556,6 +1586,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :update_internal_note,
                        :generate_share_token,
                        :revoke_share_token,
+                       :copy_to_draft,
                        :create_client_link,
                        :revoke_client_link,
                        :link_counterparty,

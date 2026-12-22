@@ -3987,6 +3987,7 @@ msgstr ""
 msgid "Charge %{number}: reason"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice settlement"
@@ -6557,6 +6558,7 @@ msgstr ""
 msgid "Deduction %{number}: reason"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice settlement"
@@ -15998,6 +16000,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Save"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Save a copy of the invoice as a draft"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex

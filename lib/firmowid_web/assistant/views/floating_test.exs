@@ -777,6 +777,28 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     refute has_element?(plan.view, "#{plan.id} dt", "Termin płatności")
   end
 
+  test "the card of a copied draft names the invoice and shows what the draft will hold", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+
+    invoice =
+      owner
+      |> Scope.new!(owner.member.organization_id)
+      |> seed_draft(%{invoice_number: "FV/8/2026"})
+
+    plan =
+      open_plan(conn, owner, "copy_sales_invoice_to_draft", %{
+        input: %{invoice_id: invoice.id, sale_date: "2026-02-01", due_date: "2026-02-15"}
+      })
+
+    assert has_element?(plan.view, plan.id, "FV/8/2026")
+    assert has_element?(plan.view, "#{plan.id} ins", "Acme Sp. z o.o.")
+    assert has_element?(plan.view, "#{plan.id} ins", "Consulting")
+    assert has_element?(plan.view, "#{plan.id} dt", "Termin płatności")
+    assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+  end
+
   test "a draft card shows the invoice type it changes", %{conn: conn} do
     owner = admin_fixture(%{plan: :przedsiebiorca})
     draft = seed_draft(Scope.new!(owner, owner.member.organization_id))

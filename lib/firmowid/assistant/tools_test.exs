@@ -28,9 +28,10 @@ defmodule Firmowid.Assistant.ToolsTest do
   @writes ~w(skip_transaction_for_matching create_expected_transaction update_expected_transaction
              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
-             revoke_sales_invoice_client_link)a
+             revoke_sales_invoice_client_link copy_sales_invoice_to_draft)a
   @admin_writes [:delete_cost_invoice]
-  @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link)a
+  @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
+                    copy_sales_invoice_to_draft)a
   @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
                   archive_member restore_member accept_leave_request decline_leave_request
                   request_stripe_invoice)a
@@ -278,6 +279,110 @@ defmodule Firmowid.Assistant.ToolsTest do
              run(issuer, :create_sales_invoice_client_link, %{
                "input" => %{"invoice_id" => draft.id}
              })
+  end
+
+  test "a copied draft takes the corrected data and new dates, not the number or the payment", %{
+    scope: scope
+  } do
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{address: "ul. Sprzedawcy 3, Gdańsk"})
+
+    buyer = %{
+      sale_date: ~D[2026-01-05],
+      payment_method: :cash,
+      buyer_type: :company,
+      buyer_country: "PL",
+      buyer_id: "1111111111",
+      buyer_full_name: "Acme Sp. z o.o.",
+      buyer_address: "ul. Przykładowa 1, Warszawa"
+    }
+
+    item = %{
+      organization_id: scope.tenant,
+      index: 0,
+      name: "Consulting",
+      quantity: Decimal.new(1),
+      unit: "szt",
+      unit_price: Decimal.new(100),
+      vat_rate: "23"
+    }
+
+    invoice =
+      seed_sales_invoice(
+        scope,
+        Map.merge(buyer, %{paid_on: ~D[2026-01-05], sales_invoice_items: [item]})
+      )
+
+    seed_sales_invoice(
+      scope,
+      Map.merge(buyer, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        issue_date: ~D[2026-01-06],
+        locked_at: ~U[2026-01-06 10:00:00Z],
+        # A correction keeps an item it removes with a zero quantity.
+        sales_invoice_items: [
+          %{item | unit_price: Decimal.new(80)},
+          %{item | index: 1, name: "Removed", quantity: Decimal.new(0)}
+        ]
+      })
+    )
+
+    arguments = %{
+      "input" => %{
+        "invoice_id" => invoice.id,
+        "sale_date" => "2026-02-01",
+        "due_date" => "2026-02-15"
+      }
+    }
+
+    assert {:ok, _result} = run(issuer_scope(scope), :copy_sales_invoice_to_draft, arguments)
+
+    assert [draft] =
+             %{}
+             |> Invoicing.list_sales_invoices!(
+               scope: scope,
+               page: false,
+               load: [:sales_invoice_items]
+             )
+             |> Enum.filter(&is_nil(&1.invoice_number))
+
+    assert %{
+             buyer_id: "1111111111",
+             ksef_invoice_kind: :vat,
+             sale_date: ~D[2026-02-01],
+             due_date: ~D[2026-02-15],
+             paid_on: nil,
+             corrected_invoice_id: nil
+           } = draft
+
+    assert [%{name: "Consulting", unit_price: price}] = draft.sales_invoice_items
+    assert Decimal.equal?(price, 80)
+
+    seed_sales_invoice(
+      scope,
+      Map.merge(buyer, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        issue_date: ~D[2026-01-07],
+        locked_at: ~U[2026-01-07 10:00:00Z],
+        sales_invoice_items: [%{item | unit_price: Decimal.new(80), quantity: Decimal.new(0)}]
+      })
+    )
+
+    # A cancelled invoice is copied as it was before the correction that zeroed it.
+    copied =
+      Invoicing.copy_sales_invoice_to_draft!(
+        %{invoice_id: invoice.id, sale_date: ~D[2026-02-01], due_date: ~D[2026-02-15]},
+        scope: scope
+      )
+
+    assert [%{quantity: quantity, unit_price: price}] =
+             Ash.load!(copied, :sales_invoice_items, scope: scope).sales_invoice_items
+
+    assert Decimal.equal?(quantity, 1)
+    assert Decimal.equal?(price, 80)
   end
 
   test "another organization's records are out of reach", %{scope: scope} do
