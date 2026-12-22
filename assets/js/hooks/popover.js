@@ -26,6 +26,17 @@ export default {
       this.hidePopover();
       this.returnFocus();
     });
+    // Marks the popover while it is displayed, for styles elsewhere that depend on it. A
+    // `:has()` on the style attribute instead restyles the page on every style change in it.
+    this.el.addEventListener("phx:show-start", (event) => {
+      if (event.target === this.el) this.js().setAttribute(this.el, "data-popover-open", "");
+    });
+    this.el.addEventListener("phx:hide-end", (event) => {
+      if (event.target !== this.el) return;
+      this.js().removeAttribute(this.el, "data-popover-open");
+      // Reopened while it was still fading out, it ends up hidden: give the page its clicks back.
+      if (this.cleanUp) this.hidePopover();
+    });
     // Choosing a menu item closes the menu. Deferred so LiveView first handles the
     // item's own phx-click; focus returns to the trigger unless something else
     // (for example a modal opened by the item) has taken it.
@@ -84,6 +95,11 @@ export default {
     }
 
     this.cleanUp = autoUpdate(reference, this.el, () => {
+      // LiveView displays the popover a frame later. Hidden, it has no offset parent, so its
+      // position would be the page's instead of the row's, and focusing it there would scroll
+      // the page away. autoUpdate calls again once the popover gets its size.
+      if (this.el.getClientRects().length === 0) return;
+
       computePosition(reference, this.el, {
         placement: this.el.dataset.placement,
         strategy: this.el.dataset.strategy || "absolute",
