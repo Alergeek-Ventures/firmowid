@@ -172,3 +172,23 @@ img[data-progressive]:not([data-loaded]) {
   --text-3xl: 40px;
   --text-3xl--line-height: initial;
 }
+
+/* A size that declares no line height leaves a form control the 1.5rem of the forms plugin.
+   An invalid line height would make it inherit instead, so give the controls that value. */
+[data-invoice-screen]
+  :where(
+    input:not([type]),
+    input:where(
+      [type="text"], [type="email"], [type="url"], [type="password"], [type="number"], [type="date"],
+      [type="datetime-local"], [type="month"], [type="search"], [type="tel"], [type="time"], [type="week"]
+    ),
+    textarea,
+    select
+  ) {
+  --text-caps-sm--line-height: 1.5rem;
+  --text-xs--line-height: 1.5rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base--line-height: 1.5rem;
+  --text-h5--line-height: 1.5rem;
+  --text-lg--line-height: 1.5rem;
+}

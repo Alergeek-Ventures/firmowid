@@ -101,7 +101,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
         <h1 class="page-title">
           {heading(@owner?, @suspended?, @organization.display_name, @date)}
         </h1>
-        <p class="mt-4 text-h5 text-grey-700">
+        <p class="mt-4 role-lead text-grey-700">
           {lead(@owner?, @suspended?, @decision, @organization.display_name, @date)}
         </p>
 

@@ -265,7 +265,7 @@
               required
             />
 
-            <label class="role-label" for={@form[:is_different_mail_address].id}>{gettext(
+            <label class="role-label font-normal" for={@form[:is_different_mail_address].id}>{gettext(
               "Different correspondence address"
             )}</label>
             <.switch
@@ -275,7 +275,7 @@
             />
 
             <%= if Phoenix.HTML.Form.normalize_value("switch", @form[:is_different_mail_address].value) do %>
-              <label class="role-label" for={@form[:mail_address].id}>
+              <label class="role-label font-normal" for={@form[:mail_address].id}>
                 {gettext("Address")}
               </label>
               <.input
@@ -283,7 +283,7 @@
                 type="textarea"
                 is_tooltip={true}
               />
-              <label class="role-label" for={@form[:mail_country].id}>
+              <label class="role-label font-normal" for={@form[:mail_country].id}>
                 {gettext("Country")}
               </label>
               <.searchable_select

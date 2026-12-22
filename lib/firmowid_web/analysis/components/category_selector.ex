@@ -225,7 +225,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
               >
                 <.icon name="hero-plus-mini" class="size-4 shrink-0" />
                 <span class="shrink-0">{gettext("New category")}</span>
-                <span class="min-w-0 truncate role-body" data-combobox-create-name />
+                <span class="min-w-0 truncate font-medium" data-combobox-create-name />
               </FirmowidUI.Components.Button.button>
             </div>
             <div class="flex shrink-0 items-center justify-between gap-2 border-t border-grey-200 px-3 py-2 text-sm text-grey-700 pointer-fine:text-xs">
@@ -329,7 +329,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
     ~H"""
     <span
       :if={@appearance == "text" or (@appearance == "row" and length(@tags) <= 1)}
-      class="text-sm font-medium text-grey-900"
+      class="text-sm font-medium text-grey-900 in-data-invoice-screen:leading-normal"
       title={Enum.map_join(@tags, ", ", &tag_label/1)}
     >
       {if @tags == [], do: gettext("Unassigned"), else: Enum.map_join(@tags, ", ", &tag_label/1)}

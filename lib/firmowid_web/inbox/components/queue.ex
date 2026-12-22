@@ -951,7 +951,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
           phx-hook={@session && "Timer"}
           data-start_time={@session && DateTime.to_iso8601(@session.start_datetime)}
           class={[
-            "font-semibold tracking-[-0.02em] tabular-nums",
+            "leading-[normal] font-semibold tracking-[-0.02em] tabular-nums",
             if(@compact, do: "text-[2.5rem]", else: "text-[4rem]"),
             if(@session, do: "text-black", else: "text-grey-400")
           ]}

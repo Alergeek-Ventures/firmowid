@@ -182,7 +182,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
         >
           <Lucideicons.circle_alert class="size-5 shrink-0" aria-hidden="true" />
           <div>
-            <strong class="role-card-title-dense">{gettext("The response was interrupted")}</strong><p class="mbs-1 role-body">
+            <strong class="text-sm font-medium">{gettext("The response was interrupted")}</strong><p class="mbs-1 role-body">
               {Presentation.failure_message(@error)}
             </p>
           </div>

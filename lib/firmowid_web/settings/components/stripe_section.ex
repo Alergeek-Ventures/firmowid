@@ -308,8 +308,8 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
       <div :if={@activity != []} id="stripe-activity" class="flex flex-col gap-8">
         <section :for={{date, entries} <- days(@activity)} class="flex flex-col gap-3">
-          <h3 class="flex items-baseline gap-2 ps-5 role-label">
-            <span class="role-body text-grey-900">{day_name(date)}</span>
+          <h3 class="flex items-baseline gap-2 ps-5 text-sm role-secondary">
+            <span class="role-card-title-dense">{day_name(date)}</span>
             <span class="text-grey-600">{day_date(date)}</span>
           </h3>
           <ul class="flex flex-col gap-3">
@@ -675,7 +675,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
             <span :if={@row.buyer} class="role-body text-black max-md:block max-md:truncate">
               {@row.buyer}
             </span>
-            <span :if={!@row.buyer} class="text-base role-secondary max-md:block max-md:truncate">
+            <span :if={!@row.buyer} class="text-sm role-secondary max-md:block max-md:truncate">
               {gettext("Stripe payment")}
             </span>
             <span class="max-md:mbs-0.5 max-md:block">

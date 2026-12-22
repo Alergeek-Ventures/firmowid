@@ -111,7 +111,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
         ></.button>
 
         <div data-grip class="mx-auto mt-4 flex w-full max-w-[640px] touch-none flex-col gap-0.5">
-          <h2 class="flex flex-wrap items-baseline gap-x-2 text-[calc(16px+8px*var(--drawer-p))] font-semibold text-grey-900">
+          <h2 class="flex flex-wrap items-baseline gap-x-2 text-[calc(16px+8px*var(--drawer-p))] leading-[calc(21px+10px*var(--drawer-p))] font-semibold text-grey-900">
             <span class="wrap-break-word">{@split.base_name || gettext("Your company")}</span>
             <span
               :if={@split.legal_form}

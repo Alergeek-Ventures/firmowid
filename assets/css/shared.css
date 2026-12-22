@@ -137,7 +137,6 @@
   padding-inline: 2rem;
 }
 
-/* ── Page title: the H1 of a page, one spec for the app and onboarding (DESIGN.md) ── */
 /* Text roles (DESIGN.md "Text roles"): one utility per role. Colour and weight set with
    zero specificity, so ledger and status colours win. Never applied on invoice screens. */
 @utility role-section {
@@ -271,6 +270,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ── Page title: the H1 of a page, one spec for the app and onboarding (DESIGN.md) ── */
 @utility page-title {
   color: var(--color-grey-900);
   font-weight: 600;

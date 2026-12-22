@@ -547,5 +547,5 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
 
   defp heading_styles, do: "page-title"
 
-  defp lead_styles, do: "mt-4 text-h5 text-grey-700"
+  defp lead_styles, do: "mt-4 role-lead text-grey-700"
 end

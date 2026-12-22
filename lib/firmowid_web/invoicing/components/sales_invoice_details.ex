@@ -573,7 +573,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             readonly
             value={share_url(@invoice)}
             aria-label={gettext("Client link")}
-            class="h-7.5 min-w-0 flex-1 rounded-sm border border-grey-200 bg-grey-50 px-3 py-0 text-sm text-grey-900 in-data-invoice-screen:leading-6"
+            class="h-7.5 min-w-0 flex-1 rounded-sm border border-grey-200 bg-grey-50 px-3 py-0 text-sm text-grey-900"
           />
           <.button
             id="share-invoice-button"

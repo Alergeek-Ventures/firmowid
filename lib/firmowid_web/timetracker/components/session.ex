@@ -154,7 +154,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           disabled={parent_session.lockdown}
           variant="unstyled"
           class={[
-            "block max-w-full min-w-0 cursor-pointer truncate border-none text-xs font-medium text-grey-600 uppercase focus:ring-0 disabled:pointer-events-none",
+            "block max-w-full min-w-0 cursor-pointer truncate border-none text-xs/7 font-medium text-grey-600 uppercase focus:ring-0 disabled:pointer-events-none",
             row_control_styles()
           ]}
         >
