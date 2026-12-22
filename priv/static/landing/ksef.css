@@ -159,8 +159,6 @@
   .kquote__score{width:auto}
   .ks-hero__cta .btn{flex:1 1 100%}
 }
-/* no room for the trial button next to the menu, so it moves into the menu */
-@media (max-width:380px){.ks .nav__links>.btn--nav{display:none}.ks .menu__list .menu__trial{display:block}}
 @media (prefers-reduced-motion:reduce){
   .kbar__fill{transition:none}
 }
