@@ -52,7 +52,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
         phx-value-call={@id}
         aria-label={gettext("Open the invoice preview")}
       >
-        <div class="pointer-events-none zoom-[.2]" aria-hidden="true">
+        <div class="pointer-events-none zoom-[.2] leading-normal" aria-hidden="true">
           <InvoicePreview.sales_invoice
             sales_invoice={IssuanceWidget.without_personal_ids(@invoice)}
             show_vat={@issuance.show_vat}
