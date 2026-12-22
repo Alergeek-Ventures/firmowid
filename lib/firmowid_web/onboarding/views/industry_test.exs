@@ -4,12 +4,19 @@ defmodule FirmowidWeb.Onboarding.Views.IndustryTest do
   import Phoenix.LiveViewTest
 
   alias Firmowid.Core
+  alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.OnboardingFixtures
 
   @moduletag capture_log: true
 
   # What the stamp's timer sends the step when it has pressed.
   @go_on {:go_on, :industry}
+
+  # Other tests use up the hourly limit of the address every test comes from.
+  setup do
+    :ets.delete_all_objects(CompanyLookupRateLimiter)
+    :ok
+  end
 
   # A visitor who has opened the flow once, so the cookie with their token is in the connection.
   defp visitor do
