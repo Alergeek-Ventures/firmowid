@@ -89,12 +89,12 @@
           </g>
         </svg>
         <div class="flex flex-col items-center gap-1">
-          <p class="text-base font-medium text-grey-900">
+          <p class="role-card-title">
             {gettext("No sessions in %{month}",
               month: TimetrackerIndex.month_after_in(@selected_date)
             )}
           </p>
-          <p class="max-w-[288px] text-sm text-grey-600">
+          <p class="max-w-[288px] text-sm role-secondary">
             {gettext("Sessions from the time tracker will show up here, grouped by project.")}
           </p>
         </div>
@@ -232,11 +232,11 @@
         id="hours-record-summary"
         class="flex flex-col gap-5 rounded-sm border border-grey-100 bg-white p-6"
       >
-        <h2 class="text-lg font-semibold text-grey-900">{gettext("Summary")}</h2>
+        <h2 class="role-tile-title">{gettext("Summary")}</h2>
         <div class="flex flex-col gap-[3px]">
-          <p class="text-sm text-grey-600">{gettext("Hours worked")}</p>
+          <p class="text-sm role-secondary">{gettext("Hours worked")}</p>
           <p class={[
-            "text-2xl font-bold",
+            "role-figure",
             if(@total_duration == 0, do: "text-grey-600", else: "text-grey-900")
           ]}>
             <%!-- An empty month reads "0 h" (Figma), not the "0 s" of a short session. --%>
@@ -249,8 +249,8 @@
           :if={most_demanding = Enum.max_by(worked_projects, & &1.duration, fn -> nil end)}
           class="flex flex-col gap-1"
         >
-          <p class="text-sm text-grey-600">{gettext("Most time")}</p>
-          <p class="text-base font-medium text-grey-900">
+          <p class="text-sm role-secondary">{gettext("Most time")}</p>
+          <p class="role-card-title">
             {most_demanding.name} · {TimeFormatter.format_duration(most_demanding.duration)}
           </p>
         </div>
@@ -267,7 +267,7 @@
         class="flex flex-col gap-5 rounded-sm border border-grey-100 bg-white p-6"
       >
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 class="text-lg font-semibold text-grey-900">
+          <h2 class="role-tile-title">
             {gettext("Timesheet document")}
           </h2>
           <% pending_change? =
@@ -298,7 +298,7 @@
         />
         <p
           :if={!@current_hours_record && !month_in_progress? && !@can_use_hours_records}
-          class="text-sm text-grey-700"
+          class="role-body text-grey-700"
         >
           {@settings_before}<.link
             kind="unstyled"

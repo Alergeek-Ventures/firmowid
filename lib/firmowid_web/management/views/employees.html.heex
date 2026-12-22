@@ -218,7 +218,7 @@
                     Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
                   }
                   class={[
-                    "min-w-0 truncate hover:underline",
+                    "min-w-0 truncate role-card-title hover:underline",
                     if(@live_action == :archive, do: "text-grey-600", else: "text-grey-900")
                   ]}
                   title={employee.member.display_name}
