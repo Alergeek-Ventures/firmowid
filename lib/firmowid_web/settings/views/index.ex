@@ -1432,7 +1432,6 @@ defmodule FirmowidWeb.Settings.Views.Index do
             apps={@connected_apps}
             scope={:api}
             app_to_disconnect={@app_to_disconnect}
-            heading_class="text-h5"
           />
           <.live_component
             :if={@integration == :stripe}

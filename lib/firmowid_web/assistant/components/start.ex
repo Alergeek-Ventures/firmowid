@@ -26,7 +26,7 @@ defmodule FirmowidWeb.Assistant.Components.Start do
           do: gettext("Good morning, %{name}", name: @first_name),
           else: gettext("Good morning")}
       </h2>
-      <p class="role-body text-grey-700">
+      <p class="role-lead text-grey-700">
         {gettext(
           "Ask about invoices, transfers, the team or projects. I answer from your company's data and show where I got it from."
         )}

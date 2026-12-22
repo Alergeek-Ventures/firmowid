@@ -25,6 +25,7 @@ defmodule Storybook.Tokens do
     {"role-subsection", "14/20 600"},
     {"role-card-title", "16/24 500"},
     {"role-card-title-dense", "14/20 500"},
+    {"role-lead", "16/24 400"},
     {"role-body", "14/20 400"},
     {"role-secondary", "rozmiar elementu, 400"},
     {"role-label", "14/20 500"},

@@ -130,7 +130,7 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
       aria-label={gettext("Example")}
       class="flex flex-col gap-4 lg:border-l lg:border-grey-200 lg:ps-12"
     >
-      <h2 class="role-tile-title">{gettext("For example")}</h2>
+      <h2 class="role-section">{gettext("For example")}</h2>
       <p class="max-w-[85%] self-end rounded-md bg-grey-100 px-3 py-2 role-body text-grey-900">
         {gettext("Issue an invoice to Acme Sp. z o.o. for the rollout, 1,230 PLN net")}
       </p>

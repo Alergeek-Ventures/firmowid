@@ -316,7 +316,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       </div>
       <p
         :if={@delegation.status == :submitted}
-        class="mt-4 max-w-2xl role-body text-balance text-grey-700"
+        class="mt-4 max-w-2xl role-lead text-balance text-grey-700"
       >
         {gettext(
           "The employee has sent the signed settlement. Check the document and proof of expenses, then approve the settlement or return it for correction."
@@ -324,7 +324,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       </p>
       <p
         :if={@delegation.status == :complete}
-        class="mt-4 max-w-2xl role-body text-balance text-grey-700"
+        class="mt-4 max-w-2xl role-lead text-balance text-grey-700"
       >
         {gettext("The settlement has been approved.")}
       </p>

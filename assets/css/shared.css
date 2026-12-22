@@ -187,6 +187,13 @@
   }
 }
 
+/* The intro paragraph directly under a page title or greeting; keeps its own colour. */
+@utility role-lead {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 400;
+}
+
 /* No colour: body text is grey-700 by default (DESIGN.md) and text that is grey-900 stays so. */
 @utility role-body {
   font-size: var(--text-sm);
