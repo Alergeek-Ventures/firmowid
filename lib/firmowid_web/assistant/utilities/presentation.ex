@@ -806,6 +806,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp tool_label("restore_transaction_for_matching"), do: gettext("Restore a skipped transaction")
 
+  defp tool_label("sync_bank_account_now"), do: gettext("Synchronize a bank account")
+
   defp tool_label("list_expected_transactions"), do: gettext("Search expected transactions")
 
   defp tool_label("connect_expected_transaction_transactions"), do: gettext("Link payments to an expected transaction")

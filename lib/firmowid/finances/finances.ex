@@ -30,8 +30,8 @@ defmodule Firmowid.Finances do
                     "good, and an administrator has to connect the bank again in the settings. broken? is that last " <>
                     "failure. syncable? is false for manual accounts, while suspended_by_plan_at is set, and when the " <>
                     "requisition consent is not accepted or was deleted remotely. requisition_id joins to " <>
-                    "list_requisitions. No consent expiry date is stored; expiry shows as a requisition status of " <>
-                    "expired or rejected."
+                    "list_requisitions, which says when the consent ends. sync_limited_until in the future means the " <>
+                    "bank's daily limit is used up and no synchronization can start before that time."
 
       select [
         :id,
@@ -43,6 +43,7 @@ defmodule Firmowid.Finances do
         :owner_name,
         :is_default,
         :suspended_by_plan_at,
+        :sync_limited_until,
         :requisition_id,
         :inserted_at,
         :updated_at
@@ -68,10 +69,30 @@ defmodule Firmowid.Finances do
                     "accepted consents create accounts, rejected and expired ones no longer sync. " <>
                     "remote_deleted_at is set when GoCardless deleted a rejected or expired consent remotely. " <>
                     "The accounts this consent created carry its id as requisition_id in list_bank_accounts, " <>
-                    "so join on that; a pending consent with no such account created nothing yet. No consent " <>
-                    "expiry date is stored."
+                    "so join on that; a pending consent with no such account created nothing yet. access_expires_at " <>
+                    "is when an accepted consent ends and the bank has to be connected again; empty means the bank " <>
+                    "did not report it, not that the consent has no end."
 
-      select [:id, :status, :remote_deleted_at, :inserted_at, :updated_at]
+      select [:id, :status, :access_expires_at, :remote_deleted_at, :inserted_at, :updated_at]
+    end
+
+    tool :sync_bank_account_now, BankAccount, :sync_now do
+      annotations title: "Synchronize a bank account",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: true
+
+      description "Ask the bank for an account's new booked transactions now instead of waiting for the schedule. " <>
+                    "id is the account's id from list_bank_accounts. Only for an account with syncable? true whose " <>
+                    "sync_limited_until is empty or past: the bank allows a few synchronizations a day, and above " <>
+                    "that this returns an error with the time of the next one. The synchronization runs in the " <>
+                    "background, so success means it was queued, not that new transactions are in; " <>
+                    "latest_successful_sync_at of the account changes when it is done. Asking again meanwhile starts " <>
+                    "no second one. Requires an administrator."
+
+      select [:id, :name, :iban, :currency]
+      load [:latest_successful_sync_at]
     end
 
     tool :list_transaction_records, Transaction, :list do

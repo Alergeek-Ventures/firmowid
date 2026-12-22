@@ -457,6 +457,16 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(plan.view, "#{plan.id} ins", "PL61109010140000071219812874")
   end
 
+  test "a bank synchronization card names the account and can be approved", %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    account = bank_account_fixture!(owner, %{gocardless_id: "account-1"})
+
+    plan = open_plan(conn, owner, "sync_bank_account_now", %{id: account.id})
+
+    assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+    assert has_element?(plan.view, "#{plan.id} ins", account.iban)
+  end
+
   test "an add sessions card reads remote work the way the action casts it", %{conn: conn} do
     owner = admin_fixture(%{plan: :przedsiebiorca})
 

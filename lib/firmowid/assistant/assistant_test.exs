@@ -16,6 +16,7 @@ defmodule Firmowid.AssistantTest do
   alias Firmowid.Core.Member
   alias Firmowid.Core.Terms
   alias Firmowid.Finances
+  alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -23,6 +24,7 @@ defmodule Firmowid.AssistantTest do
   alias Firmowid.LLM
   alias Firmowid.LocalDate
   alias Firmowid.Scope
+  alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker.Project
 
   @moduletag capture_log: true
@@ -626,6 +628,45 @@ defmodule Firmowid.AssistantTest do
 
       assert id == invoice.id
     end)
+  end
+
+  test "the assistant queues one bank synchronization after approval and says when the limit ends",
+       %{owner: owner, scope: scope} do
+    account =
+      Ash.Seed.seed!(BankAccount, %{
+        organization_id: scope.tenant,
+        iban: "PL44114020040000300201355380",
+        currency: "PLN",
+        gocardless_id: "account-1"
+      })
+
+    tools = ToolPolicy.tools(scope)
+    tool = Enum.find(tools, &(&1.name == :sync_bank_account_now))
+
+    call = fn ->
+      AshAi.Tools.execute(tool, %{"id" => account.id}, %{actor: owner, tenant: scope.tenant})
+    end
+
+    assert ToolPolicy.approve(%{name: "sync_bank_account_now"}, tools) == :ask
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:ok, _result, _record} = call.()
+      assert {:ok, _result, _record} = call.()
+      assert [_job] = all_enqueued(worker: BankAccount.Worker.SyncTransactions)
+    end)
+
+    limited_until = DateTime.shift(DateTime.utc_now(:second), hour: 2)
+    Ash.Seed.update!(account, %{sync_limited_until: limited_until})
+
+    assert {:error, error} = call.()
+    assert error =~ TimeFormatter.format_local_datetime(limited_until)
+
+    accountant = user_in_org_fixture(scope.tenant, %{role: :accountant})
+
+    refute Enum.any?(
+             ToolPolicy.tools(Scope.new!(accountant, scope.tenant)),
+             &(&1.name == :sync_bank_account_now)
+           )
   end
 
   # The LLM is stubbed nowhere in these tests (no turn runs here), so this asserts the seam
