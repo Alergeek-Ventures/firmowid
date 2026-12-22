@@ -75,8 +75,22 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
         </div>
 
         <%= for turn <- @turns do %>
+          <ul
+            :if={turn.role == :user and turn.files != []}
+            id={"#{turn.id}-files"}
+            class="flex flex-col items-end gap-1.5 self-end max-inline-[85%] motion-safe:animate-step-in"
+            aria-label={gettext("Attached files")}
+          >
+            <li
+              :for={name <- turn.files}
+              class="flex items-center gap-2 rounded-[1rem] border border-grey-200 bg-white px-3 py-2 text-sm text-grey-900 max-inline-full"
+            >
+              <Lucideicons.file_text class="size-4 flex-none text-grey-600" aria-hidden="true" />
+              <span class="truncate" title={name}>{name}</span>
+            </li>
+          </ul>
           <p
-            :if={turn.role == :user}
+            :if={turn.role == :user and turn.text != ""}
             id={turn.id}
             class="self-end rounded-[1rem] border border-grey-200 bg-white px-3 py-2 text-base/normal wrap-anywhere whitespace-pre-wrap text-grey-900 max-inline-[85%] motion-safe:animate-step-in @min-[40rem]/assistant:max-inline-140"
             phx-no-format

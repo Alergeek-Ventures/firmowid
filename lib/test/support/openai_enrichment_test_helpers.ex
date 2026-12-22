@@ -37,6 +37,25 @@ defmodule Firmowid.Test.Support.OpenAIEnrichmentTestHelpers do
     {:ok, base_url}
   end
 
+  @doc "Stubs the reading of a file as cost invoice FV/1/2026 for 100 PLN from \"Supplier Sp. z o.o.\"."
+  @spec stub_openai_cost_invoice_extraction() :: {:ok, String.t()}
+  def stub_openai_cost_invoice_extraction do
+    stub_openai_document_extraction(
+      {:ok,
+       %{
+         "document_type" => "cost_invoice",
+         "seller" => "Supplier Sp. z o.o.",
+         "invoice_identifier" => "FV/1/2026",
+         "sale_date" => "2026-01-10",
+         "issue_date" => "2026-01-10",
+         "due_date" => "2026-01-24",
+         "total_amount" => 100.0,
+         "currency" => "PLN",
+         "items_list" => [%{"name" => "Service", "quantity" => 1, "price" => 100.0}]
+       }}
+    )
+  end
+
   @doc """
   Points OpenaiEx at a local stub that answers history reconciliation requests with
   `decide.(prompt)`: the map of the answer.

@@ -23,6 +23,9 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   alias FirmowidWeb.Assistant.Utilities.PageContext
   alias FirmowidWeb.Assistant.Utilities.Presentation
   alias FirmowidWeb.Infrastructure.Hooks.RequireOrganization
+  alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
+
+  @max_files 10
 
   @impl true
   def mount(_params, session, socket) do
@@ -43,6 +46,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
             document_error: nil,
             ksef_subscribed?: false
           )
+          |> allow_files()
           |> load_history()
 
         # History is ordered by creation; resume the conversation used most recently today.
@@ -119,6 +123,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           plan={@plan}
           conversation={@conversation}
           form_error={@form_error}
+          upload={assigns[:uploads][:file]}
           invoices={@invoices}
           documents={@documents}
           open_invoice={@open_invoice}
@@ -204,6 +209,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           plan={@plan}
           conversation={@conversation}
           form_error={@form_error}
+          upload={assigns[:uploads][:file]}
           invoices={@invoices}
           documents={@documents}
           open_invoice={@open_invoice}
@@ -253,6 +259,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   attr :plan, :map, required: true
   attr :conversation, :map, default: nil
   attr :form_error, :string, default: nil
+  attr :upload, :map, default: nil
   attr :invoices, :map, required: true
   attr :documents, :map, required: true
   attr :open_invoice, :string, default: nil
@@ -306,6 +313,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       status={@conversation_status}
       form_error={@form_error}
       history_open?={@history_open?}
+      upload={@upload}
     />
     <Start.suggestions
       :if={@start? and !@history_open?}
@@ -414,7 +422,28 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   end
 
   def handle_event("send", %{"message" => message, "conversation_id" => id}, socket) do
-    in_rendered(socket, id, fn -> String.trim(message) end)
+    files = files(socket)
+
+    cond do
+      id != client_conversation_id(socket.assigns.conversation) ->
+        {:noreply, changed_conversation(socket)}
+
+      # Sent now, the message would leave without the file.
+      not Enum.all?(files, & &1.done?) ->
+        {:noreply, assign(socket, :form_error, gettext("Wait until the files are uploaded."))}
+
+      true ->
+        send_message(String.trim(message), socket, files)
+    end
+  end
+
+  def handle_event("files", _params, socket) do
+    {socket, errors} = cancel_rejected_files(socket)
+    {:noreply, assign(socket, :form_error, if(errors != [], do: Enum.join(errors, " ")))}
+  end
+
+  def handle_event("remove_file", %{"ref" => ref}, socket) do
+    {:noreply, cancel_upload(socket, :file, ref)}
   end
 
   def handle_event(decision, %{"version" => version, "conversation-id" => id}, socket)
@@ -526,25 +555,83 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       else: {:noreply, changed_conversation(socket)}
   end
 
-  defp send_message("", socket) do
+  defp send_message(message, socket, files \\ [])
+
+  defp send_message("", socket, []) do
     {:noreply, assign(socket, :form_error, gettext("Write a message first."))}
   end
 
-  defp send_message(message, %{assigns: %{conversation: nil}} = socket) do
-    case Assistant.start_conversation(%{text: message}, scope: socket.assigns.ash_scope) do
-      {:ok, conversation} -> message_sent(socket, conversation)
-      {:error, error} -> operation_error(error, socket)
+  defp send_message(message, socket, files) do
+    params = %{text: message, attachments: Enum.map(files, &read_file(socket, &1))}
+
+    case start_or_continue(socket, params) do
+      {:ok, conversation} ->
+        # Only now: a message that was not sent keeps its files in the composer.
+        files
+        |> Enum.reduce(socket, &cancel_upload(&2, :file, &1.ref))
+        |> message_sent(conversation)
+
+      {:error, error} ->
+        operation_error(error, socket)
     end
   end
 
-  defp send_message(message, socket) do
-    params = %{text: message, expected_version: socket.assigns.conversation.version}
+  defp start_or_continue(%{assigns: %{conversation: nil}} = socket, params),
+    do: Assistant.start_conversation(params, scope: socket.assigns.ash_scope)
 
-    case Assistant.send_message(socket.assigns.conversation, params, scope: socket.assigns.ash_scope) do
-      {:ok, conversation} -> message_sent(socket, conversation)
-      {:error, error} -> operation_error(error, socket)
-    end
+  defp start_or_continue(%{assigns: %{conversation: conversation}} = socket, params) do
+    params = Map.put(params, :expected_version, conversation.version)
+    Assistant.send_message(conversation, params, scope: socket.assigns.ash_scope)
   end
+
+  # Files are for cost invoices, so only who may add those can attach them.
+  defp allow_files(socket) do
+    if Assistant.can_attach_files?(socket.assigns.ash_scope),
+      do:
+        allow_upload(
+          socket,
+          :file,
+          Keyword.put(CostInvoiceUpload.upload_options(), :max_entries, @max_files)
+        ),
+      else: socket
+  end
+
+  defp files(%{assigns: %{uploads: %{file: %{entries: entries}}}}), do: entries
+  defp files(_socket), do: []
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # path is the temporary file LiveView wrote the upload to; the client does not choose it.
+  defp read_file(socket, entry) do
+    consume_uploaded_entry(socket, entry, fn %{path: path} ->
+      {:postpone, %{file_name: entry.client_name, content_type: entry.client_type, data: File.read!(path)}}
+    end)
+  end
+
+  # Left in place, a rejected file would hold back the others. Returns why each was rejected.
+  defp cancel_rejected_files(socket) do
+    upload = socket.assigns.uploads.file
+
+    {valid, rejected} = Enum.split_with(upload.entries, & &1.valid?)
+    {_kept, surplus} = Enum.split(valid, @max_files)
+
+    errors =
+      for entry <- rejected, error <- Enum.take(upload_errors(upload, entry), 1) do
+        file_error(error, entry.client_name)
+      end
+
+    surplus_error =
+      if surplus == [],
+        do: [],
+        else: [gettext("You can attach up to %{count} files to one message.", count: @max_files)]
+
+    socket = Enum.reduce(rejected ++ surplus, socket, &cancel_upload(&2, :file, &1.ref))
+    {socket, errors ++ surplus_error}
+  end
+
+  defp file_error(:too_large, name), do: gettext("The file %{name} is larger than 8 MB.", name: name)
+
+  defp file_error(_not_accepted, name),
+    do: gettext("The file %{name} is not a PDF or an image (PNG, JPG, WEBP or GIF).", name: name)
 
   defp start_subject_conversation(socket, subject) do
     subject

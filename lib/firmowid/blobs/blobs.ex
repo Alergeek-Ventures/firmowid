@@ -184,7 +184,7 @@ defmodule Firmowid.Blobs do
   with `find_blob_with_cost_invoice/2` for duplicate recovery instead.
 
   Besides the Ash options, `opts` takes `:processing_metadata`, kept on a new
-  blob until it is read: a `"transaction_id"` there links the invoice to that
+  or requeued blob until it is read: a `"transaction_id"` there links the invoice to that
   transaction when they match (`Firmowid.Invoicing.InvoiceMatching.match_cost_invoice_to_transaction/3`).
   """
   @spec create_or_retry_cost_invoice_blob(String.t(), String.t(), String.t(), keyword()) ::
@@ -211,7 +211,7 @@ defmodule Firmowid.Blobs do
       {:error, %Invalid{} = error} ->
         if blob_checksum_conflict?(error) do
           checksum = UploadFingerprint.normalized_checksum(path, content_type, :cost_invoice)
-          handle_duplicate_cost_invoice_blob(checksum, scope)
+          handle_duplicate_cost_invoice_blob(checksum, processing_metadata, scope)
         else
           {:error, error}
         end
@@ -221,12 +221,12 @@ defmodule Firmowid.Blobs do
     end
   end
 
-  defp handle_duplicate_cost_invoice_blob(checksum, %Scope{} = scope) do
+  defp handle_duplicate_cost_invoice_blob(checksum, processing_metadata, %Scope{} = scope) do
     opts = [scope: scope]
 
     case find_blob_with_cost_invoice(checksum, opts) do
       {:ok, blob, cost_invoice} ->
-        recover_duplicate_cost_invoice_blob(blob, cost_invoice, opts)
+        recover_duplicate_cost_invoice_blob(blob, cost_invoice, processing_metadata, opts)
 
       {:error, :not_found} ->
         {:error, :blob_already_exists}
@@ -236,11 +236,16 @@ defmodule Firmowid.Blobs do
   defp recover_duplicate_cost_invoice_blob(
          %Blob{processing_target: :cost_invoice, processing_state: :failed} = blob,
          _cost_invoice,
+         processing_metadata,
          opts
        ) do
     with {:ok, _pending_blob} <-
            blob
-           |> Ash.Changeset.for_update(:mark_processing_pending, %{}, opts)
+           |> Ash.Changeset.for_update(
+             :mark_processing_pending,
+             %{processing_metadata: processing_metadata},
+             opts
+           )
            |> Ash.update(opts) do
       {:ok, :blob_reprocessing_started}
     end
@@ -249,6 +254,7 @@ defmodule Firmowid.Blobs do
   defp recover_duplicate_cost_invoice_blob(
          %Blob{processing_target: :cost_invoice, processing_state: state},
          cost_invoice,
+         _processing_metadata,
          _opts
        )
        when state in [:pending, :processing] do
@@ -259,11 +265,11 @@ defmodule Firmowid.Blobs do
     end
   end
 
-  defp recover_duplicate_cost_invoice_blob(_blob, %CostInvoice{} = cost_invoice, _opts) do
+  defp recover_duplicate_cost_invoice_blob(_blob, %CostInvoice{} = cost_invoice, _processing_metadata, _opts) do
     {:ok, {:existing_cost_invoice, cost_invoice}}
   end
 
-  defp recover_duplicate_cost_invoice_blob(_blob, nil, _opts) do
+  defp recover_duplicate_cost_invoice_blob(_blob, nil, _processing_metadata, _opts) do
     {:error, :blob_already_exists}
   end
 

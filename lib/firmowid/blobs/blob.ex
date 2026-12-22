@@ -201,9 +201,9 @@ defmodule Firmowid.Blobs.Blob do
     end
 
     update :mark_processing_pending do
-      description "Mark a blob as pending processing."
+      description "Mark a failed blob as pending processing, with the metadata of the new attempt."
       require_atomic? false
-      accept []
+      accept [:processing_metadata]
       change transition_state(:pending)
       change run_oban_trigger(:process_document_blobs)
     end

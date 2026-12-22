@@ -21,20 +21,7 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFileTest do
     admin = admin_fixture()
     transaction = transfer!(admin)
 
-    stub_openai_document_extraction(
-      {:ok,
-       %{
-         "document_type" => "cost_invoice",
-         "seller" => "Supplier Sp. z o.o.",
-         "invoice_identifier" => "FV/1/2026",
-         "sale_date" => "2026-01-10",
-         "issue_date" => "2026-01-10",
-         "due_date" => "2026-01-24",
-         "total_amount" => 100.0,
-         "currency" => "PLN",
-         "items_list" => [%{"name" => "Service", "quantity" => 1, "price" => 100.0}]
-       }}
-    )
+    stub_openai_cost_invoice_extraction()
 
     Req.Test.stub(:cost_invoice_file, fn conn ->
       assert conn.host == "1.1.1.1"

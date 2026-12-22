@@ -115,7 +115,13 @@ defmodule Firmowid.Assistant.Conversation do
       description "Starts an independent conversation and enqueues its first response."
       primary? true
       accept []
-      argument :text, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 20_000]
+      argument :text, :string, constraints: [max_length: 20_000]
+
+      argument :attachments, {:array, :map},
+        default: [],
+        constraints: [max_length: 10],
+        sensitive?: true
+
       change relate_actor(:user)
       change transition_state(:running)
       change EnforceQuestionLimit
@@ -165,7 +171,13 @@ defmodule Firmowid.Assistant.Conversation do
       primary? true
       accept []
       require_atomic? false
-      argument :text, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 20_000]
+      argument :text, :string, constraints: [max_length: 20_000]
+
+      argument :attachments, {:array, :map},
+        default: [],
+        constraints: [max_length: 10],
+        sensitive?: true
+
       argument :expected_version, :integer, allow_nil?: false
       validate compare(:expected_version, is_equal: :version), message: "stale_conversation"
       change transition_state(:running)
@@ -349,5 +361,6 @@ defmodule Firmowid.Assistant.Conversation do
     belongs_to :user, Firmowid.Core.User, allow_nil?: false
     belongs_to :organization, Firmowid.Core.Organization, allow_nil?: false
     has_many :messages, Firmowid.Assistant.Message, sort: [id: :asc]
+    has_many :attachments, Firmowid.Assistant.Attachment
   end
 end

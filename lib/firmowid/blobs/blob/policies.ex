@@ -106,6 +106,12 @@ defmodule Firmowid.Blobs.Blob.Policies do
                    )
     end
 
+    policy action(:mark_processing_pending) do
+      description "The roles that add cost invoices have a cost invoice file that failed read again."
+      forbid_unless expr(processing_target == :cost_invoice)
+      authorize_if {AtLeastRole, role: :accountant}
+    end
+
     policy [action(:create_blob), {AtLeastRole, role: :employee}] do
       authorize_if always()
     end

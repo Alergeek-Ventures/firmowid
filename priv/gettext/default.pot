@@ -1560,6 +1560,11 @@ msgstr ""
 msgid "Add a charge or deduction"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Add a cost invoice from the file"
+msgstr ""
+
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Add a file"
@@ -2745,6 +2750,11 @@ msgstr ""
 msgid "Attach a *ticket*, e.g. a train, bus, plane or public transport ticket used during the business trip."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/controls.ex
+#, elixir-autogen, elixir-format
+msgid "Attach a cost invoice"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #, elixir-autogen, elixir-format
 msgid "Attach an *accommodation booking* and a *payment confirmation*. This applies, for example, when the accommodation was booked through Booking or a similar service and the property did not issue an invoice. In that case, add the booking document and proof that the accommodation was paid for."
@@ -2753,6 +2763,12 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Attach tickets and receipts. Fill in the required details. We will fill in amounts and invoice numbers automatically."
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/controls.ex
+#: lib/firmowid_web/assistant/components/transcript.ex
+#, elixir-autogen, elixir-format
+msgid "Attached files"
 msgstr ""
 
 #: lib/firmowid_web/management/components/leaves_tab.ex
@@ -8205,6 +8221,11 @@ msgstr ""
 #: lib/firmowid/invoicing/sales_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "Field is required"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "File"
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
@@ -14940,6 +14961,11 @@ msgstr ""
 msgid "Read the document"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Read the invoice file"
+msgstr ""
+
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "Read-only access, no payments."
@@ -15293,6 +15319,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Remove the file"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/controls.ex
+#, elixir-autogen, elixir-format
+msgid "Remove the file %{name}"
 msgstr ""
 
 #: lib/firmowid_web/support/components/form.ex
@@ -18797,6 +18828,16 @@ msgstr ""
 msgid "The file %{file} will contain all documents whose %{dates} falls in the current month."
 msgstr ""
 
+#: lib/firmowid_web/assistant/views/floating.ex
+#, elixir-autogen, elixir-format
+msgid "The file %{name} is larger than 8 MB."
+msgstr ""
+
+#: lib/firmowid_web/assistant/views/floating.ex
+#, elixir-autogen, elixir-format
+msgid "The file %{name} is not a PDF or an image (PNG, JPG, WEBP or GIF)."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -21450,6 +21491,11 @@ msgstr ""
 msgid "Wait for KSeF"
 msgstr ""
 
+#: lib/firmowid_web/assistant/views/floating.ex
+#, elixir-autogen, elixir-format
+msgid "Wait until the files are uploaded."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Waiting"
@@ -22641,6 +22687,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "You can ask for another code in 30 seconds."
+msgstr ""
+
+#: lib/firmowid_web/assistant/views/floating.ex
+#, elixir-autogen, elixir-format
+msgid "You can attach up to %{count} files to one message."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -24193,6 +24244,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "link or unlink a transfer with an invoice, a salary or an expected payment, and restore a skipped transfer for matching,"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "linked if the invoice matches it"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/monthly_results.ex

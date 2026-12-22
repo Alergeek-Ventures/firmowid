@@ -60,19 +60,21 @@ defmodule Firmowid.AiTools do
     :forecast_taxes
   ]
 
-  # A file reaches a tool only from a client that hands one over by address, as ChatGPT does for
-  # files shared in a conversation; the assistant's chat and the API take no files.
+  # ChatGPT hands over a file shared in a conversation by its address; the assistant's chat keeps an
+  # attached file itself (add_cost_invoice_from_attachment), and the API takes no files.
   # An outside AI client reports problems with Firmowid's tools through send_feedback, since the
   # team cannot see its conversation; the assistant's conversations are stored in Firmowid, and an
   # API integration's developer reports problems themselves.
   @mcp_only [:add_cost_invoice_from_file, :send_feedback]
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
   # to the user, and the assistant reads it with wait_for_ksef_submissions when asked.
+  # wait_for_cost_invoice_files tells the assistant what an attached file became.
   # The rest change company data. The assistant shows each on its approval card before it runs; MCP
   # and the API have no such card, so they stay without these.
   # sync_bank_account_now takes its account from list_bank_accounts, which only the scripts read.
   @assistant_only [
     :wait_for_ksef_submissions,
+    :wait_for_cost_invoice_files,
     :sync_bank_account_now,
     :skip_transaction_for_matching,
     :create_expected_transaction,
@@ -80,7 +82,8 @@ defmodule Firmowid.AiTools do
     :delete_expected_transaction,
     :skip_cost_invoice,
     :restore_cost_invoice,
-    :delete_cost_invoice
+    :delete_cost_invoice,
+    :add_cost_invoice_from_attachment
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the
