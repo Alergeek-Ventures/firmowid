@@ -15,8 +15,8 @@
 :where(.fw-invoice-source-badge[data-variant="sales_ksef"]) { @apply bg-teal-200; }
 :where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-icon) { @apply size-4; }
 :where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-icon) { @apply size-5; }
-:where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-ksef) { @apply text-xs ; }
-:where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-ksef) { @apply text-xs; }
+:where(.fw-invoice-source-badge[data-size="small"] .fw-invoice-source-badge-ksef) { @apply text-[10px] leading-[1.55]; }
+:where(.fw-invoice-source-badge[data-size="big"] .fw-invoice-source-badge-ksef) { @apply text-xs/[1.4]; }
 :where(.fw-invoice-source-badge[data-variant="cost_ksef"] .fw-invoice-source-badge-ksef) { @apply text-[#013066]; }
 :where(.fw-invoice-source-badge[data-variant="sales_ksef"] .fw-invoice-source-badge-ksef) { @apply text-black; }
 /* FirmowidUI.Components.Link.link_text/1 */

@@ -634,7 +634,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
           </.rubric_label>
           <div class="flex flex-row flex-wrap gap-x-3 gap-y-4 justify-self-start">
             <div class="flex flex-col gap-2">
-              <label for={@items_form[:vat_exemption_type].id} class="text-sm text-grey-600">
+              <label for={@items_form[:vat_exemption_type].id} class="text-sm/snug text-grey-600">
                 {gettext("Exemption basis")}
               </label>
               <.input
@@ -649,7 +649,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
               <div class="flex flex-col gap-2">
                 <label
                   for={@items_form[:vat_exemption_basis].id}
-                  class="text-sm text-grey-600"
+                  class="text-sm/snug text-grey-600"
                 >
                   {gettext("Legal basis for the VAT exemption")}
                 </label>
@@ -692,7 +692,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                 "grid-cols-[min-content_1fr_repeat(6,min-content)]"
             end
           ]}>
-            <div class="col-start-2 -col-end-2 mb-1 grid grid-cols-subgrid py-1 text-sm text-grey-600">
+            <div class="col-start-2 -col-end-2 mb-1 grid grid-cols-subgrid py-1 text-sm/snug text-grey-600">
               <.error :if={@name_error} is_tooltip={true} target="name">
                 {@name_error}
               </.error>
@@ -984,7 +984,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
               :if={@quick_suggestions != []}
               class="col-start-2 -col-end-2 mt-8 flex flex-col gap-3"
             >
-              <p class="text-sm text-grey-600">{gettext("Add in one click")}</p>
+              <p class="text-sm/snug text-grey-600">{gettext("Add in one click")}</p>
               <%!-- One flat tile per item, no surface inside: the name, then what the click fills in. --%>
               <div class="grid grid-cols-3 gap-3 @max-3xl:grid-cols-1">
                 <.button
@@ -1002,7 +1002,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
                 >
                   <Lucideicons.plus class="mt-0.5 size-4 shrink-0 text-teal-700" />
                   <span class="flex min-w-0 flex-1 flex-col gap-1.5 self-stretch">
-                    <span class="line-clamp-2 text-sm font-medium wrap-anywhere text-grey-900">
+                    <span class="line-clamp-2 text-sm/snug font-medium wrap-anywhere text-grey-900">
                       {suggestion.name}
                     </span>
                     <.quick_suggestion_details
@@ -1031,34 +1031,34 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
       </div>
 
       <div class={[
-        "mt-10 ml-auto grid w-72 min-w-min grid-cols-[1fr_repeat(2,min-content)] items-center gap-2 border-t border-grey-200 pt-4 whitespace-nowrap",
+        "mt-10 ml-auto grid w-72 min-w-min grid-cols-[1fr_repeat(2,min-content)] items-center gap-2 border-t border-grey-200 pt-4 leading-snug whitespace-nowrap",
         if(Money.zero?(@summary.net_value), do: "text-grey-600", else: "text-black")
       ]}>
         <%= if @unit_vat? do %>
-          <p class="text-left text-sm text-grey-600">{gettext("Net total")}</p>
+          <p class="text-left text-sm/snug text-grey-600">{gettext("Net total")}</p>
           <p class="text-right">
             {Money.to_string!(@summary.net_value, currency_symbol: "")}
           </p>
           <p class="text-right">{@items_form[:currency].value}</p>
 
-          <p class="text-left text-sm text-grey-600">{gettext("VAT total")}</p>
+          <p class="text-left text-sm/snug text-grey-600">{gettext("VAT total")}</p>
           <p class="text-right">
             {Money.to_string!(@summary.vat_value, currency_symbol: "")}
           </p>
           <p class="text-right">{@items_form[:currency].value}</p>
         <% end %>
 
-        <p class="text-left text-sm text-grey-600">
+        <p class="text-left text-sm/snug text-grey-600">
           {if @unit_vat?, do: gettext("Gross total"), else: pgettext("sales invoice items", "Total")}
         </p>
-        <p class={["text-right", not @settlement.entries? && "text-2xl font-medium"]}>
+        <p class={["text-right", not @settlement.entries? && "text-2xl/tight font-medium"]}>
           {Money.to_string!(@summary.gross_value, currency_symbol: "")}
         </p>
         <p class="text-right">{@items_form[:currency].value}</p>
 
         <%= if @settlement.entries? do %>
           <%= if @settlement.charges do %>
-            <p class="text-left text-sm text-grey-600">
+            <p class="text-left text-sm/snug text-grey-600">
               {pgettext("sales invoice settlement", "Charges")}
             </p>
             <p class="text-right">
@@ -1068,7 +1068,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
           <% end %>
 
           <%= if @settlement.deductions do %>
-            <p class="text-left text-sm text-grey-600">
+            <p class="text-left text-sm/snug text-grey-600">
               {pgettext("sales invoice settlement", "Deductions")}
             </p>
             <p class="text-right">
@@ -1077,12 +1077,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
             <p class="text-right">{@items_form[:currency].value}</p>
           <% end %>
 
-          <p class="text-left text-sm text-grey-600">
+          <p class="text-left text-sm/snug text-grey-600">
             {if Decimal.negative?(@settlement.amount_due),
               do: pgettext("sales invoice settlement", "Overpayment to settle"),
               else: pgettext("sales invoice settlement", "Amount due")}
           </p>
-          <p id="settlement-amount-due" class="text-right text-2xl font-medium">
+          <p id="settlement-amount-due" class="text-right text-2xl/tight font-medium">
             {Money.to_string!(Money.new(@currency, Decimal.abs(@settlement.amount_due)),
               currency_symbol: ""
             )}
@@ -1269,7 +1269,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
     <div
       :if={@entries?}
-      class="col-span-full mt-3 mb-1 grid grid-cols-subgrid py-1 text-sm text-grey-600"
+      class="col-span-full mt-3 mb-1 grid grid-cols-subgrid py-1 text-sm/snug text-grey-600"
     >
       <p class="col-start-2">{pgettext("sales invoice settlement", "Reason")}</p>
       <p class="col-span-2 col-start-3">{pgettext("sales invoice settlement", "Kind")}</p>
@@ -1356,7 +1356,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     </.button>
 
     <div :if={@quick_suggestions != []} class="col-start-2 -col-end-2 mt-8 flex flex-col gap-3">
-      <p class="text-sm text-grey-600">{gettext("Add in one click")}</p>
+      <p class="text-sm/snug text-grey-600">{gettext("Add in one click")}</p>
       <div class="grid grid-cols-3 gap-3 @max-3xl:grid-cols-1">
         <.button
           :for={suggestion <- @quick_suggestions}
@@ -1370,10 +1370,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
         >
           <Lucideicons.plus class="mt-0.5 size-4 shrink-0 text-teal-700" />
           <span class="flex min-w-0 flex-1 flex-col gap-1.5 self-stretch">
-            <span class="line-clamp-2 text-sm font-medium wrap-anywhere text-grey-900">
+            <span class="line-clamp-2 text-sm/snug font-medium wrap-anywhere text-grey-900">
               {suggestion.reason}
             </span>
-            <span class="mt-auto flex items-baseline justify-between gap-3 text-sm tabular-nums">
+            <span class="mt-auto flex items-baseline justify-between gap-3 text-sm/snug tabular-nums">
               <span class="text-grey-600">
                 {if suggestion.kind == :charge,
                   do: pgettext("sales invoice settlement", "Charge"),
@@ -1451,7 +1451,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   defp quick_suggestion_details(assigns) do
     ~H"""
     <%!-- Pinned to the tile's bottom, so the details of neighbouring tiles share a line. --%>
-    <span class="mt-auto flex items-baseline justify-between gap-3 text-sm tabular-nums">
+    <span class="mt-auto flex items-baseline justify-between gap-3 text-sm/snug tabular-nums">
       <span class="text-grey-600">
         {Firmowid.Cldr.Number.to_string!(@suggestion.quantity)} {@suggestion.unit}
         <%= if @show_vat and @suggestion.vat_rate do %>
@@ -1538,15 +1538,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     ~H"""
     <%= if @for do %>
       <label for={@for} id={@id} class={["grid grid-cols-subgrid", @class]}>
-        <span class="text-sm font-medium text-grey-900 tabular-nums">{@number}.</span>
-        <span class="col-start-2 -col-end-1 pe-12 text-sm text-grey-600">
+        <span class="text-sm/snug font-medium text-grey-900 tabular-nums">{@number}.</span>
+        <span class="col-start-2 -col-end-1 pe-12 text-sm/snug text-grey-600">
           {render_slot(@inner_block)}
         </span>
       </label>
     <% else %>
       <p id={@id} class={["grid grid-cols-subgrid", @class]}>
-        <span class="text-sm font-medium text-grey-900 tabular-nums">{@number}.</span>
-        <span class="col-start-2 -col-end-1 pe-12 text-sm text-grey-600">
+        <span class="text-sm/snug font-medium text-grey-900 tabular-nums">{@number}.</span>
+        <span class="col-start-2 -col-end-1 pe-12 text-sm/snug text-grey-600">
           {render_slot(@inner_block)}
         </span>
       </p>

@@ -56,7 +56,7 @@
           <p
             :if={to_string(kind.value) != "vat"}
             id="invoice-kind-hint"
-            class="text-sm text-grey-600"
+            class="text-sm/snug text-grey-600"
           >
             <%= if to_string(kind.value) == "advance" do %>
               {gettext(

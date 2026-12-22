@@ -345,6 +345,9 @@ h5 18/26, lg 20/28, xl 23/28, 2xl 27/32 and 3xl 40/48 (the page title is 40/48 o
 exceptions are `leading-none` on icons, badges and fixed-height pills, and figures. The
 invoice document (preview and PDF), emails and the landing page keep their own line heights.
 
+### Invoices
+Invoices have their own typography: the list, sales and cost details, creator, edit, summary, preview, PDF and invoice-only modals. Do not apply the app's type scale or text roles to them, and do not restyle them when the app's text tokens change. Their `--text-*` values are pinned in `assets/css/app.css` under `[data-invoice-screen]` (set on the layout's `<main>` and the shared invoice page) and `.document-lines` (the A4 page and PDF body), with no line height per size. A component shared with the rest of the app keeps its invoice look through that scope. The sidebar and top bar belong to the app.
+
 ### Named Rules
 **The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for figures that must jump out, such as totals and big numbers; page titles are 600, except on invoice pages.
 

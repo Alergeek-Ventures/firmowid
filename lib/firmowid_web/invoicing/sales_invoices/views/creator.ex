@@ -1474,7 +1474,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
     ~H"""
     <div class="flex flex-col gap-4">
-      <div class="flex flex-row gap-4 text-sm text-grey-600">
+      <div class="flex flex-row gap-4 text-sm/snug text-grey-600">
         <div class="flex flex-row gap-1">
           <h2>
             {gettext("Invoice wizard")} |
@@ -1499,7 +1499,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
           </p>
         <% end %>
       </div>
-      <h1 :if={not @title_in_breadcrumb} class="text-2xl font-medium">
+      <h1 :if={not @title_in_breadcrumb} class="text-2xl/tight font-medium">
         {@title}
       </h1>
       <p :if={@pro_forma} id="invoice-pro-forma" class="-mbs-2 text-sm text-grey-700">

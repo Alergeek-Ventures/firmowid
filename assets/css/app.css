@@ -148,16 +148,27 @@ img[data-progressive]:not([data-loaded]) {
   }
 }
 
-/* Documents (invoice preview, PDFs) keep their own line spacing: text sizes set no
-   line height there, so it is inherited, as before the one-line-height-per-size scale. */
+/* Invoices have their own typography (DESIGN.md, "Invoices"): these values are fixed here,
+   so changing the app's text tokens does not move invoice screens or documents. No line
+   height per size: it is inherited. */
+[data-invoice-screen],
 .document-lines {
+  --text-caps-sm: 11px;
   --text-caps-sm--line-height: initial;
+  --text-xs: 12px;
   --text-xs--line-height: initial;
+  --text-sm: 14px;
   --text-sm--line-height: initial;
+  --text-base: 16px;
   --text-base--line-height: initial;
+  --text-h5: 18px;
   --text-h5--line-height: initial;
+  --text-lg: 20px;
   --text-lg--line-height: initial;
+  --text-xl: 23px;
   --text-xl--line-height: initial;
+  --text-2xl: 27px;
   --text-2xl--line-height: initial;
+  --text-3xl: 40px;
   --text-3xl--line-height: initial;
 }

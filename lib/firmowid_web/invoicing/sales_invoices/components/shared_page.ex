@@ -26,7 +26,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.SharedPage do
         <link phx-track-static rel="stylesheet" href={~p"/assets/app.css"} />
       </head>
 
-      <body class={@body_class}>
+      <body class={@body_class} data-invoice-screen>
         <.navbar class="py-4">
           <.navbar_logo />
         </.navbar>

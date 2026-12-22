@@ -167,7 +167,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
         />
 
         <%= if Enum.empty?(@bank_accounts) do %>
-          <p class="col-span-2 text-sm text-grey-700">
+          <p class="col-span-2 text-sm/snug text-grey-700">
             {gettext("None of your accounts is connected.")}
           </p>
           <.link
@@ -224,14 +224,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
                 @selected_bank_account.is_default and
                   @selected_bank_account.currency == @invoice.currency
               }
-              class="h-min rounded-full bg-moss-200 px-4 py-1 text-sm text-moss-700"
+              class="h-min rounded-full bg-moss-200 px-4 py-1 text-sm/snug text-moss-700"
             >
               <.currency_label kind={:default} currency={@selected_bank_account.currency} />
             </p>
 
             <p
               :if={@selected_bank_account.currency != @invoice.currency}
-              class="h-min rounded-full bg-brick-200 px-4 py-1 text-sm text-brick-700"
+              class="h-min rounded-full bg-brick-200 px-4 py-1 text-sm/snug text-brick-700"
             >
               <.currency_label kind={:account} currency={@selected_bank_account.currency} />
             </p>
@@ -247,11 +247,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
             </.button>
           </div>
 
-          <p class="text-sm text-grey-600">{pgettext("bank account", "Bank")}</p>
-          <p class="text-sm text-grey-700">{@selected_bank_account.institution_name}</p>
+          <p class="text-sm/snug text-grey-600">{pgettext("bank account", "Bank")}</p>
+          <p class="text-sm/snug text-grey-700">{@selected_bank_account.institution_name}</p>
 
-          <p class="text-sm text-grey-600">{pgettext("bank account", "Number")}</p>
-          <p class="text-sm text-grey-700">{@selected_bank_account.iban}</p>
+          <p class="text-sm/snug text-grey-600">{pgettext("bank account", "Number")}</p>
+          <p class="text-sm/snug text-grey-700">{@selected_bank_account.iban}</p>
         <% end %>
       </div>
 
@@ -297,7 +297,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
 
                 <p
                   :if={account.is_default and account.currency == @invoice.currency}
-                  class="mx-4 rounded-full bg-moss-200 px-3 py-1 text-sm whitespace-nowrap text-moss-700"
+                  class="mx-4 rounded-full bg-moss-200 px-3 py-1 text-sm/snug whitespace-nowrap text-moss-700"
                 >
                   <.currency_label kind={:default} currency={account.currency} />
                 </p>

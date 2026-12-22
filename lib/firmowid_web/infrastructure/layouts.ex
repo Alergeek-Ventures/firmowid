@@ -258,6 +258,17 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     match?(%{member: %{organization_id: _}}, assigns[:current_user]) and is_nil(assigns[:focused])
   end
 
+  # Invoice screens keep their production design: the text scale does not apply to them.
+  defp invoice_screen?(%{socket: %{view: view}} = assigns) do
+    case Module.split(view) do
+      ["FirmowidWeb", "Invoicing", kind | _] when kind in ["SalesInvoices", "CostInvoices"] -> true
+      ["FirmowidWeb", "Invoicing", "Views", "Index"] -> not match?(%{params: %{filter: :transactions}}, assigns)
+      _ -> false
+    end
+  end
+
+  defp invoice_screen?(_assigns), do: false
+
   defp impersonating?(%Firmowid.Core.User{} = user), do: not is_nil(Firmowid.Core.impersonator_id(user))
 
   defp impersonating?(_user), do: false

@@ -19,6 +19,7 @@
 
 <main
   data-layout={app_navigation?(assigns) && "sidebar"}
+  data-invoice-screen={invoice_screen?(assigns)}
   class={
     [
       is_nil(assigns[:no_padding]) &&

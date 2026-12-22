@@ -32,7 +32,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
     ~H"""
     <div class="flex flex-col gap-6">
       <div class="flex flex-row items-start justify-between">
-        <h2 class="text-h5 font-medium text-grey-900">{gettext("Document history")}</h2>
+        <h2 class="text-h5/[1.4] font-medium text-grey-900">{gettext("Document history")}</h2>
         <.button
           phx-click="hide_timeline"
           phx-target="#invoice-show"
@@ -77,7 +77,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
       <div class="flex flex-col gap-1">
         <div class="flex flex-row items-baseline gap-2">
           <span class={[
-            "text-sm font-medium",
+            "text-sm/[1.35] font-medium",
             if(@event.event in [:failed, :correction_failed],
               do: "text-brick-700",
               else: "text-grey-900"
@@ -85,11 +85,11 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
           ]}>
             {render_slot(@label)}
           </span>
-          <span class="text-sm text-grey-600 tabular-nums">
+          <span class="text-sm/[1.35] text-grey-600 tabular-nums">
             {format_datetime(@event.occurred_at)}
           </span>
         </div>
-        <span class="text-sm text-grey-700">
+        <span class="text-sm/[1.35] text-grey-700">
           {render_slot(@content)}
         </span>
       </div>
