@@ -44,6 +44,17 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
              "#invoicing-entries tr[id$='-row']:not([id='#{invoice.id}-row'])"
            )
 
+    # It unfolds under the original, and opens on the original's page.
+    purchases |> element("[id='#{invoice.id}-toggle']", "1 korekta") |> render_click()
+
+    {:ok, correction, _html} =
+      purchases
+      |> element("#invoicing-entries a", "KOR-PAYMENT-METHOD")
+      |> render_click()
+      |> follow_redirect(conn)
+
+    assert has_element?(correction, "#invoice-details", "Korekta KOR-PAYMENT-METHOD")
+
     first_payment =
       transaction_fixture!(user, invoice.seller, invoice.issue_date, "FIRST-INSTALLMENT")
 

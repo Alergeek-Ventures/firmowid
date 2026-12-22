@@ -3,7 +3,11 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
   use Ash.Resource.Actions.Implementation
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Invoicing.ProFormaInvoice.Document
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.WizardState
+  alias Firmowid.LocalDate
 
   require Logger
 
@@ -44,28 +48,101 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
 
     with {:ok, state} <- Ash.get(WizardState, input.arguments.state_id, opts),
          {:ok, state} <- Ash.load(state, [:items], opts) do
-      attrs = invoice_attributes(state, input.arguments)
-
-      if action_opts[:preview?] do
-        Invoicing.preview_sales_invoice(%{invoice: attrs}, opts)
-      else
-        result =
-          if input.arguments.draft do
-            Invoicing.draft_sales_invoice(%{input: attrs}, opts)
-          else
-            Invoicing.issue_sales_invoice(
-              %{input: attrs},
-              Keyword.update(opts, :context, %{analytics_source: :wizard}, fn context ->
-                Map.put(context, :analytics_source, :wizard)
-              end)
-            )
+      cond do
+        action_opts[:pro_forma?] ->
+          with {:ok, pro_forma} <- issue_pro_forma(state, input.arguments, opts) do
+            discard_state(state, opts)
+            {:ok, pro_forma}
           end
 
-        with {:ok, invoice} <- result do
-          discard_state(state, opts)
-          {:ok, invoice}
-        end
+        action_opts[:preview?] ->
+          preview(state, input.arguments, opts)
+
+        true ->
+          with {:ok, invoice} <- issue_and_link(state, input.arguments, opts) do
+            discard_state(state, opts)
+            {:ok, invoice}
+          end
       end
+    end
+  end
+
+  defp issue_and_link(%{pro_forma_id: nil} = state, arguments, opts), do: issue(state, arguments, opts)
+
+  # All or nothing: an invoice left without its link would let the pro forma get a second one.
+  defp issue_and_link(state, arguments, opts) do
+    opts =
+      Keyword.update(
+        opts,
+        :context,
+        %{warn_on_transaction_hooks?: false},
+        &Map.put(&1, :warn_on_transaction_hooks?, false)
+      )
+
+    Ash.transact(
+      [SalesInvoice, ProFormaInvoice],
+      fn ->
+        with {:ok, invoice} <- issue(state, arguments, opts),
+             {:ok, _invoice} <- connect_transfer(invoice, state.transaction_id, opts),
+             {:ok, pro_forma} <- Invoicing.get_pro_forma(state.pro_forma_id, opts),
+             {:ok, _pro_forma} <-
+               Invoicing.link_pro_forma_invoice(pro_forma, %{sales_invoice_id: invoice.id}, opts) do
+          # `Ash.transact/3` wraps it in an ok tuple.
+          invoice
+        end
+      end,
+      tenant: state.organization_id
+    )
+  end
+
+  defp connect_transfer(invoice, nil, _opts), do: {:ok, invoice}
+
+  defp connect_transfer(invoice, transaction_id, opts),
+    do: Invoicing.connect_sales_invoice_transactions(invoice, [transaction_id], opts)
+
+  defp issue(state, arguments, opts) do
+    attrs = invoice_attributes(state, arguments)
+
+    if arguments.draft do
+      Invoicing.draft_sales_invoice(%{input: attrs}, opts)
+    else
+      Invoicing.issue_sales_invoice(
+        %{input: attrs},
+        Keyword.update(opts, :context, %{analytics_source: :wizard}, fn context ->
+          Map.put(context, :analytics_source, :wizard)
+        end)
+      )
+    end
+  end
+
+  defp issue_pro_forma(state, %{number: number, should_send_email: should_send_email}, opts) do
+    with {:ok, document} <- preview_pro_forma(state, opts) do
+      %{document | invoice_number: String.trim(number)}
+      |> Document.attributes()
+      |> Map.put(:should_send_email, should_send_email)
+      |> Invoicing.issue_pro_forma(opts)
+    end
+  end
+
+  defp preview(%{ksef_invoice_kind: :pro_forma} = state, arguments, opts) do
+    with {:ok, document} <- preview_pro_forma(state, opts) do
+      {:ok, %{document | invoice_number: arguments[:invoice_number]}}
+    end
+  end
+
+  defp preview(state, arguments, opts),
+    do: Invoicing.preview_sales_invoice(%{invoice: invoice_attributes(state, arguments)}, opts)
+
+  # Validated as a VAT invoice sold today, which the pro forma would become. Its number belongs
+  # to another sequence, so it is not checked against the invoices.
+  defp preview_pro_forma(state, opts) do
+    attrs =
+      state
+      |> invoice_attributes(%{should_send_emails: false})
+      |> Map.merge(%{ksef_invoice_kind: :vat, sale_date: LocalDate.today()})
+
+    with {:ok, invoice} <- Invoicing.preview_sales_invoice(%{invoice: attrs}, opts) do
+      {:ok, Document.from_preview(invoice)}
     end
   end
 

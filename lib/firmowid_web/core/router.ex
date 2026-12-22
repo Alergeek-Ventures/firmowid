@@ -359,6 +359,7 @@ defmodule FirmowidWeb.Core.Router do
     get "/kosztowe/:id/pobierz-zestaw", CostInvoicePdf, :archive
     get "/sprzedazowe/:id/pobierz", Pdf, :pdf
     get "/sprzedazowe/:id/pdf", Pdf, :preview
+    get "/pro-forma/:id/pobierz", Invoicing.ProFormas.Controllers.Pdf, :pdf
     get "/pobierz-miesiac", Infrastructure.Controllers.FileDownload, :batch
     get "/czasosledz/projekty/csv", Csv, :salaries
     get "/czasosledz/projekty/:id/csv", Csv, :project
@@ -402,6 +403,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/sprzedazowe/:id/podsumowanie", Invoicing.SalesInvoices.Views.Summary, :summary
       live "/sprzedazowe/:id/edytuj", Invoicing.SalesInvoices.Views.Edit, :edit
       live "/sprzedazowe/:id", Invoicing.SalesInvoices.Views.Show, :show
+      live "/pro-forma/:id", Invoicing.ProFormas.Views.Show, :show
       live "/transakcje/:id", Invoicing.Transactions.Views.Show, :show
 
       live "/analiza", Analysis.Views.Dashboard, :index

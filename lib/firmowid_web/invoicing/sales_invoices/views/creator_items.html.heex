@@ -45,21 +45,28 @@
             field={kind}
             size="big"
             aria-labelledby="invoice-kind-label"
-            aria-describedby={if to_string(kind.value) == "advance", do: "invoice-kind-hint"}
+            aria-describedby={if to_string(kind.value) != "vat", do: "invoice-kind-hint"}
           >
             <:radio value="vat">
               {if @current_org.is_vat_payer, do: gettext("VAT invoice"), else: gettext("Invoice")}
             </:radio>
             <:radio value="advance">{gettext("Advance invoice")}</:radio>
+            <:radio value="pro_forma">{gettext("Pro forma")}</:radio>
           </.radio_group>
           <p
-            :if={to_string(kind.value) == "advance"}
+            :if={to_string(kind.value) != "vat"}
             id="invoice-kind-hint"
             class="text-sm/snug text-grey-600"
           >
-            {gettext(
-              "Paid in advance: in the next step you enter the date the payment was received, with no due date."
-            )}
+            <%= if to_string(kind.value) == "advance" do %>
+              {gettext(
+                "Paid in advance: in the next step you enter the date the payment was received, with no due date."
+              )}
+            <% else %>
+              {gettext(
+                "A request for payment, not an invoice: it does not go to KSeF and does not count as a sale. Once the client pays, you create an invoice from it."
+              )}
+            <% end %>
           </p>
         </div>
       </:rubric>

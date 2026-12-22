@@ -5,6 +5,7 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
   import FirmowidUI.Components.Button
 
   attr :invoice_number, :string, required: true
+  attr :label, :string, default: nil, doc: "names the number of a document that is not an invoice"
   attr :next_numbers_by_series, :map, default: %{}
   attr :warnings, :list, default: [], doc: "Results of `SalesInvoice.validate_number/4`."
   attr :errors, :list, default: []
@@ -21,7 +22,7 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
         phx-submit={@submit_event}
       >
         <label for="invoice-number" class="mbe-2 block text-sm text-grey-600">
-          {gettext("Invoice number")}
+          {@label || gettext("Invoice number")}
         </label>
         <input
           id="invoice-number"
@@ -66,7 +67,9 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
                 <% {:invalid_format, _} -> %>
                   {gettext("The number format may be invalid.")}
                 <% {:duplicate, _} -> %>
-                  {gettext("This invoice number already exists.")}
+                  {if @label,
+                    do: gettext("This number is already in use."),
+                    else: gettext("This invoice number already exists.")}
                 <% {:gap, _} -> %>
                   {gettext("This number creates a gap in the numbering.")}
               <% end %>

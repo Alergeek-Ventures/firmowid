@@ -26,6 +26,7 @@
       payment_form={@payment_form}
       invoice={@invoice}
       advance?={@invoice.ksef_invoice_kind == :advance}
+      pro_forma?={@invoice.ksef_invoice_kind == :pro_forma}
       bank_accounts={@bank_accounts}
       selected_bank_account={@selected_bank_account}
       can_connect_account?={@can_connect_account?}

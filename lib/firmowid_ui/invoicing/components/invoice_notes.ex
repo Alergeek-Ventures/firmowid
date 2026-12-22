@@ -5,6 +5,10 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNotes do
   attr :invoice_note, :string, default: nil
   attr :internal_note, :string, default: nil
 
+  attr :pro_forma?, :boolean,
+    default: false,
+    doc: "Whether the notes are of a pro forma, which never goes to KSeF."
+
   attr :class, :any,
     default: nil,
     doc: "Layout and text size of the fields, such as a compact two-column grid."
@@ -15,12 +19,16 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNotes do
     ~H"""
     <form id="invoice-notes-form" phx-change="update_notes" class={["grid gap-3", @class]}>
       <label class="grid gap-2 text-sm text-grey-600">
-        {gettext("Note on the invoice")}
+        {if @pro_forma?, do: gettext("Note on the pro forma"), else: gettext("Note on the invoice")}
         <textarea
           id="invoice-note"
           name="invoice_note"
           rows="3"
-          placeholder={gettext("Visible on the invoice and in KSeF (invoice footer)")}
+          placeholder={
+            if @pro_forma?,
+              do: gettext("Visible on the pro forma"),
+              else: gettext("Visible on the invoice and in KSeF (invoice footer)")
+          }
           class="resize-none rounded-lg border border-grey-200 px-3 py-2 text-sm text-grey-700 inline-full placeholder:text-grey-400 focus:border-transparent focus:ring-2 focus:ring-teal-500"
         >{@invoice_note || ""}</textarea>
       </label>
@@ -30,7 +38,11 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNotes do
           id="internal-note"
           name="internal_note"
           rows="3"
-          placeholder={gettext("Internal note, not shown on the invoice (only in Firmowid)")}
+          placeholder={
+            if @pro_forma?,
+              do: gettext("Internal note, not shown on the pro forma (only in Firmowid)"),
+              else: gettext("Internal note, not shown on the invoice (only in Firmowid)")
+          }
           class="resize-none rounded-lg border border-grey-200 px-3 py-2 text-sm text-grey-700 inline-full placeholder:text-grey-400 focus:border-transparent focus:ring-2 focus:ring-teal-500"
         >{@internal_note || ""}</textarea>
       </label>

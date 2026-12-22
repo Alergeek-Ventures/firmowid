@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
 
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Infrastructure.Utilities.Navigation, as: InfrastructureNavigation
   alias FirmowidWeb.Infrastructure.Utilities.QueryParams
@@ -61,6 +62,10 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   def sales_invoice_creator_path(params) when is_map(params) do
     ~p"/sprzedazowe?#{QueryParams.compact(params)}"
   end
+
+  @doc "Builds the path of the creator opened to issue a pro forma."
+  @spec pro_forma_creator_path() :: String.t()
+  def pro_forma_creator_path, do: sales_invoice_creator_path(%{rodzaj: "pro-forma"})
 
   @doc """
   Resolves a raw sales-invoice creator return path into its canonical allowlisted path.
@@ -137,6 +142,15 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   def sales_invoice_pdf_download_path(id, include_internal_note) when is_binary(id) do
     pdf_download_path(sales_invoice_pdf_path(id), include_internal_note)
   end
+
+  @doc "Builds the path of a pro forma's page with an optional return destination."
+  @spec pro_forma_show_path(ProFormaInvoice.t(), return_destination()) :: String.t()
+  def pro_forma_show_path(%ProFormaInvoice{id: id}, return_to \\ nil),
+    do: append_return_to(~p"/pro-forma/#{id}", normalize_return_to(return_to))
+
+  @doc "Builds the path a pro forma's PDF is downloaded from."
+  @spec pro_forma_pdf_path(ProFormaInvoice.t()) :: String.t()
+  def pro_forma_pdf_path(%ProFormaInvoice{id: id}), do: ~p"/pro-forma/#{id}/pobierz"
 
   @doc """
   Builds the canonical cost-invoice PDF download path.
@@ -278,6 +292,34 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
 
   def cost_invoice_show_path(id, return_to) when is_binary(id),
     do: append_return_to(~p"/kosztowe/#{id}", normalize_return_to(return_to))
+
+  @doc """
+  Builds the path of the page of a corrected invoice that opens on one of its documents: the
+  invoice as it was issued, or a correction.
+  """
+  @spec invoice_document_path(
+          SalesInvoice.t() | CostInvoice.t(),
+          Ash.UUID.t(),
+          return_destination()
+        ) ::
+          String.t()
+  def invoice_document_path(invoice, document_id, return_to \\ nil)
+
+  def invoice_document_path(%SalesInvoice{id: id}, document_id, return_to),
+    do: ~p"/sprzedazowe/#{id}?#{document_query(document_id, return_to)}"
+
+  def invoice_document_path(%CostInvoice{id: id}, document_id, return_to),
+    do: ~p"/kosztowe/#{id}?#{document_query(document_id, return_to)}"
+
+  defp document_query(document_id, return_to),
+    do: QueryParams.compact(dokument: document_id, powrot_do: normalize_return_to(return_to))
+
+  @doc """
+  Reads the document the invoice page opens on, if any (see `invoice_document_path/3`).
+  """
+  @spec invoice_document_id(map()) :: String.t() | nil
+  def invoice_document_id(%{"dokument" => id}) when is_binary(id), do: id
+  def invoice_document_id(_params), do: nil
 
   @doc """
   Parses a raw `return_to` query param into a typed, allowlisted target.

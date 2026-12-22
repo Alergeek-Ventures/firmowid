@@ -29,6 +29,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       {case @sales_invoice.invoice_type do
         :poland ->
           case @sales_invoice.ksef_invoice_kind do
+            :pro_forma -> ["Faktura pro forma"]
             :vat -> [(@show_vat && "Faktura VAT") || "Faktura"]
             :kor -> ["Faktura korygująca"]
             :advance -> ["Faktura zaliczkowa"]
@@ -39,6 +40,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
         :foreign ->
           case @sales_invoice.ksef_invoice_kind do
+            :pro_forma ->
+              ["Faktura pro forma / Pro Forma Invoice"]
+
             :vat ->
               [(@show_vat && "Faktura VAT / VAT Invoice:") || "Faktura / Invoice:"]
 
@@ -187,7 +191,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         {@sales_invoice.issue_date |> Calendar.strftime("%d.%m.%Y")}
       </span>
     </div>
-    <div class="mt-1 text-[10px]">
+    <%!-- A pro forma documents no sale, so it has no sale date. --%>
+    <div :if={@sales_invoice.sale_date} class="mt-1 text-[10px]">
       <span>
         {case {@sales_invoice.invoice_type, @sales_invoice.ksef_invoice_kind} do
           {:poland, :advance} -> "Data otrzymania zapłaty:"
@@ -1172,6 +1177,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   attr :footer_logo_data_uri, :string, default: nil
   attr :invoice_type, :atom, required: true
+  attr :pro_forma?, :boolean, default: false
   attr :page_counter, :boolean, default: false
   attr :firmowid_branding, :boolean, required: true
 
@@ -1197,9 +1203,11 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             <span class="totalPages text-grey-400"></span>
           </span>
           <%= if @firmowid_branding do %>
-            {case @invoice_type do
-              :poland -> "Faktura wygenerowana za pomocą"
-              :foreign -> "Invoice from"
+            {case {@invoice_type, @pro_forma?} do
+              {:poland, false} -> "Faktura wygenerowana za pomocą"
+              {:poland, true} -> "Dokument wygenerowany za pomocą"
+              {:foreign, false} -> "Invoice from"
+              {:foreign, true} -> "Document from"
             end}
             <.link
               kind="unstyled"
@@ -1307,6 +1315,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   defp ksef_codes?(sales_invoice), do: not is_nil(sales_invoice.ksef_number) or offline_codes?(sales_invoice)
 
+  # The document of a pro forma (`Firmowid.Invoicing.ProFormaInvoice.Document`).
+  defp pro_forma?(%{ksef_invoice_kind: kind}), do: kind == :pro_forma
+
   defp offline_codes?(%{ksef_number: nil} = sales_invoice), do: is_binary(Map.get(sales_invoice, :ksef_offline_xml))
 
   defp offline_codes?(_sales_invoice), do: false
@@ -1321,6 +1332,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <.footer
         footer_logo_data_uri={@footer_logo_data_uri}
         invoice_type={@sales_invoice.invoice_type}
+        pro_forma?={pro_forma?(@sales_invoice)}
         page_counter={true}
         firmowid_branding={@firmowid_branding}
       />
@@ -1411,7 +1423,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <% end %>
 
       <hr class="my-6 border-grey-200" />
-      <%= if @sales_invoice.currency != "PLN" do %>
+      <%!-- The rate converts the amounts for tax, which a pro forma does not affect. --%>
+      <%= if @sales_invoice.currency != "PLN" and not pro_forma?(@sales_invoice) do %>
         <div class="pdf-keep-together mb-3">
           <h2 class="mb-2 text-[8px] font-bold text-grey-700/70 uppercase">
             {case @sales_invoice.invoice_type do
@@ -1437,6 +1450,15 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         </div>
       <% end %>
       <.payment_details sales_invoice={@sales_invoice} />
+      <div :if={pro_forma?(@sales_invoice)} class="pdf-keep-together mt-4 text-[10px]/[14px]">
+        {case @sales_invoice.invoice_type do
+          :poland ->
+            "Dokument nie jest fakturą w rozumieniu ustawy o VAT."
+
+          :foreign ->
+            "Dokument nie jest fakturą w rozumieniu ustawy o VAT. / This document is not a VAT invoice."
+        end}
+      </div>
       <%= if @sales_invoice.invoice_note && @sales_invoice.invoice_note != "" do %>
         <div class="pdf-keep-together mt-4 text-[10px]/[14px]">
           <h3 class="mb-2 text-[8px] font-bold text-grey-700/70 uppercase">Uwagi / Notes</h3>
@@ -1448,6 +1470,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         <.footer
           footer_logo_data_uri={@footer_logo_data_uri}
           invoice_type={@sales_invoice.invoice_type}
+          pro_forma?={pro_forma?(@sales_invoice)}
           firmowid_branding
         />
       </div>

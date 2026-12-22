@@ -9,6 +9,7 @@
 :where(.fw-invoice-source-badge[data-size="big"]) { @apply h-8 w-12 rounded-sm; }
 :where(.fw-invoice-source-badge[data-variant="cost_external"]) { @apply bg-rust-200; }
 :where(.fw-invoice-source-badge[data-variant="cost_ksef"]) { @apply bg-rust-200; }
+:where(.fw-invoice-source-badge[data-variant="pro_forma"]) { @apply bg-teal-200; }
 :where(.fw-invoice-source-badge[data-variant="sales"]) { @apply bg-teal-200; }
 :where(.fw-invoice-source-badge[data-variant="sales_draft"]) { @apply bg-teal-200; }
 :where(.fw-invoice-source-badge[data-variant="sales_ksef"]) { @apply bg-teal-200; }

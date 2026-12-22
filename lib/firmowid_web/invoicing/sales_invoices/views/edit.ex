@@ -105,6 +105,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
                :payment_date,
                :buyer_id_type,
                :reference_invoice,
+               :pro_forma,
                :settlement_entries,
                :third_parties,
                sales_invoice_items: [:net_value, :vat_value, :gross_value],

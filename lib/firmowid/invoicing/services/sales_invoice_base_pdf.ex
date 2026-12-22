@@ -19,19 +19,26 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
   def generate(%SalesInvoice{} = invoice, opts) do
     alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
-    show_vat = Keyword.get(opts, :show_vat, true)
     ash_opts = [scope: Keyword.fetch!(opts, :scope)]
-    logo_url = Keyword.get(opts, :logo_url)
+
+    invoice
+    |> Ash.load!(base_loads(invoice), ash_opts)
+    |> maybe_load_reference_invoice(ash_opts)
+    |> then(fn inv -> %{inv | corrections: SalesInvoiceChain.annotate(inv)} end)
+    |> render(opts)
+  end
+
+  @doc """
+  Renders the PDF of a document whose calculations and relationships are already loaded, such as
+  the unsaved one of a pro forma. Takes the options of `generate/2` without the scope.
+  """
+  @spec render(SalesInvoice.t(), keyword()) :: {:ok, binary()} | {:error, term()}
+  def render(%SalesInvoice{} = invoice, opts) do
+    show_vat = Keyword.get(opts, :show_vat, true)
     firmowid_branding = Keyword.fetch!(opts, :firmowid_branding)
 
-    logo_data_uri = PdfHelpers.url_to_data_uri(logo_url)
+    logo_data_uri = opts |> Keyword.get(:logo_url) |> PdfHelpers.url_to_data_uri()
     footer_logo_data_uri = PdfHelpers.file_to_data_uri(footer_logo_path())
-
-    invoice =
-      invoice
-      |> Ash.load!(base_loads(invoice), ash_opts)
-      |> maybe_load_reference_invoice(ash_opts)
-      |> then(fn inv -> %{inv | corrections: SalesInvoiceChain.annotate(inv)} end)
 
     html_content =
       PdfHelpers.render_pdf_html(

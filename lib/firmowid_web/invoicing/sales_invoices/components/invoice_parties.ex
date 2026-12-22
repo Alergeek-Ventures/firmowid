@@ -1313,7 +1313,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         </div>
 
         <aside id="parties-summary" class="flex flex-col">
-          <section aria-labelledby="summary-heading" class="flex flex-col gap-3">
+          <%!-- A pro forma does not go to KSeF, so nobody sees it there. --%>
+          <section
+            :if={@invoice.ksef_invoice_kind != :pro_forma}
+            aria-labelledby="summary-heading"
+            class="flex flex-col gap-3"
+          >
             <h2 id="summary-heading" class={@heading}>{pgettext("invoice parties", "Summary")}</h2>
             <.recipients
               buyer={@invoice.buyer_display_name_label}

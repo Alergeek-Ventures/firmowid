@@ -1442,6 +1442,15 @@ defmodule Firmowid.Invoicing do
         args: [:invoice_id]
     end
 
+    resource Firmowid.Invoicing.ProFormaInvoice do
+      define :list_pro_formas, action: :list
+      define :get_pro_forma, action: :read, get_by: [:id]
+      define :issue_pro_forma, action: :issue
+      define :send_pro_forma_email, action: :send_email
+      define :link_pro_forma_invoice, action: :link_invoice
+      define :destroy_pro_forma, action: :destroy
+    end
+
     resource Firmowid.Invoicing.SalesInvoiceTransaction
     resource Firmowid.Invoicing.SalesInvoiceExpectedTransaction
     resource Firmowid.Invoicing.CostInvoiceTransaction
@@ -1750,6 +1759,32 @@ defmodule Firmowid.Invoicing do
   end
 
   def get_logo_url(_organization_id, _opts), do: nil
+
+  @doc "Suggests the number of a pro forma issued on `date`, in a sequence of its own."
+  @spec next_pro_forma_number(Date.t(), keyword()) :: String.t()
+  def next_pro_forma_number(date, opts) do
+    opts |> pro_forma_numbers() |> Numbering.next_pro_forma_number(date)
+  end
+
+  @doc """
+  Returns a map of `{format, series}` => next pro forma number for every sequence worth
+  suggesting on `date`, see `Numbering.next_pro_forma_numbers/3`.
+  """
+  @spec get_next_pro_forma_numbers_for_series(Date.t(), keyword()) :: %{
+          Numbering.sequence() => String.t()
+        }
+  def get_next_pro_forma_numbers_for_series(date, opts) do
+    initials = opts |> organization_name() |> Numbering.organization_initials()
+
+    opts |> pro_forma_numbers() |> Numbering.next_pro_forma_numbers(date, initials)
+  end
+
+  defp pro_forma_numbers(opts) do
+    [query: [select: [:number]]]
+    |> Keyword.merge(opts)
+    |> list_pro_formas!()
+    |> Enum.map(& &1.number)
+  end
 
   @doc """
   Whether the organization's invoices carry Firmowid's logo and link. A company may

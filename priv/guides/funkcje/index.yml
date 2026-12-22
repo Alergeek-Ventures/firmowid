@@ -88,6 +88,10 @@ hub:
           text: "Na zapłatę otrzymaną z góry, z datą otrzymania zaliczki."
           href: "/poradnik/faktura-zaliczkowa-ksef"
           icon: hero-banknotes
+        - name: "Faktura pro forma"
+          text: "Klient dostaje ją w PDF przed zapłatą, a fakturę VAT robisz z niej jednym kliknięciem."
+          href: "/ksef"
+          icon: hero-document-text
         - name: "Tryb offline24"
           text: "Faktura wystawiona poza KSeF, a Firmowid pilnuje terminu, do którego trzeba ją dosłać."
           href: "/poradnik/tryb-offline-ksef"
@@ -262,7 +266,7 @@ hub:
     - "Nie prowadzi księgowości: rozliczenia z urzędem zostają w biurze rachunkowym albo u księgowej."
     - "Nie prowadzi magazynu."
     - "Nie zleca przelewów w banku."
-    - "Faktury pro forma i faktury cykliczne są niedługo dostępne."
+    - "Faktury cykliczne są niedługo dostępne."
   faq_heading: "Pytania o funkcje"
   faqs:
     - question: "Co jest w planie Darmowym?"

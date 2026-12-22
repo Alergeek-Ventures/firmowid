@@ -62,15 +62,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
     if SalesInvoice.correction?(sales_invoice) and
          not SalesInvoice.standalone_correction?(sales_invoice) do
-      # A linked correction opens the invoice it corrects; a collective one has no single
+      # A linked correction opens on the page of the invoice it corrects; a collective one has no single
       # original, so it has nothing to show and opening the creator would start a new draft.
       redirect_path =
-        case sales_invoice.corrected_invoice_id do
-          nil ->
-            Navigation.invoices_list_path()
-
-          corrected_invoice_id ->
-            Navigation.sales_invoice_show_path(corrected_invoice_id, return_to)
+        case sales_invoice.corrected_invoice do
+          nil -> Navigation.invoices_list_path()
+          invoice -> Navigation.invoice_document_path(invoice, sales_invoice.id, return_to)
         end
 
       {:ok, redirect(socket, to: redirect_path)}
@@ -100,6 +97,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
         |> assign(:page_title, gettext("Sales invoice"))
         |> assign(:return_to, return_to)
         |> assign(:cancel_action, cancel_action)
+        |> assign(:open_document, Navigation.invoice_document_id(params))
 
       {:ok, socket}
     end
@@ -122,6 +120,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       current_user={@current_user}
       return_to={@return_to}
       open_cancel_action={@cancel_action}
+      open_document={@open_document}
       scope={@ash_scope}
     />
     """

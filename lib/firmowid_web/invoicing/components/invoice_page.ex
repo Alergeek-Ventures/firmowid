@@ -29,6 +29,11 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   @doc "Renders the band: breadcrumb, party name, actions, summary and notices."
   @spec band(map()) :: Rendered.t()
   attr :accent, :string, values: ~w(rust teal), required: true
+
+  attr :pale, :boolean,
+    default: false,
+    doc: "a lighter teal, for a document that announces income but is no sale, as a pro forma"
+
   attr :number, :string, default: nil
   attr :title, :string, required: true
   attr :return_to, :string, default: nil
@@ -45,7 +50,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     ~H"""
     <div class={[
       "flex flex-col gap-4 px-4 pt-8 pb-6 lg:px-8",
-      if(@accent == "rust", do: "bg-rust-200", else: "bg-teal-200")
+      band_styles(@accent, @pale)
     ]}>
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex min-w-0 flex-col gap-1">
@@ -64,18 +69,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           <h1 class="text-3xl/tight font-bold text-grey-900 max-lg:text-2xl/tight">{@title}</h1>
         </div>
         <%!-- The band's actions take the ledger colour on hover instead of the ghost grey:
-          rust-300 on cost invoices, teal-300 on sales ones. Only the triggers themselves,
+          rust-300 on cost invoices, teal-300 on sales ones, teal-200 on the pale band. Only the triggers themselves,
           not the buttons of the modals and menus they open. --%>
         <div
           :if={@actions != []}
           class={[
             "flex items-center gap-3 [&>:is(a,button)]:active:text-grey-900 [&>div>button]:active:text-grey-900",
-            if(@accent == "rust",
-              do:
-                "[&>:is(a,button)]:hover:bg-rust-300 [&>:is(a,button)]:active:bg-rust-400 [&>div>button]:hover:bg-rust-300 [&>div>button]:focus-visible:bg-rust-300 [&>div>button]:active:bg-rust-400 [&>div>button]:aria-expanded:bg-rust-300",
-              else:
-                "[&>:is(a,button)]:hover:bg-teal-300 [&>:is(a,button)]:active:bg-teal-400 [&>div>button]:hover:bg-teal-300 [&>div>button]:focus-visible:bg-teal-300 [&>div>button]:active:bg-teal-400 [&>div>button]:aria-expanded:bg-teal-300"
-            )
+            band_action_styles(@accent, @pale)
           ]}
         >
           {render_slot(@actions)}
@@ -95,6 +95,22 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     </div>
     """
   end
+
+  defp band_styles("rust", _pale), do: "bg-rust-200"
+  defp band_styles("teal", false), do: "bg-teal-200"
+  defp band_styles("teal", true), do: "bg-teal-100"
+
+  defp band_action_styles("rust", _pale),
+    do:
+      "[&>:is(a,button)]:hover:bg-rust-300 [&>:is(a,button)]:active:bg-rust-400 [&>div>button]:hover:bg-rust-300 [&>div>button]:focus-visible:bg-rust-300 [&>div>button]:active:bg-rust-400 [&>div>button]:aria-expanded:bg-rust-300"
+
+  defp band_action_styles("teal", false),
+    do:
+      "[&>:is(a,button)]:hover:bg-teal-300 [&>:is(a,button)]:active:bg-teal-400 [&>div>button]:hover:bg-teal-300 [&>div>button]:focus-visible:bg-teal-300 [&>div>button]:active:bg-teal-400 [&>div>button]:aria-expanded:bg-teal-300"
+
+  defp band_action_styles("teal", true),
+    do:
+      "[&>:is(a,button)]:hover:bg-teal-200 [&>:is(a,button)]:active:bg-teal-300 [&>div>button]:hover:bg-teal-200 [&>div>button]:focus-visible:bg-teal-200 [&>div>button]:active:bg-teal-300 [&>div>button]:aria-expanded:bg-teal-200"
 
   @doc "Renders one summary column; columns after the first get a divider on their left."
   @spec summary_item(map()) :: Rendered.t()
@@ -402,6 +418,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   attr :name, :string, default: nil
   attr :score, :float, default: nil
   attr :highest_green, :boolean, default: false
+  attr :stack, :boolean, default: false, doc: "as in `proposal_card`"
+  attr :flat, :boolean, default: false, doc: "as in `proposal_card`"
   slot :action
 
   def transfer_card(assigns) do
@@ -415,6 +433,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       score={@score}
       score_id={"match-prediction-score-#{@transaction.id}"}
       highest_green={@highest_green}
+      stack={@stack}
+      flat={@flat}
     >
       <:action>{render_slot(@action)}</:action>
     </.proposal_card>
@@ -424,7 +444,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   @doc """
   Renders one proposal as a bordered card: the name, a meta line, how sure the match is,
   the amount in the ledger colour and the action. With `stack` the amount and the action
-  drop under the text on phones.
+  drop under the text on phones. With `flat` it is a plain row, for a panel that needs no
+  frame inside its own.
   """
   @spec proposal_card(map()) :: Rendered.t()
   attr :id, :string, required: true
@@ -444,6 +465,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   attr :score_text, :string, default: nil
   attr :score_text_class, :any, default: nil
   attr :stack, :boolean, default: false
+  attr :flat, :boolean, default: false
   slot :action
 
   def proposal_card(assigns) do
@@ -451,7 +473,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     <div
       id={@id}
       class={[
-        "flex items-center gap-4 rounded-sm border border-grey-200 py-3 pr-3 pl-4",
+        "flex items-center gap-4",
+        !@flat && "rounded-sm border border-grey-200 py-3 pr-3 pl-4",
         @stack && "max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
       ]}
     >

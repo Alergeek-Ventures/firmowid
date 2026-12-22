@@ -55,6 +55,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
         |> assign(:potential_transactions, potential_transactions)
         |> assign(:current_user, current_user)
         |> assign(:return_to, return_to)
+        |> assign(:open_document, Navigation.invoice_document_id(params))
         |> assign(:no_padding, true)
         |> assign(:page_title, gettext("Cost invoice"))
 
@@ -62,7 +63,12 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     else
       {:ok,
        redirect(socket,
-         to: Navigation.cost_invoice_show_path(cost_invoice.original_invoice.id, return_to)
+         to:
+           Navigation.invoice_document_path(
+             cost_invoice.original_invoice,
+             cost_invoice.id,
+             return_to
+           )
        )}
     end
   end
@@ -77,6 +83,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
       potential_transactions={@potential_transactions}
       current_user={@current_user}
       return_to={@return_to}
+      open_document={@open_document}
       scope={@ash_scope}
     />
     """
