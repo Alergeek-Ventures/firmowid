@@ -62,7 +62,7 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorizationTest do
     |> render_submit()
 
     wizard
-    |> form("#industry-form", %{"industry" => "services", "bills_hourly" => "false"})
+    |> form("#industry-form", %{"industry" => "services"})
     |> render_submit()
 
     conn = wizard |> form("#switch-organization-form") |> follow_trigger_action(recycle(conn))

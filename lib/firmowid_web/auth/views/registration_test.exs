@@ -129,7 +129,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       assert is_nil(Core.load_member(Core.get_user_by_email!(email, authorize?: false)).member)
 
       organization_lv
-      |> form("#industry-form", %{"industry" => "services", "bills_hourly" => "false"})
+      |> form("#industry-form", %{"industry" => "services"})
       |> render_submit()
 
       created_user = email |> Core.get_user_by_email!(authorize?: false) |> Core.load_member()
@@ -139,7 +139,6 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
 
       assert organization.name == "Nowa Organizacja"
       assert organization.owner_id == created_user.id
-      refute organization.bills_hourly
       assert created_user.member.name == "Ada Lovelace"
 
       conn = organization_lv |> form("#switch-organization-form") |> follow_trigger_action(conn)
@@ -170,7 +169,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       assert_patch(edit_lv, ~p"/organizacja?krok=branza")
 
       edit_lv
-      |> form("#industry-form", %{"industry" => "retail", "bills_hourly" => "false"})
+      |> form("#industry-form", %{"industry" => "retail"})
       |> render_submit()
 
       assert_redirect(edit_lv, ~p"/pierwsze-kroki?krok=ksef")

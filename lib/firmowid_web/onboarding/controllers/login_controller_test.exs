@@ -114,7 +114,6 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginControllerTest do
           is_vat_payer: true,
           email: unique_email(),
           industry: :services,
-          bills_hourly: true,
           last_step: :plan
         },
         attrs
@@ -321,7 +320,7 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginControllerTest do
     {conn, token} = visitor()
 
     draft =
-      draft(token, %{industry: nil, bills_hourly: nil, last_step: :company, user_id: owner.id})
+      draft(token, %{industry: nil, last_step: :company, user_id: owner.id})
 
     left = post(conn, ~p"/rejestracja/logowanie/haslem?z=branza")
     assert redirected_to(left) == "/zaloguj-haslem"

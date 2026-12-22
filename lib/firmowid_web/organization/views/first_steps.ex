@@ -3,7 +3,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   First steps of a just created company: connecting KSeF and the bank, then
   inviting the team.
 
-  The company card shows a stamp per step, read from the data: the billing stamp
+  The company card shows a stamp per step, read from the data: the industry stamp
   from the organization, the KSeF stamp from the credential and the invoices it
   fetched, the bank stamp from the connected accounts. KSeF and the bank finish
   in the background, so the card follows their PubSub events and the owner can
@@ -68,8 +68,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               <:stamps :let={card}>
                 <.stamp
                   card={card}
-                  text={billing_stamp_text(@current_org.industry, @current_org.bills_hourly)}
-                  icon={billing_icon(@current_org.bills_hourly)}
+                  text={industry_stamp_text(@current_org.industry)}
+                  icon={:receipt}
                   rotate={-9}
                 />
                 <%= case ksef_stamp(assigns) do %>
@@ -490,10 +490,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp sheet_stamps(assigns) do
     [
       %{
-        kind: :billing,
+        kind: :industry,
         state: :done,
-        text: billing_stamp_text(assigns.current_org.industry, assigns.current_org.bills_hourly),
-        icon: billing_icon(assigns.current_org.bills_hourly),
+        text: industry_stamp_text(assigns.current_org.industry),
+        icon: :receipt,
         rotate: -9,
         label: gettext("Industry"),
         hint: ""

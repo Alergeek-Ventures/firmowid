@@ -47,7 +47,6 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
         is_vat_payer: true,
         email: "biuro@example.com",
         industry: :services,
-        bills_hourly: false,
         last_step: :industry
       })
 

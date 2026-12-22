@@ -540,11 +540,6 @@ msgstr ""
 msgid "%{identifier} (optional)"
 msgstr ""
 
-#: lib/firmowid_web/organization/components/company_card.ex
-#, elixir-autogen, elixir-format
-msgid "%{industry} · hourly billing"
-msgstr ""
-
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "%{items} and %{last}"
@@ -938,11 +933,6 @@ msgstr ""
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "A file can have up to 10 MB."
-msgstr ""
-
-#: lib/firmowid_web/organization/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "A flat fee or goods"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -3079,11 +3069,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Billing Period:"
-msgstr ""
-
-#: lib/firmowid_web/settings/components/company_tab.ex
-#, elixir-autogen, elixir-format
-msgid "Billing by the hour: time tracking"
 msgstr ""
 
 #: lib/firmowid_web/delegations/views/delegation_form.ex
@@ -6182,17 +6167,6 @@ msgstr ""
 msgid "Customer:"
 msgstr ""
 
-#: lib/firmowid_web/onboarding/views/industry.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
-msgid "Czasośledź is our in-house tool for measuring working time."
-msgstr ""
-
-#: lib/firmowid_web/organization/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "Czasośledź is our own tool for measuring time."
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "DPF program"
@@ -6757,17 +6731,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Do you already have a certificate from the KSeF Taxpayer Application? Upload it together with the private key."
-msgstr ""
-
-#: lib/firmowid_web/organization/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "Do you bill clients by the hour?"
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/industry.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
-msgid "Do you bill clients by the hour?"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
@@ -8607,12 +8570,6 @@ msgstr ""
 #: lib/firmowid_web/organization/components/mobile_card_sheet.ex
 #, elixir-autogen, elixir-format
 msgid "Fix the data"
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/industry.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
-msgid "Flat rate or goods"
 msgstr ""
 
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
@@ -12322,14 +12279,7 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/components/employee_tax_details.ex
-#: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "No"
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/industry.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
 msgid "No"
 msgstr ""
 
@@ -21729,11 +21679,6 @@ msgstr ""
 msgid "We will send a password reset link to your inbox"
 msgstr ""
 
-#: lib/firmowid_web/organization/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "We will turn on Czasośledź"
-msgstr ""
-
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "We worked this out from your invoices and transfers."
@@ -21767,12 +21712,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "We'll send the code to the address you give."
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/industry.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
-msgid "We'll turn on Czasośledź"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/login.ex
@@ -22413,17 +22352,6 @@ msgstr ""
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Yes"
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/industry.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
-msgid "Yes, by the hour"
-msgstr ""
-
-#: lib/firmowid_web/organization/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "Yes, for hours"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex

@@ -208,7 +208,6 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
 
     Ash.Seed.update!(draft, %{
       industry: :services,
-      bills_hourly: true,
       ksef_state: :connected,
       bank_state: :skipped,
       last_step: :bank
@@ -227,7 +226,7 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
 
     assert {:ok, saved} = Core.get_onboarding_draft(token)
     assert saved.nip == @unknown_nip
-    assert is_nil(saved.industry) and is_nil(saved.bills_hourly)
+    assert is_nil(saved.industry)
     assert saved.bank_state == :none and saved.last_step == :company
     assert saved.ksef_state == :none
     assert to_string(saved.email) == "biuro@example.com"
@@ -277,7 +276,6 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
 
     Ash.Seed.update!(draft, %{
       industry: :gastronomy,
-      bills_hourly: false,
       is_vat_payer: false,
       vat_exemption_type: :art_113,
       last_step: :industry
@@ -293,7 +291,6 @@ defmodule FirmowidWeb.Onboarding.Views.NipTest do
 
     assert {:ok, saved} = Core.get_onboarding_draft(token)
     assert saved.industry == :gastronomy
-    assert saved.bills_hourly == false
     refute saved.is_vat_payer
   end
 

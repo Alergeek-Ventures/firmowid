@@ -88,7 +88,6 @@ defmodule Firmowid.Core.Organization do
         :vat_exemption_type,
         :vat_exemption_basis,
         :industry,
-        :bills_hourly,
         :legal_form,
         :invoice_email
       ]
@@ -150,7 +149,6 @@ defmodule Firmowid.Core.Organization do
         :correspondence_address,
         :is_vat_payer,
         :industry,
-        :bills_hourly,
         :vat_exemption_type,
         :vat_exemption_basis,
         :legal_form
@@ -175,7 +173,6 @@ defmodule Firmowid.Core.Organization do
         :display_name,
         :is_vat_payer,
         :industry,
-        :bills_hourly,
         :vat_exemption_type,
         :vat_exemption_basis,
         :invoice_email
@@ -441,12 +438,6 @@ defmodule Firmowid.Core.Organization do
       default: :services,
       description: "The industry template the financial analysis follows.",
       constraints: [one_of: IndustryTemplate.industries()]
-
-    attribute :bills_hourly, :boolean,
-      public?: true,
-      allow_nil?: false,
-      default: true,
-      description: "Whether the company bills clients by the hour, which shows time tracking."
 
     attribute :onboarding_completed_at, :utc_datetime_usec,
       public?: true,

@@ -2,7 +2,7 @@ defmodule FirmowidWeb.Onboarding.Components.Option do
   @moduledoc """
   A choice of the sign-up flow (Figma "Onboarding / Opcja"): an icon, a title and a short
   description in a bordered tile. The large size opens the flow, the small one fills the form
-  steps (industry, billing by the hour), where the icon is optional. The selected tile has a
+  steps (industry), where the icon is optional. The selected tile has a
   teal border, and so has the one the pointer or the keyboard is on.
   """
   use FirmowidWeb, :html

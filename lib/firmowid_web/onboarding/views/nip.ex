@@ -401,13 +401,6 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     end
   end
 
-  defp bills_hourly(assigns) do
-    case same_company_draft(assigns) do
-      %{bills_hourly: bills_hourly} -> bills_hourly
-      nil -> nil
-    end
-  end
-
   defp snapshot(company) do
     %{
       "name" => company.name,
@@ -448,7 +441,6 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     %{
       name: name,
       legal_form: legal_form,
-      bills_hourly: bills_hourly(assigns),
       rows: company_rows(assigns, company.address)
     }
   end
@@ -459,7 +451,6 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     %{
       name: name,
       legal_form: legal_form,
-      bills_hourly: bills_hourly(assigns),
       rows: company_rows(assigns, assigns.address)
     }
   end
@@ -470,7 +461,6 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
     %{
       name: name,
       legal_form: legal_form,
-      bills_hourly: bills_hourly(assigns),
       rows:
         CardData.rows(
           NIP: CardData.format_nip(digits),

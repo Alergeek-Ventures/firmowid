@@ -1,7 +1,7 @@
 defmodule FirmowidWeb.Onboarding.Views.Industry do
   @moduledoc """
-  The industry step of the sign-up flow (Figma "05 – Branża"): what the company does, whether it
-  bills its clients by the hour and its VAT status, which the register's data pre-selects.
+  The industry step of the sign-up flow (Figma "05 – Branża"): what the company does and its
+  VAT status, which the register's data pre-selects.
   "Stamp it" saves the answers in the draft, presses the industry stamp on the company card
   and goes on to the next step. A visitor whose draft has not got the company step behind it
   is sent back to it.
@@ -47,16 +47,10 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
            no_padding: true,
            page_title: pgettext("registration", "Industry"),
            # As in the old first steps: the industry the PKD suggests is chosen at first (services when the
-           # register gives none), and billing by the hour follows it until the visitor answers that question.
+           # register gives none).
            industry: draft.industry || suggested_industry(draft) || :services,
            pkd: pkd_code(draft),
            suggested: suggested_industry(draft),
-           bills_hourly:
-             if(draft.industry,
-               do: draft.bills_hourly || false,
-               else: (suggested_industry(draft) || :services) == :services
-             ),
-           hourly_chosen?: not is_nil(draft.industry),
            vat_payer?: draft.is_vat_payer != false,
            # What the old first steps ask of a company exempt from VAT: the kind of exemption (art. 113
            # unless another is chosen) and, for "other", its legal basis.
@@ -72,19 +66,7 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
 
   @impl true
   def handle_event("wybierz-branze", %{"choice" => value}, socket) do
-    industry = Map.fetch!(@industries, value)
-    socket = assign(socket, :industry, industry)
-
-    socket =
-      if socket.assigns.hourly_chosen?,
-        do: socket,
-        else: assign(socket, :bills_hourly, industry == :services)
-
-    {:noreply, derive(socket)}
-  end
-
-  def handle_event("godziny", %{"choice" => value}, socket) do
-    {:noreply, socket |> assign(bills_hourly: value == "true", hourly_chosen?: true) |> derive()}
+    {:noreply, socket |> assign(:industry, Map.fetch!(@industries, value)) |> derive()}
   end
 
   def handle_event("vat", %{"choice" => value}, socket) do
@@ -130,7 +112,6 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
     draft =
       Core.update_onboarding_draft!(assigns.onboarding_draft, %{
         industry: assigns.industry,
-        bills_hourly: assigns.bills_hourly,
         is_vat_payer: assigns.vat_payer?,
         vat_exemption_type: if(exempt?, do: String.to_existing_atom(assigns.exemption_type)),
         vat_exemption_basis:
@@ -163,21 +144,17 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
   # The card shows the VAT status as chosen so far, and the stamp once it is saved.
   defp derive(socket) do
     # The card shows what is chosen so far, before it is saved.
-    draft = %{
-      socket.assigns.onboarding_draft
-      | is_vat_payer: socket.assigns.vat_payer?,
-        bills_hourly: socket.assigns.bills_hourly
-    }
+    draft = %{socket.assigns.onboarding_draft | is_vat_payer: socket.assigns.vat_payer?}
 
     assign(socket, card: CardData.from_draft(draft), stamped: stamped(socket.assigns, draft))
   end
 
-  # The stamp stands pressed only while what is chosen is what was pressed: another industry (or another
-  # way of billing, which changes the stamp's text) is a preview again, until the visitor presses it.
-  defp stamped(%{onboarding_draft: saved, industry: industry, bills_hourly: bills_hourly}, draft) do
+  # The stamp stands pressed only while what is chosen is what was pressed: another industry is a preview
+  # again, until the visitor presses it.
+  defp stamped(%{onboarding_draft: saved, industry: industry}, draft) do
     stamped = CardData.stamped(draft)
 
-    if industry == saved.industry and bills_hourly == (saved.bills_hourly || false),
+    if industry == saved.industry,
       do: stamped,
       else: List.delete(stamped, :industry)
   end
@@ -237,42 +214,6 @@ defmodule FirmowidWeb.Onboarding.Views.Industry do
             phx-value-choice={value}
           />
         </.tile_group>
-
-        <div class="flex flex-col gap-2">
-          <div class="flex flex-col gap-2">
-            <p id="hourly-label" class="text-sm/5 font-medium text-grey-900">
-              {pgettext("registration", "Do you bill clients by the hour?")}
-            </p>
-            <.tile_group id="hourly-group" labelledby="hourly-label" class="flex gap-2">
-              <.option
-                id="hourly-yes"
-                size={:small}
-                title={pgettext("registration", "Yes, by the hour")}
-                description={pgettext("registration", "We'll turn on Czasośledź")}
-                selected={@bills_hourly}
-                role="radio"
-                aria-checked={to_string(@bills_hourly)}
-                phx-click="godziny"
-                phx-value-choice="true"
-              />
-              <.option
-                id="hourly-no"
-                size={:small}
-                title={pgettext("registration", "No")}
-                description={pgettext("registration", "Flat rate or goods")}
-                selected={!@bills_hourly}
-                role="radio"
-                aria-checked={to_string(!@bills_hourly)}
-                phx-click="godziny"
-                phx-value-choice="false"
-              />
-            </.tile_group>
-          </div>
-          <p class="flex gap-1 px-1 text-sm/5 text-grey-600">
-            <span aria-hidden="true">*</span>
-            {pgettext("registration", "Czasośledź is our in-house tool for measuring working time.")}
-          </p>
-        </div>
 
         <div class="flex flex-col">
           <.segmented

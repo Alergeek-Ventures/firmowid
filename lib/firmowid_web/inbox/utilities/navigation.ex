@@ -41,17 +41,13 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
 
   @doc """
   The destinations a member with `role` may open. `delegations?` reflects
-  the business trips flag;
-  `owner?` controls subscription visibility; `time_tracking?` is off for a
-  company that does not bill by the hour, which hides time tracking. Projects stay:
-  Analysis splits transactions between them too.
+  the business trips flag; `owner?` controls subscription visibility.
   """
-  @spec for_role(UserRole.t(), boolean(), boolean(), boolean()) :: [destination()]
-  def for_role(role, owner?, delegations?, time_tracking?) do
+  @spec for_role(UserRole.t(), boolean(), boolean()) :: [destination()]
+  def for_role(role, owner?, delegations?) do
     Enum.filter(all(), fn destination ->
       role in destination.roles and (destination.id != :subscription or owner?) and
-        (destination.id != :delegations or delegations?) and
-        (destination.id != :timetracker or time_tracking?)
+        (destination.id != :delegations or delegations?)
     end)
   end
 

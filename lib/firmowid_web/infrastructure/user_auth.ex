@@ -412,8 +412,7 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
 
   Members with invoicing permissions (`:sales_invoicing`, `:invoicing`,
   `:accountant`, `:admin`) are redirected to invoicing hub, while other users
-  land on time tracking, or on their hours record in a company that does not
-  bill by the hour.
+  land on time tracking.
   """
   @spec signed_in_path_for_user(User.t() | nil, binary() | nil) :: String.t()
   def signed_in_path_for_user(user, organization_id \\ nil)
@@ -422,10 +421,6 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
     case Core.load_member(user, organization_id).member do
       %{role: role} when role in [:sales_invoicing, :invoicing, :accountant, :admin] ->
         ~p"/fakturowanie"
-
-      # A company that does not bill by the hour hides time tracking; the hours record stays.
-      %{organization: %{bills_hourly: false}} ->
-        ~p"/czasosledz/ewidencja"
 
       _member ->
         ~p"/czasosledz"

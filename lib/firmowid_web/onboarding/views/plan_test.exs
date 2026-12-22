@@ -27,7 +27,6 @@ defmodule FirmowidWeb.Onboarding.Views.PlanTest do
           is_vat_payer: true,
           email: "biuro@example.com",
           industry: :services,
-          bills_hourly: false,
           last_step: :bank
         },
         attrs
@@ -74,7 +73,6 @@ defmodule FirmowidWeb.Onboarding.Views.PlanTest do
       is_vat_payer: true,
       email: "biuro@example.com",
       industry: :services,
-      bills_hourly: false,
       last_step: :bank
     })
 

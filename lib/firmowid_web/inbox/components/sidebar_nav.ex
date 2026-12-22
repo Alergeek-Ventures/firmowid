@@ -240,7 +240,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
         />
       </.link>
       <.link
-        :if={@layer == :me and @timetracker}
+        :if={@layer == :me}
         id="app-sidebar-link-timetracker"
         kind="unstyled"
         navigate={@timetracker.path}
