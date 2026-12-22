@@ -33,7 +33,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:finalize` — number a draft, issued today, and queue its KSeF submission atomically
     * `:return_to_draft` — withdraw an invoice KSeF did not accept back to a draft
     * `:destroy` — delete invoice (only if not KSeF-submitted)
+    * `:discard_draft` — delete a draft
     * `:toggle_skip` — toggle skip_invoicing flag
+    * `:skip_for_matching` / `:restore_for_matching` — set or clear skip_invoicing
     * `:generate_share_token` — generate or return existing share token
     * `:revoke_share_token` — remove the share token, so its public link stops working
     * `:start_ksef_submission` — lock an issued invoice while it is sent to KSeF
@@ -48,6 +50,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     * `:preview_invoice` / `:preview_correction` — read-only validated document previews
     * `:cancel` — cancel a KSeF-submitted invoice via zero-quantity correction
+    * `:create_client_link` / `:revoke_client_link` — the public link of an invoice and its corrections
     * `:wait_for_ksef_submissions` — wait for KSeF to accept or reject issued invoices
     * `:get_next_number` — get next available invoice number for date/format/series
     * `:validate_number` — validate an invoice number (format, duplicate, gap)
@@ -72,6 +75,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Core.Organization
   alias Firmowid.Finances
   alias Firmowid.Invoicing, as: InvoicingDomain
+  alias Firmowid.Invoicing.Actions.ClientLink
   alias Firmowid.Invoicing.Calculations.TaxIdType
   alias Firmowid.Invoicing.Changes
   alias Firmowid.Invoicing.Counterparty
@@ -910,6 +914,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     destroy :destroy do
+      primary? true
       description "Delete a sales invoice when deletion is allowed."
       require_atomic? false
 
@@ -927,6 +932,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       change Changes.ExpectPayment
+    end
+
+    destroy :discard_draft do
+      description "Delete a draft, an invoice that has no number yet."
+      require_atomic? false
+
+      validate absent(:invoice_number) do
+        message gettext_noop("Only a draft can be deleted. An issued invoice is changed or cancelled with a correction.")
+      end
+
+      change filter(expr(is_draft))
     end
 
     update :update_internal_note do
@@ -952,6 +968,36 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         current = Ash.Changeset.get_data(changeset, :skip_invoicing)
         Ash.Changeset.force_change_attribute(changeset, :skip_invoicing, !current)
       end
+    end
+
+    update :skip_for_matching do
+      description "Settle an issued, unpaid invoice outside the bank; a skipped one stays unchanged."
+      accept []
+      require_atomic? false
+
+      validate present(:invoice_number) do
+        message gettext_noop("Only an issued invoice can be skipped.")
+      end
+
+      validate absent(:corrected_invoice_id) do
+        message gettext_noop("A correction is settled with the invoice it corrects. Choose that invoice instead.")
+      end
+
+      validate Validations.NotMatched
+      change set_attribute(:skip_invoicing, true)
+
+      change filter(
+               expr(
+                 is_confirmed and is_nil(corrected_invoice_id) and
+                   reconciliation_status != :matched
+               )
+             )
+    end
+
+    update :restore_for_matching do
+      description "Return a skipped invoice to payment matching; one that is not skipped stays unchanged."
+      accept []
+      change set_attribute(:skip_invoicing, false)
     end
 
     update :generate_share_token do
@@ -1160,6 +1206,25 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         description: "Repeat a cancelled invoice's buyer VAT number that breaks its country's format."
 
       run Firmowid.Invoicing.Actions.CancelInvoice
+    end
+
+    action :create_client_link, :map do
+      description "Return an issued invoice's public link, creating it when there is none."
+
+      constraints fields: [
+                    invoice_id: [type: :uuid, allow_nil?: false],
+                    url: [type: :string, allow_nil?: false]
+                  ]
+
+      argument :invoice_id, :uuid_v7, allow_nil?: false, description: "ID of the issued invoice."
+      run {ClientLink, operation: :create}
+    end
+
+    action :revoke_client_link, :map do
+      description "Turn off an issued invoice's public link, also for its corrections."
+      constraints fields: [invoice_id: [type: :uuid, allow_nil?: false]]
+      argument :invoice_id, :uuid_v7, allow_nil?: false, description: "ID of the issued invoice."
+      run {ClientLink, operation: :revoke}
     end
 
     action :preview_invoice, :struct do
@@ -1483,6 +1548,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :revise,
                        :finalize,
                        :destroy,
+                       :discard_draft,
                        :denormalize_item_names,
                        :freeze_offline_xml,
                        :start_ksef_submission,
@@ -1490,6 +1556,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :update_internal_note,
                        :generate_share_token,
                        :revoke_share_token,
+                       :create_client_link,
+                       :revoke_client_link,
                        :link_counterparty,
                        :preview_invoice,
                        :get_next_number,

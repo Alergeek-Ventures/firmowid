@@ -83,7 +83,12 @@ defmodule Firmowid.AiTools do
     :skip_cost_invoice,
     :restore_cost_invoice,
     :delete_cost_invoice,
-    :add_cost_invoice_from_attachment
+    :add_cost_invoice_from_attachment,
+    :skip_sales_invoice,
+    :restore_sales_invoice,
+    :delete_sales_invoice_draft,
+    :create_sales_invoice_client_link,
+    :revoke_sales_invoice_client_link
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the

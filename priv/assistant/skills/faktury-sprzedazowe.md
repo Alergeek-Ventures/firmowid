@@ -86,10 +86,9 @@ sources:
 - Błędny numer VAT UE naprawia się najpierw poprawą kontrahenta; potwierdzenie przy korekcie powtarzającej numer zaznaczasz ręcznie.
 - Faktury offline bez numeru KSeF nie da się anulować ani skorygować. Zrobisz to dopiero, gdy KSeF ją przyjmie; do tego czasu nie wystawiaj drugiej za tę samą sprzedaż.
 - Asystent nie ma osobnego narzędzia wysyłki e-maila ani przypomnienia, ale e-mail może pójść przy wystawieniu przez czat z wysyłką do nabywcy.
-- Asystent nie tworzy ani nie odwołuje linku dla klienta.
 - Asystent nie czyta treści PDF i nie podaje adresu pliku, a tylko pokazuje kartę z podglądem i pobraniem.
 - PDF z karty w rozmowie nie zawiera komentarza wewnętrznego; wersję z komentarzem pobiera się na stronie faktury.
-- Asystent nie pokazuje tokenu linku dla klienta, nawet na żądanie.
+- Asystent podaje link dla klienta tylko z wyniku `create_sales_invoice_client_link`. Operacje czytające go nie zwracają.
 
 ## Jak odpowiadać
 
@@ -123,7 +122,10 @@ sources:
 - Pytanie o wysyłkę: nabywca wymaga `should_send_emails`, a osoba trzecia własnego oznaczenia wysyłki.
 - Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`.
 - Karta ma „Podgląd” i „Pobierz”, a przy kilku fakturach wywołaj narzędzie osobno dla każdej.
-- Pytanie o link dla klienta: nie podawaj tokenu, bo link tworzy użytkownik przyciskiem „Link dla klienta…”.
+- Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
+- Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
+- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę z podpiętym przelewem najpierw odepnij i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę.
+- Prośba o usunięcie szkicu: użyj narzędzia bezpośredniego `delete_sales_invoice_draft`, raz dla każdego szkicu. Nie da się tego cofnąć. Wystawionej faktury asystent nie usuwa: zaproponuj korektę albo anulowanie, a niewysłaną do KSeF użytkownik może usunąć na stronie faktury.
 - Pytanie o notatki: `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy.
 - `invoice_note` jest częścią dokumentu u nabywcy.
 - Pytanie o notatkę w czacie: `update_sales_invoice_internal_note` jest narzędziem bezpośrednim, zastępuje notatkę po zatwierdzeniu na karcie i przyjmuje `null`, żeby ją wyczyścić.
@@ -145,16 +147,16 @@ sources:
 - Wystawienie wymaga roli „wystawianie faktur”, „księgowość” albo „admin” oraz połączenia z KSeF.
 - Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”, a zapisany szkic otwierasz w widoku edycji szkicu.
 - Edycja: szkic edytujesz z „Edytuj fakturę”, a wystawioną fakturę zmieniasz wyłącznie korektą.
-- Usunięcie: strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline.
+- Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.
 - Kopiowanie: strona faktury → „Więcej akcji” → „Wystaw podobną” → kreator na kroku kontrahenta.
 - Kopia byłej zaliczkowej zostaje zaliczkową, a każdy inny rodzaj staje się VAT.
-- Pominięcie: panel płatności strony faktury → „Pomiń” wymaga roli „księgowość” albo „admin”.
+- Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”.
 - Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”.
-- Link dla klienta: strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”.
+- Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”.
 - Link tworzą role „wystawianie faktur”, „księgowość”, „admin”; istniejący może skopiować każdy widzący menu.
-- Odwołanie linku: „Link dla klienta…” → „Wyłącz go” → „Wyłącz link” wyłącza link także w korektach i w już wysłanych wiadomościach.
 - PDF w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.
+- Odwołanie linku: poproś asystenta albo „Link dla klienta…” → „Wyłącz go” → „Wyłącz link” wyłącza link także w korektach i w już wysłanych wiadomościach.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
 - Notatka wewnętrzna: panel „Opis wewnętrzny” zapisuje tekst do 10000 znaków (role: „wystawianie faktur”, „księgowość”, „admin”).

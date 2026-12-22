@@ -21,6 +21,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Scope
   alias Firmowid.Timetracker.Project
 
@@ -920,6 +921,53 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     deleted = open_plan(conn, owner, "delete_cost_invoice", %{id: invoice.id})
     assert has_element?(deleted.view, "#{deleted.id} [data-refusal]")
     refute has_element?(deleted.view, "#{deleted.id} [data-warning]")
+    refute has_element?(deleted.view, "#{deleted.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "a client link card says what the link does, and what turning it off breaks", %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+
+    invoice =
+      owner
+      |> Scope.new!(owner.member.organization_id)
+      |> seed_draft(%{invoice_number: "FV/8/2026"})
+
+    input = %{input: %{invoice_id: invoice.id}}
+    none = open_plan(conn, owner, "revoke_sales_invoice_client_link", input)
+    assert has_element?(none.view, "#{none.id} [data-refusal]")
+
+    created = open_plan(conn, owner, "create_sales_invoice_client_link", input)
+    assert has_element?(created.view, created.id, "bez logowania")
+    assert has_element?(created.view, "#{created.id} button[phx-click='approve']:not([disabled])")
+
+    {:ok, _url} =
+      SalesInvoiceSharing.get_share_url_for_sales_invoice(
+        invoice,
+        Scope.new!(owner, invoice.organization_id)
+      )
+
+    correction =
+      owner
+      |> Scope.new!(invoice.organization_id)
+      |> seed_draft(%{
+        invoice_number: "KOR/1/2026",
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id
+      })
+
+    # The link belongs to the corrected invoice, so the card of a correction names both.
+    revoked =
+      open_plan(conn, owner, "revoke_sales_invoice_client_link", %{
+        input: %{invoice_id: correction.id}
+      })
+
+    assert has_element?(revoked.view, revoked.id, "KOR/1/2026")
+    assert has_element?(revoked.view, revoked.id, "FV/8/2026")
+    assert has_element?(revoked.view, "#{revoked.id} [data-warning]")
+    assert has_element?(revoked.view, "#{revoked.id} button[phx-click='approve']:not([disabled])")
+
+    deleted = open_plan(conn, owner, "delete_sales_invoice_draft", %{id: invoice.id})
+    assert has_element?(deleted.view, "#{deleted.id} [data-refusal]")
     refute has_element?(deleted.view, "#{deleted.id} button[phx-click='approve']:not([disabled])")
   end
 

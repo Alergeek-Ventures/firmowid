@@ -327,6 +327,74 @@ defmodule Firmowid.Invoicing do
       select [:id, :invoice_identifier, :skip_invoicing]
     end
 
+    tool :skip_sales_invoice, SalesInvoice, :skip_for_matching do
+      annotations title: "Skip sales invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Skip an issued sales invoice settled outside the connected bank accounts, only when the user asks, " <>
+                    "so that matching no longer looks for its payment and no reminder is sent. Call it once per " <>
+                    "invoice; several calls share one approval. An invoice matched with a payment must be unlinked " <>
+                    "first, in an approval of its own, and a correction is settled with the invoice it corrects. " <>
+                    "Undo with restore_sales_invoice. Requires an accountant or administrator."
+
+      select [:id, :invoice_number, :skip_invoicing]
+    end
+
+    tool :restore_sales_invoice, SalesInvoice, :restore_for_matching do
+      annotations title: "Restore skipped sales invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Return a skipped sales invoice to payment matching when the user asks. Call it once per invoice. " <>
+                    "Requires an accountant or administrator."
+
+      select [:id, :invoice_number, :skip_invoicing]
+    end
+
+    tool :delete_sales_invoice_draft, SalesInvoice, :discard_draft do
+      annotations title: "Delete sales invoice draft",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Delete a saved sales invoice draft, one without invoice_number, only when the user asks. It cannot " <>
+                    "be undone. An issued invoice is not deleted with this tool: it is changed or cancelled with a " <>
+                    "correction. Call it once per draft."
+
+      select [:id]
+    end
+
+    tool :create_sales_invoice_client_link, SalesInvoice, :create_client_link do
+      annotations title: "Create client link",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Return the public link where the client opens an issued sales invoice without signing in, only when " <>
+                    "the user asks for it. It creates the link when there is none and otherwise returns the same one. " <>
+                    "An invoice and its corrections share one link. Give the user the url from the result; no other " <>
+                    "tool returns it."
+    end
+
+    tool :revoke_sales_invoice_client_link, SalesInvoice, :revoke_client_link do
+      annotations title: "Turn off client link",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Turn off the public link of a sales invoice and its corrections, only when the user asks. It stops " <>
+                    "working for everyone who has it, also in e-mails already sent; a link created later has another " <>
+                    "address."
+    end
+
     tool :delete_cost_invoice, CostInvoice, :destroy do
       annotations title: "Delete cost invoice",
                   read_only_hint: false,
@@ -1190,7 +1258,12 @@ defmodule Firmowid.Invoicing do
         args: [:counterparty_id]
 
       define :destroy_sales_invoice, action: :destroy
+      define :discard_sales_invoice_draft, action: :discard_draft
       define :toggle_sales_invoice_skip, action: :toggle_skip
+      define :skip_sales_invoice, action: :skip_for_matching
+      define :restore_sales_invoice, action: :restore_for_matching
+      define :create_sales_invoice_client_link, action: :create_client_link, args: [:invoice_id]
+      define :revoke_sales_invoice_client_link, action: :revoke_client_link, args: [:invoice_id]
       define :settle_sales_invoice_history, action: :settle_history, args: [:skip]
 
       define :start_sales_invoice_ksef_submission, action: :start_ksef_submission
