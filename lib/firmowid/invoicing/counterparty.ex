@@ -14,8 +14,6 @@ defmodule Firmowid.Invoicing.Counterparty do
     * `:display_label` — human-friendly name (display_name > full_name > given_name surname)
     * `:tax_id_type` — `:nip | :eu_vat | :other_id | :optional_id | :no_id`
     * `:has_invoices` — whether any sales or cost invoice is linked
-
-
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
@@ -26,6 +24,7 @@ defmodule Firmowid.Invoicing.Counterparty do
       Firmowid.Invoicing.Counterparty.VatIdCheck,
       Firmowid.Invoicing.Counterparty.RegisterNumbers,
       Firmowid.Invoicing.Counterparty.ThirdParties,
+      Firmowid.Invoicing.Counterparty.Website,
       Firmowid.Invoicing.Counterparty.CooperationValueAccess
     ]
 
@@ -255,11 +254,6 @@ defmodule Firmowid.Invoicing.Counterparty do
       end
     end
 
-    update :record_website do
-      description "Record the website found for a company counterparty."
-      accept [:website_domain, :website_checked_at]
-    end
-
     update :archive do
       description "Archive a counterparty by setting archived_at to today."
       accept []
@@ -350,14 +344,6 @@ defmodule Firmowid.Invoicing.Counterparty do
     attribute :email, :string, public?: true
     attribute :phone, :string, public?: true
     attribute :description, :string, public?: true
-
-    attribute :website_domain, :string,
-      public?: true,
-      description: "Domain of the company's own website, nil when none was found."
-
-    attribute :website_checked_at, :utc_datetime_usec,
-      public?: true,
-      description: "When the website was last looked up, nil when it is still to be done."
 
     Resource.firmowid_timestamps()
   end
