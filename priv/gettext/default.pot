@@ -885,6 +885,11 @@ msgstr ""
 msgid "A User may delete their Account in the settings at any time. Deletion is irreversible."
 msgstr ""
 
+#: lib/firmowid/finances/expected_transaction/validations/not_fulfilled.ex
+#, elixir-autogen, elixir-format
+msgid "A bank transaction is linked to this expected transaction. Unlink it first."
+msgstr ""
+
 #: lib/firmowid_web/auth/components/auth_page.ex
 #, elixir-autogen, elixir-format
 msgid "A bank transfer attaches itself to the invoice"
@@ -1586,6 +1591,11 @@ msgstr ""
 msgid "Add a session manually"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Add an expected transaction"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/shortcuts.ex
 #, elixir-autogen, elixir-format
 msgid "Add an invoice from outside KSeF"
@@ -2053,6 +2063,7 @@ msgstr ""
 
 #: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/trial_ending_email.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
@@ -3796,6 +3807,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/eu_vat_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Change the country"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Change the expected transaction"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
@@ -6508,6 +6524,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Delete session"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Delete the expected transaction"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -11768,6 +11789,11 @@ msgstr ""
 msgid "Matches of transfers to invoices are suggestions. The Service links automatically only matches of very high confidence. The Customer may change any match and is responsible for the final state of settlements."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Matching"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Matching transfers to invoices is done by Firmowid's own program on our server, not by an AI provider."
@@ -16893,6 +16919,11 @@ msgstr ""
 msgid "Skip for now"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Skip the transaction in matching"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgctxt "counterparty suggestions"
@@ -16908,6 +16939,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Skipped counterparties stay as they are; %{button} brings you back to them. You can change any category later in the analysis."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Skipped in matching"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -18798,6 +18834,11 @@ msgstr ""
 msgid "The error has been reported automatically — our team will look into it as soon as possible."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The expected transaction will be deleted for good. This cannot be undone."
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #, elixir-autogen, elixir-format
 msgid "The expense must be related to the business trip. For example, insurance can be settled when it covers the business trip."
@@ -19580,6 +19621,11 @@ msgstr ""
 msgid "The start cannot be later than now (%{time})."
 msgstr ""
 
+#: lib/firmowid/finances/expected_transaction/validations/manual.ex
+#, elixir-autogen, elixir-format
+msgid "The tax forecast keeps this expected transaction. It cannot be changed by hand."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "The team responsible for the KSeF integration has been notified. The document will be sent again automatically within 24 hours."
@@ -19611,9 +19657,13 @@ msgid "The transaction has been skipped. Invoices will not be assigned to it"
 msgstr ""
 
 #: lib/firmowid/finances/changes/connect_salary.ex
-#: lib/firmowid/finances/transaction/validations/not_matched.ex
 #, elixir-autogen, elixir-format
 msgid "The transaction is already linked to an invoice or a salary. Unlink it first."
+msgstr ""
+
+#: lib/firmowid/finances/transaction/validations/not_matched.ex
+#, elixir-autogen, elixir-format
+msgid "The transaction is already matched. Unlink it first."
 msgstr ""
 
 #: lib/firmowid/finances/changes/connect_salary.ex
@@ -19845,7 +19895,8 @@ msgstr ""
 msgid "This cannot be undone."
 msgstr ""
 
-#: lib/firmowid_web/assistant/components/records.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "This changes nothing. Reject the plan."
 msgstr ""
@@ -19920,6 +19971,11 @@ msgstr ""
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
 #, elixir-autogen, elixir-format
 msgid "This email is already taken."
+msgstr ""
+
+#: lib/firmowid/finances/expected_transaction/validations/manual.ex
+#, elixir-autogen, elixir-format
+msgid "This expected transaction follows an invoice paid on issue. It cannot be changed by hand."
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/sidebar.ex
@@ -21481,6 +21537,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Waiting for KSeF"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Waiting for a match"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex

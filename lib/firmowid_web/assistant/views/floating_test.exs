@@ -758,6 +758,64 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     refute has_element?(plan.view, plan.id, "Acme Sp. z o.o.")
   end
 
+  test "an expected transaction card shows what it saves, and a delete card that it is final", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+
+    expected =
+      Finances.create_manual_expected_transaction!(
+        %{date: ~D[2026-11-20], amount: Money.new!(:PLN, -100), description: "Czynsz"},
+        scope: scope
+      )
+
+    changed =
+      open_plan(conn, owner, "update_expected_transaction", %{
+        id: expected.id,
+        input: %{date: "2026-11-25", amount: nil, description: nil, counterparty_name: nil}
+      })
+
+    assert has_element?(changed.view, "#{changed.id} del", "20.11.2026")
+    assert has_element?(changed.view, "#{changed.id} ins", "25.11.2026")
+    assert has_element?(changed.view, "#{changed.id} button[phx-click='approve']:not([disabled])")
+
+    same =
+      open_plan(conn, owner, "update_expected_transaction", %{
+        id: expected.id,
+        input: %{date: "2026-11-20"}
+      })
+
+    assert has_element?(same.view, same.id, "Czynsz")
+    assert has_element?(same.view, "#{same.id} [data-refusal]", "To niczego nie zmienia")
+
+    malformed =
+      open_plan(conn, owner, "create_expected_transaction", %{input: %{date: "2026-11-20"}})
+
+    refute has_element?(malformed.view, "#{malformed.id} [data-refusal]")
+
+    refute has_element?(
+             malformed.view,
+             "#{malformed.id} button[phx-click='approve']:not([disabled])"
+           )
+
+    deleted = open_plan(conn, owner, "delete_expected_transaction", %{id: expected.id})
+    assert has_element?(deleted.view, deleted.id, "Czynsz")
+    assert has_element?(deleted.view, "#{deleted.id} [data-warning]")
+    assert has_element?(deleted.view, "#{deleted.id} button[phx-click='approve']:not([disabled])")
+
+    Ash.Seed.update!(expected, %{forecast_key: "vat:2026-11"})
+    forecast = open_plan(conn, owner, "delete_expected_transaction", %{id: expected.id})
+    assert has_element?(forecast.view, forecast.id, "Czynsz")
+    assert has_element?(forecast.view, "#{forecast.id} [data-refusal]")
+    refute has_element?(forecast.view, "#{forecast.id} [data-warning]")
+
+    refute has_element?(
+             forecast.view,
+             "#{forecast.id} button[phx-click='approve']:not([disabled])"
+           )
+  end
+
   # Opens the assistant on a conversation that waits for approval of one tool call.
   defp open_plan(conn, owner, name, arguments) do
     scope = Scope.new!(owner, owner.member.organization_id)

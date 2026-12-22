@@ -4,12 +4,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   before and after, read with the user's permissions. Covers the writes whose effect the record
   rows alone do not show.
 
-  A malformed call or a record the user cannot read gives `:error`, and a profile or draft update
-  that changes nothing gives `:unchanged`: either way the card stays rejectable but not
-  approvable.
+  A malformed call or a record the user cannot read gives `:error`, a write that changes nothing
+  gives `:unchanged`, and one its action rejects gives `:refused` with the action's reason: each
+  time the card stays rejectable but not approvable.
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Ash.Error.Changes.InvalidChanges
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Ash.Resource.Info
@@ -49,7 +50,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
            ~w(connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
-              sync_bank_account_now)
+              skip_transaction_for_matching create_expected_transaction update_expected_transaction
+              delete_expected_transaction sync_bank_account_now)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -58,8 +60,19 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @spec covers?(String.t()) :: boolean()
   def covers?(name), do: name in @tools
 
+  @doc "What cannot be undone after the write, for the tools that delete a record."
+  @spec warning(String.t()) :: String.t() | nil
+  def warning("delete_expected_transaction"),
+    do: gettext("The expected transaction will be deleted for good. This cannot be undone.")
+
+  def warning(_name), do: nil
+
   @doc "Returns the records a covered write touches and its field changes."
-  @spec preview(map(), Scope.t()) :: {:ok, [record_ref()], [change()]} | :error | :unchanged
+  @spec preview(map(), Scope.t()) ::
+          {:ok, [record_ref()], [change()]}
+          | {:refused, [record_ref()], String.t()}
+          | :error
+          | :unchanged
   def preview(%{name: name, arguments: arguments}, scope) do
     case preview(name, arguments, scope) do
       {:ok, references, changes} -> {:ok, references, Enum.filter(changes, & &1)}
@@ -73,6 +86,51 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     with {:ok, note} <- text(note),
          {:ok, record} <- read(kind, id, scope) do
       {:ok, [{kind, id}], [change(gettext("Internal note"), record.internal_note, note)]}
+    end
+  end
+
+  # The next four build the action's own changeset, so the card shows the values the action casts
+  # and tells why it would reject the call.
+  defp preview("skip_transaction_for_matching", %{"id" => id}, scope) do
+    with {:ok, transaction} <- read(:transaction, id, scope, [:reconciliation_status]) do
+      if transaction.reconciliation_status == :skipped do
+        unchanged([{:transaction, id}])
+      else
+        transaction
+        |> Finances.changeset_to_skip_transaction_for_matching(scope: scope)
+        |> planned([{:transaction, id}], [
+          change(
+            gettext("Matching"),
+            gettext("Waiting for a match"),
+            gettext("Skipped in matching")
+          )
+        ])
+      end
+    end
+  end
+
+  defp preview("create_expected_transaction", %{"input" => input}, scope) when is_map(input) do
+    changeset = Finances.changeset_to_create_manual_expected_transaction(input, scope: scope)
+    planned(changeset, [], expected_changes(nil, changeset))
+  end
+
+  defp preview("update_expected_transaction", %{"id" => id, "input" => input}, scope) when is_map(input) do
+    with {:ok, expected} <- result(Finances.get_expected_transaction(id, scope: scope)) do
+      changeset =
+        Finances.changeset_to_update_manual_expected_transaction(expected, input, scope: scope)
+
+      case planned(changeset, [{:expected, id}], expected_changes(expected, changeset)) do
+        {:ok, references, []} -> unchanged(references)
+        plan -> plan
+      end
+    end
+  end
+
+  defp preview("delete_expected_transaction", %{"id" => id}, scope) do
+    with {:ok, expected} <- result(Finances.get_expected_transaction(id, scope: scope)) do
+      expected
+      |> Finances.changeset_to_destroy_manual_expected_transaction(scope: scope)
+      |> planned([{:expected, id}], [])
     end
   end
 
@@ -299,6 +357,36 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview(_name, _arguments, _scope), do: :error
+
+  # Keeps the record on the card, so that a plan of several calls shows which one is needless.
+  defp unchanged(references), do: {:refused, references, gettext("This changes nothing. Reject the plan.")}
+
+  defp planned(%{valid?: true}, references, changes), do: {:ok, references, changes}
+
+  # Only the action's own validations explain themselves to the user; a value that does not cast
+  # is a malformed call.
+  defp planned(%{errors: errors}, references, _changes) do
+    case Enum.find(errors, &is_struct(&1, InvalidChanges)) do
+      nil -> :error
+      %{message: message} -> {:refused, references, Gettext.gettext(Firmowid.Gettext, message)}
+    end
+  end
+
+  defp expected_changes(saved, changeset) do
+    [
+      {:date, gettext("Date"), &date/1},
+      {:amount, gettext("Amount"), &to_string/1},
+      {:counterparty_name, gettext("Counterparty"), & &1},
+      {:description, gettext("Description"), & &1}
+    ]
+    |> Enum.map(fn {field, label, show} ->
+      show = &(&1 && show.(&1))
+      later = Ash.Changeset.get_attribute(changeset, field)
+
+      change(label, saved && show.(Map.fetch!(saved, field)), show.(later))
+    end)
+    |> Enum.reject(&(&1.from == &1.to))
+  end
 
   defp change(label, from, to), do: %{label: label, from: blank(from), to: blank(to)}
 

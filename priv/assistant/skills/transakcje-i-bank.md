@@ -90,12 +90,11 @@ sources:
 
 - Aplikacja nie pokazuje salda konta ani na karcie konta, ani na stronie transakcji, więc asystent salda z tych danych nie poda.
 - Asystent nie podłącza ani nie ponawia połączenia z bankiem i nie zarządza kontami bankowymi. Może tylko uruchomić synchronizację konta.
-- Asystent nie pomija transakcji, bo pominięcie jest wyłącznie przełącznikiem w aplikacji.
 - Asystent nie wgrywa faktury kosztowej do transakcji, bo czat nie przyjmuje plików.
 - Wgranie faktury kosztowej jest możliwe tylko na stronie transakcji i tylko przy wydatku.
 - Przy transakcji połączonej z wynagrodzeniem albo pominiętej wgrania faktury nie ma.
-- Asystent nie tworzy oczekiwanych płatności.
-- Powstają one z prognozy podatków albo przy fakturze zapłaconej przy wystawieniu.
+- W aplikacji nie ma formularza oczekiwanej płatności. Ręczną dodaje, zmienia i usuwa tylko asystent, a pozostałe powstają z prognozy podatków albo przy fakturze zapłaconej przy wystawieniu.
+- Oczekiwanej płatności z prognozy podatków ani z faktury zapłaconej przy wystawieniu asystent nie zmienia i nie usuwa: pierwszą prowadzi prognoza, druga idzie za wystawioną fakturą i nie da się jej zmienić osobno.
 - Transakcja wynagrodzenia nie płaci faktury, a transakcja faktury albo wynagrodzenia nie spełnia oczekiwanej płatności.
 
 ## Jak odpowiadać
@@ -141,7 +140,10 @@ sources:
 - Pytanie o połączenie z wynagrodzeniem: użyj narzędzia bezpośredniego `connect_transaction_salary`, a do odłączenia `disconnect_transaction_salary`.
 - Pytanie o przywrócenie transakcji: użyj narzędzia bezpośredniego `restore_transaction_for_matching`.
 - Pytanie o notatkę wewnętrzną: użyj narzędzia bezpośredniego `update_transaction_internal_note`, które przyjmuje co najwyżej 10000 znaków.
-- Pytanie o pominięcie przez asystenta: asystent nie ma do tego narzędzia.
+- Prośba o pominięcie transakcji: użyj narzędzia bezpośredniego `skip_transaction_for_matching`, osobno dla każdej transakcji. Kilka wywołań w jednej turze trafia na jedną kartę. Dopasowaną transakcję trzeba najpierw odłączyć.
+- Prośba o zapisanie oczekiwanej płatności: użyj narzędzia bezpośredniego `create_expected_transaction` z kwotą ze znakiem (wydatek ujemny), a wcześniej sprawdź, czy takiej już nie ma.
+- Prośba o zmianę oczekiwanej płatności: użyj narzędzia bezpośredniego `update_expected_transaction` i podaj tylko zmieniane pola.
+- Prośba o usunięcie oczekiwanej płatności: najpierw sprawdź, czy nie pochodzi z prognozy podatków (`forecast_key`) ani z faktury, bo takiej nie usuniesz i nie ma po co jej odłączać. Ręczną usuwa narzędzie bezpośrednie `delete_expected_transaction`: usunięcia nie da się cofnąć, a płatność połączoną z przelewem trzeba najpierw odłączyć.
 - Pytanie o przelew między własnymi kontami: przy kwocie dodatniej patrzysz na dłużnika, przy ujemnej na wierzyciela i porównujesz rachunek albo nazwę organizacji.
 
 ## Jak to zrobić
@@ -160,6 +162,7 @@ sources:
 - Fakturę wgrywasz przyciskiem „Wgraj fakturę” na stronie transakcji przy wydatku.
 - Wgrania nie ma przy transakcji z wynagrodzeniem ani pominiętej, a samo wymaga uprawnienia do dokumentów kosztowych.
 - Wynagrodzenie łączysz przyciskiem „Potwierdź” w panelu „Dopasuj wynagrodzenie”, a odłączasz przyciskiem cofania w panelu „Wynagrodzenie”. Obie czynności wymagają roli „admin”.
+- Oczekiwaną płatność dodajesz, zmieniasz i usuwasz w rozmowie z asystentem, zatwierdzając kartę.
 - Oczekiwaną płatność spełniasz połączeniem z nią transakcji.
 - Odłączenie usuwa tylko połączenie z tą oczekiwaną płatnością.
-- Czynność wymaga roli „księgowość” albo roli „admin”.
+- Te czynności wymagają roli „księgowość” albo roli „admin”.

@@ -212,6 +212,22 @@ defmodule Firmowid.Finances do
                     "the counterparty, amount and title before proposing a match. Changes nothing."
     end
 
+    tool :skip_transaction_for_matching, Transaction, :skip_for_matching do
+      annotations title: "Skip transaction",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Skip a pending transaction that needs no invoice, such as a bank fee, so matching leaves it " <>
+                    "out. Call once per transaction; several calls in one turn share one approval card. A skipped " <>
+                    "transaction stays unchanged; a matched one returns an error naming the conflict. " <>
+                    "restore_transaction_for_matching undoes it. Requires an accountant or administrator."
+
+      select [:id, :booking_date, :amount]
+      load [:reconciliation_status]
+    end
+
     tool :restore_transaction_for_matching, Transaction, :restore_for_matching do
       annotations title: "Restore skipped transaction",
                   read_only_hint: false,
@@ -279,6 +295,49 @@ defmodule Firmowid.Finances do
 
       select [:id, :date, :amount, :description, :counterparty_name]
       load [:is_fulfilled]
+    end
+
+    tool :create_expected_transaction, ExpectedTransaction, :create_manual do
+      annotations title: "Add an expected transaction",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Record money the user expects on or from the bank account when they ask for it. The amount is " <>
+                    "signed: income positive, expenses negative. Check list_expected_transactions first, since " <>
+                    "repeating the call adds another one. It moves no money and pays no invoice. " <>
+                    "Requires an accountant or administrator."
+
+      select [:id, :date, :amount, :description, :counterparty_name]
+    end
+
+    tool :update_expected_transaction, ExpectedTransaction, :update_manual do
+      annotations title: "Change an expected transaction",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Change the date, signed amount, description or counterparty of an expected transaction the " <>
+                    "user recorded. Pass only the fields that change; null leaves a field as it is. Those kept by the tax forecast and the " <>
+                    "payments of invoices paid on issue return an error. Requires an accountant or administrator."
+
+      select [:id, :date, :amount, :description, :counterparty_name]
+    end
+
+    tool :delete_expected_transaction, ExpectedTransaction, :destroy_manual do
+      annotations title: "Delete an expected transaction",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Delete for good an expected transaction the user recorded. One linked to a bank transaction " <>
+                    "has to be unlinked first. Those kept by the tax forecast and the payments of invoices paid " <>
+                    "on issue return an error. Requires an accountant or administrator."
+
+      select [:id, :date, :amount, :description, :counterparty_name]
     end
 
     tool :connect_expected_transaction_transactions, ExpectedTransaction, :connect_transactions do
@@ -384,6 +443,9 @@ defmodule Firmowid.Finances do
       define :get_expected_transaction, action: :read, get_by: [:id]
       define :list_expected_transactions, action: :list
       define :create_expected_transaction, action: :create
+      define :create_manual_expected_transaction, action: :create_manual
+      define :update_manual_expected_transaction, action: :update_manual
+      define :destroy_manual_expected_transaction, action: :destroy_manual
       define :update_expected_transaction_forecast, action: :update_forecast
       define :destroy_expected_transaction, action: :destroy
 
@@ -441,6 +503,7 @@ defmodule Firmowid.Finances do
         action: :update_internal_note,
         args: [:internal_note]
 
+      define :skip_transaction_for_matching, action: :skip_for_matching
       define :restore_transaction_for_matching, action: :restore_for_matching
       define :list_monthly_salaries, action: :monthly_salaries, args: [:month]
       define :connect_transaction_salary, action: :connect_salary

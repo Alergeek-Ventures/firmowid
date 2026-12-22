@@ -7,7 +7,8 @@ defmodule Firmowid.Assistant.SkillsTest do
   alias Firmowid.Assistant.Skills
 
   # What the names of operations and tools start with, as opposed to those of fields.
-  @verbs ~w(add connect create disconnect edit get link list mark preview restore set start stop suggest update wait_for)
+  @verbs ~w(add connect create delete disconnect edit get link list mark preview restore set skip_transaction start stop suggest
+            update wait_for)
   @operation ~r/`((?:#{Enum.join(@verbs, "|")})_[a-z_]+)`/
 
   test "every operation is explained in a file, and the files name no other" do

@@ -240,9 +240,8 @@ defmodule FirmowidWeb.Assistant.Components.Records do
           <.preview :for={record <- call.records} record={record} />
         </div>
         <.changes :if={call.changes != []} changes={call.changes} />
-        <p :if={call.unchanged?} class="text-sm/snug text-brick-700">
-          {gettext("This changes nothing. Reject the plan.")}
-        </p>
+        <p :if={call.warning} class="py-1 text-sm/snug text-grey-600" data-warning>{call.warning}</p>
+        <p :if={call.refusal} class="py-1 text-sm/snug text-brick-700" data-refusal>{call.refusal}</p>
       </div>
       <p :if={!@plan.readable?} class="text-sm/snug text-brick-700">
         {gettext("Some records could not be read. Reject this plan and ask for a new one.")}

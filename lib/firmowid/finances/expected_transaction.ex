@@ -38,6 +38,8 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     defaults [:read, :destroy]
 
     create :create do
+      primary? true
+
       description "Record an expected cash movement, optionally the payment of sales invoices, " <>
                     "without creating a bank transaction."
 
@@ -52,6 +54,37 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       change set_attribute(:forecast_key, arg(:forecast_key)) do
         where present(:forecast_key)
       end
+    end
+
+    create :create_manual do
+      description "Record a cash movement a person expects. It is no invoice's payment, so it marks none as paid."
+      accept [:date, :amount, :description, :counterparty_name]
+    end
+
+    update :update_manual do
+      description "Change an expectation a person recorded; a null field stays as it is."
+      accept []
+      require_atomic? false
+
+      # Arguments instead of accepted attributes: a strict tool schema makes the model send every
+      # field, with null for those it leaves alone, and an accepted null would erase them.
+      argument :date, :date
+      argument :amount, Money
+      argument :description, :string
+      argument :counterparty_name, :string
+
+      validate __MODULE__.Validations.Manual
+      change set_attribute(:date, arg(:date), set_when_nil?: false)
+      change set_attribute(:amount, arg(:amount), set_when_nil?: false)
+      change set_attribute(:description, arg(:description), set_when_nil?: false)
+      change set_attribute(:counterparty_name, arg(:counterparty_name), set_when_nil?: false)
+    end
+
+    destroy :destroy_manual do
+      description "Delete an expectation a person recorded that no bank transaction fulfils."
+      require_atomic? false
+      validate __MODULE__.Validations.Manual
+      validate __MODULE__.Validations.NotFulfilled
     end
 
     update :update_forecast do
@@ -208,6 +241,10 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     calculate :is_fulfilled, :boolean, expr(exists(transactions, true)) do
       public? true
       description "Whether a bank transaction fulfils the expectation."
+    end
+
+    calculate :is_invoice_payment, :boolean, expr(exists(sales_invoices, true)) do
+      description "Whether the expectation is the payment of an invoice paid on issue."
     end
   end
 
