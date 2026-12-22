@@ -1,8 +1,8 @@
 ---
 title: "Firmowid a Fakturownia: ceny, bank, zespół i AI"
 description: "Fakturownia czy Firmowid? Ceny ze stanu na 9.12.2026, KSeF, bank, czas pracy, urlopy, KPiR i AI. Kiedy lepsza jest Fakturownia, a kiedy Firmowid."
-published: 2026-12-23
-updated: 2026-12-23
+published: 2026-12-27
+updated: 2026-12-27
 category: wybor-programu
 ---
 
