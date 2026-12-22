@@ -36,7 +36,7 @@ defmodule FirmowidWeb.Analysis.Components.MonthlyResults do
       <%!-- Separate rows: each month is a white card 8px from the next. --%>
       <table class="-my-2 w-full border-separate border-spacing-x-0 border-spacing-y-2 text-sm tabular-nums">
         <thead>
-          <tr class="text-grey-600 [&>th]:py-1 [&>th]:font-normal">
+          <tr class="role-table-header [&>th]:py-1 [&>th]:font-normal">
             <th scope="col" class="ps-4 text-start">{gettext("Month")}</th>
             <th scope="col" class={["hidden @lg:table-cell", amount_cell_styles()]}>
               {gettext("Income")}

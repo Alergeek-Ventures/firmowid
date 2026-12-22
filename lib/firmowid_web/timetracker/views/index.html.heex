@@ -546,7 +546,7 @@
           <div :if={Enum.empty?(@today_sessions)} />
           <div class="flex flex-col gap-10 max-md:gap-4">
             <div :for={{day, session_group} <- days} :key={day}>
-              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 role-table-header max-md:bg-grey-50">
+              <p class="sticky top-[calc(var(--spacing-navbar)+var(--page-header-height))] z-10 flex bg-white pb-2 pl-2 role-caps max-md:bg-grey-50">
                 {format_day_header(day)}
               </p>
               <div>
@@ -671,7 +671,7 @@ each session it changes, its old times struck through before the new ones. --%>
         edited={edited?}
       />
       <section class="flex flex-col gap-1">
-        <h3 class="role-table-header">
+        <h3 class="role-caps">
           {gettext("Changes to existing sessions")}
         </h3>
         <ul class="flex flex-col gap-2">

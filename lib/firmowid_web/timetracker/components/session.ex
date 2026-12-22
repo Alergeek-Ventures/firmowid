@@ -1077,7 +1077,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
             dropdown_panel_styles()
           ]}
         >
-          <p class="px-3 pt-2 pb-1 role-table-header">
+          <p class="px-3 pt-2 pb-1 role-caps">
             {gettext("Move to a task from this day")}
           </p>
           <%!-- tabindex keeps Safari from dropping the field's focus, and the list with it,

@@ -418,7 +418,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
   defp group_header(assigns) do
     ~H"""
     <header class="flex items-center gap-2 px-4 py-1 max-md:flex-col max-md:items-start max-md:gap-1">
-      <h2 class="role-table-header">{@title}</h2>
+      <h2 class="role-caps">{@title}</h2>
       <p class="text-sm role-secondary">{render_slot(@inner_block)}</p>
     </header>
     """

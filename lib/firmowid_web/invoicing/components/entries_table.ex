@@ -181,7 +181,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               data-scroll-offset="90"
               class={
                 [
-                  "h-[60px] py-2 text-left align-bottom text-xs font-normal text-grey-700 uppercase",
+                  "h-[60px] py-2 text-left align-bottom text-xs font-normal text-grey-700 uppercase not-in-data-invoice-screen:role-table-header not-in-data-invoice-screen:text-grey-600",
                   column == "party" && "pl-5",
                   # The heading ends where the project pill does, not at its arrows: the cell's
                   # own 1.5rem, the selector's 0.5rem, and the arrows' 1rem with the gap before them.
@@ -601,7 +601,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       <th scope="colgroup" class="h-[30px] p-0 font-medium max-md:block">
         <div class="absolute inset-0 flex items-center gap-4 pt-3 pb-1">
           <span class="h-px min-w-px flex-1 bg-grey-200"></span>
-          <span class="text-caps-sm/[normal] whitespace-nowrap text-grey-600 uppercase not-in-data-invoice-screen:role-table-header">{@label}</span>
+          <span class="text-caps-sm/[normal] whitespace-nowrap text-grey-600 uppercase not-in-data-invoice-screen:role-caps">{@label}</span>
           <span class="h-px min-w-px flex-1 bg-grey-200"></span>
         </div>
       </th>

@@ -467,7 +467,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
 
     ~H"""
     <section class="flex flex-col gap-4 rounded-sm bg-white p-5">
-      <h2 class="role-table-header">
+      <h2 class="role-caps">
         {Firmowid.Cldr.Date.to_string!(@selected_date, format: "LLLL y")}
       </h2>
       <dl class="flex flex-col gap-2">

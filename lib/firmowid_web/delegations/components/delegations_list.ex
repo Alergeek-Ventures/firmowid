@@ -102,7 +102,7 @@ defmodule FirmowidWeb.Delegations.Components.DelegationsList do
   defp delegation_menu(assigns), do: ~H""
 
   # The same header style as the list of invoices.
-  defp header_styles, do: "pbe-3 pe-4 text-start text-xs font-normal text-grey-700 uppercase"
+  defp header_styles, do: "role-table-header pbe-3 pe-4 text-start"
 
   attr :delegation, :map, required: true
   attr :is_link, :boolean, required: true

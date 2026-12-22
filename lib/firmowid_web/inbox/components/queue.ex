@@ -284,7 +284,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         </span>
       </:trigger>
       <p
-        class="px-3 pt-2 pb-1 role-table-header"
+        class="px-3 pt-2 pb-1 role-caps"
         aria-hidden="true"
       >
         {gettext("Put aside until")}
@@ -553,7 +553,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <section id="inbox-put-aside" class={["flex flex-col gap-3", @class]}>
       <div class="flex items-baseline gap-2">
-        <h2 class="role-table-header">
+        <h2 class="role-caps">
           {pgettext("inbox section", "Put aside")}
         </h2>
         <span class="flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-grey-200 px-1.5 text-caps-sm font-semibold text-grey-700 tabular-nums">
@@ -679,7 +679,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
             {@item.title}<span :if={@item.person}> · {@item.person}</span>
           </p>
         </div>
-        <p class="px-4 pb-1 role-table-header" aria-hidden="true">
+        <p class="px-4 pb-1 role-caps" aria-hidden="true">
           {gettext("Put aside until")}
         </p>
         <.button
@@ -758,7 +758,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <div class="flex items-baseline gap-2 max-md:flex-wrap max-md:items-center max-md:gap-y-0.5">
       <h2 class={[
-        "role-table-header",
+        "role-caps",
         header_styles(@tier)
       ]}>
         {Queue.tier_label(@tier)}
@@ -832,7 +832,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <section id="inbox-shortcuts" class="flex flex-col gap-3 max-md:gap-2">
       <div class="flex items-baseline gap-3">
-        <h2 class="role-table-header">
+        <h2 class="role-caps">
           {gettext("Shortcuts")}
         </h2>
         <p class="truncate text-sm role-secondary max-md:hidden">
@@ -934,7 +934,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         class="pointer-events-none absolute -top-18 right-16.75 w-84.5 max-w-none opacity-5 select-none max-md:-right-24"
       />
       <div class="relative flex items-center justify-between gap-3">
-        <h2 class="role-table-header">{gettext("Your session")}</h2>
+        <h2 class="role-caps">{gettext("Your session")}</h2>
         <%!-- The compact card has no room for the badge; the switch takes its place. --%>
         <.workplace_switch :if={@compact && @session} id={@id} remote={@session.is_remote} />
         <span
@@ -1104,7 +1104,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
       class="flex flex-col gap-4 rounded-sm bg-white px-5 pt-5 pb-4 max-md:hidden"
     >
       <div class="flex items-center justify-between gap-2 text-grey-600">
-        <h2 class="role-table-header">{gettext("Today at the company")}</h2>
+        <h2 class="role-caps">{gettext("Today at the company")}</h2>
         <span class="text-sm role-secondary">
           <span aria-hidden="true">{length(@working)}/{length(@presence)}</span>
           <span class="sr-only">
@@ -1296,7 +1296,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
 
     ~H"""
     <section id="inbox-presence-summary" class="flex flex-col gap-2 md:hidden">
-      <h2 class="role-table-header">
+      <h2 class="role-caps">
         {gettext("Today at the company")}
       </h2>
       <%!-- A card within the page's margins, as the month's tiles above it. --%>
@@ -1374,7 +1374,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <section id="inbox-team" class="flex flex-col gap-3.5 rounded-sm bg-white p-5">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="role-table-header">
+        <h2 class="role-caps">
           {gettext("Today at the company")}
         </h2>
         <span class="role-body text-grey-700">
@@ -1550,7 +1550,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
       id="inbox-personal-month"
       class="relative flex flex-col gap-2 rounded-sm bg-white p-5 pr-18"
     >
-      <h2 class={["role-table-header", @color]}>
+      <h2 class={["role-caps", @color]}>
         {Firmowid.Cldr.Date.to_string!(@today, format: "LLLL")} · {gettext("Hours worked")}
       </h2>
       <p class="role-figure">
@@ -1598,7 +1598,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
     ~H"""
     <%!-- On phones (Figma "Ten miesiąc") each number is a tile of its own, two to a row. --%>
     <section class="flex flex-col gap-2.5 rounded-sm bg-white p-5 max-md:gap-2 max-md:rounded-none max-md:bg-transparent max-md:p-0">
-      <h2 class="role-table-header">
+      <h2 class="role-caps">
         {gettext("This month")}
       </h2>
       <dl class="flex flex-col gap-2.5 max-md:grid max-md:grid-cols-2 max-md:gap-2">
