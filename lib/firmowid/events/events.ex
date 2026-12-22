@@ -55,9 +55,13 @@ defmodule Firmowid.Events do
                   open_world_hint: false
 
       description "List when bank accounts were synchronized and when invoices were connected to or disconnected from transactions. " <>
-                    "record_id is the bank account or the invoice, resource its kind and action what happened. " <>
+                    "record_id is the bank account or the invoice. resource is its kind: " <>
+                    "Elixir.Firmowid.Finances.BankAccount, Elixir.Firmowid.Invoicing.CostInvoice or " <>
+                    "Elixir.Firmowid.Invoicing.SalesInvoice. action is what happened: sync_from_gocardless, " <>
+                    "mark_sync_failed when every attempt of a synchronization failed, connect_transactions, " <>
+                    "disconnect_transactions or disconnect_all_transactions. " <>
                     "Firmowid records no other changes here and not who made them, so an empty result does not " <>
-                    "mean that nothing changed."
+                    "mean that nothing changed. Only an administrator sees the synchronizations."
 
       select [:id, :record_id, :resource, :action, :occurred_at]
     end

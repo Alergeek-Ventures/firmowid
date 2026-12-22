@@ -1,0 +1,160 @@
+---
+name: kontrahenci-i-projekty
+description: "Kontrahenci i klienci projektów, faktury kontrahenta, statusy VAT i sprawdzenia w rejestrach, osoby trzecie na fakturach, projekty czasu pracy, członkowie i koszt projektu."
+sources:
+  - lib/firmowid/invoicing/counterparty.ex
+  - lib/firmowid/invoicing/counterparty/vat_id_check.ex
+  - lib/firmowid/invoicing/nip_registration.ex
+  - lib/firmowid/invoicing/eu_vat_review.ex
+  - lib/firmowid/invoicing/calculations/cooperation_value.ex
+  - lib/firmowid/invoicing/counterparty_third_party.ex
+  - lib/firmowid/invoicing/services/counterparty_detection.ex
+  - lib/firmowid/invoicing/services/nip_api_client.ex
+  - lib/firmowid/core/services/register_cache.ex
+  - lib/firmowid/timetracker/project.ex
+  - lib/firmowid_web/management/views/counterparty.ex
+  - lib/firmowid_web/management/views/counterparty_form.ex
+  - lib/firmowid_web/invoicing/components/register_lookup.ex
+  - lib/firmowid_web/management/views/counterparties.ex
+  - lib/firmowid_web/management/views/project.ex
+  - lib/firmowid/ai_tools.ex
+  - config/config.exs
+---
+
+## Gdzie to jest
+
+- Lista kontrahentów jest pod adresem `/zarzadzanie/kontrahenci`, a archiwum pod adresem `/zarzadzanie/kontrahenci/archiwum`.
+- Na liście kontrahentów działają wyszukiwanie po nazwie, identyfikatorze i adresie e-mail oraz filtr typów firm i osób.
+- Dodawanie kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/dodaj`, a karta kontrahenta działa pod adresem `/zarzadzanie/kontrahenci/<id>`.
+- Edycja kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/<id>/edycja`, a przycisk „Edytuj” jest też na karcie kontrahenta.
+- Karta kontrahenta pokazuje identyfikator, pełną nazwę, adres, kraj i kontakt. Numer KRS i numer REGON karta pokazuje tylko, gdy są podane. „Adres korespondencyjny” karta pokazuje tylko przy zaznaczonej osobnej korespondencji.
+- Karta kontrahenta pokazuje sekcję „Statystyki” oraz faktury sprzedaży i zakupu z kontrahentem.
+- Rola „wystawianie faktur” nie widzi na karcie kontrahenta sekcji „Statystyki”, faktur zakupu ani statusów płatności faktur.
+- Filtry płatności faktur na karcie kontrahenta to „Wszystkie”, „Nieopłacone” i „Opłacone”.
+- Lista grup bez kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/do-przejrzenia` i nazywa się „Kontrahenci do przejrzenia”.
+- Lista projektów jest pod adresem `/zarzadzanie/projekty`, a archiwum projektów pod adresem `/zarzadzanie/projekty/archiwum`.
+- Wybór miesiąca na liście projektów zmienia godziny pokazane przy projektach, a wyszukiwanie zawęża listę po nazwie projektu.
+- Dodawanie projektu jest pod adresem `/zarzadzanie/projekty/dodaj`, a karta projektu działa pod adresem `/zarzadzanie/projekty/<id>`.
+- Edycja projektu jest pod adresem `/zarzadzanie/projekty/<id>/edycja`. Przy aktywnym projekcie karta projektu pokazuje też przycisk „Edytuj”.
+- Karta projektu pokazuje klienta projektu, pracowników oraz godziny i koszt projektu.
+
+## Statusy i co znaczą
+
+- Znaczek „zarchiwizowany” na karcie kontrahenta oznacza tylko ustawioną datę archiwizacji.
+- Zarchiwizowany kontrahent nie pojawia się w wyborze nowego kontrahenta przy nowej fakturze.
+- Na karcie zarchiwizowanego kontrahenta aplikacja nie pokazuje wyniku sprawdzenia numeru podatkowego.
+- **Czynny podatnik VAT** oznacza polski NIP potwierdzony jako czynny przez białą listę VAT.
+- **Zwolniony z VAT** oznacza polski NIP, który biała lista VAT zna jako zwolniony z VAT.
+- **Poza rejestrem VAT** oznacza NIP znaleziony w KRS, CEIDG albo REGON, albo znany białej liście VAT jako niezarejestrowany dla VAT.
+- **Wykreślona z KRS** oznacza zamknięcie ustalone z rejestru KRS przy numerze KRS kontrahenta.
+- **Działalność zakończona** oznacza zamknięcie ustalone z rejestru CEIDG albo REGON.
+- Przy statusach zamknięcia karta pokazuje alert z prośbą o potwierdzenie danych przed kolejną fakturą.
+- **Niepotwierdzony w rejestrach** oznacza brak kontrahenta w żadnym dostępnym rejestrze, a nie dowód jego nieistnienia.
+- **Sprawdzamy w rejestrach** oznacza brak zapisanego wyniku dla NIP, na przykład oczekiwanie na pierwsze sprawdzenie albo niedostępność rejestru.
+- Pod znaczkiem NIP karta pokazuje odpowiedzi rejestrów z ostatniego sprawdzenia oraz datę ze słowem „Sprawdzono”.
+- **Aktywny w VIES** oznacza zagraniczny numer VAT potwierdzony jako aktywny w systemie VIES.
+- **Nieaktywny w VIES** oznacza zagraniczny numer VAT, który system VIES podaje jako nieaktywny.
+- Przy numerze „Nieaktywny w VIES” karta prosi o poproszenie kontrahenta o aktualny numer przed kolejną fakturą.
+- **Sprawdzamy w VIES** oznacza brak zapisanego wyniku VIES dla kontrahenta.
+- **Błędny format** oznacza zagraniczny numer niespełniający wzoru kraju kontrahenta.
+- **Błędny numer** oznacza zagraniczny numer z błędną cyfrą kontrolną.
+- Pojedyncza faktura na karcie kontrahenta ma znaczek „opłacona”, „nieopłacona” albo „pominięta”.
+- Znaczek „opłacona” karta pokazuje przy fakturze z dopasowaną płatnością. Znaczek „nieopłacona” karta pokazuje przy fakturze bez dopasowanej płatności, której status płatności jest oczekujący.
+- Brak opłaconych faktur sprzedaży pokazuje w statystykach kreskę zamiast kwoty zero.
+- Archiwalny projekt jest na liście archiwum i nie jest oferowany do nowej pracy.
+- Zarchiwizowany projekt pokazuje sumy z całego życia zamiast jednego miesiąca.
+- Projekt zawieszony limitem planu wraca sam po podniesieniu planu.
+- Tag analizy oznaczony jako funkcja firmy liczy się jako narzut firmy, a nie jako projekt klienta.
+
+## Co dzieje się samo
+
+- Utworzenie kontrahenta z numerem NIP albo numerem VAT UE od razu kolejkuje sprawdzenie tego numeru.
+- Zmiana numeru podatkowego, kraju albo numeru KRS kontrahenta kasuje poprzedni wynik sprawdzenia, datę sprawdzenia i odpowiedzi rejestrów.
+- Codzienny przebieg o 07:30 czasu polskiego bierze kontrahentów nigdy niesprawdzonych albo niesprawdzonych od ponad siedmiu dni.
+- Niedostępność rejestru zostawia poprzedni wynik, a następny dzienny przebieg próbuje ponownie.
+- Dla NIP pierwszym źródłem jest biała lista VAT. Gdy biała lista nie potwierdza podatnika VAT, aplikacja sprawdza KRS, a gdy KRS nie potwierdza firmy, kolejno CEIDG i REGON.
+- Numer KRS do sprawdzenia pochodzi z karty kontrahenta albo z białej listy VAT dla numeru znanego z dawnej rejestracji.
+- Format zagranicznego numeru VAT jest sprawdzany od razu przy wyświetleniu karty kontrahenta.
+- Wyszukiwanie strony kontrahenta firmy startuje po zapisaniu firmy albo po zmianie jej typu, nazwy, nazwy wyświetlanej, numeru podatkowego, kraju lub adresu e-mail.
+- Codzienny przebieg o 04:00 czasu polskiego dokańcza wyszukiwanie strony kontrahentów firmowych bez wyniku.
+- Zapisanie kontrahenta automatycznie łączy faktury o pasujących identyfikatorach.
+- Utworzenie projektu automatycznie tworzy powiązany tag analizy o tej nazwie.
+- Zmiana nazwy projektu automatycznie zmienia nazwę powiązanego tagu analizy.
+- Usunięcie projektu bez zarejestrowanych sesji usuwa też jego tag analizy, gdy nie używa go inny projekt, razem z przypisaniami faktur i przelewów. Tego nie da się cofnąć.
+- Codzienny przebieg o 09:00 czasu polskiego sprawdza limity planu. Nadwyżkę, także projekty, aplikacja wyłącza siedem dni po dniu decyzji.
+- Grupy w „Kontrahentach do przejrzenia” powstają z faktur bez kontrahenta.
+- Grupa do przejrzenia łączy nabywcę i sprzedawcę o tych samych identyfikatorach albo o tej samej nazwie po usunięciu form prawnych.
+- Propozycja nowego kontrahenta w grupie do przejrzenia jest wstępnie wypełniona z faktur i rejestrów publicznych.
+- Pominięta grupa do przejrzenia zostaje w osobnej sekcji pominiętych.
+
+## Czego aplikacja nie robi
+
+- Aplikacja nie łączy dwóch istniejących kontrahentów w jednego.
+- Interfejs nie usuwa kontrahenta, tylko go archiwizuje i przywraca.
+- Kontrahent nie ma własnych domyślnych wartości terminu płatności ani metody płatności ani konta.
+- Projekt nie ma własnego budżetu.
+- Projekt nie ma własnej stawki godzinowej.
+- Aplikacja nie poprawia sama zapisanej nazwy ani adresu kontrahenta z rejestru.
+- Pobranie danych po NIP tylko wstępnie wypełnia formularz przed zapisem.
+- Usunięcie osoby trzeciej nie zmienia faktur już wystawionych, bo faktura trzyma własną kopię osoby trzeciej.
+- Osoba trzecia oznaczona jako domyślna jest tylko proponowana przy nowej fakturze.
+- Ten sam kontrahent trzeci nie może wystąpić dwa razy u tego samego nabywcy w tej samej roli.
+- Kontrahent nie może być osobą trzecią własnych faktur.
+- Nazwa projektu musi być unikalna w organizacji.
+
+## Jak odpowiadać
+
+- Pytanie o status numeru kontrahenta: w skrypcie użyj narzędzia `list_counterparty_records` i pól `vat_id_status`, `vat_id_checked_at`, `nip_registers` oraz `tax_id_type`.
+- Pytanie o status numeru kontrahenta: nie używaj w skrypcie narzędzia `list_counterparties`, bo nie należy do narzędzi skryptowych i nie zwraca statusu sprawdzenia.
+- Pułapka statusu: pole `vat_id_status` puste oznacza oczekiwanie albo niedostępność rejestru, a nie błąd kontrahenta.
+- Pułapka statusu: wartość `unconfirmed` oznacza brak potwierdzenia w rejestrach, a nie potwierdzenie nieistnienia kontrahenta.
+- Pułapka numeru zagranicznego: wynik formatu w karcie wynika ze sprawdzenia na żywo, a wynik VIES wynika z zapisanego sprawdzenia.
+- Pytanie o pełną kartę kontrahenta: w skrypcie użyj narzędzia `list_counterparty_records` z argumentem `status` ustawionym na `archived` albo `all` dla archiwalnych.
+- Pułapka pełnej karty: numer PESEL osoby nigdy nie jest zwracany przez narzędzie `list_counterparty_records`.
+- Pytanie o połączenie duplikatów: nie ma operacji scalania kontrahentów, więc nie obiecuj połączenia dwóch kart w jedną.
+- Pytanie o powiązanie faktury z kontrahentem: użyj bezpośredniego narzędzia `link_sales_invoice_counterparty` dopiero po zgodzie użytkownika na tę konkretną parę.
+- Pułapka powiązania: narzędzie `link_sales_invoice_counterparty` zmienia tylko fakturę sprzedaży bez kontrahenta, także jej szkic, i nie zmienia danych nabywcy wypisanych na fakturze.
+- Pytanie o to, ile kontrahent zapłacił: w skrypcie weź pole `cooperation_value` z narzędzia `list_counterparty_records`.
+- Pułapka wartości współpracy: pole `cooperation_value` liczy tylko opłacone faktury sprzedaży po korektach i według skutecznego nabywcy po korektach.
+- Pułapka wartości współpracy: puste pole `cooperation_value` oznacza brak opłaconych faktur sprzedaży, a nie kwotę zero.
+- Pułapka wartości współpracy: przy wielu walutach narzędzie `list_counterparty_records` zwraca sumę przeliczoną na PLN po dacie sprzedaży każdej faktury.
+- Pułapka roli: rola „wystawianie faktur” nie widzi wartości współpracy kontrahenta.
+- Pytanie o faktury kontrahenta: w skrypcie najpierw znajdź rekord w `list_counterparty_records`, a potem filtruj faktury sprzedaży po polu `effective_counterparty_id` z narzędzia `list_sales_invoice_records`.
+- Pułapka faktur kontrahenta: pole `effective_counterparty_id` uwzględnia korektę, która zmieniła nabywcę, a pole `counterparty_id` pokazuje nabywcę bez korekty.
+- Pytanie o faktury kosztowe kontrahenta: w skrypcie filtruj narzędzie `list_cost_invoice_records` po polu `counterparty_id`.
+- Pytanie o osoby trzecie nabywcy: w skrypcie użyj narzędzia `list_counterparty_third_parties` z argumentem `buyer_id`.
+- Pułapka osób trzecich: relacja z narzędzia `list_counterparty_third_parties` jest tylko propozycją dla nowych faktur i nie opisuje osób na fakturach już wystawionych.
+- Pytanie o tworzenie kontrahenta: asystent nie ma bezpośredniego narzędzia zapisu kontrahenta, więc skieruj użytkownika do formularza.
+- Pytanie o projekty firmy: bezpośrednie narzędzie `list_projects` pokazuje tylko projekty zalogowanej osoby.
+- Pytanie o projekty firmy: w skrypcie użyj narzędzia `list_company_projects` z argumentami `member_id`, `status` i `tag_definition_id`.
+- Pułapka projektów: pola `archived_at` i `suspended_by_plan_at` z narzędzia `list_company_projects` rozróżniają ręczne archiwum od zawieszenia planem.
+- Pytanie o klienta projektu: pole `counterparty_id` z narzędzia `list_company_projects` wskazuje klienta projektu.
+- Pytanie o członków projektu: wpisy `members_join_assoc` z narzędzia `list_company_projects` wskazują zalogowanych członków przypisanych do projektu.
+- Pytanie o godziny projektu: w skrypcie sumuj sesje z narzędzia `list_team_sessions` po polu `project_id`, bo `list_sessions` obejmuje tylko zalogowaną osobę.
+- Pytanie o przypisanie wpisu analizy do projektu: użyj bezpośredniego narzędzia `set_analysis_entry_project_tags`. Podaj `entity_type` i `resource_id` wpisu z narzędzia `list_analysis_entries` oraz identyfikatory tagów z narzędzia `list_analysis_tags`.
+- Pułapka przypisania: narzędzie `set_analysis_entry_project_tags` zastępuje wszystkie dotychczasowe kategorie wpisu wybranymi tagami projektu i dzieli kwotę wpisu po równo między te tagi.
+- Pytanie o rentowność projektu: zasady i obliczenia różnią się od kosztu karty projektu, więc odsyłaj do pliku `analiza-i-podatki`.
+- Pułapka kosztu projektu: narzędzie `list_company_projects` nie zwraca kosztu projektu. Karta projektu liczy pracownikowi godziny z wybranego miesiąca według jego stawki wynagrodzenia z końca tego miesiąca.
+
+## Jak to zrobić
+
+- Dodaj kontrahenta przez listę kontrahentów przyciskiem „Dodaj kontrahenta” i wypełnij formularz pod adresem `/zarzadzanie/kontrahenci/dodaj`.
+- W formularzu nowej polskiej firmy wpisanie całego numeru NIP samo pobiera dane z KRS, CEIDG i GUS, a wynik z każdego rejestru widać pod polem.
+- Przy edycji zapisanej firmy dane zmienia dopiero ikona „Pobierz dane” obok numeru NIP.
+- Nazwę i adres aplikacja bierze z pierwszego rejestru, który je zna: KRS, CEIDG, GUS, na końcu biała lista VAT. Znalezione dane pamięta 12 godzin.
+- Edytuj kontrahenta przyciskiem „Edytuj” na jego karcie albo pod adresem `/zarzadzanie/kontrahenci/<id>/edycja`.
+- Zarchiwizuj kontrahenta przyciskiem „Archiwizuj” na jego karcie.
+- Przywróć kontrahenta przyciskiem „Przywróć kontrahenta” na jego karcie albo przyciskiem „Przywróć” na liście archiwum.
+- Kontrahenta nie usuniesz przyciskiem. Zarchiwizuj go przyciskiem „Archiwizuj” na jego karcie.
+- Rola „wystawianie faktur” dodaje i edytuje kontrahentów, ale nie archiwizuje ich.
+- Listę, kartę i formularz kontrahenta w sekcji zarządzania otworzą tylko rola „admin” i rola „wystawianie faktur”.
+- Przejrzyj grupy bez kontrahenta pod adresem `/zarzadzanie/kontrahenci/do-przejrzenia` i połącz grupę z istniejącym kontrahentem albo utwórz nowego.
+- Stronę „Kontrahenci do przejrzenia” widzi tylko rola „admin”.
+- Dodaj osobę trzecią nabywcy przyciskiem „Dodaj podmiot” w sekcji „Podmioty na fakturach” na karcie nabywcy.
+- Osoby trzecie na karcie kontrahenta dodają, zmieniają i usuwają rola „admin” oraz rola „wystawianie faktur”.
+- Dodaj projekt przez listę projektów przyciskiem „Dodaj projekt” i wypełnij formularz pod adresem `/zarzadzanie/projekty/dodaj`.
+- Edytuj projekt pod adresem `/zarzadzanie/projekty/<id>/edycja`.
+- Zarchiwizuj i przywróć projekt z jego karty albo z listy archiwum projektów.
+- Usunąć można tylko zarchiwizowany projekt bez zarejestrowanych sesji. Przy takim projekcie karta pokazuje przycisk „Usuń projekt”.
+- Dodawanie i edycję i archiwizację i usuwanie projektu robi tylko rola „admin”.
+- Zwykły członek projektu rejestruje na nim czas pracy w obszarze czasu pracy, a nie na liście zarządzania projektami.

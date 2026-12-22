@@ -226,11 +226,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp script_title(_call), do: nil
 
   # One sentence about what was looked at, in the user's terms, and one line per step. Calls
-  # waiting for approval are on the approval card, not steps, and reading what a script may use
-  # tells the user nothing.
+  # waiting for approval are on the approval card, not steps, and what the assistant reads up on
+  # before it looks tells the user nothing.
   defp steps(tools) do
     tools
-    |> Enum.reject(&(&1.status == :pending or &1.name == "describe_operations"))
+    |> Enum.reject(&(&1.status == :pending or &1.name in ["read_skill", "describe_operations"]))
     |> taken_steps()
   end
 
