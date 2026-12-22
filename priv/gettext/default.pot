@@ -2278,6 +2278,7 @@ msgstr ""
 msgid "An invoice sent to KSeF cannot be deleted. Issue a correction invoice."
 msgstr ""
 
+#: lib/firmowid/ksef/submission_failure.ex
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "An unexpected error occurred while sending to KSeF"
@@ -10908,11 +10909,13 @@ msgstr ""
 msgid "KSeF did not accept the invoice. Send it again: the codes already handed to the buyer keep working."
 msgstr ""
 
+#: lib/firmowid/ksef/submission_failure.ex
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF document validation error"
 msgstr ""
 
+#: lib/firmowid/ksef/submission_failure.ex
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF error: %{description}"
@@ -11011,6 +11014,7 @@ msgctxt "registration"
 msgid "KSeF rejected the file."
 msgstr ""
 
+#: lib/firmowid/ksef/submission_failure.ex
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF rejected the submission as a duplicate. Change the invoice data and send it again."
@@ -11037,6 +11041,7 @@ msgstr ""
 msgid "KSeF tokens will be supported only until 1 January 2027. We recommend authenticating with a Trusted Profile or a KSeF certificate."
 msgstr ""
 
+#: lib/firmowid/ksef/submission_failure.ex
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF validation error: %{details}"
@@ -17252,6 +17257,7 @@ msgstr ""
 msgid "Submission error"
 msgstr ""
 
+#: lib/firmowid/ksef/submission_failure.ex
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "Submission finished without confirmation from KSeF"

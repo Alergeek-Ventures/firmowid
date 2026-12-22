@@ -6,9 +6,11 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
   import Firmowid.Ksef.KsefTestHelpers, only: [jwt: 1]
 
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.Services.InvoiceRenderer
+  alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.Ksef.Workers.SessionWorker
   alias Firmowid.Ksef.Workers.SubmissionWorker
   alias Firmowid.Scope
@@ -34,6 +36,61 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
     end
   end
 
+  test "keeps why KSeF rejected an invoice and how sending it again ended after its jobs are gone" do
+    admin = admin_fixture()
+    invoice = submitted_invoice!(admin, %{ksef_invoice_kind: :vat})
+
+    reject_verification!(admin.member.organization_id, ["Invalid NIP", "Missing P_12"])
+    verify!(invoice)
+    Firmowid.Repo.delete_all(Oban.Job, oban_jobs: true)
+
+    withdrawn = SalesInvoice.by_id!(invoice.id, scope: scope_for(admin))
+
+    assert %{status: :failed, session_reference: "SESSION-REF", error: error} =
+             SubmissionInfo.for_invoice(withdrawn)
+
+    assert error =~ "Invalid NIP; Missing P_12"
+
+    resubmitted =
+      Ash.Seed.update!(withdrawn, %{
+        invoice_number: "FV/RESENT",
+        ksef_session_reference_number: "SECOND-SESSION",
+        ksef_invoice_checksum: "pending_ref:INVOICE-REF"
+      })
+
+    # An interrupted submission schedules its verification twice; it is still one attempt.
+    accept_verification!(resubmitted)
+    accept_verification!(resubmitted)
+
+    resent = SalesInvoice.by_id!(invoice.id, scope: scope_for(admin), load: :ksef_submissions)
+
+    assert %{status: :submitted, ksef_number: "KSEF-CONFIRMED"} =
+             SubmissionInfo.for_invoice(resent)
+
+    assert [
+             %{
+               outcome: :rejected,
+               will_retry: false,
+               invoice_number: first_number,
+               session_reference: "SESSION-REF",
+               error_code: 450,
+               error_description: "Invalid invoice",
+               error_details: ["Invalid NIP", "Missing P_12"]
+             },
+             %{
+               outcome: :accepted,
+               invoice_number: "FV/RESENT",
+               session_reference: "SECOND-SESSION",
+               error_code: nil
+             }
+           ] = resent.ksef_submissions
+
+    assert first_number == invoice.invoice_number
+
+    assert {:error, %Ash.Error.Forbidden{}} =
+             SalesInvoiceKsefSubmission.list(%{}, scope: scope_for(admin_fixture()))
+  end
+
   test "deletes a correction KSeF rejected" do
     admin = admin_fixture()
 
@@ -52,6 +109,9 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
 
     assert {:ok, nil} =
              SalesInvoice.by_id(correction.id, scope: scope_for(admin), not_found_error?: false)
+
+    assert [%{outcome: :rejected, error_code: 450, sales_invoice_id: nil}] =
+             Ash.load!(original, :deleted_correction_ksef_submissions, scope: scope_for(admin)).deleted_correction_ksef_submissions
   end
 
   test "records the KSeF number of an invoice KSeF reports as a duplicate of itself" do
@@ -133,14 +193,24 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
       |> SalesInvoice.start_ksef_submission!(scope: ksef_scope(invoice.organization_id))
       |> SalesInvoice.record_ksef_submission!(
         %{
-          ksef_session_reference_number: "SESSION-REF",
+          ksef_session_reference_number: "SECOND-SESSION",
           ksef_invoice_checksum: "pending_ref:INVOICE-REF"
         },
         scope: ksef_scope(invoice.organization_id)
       )
 
-      assert :ok = verify!(invoice, args: %{"resends" => 3})
-      assert is_nil(SalesInvoice.by_id!(invoice.id, scope: scope_for(admin)).invoice_number)
+      assert :ok =
+               verify!(invoice, args: %{"session_reference" => "SECOND-SESSION", "resends" => 3})
+
+      withdrawn =
+        SalesInvoice.by_id!(invoice.id, scope: scope_for(admin), load: :ksef_submissions)
+
+      assert is_nil(withdrawn.invoice_number)
+
+      assert [
+               %{outcome: :failed, error_code: 550, will_retry: true},
+               %{outcome: :failed, error_code: 550, will_retry: false}
+             ] = withdrawn.ksef_submissions
     end)
   end
 
@@ -447,12 +517,28 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
     |> InvoicingFixtures.seed_sales_invoice!(scope: scope_for(admin))
   end
 
-  defp reject_verification!(organization_id) do
+  defp reject_verification!(organization_id, details \\ []) do
     InvoicingFixtures.accept_ksef_submissions!(organization_id)
 
     Req.Test.stub(:ksef_api, fn conn ->
-      Req.Test.json(conn, %{"status" => %{"code" => 450, "description" => "Invalid invoice"}})
+      Req.Test.json(conn, %{
+        "status" => %{"code" => 450, "description" => "Invalid invoice", "details" => details}
+      })
     end)
+  end
+
+  defp accept_verification!(invoice) do
+    InvoicingFixtures.accept_ksef_submissions!(invoice.organization_id)
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      Req.Test.json(conn, %{
+        "status" => %{"code" => 200},
+        "ksefNumber" => "KSEF-CONFIRMED",
+        "invoiceHash" => "verified-hash"
+      })
+    end)
+
+    assert :ok = verify!(invoice)
   end
 
   # KSeF rejects the sending as a duplicate of the document it stores under the given XML.
@@ -491,7 +577,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
           "action" => "verify",
           "organization_id" => invoice.organization_id,
           "sales_invoice_id" => invoice.id,
-          "session_reference" => "SESSION-REF",
+          "session_reference" => invoice.ksef_session_reference_number,
           "invoice_reference" => "INVOICE-REF"
         },
         args

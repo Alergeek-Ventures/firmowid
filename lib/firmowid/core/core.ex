@@ -100,6 +100,7 @@ defmodule Firmowid.Core do
   alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.KsefInvoiceDigestItem
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
+  alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
@@ -552,6 +553,7 @@ defmodule Firmowid.Core do
     UserEmploymentContract,
     LeaveRequest,
     SalesInvoiceEmailDelivery,
+    SalesInvoiceKsefSubmission,
     Project,
     TagDefinition,
     OauthAuthorizationCode,

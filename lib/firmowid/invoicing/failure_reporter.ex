@@ -28,6 +28,7 @@ defmodule Firmowid.Invoicing.FailureReporter do
           | :finalize
           | :ksef_enqueue
           | :ksef_submission
+          | :ksef_submission_record
           | :ksef_session_close
           | :ksef_verification
           | :ksef_fetch

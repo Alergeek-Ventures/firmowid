@@ -1,0 +1,182 @@
+defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
+  @moduledoc """
+  One finished attempt to send a sales invoice to KSeF: when it was sent, how it ended and
+  what KSeF answered.
+
+  `Firmowid.Ksef.Workers.SubmissionWorker` records an attempt where it ends, so the reason of
+  a rejection outlives the worker's job. An attempt in progress has no record: its job tells it.
+
+  KSeF's refusal is kept in KSeF's own words; `Firmowid.Ksef.SubmissionFailure` reads it from
+  the worker's error and words it for the user.
+
+  A correction KSeF did not accept is deleted, but its attempts stay with the invoice it
+  corrected, without a `sales_invoice_id`.
+  """
+
+  use Ash.Resource,
+    otp_app: :firmowid,
+    domain: Firmowid.Invoicing,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer]
+
+  alias Firmowid.Checks.IsSystemActor
+  alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Resource
+
+  require Resource
+
+  postgres do
+    table "sales_invoice_ksef_submissions"
+    repo Firmowid.Repo
+
+    references do
+      reference :sales_invoice, on_delete: :nilify
+      reference :corrected_invoice, on_delete: :nilify
+    end
+
+    custom_indexes do
+      index [:corrected_invoice_id], all_tenants?: true
+    end
+  end
+
+  code_interface do
+    define :read, action: :read
+    define :list, action: :list
+    define :record, action: :record
+    define :destroy, action: :destroy
+  end
+
+  actions do
+    defaults [:read]
+
+    read :list do
+      description "List finished attempts to send invoices to KSeF, oldest first."
+      prepare build(sort: [submitted_at: :asc])
+    end
+
+    create :record do
+      description "Record how an attempt ended. Checking the same KSeF session again updates its record."
+
+      accept [
+        :sales_invoice_id,
+        :corrected_invoice_id,
+        :invoice_number,
+        :session_reference,
+        :submitted_at,
+        :finished_at,
+        :outcome,
+        :will_retry,
+        :error_code,
+        :error_description,
+        :error_details,
+        :duplicate_of_ksef_number
+      ]
+
+      upsert? true
+      upsert_identity :unique_attempt
+
+      upsert_fields [
+        :finished_at,
+        :outcome,
+        :will_retry,
+        :error_code,
+        :error_description,
+        :error_details,
+        :duplicate_of_ksef_number,
+        :updated_at
+      ]
+    end
+
+    destroy :destroy do
+      description "Delete a recorded attempt with its organization."
+      primary? true
+    end
+  end
+
+  policies do
+    bypass [
+      {SystemActorRole, roles: [:organization_cleanup]},
+      action([:read, :list, :destroy])
+    ] do
+      authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
+    end
+
+    bypass {SystemActorRole, roles: [:sales_invoice_processor]} do
+      authorize_if action([:read, :list, :record])
+    end
+
+    # Whoever reads an invoice reads its attempts, always through the invoice.
+    policy accessing_from(SalesInvoice, :ksef_submissions) do
+      authorize_if always()
+    end
+
+    policy accessing_from(SalesInvoice, :deleted_correction_ksef_submissions) do
+      authorize_if always()
+    end
+
+    policy IsSystemActor do
+      forbid_if always()
+    end
+  end
+
+  multitenancy do
+    strategy :attribute
+    attribute :organization_id
+  end
+
+  attributes do
+    uuid_v7_primary_key :id
+
+    # The number the invoice was sent under; KSeF's refusal takes it away from the invoice.
+    attribute :invoice_number, :string, public?: true
+    attribute :session_reference, :string, public?: true
+    attribute :submitted_at, :utc_datetime_usec, allow_nil?: false, public?: true
+    attribute :finished_at, :utc_datetime_usec, allow_nil?: false, public?: true
+
+    # Rejected when KSeF refused the document, failed when it was not processed for another reason.
+    attribute :outcome, :atom,
+      allow_nil?: false,
+      public?: true,
+      constraints: [one_of: [:accepted, :rejected, :failed]]
+
+    # Whether Firmowid sends the invoice again by itself.
+    attribute :will_retry, :boolean, allow_nil?: false, default: false, public?: true
+
+    attribute :error_code, :integer, public?: true
+    attribute :error_description, :string, public?: true
+
+    attribute :error_details, {:array, :string},
+      allow_nil?: false,
+      default: [],
+      public?: true
+
+    attribute :duplicate_of_ksef_number, :string, public?: true
+
+    Resource.firmowid_timestamps()
+  end
+
+  relationships do
+    belongs_to :sales_invoice, SalesInvoice do
+      allow_nil? true
+      public? true
+      attribute_writable? true
+    end
+
+    # Set on an attempt to send a correction.
+    belongs_to :corrected_invoice, SalesInvoice do
+      allow_nil? true
+      public? true
+      attribute_writable? true
+    end
+
+    belongs_to :organization, Firmowid.Core.Organization do
+      allow_nil? false
+    end
+  end
+
+  identities do
+    # Every attempt opens its own session; one that failed before has none and is always added.
+    identity :unique_attempt, [:sales_invoice_id, :session_reference], all_tenants?: true
+  end
+end

@@ -11,7 +11,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTableTest do
 
   test "draft sales invoice renders szkic label instead of skip button" do
     draft_invoice = %SalesInvoice{
-      id: "draft-sales-invoice",
+      id: Ash.UUIDv7.generate(),
       invoice_number: nil,
       due_date: ~D[2026-04-30],
       effective_due_date: ~D[2026-04-30],
