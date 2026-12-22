@@ -287,16 +287,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         if(@align == "start", do: "items-start", else: "items-center")
       ]}>
         <div class="flex items-center gap-2">
-          <h2 class={
-            [
-              "text-h5/[1.4] font-medium text-grey-900",
-              # next to a badge or button the heading is one step smaller on phones
-              if(@action == [] and @title_extra == [],
-                do: "not-in-data-invoice-screen:role-tile-title",
-                else: "not-in-data-invoice-screen:role-tile-title-compact"
-              )
-            ]
-          }>
+          <h2 class="text-h5/[1.4] font-medium text-grey-900 not-in-data-invoice-screen:role-tile-title">
             {@title}
           </h2>
           {render_slot(@title_extra)}
