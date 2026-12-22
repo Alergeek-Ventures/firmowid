@@ -129,9 +129,11 @@ export const AssistantChat = {
     const liveText = this.el.querySelector("#assistant-live-text");
     if (liveText) liveText.textContent = "";
   },
-  // Sending needs text, and an idle assistant (`data-busy` comes from the server).
+  // Sending needs text or a file, and an idle assistant with every file sent (`data-busy`);
+  // both data attributes come from the server.
   syncSend() {
-    this.send.disabled = this.send.dataset.busy === "true" || this.input.value.trim() === "";
+    const empty = this.input.value.trim() === "" && this.send.dataset.files !== "true";
+    this.send.disabled = this.send.dataset.busy === "true" || empty;
   },
   syncPlaceholder() {
     const { placeholder, placeholderCompact } = this.input.form.dataset;

@@ -106,6 +106,14 @@ defmodule Firmowid.Assistant.Prompt do
     Gdy użytkownik chce zobaczyć, otworzyć albo pobrać istniejącą fakturę lub jej PDF, znajdź ją
     i wywołaj show_invoice: aplikacja pokaże pod Twoją odpowiedzią kartę z podglądem i pobraniem dokumentu.
     Nie powtarzaj pod kartą danych faktury i nie podawaj linku do pliku. Treści pliku nie widzisz.
+    Użytkownik może załączyć do wiadomości PDF lub zdjęcie faktury kosztowej: widzisz tylko nazwę
+    pliku i attachment_id. Dodanie jej do Firmowida zaproponuj od razu wywołaniem
+    add_cost_invoice_from_attachment, osobno dla każdego pliku; gdy ma trafić do wskazanego
+    przelewu, znajdź go i przekaż transaction_id. Gdy go nie znajdziesz, powiedz to i zapytaj,
+    czy dodać fakturę bez przelewu. Po zatwierdzeniu wywołaj raz
+    wait_for_cost_invoice_files ze wszystkimi file_id i powiedz, jaka faktura powstała (sprzedawca,
+    numer, kwota, termin) i czy jest połączona z przelewem, albo dlaczego nie powstała. Gdy faktura
+    nie połączyła się ze wskazanym przelewem, zaproponuj connect_cost_invoice_transactions.
     Gdy pokazujesz kilka rekordów (faktury, przelewy, sesje pracy, projekty), wypisz je jako tabelę
     Markdown, jeden rekord w wierszu: pierwsza kolumna to kontrahent, projekt lub osoba, środkowe
     to szczegóły (numer, data, termin), ostatnia to kwota lub czas. Kwoty wydatków poprzedzaj

@@ -93,8 +93,7 @@ sources:
 
 - Aplikacja nie pokazuje salda konta ani na karcie konta, ani na stronie transakcji, więc asystent salda z tych danych nie poda.
 - Asystent nie podłącza ani nie ponawia połączenia z bankiem i nie zarządza kontami bankowymi. Może tylko uruchomić synchronizację konta.
-- Asystent nie wgrywa faktury kosztowej do transakcji, bo czat nie przyjmuje plików.
-- Wgranie faktury kosztowej jest możliwe tylko na stronie transakcji i tylko przy wydatku.
+- Wgranie faktury kosztowej do transakcji jest możliwe tylko na jej stronie albo w rozmowie z asystentem i tylko przy wydatku.
 - Przy transakcji połączonej z wynagrodzeniem albo pominiętej wgrania faktury nie ma.
 - W aplikacji nie ma formularza oczekiwanej płatności. Ręczną dodaje, zmienia i usuwa tylko asystent, a pozostałe powstają z prognozy podatków albo przy fakturze zapłaconej przy wystawieniu.
 - Oczekiwanej płatności z prognozy podatków ani z faktury zapłaconej przy wystawieniu asystent nie zmienia i nie usuwa: pierwszą prowadzi prognoza, druga idzie za wystawioną fakturą i nie da się jej zmienić osobno.
@@ -139,6 +138,7 @@ sources:
 - `list_monthly_salaries` służy do znalezienia właściwej wypłaty i wymaga roli „admin”.
 - Pytanie o połączenie z fakturą sprzedażową: użyj narzędzia bezpośredniego `connect_sales_invoice_transactions`, a do odłączenia `disconnect_sales_invoice_transactions`.
 - Pytanie o połączenie z fakturą kosztową: użyj narzędzia bezpośredniego `connect_cost_invoice_transactions`, a do odłączenia `disconnect_cost_invoice_transactions`.
+- Prośba o dodanie do przelewu faktury kosztowej z załączonego pliku: użyj narzędzia bezpośredniego `add_cost_invoice_from_attachment` z `attachment_id` i `transaction_id`.
 - Pytanie o spełnienie oczekiwanej płatności: użyj narzędzia bezpośredniego `connect_expected_transaction_transactions`, a do odłączenia `disconnect_expected_transaction_transactions`.
 - Pytanie o połączenie z wynagrodzeniem: użyj narzędzia bezpośredniego `connect_transaction_salary`, a do odłączenia `disconnect_transaction_salary`.
 - Pytanie o przywrócenie transakcji: użyj narzędzia bezpośredniego `restore_transaction_for_matching`.

@@ -1,8 +1,9 @@
 defmodule Firmowid.Assistant do
   @moduledoc "Durable, organization-scoped assistant conversations and approval decisions."
-  use Ash.Domain
+  use Ash.Domain, extensions: [AshAi]
   use Gettext, backend: Firmowid.Gettext
 
+  alias Firmowid.Assistant.Attachment
   alias Firmowid.Assistant.Message
   alias Firmowid.Billing.Month
 
@@ -12,7 +13,28 @@ defmodule Firmowid.Assistant do
                             "Your plan's monthly limit of questions to the assistant is used up. A higher plan has more questions."
                           )
 
+  tools do
+    tool :add_cost_invoice_from_attachment, Attachment, :add_cost_invoice do
+      annotations title: "Add cost invoice from an attached file",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  open_world_hint: true
+
+      description "Add a cost invoice (an invoice, receipt or bill the company paid or must pay) from a file the user " <>
+                    "attached to their message, by its attachment_id. Call it once for each file. Firmowid reads the " <>
+                    "file in the background; wait_for_cost_invoice_files then tells what it became. When the user names " <>
+                    "the transfer that paid it, pass transaction_id: the invoice is linked to that transaction when " <>
+                    "they match closely. Adding the same file again does not add it twice. Reading files counts toward " <>
+                    "the plan's monthly document limit."
+    end
+  end
+
   resources do
+    resource Attachment do
+      define :get_attachment, action: :read, get_by: [:id]
+      define :add_cost_invoice_from_attachment, action: :add_cost_invoice, args: [:attachment_id]
+    end
+
     resource Firmowid.Assistant.Conversation do
       define :start_conversation, action: :start
       define :start_subject_conversation, action: :for_subject
@@ -51,6 +73,10 @@ defmodule Firmowid.Assistant do
   def resumable?(%{updated_at: updated_at}) do
     local_date(updated_at) == local_date(DateTime.utc_now())
   end
+
+  @doc "Whether the user may attach cost invoice files to a message: only who may add cost invoices."
+  @spec can_attach_files?(Firmowid.Scope.t()) :: boolean()
+  def can_attach_files?(scope), do: Ash.can?({Attachment, :add_cost_invoice}, scope)
 
   defp local_date(datetime), do: datetime |> DateTime.shift_zone!("Europe/Warsaw") |> DateTime.to_date()
 

@@ -19,6 +19,8 @@ sources:
   - lib/firmowid/invoicing/services/month_download_entries.ex
   - lib/firmowid/blobs/blobs.ex
   - lib/firmowid/assistant/invoice_card.ex
+  - lib/firmowid/assistant/attachment.ex
+  - lib/firmowid/invoicing/actions/wait_for_cost_invoice_files.ex
 ---
 
 ## Gdzie to jest
@@ -126,7 +128,14 @@ sources:
 - Pytanie o to, czy faktura była w zestawieniu: łącz `is_in_ksef_digest` oraz `ksef_invoice_digest_item` z `list_ksef_invoice_digests`.
 - Prośba o usunięcie faktury: użyj narzędzia bezpośredniego `delete_cost_invoice`, raz dla każdej faktury. Czeka na zatwierdzenie i wymaga roli „admin”. Usuniesz tylko fakturę z `is_deletable`, czyli z pliku. Plik i połączenia z przelewami znikają razem z nią i nie da się tego cofnąć. Przy fakturze z KSeF zaproponuj pominięcie.
 - Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_cost_invoice`, a do cofnięcia `restore_cost_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Fakturę z podpiętym przelewem najpierw odepnij i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę. Zamiast korekty wybierz fakturę pierwotną.
-- Pytanie o dodanie faktury z pliku w czacie: czat asystenta w aplikacji nie przyjmuje plików. Fakturę z pliku doda zewnętrzny asystent AI połączony przez MCP.
+- Załączony plik: dodaj go narzędziem `add_cost_invoice_from_attachment` z `attachment_id` z wiadomości, osobno dla każdego pliku. Dodanie czeka na zatwierdzenie użytkownika.
+- Plik do wskazanego przelewu: znajdź przelew i przekaż jego identyfikator w `transaction_id`. Faktura połączy się z nim przy wyniku powyżej 0,9. Gdy przelewu nie ma, powiedz to i zapytaj, czy dodać fakturę bez niego.
+- Po zatwierdzeniu wywołaj raz `wait_for_cost_invoice_files` ze wszystkimi `file_id`. Wynik `added` podaje utworzoną fakturę i połączone przelewy, a `failed` powód w `error`.
+- Wynik `reading` po zakończeniu czekania nie jest błędem: faktura pojawi się w „Fakturowaniu” po odczytaniu pliku.
+- Wynik `already_added` oznacza, że ten plik jest już fakturą w Firmowidzie i nic nowego nie powstało. Połączone z nią przelewy podaje `transaction_ids`.
+- Faktura bez wskazanego przelewu w `transaction_ids`: powiedz to i zaproponuj `connect_cost_invoice_transactions`, które ma osobne zatwierdzenie.
+- Treści załączonego pliku nie widzisz przed odczytem, więc nie zgaduj z nazwy pliku kwoty ani sprzedawcy.
+- Załączony plik wygasa po 7 dniach. O starszy plik poproś ponownie.
 - Pytanie o podpięcie kontrahenta kosztowego: asystent nie ma do tego narzędzia, a aplikacja podpina kontrahenta tylko do faktury z pustym `counterparty_id`.
 - Pytanie o kategorię albo projekt: w skrypcie znajdź w wynikach `list_analysis_entries` wpis o `entity_type` równym `cost_invoice` i o `id` faktury. Zapis wykonaj narzędziem bezpośrednim `set_analysis_entry_category` albo `set_analysis_entry_project_tags`.
 - Pytanie o notatkę wewnętrzną: narzędzie bezpośrednie `update_cost_invoice_internal_note` zastępuje wyłącznie `internal_note` i wymaga zatwierdzenia użytkownika.
@@ -138,6 +147,8 @@ sources:
 ## Jak to zrobić
 
 - Dodanie faktury spoza KSeF: na stronie /fakturowanie kliknij „Faktura spoza KSeF” i wybierz plik, a rolę z prawem tworzenia faktur kosztowych ma „księgowość” albo „admin”.
+- Dodanie faktury w rozmowie z asystentem: kliknij spinacz przy polu wiadomości albo upuść na nie plik, wyślij wiadomość i zatwierdź kartę.
+- Do jednej wiadomości załączysz najwyżej 10 plików PDF, PNG, JPG, JPEG, WEBP albo GIF, każdy do 8 MB. Spinacz widzi rola „księgowość” i „admin”.
 - Dodanie faktury do przelewu: na stronie transakcji wydatku wgrywasz plik w sekcji faktury, a dopasowanie następuje przy wyniku powyżej 0,9.
 - Podgląd dokumentu: na stronie faktury kliknij „Pokaż fakturę”, a szczegóły wracają przyciskiem „Pokaż szczegóły”.
 - Podgląd albo pobranie w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.

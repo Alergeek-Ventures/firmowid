@@ -158,9 +158,15 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
     default: false,
     doc: "Whether the field sits on the page's start screen."
 
+  attr :upload, Phoenix.LiveView.UploadConfig,
+    default: nil,
+    doc: "Files for the next message, for a user who may add cost invoices."
+
   @doc "Keeps the hook-owned input mounted while switching conversations and history."
   @spec composer(map()) :: Rendered.t()
   def composer(assigns) do
+    assigns = assign(assigns, :files, if(assigns.upload, do: assigns.upload.entries, else: []))
+
     ~H"""
     <Button.button
       id="assistant-new-messages"
@@ -204,7 +210,58 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
       <p :if={@status == :awaiting_approval} class="mbe-2 text-xs/5 text-grey-700">
         {gettext("Confirm or reject the plan before sending another message.")}
       </p>
-      <div class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1 rounded-sm border border-grey-200 bg-white py-1 ps-4 pe-1 focus-within:border-grey-700 motion-safe:transition-colors motion-safe:duration-150 @min-[40rem]/assistant:gap-2 @min-[40rem]/assistant:py-[7px] @min-[40rem]/assistant:ps-[15px] @min-[40rem]/assistant:pe-[7px]">
+      <div
+        class={[
+          "grid items-end gap-1 rounded-sm border border-grey-200 bg-white py-1 pe-1 focus-within:border-grey-700 motion-safe:transition-colors motion-safe:duration-150 @min-[40rem]/assistant:gap-2 @min-[40rem]/assistant:py-[7px] @min-[40rem]/assistant:pe-[7px] [&.phx-drop-target-active]:border-grey-700 [&.phx-drop-target-active]:bg-grey-100",
+          if(@upload,
+            do: "grid-cols-[auto_minmax(0,1fr)_auto] ps-1 @min-[40rem]/assistant:ps-[7px]",
+            else: "grid-cols-[minmax(0,1fr)_auto] ps-4 @min-[40rem]/assistant:ps-[15px]"
+          )
+        ]}
+        phx-drop-target={@upload && @upload.ref}
+      >
+        <ul
+          :if={@files != []}
+          id="assistant-files"
+          class="col-span-full flex flex-wrap gap-1.5 px-1 pbs-1"
+          aria-label={gettext("Attached files")}
+        >
+          <li
+            :for={entry <- @files}
+            class="flex items-center gap-1.5 rounded-sm border border-grey-200 bg-grey-50 ps-2 text-sm text-grey-900 max-inline-full"
+          >
+            <Lucideicons.loader_circle
+              :if={!entry.done?}
+              class="size-4 flex-none text-grey-600 motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+            <Lucideicons.file_text
+              :if={entry.done?}
+              class="size-4 flex-none text-grey-600"
+              aria-hidden="true"
+            />
+            <span class="truncate max-inline-56" title={entry.client_name}>{entry.client_name}</span>
+            <.icon_button
+              label={gettext("Remove the file %{name}", name: entry.client_name)}
+              class="min-block-8 min-inline-8 pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
+              phx-click="remove_file"
+              phx-value-ref={entry.ref}
+            ><Lucideicons.x aria-hidden="true" /></.icon_button>
+          </li>
+        </ul>
+        <div :if={@upload} class="relative">
+          <.live_file_input upload={@upload} phx-change="files" class="peer sr-only" />
+          <Button.button
+            as="label"
+            for={@upload.ref}
+            variant="ghost"
+            class="size-11 p-0! outline-offset-2 peer-focus-visible:outline-2 @min-[40rem]/assistant:size-9 [&>svg]:size-5!"
+            title={gettext("Attach a cost invoice")}
+          >
+            <Lucideicons.paperclip aria-hidden="true" />
+            <span class="sr-only">{gettext("Attach a cost invoice")}</span>
+          </Button.button>
+        </div>
         <%!-- Six lines at most, then it scrolls inside. --%>
         <Inputs.input
           type="textarea"
@@ -213,15 +270,14 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
           value=""
           rows="1"
           maxlength="20000"
-          required
           placeholder={gettext("Ask a question")}
           aria-label={gettext("Message to the assistant")}
           phx-update="ignore"
           input_class="block field-sizing-content min-h-0! rounded-none! border-0! px-0! py-2.75! text-base/[1.35]! shadow-none! placeholder:text-grey-500! max-block-[calc(6lh+1.375rem)] focus:ring-0! @min-[40rem]/assistant:py-1! @min-[40rem]/assistant:text-base/7! @min-[40rem]/assistant:max-block-[calc(6lh+.5rem)]"
         />
         <%!--
-          Disabled while the field is empty or the assistant is busy. The hook owns `disabled`:
-          it follows the typed text, which the server does not see.
+          Disabled while there is no text and no file, a file is still being sent or the assistant
+          is busy. The hook owns `disabled`: it follows the typed text, which the server does not see.
         --%>
         <Button.button
           id="assistant-send"
@@ -229,7 +285,10 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
           variant="unstyled"
           class="group/send relative inline-flex size-11 cursor-pointer items-center justify-center rounded-sm bg-grey-800 p-0 enabled:hover:bg-grey-900 enabled:active:scale-95 enabled:active:bg-black disabled:cursor-default motion-safe:transition-[background-color,scale] motion-safe:duration-150 @min-[40rem]/assistant:size-9"
           disabled
-          data-busy={to_string(@status in [:running, :awaiting_approval])}
+          data-busy={
+            to_string(@status in [:running, :awaiting_approval] or Enum.any?(@files, &(!&1.done?)))
+          }
+          data-files={to_string(@files != [])}
           phx-mounted={JS.ignore_attributes("disabled")}
           aria-label={gettext("Send message")}
         >

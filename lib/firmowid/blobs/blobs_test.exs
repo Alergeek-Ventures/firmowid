@@ -7,13 +7,14 @@ defmodule Firmowid.Blobs.BlobsTest do
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
   alias Firmowid.Timetracker.LeaveRequest
 
   setup do
     user = admin_fixture()
-    scope = %Firmowid.Scope{actor: user, tenant: user.member.organization_id}
+    scope = %Scope{actor: user, tenant: user.member.organization_id}
     %{user: user, scope: scope}
   end
 
@@ -143,7 +144,7 @@ defmodule Firmowid.Blobs.BlobsTest do
       count = fn user, target, transaction_id ->
         Blobs.get_processing_blobs_count(
           target,
-          Firmowid.Scope.new!(user, org_id),
+          Scope.new!(user, org_id),
           transaction_id
         )
       end
@@ -188,7 +189,7 @@ defmodule Firmowid.Blobs.BlobsTest do
       )
 
       read = fn user ->
-        Blobs.get_blob(blob.id, scope: Firmowid.Scope.new!(user, org_id), not_found_error?: false)
+        Blobs.get_blob(blob.id, scope: Scope.new!(user, org_id), not_found_error?: false)
       end
 
       assert {:ok, %Blob{}} = read.(owner)
@@ -199,7 +200,7 @@ defmodule Firmowid.Blobs.BlobsTest do
     test "the leave notifier reads only files attached to leave requests", %{user: admin} do
       org_id = admin.member.organization_id
 
-      scope = %Firmowid.Scope{
+      scope = %Scope{
         actor: %SystemActor{org_id: org_id, role: :leave_notifier},
         tenant: org_id
       }
@@ -234,7 +235,7 @@ defmodule Firmowid.Blobs.BlobsTest do
 
     test "a file no record holds is readable only while it is fresh", %{user: admin} do
       org_id = admin.member.organization_id
-      member_scope = Firmowid.Scope.new!(user_in_org_fixture(org_id), org_id)
+      member_scope = Scope.new!(user_in_org_fixture(org_id), org_id)
       now = DateTime.truncate(DateTime.utc_now(), :second)
 
       seed = fn checksum, inserted_at ->
@@ -260,13 +261,13 @@ defmodule Firmowid.Blobs.BlobsTest do
     test "a member uploading a file held by a record they cannot read reuses it", %{user: admin} do
       org_id = admin.member.organization_id
       owner = user_in_org_fixture(org_id)
-      colleague_scope = Firmowid.Scope.new!(user_in_org_fixture(org_id), org_id)
+      colleague_scope = Scope.new!(user_in_org_fixture(org_id), org_id)
 
       {:ok, path} = Briefly.create()
       File.write!(path, "the same receipt")
 
       {:ok, blob} =
-        Blobs.create_blob(path, "text/plain", "receipt.txt", scope: Firmowid.Scope.new!(owner, org_id))
+        Blobs.create_blob(path, "text/plain", "receipt.txt", scope: Scope.new!(owner, org_id))
 
       Repo.insert!(
         %HoursRecord{
@@ -291,7 +292,12 @@ defmodule Firmowid.Blobs.BlobsTest do
   end
 
   describe "create_or_retry_cost_invoice_blob" do
-    test "requeues processing for a duplicate failed cost invoice blob", %{scope: scope} do
+    test "requeues processing for a duplicate failed cost invoice blob", %{user: admin} do
+      accountant =
+        user_fixture(%{role: :accountant, organization_id: admin.member.organization_id})
+
+      scope = Scope.new!(accountant, accountant.member.organization_id)
+
       stub_openai_document_extraction({:ok, %{"document_type" => "invalid"}})
 
       {:ok, path} = Briefly.create()

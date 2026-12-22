@@ -698,6 +698,43 @@ defmodule Firmowid.Invoicing.CostInvoice do
       run Firmowid.Invoicing.Actions.AddCostInvoiceFromFile
     end
 
+    action :wait_for_files, {:array, :map} do
+      description "Wait until files sent to be read as cost invoices are read."
+
+      constraints items: [
+                    fields: [
+                      file_id: [type: :uuid, allow_nil?: false],
+                      status: [
+                        type: :atom,
+                        allow_nil?: false,
+                        constraints: [one_of: [:reading, :added, :failed]],
+                        description:
+                          "reading: still being read when the wait ran out. added: the invoice was created. " <>
+                            "failed: no invoice was created, error says why."
+                      ],
+                      file_name: [type: :string, allow_nil?: true],
+                      error: [type: :string, allow_nil?: true],
+                      cost_invoice_id: [type: :uuid, allow_nil?: true],
+                      invoice_identifier: [type: :string, allow_nil?: true],
+                      seller: [type: :string, allow_nil?: true],
+                      amount: [type: MoneyType, allow_nil?: true],
+                      issue_date: [type: :date, allow_nil?: true],
+                      due_date: [type: :date, allow_nil?: true],
+                      transaction_ids: [
+                        type: {:array, :uuid},
+                        allow_nil?: true,
+                        description: "The bank transactions already linked to the invoice."
+                      ]
+                    ]
+                  ]
+
+      argument :file_ids, {:array, :uuid},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 10]
+
+      run Firmowid.Invoicing.Actions.WaitForCostInvoiceFiles
+    end
+
     # One pass per organization, not per invoice: a KSeF import creating hundreds of invoices
     # queues a single job, which reads the pending transactions once for all of them.
     action :match_transactions do

@@ -418,6 +418,17 @@ defmodule Firmowid.Invoicing do
           "it is read. Uploading the same file again does not add it twice. Reading files counts toward " <>
           "the plan's monthly document limit. Requires an accountant or administrator."
 
+    tool :wait_for_cost_invoice_files, CostInvoice, :wait_for_files do
+      annotations title: "Wait for cost invoice files",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Wait up to three minutes until the given files are read, then return for each the cost invoice it " <>
+                    "became (added), why it became none (failed) or that it is still being read (reading). Call it " <>
+                    "once for all files, right after add_cost_invoice_from_attachment. This tool changes nothing."
+    end
+
     tool :suggest_cost_invoice_transactions, CostInvoice, :transaction_suggestions do
       annotations title: "Suggest cost invoice payments",
                   read_only_hint: true,
@@ -1125,6 +1136,7 @@ defmodule Firmowid.Invoicing do
       define :get_cost_invoice, action: :by_id, args: [:id]
       define :get_cost_invoice_by_blob_id, action: :read, get_by: [:blob_id]
       define :add_cost_invoice_from_file, action: :add_from_file, args: [:file]
+      define :wait_for_cost_invoice_files, action: :wait_for_files, args: [:file_ids]
       define :toggle_cost_invoice_skip, action: :toggle_skip
       define :settle_cost_invoice_history, action: :settle_history, args: [:skip]
       define :skip_cost_invoice, action: :skip_for_matching

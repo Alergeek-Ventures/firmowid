@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias AshAi.ChatUI.Tools
   alias Firmowid.Assistant
   alias Firmowid.Assistant.InvoiceCard
+  alias Firmowid.Assistant.Transcript
   alias Firmowid.Core
   alias Firmowid.Core.UserRole
   alias Firmowid.Finances
@@ -143,7 +144,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     |> Enum.chunk_by(&(&1.role == :user))
     |> Enum.flat_map(fn
       [%{role: :user} | _] = messages ->
-        Enum.map(messages, &%{"role" => "user", "text" => AshAi.Transcript.text(&1.parts)})
+        Enum.map(
+          messages,
+          &%{
+            "role" => "user",
+            "text" => AshAi.Transcript.text(&1.parts),
+            "files" => &1.parts |> Transcript.files() |> Enum.map(fn {_id, name} -> name end)
+          }
+        )
 
       messages ->
         [%{"role" => "assistant", "parts" => Enum.flat_map(messages, & &1.parts)}]
@@ -152,8 +160,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     |> Enum.map(fn {turn, index} -> turn(turn, "assistant-turn-#{conversation.id}-#{index}") end)
   end
 
-  defp turn(%{"role" => "user", "text" => text}, id) do
-    %{id: id, role: :user, text: text}
+  defp turn(%{"role" => "user", "text" => text, "files" => files}, id) do
+    %{id: id, role: :user, text: text, files: files}
   end
 
   defp turn(%{"role" => "assistant", "parts" => parts}, id) do
@@ -895,6 +903,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("get_ksef_connection_status"), do: gettext("Check the KSeF connection")
   defp tool_label("get_next_sales_invoice_number"), do: gettext("Find the next invoice number")
   defp tool_label("wait_for_ksef_submissions"), do: gettext("Wait for KSeF")
+
+  defp tool_label("add_cost_invoice_from_attachment"), do: gettext("Add a cost invoice from the file")
+
+  defp tool_label("wait_for_cost_invoice_files"), do: gettext("Read the invoice file")
   defp tool_label("list_monthly_salaries"), do: gettext("Search monthly salaries")
   defp tool_label("suggest_transaction_salaries"), do: gettext("Find a matching salary")
   defp tool_label("list_counterparties"), do: gettext("Search counterparties")

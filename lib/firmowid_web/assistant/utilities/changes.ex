@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Ash.Error.Invalid
   alias Ash.Resource.Info
   alias Firmowid.Analysis.TagDefinition
+  alias Firmowid.Assistant
   alias Firmowid.Core
   alias Firmowid.Core.Validations.ValidateIban
   alias Firmowid.Finances
@@ -52,7 +53,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
               skip_transaction_for_matching create_expected_transaction update_expected_transaction
-              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice sync_bank_account_now)
+              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice sync_bank_account_now
+              add_cost_invoice_from_attachment)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -385,6 +387,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
         changes == [] and references == [] -> :error
         true -> {:ok, [{:sales, id} | references], changes}
       end
+    end
+  end
+
+  defp preview("add_cost_invoice_from_attachment", %{"input" => %{"attachment_id" => id} = input}, scope) do
+    with {:ok, attachment} <- result(Assistant.get_attachment(id, scope: scope)),
+         {:ok, transaction} <- optional(input["transaction_id"], &read(:transaction, &1, scope)) do
+      {:ok, if(transaction, do: [{:transaction, transaction.id}], else: []),
+       [
+         change(gettext("File"), nil, attachment.file_name),
+         transaction &&
+           change(gettext("Transfer"), nil, gettext("linked if the invoice matches it"))
+       ]}
     end
   end
 
