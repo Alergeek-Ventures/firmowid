@@ -372,15 +372,16 @@
         maxlength="2000"
       />
       <p :if={@change_request_error} role="alert">{@change_request_error}</p>
-      <div class="flex flex-wrap justify-end gap-3">
+      <div class="flex flex-wrap-reverse justify-end gap-2">
         <.button
           type="button"
           variant="outline"
+          size="small"
           phx-click={hide_modal("hours-record-change-request")}
         >
           {gettext("Cancel")}
         </.button>
-        <.button phx-disable-with={gettext("Submitting...")}>
+        <.button variant="special" size="small" phx-disable-with={gettext("Submitting...")}>
           {gettext("Submit request")}
         </.button>
       </div>
