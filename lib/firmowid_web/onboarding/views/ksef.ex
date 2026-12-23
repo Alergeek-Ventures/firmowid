@@ -610,13 +610,13 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
           phx-click="wgraj-ponownie"
           aria-label={pgettext("registration", "Upload another file")}
           class={[
-            "relative -mb-3 inline-flex cursor-pointer items-center self-end rounded text-sm/[1.125rem] font-medium text-grey-700 after:absolute after:-inset-x-2 after:top-[-18px] after:-bottom-3 after:content-[''] hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black lg:after:hidden",
+            "relative -mb-3 inline-flex cursor-pointer items-center self-end rounded text-sm font-medium text-grey-700 after:absolute after:-inset-x-2 after:top-[-18px] after:-bottom-3 after:content-[''] hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black lg:after:hidden",
             @done? && "invisible"
           ]}
         >
           {pgettext("registration", "Upload another file")}
         </.button>
-        <ol class="flex flex-col gap-5 text-sm/6 font-medium">
+        <ol class="flex flex-col gap-5 text-sm font-medium">
           <.timeline_item state={:done} title={pgettext("registration", "Request sent")} />
           <.timeline_item
             state={if @done?, do: :done, else: :running}
@@ -845,7 +845,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
                     class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-grey-300 bg-grey-50 px-4 py-5 text-center transition-colors hover:border-grey-500 active:opacity-80"
                   >
                     <Lucideicons.upload class="size-5 text-black" aria-hidden="true" />
-                    <span class="text-sm/5 font-medium text-grey-900">{gettext("Drag the .xml file")}</span>
+                    <span class="text-sm font-medium text-grey-900">{gettext("Drag the .xml file")}</span>
                     <span class="flex items-center gap-1">
                       <span class="text-sm text-grey-600">{pgettext(
                         "upload-dropzone",
@@ -902,11 +902,11 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         <div class="flex items-start gap-3">
           <.step_number n={1} />
           <div class="flex min-w-0 flex-col gap-2">
-            <p class="text-sm/6 font-medium text-grey-900">
+            <p class="text-sm font-medium text-grey-900">
               {gettext("Generate a KSeF certificate")}
             </p>
-            <p class="text-sm/5 text-grey-600"><.certificate_hint /></p>
-            <p class="text-xs/4 text-grey-600">
+            <p class="text-sm role-secondary"><.certificate_hint /></p>
+            <p class="text-xs role-secondary">
               {pgettext(
                 "registration",
                 "Do you already have a certificate from the KSeF Taxpayer Application? Upload it together with the private key."
@@ -917,7 +917,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         <div class="flex flex-col gap-3">
           <div class="flex items-start gap-3">
             <.step_number n={2} />
-            <p class="text-sm/6 font-medium text-grey-900">
+            <p class="text-sm font-medium text-grey-900">
               {gettext("Upload the certificate and private key")}
             </p>
           </div>
@@ -928,7 +928,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
               class="flex flex-col gap-3 rounded has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-black"
             >
               <div class="flex flex-col gap-1.5" data-credential="cert">
-                <p class="text-sm/5 text-grey-700">{gettext("Certificate (.crt)")}</p>
+                <p class="text-sm text-grey-700">{gettext("Certificate (.crt)")}</p>
                 <.certificate_file :if={@cert} cert={@cert} />
                 <.credential :if={!@cert} entries={@certs} upload={@upload} />
                 <.credential_file
@@ -938,7 +938,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
                 />
               </div>
               <div class="flex flex-col gap-1.5" data-credential="key">
-                <p class="text-sm/5 text-grey-700">{gettext("Private key (.key)")}</p>
+                <p class="text-sm text-grey-700">{gettext("Private key (.key)")}</p>
                 <.credential entries={@keys} upload={@upload} />
                 <.credential_file
                   :for={entry <- Map.get(@rejected, :key, [])}
@@ -1006,8 +1006,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       class="flex cursor-pointer flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded border border-dashed border-grey-300 bg-grey-50 p-3 text-center transition-colors hover:border-grey-500 active:opacity-80"
     >
       <Lucideicons.cloud_upload class="size-4 shrink-0 text-grey-600" aria-hidden="true" />
-      <span class="text-sm/[1.125rem] text-grey-600">{pgettext("upload-dropzone", "Drag a file or")}</span>
-      <span class="text-sm/[1.125rem] font-medium text-grey-700 underline-offset-4 hover:underline">{gettext(
+      <span class="text-sm role-secondary">{pgettext("upload-dropzone", "Drag a file or")}</span>
+      <span class="text-sm font-medium text-grey-700 underline-offset-4 hover:underline">{gettext(
         "choose from disk"
       )}</span>
     </label>
@@ -1130,7 +1130,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       <p
         :if={@onboarding_draft.ksef_state == :connecting or @advancing?}
         class={[
-          "-mt-3 flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]",
+          "-mt-3 flex flex-wrap items-center gap-1.5 text-sm",
           @onboarding_draft.ksef_state == :connected && "invisible"
         ]}
       >
@@ -1148,7 +1148,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
       </p>
       <p
         :if={not connecting?(@onboarding_draft)}
-        class="-mt-3 flex flex-wrap items-center gap-1.5 text-sm/[1.125rem]"
+        class="-mt-3 flex flex-wrap items-center gap-1.5 text-sm"
       >
         <span class="text-grey-600">{gettext("Don't have access right now?")}</span>
         <.button

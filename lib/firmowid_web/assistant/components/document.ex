@@ -28,7 +28,7 @@ defmodule FirmowidWeb.Assistant.Components.Document do
       aria-label={title(@document)}
     >
       <Records.preview record={@document} />
-      <p :if={@document.format == :none} class="text-sm text-grey-600">
+      <p :if={@document.format == :none} class="text-sm role-secondary">
         {gettext("This invoice has no document.")}
       </p>
       <div :if={@document.format != :none} class="flex items-center justify-end gap-2">
@@ -62,7 +62,7 @@ defmodule FirmowidWeb.Assistant.Components.Document do
     ~H"""
     <SidePanel.side_panel title={title(@document)} class={@class}>
       <:actions><.download id={"assistant-panel-download-#{@id}"} document={@document} /></:actions>
-      <p :if={@error} class="mbe-2 text-sm/5 text-brick-700" role="alert">{@error}</p>
+      <p :if={@error} class="mbe-2 text-sm text-brick-700" role="alert">{@error}</p>
       <Link.link
         kind="unstyled"
         redirect={@document.preview_url}
@@ -87,7 +87,7 @@ defmodule FirmowidWeb.Assistant.Components.Document do
         >
           <p
             data-pdf-loading
-            class="flex items-center justify-center gap-2 p-8 text-sm text-grey-600"
+            class="flex items-center justify-center gap-2 p-8 text-sm role-secondary"
             role="status"
           >
             <Lucideicons.loader_circle class="size-4 motion-safe:animate-spin" aria-hidden="true" />

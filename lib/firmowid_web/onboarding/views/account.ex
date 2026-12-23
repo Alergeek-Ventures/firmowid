@@ -510,7 +510,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
       >
         {gettext("Create account")}
       </.button>
-      <p class="text-xs/4 text-grey-600">
+      <p class="text-xs role-secondary">
         {pgettext("registration", "We'll send you an e-mail with a code to confirm the address.")}
       </p>
     </.form>
@@ -528,14 +528,14 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
       dismiss="zamknij-kod"
     />
     <div class="flex flex-col gap-4">
-      <p class="text-sm/5 text-grey-600">
+      <p class="text-sm role-secondary">
         {pgettext(
           "registration",
           "The code is valid for 15 minutes. Can't see the email? Check your spam folder."
         )}
       </p>
       <div class="flex flex-col gap-1.5">
-        <p class="flex items-center gap-1 text-sm/5 text-grey-600">
+        <p class="flex items-center gap-1 text-sm role-secondary">
           {pgettext("registration", "Didn't get the code?")}
           <.button
             id="send-again"
@@ -543,7 +543,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
             type="button"
             phx-click="wyslij-ponownie"
             disabled={@cooldown?}
-            class="cursor-pointer rounded-sm text-sm/[18px] font-medium text-grey-700 hover:underline disabled:cursor-default disabled:text-grey-500 disabled:no-underline max-md:min-h-12"
+            class="cursor-pointer rounded-sm text-sm font-medium text-grey-700 hover:underline disabled:cursor-default disabled:text-grey-500 disabled:no-underline max-md:min-h-12"
           >
             {pgettext("registration", "Send a new code")}
           </.button>
@@ -566,7 +566,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   # "Already have an account? Log in", which leads to the ordinary login page.
   defp log_in_hint(assigns) do
     ~H"""
-    <p class="text-sm/normal text-grey-600">
+    <p class="text-sm role-secondary">
       {gettext("Already have an account?")}
       <.link kind="unstyled" navigate={~p"/zaloguj"} class="font-medium text-black underline">
         {gettext("Log in")}

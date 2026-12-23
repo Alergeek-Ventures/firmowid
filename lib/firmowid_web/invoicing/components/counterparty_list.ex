@@ -70,7 +70,7 @@ defmodule FirmowidWeb.Invoicing.Components.CounterpartyList do
         id={"#{@id}-header"}
         class={
           [
-            "col-span-full grid grid-cols-subgrid px-4 py-1 text-sm/[1.35] text-grey-600",
+            "col-span-full grid grid-cols-subgrid px-4 py-1 role-table-header",
             @sticky? &&
               "sticky top-21 z-1 bg-grey-100 transition-[padding,border-width,border-color] duration-75 max-md:static",
             # An empty list keeps the heading's room, so the empty state stays in place.
@@ -126,7 +126,7 @@ defmodule FirmowidWeb.Invoicing.Components.CounterpartyList do
             <p
               :if={CounterpartyHelpers.identifier(counterparty) != "—"}
               class={[
-                "truncate text-sm/[1.35] md:hidden",
+                "truncate role-body md:hidden",
                 if(@archived?, do: "text-grey-600", else: "text-grey-700")
               ]}
             >
@@ -136,7 +136,7 @@ defmodule FirmowidWeb.Invoicing.Components.CounterpartyList do
         </div>
 
         <p class={[
-          "truncate text-right text-base/[1.35] max-md:hidden",
+          "truncate text-right role-body max-md:hidden",
           identifier_styles(counterparty, @archived?)
         ]}>
           {CounterpartyHelpers.identifier(counterparty)}
@@ -144,7 +144,7 @@ defmodule FirmowidWeb.Invoicing.Components.CounterpartyList do
 
         <div
           :for={col <- @col}
-          class={["text-base/[1.35]", col_styles(col)]}
+          class={["role-body", col_styles(col)]}
         >
           {render_slot(col, counterparty)}
         </div>
@@ -156,7 +156,7 @@ defmodule FirmowidWeb.Invoicing.Components.CounterpartyList do
   end
 
   defp name_styles do
-    "block max-w-full cursor-pointer text-left text-base/[1.35] group-hover:underline after:absolute after:inset-0 after:rounded-sm after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-grey-900"
+    "block max-w-full cursor-pointer text-left role-card-title group-hover:underline after:absolute after:inset-0 after:rounded-sm after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-grey-900"
   end
 
   defp col_styles(col), do: ["text-right text-nowrap max-md:hidden", col[:class]]

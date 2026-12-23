@@ -60,10 +60,10 @@ defmodule FirmowidWeb.Onboarding.Components.Field do
           {Map.delete(@rest, :"aria-describedby")}
         />
       </div>
-      <p :if={@error} id={"#{@id}-error"} class="text-xs/4 font-medium text-brick-700">
+      <p :if={@error} id={"#{@id}-error"} class="text-xs font-medium text-brick-700">
         {@error}
       </p>
-      <p :if={@hint} id={"#{@id}-hint"} class="text-xs/4 text-grey-600">{@hint}</p>
+      <p :if={@hint} id={"#{@id}-hint"} class="text-xs role-secondary">{@hint}</p>
     </div>
     """
   end

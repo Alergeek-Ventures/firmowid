@@ -170,7 +170,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
               kind="unstyled"
               patch={@back}
               class={[
-                "group flex w-fit items-center gap-1 rounded text-sm/[1.125rem] font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:relative max-lg:after:absolute max-lg:after:-inset-x-2 max-lg:after:-inset-y-4 max-lg:after:content-['']",
+                "group flex w-fit items-center gap-1 rounded text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black max-lg:relative max-lg:after:absolute max-lg:after:-inset-x-2 max-lg:after:-inset-y-4 max-lg:after:content-['']",
                 @size == :large && "mt-2 mb-6",
                 @size != :large && "mb-4"
               ]}
@@ -202,15 +202,15 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
               <h1 class={[
                 @size == :large &&
                   "page-title",
-                @size != :large && "text-2xl/tight font-semibold text-black"
+                @size != :large && "text-2xl font-semibold text-black"
               ]}>
                 {@title}
               </h1>
               <p
                 :if={@lead}
                 class={[
-                  @size == :large && "text-base/[22px] text-grey-700",
-                  @size != :large && "max-w-[283px] text-sm/normal text-grey-600"
+                  @size == :large && "role-lead text-grey-700",
+                  @size != :large && "max-w-[283px] text-sm role-secondary"
                 ]}
               >
                 {@lead}

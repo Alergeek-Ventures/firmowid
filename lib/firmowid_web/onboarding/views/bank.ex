@@ -294,7 +294,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         <% end %>
       </p>
     </div>
-    <div :if={@state == :connecting} class="-mt-3 flex flex-col items-start gap-2 text-sm/[1.125rem]">
+    <div :if={@state == :connecting} class="-mt-3 flex flex-col items-start gap-2 text-sm">
       <p class="flex flex-wrap items-center gap-1.5">
         <span class="text-grey-600">{pgettext("registration", "Don't want to wait?")}</span>
         <.button
@@ -392,7 +392,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
         >
           <Lucideicons.search class="size-6 text-black" aria-hidden="true" />
-          <p class="mt-2 text-sm/5 text-grey-600">
+          <p class="mt-2 text-sm role-secondary">
             {gettext("We cannot load the banks right now. Try again in a moment or skip this step.")}
           </p>
         </div>
@@ -401,7 +401,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
         >
           <Lucideicons.search class="size-6 text-black" aria-hidden="true" />
-          <p class="mt-2 text-sm/5 font-medium text-grey-900">
+          <p class="mt-2 text-sm font-medium text-grey-900">
             {gettext("We did not find “%{query}”.", query: String.trim(@query))}
           </p>
           <p class="text-sm text-grey-600">

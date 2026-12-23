@@ -556,9 +556,9 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
         :if={@state == :waiting}
         class="absolute inset-0 flex flex-col items-center justify-center gap-px text-center"
       >
-        <span class="text-xs/[16.8px] font-medium text-grey-600">{@label}</span>
+        <span class="text-xs font-medium text-grey-600">{@label}</span>
         <span class={[
-          "max-w-[80%] text-xs/[18px] text-balance text-grey-600",
+          "max-w-[80%] text-xs text-balance text-grey-600",
           @breathe? && "motion-safe:animate-breathe"
         ]}>
           {@hint}
@@ -569,7 +569,7 @@ defmodule FirmowidWeb.Organization.Components.CompanyCard do
           {@label}
         </span>
         <span class={[
-          "absolute inset-x-0 top-[54.1%] text-caps-sm/normal whitespace-nowrap text-grey-700",
+          "absolute inset-x-0 top-[54.1%] text-caps-sm whitespace-nowrap text-grey-700",
           @breathe? && "motion-safe:animate-breathe"
         ]}>
           {@hint}

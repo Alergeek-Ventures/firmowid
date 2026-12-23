@@ -250,7 +250,7 @@ defmodule FirmowidWeb.Organization.Components.OnboardingHeader do
                     <span
                       :if={@account_email}
                       id="onboarding-account-email"
-                      class="max-w-[360px] min-w-0 truncate text-sm/normal text-grey-600 max-sm:sr-only"
+                      class="max-w-[360px] min-w-0 truncate text-sm text-grey-600 max-sm:sr-only"
                     >
                       {@account_email}
                     </span>

@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Assistant.Components.SidePanel do
       aria-label={@title}
     >
       <div class="flex items-center gap-1 ps-4 pe-2 min-block-13">
-        <span class="flex-1 truncate font-medium text-grey-900">{@title}</span>
+        <span class="flex-1 truncate leading-normal font-medium text-grey-900">{@title}</span>
         {render_slot(@actions)}
         <Button.button
           type="button"

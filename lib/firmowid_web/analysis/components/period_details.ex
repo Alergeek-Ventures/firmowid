@@ -817,7 +817,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
           |> JS.focus_first(to: "##{@id}-options")
           |> show_popover("#{@id}-menu")
         }
-        class="flex h-8 w-full cursor-pointer items-center gap-4 rounded-sm px-2 text-start text-sm/[1.35] text-grey-700 active:bg-grey-200 aria-expanded:bg-grey-100 pointer-fine:hover:bg-grey-100"
+        class="flex h-8 w-full cursor-pointer items-center gap-4 rounded-sm px-2 text-start role-body text-grey-700 active:bg-grey-200 aria-expanded:bg-grey-100 pointer-fine:hover:bg-grey-100"
       >
         <span class="flex min-w-0 flex-1 items-center gap-1.5">
           <span class={name_styles(@group.status)}>{@group.name}</span>
@@ -848,7 +848,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
             return_to={@return_to}
             all?={@open_documents == {to_string(@group.side), @group.key}}
           />
-          <p class="px-3 pt-2 pb-1 text-caps-sm/[1.3] font-medium text-grey-600 uppercase">
+          <p class="px-3 pt-2 pb-1 role-caps">
             {if @group.documents == [],
               do: gettext("Category for: %{name}", name: @group.name),
               else: gettext("Category")}
@@ -920,7 +920,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
     ~H"""
     <p
       id={"#{@id}-documents-title"}
-      class="px-3 pt-2 pb-1 text-caps-sm/[1.3] font-medium text-grey-600 uppercase"
+      class="px-3 pt-2 pb-1 role-caps"
     >
       {gettext("Documents")}
     </p>
@@ -945,7 +945,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       type="button"
       variant="unstyled"
       phx-click={JS.push("show-all-documents", value: %{side: @group.side, key: @group.key})}
-      class="mx-3 mt-1 mb-2 cursor-pointer self-start text-xs/[1.4] font-medium text-grey-600 underline hover:text-grey-700"
+      class="mx-3 mt-1 mb-2 cursor-pointer self-start text-xs font-medium text-grey-600 underline hover:text-grey-700"
     >
       {gettext("Show all (%{count})", count: @count)}
     </FirmowidUI.Components.Button.button>
@@ -977,11 +977,11 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       class="group flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-start text-grey-900 hover:bg-grey-200 active:bg-grey-300"
     >
       <span class="flex min-w-0 flex-1 flex-col">
-        <span class="flex items-baseline justify-between gap-3 text-sm/[1.35]">
+        <span class="flex items-baseline justify-between gap-3 text-sm">
           <span class="min-w-0 truncate">{@title}</span>
           <span class="shrink-0 text-grey-600 tabular-nums">{whole_money(@document.amount)}</span>
         </span>
-        <span class="flex items-baseline justify-between gap-3 text-xs/[1.4] text-grey-600">
+        <span class="flex items-baseline justify-between gap-3 text-xs text-grey-600">
           <span class="min-w-0 truncate">{@caption}</span>
           <span
             :if={not Decimal.eq?(@document.amount, @document.full_amount)}

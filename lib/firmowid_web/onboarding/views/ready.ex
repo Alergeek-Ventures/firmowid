@@ -291,7 +291,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
               phx-click="skad"
               phx-value-choice={source}
               class={[
-                "cursor-pointer rounded-sm border px-3 py-1.5 text-sm/[1.125rem] font-medium transition-colors duration-100 ease-out max-md:min-h-12",
+                "cursor-pointer rounded-sm border px-3 py-1.5 text-sm font-medium transition-colors duration-100 ease-out max-md:min-h-12",
                 if(@heard_from == source,
                   do: "border-teal-400 bg-teal-200 text-teal-700",
                   else: "border-grey-200 bg-white text-grey-700 hover:bg-grey-200"
