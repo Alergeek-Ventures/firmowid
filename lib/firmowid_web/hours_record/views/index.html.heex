@@ -337,12 +337,12 @@
       </p>
     </div>
   </div>
-  <.modal :if={@current_hours_record} id="hours-record-change-request">
+  <.modal :if={@current_hours_record} id="hours-record-change-request" size="large">
     <:header>
-      <h2 id="hours-record-change-request-title" class="mb-6 font-bold">
+      <h2 id="hours-record-change-request-title" class="mb-2 text-xl/[1.3] font-medium text-black">
         {gettext("Request correction or cancellation")}
       </h2>
-      <p id="hours-record-change-request-description">
+      <p id="hours-record-change-request-description" class="text-base/[1.35] text-black">
         {gettext(
           "Your request will be saved and emailed to your organization administrators. It does not cancel the signature or unlock hours automatically."
         )}

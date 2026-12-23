@@ -118,11 +118,11 @@ defmodule FirmowidWeb.Management.Components.Roles do
     <.modal
       id="organization_invite_modal"
       on_cancel={hide_modal("organization_invite_modal")}
-      class="max-w-lg"
+      size="large"
     >
       <:header>
-        <h3 class="mb-8 text-xl font-medium">{gettext("Invite a new employee")}</h3>
-        <p :if={not @impersonated?}>
+        <h3 class="mb-2 text-xl/[1.3] font-medium text-black">{gettext("Invite a new employee")}</h3>
+        <p :if={not @impersonated?} class="text-base/[1.35] text-black">
           {gettext(
             "Choose a role, then generate a code. An employee who enters it when creating an account will automatically join your organization."
           )}
@@ -199,11 +199,11 @@ defmodule FirmowidWeb.Management.Components.Roles do
       id="update_role_modal"
       show
       on_cancel={JS.push("clear_selected_user")}
-      class="max-w-lg"
+      size="large"
     >
       <:header>
-        <h3 class="mb-8 text-xl font-medium">{gettext("Changing the role")}</h3>
-        <p>
+        <h3 class="mb-2 text-xl/[1.3] font-medium text-black">{gettext("Changing the role")}</h3>
+        <p class="text-base/[1.35] text-black">
           {gettext("You are changing the role of user %{user}. Their current role is:",
             user: present(@member.display_name)
           )}

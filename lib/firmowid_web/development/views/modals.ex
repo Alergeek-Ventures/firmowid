@@ -32,7 +32,7 @@ defmodule FirmowidWeb.Development.Views.Modals do
       </header>
 
       <.frame source="lib/firmowid_web/support/components/form.ex">
-        <.modal id="gallery-support">
+        <.modal id="gallery-support" size="large">
           <:header>
             <h2 class="mb-2 text-xl font-semibold">{gettext("Send us a message")}</h2>
             <p class="text-sm text-grey-700">
@@ -109,10 +109,12 @@ defmodule FirmowidWeb.Development.Views.Modals do
       </.frame>
 
       <.frame source="lib/firmowid_web/hours_record/components/upload_form.ex">
-        <.modal id="gallery-sign-warning">
+        <.modal id="gallery-sign-warning" size="large">
           <:header>
-            <h2 class="mb-6 font-bold">{gettext("Check your hours before signing")}</h2>
-            <p>
+            <h2 class="mb-2 text-xl/[1.3] font-medium text-black">
+              {gettext("Check your hours before signing")}
+            </h2>
+            <p class="text-base/[1.35] text-black">
               {gettext(
                 "Check the month, hours and your details in the downloaded document. Submitting the signed record will lock editing of this month's hours. Later changes require a correction or cancellation request to your organization administrators."
               )}
@@ -123,10 +125,12 @@ defmodule FirmowidWeb.Development.Views.Modals do
       </.frame>
 
       <.frame source="lib/firmowid_web/hours_record/views/index.html.heex">
-        <.modal id="gallery-change-request">
+        <.modal id="gallery-change-request" size="large">
           <:header>
-            <h2 class="mb-6 font-bold">{gettext("Request correction or cancellation")}</h2>
-            <p>
+            <h2 class="mb-2 text-xl/[1.3] font-medium text-black">
+              {gettext("Request correction or cancellation")}
+            </h2>
+            <p class="text-base/[1.35] text-black">
               {gettext(
                 "Your request will be saved and emailed to your organization administrators. It does not cancel the signature or unlock hours automatically."
               )}
@@ -158,10 +162,12 @@ defmodule FirmowidWeb.Development.Views.Modals do
       </.frame>
 
       <.frame source="lib/firmowid_web/management/components/roles.ex (zaproszenie)">
-        <.modal id="gallery-invite" class="max-w-lg">
+        <.modal id="gallery-invite" size="large">
           <:header>
-            <h3 class="mb-8 text-xl font-medium">{gettext("Invite a new employee")}</h3>
-            <p>
+            <h3 class="mb-2 text-xl/[1.3] font-medium text-black">
+              {gettext("Invite a new employee")}
+            </h3>
+            <p class="text-base/[1.35] text-black">
               {gettext(
                 "Choose a role, then generate a code. An employee who enters it when creating an account will automatically join your organization."
               )}
@@ -172,10 +178,10 @@ defmodule FirmowidWeb.Development.Views.Modals do
       </.frame>
 
       <.frame source="lib/firmowid_web/management/components/roles.ex (zmiana roli)">
-        <.modal id="gallery-role" class="max-w-lg">
+        <.modal id="gallery-role" size="large">
           <:header>
-            <h3 class="mb-8 text-xl font-medium">{gettext("Changing the role")}</h3>
-            <p>
+            <h3 class="mb-2 text-xl/[1.3] font-medium text-black">{gettext("Changing the role")}</h3>
+            <p class="text-base/[1.35] text-black">
               {gettext("You are changing the role of user %{user}. Their current role is:",
                 user: "Jan Kowalski"
               )}

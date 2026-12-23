@@ -227,7 +227,7 @@ reserved for the two sides of the ledger: rust for money going out (costs and
 purchases) and deep sea teal for money coming in (sales and revenue). When you
 see colour, it tells you which side of the book you are looking at.
 
-Components are warm and tactile. Secondary actions and status pills use
+Components are warm and tactile. Secondary actions and status badges use
 pastel tonal fills instead of hard outlines. Corners are gently rounded
 (multiples of 4, 4px almost everywhere). The page is flat by default: white surfaces sit on the
 grey canvas through tonal contrast, and a shadowed card is used only in the
@@ -459,8 +459,8 @@ their own review, so they stay as they are everywhere: the searchable select's l
 (`0 2px 8px` black at 15%), tooltips (`0 2px 8px` black at 8%), and the invoice source and bank
 badges (2.286px and 2px corners). Invoice screens keep their own shadows.
 
-**Waiting for the components stage.** Status and tag pills outside invoices are still mixed, some
-with 4px corners and some full; which it is gets decided there.
+**Status and tag labels** take 4px corners (`badge`, see Components). Hand-made full pills of this
+kind outside invoices change when their screen is redesigned.
 
 **Exceptions.** The cookie banner keeps `shadow-2xl`, because it also shows on the landing page. The
 black strip under the cookie banner on the sign-in pages is painted with a shadow
@@ -639,7 +639,7 @@ Text fields signal focus with their border (`grey-700`) instead of an outline.
 - **Small** (30px, `h-7.5`): toolbar, table, card and row actions; 8px side padding, 14px medium text, 16px icon, 6px between icon and text.
 - **Icon only**: a 36px or 30px square with the icon centred (`icon_button`).
 - Heights are fixed, not grown from padding. 44px touch targets are only for phone screens where an employee flow needs them.
-- **Chip** (24px, `h-6`): status chips and compact toggles.
+- **Chip** (24px, `h-6`): status badges and compact toggles.
 - Text fields are about 34px tall today; when a field sits in a row with buttons, match the button size explicitly.
 
 ## Shapes
@@ -691,6 +691,9 @@ Every primitive below is imported in all web views. Those with a story in
 `/development/storybook` (development only). Reach for these before writing markup by hand; a hand-rolled
 copy of one of them is drift.
 
+Pages waiting for a redesign keep their old components until then: the single counterparty,
+employee and project pages, settings, and the user's own area except Czasośledź and its timesheet.
+
 ### Where components live
 
 - **Web only:** `FirmowidWeb.DesignSystem.Components.*`
@@ -731,15 +734,15 @@ copy of one of them is drift.
 | Text link | `Link.link kind="text"` | Figma's "Link": Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
-| Status | `badge` | 24px pill; tones `neutral`, `success`, `danger`, `cost`, `sales`. |
+| Status | `badge` | 24px tag with 4px corners, never a full pill. `neutral` (grey): waiting or in progress. `success` (green): paid or done. `danger`: failed or rejected. `cost` and `sales` (rust, teal) name the ledger side only, never a state. |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
-| Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. |
-| Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. |
-| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones. |
+| Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. |
+| Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
+| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. Open: independent on/off filters ("Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list) have no primitive yet. |
 | Settings of the older screens | `segmented_control` | Dark pills, one active. Only where it already is; new views take `segment_bar`. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
-| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, the Figma lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. |
+| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, the Figma lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
 | Supplementary hint | `tooltip` | Tippy: the first waits 300ms, the next opens at once (see Motion); never the only place for essential information. |
 | One self-contained record | `card` + `card_header` | The flat-by-default exception; never nested. |
 
@@ -755,7 +758,7 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Loading:** buttons dim to 75% opacity during LiveView click and submit loading.
 
 ### Chips (filters)
-The pills of the older screens (`filter_pills`, `segmented_control`), kept there until their redesign; new views use `segment_bar`.
+The pills of the pages that wait for a redesign (`filter_pills`, `segmented_control`). Redesigned views use `segment_bar`.
 - **Style:** pill-shaped, canvas fill, grey-200 border, graphite medium 14px text.
 - **State:** active chips invert to a graphite fill with white text. Hover deepens the fill to grey-200.
 
@@ -799,6 +802,7 @@ One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants.
 The month and range picker is air-datepicker, themed in `assets/css/shared.css`
 through its `--adp-*` variables plus a few overrides. Figma: "Kalendarz okresu"
 (https://www.figma.com/design/VuAFwCL0WLvZlDUbnkODID/Firmowid---wielkie-porz%C4%85dki?node-id=18723-7008).
+- **Trigger:** `month_picker` as is: a `tertiary` (grey fill) big button, 36px, with a calendar icon before the month. `size="small"` only in a row of small buttons.
 - **Shape:** a popover: white, 1px `grey-200` border, 4px radius, the overlay shadow (`shadow-small`). 248px content width and 4px padding; the header and footer are separated by 1px `grey-200` lines.
 - **Navigation:** 32px arrow buttons with a `grey-500` chevron and the year in Geist Medium 14, `grey-700`. Hover `grey-200`, pressed `grey-300`.
 - **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are `grey-400`.
@@ -820,6 +824,8 @@ and changed modals use `size="large"`.
 
 - **Panel:** 4px radius, 32px padding, up to `max-w-172` (688px with the
   scrim's 24px margin on each side, so the panel itself is about 640px), no shadow and no ring.
+- **Confirmations:** a confirmation is the same `size="large"` modal. Do not use the browser's
+  confirm window (`data-confirm`) or a popover without a scrim in redesigned views.
 - **Header:** the title and the description sit in one box beside the close
   "×", which is a 24px `grey-500` cross in the title's row. The title is
   `text-xl/[1.3]` (23px) `font-medium` black, the description `text-base/[1.35]`
