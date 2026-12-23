@@ -222,7 +222,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp archive_notice(assigns) do
     ~H"""
     <div class={[
-      "flex items-center gap-4 rounded-lg bg-grey-200 p-4 text-grey-700 shadow-card",
+      "flex items-center gap-4 rounded-lg bg-grey-200 p-4 text-grey-700",
       @class
     ]}>
       <Lucideicons.info class="size-4" />

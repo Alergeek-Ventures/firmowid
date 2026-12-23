@@ -84,7 +84,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
       <%!-- Closed: the handle, the company's name and the step's action. --%>
       <div
         data-role="closed"
-        class="relative z-0 flex flex-col items-center gap-4 rounded-t bg-white px-4 pt-2 pb-8 shadow-[0_-4px_24px_rgba(0,0,0,0.12)]"
+        class="relative z-0 flex flex-col items-center gap-4 rounded-t bg-white px-4 pt-2 pb-8 shadow-sheet"
       >
         <div class="h-1 w-8 shrink-0 rounded bg-[#D9D9D9]"></div>
         <div class="mx-auto flex w-full max-w-[640px] items-center justify-between gap-3">
@@ -120,7 +120,7 @@ defmodule FirmowidWeb.Organization.Components.MobileCardSheet do
         aria-label={gettext("Company card")}
         inert
         style="bottom: var(--cookie-banner-h, 0px)"
-        class="fixed inset-x-0 z-20 flex max-h-[calc(88vh-var(--cookie-banner-h,0px))] translate-y-full flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-t bg-white px-4 pt-2 pb-8 shadow-[0_-4px_24px_rgba(0,0,0,0.12)] transition-transform duration-300 ease-out motion-reduce:transition-none [&.translate-y-full]:translate-y-[calc(100%+var(--cookie-banner-h,0px)+2rem)]"
+        class="fixed inset-x-0 z-20 flex max-h-[calc(88vh-var(--cookie-banner-h,0px))] translate-y-full flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-t bg-white px-4 pt-2 pb-8 shadow-sheet transition-transform duration-300 ease-out motion-reduce:transition-none [&.translate-y-full]:translate-y-[calc(100%+var(--cookie-banner-h,0px)+2rem)]"
       >
         <div class="h-1 w-8 shrink-0 rounded bg-[#D9D9D9]"></div>
 

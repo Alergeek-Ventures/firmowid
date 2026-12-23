@@ -342,7 +342,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
             phx-update="ignore"
             phx-hook="PDFViewer"
             data-pdf-url={@document.delegation.signed_settlement_blob.url}
-            class="space-y-4 [&_canvas]:block [&_canvas]:h-auto! [&_canvas]:max-w-full [&_canvas]:bg-white [&_canvas]:shadow-sm"
+            class="space-y-4 [&_canvas]:block [&_canvas]:h-auto! [&_canvas]:max-w-full [&_canvas]:bg-white [&_canvas]:shadow-card"
           >
             <p class="p-8 text-center role-body text-grey-700">{gettext("Loading document...")}</p>
           </div>
@@ -562,13 +562,13 @@ defmodule FirmowidWeb.Management.Views.Delegation do
           </div>
 
           <%= if is_nil(@generated_advance_amount) do %>
-            <div class="mt-8 flex min-h-96 items-center justify-center rounded-md border border-grey-200 p-8 text-center shadow-sm">
+            <div class="mt-8 flex min-h-96 items-center justify-center rounded-md border border-grey-200 p-8 text-center">
               <p class="role-body text-grey-700">
                 {gettext("Generate the order to be able to sign it.")}
               </p>
             </div>
           <% else %>
-            <div class="mt-8 min-h-96 rounded-md border border-grey-200 p-8 shadow-sm">
+            <div class="mt-8 min-h-96 rounded-md border border-grey-200 p-8">
               <div class="flex items-center justify-between gap-4">
                 <h2 class="role-tile-title text-teal-700">{gettext("Business trip order")}</h2>
                 <p class="text-base role-secondary text-grey-400">

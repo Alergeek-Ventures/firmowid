@@ -13,7 +13,7 @@ defmodule Storybook.Components.Dropdown do
         <.icon name="hero-ellipsis-horizontal" class="size-5" />
       </span>
     </:trigger>
-    <div class="flex w-48 flex-col overflow-hidden rounded-lg border border-grey-200 bg-white py-1 text-sm font-medium text-grey-700 shadow-lg">
+    <div class="flex w-48 flex-col overflow-hidden rounded-lg border border-grey-200 bg-white py-1 text-sm font-medium text-grey-700 shadow-small">
       <button type="button" class="px-4 py-2 text-left hover:bg-grey-100">Połącz ponownie</button>
       <button type="button" class="px-4 py-2 text-left hover:bg-grey-100">Ustaw jako domyślny</button>
       <button type="button" class="px-4 py-2 text-left text-brick-700 hover:bg-grey-100">Usuń rachunek</button>

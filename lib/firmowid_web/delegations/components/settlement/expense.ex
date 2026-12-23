@@ -118,7 +118,7 @@ defmodule FirmowidWeb.Delegations.Components.Settlement.Expense do
                   <Lucideicons.ellipsis_vertical class="size-4" />
                 </span>
               </:trigger>
-              <div class="flex min-w-64 flex-col items-stretch rounded-lg border border-grey-200 bg-white p-1 text-left shadow-sm">
+              <div class="flex min-w-64 flex-col items-stretch rounded-lg border border-grey-200 bg-white p-1 text-left shadow-small">
                 <label
                   id={"add-related-document-#{expense.id}"}
                   for={@related_upload.ref}

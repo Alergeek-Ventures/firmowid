@@ -95,7 +95,7 @@ defmodule FirmowidWeb.Onboarding.Components.CardDrawer do
         data-role="panel"
         aria-label={gettext("Company card")}
         class={[
-          "flex flex-col items-center rounded-t bg-white px-4 pt-2 pb-8 shadow-[0_-4px_24px_rgba(0,0,0,0.12)]",
+          "flex flex-col items-center rounded-t bg-white px-4 pt-2 pb-8 shadow-sheet",
           @closed_class
         ]}
       >

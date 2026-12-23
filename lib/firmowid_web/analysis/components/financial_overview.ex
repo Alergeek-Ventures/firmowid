@@ -131,7 +131,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
       id={"analysis-month-tooltip-#{Date.to_iso8601(@bar.month)}"}
       role="tooltip"
       class={[
-        "pointer-events-none absolute top-full z-10 mt-1 hidden w-72 flex-col gap-2 rounded-lg border border-grey-200 bg-white p-4 text-start shadow-lg group-focus-visible:flex pointer-fine:group-hover:flex",
+        "pointer-events-none absolute top-full z-10 mt-1 hidden w-72 flex-col gap-2 rounded-lg border border-grey-200 bg-white p-4 text-start shadow-small group-focus-visible:flex pointer-fine:group-hover:flex",
         tooltip_alignment_styles(@bar.align)
       ]}
     >

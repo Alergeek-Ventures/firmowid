@@ -202,7 +202,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
                         value={item.id}
                         checked={MapSet.member?(@selected[list.kind], item.id)}
                         disabled={disabled?(@selected, @locked, list, item.id)}
-                        class="size-4 shrink-0 rounded-[3px] border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) disabled:opacity-40"
+                        class="size-4 shrink-0 rounded-sm border border-grey-700 text-grey-900 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) disabled:opacity-40"
                       />
                       <span class={[
                         "min-w-0 flex-1 text-sm",

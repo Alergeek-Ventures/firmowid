@@ -110,7 +110,7 @@ defmodule FirmowidWeb.Assistant.Components.Start do
     ~H"""
     <span
       class={[
-        "flex flex-none items-center justify-center rounded-[3px] inline-9",
+        "flex flex-none items-center justify-center rounded-sm inline-9",
         @key == "overdue" && "bg-teal-200",
         @key in ["accountant", "fixed_costs"] && "bg-rust-200 text-rust-900",
         @key == "projects" && "bg-grey-200 text-grey-800"

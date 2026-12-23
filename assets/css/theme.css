@@ -14,6 +14,10 @@
   --shadow-card: 0 1px 6px 0 rgb(0 0 0 / 0.1);
   /* Figma's "Small shadow": overlays (menus, popovers, modals, toasts) that barely lift above their ring */
   --shadow-small: 0 1px 6px 0 rgb(0 0 0 / 0.02);
+  /* A window floating over the page: the assistant, a confirmation without a backdrop */
+  --shadow-floating: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  /* A panel drawn up from the bottom of a phone screen */
+  --shadow-sheet: 0 -4px 24px 0 rgb(0 0 0 / 0.12);
   /* The onboarding company card only: a sheet of paper laid on the canvas */
   --shadow-paper: 0 12px 7px 0 rgb(0 0 0 / 0.08);
 

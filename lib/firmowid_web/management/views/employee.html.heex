@@ -83,7 +83,7 @@
             <.icon name="hero-ellipsis-vertical" />
           </span>
         </:trigger>
-        <div class="mt-2 flex flex-col rounded bg-grey-100 p-2 shadow-md">
+        <div class="mt-2 flex flex-col rounded border border-grey-200 bg-grey-100 p-2 shadow-small">
           <.button
             disabled={@member.archived_at}
             type="button"
@@ -101,7 +101,7 @@
     </div>
     <div
       :if={@member.archived_at}
-      class="flex flex-col items-center gap-4 rounded-lg bg-grey-200 p-4 text-grey-700 shadow-card"
+      class="flex flex-col items-center gap-4 rounded-lg bg-grey-200 p-4 text-grey-700"
     >
       <p :if={is_nil(@member.user_id)} class="role-body text-balance">
         {gettext("The account was closed. Their employee records stay in the organization.")}

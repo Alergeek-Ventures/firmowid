@@ -852,7 +852,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       id={@id}
       role={if @tone == :danger, do: "alert", else: "status"}
       class={[
-        "flex items-start gap-3 rounded border border-grey-700/10 px-4 text-sm/[19px] shadow-[0_1px_6px_rgba(0,0,0,0.02)] motion-safe:animate-banner-in motion-reduce:animate-fade-in",
+        "flex items-start gap-3 rounded border border-grey-700/10 px-4 text-sm/[19px] shadow-small motion-safe:animate-banner-in motion-reduce:animate-fade-in",
         if(@title, do: "py-4", else: "min-h-13 py-3"),
         if(@tone == :success, do: "bg-moss-200 text-moss-700"),
         if(@tone == :danger, do: "bg-brick-200 text-brick-700"),
