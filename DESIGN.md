@@ -214,6 +214,11 @@ components:
 
 # Design System: Firmowid
 
+**Scope: invoices.** The invoice document (what a customer previews, prints or downloads: the
+preview, the public link, the PDF, the pro forma) is outside this file, and its styling does not
+change. The invoice screens in the app keep their present look too. No rule here is a reason to
+restyle either of them.
+
 ## Overview
 
 **Creative North Star: "The Craftsman's Ledger"**
@@ -453,16 +458,15 @@ shadows, and write the token, not its value.
 
 Inset lines that mark a focused field or a selected row are borders, not elevation.
 
-**Waiting for the invoice review.** These show on invoice screens too, which keep their look until
-their own review, so they stay as they are everywhere: the searchable select's list
+**Shared with invoice screens.** These show on invoice screens too, which keep their present look,
+so they stay as they are everywhere: the searchable select's list
 (`shadow-lg`), the floating "+" on phones (`shadow-lg`), the field error bubble
 (`0 2px 8px` black at 15%), tooltips (`0 2px 8px` black at 8%), and the invoice source and bank
-badges (2.286px and 2px corners). Invoice screens keep their own shadows. Also for that review: the
-"Edytuj dane nabywcy" dialog (`buyer-edit-modal`) is wider than a 390px screen.
+badges (2.286px and 2px corners). Invoice screens keep their own shadows.
 
-**Status and tag labels** are the `badge` primitive: 24px high, 4px corners. Full pills of this kind
-on pages that wait for a redesign keep their shape until then. The shared badges on invoice screens
-(invoice source, bank, project tags) wait for the invoice review.
+**Status and tag labels** are the `badge` primitive: 24px high, 4px corners, on every screen but the
+invoice ones. The badges those share with the rest of the app (invoice source, bank, project tags)
+stay as they are.
 
 **Exceptions.** The cookie banner keeps `shadow-2xl`, because it also shows on the landing page. The
 black strip under the cookie banner on the sign-in pages is painted with a shadow

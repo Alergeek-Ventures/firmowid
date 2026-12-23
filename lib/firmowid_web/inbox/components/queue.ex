@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Badge
   import Phoenix.Component, except: [link: 1]
 
   alias FirmowidUI.Utilities.ButtonStyles
@@ -937,13 +938,10 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         <h2 class="role-caps">{gettext("Your session")}</h2>
         <%!-- The compact card has no room for the badge; the switch takes its place. --%>
         <.workplace_switch :if={@compact && @session} id={@id} remote={@session.is_remote} />
-        <span
-          :if={!@compact && @session}
-          class="inline-flex items-center gap-1.5 rounded-sm bg-moss-100 px-2 py-0.75 text-sm text-moss-800"
-        >
+        <.badge :if={!@compact && @session} class="bg-moss-100! text-moss-800!">
           <span class="size-2 rounded-full bg-moss-700" aria-hidden="true"></span>
           {pgettext("session state", "Running")}
-        </span>
+        </.badge>
       </div>
       <div class="relative flex flex-col gap-1">
         <span

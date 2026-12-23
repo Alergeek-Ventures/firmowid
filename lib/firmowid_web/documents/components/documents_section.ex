@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
   import FirmowidUI.Components.Link
   import FirmowidUI.Components.UploadErrors
   import FirmowidWeb.Billing.Components.PlanNotice
+  import FirmowidWeb.DesignSystem.Components.Badge
 
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization,
     only: [attach_access_hook: 2, guard_upload_progress: 2]
@@ -628,25 +629,25 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
 
   defp contract_status_badge(%{status: :pending_signature} = assigns) do
     ~H"""
-    <span class="rounded-2xl bg-teal-100 px-4 py-1 text-sm text-teal-700">
+    <.badge class="bg-teal-100! text-teal-700!">
       {gettext("Pending")}
-    </span>
+    </.badge>
     """
   end
 
   defp contract_status_badge(%{status: :signed} = assigns) do
     ~H"""
-    <span class="rounded-2xl bg-teal-100 px-4 py-1 text-sm text-teal-700">
+    <.badge class="bg-teal-100! text-teal-700!">
       {pgettext("contract status", "signed")}
-    </span>
+    </.badge>
     """
   end
 
   defp contract_status_badge(%{status: :active} = assigns) do
     ~H"""
-    <span class="rounded-2xl bg-moss-100 px-4 py-1 text-sm text-moss-700">
+    <.badge class="bg-moss-100! text-moss-700!">
       {pgettext("contract status", "current contract")}
-    </span>
+    </.badge>
     """
   end
 

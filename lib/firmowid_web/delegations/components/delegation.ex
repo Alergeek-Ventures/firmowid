@@ -3,6 +3,7 @@ defmodule FirmowidWeb.Delegations.Components.Delegation do
 
   use FirmowidWeb, :html
 
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.Menu
 
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
@@ -46,13 +47,9 @@ defmodule FirmowidWeb.Delegations.Components.Delegation do
       assign(assigns, :status_styles, DelegationPresentation.status_badge_styles(assigns.status))
 
     ~H"""
-    <span class={[
-      "shrink-0 rounded-full px-3 py-1 text-center text-sm",
-      @status_styles,
-      @class
-    ]}>
+    <.badge class={[@status_styles, @class]}>
       {DelegationPresentation.status_label(@status)}
-    </span>
+    </.badge>
     """
   end
 

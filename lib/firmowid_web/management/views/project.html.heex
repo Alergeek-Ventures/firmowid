@@ -21,12 +21,12 @@
         </p>
         <h1 class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 role-subpage-title wrap-anywhere">
           {@project.name}
-          <span
+          <FirmowidWeb.DesignSystem.Components.Badge.badge
             :if={@project.archived_at}
-            class="inline-flex items-center gap-2 rounded-full bg-grey-200 px-4 py-1 text-sm font-normal text-grey-700"
+            class="text-grey-700!"
           >
             <Lucideicons.archive class="size-4" /> {gettext("archived")}
-          </span>
+          </FirmowidWeb.DesignSystem.Components.Badge.badge>
         </h1>
       </div>
 

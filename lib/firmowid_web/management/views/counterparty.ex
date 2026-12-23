@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import Phoenix.Component, except: [link: 1]
 
@@ -185,12 +186,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     <div class={["flex min-h-12 flex-wrap items-center justify-between gap-4", @class]}>
       <h1 class="flex min-w-0 flex-wrap items-center gap-4 role-subpage-title wrap-anywhere">
         {@counterparty.display_label}
-        <span
-          :if={@counterparty.archived_at}
-          class="inline-flex items-center gap-2 rounded-full bg-grey-200 px-4 py-2 text-sm font-normal text-grey-700"
-        >
+        <.badge :if={@counterparty.archived_at} class="text-grey-700!">
           <Lucideicons.archive class="size-4" /> {gettext("archived")}
-        </span>
+        </.badge>
       </h1>
 
       <div class="flex gap-4">
@@ -754,16 +752,16 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               >
                 {invoice.number}
               </.link>
-              <span class={["max-md:order-2", kind_chip_styles(invoice.kind)]}>
+              <.badge class={["justify-center max-md:order-2", kind_chip_styles(invoice.kind)]}>
                 {kind_label(invoice.kind)}
-              </span>
+              </.badge>
               <p class="text-left max-md:order-2">{format_date(invoice.issue_date)}</p>
               <p class="text-right max-md:ml-auto">{money_to_string(invoice.amount)}</p>
               <%!-- On phones the number and amount make the first line; this starts the second. --%>
               <span class="order-1 basis-full md:hidden" aria-hidden="true"></span>
               <div
                 :if={@payments_visible?}
-                class="flex justify-center max-md:order-2 max-md:ml-auto max-md:*:min-w-0 max-md:*:px-3"
+                class="flex justify-center max-md:order-2 max-md:ml-auto max-md:*:min-w-0"
               >
                 <.invoice_status_badge invoice={invoice} />
               </div>
@@ -966,17 +964,15 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp kind_total_styles(:sales), do: "text-xl font-medium text-teal-700"
   defp kind_total_styles(:cost), do: "text-xl font-medium text-rust-700"
 
-  defp kind_chip_styles(:sales),
-    do: "rounded-full bg-teal-100 px-3 py-0.5 text-center text-xs whitespace-nowrap text-teal-700"
+  defp kind_chip_styles(:sales), do: "bg-teal-100! text-teal-700!"
 
-  defp kind_chip_styles(:cost),
-    do: "rounded-full bg-rust-100 px-3 py-0.5 text-center text-xs whitespace-nowrap text-rust-700"
+  defp kind_chip_styles(:cost), do: "bg-rust-100! text-rust-700!"
 
-  defp invoice_status(:pending), do: {pgettext("invoice payment status", "unpaid"), "bg-rust-100 text-rust-700"}
+  defp invoice_status(:pending), do: {pgettext("invoice payment status", "unpaid"), "bg-rust-100! text-rust-700!"}
 
-  defp invoice_status(:skipped), do: {pgettext("invoice payment status", "skipped"), "bg-grey-200 text-grey-700"}
+  defp invoice_status(:skipped), do: {pgettext("invoice payment status", "skipped"), "bg-grey-200! text-grey-700!"}
 
-  defp invoice_status(:matched), do: {pgettext("invoice payment status", "paid"), "bg-teal-100 text-teal-700"}
+  defp invoice_status(:matched), do: {pgettext("invoice payment status", "paid"), "bg-teal-100! text-teal-700!"}
 
   defp money_to_string(nil), do: "—"
   defp money_to_string(%Money{} = amount), do: Money.to_string!(amount)
@@ -1013,12 +1009,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     assigns = assign(assigns, :class_name, class_name)
 
     ~H"""
-    <span class={[
-      "inline-flex min-w-[123px] items-center justify-center rounded-full px-4 py-1 text-sm",
-      @class_name
-    ]}>
+    <.badge class={["min-w-[123px] justify-center", @class_name]}>
       {@label}
-    </span>
+    </.badge>
     """
   end
 end
