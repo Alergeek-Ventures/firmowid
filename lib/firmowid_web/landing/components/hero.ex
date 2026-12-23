@@ -39,6 +39,7 @@ defmodule FirmowidWeb.Landing.Components.Hero do
       <div class="mx-auto w-[calc(100%-var(--spacing)*8)] max-w-284.75 lg:grid lg:w-[calc(100%-var(--spacing)*16)] lg:grid-cols-2 lg:items-start lg:gap-8 lg:py-19.5 lg:pt-19.25 lg:pb-19.75">
         <div class="min-w-0">
           <a
+            data-landing-cta="github"
             href="https://github.com/Alergeek-Ventures/firmowid"
             target="_blank"
             rel="noopener noreferrer"

@@ -736,6 +736,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
           <div class="mt-10 flex flex-wrap items-center gap-5 max-lg:mt-5 lg:mt-5">
             <.landing_button
               external={@repository}
+              data-landing-cta="github"
               variant={:rust}
               class="max-lg:w-full lg:min-h-14.25 lg:text-lg"
             >
@@ -744,6 +745,7 @@ defmodule FirmowidWeb.Landing.Components.Sections do
             </.landing_button>
             <a
               class="inline-flex min-h-7.75 min-w-36.5 items-center justify-center bg-[url('/images/landing/frames/license.svg')] bg-size-[100%_100%] bg-center bg-no-repeat px-3.5 py-1.25 text-sm font-bold max-lg:absolute max-lg:top-0 max-lg:right-0 max-lg:font-medium"
+              data-landing-cta="github"
               href={@repository}
             >
               {gettext("AGPL-3.0 license")}

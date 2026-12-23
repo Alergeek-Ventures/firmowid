@@ -1,4 +1,4 @@
-import { readCookie, writeCookie } from "./cookies";
+import { readCookie, writeCookie } from "./cookies.js";
 
 const CONSENT_COOKIE = "cookie_consent";
 const CONSENT_MAX_AGE_DAYS = 365;

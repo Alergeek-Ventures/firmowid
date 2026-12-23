@@ -259,6 +259,10 @@
     ["data-consent=\"accepted\">Akceptuję</button>", "data-consent=\"accepted\">Accept</button>"]
   ],
   "bonobo.html": [
+    ["aria-label=\"Zgoda na cookies\"", "aria-label=\"Cookie consent\""],
+    ["<span class=\"consent__always\">Zawsze monitorujemy błędy aplikacji, aby utrzymywać niezawodność usługi. </span>Po akceptacji możemy dodatkowo zapisywać cookies analityczne, uruchomić nagrywanie sesji diagnostycznych i powiązać dane z zalogowanym użytkownikiem. Szczegóły w naszej <a href=\"/polityka-prywatnosci\">Polityce Prywatności</a>.", "<span class=\"consent__always\">We always monitor application errors to keep the service reliable. </span>After accepting, we may additionally store analytics cookies, enable diagnostic session recordings, and associate the data with the logged-in user. Details are available in our <a href=\"/polityka-prywatnosci\">Privacy Policy</a>."],
+    ["data-consent=\"rejected\">Odrzuć</button>", "data-consent=\"rejected\">Reject</button>"],
+    ["data-consent=\"accepted\">Akceptuję</button>", "data-consent=\"accepted\">Accept</button>"],
     ["Konto w kilka minut. Bez karty. Plan darmowy na zawsze.", "Account in a few minutes. No card. Free plan forever."],
     ["<html lang=\"pl\">", "<html lang=\"en\">"],
     ["aria-label=\"Nawigacja główna\"", "aria-label=\"Main navigation\""],

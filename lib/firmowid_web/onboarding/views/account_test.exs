@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Onboarding.Views.AccountTest do
   import Phoenix.LiveViewTest
   import Swoosh.TestAssertions
 
+  alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Test.Support.AuthEmailHelpers
@@ -68,6 +69,29 @@ defmodule FirmowidWeb.Onboarding.Views.AccountTest do
       "user" => %{"email" => email, "otp" => code},
       "strona" => "rejestracja"
     })
+  end
+
+  test "the entrance to the sign-up is counted on the first screen, before there is an account" do
+    config =
+      PostHog.Config.validate!(
+        supervisor_name: PostHog,
+        api_key: "phc_test",
+        test_mode: true,
+        before_send: &Analytics.geoip/1
+      )
+
+    start_supervised!(PostHog.Supervisor.child_spec(config))
+
+    for path <- ["/rejestracja", "/rejestracja/haslo"] do
+      conn = put_connect_params(build_conn(), %{"referrer_path" => "/cennik"})
+      {:ok, _view, _html} = live(conn, path)
+    end
+
+    assert [entrance] =
+             Enum.filter(PostHog.Test.all_captured(), &(&1.event == "registration_page_viewed"))
+
+    assert entrance.properties["returned_after_error"] == false
+    assert entrance.properties["referrer_path"] == "/cennik"
   end
 
   test "the first screen offers Google, a code and a password, and no way that is not one of them" do

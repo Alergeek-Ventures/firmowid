@@ -32,4 +32,19 @@
     document.querySelectorAll('details.lang[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
   });
   if (reduce) document.querySelectorAll('.reveal, .hours').forEach(function (el) { el.classList.add('in'); });
+
+  // cookie consent: the banner stays until the visitor chooses. The choice is the same cookie
+  // the rest of the site reads, and the telemetry script hears it as an event.
+  var consent = document.getElementById('consent');
+  if (consent && !/(^| )cookie_consent=/.test(document.cookie)) {
+    consent.hidden = false;
+    consent.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-consent]');
+      if (!button) return;
+      var secure = location.protocol === 'https:' ? ';Secure' : '';
+      document.cookie = 'cookie_consent=' + button.dataset.consent + ';path=/;max-age=' + 365 * 24 * 60 * 60 + ';SameSite=Lax' + secure;
+      consent.hidden = true;
+      document.dispatchEvent(new CustomEvent('firmowid:consent', { detail: button.dataset.consent }));
+    });
+  }
 })();

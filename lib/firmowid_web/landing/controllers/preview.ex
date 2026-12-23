@@ -12,8 +12,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   page follows the language chosen in the session. The KSeF page, the
   calculator and the about page are Polish only.
 
-  The home page, the KSeF page, the calculator and the about page load the
-  `landing_preview.js` telemetry script with the settings the root layout gives
+  Every page loads the `landing_preview.js` telemetry script with the settings the root layout gives
   the other pages. Before a choice in the cookie banner it counts page views and
   autocaptured clicks anonymously, like the other public pages; after "accept"
   it also reports clicks on the calls to action. Whoever refused, including
