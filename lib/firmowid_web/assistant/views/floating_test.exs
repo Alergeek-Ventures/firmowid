@@ -29,6 +29,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Scope
+  alias Firmowid.Taxes
   alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Project
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
@@ -1273,6 +1274,89 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
                refused.view,
                "#{refused.id} button[phx-click='approve']:not([disabled])"
              )
+    end
+  end
+
+  test "a tax card shows only what changes, who leaves the year, and why it cannot be saved", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    [second, third] = for _ <- 1..2, do: user_in_org_fixture(scope.tenant)
+
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Core.update_organization!(%{legal_form: :civil_partnership, is_vat_payer: true},
+      scope: scope
+    )
+
+    partner = fn user, share ->
+      %{
+        member_id: user.member.id,
+        profit_share: share,
+        income_tax: :flat_tax,
+        lump_sum_rate: nil,
+        pit_advances: :monthly,
+        social_insurance: :full,
+        voluntary_sickness: false
+      }
+    end
+
+    input = %{
+      year: 2030,
+      vat_period: :monthly,
+      cit_rate: nil,
+      cit_advances: nil,
+      accident_insurance_rate: "1.67",
+      partners: [partner.(owner, 60), partner.(second, 40)]
+    }
+
+    approvable? = &has_element?(&1.view, "#{&1.id} button[phx-click='approve']:not([disabled])")
+
+    created = open_plan(conn, owner, "create_tax_year", %{input: input})
+    assert has_element?(created.view, "#{created.id} ins", "2030")
+    assert has_element?(created.view, "#{created.id} ins", "60%")
+    assert has_element?(created.view, "#{created.id} [data-warning]")
+    assert approvable?.(created)
+
+    year = Taxes.create_tax_year!(input, scope: scope)
+
+    update =
+      &open_plan(conn, owner, "update_tax_year", %{id: year.id, input: Map.delete(&1, :year)})
+
+    leaving = Core.get_member!(second.member.id, scope: scope, load: [:display_name])
+
+    # The second partner leaves and the third takes the share over.
+    replaced = update.(%{input | partners: [partner.(owner, 60), partner.(third, 40)]})
+    assert has_element?(replaced.view, "#{replaced.id} dt", leaving.display_name)
+    refute has_element?(replaced.view, "#{replaced.id} ins", "60%")
+    assert approvable?.(replaced)
+
+    refused = [
+      open_plan(conn, owner, "create_tax_year", %{input: input}),
+      update.(input),
+      update.(%{input | partners: [partner.(owner, 60), partner.(second, 30)]}),
+      update.(%{input | partners: [partner.(owner, 100)]}),
+      update.(%{input | cit_rate: :reduced})
+    ]
+
+    for plan <- refused do
+      assert has_element?(plan.view, "#{plan.id} [data-refusal]")
+      refute approvable?.(plan)
+    end
+
+    # Saving matches a partner by its own id first, so the card would show another change than it makes.
+    %{partners: partners} = Taxes.get_tax_year!(2030, scope: scope, load: [:partners])
+    %{id: other_id} = Enum.find(partners, &(&1.member_id == second.member.id))
+    mismatched = Map.put(partner.(third, 40), :id, other_id)
+
+    for partners <- [
+          [partner.(owner, 60), mismatched],
+          [%{member_id: "x"}],
+          [partner.(owner, 50), partner.(owner, 50)],
+          nil
+        ] do
+      refute approvable?.(update.(%{input | partners: partners}))
     end
   end
 

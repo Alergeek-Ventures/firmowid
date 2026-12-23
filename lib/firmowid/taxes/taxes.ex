@@ -6,7 +6,22 @@ defmodule Firmowid.Taxes do
   """
   use Ash.Domain, extensions: [AshAi]
 
+  alias Firmowid.Taxes.Partner
   alias Firmowid.Taxes.TaxYear
+
+  # The partners argument is a plain map to the tools, so their descriptions list its fields.
+  @partner_fields "Each partner: member_id (from list_members or list_tax_years), profit_share in percent, " <>
+                    "income_tax (tax_scale, flat_tax or lump_sum), lump_sum_rate in percent (one of " <>
+                    Enum.map_join(
+                      Partner.lump_sum_rates(),
+                      ", ",
+                      &Decimal.to_string/1
+                    ) <>
+                    "; only with lump_sum, null otherwise), pit_advances (monthly or quarterly), social_insurance " <>
+                    "(start_relief, preferential, small_plus, full or none) and voluntary_sickness (true or false; " <>
+                    "false with start_relief or none). A limited company has no partners ([]), a sole " <>
+                    "proprietorship exactly one with profit_share 100, a civil partnership at least two whose " <>
+                    "shares add up to 100. "
 
   tools do
     tool :list_tax_years, TaxYear, :list do
@@ -44,6 +59,39 @@ defmodule Firmowid.Taxes do
                     "(voluntary_sickness) or the rate in percent (lump_sum_rate). Not binding: say they are based " <>
                     "on the transactions; an admin confirms them by saving the year in the company settings. " <>
                     "Changes nothing."
+    end
+
+    tool :create_tax_year, TaxYear, :create do
+      annotations title: "Save tax settings of a new year",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Save how the company is taxed in a year that list_tax_years does not have; use update_tax_year " <>
+                    "for one it has. Take the values from suggest_tax_settings, a saved year or the user, and ask " <>
+                    "the user for any that none of them gives: never guess. cit_rate and cit_advances only for a " <>
+                    "limited company, vat_period only for a VAT payer; null otherwise. accident_insurance_rate is " <>
+                    "1.67 unless the user has another rate from ZUS. " <>
+                    @partner_fields <>
+                    "Saving recalculates the forecast of taxes and ZUS. Only an admin can save it."
+
+      select [:id, :year, :vat_period, :cit_rate, :cit_advances, :accident_insurance_rate]
+    end
+
+    tool :update_tax_year, TaxYear, :update do
+      annotations title: "Change tax settings of a saved year",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  open_world_hint: false
+
+      description "Replace how the company is taxed in a saved year. Pass the id from list_tax_years and every " <>
+                    "setting: the ones that change with the new value, the rest with the saved one. Take new values " <>
+                    "from suggest_tax_settings or the user, never guess. partners is the complete list: a partner " <>
+                    "left out is removed from the year. " <>
+                    @partner_fields <>
+                    "Saving recalculates the forecast of taxes and ZUS. Only an admin can save it."
+
+      select [:id, :year, :vat_period, :cit_rate, :cit_advances, :accident_insurance_rate]
     end
 
     tool :forecast_taxes, TaxYear, :forecast do
@@ -123,7 +171,7 @@ defmodule Firmowid.Taxes do
       define :save_tax_forecasts, action: :save_forecasts
     end
 
-    resource Firmowid.Taxes.Partner
+    resource Partner
   end
 
   authorization do

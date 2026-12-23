@@ -32,6 +32,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
+  alias Firmowid.Taxes
+  alias Firmowid.Taxes.Partner
+  alias Firmowid.Taxes.TaxYear.Changes.FitLegalForm
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.Project
@@ -39,6 +42,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
+  alias FirmowidWeb.Settings.Utilities.TaxSettings
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
 
   require Ash.Query
@@ -57,6 +61,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     "update_transaction_internal_note" => :transaction
   }
   @categories %{"company" => :company, "taxes" => :taxes, "internal" => :internal}
+  @tax_year_settings [:vat_period, :cit_rate, :cit_advances, :accident_insurance_rate]
+  @partner_settings [
+    :profit_share,
+    :income_tax,
+    :lump_sum_rate,
+    :pit_advances,
+    :social_insurance,
+    :voluntary_sickness
+  ]
   @leave_reasons %{"indisposition" => :indisposition, "rest" => :rest, "other" => :other}
 
   # The tools that skip a record in payment matching or return it there, and what each acts on.
@@ -82,7 +95,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
               create_organization_invite delete_organization_invite change_member_role archive_member
               restore_member accept_leave_request decline_leave_request request_stripe_invoice
-              create_project edit_project add_project_members remove_project_members archive_project unarchive_project)
+              create_project edit_project add_project_members remove_project_members archive_project unarchive_project
+              create_tax_year update_tax_year)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -154,6 +168,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       "Firmowid will issue a numbered invoice and send it to KSeF. This cannot be undone. If an earlier attempt failed and its cause is still there, no invoice will be issued. A Polish company receives the invoice from KSeF; any other buyer gets it by email once KSeF accepts it, if Stripe has their address. If the payment was refunded, a correction may follow, also sent to KSeF."
     )
   end
+
+  def warning(%{name: name}, _scope) when name in ["create_tax_year", "update_tax_year"],
+    do: gettext("After saving, Firmowid recalculates the expected tax and ZUS payments from these settings.")
 
   def warning(_call, _scope), do: nil
 
@@ -810,6 +827,27 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
+  defp preview("create_tax_year", %{"input" => input}, scope) when is_map(input) do
+    changeset = Taxes.changeset_to_create_tax_year(input, scope: scope)
+
+    with {:ok, years} <- result(Taxes.list_tax_years(%{}, scope: scope)) do
+      if changeset.valid? and
+           Enum.any?(years, &(&1.year == Ash.Changeset.get_attribute(changeset, :year))),
+         do:
+           {:refused, [], gettext("The tax settings of this year are already saved. Ask the assistant to change them.")},
+         else: tax_year_changes(changeset, nil, scope)
+    end
+  end
+
+  defp preview("update_tax_year", %{"id" => id, "input" => input}, scope) when is_map(input) do
+    with {:ok, years} <- result(Taxes.list_tax_years(%{}, scope: scope, load: [:partners])),
+         %{} = saved <- Enum.find(years, :error, &(&1.id == id)) do
+      saved
+      |> Taxes.changeset_to_update_tax_year(input, scope: scope)
+      |> tax_year_changes(saved, scope)
+    end
+  end
+
   defp preview(_name, _arguments, _scope), do: :error
 
   defp skip_changeset("skip_transaction_for_matching", transaction, scope),
@@ -832,6 +870,99 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     root = SalesInvoiceChain.root_invoice(invoice, scope: scope)
     {Enum.uniq([{:sales, invoice.id}, {:sales, root.id}]), not is_nil(root.share_token)}
   end
+
+  # The action checks the partners only while it saves them, so the card checks them by the same
+  # rules: each partner's own, then the ones of the legal form.
+  defp tax_year_changes(changeset, saved, scope) do
+    saved_partners = if saved, do: saved.partners, else: []
+
+    with {:ok, year} <- tax_settings(changeset),
+         {:ok, partners} <-
+           all(
+             Ash.Changeset.get_argument(changeset, :partners),
+             &tax_partner(&1, saved_partners, scope)
+           ),
+         {:ok, partners} <- unique_partners(partners),
+         {:ok, organization} <- result(Core.get_organization(scope.tenant, scope: scope)),
+         nil <- FitLegalForm.partners_error(organization.legal_form, partners),
+         {:ok, partner_changes} <- partner_changes(saved_partners, partners, scope) do
+      case setting_changes(saved, year, @tax_year_settings, "") ++ partner_changes do
+        [] -> unchanged([])
+        changes -> {:ok, [], [change(gettext("Tax year"), nil, to_string(year.year)) | changes]}
+      end
+    else
+      message when is_binary(message) ->
+        {:refused, [], Gettext.gettext(Firmowid.Gettext, message)}
+
+      error ->
+        error
+    end
+  end
+
+  defp tax_partner(%{"member_id" => member_id} = partner, saved, scope) do
+    with {:ok, member_id} <- Ecto.UUID.cast(member_id) do
+      case Enum.find(saved, &(&1.member_id == member_id)) do
+        nil ->
+          partner |> Partner.changeset_to_create(scope: scope) |> tax_settings()
+
+        current ->
+          current
+          |> Partner.changeset_to_update(Map.delete(partner, "member_id"), scope: scope)
+          |> tax_settings()
+      end
+    end
+  end
+
+  defp tax_partner(_partner, _saved, _scope), do: :error
+
+  # The settings as saving would leave them, or the first rule they break. A value that is not one of
+  # the setting's own makes the card unavailable.
+  defp tax_settings(%{valid?: true} = changeset), do: Ash.Changeset.apply_attributes(changeset)
+
+  defp tax_settings(%{errors: errors, invalid_keys: invalid_keys}) do
+    if Enum.all?(
+         errors,
+         &(is_struct(&1, InvalidAttribute) and not MapSet.member?(invalid_keys, &1.field))
+       ),
+       do: List.last(errors).message,
+       else: :error
+  end
+
+  defp unique_partners(partners) do
+    if partners == Enum.uniq_by(partners, & &1.member_id), do: {:ok, partners}, else: :error
+  end
+
+  defp partner_changes(saved, later, scope) do
+    ids = Enum.uniq(Enum.map(saved, & &1.member_id) ++ Enum.map(later, & &1.member_id))
+
+    with {:ok, changes} <- all(ids, &partner_change(&1, saved, later, scope)),
+         do: {:ok, Enum.concat(changes)}
+  end
+
+  defp partner_change(member_id, saved, later, scope) do
+    [from, to] =
+      Enum.map([saved, later], fn partners ->
+        Enum.find(partners, &(&1.member_id == member_id))
+      end)
+
+    with {:ok, member} <- result(Core.get_member(member_id, scope: scope, load: [:display_name])) do
+      if to,
+        do: {:ok, setting_changes(from, to, @partner_settings, "#{member.display_name} · ")},
+        else: {:ok, [change(member.display_name, gettext("Partner"), nil)]}
+    end
+  end
+
+  defp setting_changes(from, to, settings, prefix) do
+    settings
+    |> Enum.map(fn setting ->
+      [from, to] = Enum.map([from, to], &(&1 && setting_value(setting, Map.fetch!(&1, setting))))
+      change(prefix <> TaxSettings.setting_label(setting), from, to)
+    end)
+    |> Enum.reject(&(&1.from == &1.to))
+  end
+
+  defp setting_value(_setting, nil), do: nil
+  defp setting_value(setting, value), do: TaxSettings.value_label(setting, value)
 
   # The reason and the note are for the admin's decision: the tool's result leaves them out, as they
   # may tell about someone's health.

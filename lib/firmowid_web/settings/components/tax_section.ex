@@ -368,7 +368,11 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
       <%= if @legal_form == :limited_company do %>
         <.rubric_label number={3} id="tax-cit-label">CIT</.rubric_label>
         <div class={["flex flex-wrap items-start gap-x-6 gap-y-3", answer_styles()]}>
-          <.choice field={@form[:cit_rate]} options={cit_rate_options()} labelledby="tax-cit-label" />
+          <.choice
+            field={@form[:cit_rate]}
+            options={TaxSettings.cit_rate_options()}
+            labelledby="tax-cit-label"
+          />
           <div>
             <.choice
               field={@form[:cit_advances]}
@@ -829,8 +833,6 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
       limited_company: gettext("Limited company")
     ]
   end
-
-  defp cit_rate_options, do: [reduced: gettext("9% – small taxpayer"), standard: "19%"]
 
   # The option lists are `value: label`; `options_for_select/2` takes `{label, value}`.
   defp select_options(options), do: Enum.map(options, fn {value, label} -> {label, value} end)
