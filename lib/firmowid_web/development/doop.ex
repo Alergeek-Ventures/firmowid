@@ -380,7 +380,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
           SearchableSelect SegmentedControl FieldRow SimpleForm FileUpload MonthPicker
           MonthRangePicker YearPicker)},
       {"Feedback", ~w(Alert Badge EmptyState Tooltip UploadErrorMessages)},
-      {"Navigation", ~w(Navbar Menu MenuItem Tabs FilterTabs FilterPills)},
+      {"Navigation", ~w(Navbar Menu MenuItem Tabs SegmentBar FilterTabs FilterPills)},
       {"Overlays", ~w(Modal Dropdown DropdownOption Popover)},
       {"Data display", ~w(Card Avatar BankBadge InvoiceSourceBadge ExpectedTransactionBadge KsefConnection
           KsefConnectionConnected EntriesTable)},

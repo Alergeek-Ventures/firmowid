@@ -256,7 +256,7 @@ Firmowid's own.
 - Warm, tactile components with pastel tonal fills (secondary buttons, pills, badges).
 - Flat by default: white surfaces on the `grey-100` canvas separated by tone or a 1px `grey-200` line. Cards with a shadow are the exception.
 - Geist everywhere, Lexend only in the wordmark. Dense, 14px-led body text with medium weight for emphasis.
-- 4px corners almost everywhere, 6px or 8px in a few named places, full pills for filters and toggles.
+- 4px corners almost everywhere, 6px or 8px in a few named places, full pills for toggles and avatars.
 
 ## Colors
 
@@ -568,8 +568,8 @@ Figma uses two larger radii in a few places, and only there:
 Sidebar and account menu rows keep 2px corners (`rounded-[2px]`); collapsed
 sidebar links use 4px. Do not add other arbitrary radii.
 
-Full pills (`rounded-full`) are only for toggle switches, avatars, filter chips
-and round counters. The marketing landing page keeps its own scaled radii.
+Full pills (`rounded-full`) are only for toggle switches, avatars, round counters
+and the filter chips of the older screens. The marketing landing page keeps its own scaled radii.
 
 Borders are 1px `grey-200`. Dashed borders mark drop zones, empty
 placeholders, and list entries that are not final documents: drafts, expected
@@ -645,7 +645,8 @@ copy of one of them is drift.
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. |
-| Scope of a list | `segmented_control` | Pills, one active (for example active and archived). |
+| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones. |
+| Settings of the older screens | `segmented_control` | Dark pills, one active. Only where it already is; new views take `segment_bar`. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
 | Search | `search_field` | Grey field with a leading magnifier (`search_icon`, the Figma lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. |
@@ -664,6 +665,7 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Loading:** buttons dim to 75% opacity during LiveView click and submit loading.
 
 ### Chips (filters)
+The pills of the older screens (`filter_pills`, `segmented_control`), kept there until their redesign; new views use `segment_bar`.
 - **Style:** pill-shaped, canvas fill, grey-200 border, graphite medium 14px text.
 - **State:** active chips invert to a graphite fill with white text. Hover deepens the fill to grey-200.
 
@@ -751,12 +753,14 @@ and changed modals use `size="large"`.
 - **Do** keep surfaces flat: white on the `grey-100` canvas, separated by tone or a `grey-200` line.
 - **Do** keep body text at 14px Geist in graphite, and lift emphasis with weight, not colour.
 - **Do** set meta and secondary text in `grey-600`; keep `grey-500` for placeholders, disabled states and decorative icons.
-- **Do** use the 4px radius; 6px and 8px only in the places listed under Shapes, and pills only for filters, toggles and avatars.
+- **Do** use the 4px radius; 6px and 8px only in the places listed under Shapes, and pills only for toggles and avatars.
 - **Do** take icons from the Figma set (`figma_icon`) and fall back to Lucide only when it has none.
 - **Do** change colours and text sizes in the DESIGN.md frontmatter and run `mix design.tokens`.
+- **Do** build a new view from the components of the inbox, the invoices and the transactions: those screens carry the current design. Before copying from another screen, check that these do not have the component already.
 - **Do** go through `FirmowidUI.Components.Button` and its variants instead of hand-rolled button classes.
 
 ### Don't:
+- **Don't** use the pills of the older screens in a new view: the dark `segmented_control`, `filter_tabs` or `filter_pills`. Those screens wait for a redesign; switch views and filters with `segment_bar`.
 - **Don't** use rust or teal decoratively or for neutral actions. Their meaning is the ledger side.
 - **Don't** rely on the default `variant="primary"` for neutral actions; it renders rust.
 - **Don't** introduce new zinc, gray or rose Tailwind palettes. Legacy fields still use them; new work uses the grey, red and green scales from this file's frontmatter.
