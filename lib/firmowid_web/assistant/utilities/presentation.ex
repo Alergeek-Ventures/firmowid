@@ -599,7 +599,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     {:ok, %{tool_calls: calls}} =
       Tools.extract(%{tool_calls: Assistant.pending_calls(conversation)})
 
-    calls = Enum.map(calls, &call_changes(&1, scope))
+    calls = calls |> Changes.with_earlier_emails() |> Enum.map(&call_changes(&1, scope))
 
     references =
       calls

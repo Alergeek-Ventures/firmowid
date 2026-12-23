@@ -91,9 +91,23 @@ defmodule Firmowid.Assistant.ToolPolicy do
   @doc "Decodes only the explicit decisions bound to the persisted plan."
   @spec approvals(map()) :: map()
   def approvals(decisions) do
+    refused? = Enum.any?(decisions, &match?({_id, %{"refusal" => _reason}}, &1))
+
     Map.new(decisions, fn
       {id, "approve"} ->
         {id, :approve}
+
+      {id, %{"refusal" => reason}} ->
+        {id,
+         {:deny,
+          "Nothing was saved. The application refused this call, so the user could only reject the card. " <>
+            "Tell the user why; the card said: #{reason}"}}
+
+      {id, "deny"} when refused? ->
+        {id,
+         {:deny,
+          "Nothing was saved. The application refused another call on this card, so the user could only reject all " <>
+            "of it. This call was not refused: when it is still right, offer it again without the refused one."}}
 
       {id, "deny"} ->
         {id, {:deny, "The user clicked Reject. Operation intentionally denied by the user, not an application failure."}}

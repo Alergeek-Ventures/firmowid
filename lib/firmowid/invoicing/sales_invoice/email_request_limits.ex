@@ -24,10 +24,12 @@ defmodule Firmowid.Invoicing.SalesInvoice.EmailRequestLimits do
 
   @doc """
   Whether the invoice may be e-mailed on request now, or why not and since when, in the user's
-  language. `scope` is the invoice processor's.
+  language. The `earlier` invoices, given by their ids, count as e-mailed a moment before it.
+  `scope` is the invoice processor's.
   """
-  @spec check(SalesInvoice.t(), Scope.t()) :: :ok | {:limited, String.t()} | {:error, term()}
-  def check(invoice, scope), do: check(invoice, scope, Organization)
+  @spec check(SalesInvoice.t(), [Ash.UUID.t()], Scope.t()) ::
+          :ok | {:limited, String.t()} | {:error, term()}
+  def check(invoice, earlier, scope), do: check(invoice, earlier, scope, Organization)
 
   @doc """
   Checks the limits and records the request of `user_id`, in the transaction that queues the e-mail.
@@ -37,7 +39,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.EmailRequestLimits do
   @spec claim(SalesInvoice.t(), Ash.UUID.t(), Scope.t()) ::
           :ok | {:limited, String.t()} | {:error, term()}
   def claim(invoice, user_id, scope) do
-    with :ok <- check(invoice, scope, Ash.Query.lock(Organization, "FOR NO KEY UPDATE")),
+    with :ok <- check(invoice, [], scope, Ash.Query.lock(Organization, "FOR NO KEY UPDATE")),
          {:ok, _request} <-
            SalesInvoiceEmailRequest.create(
              %{sales_invoice_id: invoice.id, requested_by_id: user_id},
@@ -46,14 +48,15 @@ defmodule Firmowid.Invoicing.SalesInvoice.EmailRequestLimits do
          do: :ok
   end
 
-  defp check(invoice, scope, organization_query) do
+  defp check(invoice, earlier, scope, organization_query) do
     now = DateTime.utc_now()
     day_ago = DateTime.shift(now, day: -1)
 
     with {:ok, organization} <-
            Core.get_organization(scope.tenant, query: organization_query, scope: scope),
-         {:ok, requests} <-
+         {:ok, saved} <-
            SalesInvoiceEmailRequest.list_counted(invoice.id, day_ago, scope: scope) do
+      requests = Enum.map(earlier, &%{sales_invoice_id: &1, inserted_at: now}) ++ saved
       established_at = DateTime.shift(organization.inserted_at, day: @new_company_days)
       new? = DateTime.after?(established_at, now)
       of_invoice = Enum.filter(requests, &(&1.sales_invoice_id == invoice.id))

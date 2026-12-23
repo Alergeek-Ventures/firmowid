@@ -39,9 +39,13 @@ defmodule Firmowid.Invoicing.Actions.SendInvoiceEmail do
     end
   end
 
-  @doc "Whether the limits let the user send the invoice now, or why not, in the user's language."
-  @spec limit(SalesInvoice.t(), Scope.t()) :: :ok | {:limited, String.t()} | {:error, term()}
-  def limit(invoice, scope), do: EmailRequestLimits.check(invoice, processor(scope))
+  @doc """
+  Whether the limits let the user send the invoice after the `earlier` ones, given by their ids, or
+  why not, in the user's language.
+  """
+  @spec limit(SalesInvoice.t(), [Ash.UUID.t()], Scope.t()) ::
+          :ok | {:limited, String.t()} | {:error, term()}
+  def limit(invoice, earlier, scope), do: EmailRequestLimits.check(invoice, earlier, processor(scope))
 
   @doc """
   The address the invoice would be e-mailed to, or why it would not be sent to the `requested` one,

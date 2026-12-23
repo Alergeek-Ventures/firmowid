@@ -489,7 +489,13 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
              socket.assigns.conversation,
              %{
                decision: if(decision == "approve", do: :approve, else: :deny),
-               expected_version: expected
+               expected_version: expected,
+               refusals:
+                 for(
+                   %{id: id, refusal: reason} when reason != nil <- socket.assigns.plan.calls,
+                   into: %{},
+                   do: {id, reason}
+                 )
              },
              scope: socket.assigns.ash_scope
            ) do
