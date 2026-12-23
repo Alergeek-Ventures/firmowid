@@ -105,8 +105,9 @@ jobs:
     # SeaweedFS image). A direct push to main and the coverage benchmark stay on selenge.
     # A pull request from this repository may also run on a lent Mac (linux-lend-big-any); the merge
     # queue may not, so what lands on main was always tested on our own machines.
+    # Neither may a second attempt: the first may have lost its Mac (rerun-interrupted.yml).
     runs-on: >-
-      ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'linux-lend-big-any'
+      ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1 && 'linux-lend-big-any'
           || (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-any'
           || 'selenge' }}
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 120 || 360 }}
