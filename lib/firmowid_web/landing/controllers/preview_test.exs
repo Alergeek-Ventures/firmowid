@@ -371,6 +371,50 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     end
   end
 
+  # The static pages keep the footer in their HTML and the other public pages render
+  # `cta_footer/1`, so an edit to one of them alone would split the footer again.
+  test "every public page has the same footer, in every language" do
+    for locale <- ["pl", "en", "uk"] do
+      footer = fn path, selector ->
+        build_conn()
+        |> init_test_session(%{"locale" => locale})
+        |> get(path)
+        |> html_response(200)
+        |> LazyHTML.from_document()
+        |> LazyHTML.query(selector)
+      end
+
+      items = fn footer ->
+        for item <- LazyHTML.query(footer, "a, button") do
+          {LazyHTML.attribute(item, "href"), item |> LazyHTML.text() |> String.trim()}
+        end
+      end
+
+      # Headings, the description and the company details, without spacing.
+      texts = fn footer ->
+        footer
+        |> LazyHTML.query("p")
+        |> Enum.map(&(&1 |> LazyHTML.text() |> String.replace(~r/[\s\x{00A0}]+/u, "")))
+        |> Enum.sort()
+      end
+
+      home = footer.("/", ".end__foot")
+      component = footer.("/cennik", "#footer-links")
+
+      assert {["/integracje#top"], _label} = List.keyfind(items.(home), ["/integracje#top"], 0)
+      assert items.(component) == items.(home)
+      assert texts.(component) == texts.(home)
+
+      # The other static pages are Polish only, except the case study.
+      if locale == "pl" do
+        for path <- ["/ksef", "/kalkulator-rentownosci-projektu", "/historie/bonobo", "/o-nas"] do
+          assert path |> footer.(".end__foot") |> items.() == items.(home)
+          assert path |> footer.(".end__foot") |> texts.() == texts.(home)
+        end
+      end
+    end
+  end
+
   describe "languages" do
     @translations Application.app_dir(:firmowid, "priv/landing/translations")
     @static Application.app_dir(:firmowid, "priv/static/landing")
