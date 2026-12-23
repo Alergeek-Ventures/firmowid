@@ -445,7 +445,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
 
       <div class="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
         <section>
-          <p class="max-w-xl role-body text-balance text-grey-700">
+          <p class="max-w-xl role-lead text-balance text-grey-700">
             {gettext(
               "Below you will find the details of the business trip submitted by the employee. Use them to decide whether they are entitled to an advance, then generate the order."
             )}

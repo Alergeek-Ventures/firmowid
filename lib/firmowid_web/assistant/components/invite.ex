@@ -25,13 +25,13 @@ defmodule FirmowidWeb.Assistant.Components.Invite do
       class="flex flex-col gap-3 rounded-lg border border-grey-200 px-4 pbs-3.5 pbe-4"
       aria-label={gettext("Invitation")}
     >
-      <p :if={@state != :active} class="text-sm/snug text-grey-600">{inactive(@state)}</p>
+      <p :if={@state != :active} class="text-sm role-secondary">{inactive(@state)}</p>
       <%= if @state == :active do %>
         <div class="flex flex-col gap-0.5">
-          <h4 class="text-sm/snug font-semibold text-grey-900">
+          <h4 class="role-subsection">
             {gettext("Invitation: %{role}", role: UserRole.label(@invite.role))}
           </h4>
-          <p class="text-xs/snug text-grey-600">
+          <p class="text-xs role-secondary">
             {gettext("Valid until %{date}. It works once.",
               date: TimeFormatter.format_date(@invite.expires_at)
             )}
@@ -49,7 +49,7 @@ defmodule FirmowidWeb.Assistant.Components.Invite do
             value={url(~p"/rejestracja/zespol?#{[kod: @invite.invite_code]}")}
           />
         </dl>
-        <p class="text-xs/snug text-grey-600">
+        <p class="text-xs role-secondary">
           {gettext(
             "Send the code or the link to the invited person only. Anyone who has it can join."
           )}
