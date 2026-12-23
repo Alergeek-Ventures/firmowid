@@ -27,6 +27,9 @@ const REMOVED_KEYS = new Set([
 // A rejected plain object gives its own `name` as the type, so only names of error classes pass.
 const EXCEPTION_TYPE = /^(?:[A-Za-z]{0,60}(?:Error|Exception)|UnhandledRejection)$/;
 const FUNCTION_NAME = /^[\w$.<>? ]{1,100}$/;
+// The browser delivers the skipped notifications in the next frame, so nothing breaks. Sentry's
+// SDK ignores this message by default; PostHog's does not.
+const RESIZE_OBSERVER_LOOP = /^(?:Uncaught )?ResizeObserver loop /;
 
 function plainObject(value) {
   if (value === null || typeof value !== "object") return false;
@@ -198,13 +201,21 @@ function sanitizeProperties(properties) {
   return result;
 }
 
-/** Clone and sanitize a PostHog event, or return null for malformed events. */
+// Runs before the message is removed: without it this noise looks like a real error.
+function resizeObserverLoop({ event, properties }) {
+  const exceptions = properties.$exception_list;
+  return event === "$exception" && Array.isArray(exceptions) && exceptions.length > 0 &&
+    exceptions.every((exception) => RESIZE_OBSERVER_LOOP.test(exception?.value));
+}
+
+/** Clone and sanitize a PostHog event, or return null for malformed events and known noise. */
 export function sanitizePosthogEvent(event) {
   try {
     if (!plainObject(event) || typeof event.uuid !== "string" || !event.uuid ||
       typeof event.event !== "string" || !event.event || !plainObject(event.properties) ||
       typeof event.properties.token !== "string" || !event.properties.token ||
       !(event.timestamp instanceof Date) || Number.isNaN(event.timestamp.getTime())) return null;
+    if (resizeObserverLoop(event)) return null;
     const result = {
       uuid: event.uuid,
       event: event.event,
