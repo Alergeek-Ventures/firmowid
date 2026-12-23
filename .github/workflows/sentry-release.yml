@@ -50,6 +50,9 @@ jobs:
 
       - name: Setup Elixir project
         uses: ./.github/actions/elixir-setup
+        with:
+          # The build below compiles the app itself, with --force.
+          build-app: false
 
       # npm's postinstall patches deps/, so it has to run after the Elixir setup.
       # LiveView links assets/node_modules into the colocated hooks directory
