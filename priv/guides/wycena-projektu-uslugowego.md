@@ -148,7 +148,7 @@ Analiza pokazuje kwoty brutto, a wycena jest zwykle netto, więc przed porównan
 
 Pensja pracownika, który nie zapisał godzin w danym miesiącu, nie trafia do żadnego projektu i zostaje w wyniku firmy. Gdy zespół nie mierzy czasu rzetelnie, koszt pracy w projekcie przestaje odpowiadać rzeczywistości, a porównanie z wyceną traci sens.
 
-Faktura kosztowa przypisana do kilku projektów dzieli się na równe części. Inny podział, na przykład według godzin, oraz rozłożenie kosztów firmy na projekty liczy w rozmowie asystent AI: [plugin Firmowida w ChatGPT](/funkcje/chatgpt) albo Claude podłączony przez MCP. Taki rachunek nie zmienia zapisów w programie. Przykładowe polecenia:
+Faktura kosztowa przypisana do kilku projektów dzieli się na równe części albo według procentów, które zapisze asystent AI. Rozłożenie kosztów całej firmy na projekty, na przykład według godzin, asystent AI liczy w rozmowie: [plugin Firmowida w ChatGPT](/funkcje/chatgpt) albo Claude podłączony przez MCP. Taki rachunek nie zmienia zapisów w programie. Przykładowe polecenia:
 
 - „Policz wynik projektu Platforma z kwot netto od marca do sierpnia i porównaj z wyceną 82 200 zł netto.”
 - „Rozłóż koszty firmy z tego okresu na projekty proporcjonalnie do wynagrodzeń i podaj wynik Platformy po tym podziale.”

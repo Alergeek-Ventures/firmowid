@@ -2,7 +2,7 @@
 title: "Narzędzia MCP Firmowida: pełna lista"
 description: "52 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
-updated: 2026-12-22
+updated: 2026-12-23
 category: claude-i-chatgpt
 ---
 
@@ -114,7 +114,7 @@ Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekuj�
 | `list_analysis_entries`           | odczyt | zwraca wpisy, z których liczona jest Analiza, za pełne miesiące, najwyżej 12: kontrahent, kwota w PLN, kategoria i przypisania                                                                     | fakturowanie |
 | `list_analysis_tags`              | odczyt | pokazuje projekty i własne kategorie dostępne do przypisań                                                                                                                                         | pracownik    |
 | `set_analysis_entry_category`     | zapis  | przypisuje wpis do jednej z kategorii: Firma, Podatki albo pominięte w Analizie; zastępuje wcześniejsze przypisania                                                                                | księgowość   |
-| `set_analysis_entry_project_tags` | zapis  | przypisuje wpis do wybranych projektów i dzieli kwotę po równo; pusta lista usuwa przypisania                                                                                                      | księgowość   |
+| `set_analysis_entry_project_tags` | zapis  | przypisuje wpis do wybranych projektów i dzieli kwotę po równo albo według podanych proporcji; pusta lista usuwa przypisania                                                                       | księgowość   |
 
 KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i nie przyjmuje tokenów, certyfikatów ani haseł. Stan „połączone” nie mówi, kiedy ostatnio pobrano faktury.
 

@@ -106,7 +106,7 @@ W Firmowidzie każda osoba z zespołu ma stawkę za godzinę z datą, od której
 | przelew wynagrodzenia                 | projekty, według godzin z czasu pracy |
 | składki ZUS i zaliczka na PIT         | podatki, w wyniku firmy               |
 | koszty firmy: lokal, programy, sprzęt | wynik firmy, bez podziału na projekty |
-| koszt przypisany do kilku projektów   | projekty, kwota dzielona po równo     |
+| koszt przypisany do kilku projektów   | projekty, po równo albo procentowo    |
 
 Przy etacie i zleceniu przelew na konto pracownika to wynagrodzenie netto. Wynik projektu w Analizie pokazuje więc wypłatę, a składki i podatek od tej pensji widać w wyniku firmy. Żeby zobaczyć pełny koszt godziny w projekcie, trzeba je doliczyć według wybranego klucza.
 

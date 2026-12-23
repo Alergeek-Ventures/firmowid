@@ -110,12 +110,12 @@ Przykład: pensja 9 000 zł brutto kosztuje pracodawcę 10 978,20 zł, bo skład
 
 [Analiza](/funkcje/analiza) w Firmowidzie, dostępna w każdym planie, także Darmowym, liczy wynik projektu z trzech składników:
 
-| Składnik                   | Jak trafia do projektu                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| przychód                   | opłacone faktury sprzedaży z przypisanym projektem                                           |
-| zakupy dla projektu        | faktura kosztowa albo wydatek z przypisanym projektem; kilka projektów dzieli kwotę po równo |
-| pensje                     | przelew wynagrodzenia dzieli się według godzin, które ta osoba zapisała w miesiącu           |
-| koszt firmy, ZUS i podatki | nie są rozkładane na projekty i obniżają tylko wynik całej firmy                             |
+| Składnik                   | Jak trafia do projektu                                                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| przychód                   | opłacone faktury sprzedaży z przypisanym projektem                                                                            |
+| zakupy dla projektu        | faktura kosztowa albo wydatek z przypisanym projektem; kilka projektów dzieli kwotę po równo albo według ustalonych procentów |
+| pensje                     | przelew wynagrodzenia dzieli się według godzin, które ta osoba zapisała w miesiącu                                            |
+| koszt firmy, ZUS i podatki | nie są rozkładane na projekty i obniżają tylko wynik całej firmy                                                              |
 
 Wynik projektu w Firmowidzie jest więc wynikiem przed kosztami pośrednimi, jak wiersz „wynik przed kosztami pośrednimi” w przykładzie. Czynsz, programy i biuro księgowe oznaczone jako koszt firmy obniżają wynik całej firmy, ale nie zniekształcają porównania projektów. Pensja osoby, która w danym miesiącu nie zapisała godzin w żadnym projekcie, trafia do kosztów firmy, więc administracja i sprzedaż same lądują w puli kosztów pośrednich. Składki ZUS i podatki są w kategorii podatków, czyli także poza wynikiem projektu.
 
