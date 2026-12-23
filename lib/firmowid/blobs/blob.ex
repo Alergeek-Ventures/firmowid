@@ -148,9 +148,9 @@ defmodule Firmowid.Blobs.Blob do
     end
 
     read :read_global do
-      description "Unscoped read for AshOban schedulers — reads across all organizations."
+      description "Unscoped read for AshOban schedulers and the superuser organizations list — reads across all organizations."
       multitenancy :allow_global
-      pagination keyset?: true
+      pagination keyset?: true, required?: false
     end
 
     read :list_processing do

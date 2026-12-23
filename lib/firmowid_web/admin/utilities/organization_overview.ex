@@ -1,15 +1,15 @@
 defmodule FirmowidWeb.Admin.Utilities.OrganizationOverview do
   @moduledoc """
-  Facts about one organization for the superuser organizations list and its detail
-  page: who owns it, who signed in last, how far it got with Firmowid (bank, invoices,
-  KSeF imports, the AI assistant) and where its billing comes from. Counts and dates only,
-  never the content of the organization's documents.
+  Facts about organizations for the superuser organizations list and the detail page of one:
+  who owns it, who signed in last, how far it got with Firmowid (bank, invoices, KSeF
+  imports, the AI assistant) and where its billing comes from. Counts and dates only, never
+  the content of the organization's documents.
   """
 
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Core
   alias Firmowid.Core.OauthConsent
   alias Firmowid.Core.Organization
-  alias Firmowid.Finances
   alias Firmowid.Invoicing
 
   @typedoc """
@@ -27,27 +27,66 @@ defmodule FirmowidWeb.Admin.Utilities.OrganizationOverview do
   @typedoc "Where the organization's plan comes from."
   @type billing_source :: :stripe | :granted | :free | :blocked
 
-  @doc "Returns the owner, the latest sign-in and the usage counts of the organization."
-  @spec load!(Organization.t(), map()) :: map()
-  def load!(%Organization{} = organization, %{system_role: :superuser} = actor) do
-    scope = %Firmowid.Scope{actor: actor, tenant: organization.id}
-    users = Core.list_users!(%{status: :active}, scope: scope, load: [:member])
+  @organization_loads [
+    :bank_connected?,
+    :bank_consent_expired?,
+    :syncing_bank_accounts_count,
+    :last_sales_invoice_at
+  ]
 
-    %{
-      logo: logo(organization, scope),
-      owner: Enum.find(users, &(&1.id == organization.owner_id)),
-      active_users_count: length(users),
-      last_sign_in: last_sign_in(users),
-      bank: bank(scope),
+  @doc "Returns the overview of one organization with its usage counts."
+  @spec load!(Organization.t(), map()) :: map()
+  def load!(%Organization{} = organization, actor) do
+    scope = %Firmowid.Scope{actor: actor, tenant: organization.id}
+
+    [organization]
+    |> load_all!(actor)
+    |> Map.fetch!(organization.id)
+    |> Map.merge(%{
       sales_invoices_count: count!(Invoicing.query_to_list_sales_invoices(%{}, scope: scope), scope),
-      last_sales_invoice_at: last_sales_invoice_at(scope),
       ksef_cost_invoices_count:
         count!(
           Invoicing.query_to_list_cost_invoices(%{is_ksef_imported: true}, scope: scope),
           scope
         ),
       assistant_connections_count: count!(OauthConsent.query_to_list(%{}, scope: scope), scope)
-    }
+    })
+  end
+
+  @doc """
+  Returns the owner, the latest sign-in, the bank connection and the latest sales invoice of
+  every given organization, keyed by its id. The number of queries does not grow with the
+  number of organizations.
+  """
+  @spec load_all!([Organization.t()], map()) :: %{Ash.UUID.t() => map()}
+  def load_all!(organizations, %{system_role: :superuser} = actor) do
+    members =
+      organizations
+      |> Enum.map(& &1.id)
+      |> Core.list_active_members_in_organizations!(actor: actor)
+      |> Enum.group_by(& &1.organization_id)
+
+    logos = logos(organizations, actor)
+
+    organizations
+    |> Ash.load!(@organization_loads, actor: actor)
+    |> Map.new(fn organization ->
+      users =
+        for member <- Map.get(members, organization.id, []), do: %{member.user | member: member}
+
+      {organization.id,
+       %{
+         logo: logos[organization.avatar_blob_id],
+         owner: Enum.find(users, &(&1.id == organization.owner_id)),
+         active_users_count: length(users),
+         last_sign_in: last_sign_in(users),
+         bank: %{
+           status: bank_status(organization),
+           synced_accounts_count: organization.syncing_bank_accounts_count
+         },
+         last_sales_invoice_at: organization.last_sales_invoice_at
+       }}
+    end)
   end
 
   @doc """
@@ -101,51 +140,18 @@ defmodule FirmowidWeb.Admin.Utilities.OrganizationOverview do
     |> Enum.max_by(& &1.last_signed_in_at, DateTime, fn -> nil end)
   end
 
-  # Whether transactions still come in, unlike the billing count of synced accounts, which
-  # keeps the ones whose consent expired. Accounts typed in by hand are no connection.
-  defp bank(scope) do
-    accounts =
-      Finances.list_bank_accounts!(
-        scope: scope,
-        query: [filter: [gocardless_id: [is_nil: false]]],
-        load: [:syncable?, :sync_stopped?, :requisition]
-      )
+  defp bank_status(%{syncing_bank_accounts_count: count}) when count > 0, do: :connected
+  defp bank_status(%{bank_connected?: false}), do: :not_connected
+  # Among several broken banks the expired one is what the customer can renew.
+  defp bank_status(%{bank_consent_expired?: true}), do: :expired
+  defp bank_status(_organization), do: :disconnected
 
-    {expired, valid} = Enum.split_with(accounts, &consent_expired?(&1.requisition))
-    synced_count = Enum.count(valid, &(&1.syncable? and not &1.sync_stopped?))
+  defp logos(organizations, actor) do
+    ids = for %{avatar_blob_id: id} when not is_nil(id) <- organizations, do: id
 
-    status =
-      cond do
-        synced_count > 0 -> :connected
-        accounts == [] -> :not_connected
-        # Among several broken banks the expired one is what the customer can renew.
-        expired != [] -> :expired
-        true -> :disconnected
-      end
-
-    %{status: status, synced_accounts_count: synced_count}
-  end
-
-  # The requisition turns :expired only when a sync, run every two days, finds the consent ended.
-  defp consent_expired?(%{status: :expired}), do: true
-
-  defp consent_expired?(%{access_expires_at: %DateTime{} = at}), do: DateTime.before?(at, DateTime.utc_now())
-
-  defp consent_expired?(_requisition), do: false
-
-  defp last_sales_invoice_at(scope) do
-    query = [sort: [inserted_at: :desc], limit: 1, select: [:inserted_at]]
-
-    case Invoicing.list_sales_invoices!(%{}, scope: scope, query: query) do
-      [invoice] -> invoice.inserted_at
-      [] -> nil
-    end
-  end
-
-  defp logo(%Organization{avatar_blob_id: nil}, _scope), do: nil
-
-  defp logo(organization, scope) do
-    organization |> Ash.load!([avatar_blob: [:url]], scope: scope) |> Map.fetch!(:avatar_blob)
+    [actor: actor, load: [:url], query: [filter: [id: [in: ids]]]]
+    |> Blob.read_global!()
+    |> Map.new(&{&1.id, &1})
   end
 
   defp count!(query, scope), do: Ash.count!(query, scope: scope)

@@ -23,6 +23,20 @@ defmodule Firmowid.Core.Member.Management do
       prepare build(sort: [updated_at: :desc, id: :desc])
     end
 
+    read :active_in_organizations do
+      description "List the active members of the given organizations with their accounts, for a superuser."
+      multitenancy :bypass
+
+      argument :organization_ids, {:array, :uuid}, allow_nil?: false
+
+      filter expr(
+               organization_id in ^arg(:organization_ids) and is_nil(archived_at) and
+                 not is_nil(user_id)
+             )
+
+      prepare build(load: [:user])
+    end
+
     read :for_account_cleanup do
       description "List every membership of the account, archived or not, for account cleanup."
       multitenancy :bypass
@@ -94,6 +108,10 @@ defmodule Firmowid.Core.Member.Management do
   end
 
   policies do
+    policy action(:active_in_organizations) do
+      authorize_if actor_attribute_equals(:system_role, :superuser)
+    end
+
     # The deleted account detaches the memberships it keeps outside the organizations
     # it owns; its cleanup scope names that account.
     bypass [

@@ -74,7 +74,8 @@ defmodule Firmowid.Blobs.Blob.Policies do
     end
 
     policy action(:read_global) do
-      forbid_if always()
+      description "A superuser sees the logo of every organization, whatever their role in their own."
+      authorize_if actor_attribute_equals(:system_role, :superuser)
     end
 
     policy action(:list_processing) do

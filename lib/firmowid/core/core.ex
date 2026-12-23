@@ -468,6 +468,10 @@ defmodule Firmowid.Core do
       define :unarchive_member, action: :unarchive
       define :get_member, action: :read, get_by: [:id]
       define :list_management_members, action: :list_management
+
+      define :list_active_members_in_organizations,
+        action: :active_in_organizations,
+        args: [:organization_ids]
     end
 
     resource Firmowid.Core.Token

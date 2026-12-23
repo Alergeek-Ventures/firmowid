@@ -12,7 +12,8 @@ defmodule Firmowid.Core.Organization do
     simple_notifiers: [Firmowid.Core.Notifiers.OnboardingStarted],
     fragments: [
       Firmowid.Core.Organization.Persistence,
-      Firmowid.Core.Organization.NipCheck
+      Firmowid.Core.Organization.NipCheck,
+      Firmowid.Core.Organization.Usage
     ]
 
   use Gettext, backend: Firmowid.Gettext

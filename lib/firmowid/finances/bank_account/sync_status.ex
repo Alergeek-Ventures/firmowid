@@ -19,6 +19,12 @@ defmodule Firmowid.Finances.BankAccount.SyncStatus do
                      exists(requisition, status == :accepted and is_nil(remote_deleted_at)))
               )
 
+    calculate :counted_by_plan?,
+              :boolean,
+              expr(not is_nil(gocardless_id) and is_nil(suspended_by_plan_at)) do
+      description "Whether the plan limit on banks counts the account: not when it paused it or it was added by hand."
+    end
+
     calculate :broken?, :boolean, expr(latest_sync_action == :mark_sync_failed) do
       public? true
       description "True if the most recent sync failed permanently."
