@@ -2083,11 +2083,6 @@ msgstr ""
 msgid "All of them already have a matching transfer."
 msgstr ""
 
-#: lib/firmowid_web/admin/views/organizations.ex
-#, elixir-autogen, elixir-format
-msgid "All organizations"
-msgstr ""
-
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "All sessions"
@@ -12285,11 +12280,6 @@ msgstr ""
 msgid "Missing salary data"
 msgstr ""
 
-#: lib/firmowid_web/admin/views/organizations.ex
-#, elixir-autogen, elixir-format
-msgid "Missing step"
-msgstr ""
-
 #: lib/firmowid_web/management/components/work_distribution.ex
 #, elixir-autogen, elixir-format
 msgctxt "weekday abbreviation"
@@ -17935,6 +17925,11 @@ msgstr ""
 msgid "Steps"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "Steps:"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Stop"
@@ -23359,9 +23354,24 @@ msgstr ""
 msgid "Will see the invoice in KSeF"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "With KSeF"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "With a Trusted Profile"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "With a bank"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "With activity"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
@@ -23400,6 +23410,16 @@ msgstr ""
 msgid "Withdrawn"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "Without KSeF"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "Without a bank"
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Without a choice, on %{date} we will switch off the newest items above the limit."
@@ -23408,6 +23428,11 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Without a credit note, Stripe does not say which lines the refund covers. Correct the invoice by hand."
+msgstr ""
+
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "Without activity"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparties.ex
