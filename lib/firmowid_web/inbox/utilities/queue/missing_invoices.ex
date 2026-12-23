@@ -9,17 +9,22 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
   alias Firmowid.Analysis
   alias Firmowid.Analysis.OwnAccounts
   alias Firmowid.Core.Member
+  alias Firmowid.Finances
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Finances.Transaction
-  alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.Services.CounterpartyDetection
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
 
+  require Ash.Query
+
   # An invoice from KSeF arrives on its own, usually within days of the payment.
   @ksef_wait_days 7
+
+  # An account paid under this many names belongs to no single seller.
+  @shared_account_names 3
 
   @doc """
   The transfers without an invoice, out of those nothing else explains (`unmatched`). One whose
@@ -41,12 +46,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
     else
       own_accounts = OwnAccounts.load(scope)
       payout_accounts = payout_accounts(scope)
-      sellers = sellers_from_ksef(scope, today)
+      awaiting_ksef = awaiting_ksef(transactions, scope, today)
 
       for transaction <- transactions,
           not OwnAccounts.transfer?(transaction, own_accounts),
           not MapSet.member?(payout_accounts, AccountNumber.key(transaction.creditor_account)),
-          not awaits_ksef?(transaction, sellers, today),
+          not MapSet.member?(awaiting_ksef, transaction.id),
           do: item(transaction)
     end
   end
@@ -63,39 +68,79 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
     |> MapSet.delete(nil)
   end
 
-  # The sellers of the last year's cost invoices, each with whether the latest came from KSeF.
-  defp sellers_from_ksef(scope, today) do
+  # The ids of the payments whose invoice should still come from KSeF on its own. The last payment
+  # to the same name that has its invoice tells where the next one comes from. Without one, a Polish
+  # account does, as a Polish company issues in KSeF, unless the account collects for many sellers,
+  # like that of a card operator.
+  defp awaiting_ksef(transactions, scope, today) do
+    recent = Enum.filter(transactions, &(Date.diff(today, &1.booking_date) < @ksef_wait_days))
+
+    if recent == [] do
+      MapSet.new()
+    else
+      settled = settled_payments(recent, scope, today)
+      shared = shared_accounts(recent, scope)
+
+      for transaction <- recent,
+          from_ksef?(transaction, settled, shared),
+          into: MapSet.new(),
+          do: transaction.id
+    end
+  end
+
+  defp from_ksef?(transaction, settled, shared) do
+    settled
+    |> Map.get(name_key(transaction), [])
+    |> Enum.find(&Date.before?(&1.booking_date, transaction.booking_date))
+    |> case do
+      nil ->
+        polish_account?(transaction.creditor_account) and
+          not MapSet.member?(shared, transaction.creditor_account)
+
+      payment ->
+        Enum.any?(payment.cost_invoices, & &1.ksef_number)
+    end
+  end
+
+  # The last year's payments to the same names that have a cost invoice, the latest first.
+  defp settled_payments(transactions, scope, today) do
+    names = transactions |> Enum.map(&name_key/1) |> Enum.uniq()
+
     %{date_from: Date.shift(today, year: -1), date_to: today}
-    |> Invoicing.list_cost_invoices!(
+    |> Finances.list_transactions!(
       scope: scope,
-      query: [
-        select: [:seller, :seller_display_name, :issue_date, :ksef_number],
-        sort: [issue_date: :desc]
-      ]
+      query:
+        Transaction
+        |> Ash.Query.filter(string_downcase(creditor_name) in ^names and exists(cost_invoices, true))
+        |> Ash.Query.select([:creditor_name, :booking_date])
+        |> Ash.Query.sort(booking_date: :desc, id: :desc),
+      load: [cost_invoices: Ash.Query.select(CostInvoice, [:ksef_number])]
     )
-    # Normalizing a name is slow and most sellers repeat; the latest invoice, put last, wins.
-    |> Enum.uniq_by(&{&1.seller, &1.seller_display_name})
-    |> Enum.reverse()
-    |> Enum.flat_map(fn invoice ->
-      for name <- [invoice.seller, invoice.seller_display_name],
-          name = CounterpartyDetection.normalize_name(name),
-          do: {name, invoice.ksef_number != nil}
-    end)
-    |> Map.new()
+    |> Enum.group_by(&name_key/1)
   end
 
-  # A seller whose last invoice came from KSeF sends the next one there too, and so must a new
-  # Polish company, which a transfer to a Polish account pays. A foreign one, or a card payment to
-  # a seller without such a history, brings no invoice on its own.
-  defp awaits_ksef?(transaction, sellers, today) do
-    from_ksef? =
-      case sellers[CounterpartyDetection.normalize_name(transaction.creditor_name)] do
-        nil -> polish_account?(transaction.creditor_account)
-        from_ksef? -> from_ksef?
-      end
+  defp shared_accounts(transactions, scope) do
+    accounts =
+      for %{creditor_account: account} <- transactions,
+          polish_account?(account),
+          uniq: true,
+          do: account
 
-    from_ksef? and Date.diff(today, transaction.booking_date) < @ksef_wait_days
+    %{}
+    |> Finances.list_transactions!(
+      scope: scope,
+      query:
+        Transaction
+        |> Ash.Query.filter(creditor_account in ^accounts and not is_nil(creditor_name))
+        |> Ash.Query.select([:creditor_account, :creditor_name])
+        |> Ash.Query.distinct([:creditor_account, :creditor_name])
+    )
+    |> Enum.group_by(& &1.creditor_account, &name_key/1)
+    |> Enum.filter(fn {_account, names} -> length(Enum.uniq(names)) >= @shared_account_names end)
+    |> MapSet.new(fn {account, _names} -> account end)
   end
+
+  defp name_key(%{creditor_name: name}), do: String.downcase(name)
 
   defp polish_account?(account), do: String.match?(AccountNumber.key(account) || "", ~r/^\d{26}$/)
 

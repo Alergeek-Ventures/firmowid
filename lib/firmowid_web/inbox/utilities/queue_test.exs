@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
@@ -89,7 +90,6 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     organization = Firmowid.Core.get_organization!(organization_id, scope: scope)
     account = bank_account_fixture_for_organization!(organization_id)
     own_account = bank_account_fixture_for_organization!(organization_id)
-    seed_ksef_cost_invoice!(organization_id, "Piekarnia Kłos sp. z o.o.", ~D[2026-10-05])
 
     transfer = fn name, creditor_account, date ->
       Ash.Seed.seed!(Transaction, %{
@@ -103,21 +103,41 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
       }).id
     end
 
+    invoiced = fn name, creditor_account, date, ksef_number ->
+      Ash.Seed.seed!(CostInvoiceTransaction, %{
+        organization_id: organization_id,
+        transaction_id: transfer.(name, creditor_account, date),
+        cost_invoice_id: seed_cost_invoice!(organization_id, name, date, ksef_number).id
+      })
+    end
+
     polish = "PL61114020040000310212345678"
+    card_operator = "PL27114020040000300201355387"
+
     late = transfer.("Acme Sp. z o.o.", polish, ~D[2026-11-13])
     transfer.("Acme Sp. z o.o.", polish, ~D[2026-11-14])
     foreign = transfer.("Example Ltd", nil, ~D[2026-11-19])
-    transfer.("PIEKARNIA KLOS SP Z O O", nil, ~D[2026-10-31])
-    transfer.("Piekarnia Kłos", nil, ~D[2026-11-19])
     transfer.("Urząd Skarbowy", "PL05101000712221234567890000", ~D[2026-11-02])
     transfer.("Test Owner", own_account.iban, ~D[2026-11-02])
+
+    # The last payment to the same name tells, wherever this one goes.
+    invoiced.("Piekarnia Żuk", nil, ~D[2026-08-05], nil)
+    invoiced.("Piekarnia Żuk", nil, ~D[2026-10-05], "KSEF-1")
+    transfer.("PIEKARNIA ŻUK", nil, ~D[2026-11-19])
+    invoiced.("Example Hosting", polish, ~D[2026-08-05], "KSEF-2")
+    invoiced.("Example Hosting", polish, ~D[2026-10-05], nil)
+    outside_ksef = transfer.("Example Hosting", polish, ~D[2026-11-19])
+
+    # An account that collects for many sellers says nothing of this one.
+    for name <- ["Sklep A", "Sklep B"], do: transfer.(name, card_operator, ~D[2026-10-05])
+    by_card = transfer.("Sklep C", card_operator, ~D[2026-11-19])
 
     missing =
       for %{id: "missing-invoice-" <> id} <-
             Queue.items(:company, scope, organization, ~D[2026-11-20]),
           do: id
 
-    assert Enum.sort(missing) == Enum.sort([late, foreign])
+    assert Enum.sort(missing) == Enum.sort([late, foreign, outside_ksef, by_card])
   end
 
   test "a tax waits for its payment until the transfer naming its period arrives, which then waits to be confirmed" do
@@ -279,7 +299,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     })
   end
 
-  defp seed_ksef_cost_invoice!(organization_id, seller, issue_date) do
+  defp seed_cost_invoice!(organization_id, seller, issue_date, ksef_number) do
     Ash.Seed.seed!(CostInvoice, %{
       seller: seller,
       seller_display_name: seller,
@@ -292,7 +312,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
       invoice_identifier: "FV/1",
       skip_invoicing: true,
       organization_id: organization_id,
-      ksef_number: "KSEF-1-#{System.unique_integer([:positive])}",
+      ksef_number: ksef_number,
       ksef_permanent_storage_date: NaiveDateTime.new!(issue_date, ~T[12:00:00])
     })
   end
