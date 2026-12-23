@@ -20,7 +20,6 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Core
   alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.StripeConnection.Access
   alias Firmowid.Invoicing.StripePayment.InvoiceInput
   alias Firmowid.LocalDate
@@ -74,9 +73,13 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
     # A payment method without an FA(3) code is not part of an editable invoice's input.
     {payment_description, input} = Map.pop(input, :payment_description)
 
-    with {:ok, invoice_number} <-
-           SalesInvoice.get_next_number(LocalDate.today(), nil, nil, scope: scope),
-         {:ok, invoice} <-
+    invoice_number =
+      Invoicing.next_sales_invoice_number(LocalDate.today(), [scope: scope],
+        buyer_type: input.buyer_type,
+        stripe?: true
+      )
+
+    with {:ok, invoice} <-
            Invoicing.issue_sales_invoice(
              %{
                confirmation_id: payment.id,

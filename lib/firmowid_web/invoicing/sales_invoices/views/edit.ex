@@ -748,7 +748,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     number =
       case form_params["invoice_number"] do
         number when number in [nil, ""] ->
-          SalesInvoice.get_next_number!(issue_date, nil, socket.assigns.invoice.id, scope: scope)
+          SalesInvoice.get_next_number!(
+            issue_date,
+            nil,
+            socket.assigns.invoice.id,
+            %{buyer_type: socket.assigns.invoice.buyer_type},
+            scope: scope
+          )
 
         number ->
           number
@@ -764,7 +770,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
     if form.valid? do
       suggestions =
-        Invoicing.get_next_numbers_for_series(issue_date, [scope: scope], omit_invoice_id: socket.assigns.invoice.id)
+        Invoicing.get_next_numbers_for_series(issue_date, [scope: scope],
+          omit_invoice_id: socket.assigns.invoice.id,
+          buyer_type: socket.assigns.invoice.buyer_type
+        )
 
       {:noreply,
        socket
@@ -789,6 +798,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
           number,
           current_issue_date(socket),
           socket.assigns.invoice.id,
+          %{buyer_type: socket.assigns.invoice.buyer_type},
           scope: socket.assigns.ash_scope
         )
       end

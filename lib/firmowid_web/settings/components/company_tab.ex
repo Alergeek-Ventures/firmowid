@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   alias FirmowidWeb.Analysis.Utilities.Industry
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Settings.Components.Helpers
+  alias FirmowidWeb.Settings.Components.InvoiceNumbering
   alias FirmowidWeb.Settings.Components.TaxSection
   alias FirmowidWeb.Settings.Utilities.RegisterCheck
   alias Phoenix.LiveView.JS
@@ -71,6 +72,13 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         :if={@section == :organization}
         current_org={@current_org}
         current_user={@current_user}
+      />
+
+      <.live_component
+        :if={@section == :organization}
+        module={InvoiceNumbering}
+        id="invoice-numbering"
+        scope={@scope}
       />
 
       <div :if={@section == :organization}>

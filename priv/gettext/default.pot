@@ -2088,6 +2088,11 @@ msgstr ""
 msgid "All done"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "All invoices"
+msgstr ""
+
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "All of them already have a matching transfer."
@@ -2768,9 +2773,19 @@ msgctxt "support access"
 msgid "As"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "As in the company settings"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "As of %{date}. The current list: firmowid.pl/zasady-powierzenia."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "As on the latest invoice"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -4068,6 +4083,8 @@ msgid "Changes only on this invoice"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
@@ -4790,6 +4807,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Comment"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "Companies"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparties.ex
@@ -7971,6 +7993,11 @@ msgstr ""
 msgid "Enter a reason of at most 256 characters."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "Enter a sample number and new invoices will continue its format. It is only a suggestion: you can change the number on every invoice."
+msgstr ""
+
 #: lib/firmowid/invoicing/counterparty_third_party.ex
 #: lib/firmowid/invoicing/validations/validate_third_parties.ex
 #, elixir-autogen, elixir-format
@@ -10640,6 +10667,11 @@ msgstr ""
 msgid "Invoice number is required."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice numbers"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
@@ -10732,6 +10764,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices appear in KSeF and you do not even know"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices for Stripe payments get numbers in this format, separate from the others. Leave it empty to number them like the others."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -12863,6 +12900,11 @@ msgstr ""
 #: lib/firmowid/billing/payment_failed_email.ex
 #, elixir-autogen, elixir-format
 msgid "Next attempt"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Next numbers, at two invoices a month:"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/subscription_tab.ex
@@ -15260,6 +15302,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparties.ex
 #: lib/firmowid_web/management/views/counterparties.html.heex
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
 #, elixir-autogen, elixir-format
 msgid "Private individuals"
 msgstr ""
@@ -16459,6 +16502,16 @@ msgstr ""
 msgid "Same month"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/stripe_section.ex
+#, elixir-autogen, elixir-format
+msgid "Sample invoice number"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "Sample number"
+msgstr ""
+
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "Sandbox account"
@@ -16477,6 +16530,7 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -16513,6 +16567,7 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #: lib/firmowid_web/management/views/project_form.html.heex
 #: lib/firmowid_web/settings/components/company_tab.ex
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
 #, elixir-autogen, elixir-format
 msgid "Save changes"
 msgstr ""
@@ -16596,6 +16651,8 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#: lib/firmowid_web/settings/components/stripe_section.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgctxt "settings"
@@ -17084,6 +17141,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "Sentry and PostHog keep our data in the EU, but they are US companies, which is why they also have an entry in this column."
+msgstr ""
+
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "Separate numbers for private persons"
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
@@ -20100,6 +20162,11 @@ msgstr[1] ""
 #: lib/firmowid_web/development/views/modals.ex
 #, elixir-autogen, elixir-format
 msgid "The new session overlaps existing ones. Saving requires the changes below:"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/invoice_numbering.ex
+#, elixir-autogen, elixir-format
+msgid "The next numbers are a simulation with two invoices a month."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/eu_vat_check.ex
@@ -25510,6 +25577,11 @@ msgstr ""
 #: lib/firmowid/invoicing/counterparty/register_numbers.ex
 #, elixir-autogen, elixir-format
 msgid "must have 9 or 14 digits"
+msgstr ""
+
+#: lib/firmowid/core/validations/invoice_number_example.ex
+#, elixir-autogen, elixir-format
+msgid "must hold a number and the year, such as 1/12/2026 or FV/1/2026"
 msgstr ""
 
 #: lib/firmowid_ui/components/inputs.ex

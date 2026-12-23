@@ -185,9 +185,11 @@ defmodule Firmowid.Invoicing do
                   destructive_hint: false,
                   open_world_hint: false
 
-      description "Return the next free sales invoice number for an issue date. format is monthly (NN/MM/YYYY) or " <>
-                    "yearly (N/YYYY); series is an optional suffix or prefix such as A. Match the format and series " <>
-                    "of the organization's most recent invoices. Saves nothing."
+      description "Return the next free sales invoice number for an issue date. Leave format and series out to continue " <>
+                    "the organization's own numbering: the format chosen in its settings or that of its latest invoice. " <>
+                    "buyer_type matters then, as private persons may have a numbering of their own. " <>
+                    "format asks for monthly (NN/MM/YYYY) or yearly (N/YYYY) instead, with series as an optional " <>
+                    "suffix or prefix such as A. Saves nothing."
     end
 
     tool :wait_for_ksef_submissions, SalesInvoice, :wait_for_ksef_submissions do
@@ -1791,14 +1793,12 @@ defmodule Firmowid.Invoicing do
   end
 
   @doc """
-  Returns a map of `{format, series}` => next pro forma number for every sequence worth
-  suggesting on `date`, see `Numbering.next_pro_forma_numbers/3`.
+  Returns the next pro forma number of every format worth suggesting on `date`, see
+  `Numbering.next_pro_forma_numbers/3`.
   """
-  @spec get_next_pro_forma_numbers_for_series(Date.t(), keyword()) :: %{
-          Numbering.sequence() => String.t()
-        }
+  @spec get_next_pro_forma_numbers_for_series(Date.t(), keyword()) :: [String.t()]
   def get_next_pro_forma_numbers_for_series(date, opts) do
-    initials = opts |> organization_name() |> Numbering.organization_initials()
+    initials = Numbering.organization_initials(organization(opts).name)
 
     opts |> pro_forma_numbers() |> Numbering.next_pro_forma_numbers(date, initials)
   end
@@ -1839,62 +1839,59 @@ defmodule Firmowid.Invoicing do
   end
 
   @doc """
-  Returns a map of `{format, series}` => next invoice number for every
-  numbering sequence worth suggesting on `date`.
-
-  Always includes the monthly `NN/MM/YYYY` and `NN/MM/YYYY/A`, the yearly
-  `N/YYYY` and, when the organization name yields initials, the yearly
-  `INITIALS/N/YYYY` (see `Numbering.organization_initials/1`), plus every
-  monthly series already used by the organization's invoices (such as `FK`).
-  Yearly prefixes other than the current initials are not suggested, because a
-  number like `ABC/10/2026` may equally be a monthly one. Computes suggestions
-  from scoped invoice numbers without per-series database reads.
+  Suggests the number of a sales invoice issued on `date`: the next one in the format the
+  organization's settings and earlier invoices give this invoice, see
+  `Numbering.new_invoice_format/3` for its options `:buyer_type` and `:stripe?`.
   """
-  @spec get_next_numbers_for_series(Date.t(), keyword(), keyword()) :: %{
-          {:monthly | :yearly, String.t() | nil} => String.t()
-        }
-  def get_next_numbers_for_series(date, opts, extra_opts \\ []) do
-    all_numbers = Numbering.read_all_invoice_numbers(opts)
+  @spec next_sales_invoice_number(Date.t(), keyword(), keyword()) :: String.t()
+  def next_sales_invoice_number(date, opts, options \\ []) do
+    documents = Numbering.read_numbered(opts, options[:omit_invoice_id])
+    format = Numbering.new_invoice_format(documents, organization(opts), options)
 
-    available_numbers =
-      case extra_opts[:omit_invoice_id] do
-        nil -> all_numbers
-        id -> Numbering.read_all_invoice_numbers(opts, id)
-      end
+    documents |> Enum.map(& &1.invoice_number) |> Numbering.next_number(format, date)
+  end
 
-    existing_monthly_sequences =
-      all_numbers
-      |> Enum.map(&Numbering.parse_invoice_number/1)
-      |> Enum.flat_map(fn
-        {:ok, %{format: :monthly, series: series}} -> [{:monthly, series}]
-        _yearly_or_unparsed -> []
-      end)
+  @doc """
+  Simulates the numbers of the sales invoices from `date` on, by month, see
+  `Numbering.upcoming_numbers/3`. Takes the options of `next_sales_invoice_number/3`, and
+  `settings` instead of the organization's saved choices, to show what a change would give.
+  """
+  @spec upcoming_sales_invoice_numbers(Date.t(), Numbering.settings(), keyword(), keyword()) :: [
+          {Date.t(), [String.t()]}
+        ]
+  def upcoming_sales_invoice_numbers(date, settings, opts, options \\ []) do
+    documents = Numbering.read_numbered(opts)
+    format = Numbering.new_invoice_format(documents, settings, options)
 
-    initials_sequences =
-      case opts |> organization_name() |> Numbering.organization_initials() do
-        nil -> []
-        initials -> [{:yearly, initials}]
-      end
+    documents |> Enum.map(& &1.invoice_number) |> Numbering.upcoming_numbers(format, date)
+  end
 
-    sequences =
-      Enum.uniq(
-        [{:monthly, nil}, {:monthly, "A"}, {:yearly, nil}] ++
-          initials_sequences ++ existing_monthly_sequences
-      )
+  @doc """
+  Returns the next invoice number of every format worth suggesting on `date`, the one
+  `next_sales_invoice_number/3` gives first, see `Numbering.suggestions/5`. Takes the same options.
+  """
+  @spec get_next_numbers_for_series(Date.t(), keyword(), keyword()) :: [String.t()]
+  def get_next_numbers_for_series(date, opts, options \\ []) do
+    documents = Numbering.read_numbered(opts, options[:omit_invoice_id])
+    organization = organization(opts)
 
-    # ── Logo, currency and numbering ────────────────────────────────────
-
-    Numbering.next_numbers(available_numbers, date, sequences)
+    Numbering.suggestions(
+      documents,
+      date,
+      organization,
+      Numbering.organization_initials(organization.name),
+      options
+    )
   end
 
   # Callers pass either `scope:` or the `actor:`/`tenant:` options of an action context.
-  defp organization_name(opts) do
+  defp organization(opts) do
     tenant =
       case Keyword.fetch(opts, :scope) do
         {:ok, scope} -> Ash.Scope.to_opts(scope)[:tenant]
         :error -> Keyword.fetch!(opts, :tenant)
       end
 
-    Core.get_organization!(tenant, opts).name
+    Core.get_organization!(tenant, opts)
   end
 end

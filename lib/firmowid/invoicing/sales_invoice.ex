@@ -89,6 +89,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Preparations.FilterByDateField
   alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
+  alias Firmowid.Invoicing.SalesInvoice.NumberFormat
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SalesInvoice.Preview
   alias Firmowid.Invoicing.SalesInvoiceCorrectionShare
@@ -1426,24 +1427,40 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     action :get_next_number, :string do
-      description "Return the next available invoice number for a date, numbering format and optional series."
+      description "Return the next available invoice number for a date: in the organization's own numbering, or in the given format and series."
       argument :date, :date, allow_nil?: false
       argument :series, :string
       argument :omit_invoice_id, :uuid
 
       argument :format, :atom,
-        allow_nil?: false,
-        default: :monthly,
-        constraints: [one_of: [:monthly, :yearly]]
+        constraints: [one_of: [:monthly, :yearly]],
+        description: "The standard format to use, monthly when only a series is given."
+
+      argument :buyer_type, :atom,
+        constraints: [one_of: [:company, :individual]],
+        description: "Who the invoice is for; read only without a format and a series."
 
       run fn input, context ->
-        %{date: date, format: format} = input.arguments
+        arguments = input.arguments
+        opts = Ash.Context.to_opts(context)
 
-        {:ok,
-         context
-         |> Ash.Context.to_opts()
-         |> Numbering.read_all_invoice_numbers(input.arguments[:omit_invoice_id])
-         |> Numbering.next_number(format, date, input.arguments[:series])}
+        case {arguments[:format], arguments[:series]} do
+          {nil, nil} ->
+            {:ok,
+             InvoicingDomain.next_sales_invoice_number(arguments.date, opts,
+               buyer_type: arguments[:buyer_type],
+               omit_invoice_id: arguments[:omit_invoice_id]
+             )}
+
+          {format, series} ->
+            {:ok,
+             opts
+             |> Numbering.read_all_invoice_numbers(arguments[:omit_invoice_id])
+             |> Numbering.next_number(
+               NumberFormat.standard(format || :monthly, series),
+               arguments.date
+             )}
+        end
       end
     end
 
@@ -1453,16 +1470,20 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :issue_date, :date, allow_nil?: false
       argument :omit_invoice_id, :uuid
 
+      argument :buyer_type, :atom,
+        constraints: [one_of: [:company, :individual]],
+        description: "Who the invoice is for, which decides the number suggested first."
+
       run fn input, context ->
         %{invoice_number: invoice_number, issue_date: issue_date} = input.arguments
         omit_invoice_id = input.arguments[:omit_invoice_id]
         opts = Ash.Context.to_opts(context)
 
         suggestions =
-          issue_date
-          |> InvoicingDomain.get_next_numbers_for_series(opts, omit_invoice_id: omit_invoice_id)
-          |> Enum.sort()
-          |> Enum.map(fn {_format_and_series, number} -> number end)
+          InvoicingDomain.get_next_numbers_for_series(issue_date, opts,
+            omit_invoice_id: omit_invoice_id,
+            buyer_type: input.arguments[:buyer_type]
+          )
 
         numbers = Numbering.read_all_invoice_numbers(opts, omit_invoice_id)
         {:ok, Numbering.warnings(invoice_number, issue_date, numbers, suggestions)}

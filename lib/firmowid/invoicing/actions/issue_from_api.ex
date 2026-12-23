@@ -20,6 +20,7 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoice.NumberFormat
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
@@ -104,7 +105,10 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
     invoice_number =
       opts
       |> Numbering.read_all_invoice_numbers()
-      |> Numbering.next_number(numbering_format, today, arguments[:numbering_series])
+      |> Numbering.next_number(
+        NumberFormat.standard(numbering_format, arguments[:numbering_series]),
+        today
+      )
 
     invoice_input =
       arguments

@@ -37,6 +37,7 @@ defmodule Firmowid.Core.Organization do
   alias Firmowid.Core.Changes.GenerateAvatarVariants
   alias Firmowid.Core.Terms
   alias Firmowid.Core.User
+  alias Firmowid.Core.Validations.InvoiceNumberExample
   alias Firmowid.Core.Validations.ValidateNip
   alias Firmowid.Guidance
   alias Firmowid.Invoicing.VatExemption
@@ -257,6 +258,25 @@ defmodule Firmowid.Core.Organization do
       accept [:payment_reminders_enabled]
     end
 
+    update :set_invoice_numbering do
+      description "Choose the format of the numbers suggested for new invoices, by a sample number, and whether private persons have their own."
+      require_atomic? false
+
+      accept [
+        :invoice_number_example,
+        :separate_individual_numbering,
+        :individual_invoice_number_example,
+        :stripe_invoice_number_example
+      ]
+
+      validate {InvoiceNumberExample,
+                attributes: [
+                  :invoice_number_example,
+                  :individual_invoice_number_example,
+                  :stripe_invoice_number_example
+                ]}
+    end
+
     update :update_plan_limit_decision do
       description "Record when admins must decide about usage above the plan limits, or that it fits the plan again."
       accept [:plan_limit_decision_on, :plan_limit_free_month_used_at]
@@ -382,7 +402,10 @@ defmodule Firmowid.Core.Organization do
       authorize_if expr(id == ^actor([:member, :organization_id]))
     end
 
-    policy [action(:set_payment_reminders), {ActorRole, role: :admin}] do
+    policy [
+      action([:set_payment_reminders, :set_invoice_numbering]),
+      {ActorRole, role: :admin}
+    ] do
       authorize_if expr(id == ^actor([:member, :organization_id]))
     end
 
@@ -504,6 +527,32 @@ defmodule Firmowid.Core.Organization do
       allow_nil?: true,
       constraints: [max_length: 255, trim?: true, allow_empty?: false],
       description: "Where clients' replies to the company's invoice e-mails go; the owner's address when not set."
+
+    # A sample number shows the format (`Invoicing.SalesInvoice.NumberFormat`); without one a new
+    # invoice continues the latest (`Invoicing.SalesInvoice.Numbering.new_invoice_format/3`).
+    attribute :invoice_number_example, :string,
+      public?: true,
+      constraints: [max_length: 50, trim?: true, allow_empty?: false],
+      description:
+        "A sample number in the format suggested for new invoices; nil to continue the format of the latest one."
+
+    attribute :separate_individual_numbering, :boolean,
+      public?: true,
+      allow_nil?: false,
+      default: true,
+      description: "Whether invoices to private persons are numbered in a format of their own."
+
+    attribute :individual_invoice_number_example, :string,
+      public?: true,
+      constraints: [max_length: 50, trim?: true, allow_empty?: false],
+      description:
+        "A sample number for invoices to private persons, used only with a numbering of their own; nil to continue the latest one's."
+
+    attribute :stripe_invoice_number_example, :string,
+      public?: true,
+      constraints: [max_length: 50, trim?: true, allow_empty?: false],
+      description:
+        "A sample number for the invoices issued for Stripe payments; nil to number them like the others. Other invoices never continue its format."
 
     attribute :vat_exemption_type, :atom,
       public?: true,

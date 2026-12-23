@@ -144,7 +144,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
           >
             <InvoiceNumber.invoice_number
               invoice_number={@issuance.invoice_number}
-              next_numbers_by_series={@issuance.next_numbers_by_series}
+              next_numbers={@issuance.next_numbers}
               warnings={@issuance.invoice_warnings}
             />
             <InvoiceNotes.invoice_notes

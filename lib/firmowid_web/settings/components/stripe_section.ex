@@ -7,7 +7,8 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   and sent to KSeF; one payment gives one invoice, a refund corrects it, and payments from
   before the connection get none. The company chooses whether buyers without a tax ID get an
   invoice too, and whether its invoices are VAT invoices paid on the day of the payment or advance
-  invoices of payments made before the sale; the choices apply to the next payments only. The
+  invoices of payments made before the sale. It may also give them a number format of their own
+  by a sample number (`InvoiceNumbering` holds the company's). The choices apply to the next payments only. The
   latest payments and refunds are listed with their invoices and corrections, and the page names
   what the company still issues by hand.
   """
@@ -16,16 +17,18 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
-  import FirmowidWeb.Settings.Components.Helpers, only: [local_date: 1]
+  import FirmowidWeb.Settings.Components.Helpers, only: [local_date: 1, upcoming_numbers: 1]
   import FirmowidWeb.Settings.Components.Integrations, only: [integration_step: 1]
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.StripeApp
   alias Firmowid.Invoicing.StripeConnection.Changes.VerifyKey
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Invoicing.StripeRefund
   alias Firmowid.Ksef
+  alias Firmowid.LocalDate
   alias FirmowidWeb.Settings.Controllers.StripeApp, as: StripeAppController
   alias FirmowidWeb.Settings.Utilities.Navigation
 
@@ -43,7 +46,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
 
   @impl true
   def update(assigns, socket) do
-    {:ok, socket |> assign(assigns) |> assign_connection()}
+    {:ok, socket |> assign(assigns) |> maybe_assign_numbering() |> assign_connection()}
   end
 
   @impl true
@@ -82,6 +85,22 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
     {:noreply, assign_connection(socket)}
   end
 
+  def handle_event("validate_numbering", %{"numbering" => params}, socket) do
+    form = AshPhoenix.Form.validate(socket.assigns.numbering_form.source, params)
+    {:noreply, assign_numbering_form(socket, form)}
+  end
+
+  def handle_event("save_numbering", %{"numbering" => params}, socket) do
+    case AshPhoenix.Form.submit(socket.assigns.numbering_form.source, params: params) do
+      {:ok, organization} ->
+        LiveToast.send_toast(:success, gettext("Changes saved"))
+        {:noreply, assign_numbering(socket, organization)}
+
+      {:error, form} ->
+        {:noreply, assign_numbering_form(socket, form)}
+    end
+  end
+
   def handle_event("request_invoice", %{"id" => id}, socket) do
     {:ok, payment} = Invoicing.get_stripe_payment(id, scope: socket.assigns.scope)
     {:ok, _payment} = Invoicing.request_stripe_invoice(payment, scope: socket.assigns.scope)
@@ -114,6 +133,41 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       problems: if(connection, do: problems(scope), else: 0),
       ksef_connected?: Ksef.connected?(scope)
     )
+  end
+
+  # Read once: what is typed there stays while the payments refresh.
+  defp maybe_assign_numbering(%{assigns: %{numbering_form: _form}} = socket), do: socket
+
+  defp maybe_assign_numbering(%{assigns: %{scope: scope}} = socket),
+    do: assign_numbering(socket, Core.get_organization!(scope.tenant, scope: scope))
+
+  defp assign_numbering(socket, organization) do
+    form =
+      AshPhoenix.Form.for_update(organization, :set_invoice_numbering,
+        as: "numbering",
+        scope: socket.assigns.scope
+      )
+
+    assign_numbering_form(socket, form)
+  end
+
+  # The numbers the next payments' invoices get with the sample the form holds; without a sample
+  # they depend on the buyer, so none are shown.
+  defp assign_numbering_form(socket, form) do
+    organization = form.data
+    example = AshPhoenix.Form.value(form, :stripe_invoice_number_example)
+
+    upcoming_numbers =
+      if example not in [nil, ""] and form.valid? do
+        Invoicing.upcoming_sales_invoice_numbers(
+          LocalDate.today(),
+          %{organization | stripe_invoice_number_example: example},
+          [scope: socket.assigns.scope],
+          stripe?: true
+        )
+      end
+
+    assign(socket, numbering_form: to_form(form), upcoming_numbers: upcoming_numbers)
   end
 
   # The payments and refunds the integration left to the company, as the inbox lists them.
@@ -219,7 +273,12 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
             problems={@problems}
             myself={@myself}
           />
-          <.connection_aside connection={@connection} myself={@myself} />
+          <.connection_aside
+            connection={@connection}
+            numbering_form={@numbering_form}
+            upcoming_numbers={@upcoming_numbers}
+            myself={@myself}
+          />
         <% @ksef_connected? -> %>
           <div class="rounded-md bg-white p-6 md:p-8">
             <.key_flow
@@ -404,9 +463,15 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   end
 
   attr :connection, :map, required: true
+  attr :numbering_form, :map, required: true
+
+  attr :upcoming_numbers, :list,
+    required: true,
+    doc: "nil while the numbers follow the other invoices"
+
   attr :myself, :any, required: true
 
-  # The connection and its one setting, then how it works and what stays manual on demand, and
+  # The connection and its settings, then how it works and what stays manual on demand, and
   # a quiet way out at the end.
   defp connection_aside(assigns) do
     ~H"""
@@ -503,6 +568,50 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
             />
           </fieldset>
         </form>
+
+        <.form
+          for={@numbering_form}
+          id="stripe-numbering"
+          phx-change="validate_numbering"
+          phx-submit="save_numbering"
+          phx-target={@myself}
+          class="flex flex-col gap-2"
+        >
+          <label
+            for={@numbering_form[:stripe_invoice_number_example].id}
+            class="role-label"
+          >
+            {gettext("Sample invoice number")}
+          </label>
+          <div class="flex items-start gap-2">
+            <.input
+              field={@numbering_form[:stripe_invoice_number_example]}
+              type="text"
+              placeholder={gettext("As in the company settings")}
+              autocomplete="off"
+              phx-debounce="300"
+              class="min-w-0 flex-1"
+              input_class="w-full"
+            />
+            <.button
+              type="submit"
+              variant="outline"
+              size="small"
+              phx-disable-with={pgettext("settings", "Saving...")}
+            >
+              {gettext("Save")}
+            </.button>
+          </div>
+          <div :if={@upcoming_numbers} class="flex flex-col gap-1">
+            <p class="text-sm role-secondary">{gettext("Next numbers, at two invoices a month:")}</p>
+            <.upcoming_numbers id="stripe-upcoming-numbers" months={@upcoming_numbers} />
+          </div>
+          <p :if={!@upcoming_numbers} class="text-sm role-secondary">
+            {gettext(
+              "Invoices for Stripe payments get numbers in this format, separate from the others. Leave it empty to number them like the others."
+            )}
+          </p>
+        </.form>
 
         <p class="-mbs-1 text-xs role-secondary">
           {gettext("The change applies to the next payments. Issued invoices stay as they are.")}

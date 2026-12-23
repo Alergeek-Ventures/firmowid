@@ -7,6 +7,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
+  alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
@@ -81,12 +82,11 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
         create_sales_invoice!(user, %{base_invoice_attrs() | invoice_number: number})
       end
 
-      assert Invoicing.get_next_numbers_for_series(~D[2026-01-10], scope: scope) == %{
-               {:monthly, nil} => "02/01/2026",
-               {:monthly, "A"} => "01/01/2026/A",
-               {:yearly, nil} => "3/2026",
-               {:yearly, "TO"} => "TO/2/2026"
-             }
+      # The latest invoice's format comes first.
+      assert ["TO/2/2026" | others] =
+               Invoicing.get_next_numbers_for_series(~D[2026-01-10], scope: scope)
+
+      assert Enum.sort(others) == ["01/01/2026/A", "02/01/2026", "3/2026"]
 
       omitted = create_sales_invoice!(user, %{base_invoice_attrs() | invoice_number: "3/2026"})
 
@@ -108,7 +108,150 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert [{:duplicate, suggestions}] =
                SalesInvoice.validate_number!("TO/1/2026", ~D[2026-03-01], nil, scope: scope)
 
-      assert suggestions == ["01/03/2026", "01/03/2026/A", "1/2026", "TO/2/2026"]
+      assert suggestions == ["TO/2/2026", "01/03/2026", "01/03/2026/A", "1/2026"]
+    end
+
+    test "continues the format of the latest invoice, whatever program it came from" do
+      for {latest, next} <- [
+            {"10/11/2026", "01/12/2026"},
+            {"FV 7/11/2026", "FV 1/12/2026"},
+            {"FV/2026/11/004", "FV/2026/12/001"},
+            {"KZ/01/11/2026", "KZ/01/12/2026"},
+            {"FV-12-2026", "FV-13-2026"},
+            {"2026/0007", "2026/0008"},
+            {"not a number", "01/12/2026"}
+          ] do
+        scope = scope_for(admin_fixture())
+        issued!(scope, latest, ~D[2026-11-30])
+        assert {latest, next_number(scope, :company)} == {latest, next}
+      end
+    end
+
+    test "continues private persons and companies apart, unless the company numbers them together" do
+      scope = scope_for(admin_fixture())
+      assert next_number(scope, :individual) == "01/12/2026"
+
+      issued!(scope, "FV/11/12/2026", ~D[2026-12-10])
+      assert next_number(scope, :individual) == "FV/12/12/2026"
+
+      issued!(scope, "04/12/2026/FIZ", ~D[2026-12-11], buyer_type: :individual)
+
+      # Neither a correction nor an integration's own series decides how the next invoice is numbered.
+      issued!(scope, "01/12/2026/FK", ~D[2026-12-12], ksef_invoice_kind: :kor)
+      issued!(scope, "SHOP/9/2026", ~D[2026-12-12], external_id: "order-9")
+
+      assert next_number(scope, :individual) == "05/12/2026/FIZ"
+      assert next_number(scope, :company) == "FV/12/12/2026"
+
+      numbering!(scope, %{separate_individual_numbering: false})
+      assert next_number(scope, :company) == "05/12/2026/FIZ"
+      assert next_number(scope, :individual) == "05/12/2026/FIZ"
+    end
+
+    test "a chosen format wins over the latest invoice, and Stripe's stays its own" do
+      scope = scope_for(admin_fixture())
+      issued!(scope, "3/2026", ~D[2026-12-10])
+      issued!(scope, "ST/7/2026", ~D[2026-12-12], buyer_type: :individual)
+
+      numbering!(scope, %{
+        invoice_number_example: "FV/1/1/2026",
+        individual_invoice_number_example: "1/1/2026/FIZ",
+        stripe_invoice_number_example: "ST/1/2026"
+      })
+
+      assert next_number(scope, :company) == "FV/1/12/2026"
+      assert next_number(scope, :individual) == "1/12/2026/FIZ"
+
+      # What is offered instead starts with this buyer's number and never continues Stripe's.
+      assert [{:duplicate, ["1/12/2026/FIZ" | others]}] =
+               SalesInvoice.validate_number!(
+                 "3/2026",
+                 ~D[2026-12-23],
+                 nil,
+                 %{buyer_type: :individual},
+                 scope: scope
+               )
+
+      assert "4/2026" in others
+      refute "ST/8/2026" in others
+
+      numbering!(scope, %{individual_invoice_number_example: nil})
+      assert next_number(scope, :individual) == "FV/1/12/2026"
+
+      # The payment's invoice is numbered by the system, not by a person.
+      processor =
+        Scope.new!(
+          %SystemActor{org_id: scope.tenant, role: :sales_invoice_processor},
+          scope.tenant
+        )
+
+      assert Invoicing.next_sales_invoice_number(~D[2026-12-23], [scope: processor],
+               buyer_type: :company,
+               stripe?: true
+             ) == "ST/8/2026"
+    end
+
+    test "simulates the next months, where a monthly format starts anew and a yearly one in January" do
+      scope = scope_for(admin_fixture())
+      issued!(scope, "FV/4/11/2026", ~D[2026-11-10])
+      issued!(scope, "7/2026/FIZ", ~D[2026-11-11], buyer_type: :individual)
+      settings = Core.get_organization!(scope.tenant, scope: scope)
+
+      upcoming = fn buyer_type ->
+        ~D[2026-11-30]
+        |> Invoicing.upcoming_sales_invoice_numbers(settings, [scope: scope], buyer_type: buyer_type)
+        |> Enum.map(fn {date, numbers} -> {date.month, numbers} end)
+      end
+
+      assert upcoming.(:company) == [
+               {11, ["FV/5/11/2026", "FV/6/11/2026"]},
+               {12, ["FV/1/12/2026", "FV/2/12/2026"]},
+               {1, ["FV/1/01/2027", "FV/2/01/2027"]}
+             ]
+
+      assert upcoming.(:individual) == [
+               {11, ["8/2026/FIZ", "9/2026/FIZ"]},
+               {12, ["10/2026/FIZ", "11/2026/FIZ"]},
+               {1, ["1/2027/FIZ", "2/2027/FIZ"]}
+             ]
+    end
+
+    test "only an admin chooses the format, and only one with a number and a year" do
+      admin = admin_fixture()
+      scope = scope_for(admin)
+      organization = Core.get_organization!(scope.tenant, scope: scope)
+
+      assert {:error, %Invalid{errors: [%InvalidAttribute{field: :invoice_number_example}]}} =
+               Core.set_organization_invoice_numbering(
+                 organization,
+                 %{invoice_number_example: "FV"},
+                 scope: scope
+               )
+
+      accountant = user_in_org_fixture(scope.tenant, %{role: :accountant})
+
+      assert {:error, %Forbidden{}} =
+               Core.set_organization_invoice_numbering(
+                 organization,
+                 %{invoice_number_example: "FV/1/2026"},
+                 scope: scope_for(accountant)
+               )
+    end
+
+    defp next_number(scope, buyer_type),
+      do: SalesInvoice.get_next_number!(~D[2026-12-23], nil, nil, %{buyer_type: buyer_type}, scope: scope)
+
+    defp numbering!(scope, choices) do
+      scope.tenant
+      |> Core.get_organization!(scope: scope)
+      |> Core.set_organization_invoice_numbering!(choices, scope: scope)
+    end
+
+    defp issued!(scope, number, issue_date, overrides \\ []) do
+      base_invoice_attrs()
+      |> Map.merge(%{invoice_number: number, issue_date: issue_date})
+      |> Map.merge(Map.new(overrides))
+      |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
     end
   end
 
@@ -1845,7 +1988,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       scope = scope_for(user)
 
       scope.tenant
-      |> Firmowid.Core.get_organization!(scope: scope)
+      |> Core.get_organization!(scope: scope)
       |> Ash.Seed.update!(%{
         is_vat_payer: false,
         vat_exemption_type: :art_113,
@@ -1863,7 +2006,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
         Invoicing.issue_sales_invoice!(%{input: domestic_input(%{})}, scope: scope)
       end)
 
-      assert Firmowid.Core.get_organization!(scope.tenant, scope: scope).is_cash_account
+      assert Core.get_organization!(scope.tenant, scope: scope).is_cash_account
     end
 
     test "a correction of a foreign invoice cannot turn cash accounting on" do
@@ -1899,7 +2042,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
     user = admin_fixture()
 
     user.member.organization_id
-    |> Firmowid.Core.get_organization!(actor: user, tenant: user.member.organization_id)
+    |> Core.get_organization!(actor: user, tenant: user.member.organization_id)
     |> Ash.Seed.update!(%{address: "ul. Testowa 1, 00-001 Warszawa"})
 
     user

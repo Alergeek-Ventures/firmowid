@@ -50,7 +50,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   attr :invoice_number, :string, required: true
   attr :invoice_warnings, :list, required: true
   attr :invoice_number_errors, :list, default: []
-  attr :series_suggestions, :map, required: true
+  attr :series_suggestions, :list, required: true
   attr :organization, :map, required: true
   attr :logo_url, :any, required: true
   attr :counterparty_check, :map, required: true
@@ -101,7 +101,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
             <h2 class="mbe-4 text-lg font-medium text-grey-700">{gettext("Invoice details")}</h2>
             <FirmowidUI.Invoicing.Components.InvoiceNumber.invoice_number
               invoice_number={@invoice_number}
-              next_numbers_by_series={@series_suggestions}
+              next_numbers={@series_suggestions}
               warnings={@invoice_warnings}
               errors={@invoice_number_errors}
               submit_event={
