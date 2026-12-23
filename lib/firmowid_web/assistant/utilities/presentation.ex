@@ -970,6 +970,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp tool_label("delete_counterparty_third_party"), do: gettext("Remove the third party from the buyer's invoices")
 
+  defp tool_label("create_project"), do: gettext("Add a project")
+  defp tool_label("edit_project"), do: gettext("Change the project's details")
+  defp tool_label("add_project_members"), do: gettext("Assign people to the project")
+  defp tool_label("remove_project_members"), do: gettext("Remove people from the project")
+  defp tool_label("archive_project"), do: gettext("Archive the project")
+  defp tool_label("unarchive_project"), do: gettext("Restore the project from the archive")
+
   defp tool_label("list_expected_transactions"), do: gettext("Search expected transactions")
 
   defp tool_label("connect_expected_transaction_transactions"), do: gettext("Link payments to an expected transaction")

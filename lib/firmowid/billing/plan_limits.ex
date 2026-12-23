@@ -289,7 +289,7 @@ defmodule Firmowid.Billing.PlanLimits do
 
   defp switch_off(organization, leaving, scope) do
     archive = &Core.archive_member(&1, private_arguments: %{by_plan?: true}, scope: scope)
-    archive_project = &Project.archive(&1, %{by_plan?: true}, scope: scope)
+    archive_project = &Project.suspend_by_plan(&1, scope: scope)
     suspend = &Finances.suspend_bank_account_by_plan(&1, scope: scope)
 
     result =

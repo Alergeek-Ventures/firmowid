@@ -18,7 +18,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
-  alias Firmowid.Invoicing.Actions.EditListedFields
+  alias Firmowid.Core.Actions.EditListedFields
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Validations.ValidateOwnCounterparties
@@ -46,7 +46,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
   code_interface do
     define :read, action: :read
     define :list, action: :list
-    define :edit, args: [:id, :changes]
+    define :edit, args: [:changes]
   end
 
   actions do
@@ -84,9 +84,12 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
       accept @fields
     end
 
-    action :edit do
+    update :edit do
       description "Change the listed fields of a buyer's third party and leave the others."
-      argument :id, :uuid_v7, allow_nil?: false
+      accept []
+      require_atomic? false
+      # The update it runs validates the relation with its changes.
+      skip_global_validations? true
 
       argument :changes, {:array, :map} do
         allow_nil? false
@@ -102,7 +105,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
                     ]
       end
 
-      run EditListedFields
+      manual EditListedFields
     end
   end
 
@@ -130,10 +133,6 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
     end
 
     policy [action_type([:create, :update, :destroy]), {AtLeastRole, role: :accountant}] do
-      authorize_if always()
-    end
-
-    policy [action(:edit), {AtLeastRole, role: :accountant}] do
       authorize_if always()
     end
   end

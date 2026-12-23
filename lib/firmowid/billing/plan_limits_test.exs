@@ -170,7 +170,7 @@ defmodule Firmowid.Billing.PlanLimitsTest do
 
       # Without the hand-archived project the remaining three fit the plan.
       {:ok, by_plan_project} =
-        Project.archive(above_free.newest_project, %{by_plan?: true}, scope: scope)
+        Project.suspend_by_plan(above_free.newest_project, scope: scope)
 
       by_plan_member = plan_archived_employee(org_id)
 
@@ -224,7 +224,7 @@ defmodule Firmowid.Billing.PlanLimitsTest do
                  [private_arguments: %{by_plan?: true}] ++ opts
                )
 
-      assert {:error, %Forbidden{}} = Project.archive(other_project, %{by_plan?: true}, opts)
+      assert {:error, %Forbidden{}} = Project.suspend_by_plan(other_project, opts)
       assert {:error, %Forbidden{}} = Finances.suspend_bank_account_by_plan(other_account, opts)
 
       assert {:error, %Forbidden{}} =

@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Assistant
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.Conversation.Worker.Respond
@@ -1060,7 +1061,8 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
     edit = fn field, value ->
       open_plan(conn, owner, "edit_counterparty", %{
-        input: %{id: counterparty.id, changes: [%{field: field, value: value}]}
+        id: counterparty.id,
+        input: %{changes: [%{field: field, value: value}]}
       })
     end
 
@@ -1103,8 +1105,8 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
     edited =
       open_plan(conn, owner, "edit_counterparty_third_party", %{
+        id: relation.id,
         input: %{
-          id: relation.id,
           changes: [
             %{field: "role", value: "other"},
             %{field: "role_description", value: "Odbiorca"},
@@ -1342,6 +1344,85 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     deleted = open_assistant(conn, admin)
     assert has_element?(deleted, "#assistant-invite-invite")
     refute has_element?(deleted, "#assistant-invite-code-invite")
+  end
+
+  test "a project's card names its client and people, and refuses a taken name and people who left",
+       %{
+         conn: conn
+       } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = owner.member.organization_id
+    scope = Scope.new!(owner, organization_id)
+
+    client =
+      Invoicing.create_counterparty!(%{country: "DE", full_name: "Acme GmbH"}, scope: scope)
+
+    saved = Project.create!(%{name: "Sklep", member_ids: [owner.member.id]}, scope: scope)
+    person = user_in_org_fixture(organization_id, %{role: :employee, name: "Jan Testowy"}).member
+    TagDefinition.create_tag_definition!(%{name: "Szkolenia"}, scope: scope)
+
+    create = fn input ->
+      open_plan(conn, owner, "create_project", %{
+        input: Map.merge(%{name: "Aplikacja", counterparty_id: nil, member_ids: nil}, input)
+      })
+    end
+
+    added = create.(%{counterparty_id: client.id, member_ids: [person.id]})
+    assert has_element?(added.view, "#{added.id} ins", "Aplikacja")
+    assert has_element?(added.view, "#{added.id} ins", "Acme GmbH")
+
+    assert has_element?(
+             added.view,
+             "#{added.id} ins",
+             Core.get_member!(person.id, scope: scope, load: [:display_name]).display_name
+           )
+
+    assert has_element?(added.view, "#{added.id} button[phx-click='approve']:not([disabled])")
+
+    for name <- ["Sklep", "Szkolenia"] do
+      refused = create.(%{name: name})
+      assert has_element?(refused.view, "#{refused.id} [data-refusal]")
+
+      refute has_element?(
+               refused.view,
+               "#{refused.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
+
+    # The tag got another category's name, which an edit of the client alone does not touch.
+    tag = TagDefinition.get_tag_definition!(saved.tag_definition_id, scope: scope)
+    TagDefinition.update_tag_definition!(tag, %{name: "Sklep dawny"}, scope: scope)
+    TagDefinition.create_tag_definition!(%{name: "Sklep"}, scope: scope)
+
+    client_only =
+      open_plan(conn, owner, "edit_project", %{
+        id: saved.id,
+        input: %{changes: [%{field: "counterparty_id", value: client.id}]}
+      })
+
+    assert has_element?(
+             client_only.view,
+             "#{client_only.id} button[phx-click='approve']:not([disabled])"
+           )
+
+    removed =
+      open_plan(conn, owner, "remove_project_members", %{
+        id: saved.id,
+        input: %{member_ids: [owner.member.id]}
+      })
+
+    assert has_element?(removed.view, removed.id, "Sklep")
+    assert has_element?(removed.view, "#{removed.id} del")
+
+    Core.archive_member!(person, scope: scope)
+
+    former =
+      open_plan(conn, owner, "add_project_members", %{
+        id: saved.id,
+        input: %{member_ids: [person.id]}
+      })
+
+    assert has_element?(former.view, "#{former.id} [data-refusal]")
   end
 
   # Opens the assistant on a conversation that waits for approval of one tool call.

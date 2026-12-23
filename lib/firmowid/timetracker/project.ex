@@ -18,6 +18,7 @@ defmodule Firmowid.Timetracker.Project do
 
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Core.Actions.EditListedFields
   alias Firmowid.Resource
   alias Firmowid.Timetracker.Changes.CleanupProjectTag
   alias Firmowid.Timetracker.Changes.CreateProjectTag
@@ -44,7 +45,11 @@ defmodule Firmowid.Timetracker.Project do
     define :list
     define :create
     define :update
+    define :edit, args: [:changes]
+    define :add_members, args: [:member_ids]
+    define :remove_members, args: [:member_ids]
     define :archive
+    define :suspend_by_plan
     define :unarchive
     define :destroy
     define :link_tag, action: :link_tag
@@ -161,19 +166,72 @@ defmodule Firmowid.Timetracker.Project do
       change SyncProjectTagName, where: [changing(:name)]
     end
 
+    update :edit do
+      description "Change the listed fields of a project and leave the others."
+      accept []
+      require_atomic? false
+
+      argument :changes, {:array, :map} do
+        allow_nil? false
+
+        description "One entry per field that changes: its new value as text, or null to clear it."
+
+        constraints min_length: 1,
+                    items: [
+                      fields: [
+                        field: [
+                          type: :atom,
+                          constraints: [one_of: [:name, :counterparty_id]],
+                          allow_nil?: false
+                        ],
+                        value: [type: :string]
+                      ]
+                    ]
+      end
+
+      manual EditListedFields
+    end
+
+    update :add_members do
+      description "Assign more members to a project and leave those already assigned."
+      accept []
+      require_atomic? false
+
+      argument :member_ids, {:array, :uuid},
+        allow_nil?: false,
+        constraints: [min_length: 1]
+
+      change manage_relationship(:member_ids, :members, type: :append)
+    end
+
+    update :remove_members do
+      description "Unassign the given members from a project and leave the others."
+      accept []
+      require_atomic? false
+
+      argument :member_ids, {:array, :uuid},
+        allow_nil?: false,
+        constraints: [min_length: 1]
+
+      # A member who is not assigned is already in the wanted state.
+      change manage_relationship(:member_ids, :members, type: :remove, on_no_match: :ignore)
+    end
+
     update :archive do
       description "Archive a project by setting archived_at to today."
       accept []
       require_atomic? false
 
-      argument :by_plan?, :boolean,
-        default: false,
-        description: "Whether the plan limit switches the project off, so a higher plan brings it back."
+      change set_attribute(:archived_at, &Date.utc_today/0)
+    end
+
+    update :suspend_by_plan do
+      description "Archive a project over the plan's limit, so a higher plan brings it back."
+      accept []
+      require_atomic? false
 
       change set_attribute(:archived_at, &Date.utc_today/0)
-
-      change set_attribute(:suspended_by_plan_at, &DateTime.utc_now/0),
-        where: [argument_equals(:by_plan?, true)]
+      change set_attribute(:suspended_by_plan_at, &DateTime.utc_now/0)
     end
 
     update :unarchive do
@@ -226,7 +284,10 @@ defmodule Firmowid.Timetracker.Project do
     end
 
     # Keeping an organization within its plan archives and restores projects.
-    bypass [{SystemActorRole, roles: [:plan_limits]}, action([:list, :archive, :unarchive])] do
+    bypass [
+      {SystemActorRole, roles: [:plan_limits]},
+      action([:list, :suspend_by_plan, :unarchive])
+    ] do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 

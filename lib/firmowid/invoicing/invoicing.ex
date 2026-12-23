@@ -498,6 +498,8 @@ defmodule Firmowid.Invoicing do
                     "value clears its field. A correspondence address is saved only with is_different_mail_address \"true\". The " <>
                     "tax ID and country of a counterparty with invoices cannot change: it is archived and a new one added. " <>
                     "Issued invoices keep the details they were issued with."
+
+      select [:id, :type, :display_name, :full_name, :given_name, :surname, :tax_id, :country]
     end
 
     tool :archive_counterparty, Counterparty, :archive do
@@ -553,6 +555,8 @@ defmodule Firmowid.Invoicing do
       description "Change the role, its description, the share or is_default of a buyer's third party when the user asks for " <>
                     "it; the roles mean what they do in create_counterparty_third_party. id is the relation's id from " <>
                     "list_counterparty_third_parties. List only the fields that change; a null value clears its field."
+
+      select [:id, :buyer_id, :party_id, :role, :role_description, :share, :is_default]
     end
 
     tool :delete_counterparty_third_party, CounterpartyThirdParty, :destroy do

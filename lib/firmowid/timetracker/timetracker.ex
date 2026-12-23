@@ -371,6 +371,88 @@ defmodule Firmowid.Timetracker do
       load [:first_session_at, members_join_assoc: [:member_id]]
       load_strict? true
     end
+
+    tool :create_project, Project, :create do
+      annotations title: "Add a project",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Add a project when the user asks for it. The name must be new among this company's projects, archived ones " <>
+                    "included, and analysis tags: the project gets a tag of the same name. counterparty_id is the " <>
+                    "client it bills, from list_counterparty_records, and member_ids are the people who will log time on " <>
+                    "it, from list_members. Requires an administrator."
+
+      select [:id, :name, :counterparty_id]
+    end
+
+    tool :edit_project, Project, :edit do
+      annotations title: "Change a project",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Rename a project or change its client when the user asks for it. id comes from list_company_projects. List only " <>
+                    "the fields that change; a null counterparty_id leaves the project without a client. The project's " <>
+                    "analysis tag takes the new name. Members change with add_project_members and " <>
+                    "remove_project_members. Requires an administrator."
+
+      select [:id, :name, :counterparty_id]
+    end
+
+    tool :add_project_members, Project, :add_members do
+      annotations title: "Add people to a project",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Assign people to a project so that they can log time on it. member_ids come from list_members; those already " <>
+                    "assigned stay. Requires an administrator."
+
+      select [:id, :name]
+    end
+
+    tool :remove_project_members, Project, :remove_members do
+      annotations title: "Remove people from a project",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Unassign people from a project: they can no longer log time on it, and the time already logged stays. " <>
+                    "member_ids name only the people to remove. Requires an administrator."
+
+      select [:id, :name]
+    end
+
+    tool :archive_project, Project, :archive do
+      annotations title: "Archive a project",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Move a project to the archive when the user asks for it: it is no longer offered for new work, and its logged " <>
+                    "time stays. unarchive_project brings it back. Requires an administrator."
+
+      select [:id, :name, :archived_at]
+    end
+
+    tool :unarchive_project, Project, :unarchive do
+      annotations title: "Restore a project",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Bring a project back from the archive when the user asks for it. Active projects count towards the plan's " <>
+                    "limit. Requires an administrator."
+
+      select [:id, :name, :archived_at]
+    end
   end
 
   policies do

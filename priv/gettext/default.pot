@@ -1067,6 +1067,11 @@ msgstr ""
 msgid "A project with recorded time cannot be deleted."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "A project with this name already exists, perhaps in the archive."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "A provider used only by a feature or Integration that the Customer enables processes data only from the moment it is enabled."
@@ -1605,6 +1610,11 @@ msgstr ""
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Add a picture, a PDF, a text file, a spreadsheet or a document."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Add a project"
 msgstr ""
 
 #: lib/firmowid_web/management/views/projects.html.heex
@@ -2203,6 +2213,11 @@ msgstr ""
 msgid "An administrator connects the account. The consent is valid for 90 days and then has to be renewed."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "An analysis category already has this name. Choose another one."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "An email reminding the counterparty to pay the overdue invoice was sent."
@@ -2585,6 +2600,11 @@ msgstr ""
 msgid "Archive the person"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Archive the project"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparties.html.heex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #: lib/firmowid_web/management/views/employees.html.heex
@@ -2738,6 +2758,11 @@ msgstr ""
 #: lib/firmowid/core/chatgpt_plugin_email.ex
 #, elixir-autogen, elixir-format
 msgid "Ask which transfers have no document and match them to invoices."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Assign people to the project"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -3900,6 +3925,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Change the project's details"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Change the sales invoice note"
 msgstr ""
 
@@ -4521,6 +4551,12 @@ msgstr ""
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "Click to confirm the connection"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgctxt "project"
+msgid "Client"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -7658,6 +7694,7 @@ msgstr ""
 msgid "Employee's business trips"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #: lib/firmowid_web/management/views/project_form.html.heex
 #, elixir-autogen, elixir-format
@@ -12205,6 +12242,7 @@ msgstr ""
 msgid "NIP or tax ID"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
@@ -12863,6 +12901,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "No limits"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "No longer works in the company: %{people}."
 msgstr ""
 
 #: lib/firmowid_web/design_system/components/searchable_select.ex
@@ -15510,6 +15553,11 @@ msgstr ""
 msgid "Remove partner"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Remove people from the project"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Remove selected file"
@@ -15689,6 +15737,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Restore the person"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Restore the project from the archive"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex

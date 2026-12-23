@@ -316,7 +316,7 @@ defmodule Firmowid.Invoicing.Counterparty do
       authorize_if always()
     end
 
-    policy [action([:edit, :look_up_company]), {AtLeastRole, role: :accountant}] do
+    policy [action(:look_up_company), {AtLeastRole, role: :accountant}] do
       authorize_if always()
     end
   end
