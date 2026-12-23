@@ -99,6 +99,11 @@ defmodule Firmowid.Ksef.Workers.OnboardingConnectionWorker do
           "authentication_token" => encrypt!(operation.authentication_token)
         })
 
+      # The document was signed too late. Only here: signing in with a certificate takes a fresh
+      # challenge each time, so there a retry can help.
+      {:error, :invalid_auth_challenge = reason} ->
+        finish_failure(record_failure(draft, :request_expired), {:cancel, reason})
+
       {:error, reason} ->
         failed(draft, reason, job)
     end

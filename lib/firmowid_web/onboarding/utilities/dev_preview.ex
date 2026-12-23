@@ -69,6 +69,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
     "pusty" => %{ksef_state: :none},
     "laczenie" => %{ksef_state: :connecting},
     "blad" => %{ksef_state: :failed, ksef_failure: :invalid_credentials},
+    "wniosek-wygasl" => %{ksef_state: :failed, ksef_failure: :request_expired},
     "polaczono" => %{ksef_state: :connected}
   }
 
@@ -83,7 +84,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.DevPreview do
   }
 
   @doc """
-  A draft of an example company in the KSeF state the `stan` parameter names (`pusty`, `laczenie`, `blad`, `polaczono`), made
+  A draft of an example company in the KSeF state the `stan` parameter names (`pusty`, `laczenie`, `blad`, `wniosek-wygasl`, `polaczono`), made
   only in memory, or `nil`. Outside development it is always `nil`.
   """
   @spec ksef_draft(map()) :: struct() | nil

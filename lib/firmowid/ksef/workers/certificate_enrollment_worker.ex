@@ -566,6 +566,13 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorker do
     end
   end
 
+  # The document was signed too late: only a newly downloaded request can be accepted, so the
+  # attempt ends at once, and it is the person's to repeat, not an error to report.
+  defp handle_enrollment_failure(credential, scope, :invalid_auth_challenge = reason, _job) do
+    Credential.delete_failed!(credential, :request_expired, scope: scope)
+    {:cancel, reason}
+  end
+
   defp handle_enrollment_failure(credential, scope, reason, job) do
     if retrying?(job) do
       {:error, reason}

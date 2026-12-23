@@ -245,6 +245,7 @@ defmodule FirmowidUI.Components.KsefConnection do
                     )
                   }
                 />
+                {gettext("You have 10 minutes from the download to sign and upload it.")}
               </:content>
             </.ksef_step>
             <.ksef_step number={3} content_class="mbs-3">
@@ -621,6 +622,12 @@ defmodule FirmowidUI.Components.KsefConnection do
   end
 
   defp credential_failure_message(:authentication_failed), do: gettext("KSeF authentication failed.")
+
+  defp credential_failure_message(:request_expired) do
+    gettext(
+      "KSeF accepts an access request for 10 minutes after the download. Download a new one, sign it and upload it."
+    )
+  end
 
   defp credential_failure_message(_reason), do: gettext("An error occurred while generating the KSeF certificate.")
 

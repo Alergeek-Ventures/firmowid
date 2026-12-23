@@ -256,6 +256,15 @@ defmodule Firmowid.Ksef.Services.ApiClient do
            authentication_token: authentication_token
          }}
 
+      {:ok,
+       %{
+         status: 400,
+         body: %{"exception" => %{"exceptionDetailList" => [%{"exceptionCode" => 21_111} | _]}}
+       }} ->
+        # 21111 = Invalid authentication challenge. A challenge lives for 10 minutes
+        # (https://github.com/CIRFMF/ksef-docs/blob/main/uwierzytelnianie.md).
+        {:error, :invalid_auth_challenge}
+
       response ->
         handle_response(response)
     end
