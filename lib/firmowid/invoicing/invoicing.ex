@@ -422,12 +422,12 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: true
 
       description "E-mail an issued sales invoice to its buyer, with the PDF and the client link, only when the user " <>
-                    "asks to send it. Works for an invoice accepted by KSeF or issued offline, also when it was sent " <>
-                    "before; list_sales_invoice_email_deliveries tells whether it was. It sends no reminder and no " <>
-                    "own text. The result means the e-mail is queued: whether it was delivered to the mail provider " <>
-                    "is on the invoice page. Call it once per invoice. Limits keep it from being used for spam; the " <>
-                    "refusal says which one applies, why, and when the invoice can be sent again if it can, so tell " <>
-                    "the user that and offer the PDF or the client link instead."
+                    "asks to send it. Works for an invoice accepted by KSeF, issued offline or issued outside KSeF, " <>
+                    "also when it was sent before; list_sales_invoice_email_deliveries tells whether it was. It " <>
+                    "sends no reminder and no own text. The result means the e-mail is queued: whether it was " <>
+                    "delivered to the mail provider is on the invoice page. Call it once per invoice. Limits keep " <>
+                    "it from being used for spam; the refusal says which one applies, why, and when the invoice " <>
+                    "can be sent again if it can, so tell the user that and offer the PDF or the client link instead."
     end
 
     tool :delete_cost_invoice, CostInvoice, :destroy do

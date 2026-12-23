@@ -9101,6 +9101,11 @@ msgstr ""
 
 #: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
 #, elixir-autogen, elixir-format
+msgid "For its first %{days} days in Firmowid a company can e-mail on request only invoices accepted by KSeF. This one was issued outside KSeF, so it can be sent from %{time}."
+msgstr ""
+
+#: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
+#, elixir-autogen, elixir-format
 msgid "For its first %{days} days in Firmowid a company has a lower limit of invoices e-mailed on request: %{limit} in 24 hours. The next one can be sent from %{time}."
 msgstr ""
 
@@ -13918,7 +13923,7 @@ msgstr ""
 
 #: lib/firmowid/invoicing/actions/send_invoice_email.ex
 #, elixir-autogen, elixir-format
-msgid "Only an invoice accepted by KSeF or issued offline can be e-mailed."
+msgid "Only an invoice accepted by KSeF, issued offline or issued outside KSeF can be e-mailed."
 msgstr ""
 
 #: lib/firmowid/invoicing/sales_invoice.ex
