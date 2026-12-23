@@ -2,7 +2,7 @@
 title: "Termin płatności w KSeF: od kiedy liczyć i jak go zmienić"
 description: "Termin płatności faktury z KSeF: od kiedy go liczyć, pola Termin i TerminOpis w FA(3), brak terminu, zmiana terminu korektą i to, co dzieje się po wpłacie."
 published: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-23
 category: ksef-w-praktyce
 ---
 
@@ -64,7 +64,7 @@ Faktura z terminem na 31 grudnia nie wisi w próżni. Firmowid przegląda przele
 Kiedy dzień zapłaty minie, a przelewu brak:
 
 - w [Skrzynce](/funkcje/skrzynka) pojawia się pozycja „Zaległa faktura sprzedażowa” z numerem, kwotą do zapłaty, kontrahentem, dopiskiem „termin” z datą i przyciskiem „Sprawdź”,
-- jeśli przy wystawianiu zaznaczono „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF”, klient dostaje wiadomość „Przypomnienie o płatności” z numerem faktury, ponawianą nie częściej niż co 7 dni.
+- jeśli przy wystawianiu zaznaczono „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF” (przy fakturze poza KSeF: „po wystawieniu”), klient dostaje wiadomość „Przypomnienie o płatności” z numerem faktury, ponawianą nie częściej niż co 7 dni.
 
 Klient zapłacił gotówką do ręki? Wtedy „Pomiń” i przypomnienia milkną, tak samo jak po przypięciu przelewu. Po korekcie z nowym terminem Skrzynka czeka do nowej daty. Jeden przelew za trzy faktury rozpisuje na nie asystent AI, więcej w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur), a od 2027 r. parowanie ułatwi [numer KSeF w tytule przelewu](/poradnik/numer-ksef-w-przelewie-2027).
 

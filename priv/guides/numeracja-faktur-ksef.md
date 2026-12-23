@@ -2,7 +2,7 @@
 title: "Numeracja faktur w KSeF: własny numer, serie i kolejność"
 description: "Numeracja faktur w KSeF: czym numer faktury z pola P_2 różni się od numeru KSeF, czy można mieć kilka serii i czy faktury muszą trafić do systemu po kolei."
 published: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 category: ksef-w-praktyce
 ---
 
@@ -46,18 +46,22 @@ Według ministerstwa nie jest to powód do odrzucenia faktury przez system. Nie 
 
 ## Jak działa numeracja w Firmowidzie?
 
-Firmowid rozpoznaje dwa formaty numeru:
+Firmowid podpowiada kolejny numer w formacie ostatniej faktury. Po FV 7/12/2026 następna dostanie FV 8/12/2026, także wtedy, gdy poprzedni numer pochodzi z innego programu i został wpisany ręcznie. Faktury dla firm i dla osób prywatnych mają osobne podpowiedzi, więc seria z dopiskiem FIZ nie miesza się z firmową. Pierwsza faktura w nowej firmie dostaje numer NN/MM/RRRR.
 
-| Format     | Wzór               | Przykład                 | Licznik zaczyna od nowa |
-| ---------- | ------------------ | ------------------------ | ----------------------- |
-| miesięczny | NN/MM/RRRR[/SERIA] | 01/12/2026, 01/12/2026/A | co miesiąc              |
-| roczny     | [PREFIKS/]N/RRRR   | 1/2026, BC/1/2026        | co rok                  |
+W numerze musi być licznik i rok, a przy numeracji miesięcznej także miesiąc:
 
-Pod polem „Numer faktury” program pokazuje przyciski z następnym wolnym numerem w kolejnych seriach. Zawsze są wśród nich NN/MM/RRRR, NN/MM/RRRR/A i N/RRRR. Do tego dochodzi seria roczna z inicjałami firmy, wyliczonymi z nazwy bez formy prawnej („Bytecraft Collective sp. z o.o.” daje „BC”), i każda seria miesięczna, której firma już użyła, np. FK. Następny numer to najwyższy licznik w danym miesiącu albo roku plus jeden, z pominięciem numerów zajętych.
+| Numeracja  | Przykłady                                | Licznik zaczyna od nowa |
+| ---------- | ---------------------------------------- | ----------------------- |
+| miesięczna | 01/12/2026, FV 7/12/2026, FV/2026/12/001 | co miesiąc              |
+| roczna     | 1/2026, BC/1/2026, 1/2026/FIZ            | co rok                  |
+
+Inny format wybiera się w ustawieniach firmy, w karcie „Numery faktur”. Wpisujesz przykładowy numer, a program od razu pokazuje numery na ten miesiąc i dwa następne. Tam też wyłącza się osobną numerację dla osób prywatnych. Faktury z płatności Stripe mogą mieć własny format, ustawiany przy połączeniu ze Stripe.
+
+Pod polem „Numer faktury” są przyciski z następnym wolnym numerem: najpierw podpowiadany, potem w formatach używanych ostatnio i w standardowych. Następny numer to najwyższy licznik w danym miesiącu albo roku plus jeden, z pominięciem numerów zajętych.
 
 Numer można też wpisać ręcznie. Program sprawdza go wtedy na bieżąco i pokazuje ostrzeżenia:
 
-- „Format numeru może być nieprawidłowy.”, gdy numer nie pasuje do żadnego z dwóch formatów,
+- „Format numeru może być nieprawidłowy.”, gdy program nie znajduje w numerze licznika i roku,
 - „Numer faktury już istnieje.”, gdy firma wystawiła już fakturę z tym numerem,
 - „Numer tworzy lukę w numeracji.”, gdy numer wyprzedza następny wolny w swojej serii.
 
@@ -71,7 +75,7 @@ Tylko na fakturze przekazanej nabywcy poza systemem. Według podręcznika stoi o
 
 ### Czy w nowym roku numeracja zaczyna się od 1?
 
-W formacie rocznym tak, w miesięcznym licznik wraca do 1 co miesiąc. Rok w numerze sprawia, że 1/2026 i 1/2027 to różne numery.
+W numeracji rocznej tak, w miesięcznej licznik wraca do 1 co miesiąc. Rok w numerze sprawia, że 1/2026 i 1/2027 to różne numery.
 
 ## Źródła
 

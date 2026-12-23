@@ -2,7 +2,7 @@
 title: "Program do faktur z KSeF z publicznym API"
 description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 50 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-23
 landing:
   kicker: "Funkcje · API"
   note: "klucz zamiast logowania"
@@ -44,7 +44,7 @@ Operacja `issue_sales_invoice_from_api` wystawia fakturę do zamówienia z inneg
 
 **Jedno zamówienie, jedna faktura.** Sklep podaje własny numer zamówienia w polu `external_id`. Gdy to samo żądanie przyjdzie drugi raz, na przykład po zerwanym połączeniu, Firmowid odda fakturę wystawioną za pierwszym razem i nie wystawi kolejnej.
 
-**Firma albo osoba prywatna.** Pole `buyer_type` przyjmuje `company` i `individual`, więc ta sama operacja obsłuży klienta z NIP-em i klienta bez firmy.
+**Firma albo osoba prywatna.** Pole `buyer_type` przyjmuje `company` i `individual`, więc ta sama operacja obsłuży klienta z NIP-em i klienta bez firmy. Gdy osoba prywatna nie ma polskiego NIP-u, pole `outside_ksef` pozwala wystawić jej fakturę poza KSeF.
 
 **Zapłacone z góry.** Pole `paid_on` oznacza fakturę jako opłaconą w dniu płatności, bez terminu zapłaty.
 

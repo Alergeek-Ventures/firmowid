@@ -2,7 +2,7 @@
 title: "Faktura dla osoby prywatnej a KSeF: czy trzeba ją wysłać?"
 description: "Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Kiedy warto zrobić to dobrowolnie, jak ją wystawić bez NIP i jak klient dostaje PDF z kodem QR."
 published: 2026-11-23
-updated: 2026-12-14
+updated: 2026-12-23
 category: ksef-w-praktyce
 ---
 
@@ -75,7 +75,9 @@ Firmowid, nasz [program do KSeF](/ksef), obsługuje faktury zarówno dla firm, j
 
 W kreatorze typ nabywcy to „Firma / Jednoosobowa Działalność Gospodarcza” albo „Osoba prywatna”. Przy osobie prywatnej jest pole „PESEL (opcjonalnie)”. Numer drukuje się na PDF, do KSeF nie jest wysyłany. Po zaznaczeniu „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF” klient dostaje PDF z kodem QR.
 
-Faktury poza KSeF w Firmowidzie nie ma: każda wystawiona faktura idzie do systemu, konsumencka też. Nie da się jej też zlecić przez Claude ani ChatGPT. Serwer MCP odpowiada wtedy: „Przez MCP można wystawiać faktury wyłącznie dla firm z numerem NIP lub jego zagranicznym odpowiednikiem. Fakturę dla osoby prywatnej wystaw w aplikacji Firmowid”.
+W podglądzie faktury dla osoby prywatnej wybierasz „Wystaw poza KSeF” albo „Wystaw w KSeF”. Faktura wystawiona poza KSeF ma od razu numer i PDF, ale nie dostaje numeru KSeF ani kodu QR i nie da się jej później wysłać do systemu. Do jej wystawienia nie trzeba łączyć Firmowida z KSeF. Gdy nabywca ma polski NIP, zostaje tylko wystawienie w KSeF.
+
+Faktury dla osoby prywatnej nie da się zlecić przez Claude ani ChatGPT. Serwer MCP odpowiada wtedy: „Przez MCP można wystawiać faktury wyłącznie dla firm z numerem NIP lub jego zagranicznym odpowiednikiem. Fakturę dla osoby prywatnej wystaw w aplikacji Firmowid”.
 
 ![Faktura dla osoby prywatnej i dla przedsiębiorcy kupującego prywatnie jest w KSeF dobrowolna, a nabywca dostaje wydruk albo PDF, przy fakturze z KSeF z kodem QR. Faktura dla osoby na działalności nierejestrowanej bez NIP i dla firmy z NIP jest w KSeF obowiązkowa. Do KSeF nie trafia NIP ani PESEL osoby prywatnej, w danych nabywcy zaznacza się pole BrakID.](/images/guides/faktura-osoba-prywatna-ksef-kiedy-obowiazkowa.webp)
 

@@ -94,11 +94,11 @@ Firmowid upomina się o pieniądze sam, bez udziału asystenta AI. Raz dziennie,
 
 Przypomnienie wychodzi, gdy faktura spełnia wszystkie warunki:
 
-- ma numer i numer KSeF, czyli została wystawiona i przyjęta przez system,
+- została wystawiona: ma numer KSeF albo jest fakturą dla osoby prywatnej wystawioną poza KSeF,
 - termin płatności minął, więc pierwsza wiadomość idzie dzień po terminie,
 - nie ma przypiętego przelewu ani oczekiwanej wpłaty,
 - nie została oznaczona jako rozliczona poza bankiem,
-- przy wystawianiu zaznaczono pole „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF”.
+- przy wystawianiu zaznaczono pole „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF”, a przy fakturze poza KSeF „Wyślij fakturę e-mailem do kontrahenta po wystawieniu”.
 
 To ostatnie pole jest wyłącznikiem. Do faktury wystawionej bez tej zgody program nie wyśle też przypomnienia. O tym, których klientów upomina, decyduje się więc przy każdej fakturze osobno. Wiadomość trafia na adres zapisany przy kontrahencie, a gdy go tam nie ma, na adres nabywcy z faktury. Jeśli na fakturze jest podmiot trzeci z włączoną wysyłką, na przykład odbiorca albo płatnik, dostaje własną kopię.
 
