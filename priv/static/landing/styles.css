@@ -574,7 +574,6 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .btn--nav{padding:0 8px;font-size:var(--fs-14)}
   .hero{padding-top:12px}
   .hnote{display:none}
-  .hero__cta .btn{flex:1 1 100%}
   .metrics__row{flex-direction:column;align-items:center;text-align:center}
   .cols{grid-template-columns:1fr;gap:16px}.cols>div:last-child{display:none}
   .cmp{grid-template-columns:auto minmax(0,1fr) auto}
@@ -662,13 +661,13 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .hero .hero__meta img{width:18px;height:18px}
   .hero h1{max-width:none;margin:28px 0 0;font-size:40px;line-height:1.1;text-wrap:pretty}
   .hero .hero__sub{max-width:none;margin-top:32px;font-size:var(--fs-16);line-height:var(--lh-body);text-wrap:pretty}
-  .hero .hero__cta{align-self:stretch;margin-top:32px}
-  .hero__note{margin-top:16px}
-  .hero__note span{font-size:22px}
-  .hero__note br{display:none}
-  .hero__note svg{width:36px;margin:-6px 0 0;rotate:55deg}
+  .hero .hero__cta{align-self:stretch;display:flex;flex-direction:column;gap:12px;margin-top:28px}
+  /* right above the first button, so it needs no arrow; the face has one weight, the stroke makes it bolder */
+  .hero__note{order:-1;align-self:flex-end;margin-bottom:-8px}
+  .hero__note span{font-size:20px;-webkit-text-stroke:.6px currentColor}
+  :lang(uk) .hero__note span{-webkit-text-stroke:0}
+  .hero__note br,.hero__note svg{display:none}
   .hero .hero__cta .btn{width:100%}
-  .hero .btn--out{margin-top:20px}
   .hero .hero__banks{justify-content:flex-start;margin-top:var(--gap)}
   .hero .hero__banks .banks img{display:block}
   .hero .tabs{margin-top:64px}
