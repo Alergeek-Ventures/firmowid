@@ -77,6 +77,27 @@ defmodule FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthenticationTest do
     assert Ash.PlugHelpers.get_tenant(conn) == organization_id
   end
 
+  test "records the use of a key once an hour", %{conn: conn} do
+    admin = admin_fixture()
+    key = company_key(admin)
+    opts = [actor: admin, tenant: admin.member.organization_id]
+    last_used_at = fn -> hd(Core.list_api_keys!(opts)).last_used_at end
+
+    assert last_used_at.() == nil
+
+    refute authenticate(conn, bearer(key)).halted
+    assert DateTime.diff(DateTime.utc_now(), last_used_at.(), :minute) == 0
+
+    within_hour = DateTime.shift(DateTime.utc_now(), minute: -59)
+    Ash.Seed.update!(key, %{last_used_at: within_hour})
+    refute authenticate(conn, bearer(key)).halted
+    assert last_used_at.() == within_hour
+
+    Ash.Seed.update!(key, %{last_used_at: DateTime.shift(within_hour, minute: -2)})
+    refute authenticate(conn, bearer(key)).halted
+    assert DateTime.after?(last_used_at.(), within_hour)
+  end
+
   test "rejects a request without a valid key", %{conn: conn} do
     admin = admin_fixture()
     organization_id = admin.member.organization_id

@@ -13,6 +13,9 @@ defmodule Firmowid.Core.ApiKey do
 
   Only the hash is stored: the key itself is shown once, in the `plaintext_api_key` metadata of
   the created record (see `Changes.GenerateKey`). Deleting a key revokes it.
+
+  A request with a key sets its `last_used_at`, at most once an hour, so a person can tell whether
+  a key is still needed before revoking it.
   """
   use Ash.Resource,
     domain: Firmowid.Core,
@@ -107,6 +110,15 @@ defmodule Firmowid.Core.ApiKey do
       change {GenerateKey, prefix: "firmowid_org"}
     end
 
+    update :record_use do
+      description "Record that a request used the key. Stale when a use within the last hour is recorded."
+      accept []
+      change filter(expr(is_nil(last_used_at) or last_used_at <= ago(1, :hour)))
+      change atomic_update(:last_used_at, expr(now()))
+      # A use is not an edit of the key.
+      change atomic_update(:updated_at, expr(updated_at))
+    end
+
     destroy :destroy do
       description "Revoke a key, with the account of a company key."
       primary? true
@@ -170,6 +182,20 @@ defmodule Firmowid.Core.ApiKey do
     attribute :expires_at, :utc_datetime_usec do
       public? true
       description "When the key stops working; nil for a key that works until revoked."
+    end
+
+    attribute :last_used_at, :utc_datetime_usec do
+      public? true
+
+      description "When a request last used the key, to within an hour; nil when no use is recorded."
+    end
+
+    attribute :usage_recorded_since, :utc_datetime_usec do
+      public? true
+      writable? false
+
+      description "Since when the key's uses are recorded, for a key created before the application recorded " <>
+                    "them, which may have been used earlier; nil when they are recorded since its creation."
     end
 
     Resource.firmowid_timestamps()

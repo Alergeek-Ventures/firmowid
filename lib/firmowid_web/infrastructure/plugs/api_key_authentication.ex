@@ -10,6 +10,9 @@ defmodule FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication do
   organization of the account. The actor carries the key in its metadata like a key signed in
   by ash_authentication, so `AshAuthentication.Checks.UsingApiKey` recognizes it. Any failure is
   a JSON 401.
+
+  A signed-in request is recorded as a use of the key (see `Firmowid.Core.ApiKey`). When that
+  fails, the error is logged and the request goes on.
   """
 
   @behaviour Plug
@@ -17,9 +20,14 @@ defmodule FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication do
   import Ash.PlugHelpers, only: [set_actor: 2, set_tenant: 2]
   import Plug.Conn
 
+  alias Ash.Error.Changes.StaleRecord
+  alias Ash.Error.Invalid
   alias Firmowid.Core
   alias Firmowid.Core.ApiKey
   alias Firmowid.Core.User
+  alias Firmowid.ErrorKind
+
+  require Logger
 
   # Signing in has no actor yet: the key's secret is what authorizes reading it.
   @auth_context %{private: %{ash_authentication?: true}}
@@ -33,6 +41,8 @@ defmodule FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication do
          {:ok, %ApiKey{} = key} <-
            Core.sign_in_with_api_key(String.trim(api_key), context: @auth_context),
          {:ok, actor} <- actor(key) do
+      record_use(key)
+
       conn
       |> set_actor(Ash.Resource.set_metadata(actor, %{using_api_key?: true, api_key: key}))
       |> set_tenant(key.organization_id)
@@ -50,6 +60,20 @@ defmodule FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication do
         %User{member: %{organization_id: ^organization_id}} = user -> {:ok, user}
         _user -> :error
       end
+    end
+  end
+
+  defp record_use(key) do
+    case Core.record_api_key_use(key, context: @auth_context, tenant: key.organization_id) do
+      {:ok, _key} ->
+        :ok
+
+      # A use within the last hour is already recorded, or the key has just been revoked.
+      {:error, %Invalid{errors: [%StaleRecord{}]}} ->
+        :ok
+
+      {:error, error} ->
+        Logger.error("Failed to record the use of an API key: #{ErrorKind.classify(error)}")
     end
   end
 

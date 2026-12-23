@@ -269,14 +269,18 @@ defmodule Firmowid.Core do
                     "and kind. A personal key has user_id set and acts as that person with their role at request " <>
                     "time; a company key has service_account_id set instead and acts as the company account with " <>
                     "the role in service_account.role, independent of any person. expires_at nil means the key " <>
-                    "works until revoked, and valid is false once expires_at has passed. The key secret itself is never " <>
-                    "returned, and no last used date is stored. Members see only their own personal keys; admins " <>
-                    "also see the company's keys."
+                    "works until revoked, and valid is false once expires_at has passed. last_used_at is when a " <>
+                    "request last used the key, to within an hour. When it is nil, a key with usage_recorded_since " <>
+                    "nil was never used, and a key with that date set has not been used since then, but may have " <>
+                    "been before. The key secret itself is never returned. Members see only their own personal " <>
+                    "keys; admins also see the company's keys."
 
       select [
         :id,
         :name,
         :expires_at,
+        :last_used_at,
+        :usage_recorded_since,
         :user_id,
         :service_account_id,
         :inserted_at,
@@ -419,6 +423,7 @@ defmodule Firmowid.Core do
       define :list_api_keys, action: :list
       define :create_api_key, action: :create
       define :create_company_api_key, action: :create_for_company
+      define :record_api_key_use, action: :record_use
       define :revoke_api_key, action: :destroy
       define :sign_in_with_api_key, action: :sign_in, args: [:api_key], not_found_error?: false
     end
