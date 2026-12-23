@@ -174,6 +174,9 @@ h2{font-size:var(--fs-48);line-height:var(--lh-tight);font-weight:700;letter-spa
 /* hidden only once a script has marked the page, so the content shows without JavaScript */
 .reveal{transition:opacity .8s var(--ease),transform .8s var(--ease)}
 .js .reveal:not(.in){opacity:0;transform:translateY(26px)}
+/* in a heatmap screenshot (see .nav:target) nothing waits for the scroll: PostHog captures the page before every section has come in */
+.js:has(.nav:target) .reveal:not(.in){opacity:1;transform:none;transition:none}
+.js:has(.nav:target) .reveal:not(.in) .seg{width:calc(var(--w)*1% - 2px)}
 
 /* ---------- flow ---------- */
 section{position:relative}
@@ -727,6 +730,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 @media (min-width:861px){.step:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.step:nth-child(even) .shot{order:-1}}
 .step__text{display:flex;flex-direction:column;align-items:flex-start}
 .js .step:not(.on){opacity:.3}
+.js:has(.nav:target) .step{opacity:1;transition:none}.js:has(.nav:target) .step h3 .ul::after{transform:none;transition:none}
 .step h3{text-wrap:balance;font-size:var(--fs-64);line-height:var(--lh-tight);font-weight:700;letter-spacing:-.04em}
 /* the accent alternates: orange words, then the brush stroke from the hero, drawn when the step comes into view */
 .step h3 .hl{color:var(--r500)}
@@ -777,6 +781,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
 .stepbar{display:none}
 .js .stepbar{position:fixed;left:50%;bottom:calc(20px + var(--stepbar-lift,0px));z-index:40;display:flex;gap:4px;padding:8px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-radius:999px;box-shadow:0 1px 0 var(--g200),0 14px 34px -18px rgba(87,54,35,.5);overflow:hidden;translate:-50% 140%;opacity:0;pointer-events:none;transition:translate .5s var(--ease),opacity .3s,bottom .3s var(--ease)}
 .js .stepbar.in{translate:-50% 0;opacity:1;pointer-events:auto}
+.js:has(.nav:target) .stepbar{display:none}
 .stepbar__go{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;font:500 14px/1 var(--land);color:var(--g500);white-space:nowrap;transition:color .3s,background .3s}
 .stepbar__go:hover{color:var(--ink)}
 .stepbar__go i{width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;opacity:.45;transition:opacity .3s,transform .3s var(--ease)}

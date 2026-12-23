@@ -54,6 +54,7 @@
 .kbar__track{height:34px;background:var(--g100);border-radius:3px;overflow:hidden}
 .kbar__fill{display:block;height:100%;width:calc(var(--w)*1%);background:var(--r500);border-radius:3px;transition:width 1.3s var(--ease)}
 .js .kbars:not(.in) .kbar__fill{width:0}
+.js:has(.nav:target) .kbars .kbar__fill{width:calc(var(--w)*1%);transition:none}
 .kbar:nth-child(2) .kbar__fill{transition-delay:.1s}
 .kbar:nth-child(3) .kbar__fill{transition-delay:.2s}
 .kbar:nth-child(4) .kbar__fill{transition-delay:.3s}
