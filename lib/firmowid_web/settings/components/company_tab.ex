@@ -433,7 +433,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
   defp pending_requisition_banner(assigns) do
     ~H"""
-    <section class="rounded-lg border border-grey-200 bg-white px-6 py-5 shadow-sm">
+    <section class="rounded-lg border border-grey-200 bg-white px-6 py-5">
       <div class="flex items-start gap-4">
         <span class="inline-flex size-10 items-center justify-center rounded-full bg-teal-200 text-teal-800">
           <.icon name="hero-arrow-path" class="size-5 animate-spin" />
@@ -509,7 +509,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
               </span>
             </:trigger>
 
-            <div class="flex w-48 flex-col overflow-hidden rounded-lg border border-grey-200 bg-white py-1 text-sm font-medium text-grey-700 shadow-lg">
+            <div class="flex w-48 flex-col overflow-hidden rounded-lg border border-grey-200 bg-white py-1 text-sm font-medium text-grey-700 shadow-small">
               <.button
                 :if={!is_nil(@account.institution_id)}
                 type="button"

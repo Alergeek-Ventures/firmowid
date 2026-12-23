@@ -1016,7 +1016,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           checked={@remote == remote?}
           class="peer sr-only"
         />
-        <span class="flex items-center rounded-[3px] px-2.5 py-1 text-sm font-medium whitespace-nowrap text-grey-600 transition-colors peer-checked:bg-white peer-checked:text-black peer-checked:shadow-[0_1px_2px_0_rgb(0_0_0/0.08)] peer-focus-visible:outline-2 peer-focus-visible:outline-(--focus-ring) hover:text-grey-900 max-lg:sr-only">
+        <span class="flex items-center rounded-xs px-2.5 py-1 text-sm font-medium whitespace-nowrap text-grey-600 transition-colors peer-checked:bg-white peer-checked:text-black peer-focus-visible:outline-2 peer-focus-visible:outline-(--focus-ring) hover:text-grey-900 max-lg:sr-only">
           {label}
         </span>
       </label>

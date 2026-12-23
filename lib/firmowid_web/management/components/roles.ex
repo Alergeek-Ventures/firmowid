@@ -33,7 +33,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
   def role_badge(%{neutral: true} = assigns) do
     ~H"""
     <span class={[
-      "flex w-full items-center justify-between gap-1 rounded-[6px] py-1 pr-2 pl-2.5 text-sm whitespace-nowrap",
+      "flex w-full items-center justify-between gap-1 rounded-sm py-1 pr-2 pl-2.5 text-sm whitespace-nowrap",
       neutral_badge_styles(@role),
       @class
     ]}>

@@ -47,7 +47,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
         :if={@invoice}
         type="button"
         variant="unstyled"
-        class="block cursor-zoom-in overflow-clip rounded-sm border border-grey-200 bg-white p-0 shadow-sm block-41 inline-30 @max-[27.5rem]:hidden pointer-fine:hover:border-grey-500"
+        class="block cursor-zoom-in overflow-clip rounded-sm border border-grey-200 bg-white p-0 block-41 inline-30 @max-[27.5rem]:hidden pointer-fine:hover:border-grey-500"
         phx-click="invoice_open"
         phx-value-call={@id}
         aria-label={gettext("Open the invoice preview")}

@@ -481,7 +481,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
 
   defp summary(assigns) do
     ~H"""
-    <div class={["rounded-lg bg-white px-6 py-4 shadow-sm", @class]}>
+    <div class={["rounded-lg bg-white px-6 py-4 shadow-card", @class]}>
       <h2 class="font-normal text-grey-600">{gettext("Summary")}</h2>
       <dl class="mt-6 space-y-3 text-sm">
         <.summary_row

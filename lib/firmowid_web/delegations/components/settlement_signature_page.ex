@@ -77,7 +77,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
             phx-update="ignore"
             phx-hook="PDFViewer"
             data-pdf-url={@pdf_url}
-            class="space-y-4 [&_canvas]:block [&_canvas]:h-auto! [&_canvas]:max-w-full [&_canvas]:bg-white [&_canvas]:shadow-sm"
+            class="space-y-4 [&_canvas]:block [&_canvas]:h-auto! [&_canvas]:max-w-full [&_canvas]:bg-white [&_canvas]:shadow-card"
           />
         </section>
 

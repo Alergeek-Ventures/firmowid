@@ -143,7 +143,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       >
       </div>
       <div
-        class="absolute inset-y-0 inset-s-0 z-21 flex flex-col bg-white shadow-lg inline-80 max-inline-[86vw] motion-safe:animate-drawer-in"
+        class="absolute inset-y-0 inset-s-0 z-21 flex flex-col bg-white shadow-floating inline-80 max-inline-[86vw] motion-safe:animate-drawer-in"
         hidden={!@history_open?}
       >
         <Controls.page_history_header />
@@ -183,7 +183,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
         id="assistant-panel"
         class={
           [
-            "@container/assistant relative flex flex-col overflow-clip rounded-lg border border-grey-200 bg-white shadow-lg inline-md max-block-[calc(100dvh-var(--navbar-height)-2*var(--assistant-inset)-var(--assistant-bottom-obstruction,0px))] max-inline-[calc(100vw-2*var(--assistant-inset))] motion-safe:animate-step-in motion-safe:transition-[block-size] motion-safe:duration-300 motion-safe:ease-out max-md:fixed max-md:inset-0 max-md:inset-be-(--assistant-bottom-obstruction,0px) max-md:rounded-none max-md:border-0 max-md:block-auto max-md:inline-auto max-md:max-block-none max-md:max-inline-none",
+            "@container/assistant relative flex flex-col overflow-clip rounded-lg border border-grey-200 bg-white shadow-floating inline-md max-block-[calc(100dvh-var(--navbar-height)-2*var(--assistant-inset)-var(--assistant-bottom-obstruction,0px))] max-inline-[calc(100vw-2*var(--assistant-inset))] motion-safe:animate-step-in motion-safe:transition-[block-size] motion-safe:duration-300 motion-safe:ease-out max-md:fixed max-md:inset-0 max-md:inset-be-(--assistant-bottom-obstruction,0px) max-md:rounded-none max-md:border-0 max-md:block-auto max-md:inline-auto max-md:max-block-none max-md:max-inline-none",
             # The panel grows taller once the conversation has messages to read.
             if(@turns == [], do: "block-160", else: "block-224")
           ]

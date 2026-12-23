@@ -257,7 +257,7 @@ Firmowid's own.
 - Warm, tactile components with pastel tonal fills (secondary buttons, pills, badges).
 - Flat by default: white surfaces on the `grey-100` canvas separated by tone or a 1px `grey-200` line. Cards with a shadow are the exception.
 - Geist everywhere, Lexend only in the wordmark. Dense, 14px-led body text with medium weight for emphasis.
-- 4px corners almost everywhere, 6px or 8px in a few named places, full pills for toggles and avatars.
+- 4px corners, 2px for very small elements, 16px for Assistant bubbles, full pills (see Shapes).
 
 ## Colors
 
@@ -408,18 +408,42 @@ separated by tone, spacing or a 1px `grey-200` line, not by shadow. Cards are
 used only in some places: where a self-contained record or settings group
 must read as one object, such as the panels on management detail pages
 (`FirmowidWeb.Management.Components.Card`) and admin settlement panels.
-Shadows belong to those cards and to overlays that float above the page.
+Shadows belong to those cards and to what floats above the page: overlays, floating windows and
+bottom panels.
 
 ### Shadow Vocabulary
-- **Card** (`shadow-card`, a token in `assets/css/theme.css`): only on the cards described above.
-- **Paper** (`shadow-paper`, a token in `assets/css/theme.css`: `0 12px 7px` black at 8%): the company card of onboarding only (`FirmowidWeb.Organization.Components.CompanyCard`), which reads as a sheet of paper laid on the canvas. Every other card keeps `shadow-card`.
-- **Overlay** (`shadow-small`, Figma's "Small shadow": `0 1px 6px` black at 2%, plus a 1px grey-200 border, or a graphite/10 ring on modals in the old default size and on toasts): such modals, popovers, dropdown menus and toasts, with a 4px radius. A `size="large"` modal has neither shadow nor ring (see Modals). The ring does the separating; the shadow only softens the edge. It replaces the older `shadow-lg`, which some overlays outside the shared primitives still use.
-- **Error tooltip** (`box-shadow: 0 2px 8px rgba(0,0,0,0.15)`): field-level error bubbles.
+No shadow is the default. Each name below is a token in `assets/css/theme.css`; do not write other
+shadows, and write the token, not its value.
+
+- **Card** (`shadow-card`): self-contained records and settings groups only.
+- **Overlay** (`shadow-small`, `0 1px 6px` black at 2%, with a 1px `grey-200` border): menus,
+  dropdowns, small popovers, the chart bubble, project suggestions, the recording bar, the expense
+  menu, "back to top". Modals in the old default size and toasts have a faint ring in place of the
+  border; a `size="large"` modal has neither shadow nor ring (see Modals).
+- **Floating window** (`shadow-floating`): the Assistant's window, history and button (also the
+  round one in Skrzynka on phones), the disconnect confirmations of KSeF and Stripe, and the
+  "acting as another user" bar.
+- **Bottom panel** (`shadow-sheet`, `0 -4px 24px` black at 12%): panels drawn up from the bottom
+  of a phone screen.
+- **Paper** (`shadow-paper`): the company card of onboarding only
+  (`FirmowidWeb.Organization.Components.CompanyCard`), which reads as a sheet of paper.
+
+Inset lines that mark a focused field or a selected row are borders, not elevation.
+
+**Waiting for the invoice review.** These show on invoice screens too, which keep their look until
+their own review, so they stay as they are everywhere: the searchable select's list
+(`shadow-lg`), the floating "+" on phones (`shadow-lg`), the field error bubble
+(`0 2px 8px` black at 15%), tooltips (`0 2px 8px` black at 8%), and the invoice source and bank
+badges (2.286px and 2px corners). Invoice screens keep their own shadows.
 
 ### Named Rules
-**The Flat by Default Rule.** A surface at rest has no shadow. Lists, tables, forms, toolbars and page sections sit flat on the canvas or on white, separated by tone or a `grey-200` line. Reach for a card only when the content is one self-contained record, and never nest cards.
+**The Flat by Default Rule.** A surface at rest has no shadow: lists, tables, forms, toolbars, page
+sections, notices such as the "archived" bar, bordered frames, tabs and switches. Separate them by
+tone or a `grey-200` line. Reach for a card only when the content is one self-contained record, and
+never nest cards.
 
-**The Paper on Canvas Rule.** A surface rises by being whiter than what is under it. Reach for the overlay shadow (`shadow-small`) only for things that float: popovers, dropdowns, toasts and modals in the old default size; `size="large"` modals take no shadow.
+**The Paper on Canvas Rule.** A surface rises by being whiter than what is under it. Reach for a
+shadow only for a card or for something that floats.
 
 ## Motion
 
@@ -590,20 +614,16 @@ Text fields signal focus with their border (`grey-700`) instead of an outline.
 
 ## Shapes
 
-The main radius is 4px. Buttons, inputs, selects, cards, tiles, menus,
-tooltips and status badges use it. Every `rounded` token (`sm` to `2xl`) is 4px,
-so `rounded-sm` is the one to write in new code.
+- **4px** everywhere: buttons, inputs, checkboxes, selects, cards, tiles, menus, modals, tooltips,
+  status badges and the account menu. Every `rounded` token (`sm` to `2xl`) is 4px, so write
+  `rounded-sm`.
+- **2px** (`rounded-xs`) only for very small elements (chart bars, legend marks, small badges) and
+  for rows and segments inside a 4px container (sidebar and account menu rows, switches).
+- **16px** (`rounded-[1rem]`) for the Assistant's message bubbles.
+- **Full pills** (`rounded-full`) for toggle switches, avatars, round counters, filter chips and
+  floating buttons and bars (the floating "+", the recording bar, "back to top").
 
-Figma uses two larger radii in a few places, and only there:
-- **6px** (`rounded-[6px]`): small 24px controls inside a table heading (the rate
-  editor's Save and undo) and the role pill in the Team table.
-- **8px** (`rounded-[8px]`): the account menu panel above the sidebar.
-
-Sidebar and account menu rows keep 2px corners (`rounded-[2px]`); collapsed
-sidebar links use 4px. Do not add other arbitrary radii.
-
-Full pills (`rounded-full`) are only for toggle switches, avatars, round counters
-and the filter chips of the older screens. The marketing landing page keeps its own scaled radii.
+Do not add other radii. The marketing landing page keeps its own scaled radii.
 
 Borders are 1px `grey-200`. Dashed borders mark drop zones, empty
 placeholders, and list entries that are not final documents: drafts, expected
@@ -704,7 +724,7 @@ The pills of the older screens (`filter_pills`, `segmented_control`), kept there
 - **State:** active chips invert to a graphite fill with white text. Hover deepens the fill to grey-200.
 
 ### Invoice Source Badge (signature)
-A small rounded tile (36×24 or 48×32, 3px radius) whose fill names the ledger
+A small rounded tile (36×24 with a 2.286px radius, or 48×32 with 4px) whose fill names the ledger
 side (rust tint for costs, teal tint for sales and KSeF sales) and whose icon
 names the source (KSeF, external, drafted in Firmowid) or, on a pro forma, that
 the document waits for a payment (a page with a clock). This is the clearest
@@ -712,7 +732,7 @@ expression of the Two Sides of the Ledger Rule.
 
 ### Cards / Containers
 - **When:** only for a self-contained record or settings group; everything else stays flat (see Elevation & Depth).
-- **Component:** `FirmowidWeb.Management.Components.Card` (`rounded-md bg-white p-6 shadow`) with `card_header`.
+- **Component:** `FirmowidWeb.Management.Components.Card` (`rounded-md bg-white p-6 shadow-card`) with `card_header`.
 - **Background:** white surface on the canvas.
 - **Internal Padding:** 24px standard, 16px compact.
 
@@ -729,7 +749,7 @@ expression of the Two Sides of the Ledger Rule.
 - **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding, about 34px tall. Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
 - **Focus:** the border deepens to `grey-700` (see Focus).
 - **Error:** the border turns red and a brick error bubble with an exclamation icon appears. In a form whose fields must not move, `reserve_error` keeps one line for the error under the field; `error_slot/1` keeps the same room for an error and a hint or a status that takes turns with it.
-- **Checkbox / Radio:** 16px squares with a 3px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
+- **Checkbox / Radio:** 16px squares with a 4px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
 - **Switch:** the Figma "Toggle": a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
 
 ### Menus and Dropdowns
@@ -753,12 +773,12 @@ through its `--adp-*` variables plus a few overrides. Figma: "Kalendarz okresu"
 - **Sidebar:** a black column with the "Firmowid" wordmark and the collapse button on top, then the layer switch (company or the member's own), the inbox and the places of the current layer. Rows are 32px tall with an 18px icon and the label in `grey-300`; the current page sits on a `grey-900` fill. Collapsed, only the icons stay and a label shows as a tooltip.
 - **Labels:** the member's own layer names its places in the first person ("Moja ewidencja", "Moje konto"); the footer row is "Feedback".
 - **Layer switch:** two 116px halves with no gap under one white pill with 4px corners; collapsed, two 28px buttons on a `grey-900` tray.
-- **Account:** feedback and the account button sit at the bottom; the account button opens a `grey-950` menu (8px radius, 1px `grey-800` ring, `shadow-small`) with the organization switcher, settings and logging out, whose items highlight with a `grey-900` fill.
+- **Account:** feedback and the account button sit at the bottom; the account button opens a `grey-950` menu (4px radius, 1px `grey-800` ring, `shadow-small`) with the organization switcher, settings and logging out, whose items highlight with a `grey-900` fill.
 - **Mobile:** below 768px the sticky top bar's menu button slides the sidebar in over the page at full width (see Layout).
 
 ### Modals
 A white surface over a black/60 scrim, built from Figma's "Duży Modal Container"
-(`<.modal size="large">`). The default size (6px radius, 40px padding, overlay
+(`<.modal size="large">`). The default size (4px radius, 40px padding, overlay
 shadow plus a faint ring, a low-contrast close "×" top right) is outdated: new
 and changed modals use `size="large"`.
 
@@ -787,7 +807,7 @@ and changed modals use `size="large"`.
 - **Do** keep surfaces flat: white on the `grey-100` canvas, separated by tone or a `grey-200` line.
 - **Do** keep body text at 14px Geist in graphite, and lift emphasis with weight, not colour.
 - **Do** set meta and secondary text in `grey-600`; keep `grey-500` for placeholders, disabled states and decorative icons.
-- **Do** use the 4px radius; 6px and 8px only in the places listed under Shapes, and pills only for toggles and avatars.
+- **Do** use the 4px radius, and 2px, 16px and full pills only as listed under Shapes.
 - **Do** take icons from the Figma set (`figma_icon`) and fall back to Lucide only when it has none.
 - **Do** change colours and text sizes in the DESIGN.md frontmatter and run `mix design.tokens`.
 - **Do** build a new view from the components of the inbox, the invoices and the transactions: those screens carry the current design. Before copying from another screen, check that these do not have the component already.
@@ -798,7 +818,7 @@ and changed modals use `size="large"`.
 - **Don't** use rust or teal decoratively or for neutral actions. Their meaning is the ledger side.
 - **Don't** rely on the default `variant="primary"` for neutral actions; it renders rust.
 - **Don't** introduce new zinc, gray or rose Tailwind palettes. Legacy fields still use them; new work uses the grey, red and green scales from this file's frontmatter.
-- **Don't** wrap lists, tables or forms in shadowed cards, and never nest cards. The overlay shadow belongs to floating overlays.
+- **Don't** wrap lists, tables or forms in shadowed cards, and never nest cards. Other shadows belong to what floats (see Shadow Vocabulary).
 - **Don't** use `grey-500` or a translucent grey (such as `grey-700/50`) for text that has to be read. Use `grey-600`.
 - **Don't** edit `assets/css/design-tokens.css` by hand.
 - **Don't** add a second typeface to the app UI or use `font-logo` outside the wordmark. The handwriting face belongs to the landing page only.

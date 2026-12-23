@@ -1036,9 +1036,9 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         phx-click={@event}
         phx-value-remote={to_string(remote)}
         class={[
-          "flex cursor-pointer items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-sm font-medium transition-colors",
+          "flex cursor-pointer items-center gap-1.5 rounded-xs px-2.5 py-1 text-sm font-medium transition-colors",
           if(@remote == remote,
-            do: "bg-white text-black shadow-[0_1px_2px_0_rgb(0_0_0/0.08)]",
+            do: "bg-white text-black",
             else: "text-grey-600 hover:text-grey-900"
           )
         ]}

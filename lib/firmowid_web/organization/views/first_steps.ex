@@ -289,7 +289,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         </div>
         <p
           :if={not @bank_connection_failed?}
-          class="flex min-h-16 items-center gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[1.35] text-black shadow-[0_1px_6px_0_rgba(0,0,0,0.02)]"
+          class="flex min-h-16 items-center gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[1.35] text-black shadow-small"
         >
           <Lucideicons.info class="size-4 shrink-0" aria-hidden="true" />
           {gettext("Read-only access. We see transfers, but we cannot make any payment.")}
@@ -1060,7 +1060,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       popover
       role="alertdialog"
       aria-labelledby="confirm_disconnect_ksef_title"
-      class="m-auto w-[min(90vi,32rem)] rounded-lg border border-grey-200 bg-white p-6 shadow-lg"
+      class="m-auto w-[min(90vi,32rem)] rounded-lg border border-grey-200 bg-white p-6 shadow-floating"
     >
       <h3 id="confirm_disconnect_ksef_title" class="text-lg font-semibold text-grey-900">
         {gettext("Confirm disconnection")}
@@ -1160,7 +1160,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     ~H"""
     <div
       role="alert"
-      class="flex min-h-19 items-start gap-3 rounded border border-grey-700/10 bg-brick-200 p-4 shadow-[0_1px_6px_0_rgba(0,0,0,0.02)]"
+      class="flex min-h-19 items-start gap-3 rounded border border-grey-700/10 bg-brick-200 p-4 shadow-small"
     >
       <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0 text-brick-700" aria-hidden="true" />
       <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm text-brick-700">

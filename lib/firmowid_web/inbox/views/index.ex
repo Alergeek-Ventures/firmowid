@@ -1055,7 +1055,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         kind="unstyled"
         navigate={AssistantNavigation.page_path()}
         aria-label={gettext("Ask Firmowid")}
-        class="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-black text-white shadow-[0_4px_16px_rgb(0_0_0/0.2)] md:hidden [body:has(:is(input,textarea):focus)_&]:hidden"
+        class="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-black text-white shadow-floating md:hidden [body:has(:is(input,textarea):focus)_&]:hidden"
       >
         <.figma_icon name="chat_bubble_left_ellipsis" class="size-6" />
       </.link>

@@ -108,8 +108,14 @@ defmodule Storybook.Tokens do
           <div class="flex size-24 items-center justify-center rounded-md bg-white shadow-card">
             <span class="font-mono text-xs text-grey-600">shadow-card</span>
           </div>
-          <div class="flex size-24 items-center justify-center rounded-md bg-white shadow-lg ring-1 ring-grey-700/10">
-            <span class="font-mono text-xs text-grey-600">shadow-lg</span>
+          <div class="flex size-24 items-center justify-center rounded-md border border-grey-200 bg-white shadow-small">
+            <span class="font-mono text-xs text-grey-600">shadow-small</span>
+          </div>
+          <div class="flex size-24 items-center justify-center rounded-md bg-white shadow-floating">
+            <span class="font-mono text-xs text-grey-600">shadow-floating</span>
+          </div>
+          <div class="flex size-24 items-center justify-center rounded-md bg-white shadow-sheet">
+            <span class="font-mono text-xs text-grey-600">shadow-sheet</span>
           </div>
           <div class="flex items-center gap-4 rounded-lg bg-black p-4 [--focus-ring:var(--color-white)]">
             <Button.button

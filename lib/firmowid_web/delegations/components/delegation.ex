@@ -114,7 +114,7 @@ defmodule FirmowidWeb.Delegations.Components.Delegation do
 
   def settlement_summary(assigns) do
     ~H"""
-    <section class="mt-6 rounded-lg bg-white p-5 shadow-sm">
+    <section class="mt-6 rounded-lg bg-white p-5 shadow-card">
       <h2 class="text-grey-600">{gettext("Summary")}</h2>
       <dl class="mt-6 space-y-3 text-sm">
         <.summary_row label={gettext("Journeys")} value={@document.transport_total} />

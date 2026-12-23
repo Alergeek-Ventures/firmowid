@@ -544,7 +544,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       popover
       role="alertdialog"
       aria-labelledby="confirm_disconnect_stripe_title"
-      class="m-auto w-[min(90vi,32rem)] rounded-lg border border-grey-200 bg-white p-6 shadow-lg"
+      class="m-auto w-[min(90vi,32rem)] rounded-lg border border-grey-200 bg-white p-6 shadow-floating"
     >
       <h3 id="confirm_disconnect_stripe_title" class="text-lg font-semibold text-grey-900">
         {gettext("Disconnect Stripe?")}

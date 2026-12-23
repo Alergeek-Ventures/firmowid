@@ -319,7 +319,7 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
       id="assistant-launcher"
       type="button"
       variant="special"
-      class="shadow-lg motion-safe:animate-fade-in max-md:hidden [body:has([data-assistant-entry])_&]:hidden"
+      class="shadow-floating motion-safe:animate-fade-in max-md:hidden [body:has([data-assistant-entry])_&]:hidden"
       phx-click="open"
       hidden={@open}
       aria-expanded={to_string(@open)}
