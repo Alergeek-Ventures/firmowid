@@ -54,7 +54,7 @@ defmodule FirmowidWeb.Support.Components.Form do
   def render(assigns) do
     ~H"""
     <div id={@id} phx-hook="SupportForm">
-      <.modal id="support-modal" on_cancel={hide_modal("support-modal")}>
+      <.modal id="support-modal" size="large" on_cancel={hide_modal("support-modal")}>
         <:header>
           <h2 class="mb-2 text-xl font-semibold">{gettext("Send us a message")}</h2>
           <p class="text-sm text-grey-700">

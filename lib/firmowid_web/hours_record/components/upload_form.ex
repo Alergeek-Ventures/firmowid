@@ -182,12 +182,12 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
       >
         {gettext("Send")}
       </.button>
-      <.modal id="hours-record-sign-warning">
+      <.modal id="hours-record-sign-warning" size="large">
         <:header>
-          <h2 id="hours-record-sign-warning-title" class="mb-6 font-bold">
+          <h2 id="hours-record-sign-warning-title" class="mb-2 text-xl/[1.3] font-medium text-black">
             {gettext("Check your hours before signing")}
           </h2>
-          <p id="hours-record-sign-warning-description">
+          <p id="hours-record-sign-warning-description" class="text-base/[1.35] text-black">
             {gettext(
               "Check the month, hours and your details in the downloaded document. Submitting the signed record will lock editing of this month's hours. Later changes require a correction or cancellation request to your organization administrators."
             )}
