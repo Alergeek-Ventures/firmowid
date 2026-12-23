@@ -1,6 +1,7 @@
 defmodule Firmowid.Timetracker.Session.Actions.EditCurrentUser do
   @moduledoc "Updates an unfrozen session after constraining it to the acting user."
 
+  alias Firmowid.Timetracker.Changes.RefuteOverlap
   alias Firmowid.Timetracker.Checks.HoursRecordNotSubmitted
   alias Firmowid.Timetracker.Session
 
@@ -26,6 +27,7 @@ defmodule Firmowid.Timetracker.Session.Actions.EditCurrentUser do
               )
           end
         end)
+        |> RefuteOverlap.before_action(opts)
 
       Ash.update(changeset, opts)
     end
