@@ -881,7 +881,7 @@ msgstr ""
 msgid "7 years"
 msgstr ""
 
-#: lib/firmowid_web/settings/components/tax_section.ex
+#: lib/firmowid_web/settings/utilities/tax_settings.ex
 #, elixir-autogen, elixir-format
 msgid "9% – small taxpayer"
 msgstr ""
@@ -1394,6 +1394,7 @@ msgid "Access to the organization has been temporarily blocked because the subsc
 msgstr ""
 
 #: lib/firmowid_web/settings/components/tax_section.ex
+#: lib/firmowid_web/settings/utilities/tax_settings.ex
 #, elixir-autogen, elixir-format
 msgid "Accident insurance contribution"
 msgstr ""
@@ -1979,6 +1980,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "After each payment, including an additional payment when switching to a higher Plan, the Service Provider issues an invoice in KSeF to the details provided at purchase. The Customer is responsible for the correctness of these details."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "After saving, Firmowid recalculates the expected tax and ZUS payments from these settings."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -3640,6 +3646,11 @@ msgstr ""
 msgid "CIT advance for %{period}"
 msgstr ""
 
+#: lib/firmowid_web/settings/utilities/tax_settings.ex
+#, elixir-autogen, elixir-format
+msgid "CIT rate"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "COO · Alergeek Ventures"
@@ -3967,6 +3978,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Change the sales invoice note"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Change the tax settings of the year"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -14430,6 +14446,11 @@ msgctxt "workplace"
 msgid "Partly remote"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Partner"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Partners"
@@ -16310,6 +16331,11 @@ msgstr ""
 msgid "Save the changes to the counterparty “%{name}” too?"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Save the tax settings of the year"
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Saved. Whatever was switched off comes back with a higher plan."
@@ -17012,6 +17038,7 @@ msgid "Setup"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/tax_section.ex
+#: lib/firmowid_web/settings/utilities/tax_settings.ex
 #, elixir-autogen, elixir-format
 msgctxt "profit share"
 msgid "Share"
@@ -18117,6 +18144,7 @@ msgctxt "income tax"
 msgid "Tax scale"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Tax year"
@@ -20199,6 +20227,11 @@ msgstr ""
 #: lib/firmowid/finances/expected_transaction/validations/manual.ex
 #, elixir-autogen, elixir-format
 msgid "The tax forecast keeps this expected transaction. It cannot be changed by hand."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The tax settings of this year are already saved. Ask the assistant to change them."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex

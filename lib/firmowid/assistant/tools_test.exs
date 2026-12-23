@@ -22,6 +22,7 @@ defmodule Firmowid.Assistant.ToolsTest do
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Invoicing.StripePayment.Worker.IssueInvoice
   alias Firmowid.Scope
+  alias Firmowid.Taxes
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.LeaveRequest
 
@@ -34,7 +35,7 @@ defmodule Firmowid.Assistant.ToolsTest do
                     copy_sales_invoice_to_draft)a
   @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
                   archive_member restore_member accept_leave_request decline_leave_request
-                  request_stripe_invoice)a
+                  request_stripe_invoice create_tax_year update_tax_year)a
 
   setup do
     owner = admin_fixture(%{plan: :przedsiebiorca})
@@ -578,6 +579,47 @@ defmodule Firmowid.Assistant.ToolsTest do
     end)
   end
 
+  test "an admin saves the tax settings of a year once, then replaces them", %{
+    owner: owner,
+    scope: scope
+  } do
+    admin = Scope.new!(owner, scope.tenant)
+    other = user_in_org_fixture(scope.tenant)
+    set_legal_form(admin, :civil_partnership)
+    partners = [tax_partner(owner, 60), tax_partner(other, 40)]
+    input = tax_input(%{"year" => 2030, "partners" => partners})
+
+    assert {:ok, result} = run(admin, :create_tax_year, %{"input" => input})
+    assert %{"id" => id} = Jason.decode!(result)
+    assert {:error, _reason} = run(admin, :create_tax_year, %{"input" => input})
+
+    # Shares that do not add up to 100 save nothing.
+    halves = tax_input(%{"partners" => [tax_partner(owner, 50), tax_partner(other, 40)]})
+    assert {:error, _reason} = run(admin, :update_tax_year, %{"id" => id, "input" => halves})
+
+    assert [%{vat_period: :monthly}] =
+             saved = Taxes.list_tax_years!(%{}, scope: admin, load: [:partners])
+
+    assert saved |> hd() |> shares() == [40, 60]
+
+    later =
+      tax_input(%{
+        "vat_period" => "quarterly",
+        "partners" => [tax_partner(owner, 70), tax_partner(other, 30)]
+      })
+
+    assert {:ok, _result} = run(admin, :update_tax_year, %{"id" => id, "input" => later})
+
+    assert [%{vat_period: :quarterly} = year] =
+             Taxes.list_tax_years!(%{}, scope: admin, load: [:partners])
+
+    assert shares(year) == [30, 70]
+
+    outsider = admin_fixture(%{plan: :przedsiebiorca})
+    stranger = Scope.new!(outsider, outsider.member.organization_id)
+    assert {:error, _reason} = run(stranger, :update_tax_year, %{"id" => id, "input" => input})
+  end
+
   test "another company's leave requests and Stripe payments are out of reach", %{scope: scope} do
     outsider = admin_fixture(%{plan: :przedsiebiorca})
     admin = Scope.new!(outsider, outsider.member.organization_id)
@@ -644,6 +686,39 @@ defmodule Firmowid.Assistant.ToolsTest do
       )
     )
   end
+
+  defp set_legal_form(scope, legal_form) do
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Core.update_organization!(%{legal_form: legal_form, is_vat_payer: true}, scope: scope)
+  end
+
+  # The arguments as the model sends them: every setting, null included.
+  defp tax_input(attributes) do
+    Map.merge(
+      %{
+        "vat_period" => "monthly",
+        "cit_rate" => nil,
+        "cit_advances" => nil,
+        "accident_insurance_rate" => "1.67"
+      },
+      attributes
+    )
+  end
+
+  defp tax_partner(user, share) do
+    %{
+      "member_id" => user.member.id,
+      "profit_share" => share,
+      "income_tax" => "flat_tax",
+      "lump_sum_rate" => nil,
+      "pit_advances" => "monthly",
+      "social_insurance" => "full",
+      "voluntary_sickness" => false
+    }
+  end
+
+  defp shares(year), do: year.partners |> Enum.map(&Decimal.to_integer(&1.profit_share)) |> Enum.sort()
 
   defp seed_leave(scope, attributes) do
     starts_on = Map.get(attributes, :starts_on, ~D[2030-01-07])

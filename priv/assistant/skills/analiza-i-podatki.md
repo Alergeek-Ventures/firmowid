@@ -116,7 +116,7 @@ sources:
 - Faktura kosztowa bez kwoty VAT nie daje naliczonego VAT i w CIT liczy się brutto.
 - Przychód z przychodzącego przelewu bez faktury prognoza liczy brutto tylko wtedy, gdy przelew jest pominięty, a analiza przypisała go do kategorii przychodów innej niż „Pozostałe przychody”, więc zawyża przychód podatnika VAT.
 - Asystent nie potwierdza ani nie cofa kategorii branżowej kontrahenta.
-- Asystent nie tworzy nowych tagów projektów, nie oznacza funkcji firmy, nie zapisuje roku i nie uruchamia klasyfikatora.
+- Asystent nie tworzy nowych tagów projektów, nie oznacza funkcji firmy i nie uruchamia klasyfikatora.
 
 ## Jak odpowiadać
 
@@ -144,6 +144,7 @@ sources:
 - Pytanie o ustawienia podatkowe: w skrypcie `run_script` albo bezpośrednio użyj `list_tax_years`.
 - Narzędzia `list_tax_years`, `suggest_tax_settings` i `forecast_taxes` wymagają roli „admin”.
 - Pytanie o podpowiedź ustawień: użyj `suggest_tax_settings`, ale propozycja z przelewów staje się ustawieniem dopiero po zapisaniu roku przez admina.
+- Prośba admina o zapis ustawień roku: użyj `create_tax_year` dla nowego roku albo `update_tax_year` dla zapisanego, a o brakujące wartości zapytaj.
 - Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue`, `typical_payment` i `cost_invoices_without_vat`.
 - Pytanie o typową wpłatę: `documents_amount` i `typical_payment` oznaczają zastąpienie kwoty medianą wpłat.
 - Pytanie o kurs waluty: tylko w skrypcie `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
@@ -161,5 +162,5 @@ sources:
 - Selektor nie zmienia przelewu wynagrodzenia ani faktury bez przelewu i bez oznaczenia pomijającego fakturowanie.
 - Nową kategorię tworzysz opcją „Nowa kategoria” po wpisaniu nazwy niepasującej do istniejącej; przypisuje się do tego wpisu.
 - Przypisanie czyścisz opcją „Wyczyść kategorie” w tym selektorze.
-- Ustawienia podatkowe roku zapisuje wyłącznie rola „admin” w karcie „Podatki i ZUS” w ustawieniach firmy.
+- Ustawienia podatkowe roku zapisuje wyłącznie rola „admin”: przez asystenta, po zatwierdzeniu karty, albo w karcie „Podatki i ZUS” w ustawieniach firmy.
 - Nieopłacone kwoty widać po najechaniu na słupek miesiąca w Trendach i pod kolumnami w Podsumowaniu, także po zawężeniu.

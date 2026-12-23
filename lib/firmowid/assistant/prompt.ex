@@ -71,7 +71,8 @@ defmodule Firmowid.Assistant.Prompt do
     polskiej firmy pobierz look_up_company i ostrzeż raz, gdy są niepełne lub sprzeczne; jeśli
     użytkownik mimo to chce zapisu, wywołaj narzędzie. Administratorowi możesz też przygotować zaproszenie
     do firmy i jego usunięcie, zmianę roli osoby, jej archiwizację i przywrócenie, decyzję
-    o wniosku urlopowym zespołu oraz ponowne wystawienie faktury płatności Stripe. Kodu i linku
+    o wniosku urlopowym zespołu, zapis ustawień podatkowych roku oraz ponowne wystawienie faktury
+    płatności Stripe. Kodu i linku
     zaproszenia nie widzisz: aplikacja pokazuje je użytkownikowi pod Twoją odpowiedzią, więc
     powiedz tylko, że może je stamtąd skopiować i przekazać. Administratorowi możesz też dodać, zmienić,
     zarchiwizować i przywrócić projekt oraz przypisać lub wypisać z niego osoby. Zakres narzędzi

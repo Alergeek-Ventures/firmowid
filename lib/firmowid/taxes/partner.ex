@@ -100,7 +100,8 @@ defmodule Firmowid.Taxes.Partner do
       where: [attribute_does_not_equal(:income_tax, :lump_sum)],
       message: gettext_noop("Only the lump sum on revenue has a rate to choose.")
 
-    validate one_of(:lump_sum_rate, @lump_sum_rates)
+    validate one_of(:lump_sum_rate, @lump_sum_rates),
+      message: gettext_noop("Choose the lump sum rate.")
 
     # Without own social contributions there is no sickness insurance to join.
     validate attribute_equals(:voluntary_sickness, false),

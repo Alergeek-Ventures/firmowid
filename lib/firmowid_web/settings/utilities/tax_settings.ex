@@ -66,6 +66,9 @@ defmodule FirmowidWeb.Settings.Utilities.TaxSettings do
   def setting_label(:social_insurance), do: "ZUS"
   def setting_label(:voluntary_sickness), do: gettext("Sickness insurance")
   def setting_label(:lump_sum_rate), do: gettext("Lump sum rate")
+  def setting_label(:cit_rate), do: gettext("CIT rate")
+  def setting_label(:accident_insurance_rate), do: gettext("Accident insurance contribution")
+  def setting_label(:profit_share), do: pgettext("profit share", "Share")
 
   @doc "The label of a setting's value, as its field in the card shows it."
   @spec value_label(atom(), term()) :: String.t()
@@ -76,11 +79,18 @@ defmodule FirmowidWeb.Settings.Utilities.TaxSettings do
   def value_label(:social_insurance, value), do: Keyword.fetch!(social_insurance_options(), value)
   def value_label(:voluntary_sickness, true), do: pgettext("sickness insurance", "On")
   def value_label(:voluntary_sickness, false), do: pgettext("sickness insurance", "Off")
-  def value_label(:lump_sum_rate, value), do: percent(value)
+  def value_label(:cit_rate, value), do: Keyword.fetch!(cit_rate_options(), value)
+
+  def value_label(setting, value) when setting in [:lump_sum_rate, :accident_insurance_rate, :profit_share],
+    do: percent(value)
 
   @doc "The options of a monthly or quarterly choice, as `value: label`."
   @spec period_options() :: keyword(String.t())
   def period_options, do: [monthly: pgettext("tax period", "Monthly"), quarterly: pgettext("tax period", "Quarterly")]
+
+  @doc "The options of the CIT rate, as `value: label`."
+  @spec cit_rate_options() :: keyword(String.t())
+  def cit_rate_options, do: [reduced: gettext("9% – small taxpayer"), standard: "19%"]
 
   @doc "The options of the CIT advances, as `value: label`."
   @spec cit_advances_options() :: keyword(String.t())

@@ -114,7 +114,9 @@ defmodule Firmowid.AiTools do
     :add_project_members,
     :remove_project_members,
     :archive_project,
-    :unarchive_project
+    :unarchive_project,
+    :create_tax_year,
+    :update_tax_year
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the

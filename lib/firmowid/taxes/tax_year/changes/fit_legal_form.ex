@@ -78,18 +78,22 @@ defmodule Firmowid.Taxes.TaxYear.Changes.FitLegalForm do
     end
   end
 
-  defp partners_error(:limited_company, []), do: nil
+  @doc """
+  Why the complete list of partners does not fit the legal form, as an untranslated message, or nil.
+  """
+  @spec partners_error(atom(), [%{profit_share: Decimal.t()}]) :: String.t() | nil
+  def partners_error(:limited_company, []), do: nil
 
-  defp partners_error(:limited_company, _partners),
+  def partners_error(:limited_company, _partners),
     do: gettext_noop("A limited company pays CIT itself and has no partners paying their own income tax.")
 
-  defp partners_error(:sole_proprietorship, [_owner] = partners), do: shares_error(partners)
+  def partners_error(:sole_proprietorship, [_owner] = partners), do: shares_error(partners)
 
-  defp partners_error(:sole_proprietorship, _partners), do: gettext_noop("A sole proprietorship has exactly one owner.")
+  def partners_error(:sole_proprietorship, _partners), do: gettext_noop("A sole proprietorship has exactly one owner.")
 
-  defp partners_error(:civil_partnership, [_first, _second | _rest] = partners), do: shares_error(partners)
+  def partners_error(:civil_partnership, [_first, _second | _rest] = partners), do: shares_error(partners)
 
-  defp partners_error(:civil_partnership, _partners), do: gettext_noop("A civil partnership has at least two partners.")
+  def partners_error(:civil_partnership, _partners), do: gettext_noop("A civil partnership has at least two partners.")
 
   defp shares_error(partners) do
     total = partners |> Enum.map(& &1.profit_share) |> Enum.reduce(Decimal.new(0), &Decimal.add/2)
