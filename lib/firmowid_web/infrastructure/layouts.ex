@@ -221,7 +221,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     ~H"""
     <span
       class={[
-        "flex size-6 shrink-0 items-center justify-center rounded-sm text-xs/none font-semibold",
+        "flex size-6 shrink-0 items-center justify-center rounded-sm text-caps-sm/none font-semibold",
         @class
       ]}
       aria-hidden="true"
@@ -261,7 +261,8 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   # Invoice screens keep their production design: the text scale does not apply to them.
   defp invoice_screen?(%{socket: %{view: view}} = assigns) do
     case Module.split(view) do
-      ["FirmowidWeb", "Invoicing", kind | _] when kind in ["SalesInvoices", "CostInvoices"] ->
+      ["FirmowidWeb", "Invoicing", kind | _]
+      when kind in ["SalesInvoices", "CostInvoices", "ProFormas"] ->
         true
 
       ["FirmowidWeb", "Invoicing", "Views", "Index"] ->
