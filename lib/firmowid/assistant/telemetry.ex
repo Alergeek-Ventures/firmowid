@@ -25,15 +25,21 @@ defmodule Firmowid.Assistant.Telemetry do
   @doc """
   Returns the ReqLLM options that mark the requests of one turn of `conversation`,
   run in `scope`, so that their events can be attributed. Each call starts a new trace.
+  `span` names what the model was called for.
   """
-  @spec request_options(%{:id => term(), optional(atom()) => term()}, Firmowid.Scope.t()) ::
+  @spec request_options(
+          %{:id => term(), optional(atom()) => term()},
+          Firmowid.Scope.t(),
+          String.t()
+        ) ::
           keyword()
-  def request_options(%{id: conversation_id}, %{actor: %{id: user_id}, tenant: organization_id}) do
+  def request_options(%{id: conversation_id}, %{actor: %{id: user_id}, tenant: organization_id}, span \\ "assistant_turn") do
     context = %{
       user_id: to_string(user_id),
       organization_id: to_string(organization_id),
       conversation_id: to_string(conversation_id),
-      trace_id: Ash.UUID.generate()
+      trace_id: Ash.UUID.generate(),
+      span: span
     }
 
     [telemetry: [extra_metadata: %{@context_key => context}]]
@@ -64,7 +70,7 @@ defmodule Firmowid.Assistant.Telemetry do
       %{
         "$ai_trace_id" => context.trace_id,
         "$ai_session_id" => context.conversation_id,
-        "$ai_span_name" => "assistant_turn",
+        "$ai_span_name" => context.span,
         "$ai_provider" => provider(metadata),
         "$ai_model" => model(metadata),
         "$ai_latency" => latency(measurements),

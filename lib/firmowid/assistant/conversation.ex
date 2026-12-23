@@ -1,3 +1,4 @@
+# credo:disable-for-this-file AshCredo.Check.Refactor.LargeResource
 defmodule Firmowid.Assistant.Conversation do
   @moduledoc "Assistant sessions, context and lifecycle owned by a user within an organization."
   use Ash.Resource,
@@ -7,11 +8,14 @@ defmodule Firmowid.Assistant.Conversation do
     extensions: [AshOban, AshStateMachine],
     notifiers: [Ash.Notifier.PubSub]
 
+  alias AshOban.Checks.AshObanInteraction
   alias Firmowid.Assistant
+  alias Firmowid.Assistant.Changes.AllowNotes
   alias Firmowid.Assistant.Changes.AppendMessage
   alias Firmowid.Assistant.Changes.EnforceQuestionLimit
   alias Firmowid.Assistant.Changes.MarkImpersonation
   alias Firmowid.Assistant.Changes.RecordApproval
+  alias Firmowid.Assistant.Changes.ReplaceNotes
   alias Firmowid.Assistant.Changes.SetAnalysisSubject
   alias Firmowid.Assistant.Changes.SetSubject
   alias Firmowid.Assistant.Transcript
@@ -60,6 +64,30 @@ defmodule Firmowid.Assistant.Conversation do
         worker_module_name Firmowid.Assistant.Conversation.Worker.Respond
         scheduler_module_name Firmowid.Assistant.Conversation.Scheduler.Respond
       end
+
+      trigger :take_notes do
+        action :take_notes
+        read_action :read_global
+        scheduler_cron "*/5 * * * *"
+        queue :assistant_notes
+        actor_persister :none
+        default_actor %{assistant_worker?: true}
+
+        # The conversation went quiet and the user wrote something since its last notes. One
+        # waiting for a decision is not over: the plan may be to forget what it said.
+        where expr(
+                status in [:idle, :failed] and updated_at < ago(10, :minute) and
+                  exists(messages, role == :user and inserted_at > parent(noted_until))
+              )
+
+        max_attempts 3
+        on_error :skip_notes
+        on_error_fails_job? true
+        timeout to_timeout(minute: 3)
+        lock_for_update? false
+        worker_module_name Firmowid.Assistant.Conversation.Worker.TakeNotes
+        scheduler_module_name Firmowid.Assistant.Conversation.Scheduler.TakeNotes
+      end
     end
   end
 
@@ -85,6 +113,10 @@ defmodule Firmowid.Assistant.Conversation do
     define :complete
     define :fail
     define :read_for_job, get_by: [:id]
+    define :read_global
+    define :take_notes
+    define :save_notes
+    define :skip_notes
   end
 
   actions do
@@ -111,6 +143,12 @@ defmodule Firmowid.Assistant.Conversation do
              )
     end
 
+    read :read_global do
+      description "Reads across organizations, for the scheduler of the notes."
+      multitenancy :allow_global
+      pagination keyset?: true
+    end
+
     create :start do
       description "Starts an independent conversation and enqueues its first response."
       primary? true
@@ -128,6 +166,7 @@ defmodule Firmowid.Assistant.Conversation do
       change AppendMessage, only_when_valid?: true
       change set_attribute(:run_id, &Ash.UUID.generate/0)
       change MarkImpersonation
+      change AllowNotes
       change run_oban_trigger(:respond)
     end
 
@@ -142,6 +181,7 @@ defmodule Firmowid.Assistant.Conversation do
       argument :subject_id, :uuid, allow_nil?: false
       change relate_actor(:user)
       change SetSubject, only_when_valid?: true
+      change AllowNotes
     end
 
     create :for_analysis do
@@ -164,6 +204,7 @@ defmodule Firmowid.Assistant.Conversation do
       argument :title, :string, allow_nil?: false, constraints: [max_length: 200]
       change relate_actor(:user)
       change SetAnalysisSubject, only_when_valid?: true
+      change AllowNotes
     end
 
     update :send_message do
@@ -187,6 +228,7 @@ defmodule Firmowid.Assistant.Conversation do
       change set_attribute(:error, nil)
       change set_attribute(:run_id, &Ash.UUID.generate/0)
       change MarkImpersonation
+      change AllowNotes
       change run_oban_trigger(:respond)
     end
 
@@ -202,6 +244,7 @@ defmodule Firmowid.Assistant.Conversation do
       change set_attribute(:error, nil)
       change set_attribute(:run_id, &Ash.UUID.generate/0)
       change MarkImpersonation
+      change AllowNotes
       change run_oban_trigger(:respond)
     end
 
@@ -278,6 +321,35 @@ defmodule Firmowid.Assistant.Conversation do
              end,
              only_when_valid?: true
     end
+
+    update :take_notes do
+      description "Writes notes of what the conversation said since its last ones."
+      transaction? false
+      require_atomic? false
+      accept []
+      manual Firmowid.Assistant.Actions.TakeNotes
+    end
+
+    update :save_notes do
+      description "Saves the notes of the messages up to `noted_until`."
+      accept []
+      require_atomic? false
+      argument :notes, {:array, :map}, allow_nil?: false
+      argument :outdated_ids, {:array, :uuid}, allow_nil?: false
+      argument :noted_until, :utc_datetime_usec, allow_nil?: false
+      # Stale once the user had it forgotten or a superuser joined (see `noted_until`).
+      change filter(expr(noted_until < ^arg(:noted_until)))
+      change set_attribute(:noted_until, arg(:noted_until))
+      change atomic_update(:updated_at, expr(updated_at))
+      change ReplaceNotes
+    end
+
+    update :skip_notes do
+      description "Keeps what the conversation said until now out of the notes."
+      accept []
+      change atomic_update(:noted_until, expr(if is_nil(noted_until), do: nil, else: now()))
+      change atomic_update(:updated_at, expr(updated_at))
+    end
   end
 
   policies do
@@ -291,8 +363,18 @@ defmodule Firmowid.Assistant.Conversation do
 
     # Only the assistant's storage/lifecycle actions accept AshOban's context.
     # This context is deliberately NOT passed to any financial tool.
-    policy action([:read_for_job, :respond, :append_response, :await_approval, :complete, :fail]) do
-      authorize_if AshOban.Checks.AshObanInteraction
+    policy action([
+             :read_for_job,
+             :read_global,
+             :respond,
+             :append_response,
+             :await_approval,
+             :complete,
+             :fail,
+             :take_notes,
+             :save_notes
+           ]) do
+      authorize_if AshObanInteraction
     end
 
     policy action([:start, :for_subject, :for_analysis]) do
@@ -305,6 +387,13 @@ defmodule Firmowid.Assistant.Conversation do
     end
 
     policy action([:read, :list, :send_message, :respond_to_plan]) do
+      authorize_if relates_to_actor_via(:user)
+    end
+
+    # The user forgets through `Firmowid.Assistant.Note`; a failed job passes over what it could
+    # not note.
+    policy action(:skip_notes) do
+      authorize_if AshObanInteraction
       authorize_if relates_to_actor_via(:user)
     end
 
@@ -326,13 +415,15 @@ defmodule Firmowid.Assistant.Conversation do
     prefix "assistant:conversation"
     transform fn notification -> {:assistant_updated, notification.data.id} end
     publish_all :create, [:id]
-    publish_all :update, [:id], except: [:respond]
+    publish_all :update, [:id], except: [:respond, :take_notes, :save_notes, :skip_notes]
   end
 
   changes do
     # Every write of the conversation is bound to the version it was made from. The manual
-    # run writes through these actions instead.
-    change optimistic_lock(:version), on: [:update], where: [negate(action_is(:respond))]
+    # run writes through these actions instead. Notes leave the conversation as the user sees it.
+    change optimistic_lock(:version),
+      on: [:update],
+      where: [negate(action_is([:respond, :take_notes, :save_notes, :skip_notes]))]
   end
 
   multitenancy do
@@ -354,6 +445,14 @@ defmodule Firmowid.Assistant.Conversation do
     attribute :error, :string
     attribute :run_id, :uuid
     attribute :approvals, :map, allow_nil?: false, default: %{}
+
+    attribute :noted_until, :utc_datetime_usec do
+      description """
+      Messages up to this moment are in the notes already or must not get there. Nil when the
+      assistant may not remember this conversation (see `Changes.AllowNotes`).
+      """
+    end
+
     timestamps()
   end
 
@@ -362,5 +461,6 @@ defmodule Firmowid.Assistant.Conversation do
     belongs_to :organization, Firmowid.Core.Organization, allow_nil?: false
     has_many :messages, Firmowid.Assistant.Message, sort: [id: :asc]
     has_many :attachments, Firmowid.Assistant.Attachment
+    has_many :notes, Firmowid.Assistant.Note
   end
 end

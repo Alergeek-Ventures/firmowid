@@ -1962,6 +1962,11 @@ msgctxt "tax"
 msgid "Advances"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "After a conversation the assistant notes what you decided, how you like to work and what tasks it did for you, and uses it in the next ones."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "After adding, the counterparty goes to the active list with its invoices."
@@ -2716,6 +2721,11 @@ msgstr ""
 msgid "Are you sure you want to delete this bank account? We will also delete the related transactions."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "Arrangement"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/trips.ex
 #, elixir-autogen, elixir-format
@@ -2857,6 +2867,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/controls.ex
 #, elixir-autogen, elixir-format
 msgid "Assistant is working…"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "Assistant's notes"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -4921,6 +4936,11 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "Completed task"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
@@ -5460,7 +5480,7 @@ msgstr ""
 msgid "Conversation history"
 msgstr ""
 
-#: lib/firmowid_web/assistant/components/controls.ex
+#: lib/firmowid_web/assistant/components/history.ex
 #, elixir-autogen, elixir-format
 msgid "Conversations"
 msgstr ""
@@ -9115,6 +9135,21 @@ msgstr ""
 msgid "Foreign tax residency requires individual tax and insurance assessment."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Forget"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "Forget this note"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "Forget this note for good?"
+msgstr ""
+
 #: lib/firmowid_web/auth/views/forgot_password.ex
 #: lib/firmowid_web/auth/views/login.ex
 #, elixir-autogen, elixir-format
@@ -12181,6 +12216,11 @@ msgstr ""
 msgid "Messages from the help form in the application (PostHog)"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Messages until now"
+msgstr ""
+
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Method being phased out"
@@ -13082,6 +13122,11 @@ msgstr ""
 msgid "No new counterparty is waiting for a decision"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "No notes yet."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "KRS"
@@ -13424,6 +13469,7 @@ msgstr ""
 msgid "Note:"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/history.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
@@ -13947,6 +13993,11 @@ msgstr ""
 #: lib/firmowid/delegations/delegation_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Open the business trip in Firmowid"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "Open the conversation"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -15421,6 +15472,11 @@ msgstr ""
 msgid "Rate | %{date}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Read an earlier conversation"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Read the document"
@@ -16536,6 +16592,11 @@ msgstr ""
 msgid "Search monthly salaries"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Search notes from earlier conversations"
+msgstr ""
+
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "Search organizations"
@@ -17222,6 +17283,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/history.ex
 #, elixir-autogen, elixir-format
 msgid "Show older conversations"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "Show older notes"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/account.ex
@@ -18923,6 +18989,11 @@ msgstr ""
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant on the most capable AI model"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "The assistant writes these after a conversation and reads them in the next ones. Only you can see them."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -22866,6 +22937,11 @@ msgstr ""
 msgid "What this role can do"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/history.ex
+#, elixir-autogen, elixir-format
+msgid "What to show"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "What worked then?"
@@ -26115,6 +26191,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "when you sign in with a Google account; when the counterparty list shows a company's website icon"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "will not become notes"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex

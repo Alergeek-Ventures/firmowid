@@ -158,6 +158,7 @@ config :firmowid, Oban,
   shutdown_grace_period: to_timeout(second: 25),
   queues: [
     assistant: 2,
+    assistant_notes: 1,
     bank_data: 1,
     requisition_checks: 1,
     invoicing: 1,

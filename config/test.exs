@@ -34,6 +34,7 @@ config :firmowid, FirmowidWeb.Core.Endpoint,
   server: false
 
 config :firmowid, Oban, testing: :inline
+config :firmowid, :assistant_notes_request_options, req_http_options: [plug: {Req.Test, :assistant_notes}]
 
 # Keep production retry counts, but do not sleep between mocked responses.
 config :firmowid, :bank_data_api_client,
@@ -123,7 +124,9 @@ config :phoenix_live_view,
 # application's supervisor in test, so a test that needs capture starts its own.
 config :posthog, test_mode: true
 
-config :req_llm, openai_api_key: "test-openai-api-key"
+config :req_llm,
+  openai_api_key: "test-openai-api-key",
+  openrouter_api_key: "test-openrouter-api-key"
 
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
