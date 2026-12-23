@@ -444,12 +444,12 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
           <div class="grid grid-cols-2 gap-5">
             <div class="space-y-1">
-              <p class="role-label">{gettext("Number of invoices")}</p>
+              <p class="role-label font-normal">{gettext("Number of invoices")}</p>
               <p class="role-body text-black">{kind.count}</p>
             </div>
 
             <div class="space-y-1">
-              <p class="role-label">{gettext("Average invoice amount")}</p>
+              <p class="role-label font-normal">{gettext("Average invoice amount")}</p>
               <p class="role-amount text-black">{money_to_string(kind.average)}</p>
             </div>
           </div>
