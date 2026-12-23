@@ -5,6 +5,7 @@ defmodule Firmowid.Assistant do
 
   alias Firmowid.Assistant.Attachment
   alias Firmowid.Assistant.Message
+  alias Firmowid.Assistant.Note
   alias Firmowid.Billing.Month
 
   require Ash.Query
@@ -47,6 +48,11 @@ defmodule Firmowid.Assistant do
 
     resource Message do
       define :list_messages, action: :list
+    end
+
+    resource Note do
+      define :list_notes, action: :list
+      define :forget_notes, action: :forget, args: [:ids]
     end
   end
 

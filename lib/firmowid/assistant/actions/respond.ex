@@ -7,6 +7,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
   alias Firmowid.Assistant.CodeMode
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.InvoiceCard
+  alias Firmowid.Assistant.Memory
   alias Firmowid.Assistant.Prompt
   alias Firmowid.Assistant.Telemetry
   alias Firmowid.Assistant.ToolPolicy
@@ -30,15 +31,18 @@ defmodule Firmowid.Assistant.Actions.Respond do
             do: %{scope | actor: Core.mark_impersonated(scope.actor)},
             else: scope
 
-        stream(conversation, scope, opts, tool_context(changeset))
+        stream(conversation, scope, opts, impersonated?(changeset))
 
       {:error, :actor_tenant_mismatch} ->
         {:ok, Conversation.fail!(conversation, %{reason: "access_revoked"}, opts)}
     end
   end
 
-  defp stream(conversation, scope, opts, tool_context) do
+  defp stream(conversation, scope, opts, impersonated?) do
     tools = ToolPolicy.tools(scope)
+    tool_context = tool_context(impersonated?)
+    remembers? = not impersonated? and Memory.available?(scope.actor)
+    notes = if remembers?, do: Memory.notes(scope)
     {model, llm_opts} = LLM.assistant_choice(scope)
 
     messages =
@@ -55,13 +59,15 @@ defmodule Firmowid.Assistant.Actions.Respond do
         otp_app: :firmowid,
         model: model,
         tools: Enum.map(tools, & &1.name),
-        extra_tools: [InvoiceCard.tool(scope) | CodeMode.tools(scope, tool_context)],
+        extra_tools:
+          [InvoiceCard.tool(scope) | CodeMode.tools(scope, tool_context)] ++
+            if(remembers?, do: Memory.tools(scope), else: []),
         actor: scope.actor,
         tenant: scope.tenant,
         # Only the analytics source, never the worker's private AshOban authorization context.
         context: tool_context,
-        system_prompt: fn _opts -> system_prompt(scope.actor) end,
-        approve_tool_call: fn call, _context -> approve(call, tools) end,
+        system_prompt: fn _opts -> system_prompt(conversation, scope.actor, notes) end,
+        approve_tool_call: fn call, _context -> approve(call, tools, remembers?) end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
         approvals: ToolPolicy.approvals(conversation.approvals),
         req_llm_opts: Telemetry.request_options(conversation, scope) ++ llm_opts,
@@ -79,23 +85,30 @@ defmodule Firmowid.Assistant.Actions.Respond do
   end
 
   # Scripts only read, whatever they call, and a card only shows an invoice.
-  defp approve(call, tools) do
-    if call.name in [InvoiceCard.name() | CodeMode.names()],
-      do: :ok,
-      else: ToolPolicy.approve(call, tools)
+  defp approve(call, tools, remembers?) do
+    cond do
+      call.name in [InvoiceCard.name() | CodeMode.names()] -> :ok
+      remembers? and call.name in Memory.read_tools() -> :ok
+      remembers? and call.name == Memory.forget_tool() -> :ask
+      true -> ToolPolicy.approve(call, tools)
+    end
   end
 
   # Every iteration of a turn sends the same tools and instructions first. Marking the end of the
   # instructions lets Anthropic's models read that prefix from their cache, for a fraction of
   # the price, on every iteration after the first; other providers ignore the mark.
-  defp system_prompt(actor) do
-    [ContentPart.text(Prompt.system(actor), %{cache_control: %{type: "ephemeral"}})]
+  # The notes come after that mark, with their own, so a new note leaves the longer part cached.
+  defp system_prompt(conversation, actor, notes) do
+    memory = notes && Prompt.memory(notes, not is_nil(conversation.noted_until))
+
+    for text <- [Prompt.system(actor) | List.wrap(memory)],
+        do: ContentPart.text(text, %{cache_control: %{type: "ephemeral"}})
   end
 
-  # A superuser's session as the user reports nothing for that user, and the actor is loaded
-  # without token claims, so the queued job says whether it was started under impersonation.
-  defp tool_context(changeset) do
-    if impersonated?(changeset), do: %{}, else: %{analytics_source: :assistant}
+  # A superuser's session as the user reports nothing for that user, and the worker's actor
+  # carries no token claims, so the queued job says whether it was started under impersonation.
+  defp tool_context(impersonated?) do
+    if impersonated?, do: %{}, else: %{analytics_source: :assistant}
   end
 
   defp impersonated?(changeset) do

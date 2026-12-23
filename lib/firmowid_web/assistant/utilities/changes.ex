@@ -104,7 +104,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_project edit_project add_project_members remove_project_members archive_project unarchive_project
               create_tax_year update_tax_year
               confirm_counterparty_categories forget_counterparty_categories
-              create_analysis_tag rename_analysis_tag set_analysis_tag_overhead)
+              create_analysis_tag rename_analysis_tag set_analysis_tag_overhead
+              forget_notes)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -924,6 +925,19 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       saved
       |> Taxes.changeset_to_update_tax_year(input, scope: scope)
       |> tax_year_changes(saved, scope)
+    end
+  end
+
+  # A note's id that is gone or not the user's makes the card unavailable.
+  defp preview("forget_notes", %{"note_ids" => ids}, scope) when is_list(ids) do
+    with {:ok, notes} <-
+           result(Assistant.list_notes(%{ids: ids, level: 0}, scope: scope, page: false)),
+         true <- length(notes) == length(Enum.uniq(ids)) do
+      {:ok, [],
+       Enum.map(notes, &change(gettext("Note"), &1.text, nil)) ++
+         [change(gettext("Messages until now"), nil, gettext("will not become notes"))]}
+    else
+      _missing -> :error
     end
   end
 

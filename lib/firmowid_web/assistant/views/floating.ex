@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Firmowid.Assistant
+  alias Firmowid.Assistant.Memory
   alias Firmowid.Ksef
   alias FirmowidUI.Invoicing.Issuance
   alias FirmowidWeb.Analysis.Utilities.Navigation, as: AnalysisNavigation
@@ -27,6 +28,8 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
 
   @max_files 10
 
+  @no_notes %{shown?: false, entries: [], more?: false, cursor: nil}
+
   @impl true
   def mount(_params, session, socket) do
     socket =
@@ -44,7 +47,8 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
             open: page?,
             open_invoice: nil,
             document_error: nil,
-            ksef_subscribed?: false
+            ksef_subscribed?: false,
+            notes: if(Memory.available?(socket.assigns.current_user), do: @no_notes)
           )
           |> allow_files()
           |> load_history()
@@ -148,6 +152,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           conversation_id={@conversation_id}
           open={@history_open?}
           more?={@history_more?}
+          notes={@notes}
         />
       </div>
       <.invoice_panel
@@ -198,6 +203,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           conversation_id={@conversation_id}
           open={@history_open?}
           more?={@history_more?}
+          notes={@notes}
         />
         <.conversation
           role={@current_user.member.role}
@@ -388,7 +394,31 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
 
   def handle_event("history", _params, socket) do
     socket = if socket.assigns.history_open?, do: socket, else: load_history(socket)
-    {:noreply, assign(socket, :history_open?, !socket.assigns.history_open?)}
+
+    {:noreply,
+     assign(socket,
+       history_open?: !socket.assigns.history_open?,
+       notes: socket.assigns.notes && @no_notes
+     )}
+  end
+
+  def handle_event("history_view", %{"view" => "notes"}, socket), do: {:noreply, load_notes(socket)}
+
+  def handle_event("history_view", _params, socket), do: {:noreply, assign(socket, :notes, @no_notes)}
+
+  def handle_event("older_notes", _params, socket) do
+    {:noreply, load_notes(socket, socket.assigns.notes.cursor)}
+  end
+
+  def handle_event("forget_note", %{"id" => id}, socket) do
+    case Assistant.forget_notes([id], scope: socket.assigns.ash_scope) do
+      :ok ->
+        entries = Enum.reject(socket.assigns.notes.entries, &(&1.id == id))
+        {:noreply, assign(socket, :notes, %{socket.assigns.notes | entries: entries})}
+
+      {:error, error} ->
+        operation_error(error, socket)
+    end
   end
 
   def handle_event("older_conversations", _params, socket) do
@@ -848,6 +878,23 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
 
   defp client_conversation_id(nil), do: "new"
   defp client_conversation_id(conversation), do: conversation.id
+
+  defp load_notes(socket, cursor \\ nil) do
+    pagination = if cursor, do: [limit: 20, after: cursor], else: [limit: 20]
+    scope = socket.assigns.ash_scope
+
+    page =
+      Assistant.list_notes!(%{user_id: scope.actor.id, level: 0}, scope: scope, page: pagination)
+
+    last = List.last(page.results)
+
+    assign(socket, :notes, %{
+      shown?: true,
+      entries: if(cursor, do: socket.assigns.notes.entries, else: []) ++ page.results,
+      more?: page.more?,
+      cursor: if(last, do: last.__metadata__.keyset)
+    })
+  end
 
   defp load_history(socket, cursor \\ nil) do
     pagination = if cursor, do: [limit: 20, after: cursor], else: [limit: 20]

@@ -113,7 +113,7 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
   def page_history_header(assigns) do
     ~H"""
     <header class="flex flex-none items-center justify-between gap-2 ps-4 pe-2 min-block-13">
-      <h1 class="text-base/tight font-medium">{gettext("Conversations")}</h1>
+      <h1 class="text-base/tight font-medium">{gettext("History")}</h1>
       <.icon_button
         label={gettext("Back to the conversation")}
         class="min-block-9 min-inline-9 pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
