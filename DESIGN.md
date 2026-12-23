@@ -417,12 +417,13 @@ shadows, and write the token, not its value.
 
 - **Card** (`shadow-card`): self-contained records and settings groups only.
 - **Overlay** (`shadow-small`, `0 1px 6px` black at 2%, with a 1px `grey-200` border): menus,
-  dropdowns, small popovers, the chart bubble, project suggestions, the recording bar, the expense
+  dropdowns, small popovers, the chart bubble, project suggestions, the expense
   menu, "back to top". Modals in the old default size and toasts have a faint ring in place of the
   border; a `size="large"` modal has neither shadow nor ring (see Modals).
 - **Floating window** (`shadow-floating`): the Assistant's window, history and button (also the
-  round one in Skrzynka on phones), the disconnect confirmations of KSeF and Stripe, and the
-  "acting as another user" bar.
+  round one in Skrzynka on phones), the disconnect confirmations of KSeF and Stripe, the
+  recording bar and the "acting as another user" bar. Dark floating elements take the floating
+  shadow and no border.
 - **Bottom panel** (`shadow-sheet`, `0 -4px 24px` black at 12%): panels drawn up from the bottom
   of a phone screen.
 - **Paper** (`shadow-paper`): the company card of onboarding only
