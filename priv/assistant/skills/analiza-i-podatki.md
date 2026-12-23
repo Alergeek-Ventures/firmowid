@@ -30,7 +30,8 @@ sources:
 - Przełącznik przy „Podsumowanie” i „Trendy” zawęża oba widoki naraz do projektu, własnej kategorii, „Firma” albo „Podatki”; funkcje firmy liczą się w „Firma”.
 - Kliknięcie domkniętego miesiąca w Trendach całej firmy otwiera Podsumowanie zawężone do tego miesiąca.
 - W Trendach po zawężeniu kliknięcie miesiąca nie otwiera Podsumowania.
-- Przy przelewie dopasowanym albo pominiętym odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania, zawężone do kategorii jego faktur albo przelewu.
+- Przy przelewie z przypisaniem do projektu, firmy albo podatków odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania zawężone do tych przypisań jego faktur albo przelewu; bez takiego przypisania odnośnika nie ma.
+- Dla ról „księgowość” i „admin” menu kontrahenta przy kategorii w Podsumowaniu pokazuje sekcję „Dokumenty”: do trzech największych dokumentów z pokazanych miesięcy, a przycisk „Pokaż wszystkie (liczba)” rozwija pozostałe. Każdy dokument otwiera swoją fakturę albo przelew, a powrót prowadzi do analizy.
 - Gdy adres określa kilka zawężeń naraz, przycisk przełącznika pokazuje pierwsze z nich i liczbę pozostałych.
 - Po zawężeniu bez wpisów ani nieopłaconych faktur objętych zawężeniem w pokazanych miesiącach aplikacja zamiast liczb pokazuje informację o ich braku.
 - Ustawienia podatkowe są w ustawieniach firmy pod adresem /ustawienia, w karcie „Podatki i ZUS”, osobno dla każdego roku.
