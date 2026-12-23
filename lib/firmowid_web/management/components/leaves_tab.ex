@@ -370,19 +370,17 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         {LeavePresentation.format_range(@request.starts_on, @request.ends_on)}
       </span>
 
-      <.badge class={leave_status_badge_styles(@request.status)}>
-        {LeavePresentation.status_label(@request.status)}
-      </.badge>
+      <%!-- From 768px the statuses start on one line, like a table column. --%>
+      <span class="flex shrink-0 md:w-24">
+        <.badge class={leave_status_badge_styles(@request.status)}>
+          {LeavePresentation.status_label(@request.status)}
+        </.badge>
+      </span>
     </li>
     """
   end
 
-  defp leave_status_badge_styles(status) do
-    [
-      "w-31 justify-center",
-      LeavePresentation.status_badge_styles(status)
-    ]
-  end
+  defp leave_status_badge_styles(status), do: LeavePresentation.status_badge_styles(status)
 
   defp attachment_url(%{blob: %{url: url}}) when is_binary(url), do: url
   defp attachment_url(_), do: nil

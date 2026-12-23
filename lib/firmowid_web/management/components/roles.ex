@@ -45,7 +45,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
 
   def role_badge(assigns) do
     ~H"""
-    <.badge class={["min-w-28 justify-center", role_badge_styles(@role), @class]}>
+    <.badge class={[role_badge_styles(@role), @class]}>
       {UserRole.label(@role)}{render_slot(@inner_block)}
     </.badge>
     """
@@ -90,7 +90,9 @@ defmodule FirmowidWeb.Management.Components.Roles do
       </.button>
 
       <div class="flex items-center gap-4">
-        <.role_badge role={@invite.role} />
+        <span class="flex md:w-32">
+          <.role_badge role={@invite.role} />
+        </span>
 
         <.button
           type="button"
