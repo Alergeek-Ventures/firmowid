@@ -105,6 +105,7 @@ defmodule FirmowidWeb do
       import FirmowidWeb.DesignSystem.Components.IconButton
       import FirmowidWeb.DesignSystem.Components.Menu
       import FirmowidWeb.DesignSystem.Components.PageActions
+      import FirmowidWeb.DesignSystem.Components.SegmentBar
       import FirmowidWeb.DesignSystem.Components.Tabs
       import FirmowidWeb.DesignSystem.Components.Tooltip
       # HTML escaping functionality
