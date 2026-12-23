@@ -207,7 +207,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
         <div
           id="app-sidebar-account"
           style="display: none"
-          class="fixed bottom-14 left-3 z-50 w-58 origin-bottom flex-col rounded-sm bg-grey-950 p-2 shadow-small ring-1 ring-grey-800 transition-[opacity,scale] duration-150 ease-out ring-inset motion-reduce:transition-none max-md:inset-x-3 max-md:w-auto starting:scale-95 starting:opacity-0"
+          class="fixed bottom-14 left-3 z-50 w-58 origin-bottom flex-col rounded-[8px] bg-grey-950 p-2 shadow-small ring-1 ring-grey-800 transition-[opacity,scale] duration-150 ease-out ring-inset motion-reduce:transition-none max-md:inset-x-3 max-md:w-auto starting:scale-95 starting:opacity-0"
         >
           <Layouts.account_menu
             current_user={@current_user}
