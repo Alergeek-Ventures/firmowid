@@ -9,11 +9,11 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorker do
   result, with each register's answer for a NIP, is stored on the counterparty or
   the organization, and the inbox lists the problems.
 
-  The daily cron run (no `organization_id`) queues one job per organization,
+  The morning cron runs (no `organization_id`) queue one job per organization,
   which re-checks every counterparty and the organization's NIP never checked
   or last checked more than a week ago. A job with `counterparty_id` checks that
   counterparty only. When a register does not answer, the failure is reported
-  (`Degradation`), the previous result stays and the next daily run tries again.
+  (`Degradation`), the previous result stays and the next run tries again.
   """
   use Oban.Worker, queue: :vat_id_checks, max_attempts: 3
 
