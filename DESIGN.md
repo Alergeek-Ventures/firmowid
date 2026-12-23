@@ -227,7 +227,7 @@ reserved for the two sides of the ledger: rust for money going out (costs and
 purchases) and deep sea teal for money coming in (sales and revenue). When you
 see colour, it tells you which side of the book you are looking at.
 
-Components are warm and tactile. Secondary actions and status badges use
+Components are warm and tactile. Secondary actions and status pills use
 pastel tonal fills instead of hard outlines. Corners are gently rounded
 (multiples of 4, 4px almost everywhere). The page is flat by default: white surfaces sit on the
 grey canvas through tonal contrast, and a shadowed card is used only in the
@@ -459,8 +459,8 @@ their own review, so they stay as they are everywhere: the searchable select's l
 (`0 2px 8px` black at 15%), tooltips (`0 2px 8px` black at 8%), and the invoice source and bank
 badges (2.286px and 2px corners). Invoice screens keep their own shadows.
 
-**Status and tag labels** take 4px corners (`badge`, see Components). Hand-made full pills of this
-kind outside invoices change when their screen is redesigned.
+**Waiting for the components stage.** Status and tag pills outside invoices are still mixed, some
+with 4px corners and some full; which it is gets decided there.
 
 **Exceptions.** The cookie banner keeps `shadow-2xl`, because it also shows on the landing page. The
 black strip under the cookie banner on the sign-in pages is painted with a shadow
@@ -639,7 +639,7 @@ Text fields signal focus with their border (`grey-700`) instead of an outline.
 - **Small** (30px, `h-7.5`): toolbar, table, card and row actions; 8px side padding, 14px medium text, 16px icon, 6px between icon and text.
 - **Icon only**: a 36px or 30px square with the icon centred (`icon_button`).
 - Heights are fixed, not grown from padding. 44px touch targets are only for phone screens where an employee flow needs them.
-- **Chip** (24px, `h-6`): status badges and compact toggles.
+- **Chip** (24px, `h-6`): status chips and compact toggles.
 - Text fields are about 34px tall today; when a field sits in a row with buttons, match the button size explicitly.
 
 ## Shapes
@@ -734,7 +734,7 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 | Text link | `Link.link kind="text"` | Figma's "Link": Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
-| Status | `badge` | 24px tag with 4px corners, never a full pill. `neutral` (grey): waiting or in progress. `success` (green): paid or done. `danger`: failed or rejected. `cost` and `sales` (rust, teal) name the ledger side only, never a state. |
+| Status | `badge` | 24px pill; tones `neutral`, `success`, `danger`, `cost`, `sales`. |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
