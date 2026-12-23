@@ -49,7 +49,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
     filters = %{
       only_over_limit?: Navigation.parse_only_over_limit?(parsed),
-      missing_step: Navigation.parse_missing_step(parsed),
+      steps: Navigation.parse_steps(parsed),
       billing_stage: Navigation.parse_billing_stage(parsed),
       sign_in: Navigation.parse_sign_in(parsed)
     }
@@ -72,7 +72,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
       |> assign(:now, now)
       |> assign(:current_month, current_month)
       |> assign(:form, to_form(%{"tylko_nadwyzki" => filters.only_over_limit?}))
-      |> assign(:filter_form, to_form(Map.take(parsed, ~w(brakuje rozliczenie logowanie sortuj))))
+      |> assign(:filter_form, to_form(Map.take(parsed, ~w(rozliczenie logowanie sortuj))))
       |> assign(:total_count, length(organizations))
       |> assign(:rows, rows)
 
@@ -90,8 +90,14 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
     params =
       Map.merge(
         socket.assigns.params,
-        Map.take(filters, ~w(brakuje rozliczenie logowanie sortuj))
+        Map.take(filters, ~w(rozliczenie logowanie sortuj))
       )
+
+    {:noreply, push_patch(socket, to: Navigation.settlements_path(params))}
+  end
+
+  def handle_event("cycle_step", %{"krok" => key}, socket) do
+    params = Navigation.cycle_step(socket.assigns.params, key)
 
     {:noreply, push_patch(socket, to: Navigation.settlements_path(params))}
   end
@@ -152,19 +158,8 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
           for={@filter_form}
           id="organization-filters"
           phx-change="filter"
-          class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          class="grid gap-3 sm:grid-cols-3"
         >
-          <.input
-            field={@filter_form[:brakuje]}
-            type="select"
-            label={gettext("Missing step")}
-            options={[
-              {gettext("All organizations"), ""}
-              | Enum.map(Navigation.step_values(), fn {value, step} ->
-                  {SettlementComponents.step_label(step), value}
-                end)
-            ]}
-          />
           <.input
             field={@filter_form[:rozliczenie]}
             type="select"
@@ -197,7 +192,22 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
           />
         </.form>
 
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
+          <div id="step-filters" class="flex items-center gap-3">
+            <span class="text-sm text-grey-700">{gettext("Steps:")}</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <.button
+                :for={{key, step} <- Navigation.step_values()}
+                type="button"
+                variant="filter"
+                data-active={is_map_key(@filters.steps, step)}
+                phx-click="cycle_step"
+                phx-value-krok={key}
+              >
+                {step_filter_label(step, @filters.steps[step])}
+              </.button>
+            </div>
+          </div>
           <div class="flex items-center gap-3">
             <span class="text-sm text-grey-700">{gettext("Plan:")}</span>
             <div class="flex flex-wrap items-center gap-2">
@@ -213,7 +223,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
               </.button>
             </div>
           </div>
-          <p class="text-sm text-grey-700 tabular-nums">
+          <p class="ms-auto text-sm text-grey-700 tabular-nums">
             {gettext("%{shown} of %{total} organizations", shown: length(@rows), total: @total_count)}
           </p>
         </div>
@@ -371,7 +381,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
   defp matches_filters?(row, filters, now) do
     (not filters.only_over_limit? or row.over_limit?) and
-      (is_nil(filters.missing_step) or row.steps[filters.missing_step] != :done) and
+      Enum.all?(filters.steps, fn {step, has?} -> row.steps[step] == :done == has? end) and
       matches_billing_stage?(row, filters.billing_stage) and
       matches_sign_in?(row.last_sign_in_at, filters.sign_in, now)
   end
@@ -398,6 +408,15 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   defp columns_styles do
     "lg:grid-cols-[minmax(0,1.5fr)_9rem_minmax(0,1.1fr)_minmax(0,0.9fr)]"
   end
+
+  # The chip names what the list shows now, so its two active states cannot be confused.
+  defp step_filter_label(step, nil), do: SettlementComponents.step_label(step)
+  defp step_filter_label(:bank, true), do: gettext("With a bank")
+  defp step_filter_label(:bank, false), do: gettext("Without a bank")
+  defp step_filter_label(:ksef, true), do: gettext("With KSeF")
+  defp step_filter_label(:ksef, false), do: gettext("Without KSeF")
+  defp step_filter_label(:activity, true), do: gettext("With activity")
+  defp step_filter_label(:activity, false), do: gettext("Without activity")
 
   defp billing_stage_filter_label(:welcome_period), do: gettext("Welcome period")
   defp billing_stage_filter_label(source), do: billing_source_label(source)

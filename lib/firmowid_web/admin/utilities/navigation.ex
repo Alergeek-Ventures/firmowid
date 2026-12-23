@@ -8,10 +8,12 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   alias Firmowid.Billing.PlanCatalog
   alias FirmowidWeb.Infrastructure.Utilities.QueryParams
 
-  @list_param_keys ~w(szukaj plan tylko_nadwyzki brakuje rozliczenie logowanie sortuj)
+  @list_param_keys ~w(szukaj plan tylko_nadwyzki bank ksef aktywnosc rozliczenie logowanie sortuj)
   @detail_param_keys ~w(miesiac)
   @param_atom_keys %{
-    "brakuje" => :brakuje,
+    "aktywnosc" => :aktywnosc,
+    "bank" => :bank,
+    "ksef" => :ksef,
     "logowanie" => :logowanie,
     "miesiac" => :miesiac,
     "rozliczenie" => :rozliczenie,
@@ -84,7 +86,7 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
 
   @sorts [{"rejestracja", :registration}, {"logowanie", :last_sign_in}]
 
-  @doc "Returns the URL values of the missing step filter, in the order of the steps."
+  @doc "Returns the query params of the step filters, in the order of the steps."
   @spec step_values() :: [{String.t(), atom()}]
   def step_values, do: @steps
 
@@ -100,9 +102,27 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   @spec sort_values() :: [{String.t(), atom()}]
   def sort_values, do: @sorts
 
-  @doc "Parses the missing step filter from list query params."
-  @spec parse_missing_step(map()) :: atom() | nil
-  def parse_missing_step(params) when is_map(params), do: find_value(@steps, params["brakuje"])
+  @doc """
+  Parses the step filters from list query params: `true` keeps the organizations that have
+  the step, `false` the ones that miss it. Steps without a filter are absent.
+  """
+  @spec parse_steps(map()) :: %{atom() => boolean()}
+  def parse_steps(params) when is_map(params) do
+    for {key, step} <- @steps,
+        params[key] in ["tak", "nie"],
+        into: %{},
+        do: {step, params[key] == "tak"}
+  end
+
+  @doc "Moves the filter of one step on: organizations that have it, that miss it, all again."
+  @spec cycle_step(map(), String.t()) :: map()
+  def cycle_step(params, key) when is_map(params) and key in ["bank", "ksef", "aktywnosc"] do
+    case params[key] do
+      "tak" -> Map.put(params, key, "nie")
+      "nie" -> Map.delete(params, key)
+      _off -> Map.put(params, key, "tak")
+    end
+  end
 
   @doc "Parses the billing stage filter from list query params."
   @spec parse_billing_stage(map()) :: atom() | nil
