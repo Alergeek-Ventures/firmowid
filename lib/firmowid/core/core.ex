@@ -200,6 +200,72 @@ defmodule Firmowid.Core do
       ]
     end
 
+    tool :create_organization_invite, OrganizationInvite, :create do
+      annotations title: "Invite a person to the company",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Create an invitation to join the company with the given role: employee, sales_invoicing, " <>
+                    "invoicing, accountant or admin. It works once and expires after a week. The result never " <>
+                    "contains the invite code or link: the app shows both to the user under your answer, and the " <>
+                    "user passes them on, as no email is sent. Only an admin can invite."
+
+      select [:id, :role, :expires_at]
+    end
+
+    tool :delete_organization_invite, OrganizationInvite, :destroy do
+      annotations title: "Delete an invitation",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  open_world_hint: false
+
+      description "Delete an unused invitation for good, so its code stops working. Pass the id from " <>
+                    "list_organization_invites. Only an admin can delete invitations."
+
+      select [:id, :role, :expires_at]
+    end
+
+    tool :change_member_role, Member, :update_role do
+      annotations title: "Change a person's role",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  open_world_hint: false
+
+      description "Set a person's role in the company: employee, sales_invoicing, invoicing, accountant or " <>
+                    "admin. Pass the membership id from list_members. An admin cannot change their own role or " <>
+                    "the company owner's."
+
+      select [:id, :role]
+    end
+
+    tool :archive_member, Member, :archive do
+      annotations title: "Archive a person",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  open_world_hint: false
+
+      description "Archive a person: they lose access to the company at once, their records stay, and every " <>
+                    "unused invitation of the company is deleted. Pass the membership id from list_members. An " <>
+                    "admin cannot archive themselves or the company owner. restore_member undoes it, except for " <>
+                    "the deleted invitations."
+
+      select [:id, :archived_at]
+    end
+
+    tool :restore_member, Member, :unarchive do
+      annotations title: "Restore an archived person",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Restore an archived person, who regains access to the company with the role they had. Pass " <>
+                    "the membership id from list_members. A membership without user_id cannot be restored, " <>
+                    "because its account was deleted."
+
+      select [:id, :role, :archived_at]
+    end
+
     tool :get_organization, Organization, :current do
       annotations title: "Get company settings",
                   read_only_hint: true,
@@ -745,6 +811,15 @@ defmodule Firmowid.Core do
   end
 
   @doc """
+  Marks a user loaded outside a session as one a superuser works as, so that the policies
+  reading `impersonator_id/1` also refuse what a background job does in that session. The job
+  knows that the session was a superuser's, not whose, so the claim holds `true`.
+  """
+  @spec mark_impersonated(User.t()) :: User.t()
+  def mark_impersonated(%User{} = user),
+    do: Ash.Resource.put_metadata(user, :token_claims, %{@impersonator_claim => true})
+
+  @doc """
   Loads the member the user works as, whose organization is the tenant and which
   policies read the actor's role from.
 
@@ -781,7 +856,7 @@ defmodule Firmowid.Core do
   The superuser signed in as the user, read from the claims of their session token
   (see `impersonation_claims/1`); `nil` in the user's own session.
   """
-  @spec impersonator_id(User.t() | map()) :: binary() | nil
+  @spec impersonator_id(User.t() | map()) :: binary() | true | nil
   def impersonator_id(%User{__metadata__: metadata}), do: impersonator_id(Map.get(metadata, :token_claims, %{}))
 
   def impersonator_id(claims) when is_map(claims), do: Map.get(claims, @impersonator_claim)

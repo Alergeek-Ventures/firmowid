@@ -20,7 +20,7 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
     user_in_org_fixture(second_id, %{name: "Bob Drugi"})
 
     invite =
-      Core.create_invite!(%{issued_by_id: other_admin.id, role: :admin},
+      Core.create_invite!(%{role: :admin},
         scope: scope_for(other_admin)
       )
 
@@ -98,7 +98,7 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
     user = admin_fixture()
     other_admin = admin_fixture()
     second_id = other_admin.member.organization_id
-    invite = Core.create_invite!(%{issued_by_id: other_admin.id}, scope: scope_for(other_admin))
+    invite = Core.create_invite!(%{}, scope: scope_for(other_admin))
 
     conn = log_in_user(conn, user)
     {:ok, lv, _html} = live(conn, ~p"/organizacja?krok=dolacz")
@@ -122,7 +122,7 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
 
     admin_b = admin_fixture()
     second_id = admin_b.member.organization_id
-    invite = Core.create_invite!(%{issued_by_id: admin_b.id}, scope: scope_for(admin_b))
+    invite = Core.create_invite!(%{}, scope: scope_for(admin_b))
     Core.consume_invite!(invite, %{name: "Ewa"}, tenant: second_id, actor: user)
 
     conn = conn |> log_in_user(user) |> get(~p"/czasosledz")
@@ -141,7 +141,7 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
     sable: sable,
     other_admin: other_admin
   } do
-    invite = Core.create_invite!(%{issued_by_id: other_admin.id}, scope: scope_for(other_admin))
+    invite = Core.create_invite!(%{}, scope: scope_for(other_admin))
     {:ok, lv, _html} = conn |> log_in_user(sable) |> live(~p"/organizacja?krok=dolacz")
 
     html =
@@ -190,7 +190,7 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
     user_in_org_fixture(expired_id, %{name: "Bob Wygasły"})
 
     invite =
-      Core.create_invite!(%{issued_by_id: expired_admin.id, role: :admin},
+      Core.create_invite!(%{role: :admin},
         scope: scope_for(expired_admin)
       )
 

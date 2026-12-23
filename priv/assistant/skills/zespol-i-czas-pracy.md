@@ -81,7 +81,8 @@ sources:
 
 ## Czego aplikacja nie robi
 
-- Asystent nie zaprasza pracowników, nie zmienia ról, nie archiwizuje członków i nie edytuje profilu innej osoby. Może on zmienić wyłącznie profil zalogowanej osoby.
+- Asystent nie edytuje profilu innej osoby. Może on zmienić wyłącznie profil zalogowanej osoby.
+- Asystent nie widzi kodu ani linku zaproszenia i nie wysyła go e-mailem. Zaproszenie przekazuje zapraszający.
 - Asystent nie tworzy ani nie zmienia umów, stawek, deklaracji podatkowych i faktów płacowych. Ma on do nich wyłącznie odczyt.
 - Asystent nie składa ewidencji, nie zgłasza jej zmiany i nie rozpatruje prośby. Czat nie przyjmuje podpisanego dokumentu.
 - Asystent nie przyjmuje ani nie odrzuca wniosków zespołu. Decyzję podejmuje administrator w aplikacji.
@@ -99,6 +100,10 @@ sources:
 - Pytanie o status członka: `archived_at` rozstrzyga archiwum. `suspended_by_plan_at` rozstrzyga wstrzymanie przez plan. Puste `user_id` rozstrzyga konto zamknięte.
 - Pytanie o rolę: `role` przyjmuje `employee`, `sales_invoicing`, `invoicing`, `accountant` oraz `admin`. Rola `sales_invoicing` ma rangę roli `employee`.
 - Pytanie o zaproszenia: w skrypcie użyj `list_organization_invites`, bo zaproszenia odczytuje wyłącznie administrator. `consumed_at` oznacza dołączenie, a przeszłe `expires_at` bez zużycia oznacza wygaśnięcie; kod nigdy nie jest zwracany.
+- Prośba o zaproszenie osoby: użyj narzędzia bezpośredniego `create_organization_invite` z rolą. Gdy użytkownik nie podał roli, zapytaj o nią. Po zatwierdzeniu aplikacja pokazuje kod i link pod odpowiedzią.
+- Prośba o usunięcie zaproszenia: użyj narzędzia bezpośredniego `delete_organization_invite`. Usunięcia nie da się cofnąć, a zużyte zaproszenie nie daje już dostępu.
+- Prośba o zmianę roli: użyj narzędzia bezpośredniego `change_member_role` z `id` członkostwa z `list_members`. Roli właściciela organizacji ani własnej nie zmienisz.
+- Prośba o odebranie dostępu: użyj narzędzia bezpośredniego `archive_member`. Archiwizacja usuwa też wszystkie niezużyte zaproszenia firmy. Dostęp przywraca `restore_member`, o ile osoba ma konto.
 - Pytanie o własne sesje: użyj `list_sessions` w skrypcie albo bezpośrednio. Domyślny limit wynosi 25, więc kolejne strony pobierasz parametrem `offset`.
 - Pytanie o trwającą sesję: użyj `get_current_session` bezpośrednio albo w skrypcie. Pusty wynik oznacza, że żadna sesja zalogowanej osoby nie trwa.
 - Pytanie o sesje zespołu: w skrypcie użyj `list_team_sessions` z `member_id`, `month` i `year`. Administrator widzi wszystkich, a pozostałe role widzą wyłącznie własne sesje.
@@ -133,6 +138,7 @@ sources:
 ## Jak to zrobić
 
 - Zaproszenie tworzysz przyciskiem „Dodaj pracownika” na stronie `/zarzadzanie/pracownicy`. Czynność wykonuje administrator i przekazuje on skopiowany kod zapraszanej osobie.
+- Zaproszenie, zmianę roli, archiwizację i przywrócenie osoby administrator może też zlecić w rozmowie z asystentem, zatwierdzając kartę.
 - Rolę pracownika zmienia administrator z menu pracownika. Nie zmienisz roli właścicielowi organizacji ani sam sobie.
 - Pracownika archiwizuje administrator z karty pracownika. Przywraca go przyciskiem „Przywróć” na zakładce „Zarchiwizowani”, o ile ma on konto.
 - Sesję zaczynasz przyciskiem „Start” na stronie `/czasosledz`. W formularzu wpisujesz tytuł i wybierasz projekt. Sesję kończysz przyciskiem „Stop”.

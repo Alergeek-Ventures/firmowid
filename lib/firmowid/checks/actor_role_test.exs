@@ -13,7 +13,7 @@ defmodule Firmowid.Checks.ActorRoleTest do
       other_admin = admin_fixture()
       other_tenant = other_admin.member.organization_id
 
-      Core.create_invite!(%{issued_by_id: other_admin.id},
+      Core.create_invite!(%{},
         actor: other_admin,
         tenant: other_tenant
       )

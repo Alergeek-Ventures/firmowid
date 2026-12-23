@@ -310,7 +310,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
     case UserRole.from_param(role_param) do
       {:ok, role} ->
         invite =
-          Core.create_invite!(%{issued_by_id: socket.assigns.current_user.id, role: role},
+          Core.create_invite!(%{role: role},
             scope: socket.assigns.ash_scope
           )
 

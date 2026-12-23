@@ -329,6 +329,7 @@ config :phoenix, :filter_parameters, [
   "secret",
   "token",
   "code",
+  "kod",
   "otp",
   "onboarding_link",
   "client_assertion",

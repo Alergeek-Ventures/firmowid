@@ -72,6 +72,7 @@ defmodule Firmowid.AiTools do
   # The rest change company data. The assistant shows each on its approval card before it runs; MCP
   # and the API have no such card, so they stay without these.
   # sync_bank_account_now takes its account from list_bank_accounts, which only the scripts read.
+  # The team writes take their ids from list_members and list_organization_invites, script-only too.
   @assistant_only [
     :wait_for_ksef_submissions,
     :wait_for_cost_invoice_files,
@@ -97,7 +98,12 @@ defmodule Firmowid.AiTools do
     :unarchive_counterparty,
     :create_counterparty_third_party,
     :edit_counterparty_third_party,
-    :delete_counterparty_third_party
+    :delete_counterparty_third_party,
+    :create_organization_invite,
+    :delete_organization_invite,
+    :change_member_role,
+    :archive_member,
+    :restore_member
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the

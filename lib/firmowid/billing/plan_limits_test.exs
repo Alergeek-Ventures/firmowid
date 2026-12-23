@@ -219,7 +219,10 @@ defmodule Firmowid.Billing.PlanLimitsTest do
       opts = [actor: actor, tenant: other_org_id]
 
       assert {:error, %Forbidden{}} =
-               Core.archive_member(other_employee.member, %{by_plan?: true}, opts)
+               Core.archive_member(
+                 other_employee.member,
+                 [private_arguments: %{by_plan?: true}] ++ opts
+               )
 
       assert {:error, %Forbidden{}} = Project.archive(other_project, %{by_plan?: true}, opts)
       assert {:error, %Forbidden{}} = Finances.suspend_bank_account_by_plan(other_account, opts)

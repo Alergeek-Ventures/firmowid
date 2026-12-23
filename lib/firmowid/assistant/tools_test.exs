@@ -8,8 +8,10 @@ defmodule Firmowid.Assistant.ToolsTest do
   import Firmowid.FinancesFixtures
 
   alias Firmowid.AiTools
+  alias Firmowid.Assistant.Operations
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Blobs
+  alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
@@ -25,6 +27,8 @@ defmodule Firmowid.Assistant.ToolsTest do
              revoke_sales_invoice_client_link)a
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link)a
+  @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
+                  archive_member restore_member)a
 
   setup do
     owner = admin_fixture(%{plan: :przedsiebiorca})
@@ -299,6 +303,121 @@ defmodule Firmowid.Assistant.ToolsTest do
 
     assert status(transaction, other_scope) == :pending
     assert Finances.get_expected_transaction!(expected.id, scope: other_scope)
+  end
+
+  test "only an admin gets the team writes, each asks for approval, and only the assistant has them",
+       %{owner: owner, scope: scope} do
+    tools = owner |> Scope.new!(scope.tenant) |> ToolPolicy.tools()
+
+    for name <- @team_writes do
+      assert ToolPolicy.approve(%{name: to_string(name)}, tools) == :ask
+    end
+
+    for role <- [:employee, :sales_invoicing, :invoicing, :accountant] do
+      member = user_in_org_fixture(scope.tenant, %{role: role})
+      names = member |> Scope.new!(scope.tenant) |> ToolPolicy.tools() |> Enum.map(& &1.name)
+
+      assert Enum.filter(@team_writes, &(&1 in names)) == [],
+             "#{role} sees a write it may not use"
+    end
+
+    assert @team_writes -- (AiTools.mcp() ++ AiTools.api() ++ AiTools.script()) == @team_writes
+  end
+
+  test "an invitation is created without its code reaching the model, and deleted", %{
+    owner: owner,
+    scope: scope
+  } do
+    admin = Scope.new!(owner, scope.tenant)
+    tool = Enum.find(ToolPolicy.tools(admin), &(&1.name == :create_organization_invite))
+    context = %{actor: admin.actor, tenant: admin.tenant}
+
+    assert {:ok, result, raw} =
+             AshAi.Tools.execute(tool, %{"input" => %{"role" => "accountant"}}, context)
+
+    assert [invite] = Core.list_invites!(scope: admin)
+    assert invite.role == :accountant
+    assert invite.issued_by_id == owner.id
+    assert %{"id" => id} = Jason.decode!(result)
+    assert id == invite.id
+
+    # The result is what the model reads and the conversation keeps; the record is what a log would show.
+    for exposed <- [result, inspect(raw), inspect(invite)] do
+      refute exposed =~ invite.invite_code
+    end
+
+    listing = Enum.find(Operations.available(admin), &(&1.name == :list_organization_invites))
+    refute Operations.describe(listing) =~ "invite_code"
+
+    assert {:ok, listed} =
+             Operations.call([listing], "list_organization_invites", %{"all" => true}, admin, %{})
+
+    refute inspect(listed) =~ invite.invite_code
+
+    assert {:ok, _result} = run(admin, :delete_organization_invite, %{"id" => invite.id})
+    assert [] == Core.list_invites!(scope: admin)
+  end
+
+  test "a superuser working as the admin cannot invite through the assistant", %{
+    owner: owner,
+    scope: scope
+  } do
+    names =
+      owner
+      |> Core.mark_impersonated()
+      |> Scope.new!(scope.tenant)
+      |> ToolPolicy.tools()
+      |> Enum.map(& &1.name)
+
+    refute :create_organization_invite in names
+    assert :change_member_role in names
+  end
+
+  test "a person's role is changed, and they are archived and restored", %{
+    owner: owner,
+    scope: scope
+  } do
+    admin = Scope.new!(owner, scope.tenant)
+    employee = user_in_org_fixture(scope.tenant)
+    id = employee.member.id
+    Core.create_invite!(%{}, scope: admin)
+
+    assert {:ok, result} =
+             run(admin, :change_member_role, %{"id" => id, "input" => %{"role" => "invoicing"}})
+
+    assert result |> Jason.decode!() |> Map.keys() |> Enum.sort() == ["id", "role"]
+    assert Core.get_member!(id, scope: admin).role == :invoicing
+
+    assert {:ok, _result} = run(admin, :archive_member, %{"id" => id})
+    assert %{archived_at: %Date{}, suspended_by_plan_at: nil} = Core.get_member!(id, scope: admin)
+    assert [] == Core.list_invites!(scope: admin)
+
+    assert {:ok, _result} = run(admin, :restore_member, %{"id" => id})
+    assert %{archived_at: nil, role: :invoicing} = Core.get_member!(id, scope: admin)
+  end
+
+  test "an admin's own access, the owner's and another company's people are out of reach", %{
+    owner: owner,
+    scope: scope
+  } do
+    admin = user_in_org_fixture(scope.tenant, %{role: :admin})
+    outsider = admin_fixture()
+    admin_scope = Scope.new!(admin, scope.tenant)
+
+    for {person, reader} <- [{admin, admin_scope}, {owner, admin_scope}, {outsider, nil}] do
+      id = person.member.id
+
+      assert {:error, _reason} =
+               run(admin_scope, :change_member_role, %{
+                 "id" => id,
+                 "input" => %{"role" => "employee"}
+               })
+
+      assert {:error, _reason} = run(admin_scope, :archive_member, %{"id" => id})
+
+      reader = reader || Scope.new!(outsider, outsider.member.organization_id)
+      assert %{role: :admin, archived_at: nil} = Core.get_member!(id, scope: reader)
+    end
   end
 
   # Runs the tool as the assistant does once its card is approved.

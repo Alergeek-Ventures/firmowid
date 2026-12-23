@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Assistant
   alias Firmowid.Core
+  alias Firmowid.Core.UserRole
   alias Firmowid.Core.Validations.ValidateIban
   alias Firmowid.Finances
   alias Firmowid.Invoicing
@@ -75,7 +76,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_sales_invoice_client_link revoke_sales_invoice_client_link sync_bank_account_now
               add_cost_invoice_from_attachment
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
-              create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party)
+              create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
+              create_organization_invite delete_organization_invite change_member_role archive_member
+              restore_member)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -119,6 +122,21 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
         counterparties: similar |> Enum.take(3) |> Enum.map_join("; ", &saved_counterparty/1)
       )
     end
+  end
+
+  def warning(%{name: "create_organization_invite"}, _scope) do
+    gettext(
+      "Anyone who has the code can join with this role. After you confirm, the code and the link appear in this conversation for you to pass on. The assistant does not see them."
+    )
+  end
+
+  def warning(%{name: "delete_organization_invite"}, _scope),
+    do: gettext("The invitation will be deleted for good and its code will stop working. This cannot be undone.")
+
+  def warning(%{name: "archive_member"}, _scope) do
+    gettext(
+      "The person loses access to the company at once, and all its unused invitations are deleted. You can restore the person later, but not the invitations."
+    )
   end
 
   def warning(_call, _scope), do: nil
@@ -560,6 +578,94 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
+  defp preview("create_organization_invite", %{"input" => input}, scope) when is_map(input) do
+    changeset = Core.changeset_to_create_invite(input, scope: scope)
+    role = Ash.Changeset.get_attribute(changeset, :role)
+
+    if changeset.valid? and not Core.can_create_invite?(scope, input),
+      do: {:refused, [], gettext("You are working as another person, so you cannot invite anyone to their company.")},
+      else:
+        planned(
+          changeset,
+          [],
+          role_changes(nil, role) ++ [change(gettext("Valid for"), nil, gettext("7 days"))]
+        )
+  end
+
+  defp preview("delete_organization_invite", %{"id" => id}, scope) do
+    with {:ok, invite} <- result(Core.get_invite(id, scope: scope)) do
+      if invite.consumed_at do
+        {:refused, [],
+         gettext("Someone has already joined with this invitation. To take away their access, archive the person.")}
+      else
+        {:ok, [],
+         [
+           change(gettext("Role"), UserRole.label(invite.role), nil),
+           change(gettext("Created"), time(invite.inserted_at), nil),
+           change(gettext("Valid until"), time(invite.expires_at), nil)
+         ]}
+      end
+    end
+  end
+
+  defp preview("change_member_role", %{"id" => id, "input" => input}, scope) when is_map(input) do
+    with {:ok, member} <- result(Core.get_member(id, scope: scope)) do
+      changeset = Core.changeset_to_update_member_role(member, input, scope: scope)
+      role = Ash.Changeset.get_attribute(changeset, :role)
+
+      cond do
+        reason = protected_member(member, scope) -> {:refused, [{:employee, id}], reason}
+        changeset.valid? and role == member.role -> unchanged([{:employee, id}])
+        true -> planned(changeset, [{:employee, id}], role_changes(member.role, role))
+      end
+    end
+  end
+
+  defp preview("archive_member", %{"id" => id}, scope) do
+    with {:ok, member} <- result(Core.get_member(id, scope: scope)) do
+      cond do
+        reason = protected_member(member, scope) ->
+          {:refused, [{:employee, id}], reason}
+
+        member.archived_at ->
+          unchanged([{:employee, id}])
+
+        true ->
+          {:ok, [{:employee, id}],
+           [
+             change(
+               gettext("Status"),
+               pgettext("member", "Active"),
+               pgettext("member", "Archived")
+             )
+           ]}
+      end
+    end
+  end
+
+  defp preview("restore_member", %{"id" => id}, scope) do
+    with {:ok, member} <- result(Core.get_member(id, scope: scope)) do
+      cond do
+        is_nil(member.archived_at) ->
+          unchanged([{:employee, id}])
+
+        reason = protected_member(member, scope) ->
+          {:refused, [{:employee, id}], reason}
+
+        true ->
+          {:ok, [{:employee, id}],
+           [
+             change(
+               gettext("Status"),
+               pgettext("member", "Archived"),
+               pgettext("member", "Active")
+             )
+             | role_changes(nil, member.role)
+           ]}
+      end
+    end
+  end
+
   defp preview(_name, _arguments, _scope), do: :error
 
   defp skip_changeset("skip_transaction_for_matching", transaction, scope),
@@ -594,6 +700,31 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     if skip?,
       do: change(gettext("Matching"), current, skipped),
       else: change(gettext("Matching"), skipped, current)
+  end
+
+  defp role_changes(before, role) do
+    [
+      change(gettext("Role"), before && UserRole.label(before), UserRole.label(role)),
+      change(gettext("What this role can do"), nil, UserRole.description(role))
+    ]
+  end
+
+  # The people the member policies and actions protect, with the reason for the card; a refusal by
+  # a policy carries none.
+  defp protected_member(member, scope) do
+    cond do
+      member.user_id == scope.actor.id ->
+        gettext("You cannot change your own role or archive yourself. Another admin can do it.")
+
+      is_nil(member.user_id) ->
+        gettext("This person's account was deleted, so their access cannot be changed.")
+
+      member.user_id == Core.get_organization!(scope.tenant, scope: scope).owner_id ->
+        gettext("This person owns the company, so their role cannot be changed and they cannot be archived.")
+
+      true ->
+        nil
+    end
   end
 
   # Keeps the record on the card, so that a plan of several calls shows which one is needless.

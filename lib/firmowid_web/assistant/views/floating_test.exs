@@ -13,8 +13,12 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Assistant.InvoiceCard
   alias Firmowid.Assistant.Message
   alias Firmowid.Assistant.Prompt
+  alias Firmowid.Assistant.ToolPolicy
+  alias Firmowid.Assistant.Transcript
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Blobs
+  alias Firmowid.Core
+  alias Firmowid.Core.UserRole
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -78,7 +82,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
   defp start_welcome_period!(organization_id, started_at) do
     organization_id
-    |> Firmowid.Core.get_organization!(authorize?: false)
+    |> Core.get_organization!(authorize?: false)
     |> Ash.Seed.update!(%{welcome_period_started_at: started_at})
   end
 
@@ -734,7 +738,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     scope = Scope.new!(owner, owner.member.organization_id)
 
     scope.tenant
-    |> Firmowid.Core.get_organization!(scope: scope)
+    |> Core.get_organization!(scope: scope)
     |> Ash.Seed.update!(%{address: "ul. Sprzedawcy 3, Gdańsk"})
 
     payment_date = Date.utc_today() |> Date.add(-1) |> Date.to_iso8601()
@@ -1100,6 +1104,128 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(repeated.view, "#{repeated.id} [data-refusal]")
   end
 
+  test "a role card shows both roles, and an own, the owner's or an unchanged role cannot be approved",
+       %{
+         conn: conn
+       } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    admin = user_in_org_fixture(owner.member.organization_id, %{role: :admin})
+    employee = user_in_org_fixture(owner.member.organization_id, %{name: "Jan Kowalski"})
+
+    change =
+      &open_plan(conn, admin, "change_member_role", %{id: &1.member.id, input: %{role: &2}})
+
+    changed = change.(employee, "invoicing")
+    assert has_element?(changed.view, changed.id, "Jan Kowalski")
+    assert has_element?(changed.view, "#{changed.id} del", UserRole.label(:employee))
+    assert has_element?(changed.view, "#{changed.id} ins", UserRole.label(:invoicing))
+    assert has_element?(changed.view, "#{changed.id} ins", UserRole.description(:invoicing))
+    assert has_element?(changed.view, "#{changed.id} button[phx-click='approve']:not([disabled])")
+
+    for {person, role} <- [{employee, "employee"}, {admin, "employee"}, {owner, "employee"}] do
+      refused = change.(person, role)
+      assert has_element?(refused.view, "#{refused.id} [data-refusal]")
+
+      refute has_element?(
+               refused.view,
+               "#{refused.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
+
+    unknown = change.(employee, "owner")
+    refute has_element?(unknown.view, "#{unknown.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "an archive card says what is lost, and only an archived person can be restored", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    employee = user_in_org_fixture(owner.member.organization_id)
+    arguments = %{id: employee.member.id}
+
+    archive = open_plan(conn, owner, "archive_member", arguments)
+    assert has_element?(archive.view, "#{archive.id} [data-warning]")
+    assert has_element?(archive.view, "#{archive.id} button[phx-click='approve']:not([disabled])")
+
+    active = open_plan(conn, owner, "restore_member", arguments)
+    refute has_element?(active.view, "#{active.id} button[phx-click='approve']:not([disabled])")
+
+    Core.archive_member!(employee.member, scope: Scope.new!(owner, owner.member.organization_id))
+    restore = open_plan(conn, owner, "restore_member", arguments)
+    assert has_element?(restore.view, "#{restore.id} ins", UserRole.label(:employee))
+    assert has_element?(restore.view, "#{restore.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "an invitation's code is on the page for the admin, never in the conversation", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    admin = user_in_org_fixture(owner.member.organization_id, %{role: :admin})
+    scope = Scope.new!(admin, admin.member.organization_id)
+    plan = open_plan(conn, admin, "create_organization_invite", %{input: %{role: "accountant"}})
+    assert has_element?(plan.view, "#{plan.id} ins", UserRole.description(:accountant))
+    assert has_element?(plan.view, "#{plan.id} [data-warning]")
+
+    tool = Enum.find(ToolPolicy.tools(scope), &(&1.name == :create_organization_invite))
+
+    {:ok, result, _raw} =
+      AshAi.Tools.execute(tool, %{"input" => %{"role" => "accountant"}}, %{
+        actor: scope.actor,
+        tenant: scope.tenant
+      })
+
+    [invite] = Core.list_invites!(scope: scope)
+
+    call = %{
+      "type" => "tool_call",
+      "id" => "invite",
+      "name" => "create_organization_invite",
+      "arguments" => "{}"
+    }
+
+    answer = %{"type" => "tool_result", "id" => "invite", "content" => result}
+
+    conversation =
+      seed_conversation(scope, admin, :idle, [
+        {:user, [%{"type" => "text", "text" => "Zaproś księgową."}]},
+        {:assistant, [call]},
+        {:tool, [answer]}
+      ])
+
+    messages =
+      Assistant.list_messages!(%{conversation_id: conversation.id}, scope: scope, page: false)
+
+    refute inspect(Transcript.messages(%{conversation | messages: messages}), limit: :infinity) =~
+             invite.invite_code
+
+    view = open_assistant(conn, admin)
+    link = "/rejestracja/zespol?#{URI.encode_query(kod: invite.invite_code)}"
+
+    assert has_element?(
+             view,
+             "#assistant-invite-code-invite[data-copy-text='#{invite.invite_code}']"
+           )
+
+    assert has_element?(view, "#assistant-invite-link-invite[data-copy-text$='#{link}']")
+
+    # The code is read again with the user's current access.
+    Core.update_member_role!(admin.member, %{role: :accountant}, scope: Scope.new!(owner, scope.tenant))
+
+    refute conn |> open_assistant(admin) |> render() =~ invite.invite_code
+
+    # Also on a page that was open before the change.
+    send(view.pid, {:assistant_updated, conversation.id})
+    assert has_element?(view, "#assistant-panel")
+    refute render(view) =~ invite.invite_code
+
+    Core.update_member_role!(admin.member, %{role: :admin}, scope: Scope.new!(owner, scope.tenant))
+
+    Core.destroy_invite!(invite, scope: scope)
+    deleted = open_assistant(conn, admin)
+    assert has_element?(deleted, "#assistant-invite-invite")
+    refute has_element?(deleted, "#assistant-invite-code-invite")
+  end
+
   # Opens the assistant on a conversation that waits for approval of one tool call.
   defp open_plan(conn, owner, name, arguments) do
     scope = Scope.new!(owner, owner.member.organization_id)
@@ -1118,13 +1244,17 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
          ]}
       ])
 
+    %{view: open_assistant(conn, owner), id: "#assistant-plan-#{conversation.version}"}
+  end
+
+  # Opens the assistant on the person's latest conversation.
+  defp open_assistant(conn, user) do
     {:ok, invoices, _html} =
-      conn |> log_in_user(owner) |> live(~p"/fakturowanie?filtr=faktury")
+      conn |> log_in_user(user) |> live(~p"/fakturowanie?filtr=faktury")
 
-    view = find_live_child(invoices, "floating-assistant-#{scope.tenant}")
+    view = find_live_child(invoices, "floating-assistant-#{user.member.organization_id}")
     view |> element("#assistant-launcher") |> render_click()
-
-    %{view: view, id: "#assistant-plan-#{conversation.version}"}
+    view
   end
 
   defp seed_document_invoice(scope) do
@@ -1149,7 +1279,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   defp seed_draft(scope, attributes \\ %{}) do
     organization =
       scope.tenant
-      |> Firmowid.Core.get_organization!(scope: scope)
+      |> Core.get_organization!(scope: scope)
       |> Ash.Seed.update!(%{address: "ul. Sprzedawcy 3, Gdańsk"})
 
     SalesInvoice
