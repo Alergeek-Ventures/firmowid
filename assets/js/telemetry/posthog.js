@@ -92,7 +92,15 @@ function posthogOptions() {
     mask_all_element_attributes: true,
     disable_capture_url_hashes: true,
     get_current_url: currentTelemetryUrl,
-    capture_exceptions: false,
+    // Uncaught errors and rejections, so an error can be read next to the session it happened in.
+    // Sentry stays the place for alerts, messages and source maps: sanitizePosthogEvent removes
+    // the message here. No console errors and no steps, which carry free text.
+    capture_exceptions: {
+      capture_unhandled_errors: true,
+      capture_unhandled_rejections: true,
+      capture_console_errors: false,
+    },
+    error_tracking: { captureExtensionExceptions: false, exception_steps: { enabled: false } },
     before_send: sanitizePosthogEvent,
     persistence: consentAccepted() ? "localStorage+cookie" : "memory",
     person_profiles: "identified_only",
