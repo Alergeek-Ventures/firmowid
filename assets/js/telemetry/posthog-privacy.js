@@ -22,7 +22,11 @@ const REMOVED_KEYS = new Set([
   "$el_text", "$selected_content", "title", "$search_keyword", "ph_keyword",
   "$session_entry_ph_keyword",
   "$sdk_debug_error_capturing_properties",
+  "$exception_message", "$exception_values", "$exception_steps", "$issue_name", "$issue_description",
 ]);
+// A rejected plain object gives its own `name` as the type, so only names of error classes pass.
+const EXCEPTION_TYPE = /^(?:[A-Za-z]{0,60}(?:Error|Exception)|UnhandledRejection)$/;
+const FUNCTION_NAME = /^[\w$.<>? ]{1,100}$/;
 
 function plainObject(value) {
   if (value === null || typeof value !== "object") return false;
@@ -116,6 +120,38 @@ function sanitizeElementsChain(chain) {
   return /["']/.test(remainder) ? undefined : sanitized;
 }
 
+function scalarFields(value, names) {
+  if (!plainObject(value)) return {};
+  return Object.fromEntries(names.filter((name) => scalar(value[name])).map((name) => [name, value[name]]));
+}
+
+function sanitizeExceptionFrame(frame) {
+  const result = scalarFields(frame, ["platform", "lineno", "colno", "in_app", "chunk_id"]);
+  const filename = sanitizeTelemetryUrl(frame.filename, { output: "absolute" });
+  if (filename !== undefined) result.filename = filename;
+  if (typeof frame.function === "string" && FUNCTION_NAME.test(frame.function)) result.function = frame.function;
+  return result;
+}
+
+// An exception keeps its type and where in the code it happened. Its message can quote what the
+// page held, for example the text JSON.parse failed on, so it never leaves the browser; PostHog
+// requires the field, hence the constant.
+function sanitizeExceptionList(list) {
+  if (!Array.isArray(list)) return undefined;
+  return list.filter(plainObject).map((exception) => {
+    const result = {
+      type: typeof exception.type === "string" && EXCEPTION_TYPE.test(exception.type) ? exception.type : "Error",
+      value: "[removed]",
+      mechanism: scalarFields(exception.mechanism, ["type", "handled", "synthetic", "exception_id", "parent_id"]),
+    };
+    const frames = exception.stacktrace?.frames;
+    if (Array.isArray(frames)) {
+      result.stacktrace = { type: "raw", frames: frames.filter(plainObject).map(sanitizeExceptionFrame) };
+    }
+    return result;
+  });
+}
+
 function sanitizeProperties(properties) {
   if (!plainObject(properties)) return null;
   const result = sanitizeNested(properties);
@@ -148,6 +184,11 @@ function sanitizeProperties(properties) {
     const chain = sanitizeElementsChain(result.$elements_chain);
     if (chain === undefined) delete result.$elements_chain;
     else result.$elements_chain = chain;
+  }
+  if ("$exception_list" in result) {
+    const exceptions = sanitizeExceptionList(result.$exception_list);
+    if (exceptions === undefined) delete result.$exception_list;
+    else result.$exception_list = exceptions;
   }
   if ("$heatmap_data" in result) {
     const heatmap = sanitizeHeatmapData(result.$heatmap_data);
