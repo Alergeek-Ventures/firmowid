@@ -270,11 +270,13 @@
     $$('.plan__price b[data-m]').forEach(p => tween(p, +p.textContent, +p.dataset[b.dataset.b], 450));
   }));
 
-  /* ---------- cookie consent: the banner stays until the visitor chooses. The choice is the same
-     cookie the rest of the site reads, and the telemetry script hears it as an event. ---------- */
+  /* ---------- cookie consent: the banner stays until the visitor chooses, and "Cookie settings" in
+     the footer opens it again with the current choice marked. The choice is the same cookie the
+     rest of the site reads, and the telemetry script hears it as an event. ---------- */
   const consent = $('#consent');
-  if (consent && !/(^| )cookie_consent=/.test(document.cookie)) {
-    consent.hidden = false;
+  if (consent) {
+    const stored = () => document.cookie.match(/(?:^| )cookie_consent=([^;]*)/)?.[1];
+    consent.hidden = !!stored();
     consent.addEventListener('click', e => {
       const choice = e.target.closest('[data-consent]')?.dataset.consent;
       if (!choice) return;
@@ -283,5 +285,10 @@
       consent.hidden = true;
       document.dispatchEvent(new CustomEvent('firmowid:consent', { detail: choice }));
     });
+    $$('[data-cookie-settings]').forEach(b => b.addEventListener('click', () => {
+      $$('[data-consent]', consent).forEach(c => c.setAttribute('aria-pressed', c.dataset.consent === stored()));
+      consent.hidden = false;
+      $('[data-consent="accepted"]', consent).focus();
+    }));
   }
 })();

@@ -124,7 +124,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
 
   # sobelow_skip ["XSS.HTML"]
   # Each page is built at compile time from our own files. The substitutions are
-  # static paths of our own assets and the CSRF token for the language menu;
+  # static paths of our own assets, the current year and the CSRF token for the language menu;
   # nothing comes from the request. The telemetry script tag is escaped by Phoenix.HTML.
   defp render_page(conn, file) do
     versions = Map.fetch!(@pages, file)
@@ -136,6 +136,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
         String.replace(page, ~s("#{path}"), ~s("#{Endpoint.static_path(path)}"))
       end)
       |> String.replace("__CSRF_TOKEN__", get_csrf_token())
+      |> String.replace("__YEAR__", to_string(Date.utc_today().year))
       |> String.replace("__TELEMETRY_SCRIPT__", telemetry_script(conn))
 
     html(conn, page)

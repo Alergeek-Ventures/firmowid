@@ -268,7 +268,6 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
       :rust,
       :outline,
       :pricing_outline,
-      :outline_light,
       :navbar_filled,
       :navbar_outline
     ],
@@ -295,9 +294,6 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
         :pricing_outline ->
           "min-w-0 self-center text-[#0f0f0f] hover:text-rust-700 before:h-[calc(100%+2px)] before:w-[calc(100%+2px)] before:bg-[url('/images/landing/frames/button-pricing.svg')] before:bg-size-[100%_100%] before:bg-center before:bg-no-repeat lg:w-full"
 
-        :outline_light ->
-          "text-[#f5f1ea] hover:text-rust-500 before:h-[59px] before:w-[294px] before:bg-[url('/images/landing/frames/button-light.svg')] before:bg-auto before:bg-center before:bg-no-repeat hover:before:bg-[url('/images/landing/frames/button-light-hover.svg')]"
-
         :navbar_filled ->
           "h-9 min-h-9 w-27.25 bg-white text-[#0f0f0f] hover:bg-rust-700 hover:text-white hover:before:bg-rust-700 before:h-[38px] before:w-[110px] before:bg-grey-100 before:mask-[url('/images/landing/frames/nav-trial-dark.svg')] before:mask-size-auto before:mask-center before:mask-no-repeat group-data-[theme=dark]/navbar:hover:bg-rust-500 group-data-[theme=dark]/navbar:hover:before:bg-rust-500"
 
@@ -315,7 +311,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
       class={[
         "relative isolate inline-flex items-center justify-center gap-2.5 text-center text-base/6 font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45",
         if(@variant == :navbar_filled, do: "rounded-md", else: "rounded-sm"),
-        if(@variant in [:outline, :pricing_outline, :outline_light, :navbar_filled, :navbar_outline],
+        if(@variant in [:outline, :pricing_outline, :navbar_filled, :navbar_outline],
           do:
             "before:pointer-events-none before:absolute before:top-1/2 before:left-1/2 before:-z-10 before:-translate-1/2 before:transition-colors before:duration-200"
         ),
@@ -323,7 +319,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
           do: "px-3 py-1.5",
           else: "min-h-13 px-8 py-3.5"
         ),
-        if(@variant in [:outline, :outline_light],
+        if(@variant == :outline,
           do: "max-lg:before:w-[calc(100%+2px)] max-lg:before:bg-size-[100%_100%]"
         ),
         @variant_class,
@@ -338,6 +334,10 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
 
   @doc """
   Renders the final CTA and the footer.
+
+  The static pages in `priv/static/landing`, such as the home page, carry the same
+  footer in their own HTML. A change here goes there too; `preview_test.exs`
+  compares the links and texts of both.
   """
   @spec cta_footer(map()) :: Rendered.t()
   def cta_footer(assigns) do
@@ -350,163 +350,108 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
     <section
       id="cta-footer"
       data-landing-dark-surface
-      class="overflow-clip bg-grey-900 text-[#f5f1ea] lg:bg-[#0f0f0f]"
+      class="overflow-clip border-t border-[#f5f1ea]/20 bg-[#0f0f0f] text-[#f5f1ea] antialiased"
     >
-      <div class="mx-auto w-[calc(100%-var(--spacing)*8)] max-w-284.75 lg:w-[calc(100%-var(--spacing)*16)]">
-        <div class="flex flex-col gap-12 pt-18 pb-24 text-left lg:flex-row lg:items-start lg:gap-12 lg:pt-26 lg:pb-18 xl:gap-29.5">
-          <div class="order-1 mx-auto w-60 lg:order-0 lg:m-0 lg:w-85 lg:shrink-0 lg:grow-0 lg:basis-85 [&_img]:block [&_img]:h-auto [&_img]:w-full lg:[&_img]:h-138 lg:[&_img]:w-full lg:[&_img]:object-cover lg:[&_img]:object-center">
-            <img
-              id="cta-footer-figurine"
-              src={~p"/images/figurine.png"}
-              alt={gettext("Firmowid character holding a tablet")}
-              width="905"
-              height="1280"
-              loading="lazy"
-              decoding="async"
-              data-image-reveal
-              phx-hook="ImageLoadReveal"
-            />
-          </div>
+      <div class="mx-auto w-[calc(100%-var(--spacing)*8)] max-w-285">
+        <div class="relative py-20 min-[861px]:py-30">
+          <p class="origin-left -rotate-4 font-['Nothing_You_Could_Do',cursive] text-[clamp(24px,2.8vw,32px)] leading-none text-[#d2936d]">
+            {gettext("YOUR MOVE!")}
+          </p>
+          <h2 class="my-4 text-[clamp(32px,4.2vw,48px)] leading-[1.05] font-bold tracking-[-0.03em]">
+            {gettext("Run your business")}<br />
+            {gettext("with a lighter mind.")}
+          </h2>
+          <p class="mb-8 text-lg/tight text-[rgb(245_241_234/0.72)]">
+            {gettext("See how much stays in your company.")}
+          </p>
 
-          <div class="flex flex-col lg:flex-1 lg:pt-0">
-            <p class="mb-5 font-['Nothing_You_Could_Do',cursive] text-3xl leading-none text-rust-500 lg:mb-4 lg:text-[2rem] lg:leading-normal">
-              {gettext("YOUR MOVE!")}
-            </p>
-            <h2 class="text-[3rem] leading-[.96] font-bold tracking-[-0.03em] lg:order-0 lg:max-w-170 lg:text-[4rem] lg:leading-[57px] lg:tracking-[-1px]">
-              {gettext("Run your business")}<br />
-              {gettext("with a lighter mind.")}
-            </h2>
-            <p class="mt-4 max-w-140 text-h5/6.75 text-grey-200 lg:max-w-170">
-              {gettext(
-                "Start with the free plan. No card. No commitment. If the software is not for you, delete your account with one click."
-              )}
-            </p>
-
-            <div class="mt-10 flex flex-col gap-4 *:min-h-14.5 *:text-lg lg:mt-8 lg:max-w-155 lg:flex-row lg:gap-8 lg:*:min-h-14.25 lg:*:min-w-0 lg:*:flex-1 lg:*:px-3">
-              <.landing_button
-                navigate={~p"/zarejestruj"}
-                variant={:rust}
-                data-landing-cta="footer_register"
-              >
-                {gettext("Start for free")}
-              </.landing_button>
-              <.landing_button
-                external="https://cal.com/franek-madej/firmowid"
-                variant={:outline_light}
-                data-landing-cta="footer_demo_booking"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {gettext("Book a 15-minute call")}
-              </.landing_button>
-            </div>
+          <div class="flex flex-wrap gap-x-6 gap-y-4 *:min-h-16 *:px-11 *:text-h5/tight max-sm:*:w-full max-sm:*:px-4">
+            <.link
+              kind="unstyled"
+              navigate={~p"/zarejestruj"}
+              class="inline-flex items-center justify-center rounded-sm bg-[#d2936d] text-center font-medium text-[#0f0f0f] transition-colors duration-200 hover:bg-[#e9c3ac] focus-visible:outline-2 focus-visible:outline-offset-4"
+              data-landing-cta="footer_register"
+            >
+              {pgettext("footer", "Create a free account")}
+            </.link>
+            <.link
+              kind="unstyled"
+              external="https://cal.com/franek-madej/firmowid"
+              class="inline-flex items-center justify-center rounded-sm border-[1.5px] border-[#f5f1ea] text-center font-medium transition-colors duration-200 hover:text-[#d2936d] focus-visible:outline-2 focus-visible:outline-offset-4"
+              data-landing-cta="footer_demo_booking"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {gettext("Book a 15-minute call")}
+            </.link>
           </div>
+          <p class="mt-4 text-sm/tight text-[rgb(245_241_234/0.72)]">
+            {gettext("No card. Unlimited KSeF invoices, for 0 zł forever.")}
+          </p>
+          <img
+            id="cta-footer-figurine"
+            src={~p"/images/landing/figurine.webp"}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            class="pointer-events-none mx-auto mt-10 -mb-10 block h-65 w-auto min-[961px]:absolute min-[961px]:right-0 min-[961px]:bottom-0 min-[961px]:m-0 min-[961px]:h-[88%]"
+          />
         </div>
 
-        <div class="relative pt-10 pb-8 before:absolute before:top-0 before:left-1/2 before:w-screen before:-translate-x-1/2 before:border-t before:border-[#f5f1ea]/20 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-17 lg:pt-25.5 lg:pb-10">
-          <div class="grid grid-cols-2 gap-6 lg:col-2 lg:row-1 lg:gap-17">
+        <div
+          id="footer-links"
+          class="relative flex flex-col pt-10 pb-8 before:absolute before:top-0 before:left-1/2 before:w-screen before:-translate-x-1/2 before:border-t before:border-[#f5f1ea]/20 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-17 lg:pt-26 lg:pb-10"
+        >
+          <div class="grid grid-cols-2 gap-x-6 gap-y-8 lg:col-2 lg:row-1 lg:grid-cols-[repeat(3,auto)] lg:gap-17">
             <div>
-              <p class="mb-4 text-xs font-bold tracking-[0.08em] uppercase lg:mb-3">
-                {gettext("Product")}
-              </p>
-              <a
-                href={~p"/funkcje"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >{gettext("Features")}</a>
-              <a
-                href={~p"/ksef"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >KSeF</a>
-              <a
-                href={~p"/cennik"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >{gettext("Pricing")}</a>
-              <a
-                href={~p"/faq"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >{gettext("Questions and answers")}</a>
-              <a
-                href={~p"/poradnik"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >{gettext("Guides")}</a>
-              <a
-                href={~p"/pomoc"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >{gettext("Help")}</a>
-              <a
-                href={~p"/open-source"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >{gettext("Source code")}</a>
+              <.footer_heading>{gettext("Product")}</.footer_heading>
+              <.footer_link href={~p"/ksef"}>{gettext("Free KSeF invoices")}</.footer_link>
+              <.footer_link href={~p"/funkcje"}>{gettext("Features")}</.footer_link>
+              <.footer_link href={~p"/cennik"}>{gettext("Pricing")}</.footer_link>
             </div>
             <div>
-              <p class="mb-4 text-xs font-bold tracking-[0.08em] uppercase lg:mb-3">
-                {gettext("Company")}
-              </p>
-              <a
-                href={~p"/o-nas"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >
-                {gettext("About us")}
-              </a>
-              <a
-                href={~p"/kontakt"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >
-                {gettext("Contact")}
-              </a>
-              <.link
-                kind="unstyled"
-                redirect={~p"/regulamin#top"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >
-                {gettext("Terms of Service")}
-              </.link>
-              <.link
-                kind="unstyled"
-                redirect={~p"/polityka-prywatnosci#top"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >
-                {pgettext("footer-policy-link", "Privacy Policy")}
-              </.link>
-              <.link
-                :if={Integrations.published?()}
-                kind="unstyled"
-                redirect={~p"/integracje#top"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >
-                {gettext("Integrations and providers")}
-              </.link>
-              <.link
-                :if={Integrations.published?()}
-                kind="unstyled"
-                redirect={~p"/zasady-powierzenia#top"}
-                class="block py-1 text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >
-                {DataProcessingTerms.title()}
-              </.link>
-              <button
-                type="button"
-                data-cookie-settings
-                class="block cursor-pointer py-1 text-left text-base text-[rgb(245_241_234/0.75)] lg:text-sm/4.5 [&:hover]:text-white"
-              >
-                {gettext("Cookie settings")}
-              </button>
+              <.footer_heading>AI</.footer_heading>
+              <.footer_link href={~p"/funkcje/chatgpt"}>{gettext("Firmowid in ChatGPT")}</.footer_link>
+              <.footer_link href={~p"/funkcje/asystent"}>{gettext("AI assistant")}</.footer_link>
+              <.footer_link href={~p"/funkcje/claude-chatgpt-mcp"}>{gettext("MCP for Claude")}</.footer_link>
+            </div>
+            <div>
+              <.footer_heading>{gettext("Help")}</.footer_heading>
+              <.footer_link href={~p"/kontakt"}>{gettext("Contact")}</.footer_link>
+              <.footer_link href={~p"/o-nas"}>{gettext("About us")}</.footer_link>
+              <.footer_link href={~p"/faq"}>{gettext("Questions and answers")}</.footer_link>
+              <.footer_link href={~p"/pomoc"}>{gettext("Help")}</.footer_link>
+              <.footer_link href={~p"/poradnik"}>{gettext("Guides")}</.footer_link>
             </div>
           </div>
 
           <div class="order-1 mt-8 border-t border-[#f5f1ea]/20 pt-2 lg:order-0 lg:col-1 lg:row-1 lg:mt-0 lg:border-t-0 lg:pt-0">
-            <p class="font-logo text-lg font-bold lg:text-[22px]">Firmowid</p>
-            <p class="mt-3 text-sm/normal text-[rgb(245_241_234/0.6)] lg:mt-1 lg:leading-5">
-              {gettext("Invoicing, banking, and working hours.")}
-              <br />{gettext("Built by entrepreneurs for entrepreneurs.")}
+            <span class="block font-logo text-h5/tight font-extrabold tracking-[-0.01em] lg:text-[24px]/[1.25]">
+              Firmowid
+            </span>
+            <p class="mt-3 text-sm/normal text-[rgb(245_241_234/0.72)] lg:mt-1 lg:leading-5">
+              {gettext("Invoices, bank transfers and working hours in one place.")}
+              <br />{gettext("Built in Kraków. The code is open.")}
             </p>
           </div>
 
-          <div class="mt-2 flex flex-col-reverse gap-2 text-caps-sm/[1.6] text-[rgb(245_241_234/0.6)] lg:col-span-full lg:row-2 lg:mt-8 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:bg-[url('/images/landing/decorations/dark-separator.svg')] lg:bg-size-[100%_--spacing(0.5)] lg:bg-top lg:bg-no-repeat lg:pt-10 lg:text-xs">
+          <div class="order-2 mt-2 flex flex-col-reverse gap-2 text-xs/normal text-[rgb(245_241_234/0.72)] lg:col-span-full lg:row-2 lg:mt-8 lg:gap-4 lg:bg-[url('/images/landing/decorations/dark-separator.svg')] lg:bg-size-[100%_--spacing(0.5)] lg:bg-top lg:bg-no-repeat lg:pt-10">
             <p class="font-light">
               © {Date.utc_today().year} Firmowid · {@legal_entity.name}, {@legal_entity.address} · NIP {@legal_entity.nip} · KRS {@legal_entity.krs} · REGON {@legal_entity.regon} · {@legal_entity.registry_court} · kapitał zakładowy {@legal_entity.share_capital}
             </p>
-            <div class="flex gap-4.5 text-sm lg:text-xs">
+            <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm lg:text-xs [&>*:hover]:text-white">
+              <a href={~p"/regulamin#top"}>{gettext("Terms of Service")}</a>
+              <a href={~p"/polityka-prywatnosci#top"}>{pgettext(
+                "footer-policy-link",
+                "Privacy Policy"
+              )}</a>
+              <a :if={Integrations.published?()} href={~p"/integracje#top"}>{gettext(
+                "Integrations and providers"
+              )}</a>
+              <a :if={Integrations.published?()} href={~p"/zasady-powierzenia#top"}>{DataProcessingTerms.title()}</a>
+              <button type="button" data-cookie-settings class="cursor-pointer">
+                {gettext("Cookie settings")}
+              </button>
               <a href={@repository} target="_blank" rel="noopener noreferrer">GitHub</a>
               <a
                 href="https://pl.linkedin.com/showcase/firmowid/"
@@ -523,6 +468,28 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
         </div>
       </div>
     </section>
+    """
+  end
+
+  slot :inner_block, required: true
+
+  defp footer_heading(assigns) do
+    ~H"""
+    <p class="mb-4 text-xs/tight font-bold tracking-[0.08em] uppercase lg:mb-3">
+      {render_slot(@inner_block)}
+    </p>
+    """
+  end
+
+  attr :href, :string, required: true
+  slot :inner_block, required: true
+
+  defp footer_link(assigns) do
+    ~H"""
+    <a
+      href={@href}
+      class="block py-1 text-base/5 text-[rgb(245_241_234/0.72)] lg:text-sm/4.5 [&:hover]:text-white"
+    >{render_slot(@inner_block)}</a>
     """
   end
 end

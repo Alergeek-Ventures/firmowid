@@ -41,11 +41,13 @@
     });
   });
 
-  // cookie consent: the banner stays until the visitor chooses. The choice is the same cookie
-  // the rest of the site reads, and the telemetry script hears it as an event.
+  // cookie consent: the banner stays until the visitor chooses, and "Cookie settings" in the
+  // footer opens it again with the current choice marked. The choice is the same cookie the rest
+  // of the site reads, and the telemetry script hears it as an event.
   var consent = document.getElementById('consent');
-  if (consent && !/(^| )cookie_consent=/.test(document.cookie)) {
-    consent.hidden = false;
+  if (consent) {
+    var stored = function () { return (document.cookie.match(/(?:^| )cookie_consent=([^;]*)/) || [])[1]; };
+    consent.hidden = !!stored();
     consent.addEventListener('click', function (e) {
       var button = e.target.closest('[data-consent]');
       if (!button) return;
@@ -53,6 +55,15 @@
       document.cookie = 'cookie_consent=' + button.dataset.consent + ';path=/;max-age=' + 365 * 24 * 60 * 60 + ';SameSite=Lax' + secure;
       consent.hidden = true;
       document.dispatchEvent(new CustomEvent('firmowid:consent', { detail: button.dataset.consent }));
+    });
+    document.querySelectorAll('[data-cookie-settings]').forEach(function (link) {
+      link.addEventListener('click', function () {
+        consent.querySelectorAll('[data-consent]').forEach(function (button) {
+          button.setAttribute('aria-pressed', button.dataset.consent === stored());
+        });
+        consent.hidden = false;
+        consent.querySelector('[data-consent="accepted"]').focus();
+      });
     });
   }
 })();

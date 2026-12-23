@@ -1225,6 +1225,7 @@ msgid "AI apps you connect (ChatGPT, Claude, Cursor)"
 msgstr ""
 
 #: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "AI assistant"
 msgstr ""
@@ -3414,7 +3415,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
-msgid "Built by entrepreneurs for entrepreneurs."
+msgid "Built in Kraków. The code is open."
 msgstr ""
 
 #: lib/firmowid_web/delegations/utilities/settlement_presentation.ex
@@ -4796,7 +4797,6 @@ msgstr ""
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/landing/components/pricing.ex
-#: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Company"
 msgstr ""
@@ -6382,6 +6382,12 @@ msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
+msgid "Create a free account"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgctxt "footer"
 msgid "Create a free account"
 msgstr ""
 
@@ -8685,11 +8691,6 @@ msgstr ""
 msgid "Firmowid cannot read payments from Stripe"
 msgstr ""
 
-#: lib/firmowid_web/landing/components/primitives.ex
-#, elixir-autogen, elixir-format
-msgid "Firmowid character holding a tablet"
-msgstr ""
-
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid connects KSeF invoices, bank transfers and your team's hours, so you can see how much each project leaves."
@@ -8749,6 +8750,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid hesitates. Which category fits?"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid in ChatGPT"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -9193,6 +9199,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Free"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "Free KSeF invoices"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/index.ex
@@ -10787,6 +10798,11 @@ msgstr ""
 msgid "Invoices, bank and team hours."
 msgstr ""
 
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices, bank transfers and working hours in one place."
+msgstr ""
+
 #: lib/firmowid_web/landing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Invoices, transaction matching, time tracking, leave and business trips in one place."
@@ -10795,11 +10811,6 @@ msgstr ""
 #: lib/firmowid/core/user_role.ex
 #, elixir-autogen, elixir-format
 msgid "Invoicing access in view-only mode, without the ability to add or edit."
-msgstr ""
-
-#: lib/firmowid_web/landing/components/primitives.ex
-#, elixir-autogen, elixir-format
-msgid "Invoicing, banking, and working hours."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex
@@ -12022,6 +12033,11 @@ msgstr ""
 msgid "MCP authorization"
 msgstr ""
 
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "MCP for Claude"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "MCP server address"
@@ -12878,6 +12894,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "No card"
+msgstr ""
+
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "No card. Unlimited KSeF invoices, for 0 zł forever."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex
@@ -16704,6 +16725,11 @@ msgstr ""
 msgid "Security testing of the version operated by the Service Provider requires its prior consent. Vulnerabilities found should be reported to kontakt@firmowid.pl."
 msgstr ""
 
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "See how much stays in your company."
+msgstr ""
+
 #: lib/firmowid_web/assistant/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "See how to connect"
@@ -17749,11 +17775,6 @@ msgstr ""
 msgid "Sort chronologically"
 msgstr ""
 
-#: lib/firmowid_web/landing/components/primitives.ex
-#, elixir-autogen, elixir-format
-msgid "Source code"
-msgstr ""
-
 #: lib/firmowid_web/payroll/components/payout_estimates.ex
 #, elixir-autogen, elixir-format
 msgid "Specific work"
@@ -17840,7 +17861,6 @@ msgid "Start date"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/hero.ex
-#: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Start for free"
 msgstr ""
@@ -17858,11 +17878,6 @@ msgstr ""
 #: lib/firmowid_web/landing/components/hero.ex
 #, elixir-autogen, elixir-format
 msgid "Start with the free plan. No card required."
-msgstr ""
-
-#: lib/firmowid_web/landing/components/primitives.ex
-#, elixir-autogen, elixir-format
-msgid "Start with the free plan. No card. No commitment. If the software is not for you, delete your account with one click."
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
