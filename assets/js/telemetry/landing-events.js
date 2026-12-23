@@ -12,6 +12,7 @@ const LANDING_CTAS = new Set([
   // Home page and the KSeF pricing page
   "navbar_login",
   "hero_trial",
+  "steps_trial",
   "pricing_free",
   "pricing_mini",
   "pricing_przedsiebiorca",
@@ -28,7 +29,7 @@ const LANDING_CTAS = new Set([
   "guide_register_top",
   "guide_feature",
 ]);
-const LANDING_PLANS = new Set(["start", "mini", "przedsiebiorca", "firma"]);
+const LANDING_PLANS = new Set(["free", "mini", "przedsiebiorca", "firma"]);
 const LANDING_BILLING_PERIODS = new Set(["monthly", "yearly"]);
 
 /** Properties of `landing_cta_clicked` for an element's dataset, or null when it is not a known CTA. */
