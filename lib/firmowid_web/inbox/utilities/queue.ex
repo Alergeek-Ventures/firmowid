@@ -102,6 +102,14 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   def group_id("missing-invoice-" <> _id), do: "missing-invoices"
   def group_id(_id), do: nil
 
+  @doc "What a row shared by `count` items of a group (`group_id/1`) is called."
+  @spec group_title(String.t(), pos_integer()) :: String.t()
+  def group_title("matches", count),
+    do: ngettext("%{count} transfer matches an invoice", "%{count} transfers match invoices", count)
+
+  def group_title("missing-invoices", count),
+    do: ngettext("%{count} transfer without an invoice", "%{count} transfers without invoices", count)
+
   @doc "How many items wait for someone; those for information only do not."
   @spec count([Item.t()]) :: non_neg_integer()
   def count(items), do: Enum.count(items, &(&1.section != :info))

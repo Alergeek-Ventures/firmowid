@@ -18,19 +18,24 @@ defmodule Firmowid.Guidance do
   Every email goes out to an organization at most once: a `Firmowid.Guidance.Delivery`
   records it, or records that the email does not apply to the organization. An organization
   gets one email a day at most, and none in the 3 days after the last one it got. Nothing
-  is due on public holidays, nor on the 27th and 28th, the days reserved for the planned
-  monthly email about closing the month.
+  is due on public holidays, nor in the days before the emails about closing the month go out
+  (`Firmowid.Guidance.MonthClose`): those have one day a month, and an organization still
+  resting after another email would miss it.
   """
   use Ash.Domain
 
   alias Firmowid.Core.Organization
   alias Firmowid.Guidance.Delivery
   alias Firmowid.Guidance.Emails
+  alias Firmowid.Guidance.MonthClose
   alias Firmowid.Guidance.Workers.EmailWorker
   alias Firmowid.LocalDate
 
   @emails [
     Emails.Welcome,
+    Emails.MonthCloseIntroduction,
+    Emails.MonthCloseReminder,
+    Emails.MonthCloseLastReminder,
     Emails.Chatgpt,
     Emails.Analysis,
     Emails.Assistant,
@@ -39,9 +44,6 @@ defmodule Firmowid.Guidance do
 
   # The days an organization rests after each guidance email it got.
   @rest_days 3
-
-  # The days of the month reserved for the planned monthly email about closing the month.
-  @month_close_days [27, 28]
 
   resources do
     resource Delivery do
@@ -113,7 +115,7 @@ defmodule Firmowid.Guidance do
   `emails`, as `{organization_id, emails}` pairs, given the `deliveries` recorded so far:
   the emails due by their own rule (`c:Firmowid.Guidance.Email.due?/2`) that the
   organization has no delivery of, once it rested after the last email it got. None on a
-  weekend, a public holiday in Poland, or the 27th and 28th.
+  weekend, a public holiday in Poland, or in the days before the emails about closing the month.
   """
   @spec due([Organization.t()], [Delivery.t()], Date.t(), [module()]) :: [
           {Ash.UUID.t(), [module()]}
@@ -121,9 +123,17 @@ defmodule Firmowid.Guidance do
   def due(organizations, deliveries, today, emails \\ @emails)
 
   def due(organizations, deliveries, today, emails) do
-    if LocalDate.working_day(today) == today and today.day not in @month_close_days,
+    if LocalDate.working_day(today) == today and not before_month_close?(today),
       do: due_on(organizations, deliveries, today, emails),
       else: []
+  end
+
+  # Whether an email sent today would leave the organization resting on the next such day.
+  defp before_month_close?(today) do
+    Enum.any?(1..(@rest_days - 1), fn days ->
+      day = Date.add(today, days)
+      day == MonthClose.day(day)
+    end)
   end
 
   defp due_on(organizations, deliveries, today, emails) do

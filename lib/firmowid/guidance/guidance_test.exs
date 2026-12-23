@@ -91,11 +91,38 @@ defmodule Firmowid.GuidanceTest do
     assert Guidance.due([organization(0)], [], @today) == []
   end
 
-  test "nothing is due on public holidays, nor on the 27th and 28th, the days of the email about closing the month" do
-    for today <- [~D[2027-01-01], ~D[2027-01-06], ~D[2027-01-27], ~D[2027-01-28]] do
+  test "nothing is due on public holidays, nor in the two days before the emails about closing the month" do
+    for today <- [~D[2027-01-01], ~D[2027-01-06], ~D[2027-06-29], ~D[2027-06-30]] do
       assert Guidance.due([%{organization(200) | inserted_at: days_ago(200, today)}], [], today) ==
                []
     end
+  end
+
+  test "the emails about closing the month are due on its first working day, ahead of the others, from the seventh day" do
+    # The 1st of January is a holiday, and the 2nd and 3rd a weekend.
+    first_working_day = ~D[2027-01-04]
+
+    due = fn days, delivered, today ->
+      organization = %{organization(200) | inserted_at: days_ago(days, today)}
+
+      case Guidance.due([organization], delivered, today) do
+        [{"org", emails}] -> emails
+        [] -> []
+      end
+    end
+
+    assert [
+             Emails.MonthCloseIntroduction,
+             Emails.MonthCloseReminder,
+             Emails.MonthCloseLastReminder | _others
+           ] = due.(200, [], first_working_day)
+
+    assert [Emails.MonthCloseReminder, Emails.MonthCloseLastReminder | _others] =
+             due.(200, sent([:month_close_introduction]), first_working_day)
+
+    assert Emails.MonthCloseIntroduction in due.(7, [], first_working_day)
+    refute Emails.MonthCloseIntroduction in due.(6, [], first_working_day)
+    refute Emails.MonthCloseIntroduction in due.(200, [], ~D[2027-01-05])
   end
 
   test "an organization rests three days after an email it got, and never gets one twice" do
