@@ -284,7 +284,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           {gettext("Waiting for the bank's consent.")}
         <% end %>
       </h1>
-      <p class="text-base text-grey-700">
+      <p class="role-lead text-grey-700">
         <%= if @state == :connected do %>
           {gettext("Transfers will be matched with invoices automatically.")}
         <% else %>
@@ -332,7 +332,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       <h1 class="page-title lg:max-w-[404px]">
         {pgettext("registration", "Connect the company account.")}
       </h1>
-      <p class="text-base text-grey-700">
+      <p class="role-lead text-grey-700">
         {pgettext(
           "registration",
           "We'll check which invoices are already paid and which are waiting for a transfer."

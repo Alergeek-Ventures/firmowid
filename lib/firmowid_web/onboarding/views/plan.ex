@@ -127,7 +127,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
           {pgettext("registration", "You're starting")}<br />
           {pgettext("registration", "for free.")}
         </h1>
-        <p class="text-base text-grey-700">
+        <p class="role-lead text-grey-700">
           {pgettext(
             "registration",
             "The Free plan needs no card and does not end after a trial period."

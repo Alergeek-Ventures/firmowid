@@ -253,7 +253,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ready do
             {pgettext("registration", "You can get started.")}
           <% end %>
         </h1>
-        <p class="text-base text-grey-700">
+        <p class="role-lead text-grey-700">
           <%= if all_connected?(@connections) do %>
             {pgettext("registration", "The card has all the stamps.")}
           <% else %>
