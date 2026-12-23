@@ -101,9 +101,9 @@ sources:
 - Pytanie o rolę: `role` przyjmuje `employee`, `sales_invoicing`, `invoicing`, `accountant` oraz `admin`. Rola `sales_invoicing` ma rangę roli `employee`.
 - Pytanie o zaproszenia: w skrypcie użyj `list_organization_invites`, bo zaproszenia odczytuje wyłącznie administrator. `consumed_at` oznacza dołączenie, a przeszłe `expires_at` bez zużycia oznacza wygaśnięcie; kod nigdy nie jest zwracany.
 - Prośba o zaproszenie osoby: użyj narzędzia bezpośredniego `create_organization_invite` z rolą. Gdy użytkownik nie podał roli, zapytaj o nią. Po zatwierdzeniu aplikacja pokazuje kod i link pod odpowiedzią.
-- Prośba o usunięcie zaproszenia: użyj narzędzia bezpośredniego `delete_organization_invite`. Usunięcia nie da się cofnąć, a zużyte zaproszenie nie daje już dostępu.
+- Prośba o usunięcie niezużytego zaproszenia: użyj narzędzia bezpośredniego `delete_organization_invite` z `id` z `list_organization_invites`. Usunięcia nie da się cofnąć; zużyte zaproszenie i tak nie daje już dostępu.
 - Prośba o zmianę roli: użyj narzędzia bezpośredniego `change_member_role` z `id` członkostwa z `list_members`. Roli właściciela organizacji ani własnej nie zmienisz.
-- Prośba o odebranie dostępu: użyj narzędzia bezpośredniego `archive_member`. Archiwizacja usuwa też wszystkie niezużyte zaproszenia firmy. Dostęp przywraca `restore_member`, o ile osoba ma konto.
+- Prośba o odebranie dostępu: użyj narzędzia bezpośredniego `archive_member`. Archiwizacja usuwa też wszystkie niezużyte zaproszenia firmy. Własnego członkostwa ani właściciela organizacji zarchiwizować nie możesz. Dostęp przywraca `restore_member`, o ile osoba ma konto.
 - Pytanie o własne sesje: użyj `list_sessions` w skrypcie albo bezpośrednio. Domyślny limit wynosi 25, więc kolejne strony pobierasz parametrem `offset`.
 - Pytanie o trwającą sesję: użyj `get_current_session` bezpośrednio albo w skrypcie. Pusty wynik oznacza, że żadna sesja zalogowanej osoby nie trwa.
 - Pytanie o sesje zespołu: w skrypcie użyj `list_team_sessions` z `member_id`, `month` i `year`. Administrator widzi wszystkich, a pozostałe role widzą wyłącznie własne sesje.
@@ -121,7 +121,7 @@ sources:
 - Pytanie o wnioski własne: użyj `list_leave_requests`. Skryptowe `list_team_leave_requests` celowo pomija powód i notatkę.
 - Pytanie o dni wniosku: `days_count` liczy dni powszednie od poniedziałku do piątku między `starts_on` a `ends_on` włącznie.
 - Pytanie o złożenie wniosku: użyj bezpośrednio `create_leave_request` wyłącznie z `reason` równym `indisposition`, `rest` albo `other`.
-- Prośba administratora o decyzję o wniosku: użyj `accept_leave_request` albo `decline_leave_request` z `id` z `list_team_leave_requests`. Odrzucić można tylko `category` równą `leave`. Decyzji nie da się zmienić.
+- Prośba administratora o decyzję o oczekującym wniosku: użyj bezpośrednio narzędzia `accept_leave_request` albo `decline_leave_request` z `id` wniosku o statusie `pending` z `list_team_leave_requests`. Odrzucić można tylko `category` równą `leave`. Decyzji nie da się zmienić.
 - Pytanie o stawki: w skrypcie użyj `list_salaries`. Stawki widzi wyłącznie administrator. Pozostałe role nie widzą nawet własnej stawki. `ends_at` oznacza początek kolejnej stawki.
 - Pytanie o wynagrodzenie miesiąca: użyj `list_monthly_salaries` wyłącznie jako administrator. `expected_amount` to stawka z końca miesiąca razy godziny zaokrąglone w górę.
 - Pytanie o ewidencję w wynagrodzeniu: `hours_submission_status` przyjmuje `submitted`, `withdrawn` oraz `missing`. `connected_transaction_id` łączy miesiąc z przelewem albo jest puste.
@@ -139,6 +139,7 @@ sources:
 
 - Zaproszenie tworzysz przyciskiem „Dodaj pracownika” na stronie `/zarzadzanie/pracownicy`. Czynność wykonuje administrator i przekazuje on skopiowany kod zapraszanej osobie.
 - Zaproszenie, zmianę roli, archiwizację i przywrócenie osoby administrator może też zlecić w rozmowie z asystentem, zatwierdzając kartę.
+- Osoba zaproszona najpierw zakłada konto albo loguje się zwykłą drogą, a kod zaproszenia wpisuje dopiero potem na stronie `/rejestracja/zespol`.
 - Rolę pracownika zmienia administrator z menu pracownika. Nie zmienisz roli właścicielowi organizacji ani sam sobie.
 - Pracownika archiwizuje administrator z karty pracownika. Przywraca go przyciskiem „Przywróć” na zakładce „Zarchiwizowani”, o ile ma on konto.
 - Sesję zaczynasz przyciskiem „Start” na stronie `/czasosledz`. W formularzu wpisujesz tytuł i wybierasz projekt. Sesję kończysz przyciskiem „Stop”.

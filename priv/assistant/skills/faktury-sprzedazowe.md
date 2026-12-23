@@ -106,7 +106,7 @@ sources:
 - Pytanie o korektę jako osobny dokument: użyj `documents` ustawionego na prawdę albo rodzaju `kor`, `kor_advance` lub `kor_settlement`.
 - Pytanie o termin po korekcie: `effective_due_date` pochodzi z najnowszej korekty nawet wtedy, gdy korekta terminu nie ma.
 - Pytanie o nabywcę po korekcie: `effective_counterparty_id` pochodzi z najnowszej korekty, a bez niej wraca do faktury pierwotnej.
-- Pytanie o odczyt w skrypcie: używaj `list_sales_invoice_records`, `list_sales_invoice_items`, `list_sales_invoice_third_parties`, `list_sales_invoice_settlement_entries` oraz `list_sales_invoice_email_deliveries` z identyfikatorami faktur w `ids`.
+- Pytanie o odczyt w skrypcie: używaj `list_sales_invoice_records`, `list_sales_invoice_items`, `list_sales_invoice_third_parties`, `list_sales_invoice_settlement_entries`, `list_sales_invoice_email_deliveries` oraz `list_sales_invoice_ksef_submissions` z identyfikatorami faktur w `ids`.
 - Narzędzia części zwracają własny dokument o `ids`, nie najnowszą korektę.
 - Kursy walut do skryptu czyta `list_exchange_rates`, które jest narzędziem skryptowym zwracającym dla `cache_date` słownik `rates` oraz pola `retrieved_at` i `expires_at`.
 - Pytanie o wystawienie albo korektę wprost: `preview_sales_invoice` i `preview_sales_invoice_correction` są narzędziami bezpośrednimi poza skryptami, a korektę poprzedza `get_sales_invoice`, który nie zwraca `is_correctable`.
@@ -124,9 +124,9 @@ sources:
 - Karta ma „Podgląd” i „Pobierz”, a przy kilku fakturach wywołaj narzędzie osobno dla każdej.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
 - Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
-- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę z podpiętym przelewem najpierw odepnij i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę.
+- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij od tej płatności i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę.
 - Prośba o podobną fakturę do wystawienia później: użyj narzędzia bezpośredniego `copy_sales_invoice_to_draft`, a wcześniej dopytaj o datę sprzedaży i termin płatności (kopia zaliczkowej bez korekt terminu nie ma). Kopia bierze stan po korektach, bez zbiorczych, a z anulowanej stan sprzed anulowania, oraz aktualny adres kontrahenta. Numeru ani zapłaty nie przenosi. Korekta nie ma opłat, potrąceń ani rodzaju „zaliczkowa”, więc szkic po niej to faktura VAT bez nich. Inne pola zmień potem przez `update_sales_invoice_draft`. Gdy podobna faktura ma być wystawiona od razu, odczytaj ją `get_sales_invoice` i użyj `preview_sales_invoice`.
-- Prośba o usunięcie szkicu: użyj narzędzia bezpośredniego `delete_sales_invoice_draft`, raz dla każdego szkicu. Nie da się tego cofnąć. Wystawionej faktury asystent nie usuwa: zaproponuj korektę albo anulowanie, a niewysłaną do KSeF użytkownik może usunąć na stronie faktury.
+- Prośba o usunięcie szkicu: użyj narzędzia bezpośredniego `delete_sales_invoice_draft`, raz dla każdego szkicu. Nie da się tego cofnąć. Wystawionej faktury asystent nie usuwa: zaproponuj korektę albo anulowanie, a fakturę bez numeru KSeF, bez blokady i bez wersji offline użytkownik z rolą „księgowość” albo „admin” może usunąć na stronie faktury.
 - Pytanie o notatki: `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy.
 - `invoice_note` jest częścią dokumentu u nabywcy.
 - Pytanie o notatkę w czacie: `update_sales_invoice_internal_note` jest narzędziem bezpośrednim, zastępuje notatkę po zatwierdzeniu na karcie i przyjmuje `null`, żeby ją wyczyścić.
@@ -148,7 +148,7 @@ sources:
 - Wystawienie wymaga roli „wystawianie faktur”, „księgowość” albo „admin” oraz połączenia z KSeF.
 - Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”, a zapisany szkic otwierasz w widoku edycji szkicu.
 - Edycja: szkic edytujesz z „Edytuj fakturę”, a wystawioną fakturę zmieniasz wyłącznie korektą.
-- Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline.
+- Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline i wymaga roli „księgowość” albo „admin”.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.
 - Kopiowanie: poproś asystenta o szkic podobnej faktury albo strona faktury → „Więcej akcji” → „Wystaw podobną” → kreator na kroku kontrahenta.

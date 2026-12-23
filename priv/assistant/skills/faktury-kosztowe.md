@@ -130,7 +130,7 @@ sources:
 - Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_cost_invoice`, a do cofnięcia `restore_cost_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Fakturę z podpiętym przelewem najpierw odepnij i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę. Zamiast korekty wybierz fakturę pierwotną.
 - Załączony plik: dodaj go narzędziem `add_cost_invoice_from_attachment` z `attachment_id` z wiadomości, osobno dla każdego pliku. Dodanie czeka na zatwierdzenie użytkownika.
 - Plik do wskazanego przelewu: znajdź przelew i przekaż jego identyfikator w `transaction_id`. Faktura połączy się z nim przy wyniku powyżej 0,9. Gdy przelewu nie ma, powiedz to i zapytaj, czy dodać fakturę bez niego.
-- Po zatwierdzeniu wywołaj raz `wait_for_cost_invoice_files` ze wszystkimi `file_id`. Wynik `added` podaje utworzoną fakturę i połączone przelewy, a `failed` powód w `error`.
+- Po zatwierdzeniu wywołaj raz `wait_for_cost_invoice_files` z `file_id` plików o statusie `reading`. Wynik `already_added` ma puste `file_id` i nie wymaga czekania. Wynik `added` podaje utworzoną fakturę i połączone przelewy, a `failed` powód w `error`.
 - Wynik `reading` po zakończeniu czekania nie jest błędem: faktura pojawi się w „Fakturowaniu” po odczytaniu pliku.
 - Wynik `already_added` oznacza, że ten plik jest już fakturą w Firmowidzie i nic nowego nie powstało. Połączone z nią przelewy podaje `transaction_ids`.
 - Faktura bez wskazanego przelewu w `transaction_ids`: powiedz to i zaproponuj `connect_cost_invoice_transactions`, które ma osobne zatwierdzenie.
@@ -140,7 +140,7 @@ sources:
 - Pytanie o kategorię albo projekt: w skrypcie znajdź w wynikach `list_analysis_entries` wpis o `entity_type` równym `cost_invoice` i o `id` faktury. Zapis wykonaj narzędziem bezpośrednim `set_analysis_entry_category` albo `set_analysis_entry_project_tags`.
 - Pytanie o notatkę wewnętrzną: narzędzie bezpośrednie `update_cost_invoice_internal_note` zastępuje wyłącznie `internal_note` i wymaga zatwierdzenia użytkownika.
 - Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `cost` i jej `id`.
-- Karta ma „Podgląd” i „Pobierz” dla jednego dokumentu, a faktura wgrana jako zdjęcie pokazuje i pobiera to zdjęcie.
+- Karta faktury z dokumentem ma „Podgląd” i „Pobierz” dla jednego dokumentu, a faktura wgrana jako zdjęcie pokazuje i pobiera to zdjęcie.
 - PDF z karty w rozmowie nie zawiera komentarza wewnętrznego, a paczkę ZIP z korektami pobiera się na stronie faktury.
 - Żadne narzędzie asystenta nie zwraca adresu pliku ani jego treści.
 

@@ -24,7 +24,7 @@ sources:
 ## Gdzie to jest
 
 - Lista kontrahentów jest pod adresem `/zarzadzanie/kontrahenci`, a archiwum pod adresem `/zarzadzanie/kontrahenci/archiwum`.
-- Na liście kontrahentów działają wyszukiwanie po nazwie, identyfikatorze i adresie e-mail oraz filtr typów firm i osób.
+- Na liście kontrahentów działają wyszukiwanie po nazwie, identyfikatorze i adresie e-mail oraz filtr „Firmy i organizacje” i „Osoby prywatne”.
 - Dodawanie kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/dodaj`, a karta kontrahenta działa pod adresem `/zarzadzanie/kontrahenci/<id>`.
 - Edycja kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/<id>/edycja`, a przycisk „Edytuj” jest też na karcie kontrahenta.
 - Karta kontrahenta pokazuje identyfikator, pełną nazwę, adres, kraj i kontakt. Numer KRS i numer REGON karta pokazuje tylko, gdy są podane. „Adres korespondencyjny” karta pokazuje tylko przy zaznaczonej osobnej korespondencji.
@@ -51,7 +51,7 @@ sources:
 - Przy statusach zamknięcia karta pokazuje alert z prośbą o potwierdzenie danych przed kolejną fakturą.
 - **Niepotwierdzony w rejestrach** oznacza brak kontrahenta w żadnym dostępnym rejestrze, a nie dowód jego nieistnienia.
 - **Sprawdzamy w rejestrach** oznacza brak zapisanego wyniku dla NIP, na przykład oczekiwanie na pierwsze sprawdzenie albo niedostępność rejestru.
-- Pod znaczkiem NIP karta pokazuje odpowiedzi rejestrów z ostatniego sprawdzenia oraz datę ze słowem „Sprawdzono”.
+- Karta „Weryfikacja” w bocznej kolumnie, nad „Statystyki”, pokazuje odpowiedzi rejestrów z ostatniego sprawdzenia oraz datę ze słowem „Sprawdzono”.
 - **Aktywny w VIES** oznacza zagraniczny numer VAT potwierdzony jako aktywny w systemie VIES.
 - **Nieaktywny w VIES** oznacza zagraniczny numer VAT, który system VIES podaje jako nieaktywny.
 - Przy numerze „Nieaktywny w VIES” karta prosi o poproszenie kontrahenta o aktualny numer przed kolejną fakturą.
@@ -143,8 +143,9 @@ sources:
 ## Jak to zrobić
 
 - Dodaj kontrahenta przez listę kontrahentów przyciskiem „Dodaj kontrahenta” i wypełnij formularz pod adresem `/zarzadzanie/kontrahenci/dodaj`.
-- W formularzu nowej polskiej firmy wpisanie całego numeru NIP samo pobiera dane z KRS, CEIDG i GUS, a wynik z każdego rejestru widać pod polem.
-- Przy edycji zapisanej firmy dane zmienia dopiero ikona „Pobierz dane” obok numeru NIP.
+- W formularzu nowej polskiej firmy lub organizacji wpisanie całego numeru NIP samo pobiera dane z KRS, CEIDG i GUS, a wynik z każdego rejestru widać pod polem.
+- Przy edycji zapisanej firmy lub organizacji dane zmienia dopiero ikona „Pobierz dane” obok numeru NIP.
+- Formularz nowego kontrahenta ma trzeci typ „Oddział lub jednostka”. Taka jednostka należy do wybranego kontrahenta i nie potrzebuje NIP ani identyfikatora wewnętrznego.
 - Nazwę i adres aplikacja bierze z pierwszego rejestru, który je zna: KRS, CEIDG, GUS, na końcu biała lista VAT. Znalezione dane pamięta 12 godzin.
 - Edytuj kontrahenta przyciskiem „Edytuj” na jego karcie albo pod adresem `/zarzadzanie/kontrahenci/<id>/edycja`.
 - Zarchiwizuj kontrahenta przyciskiem „Archiwizuj” na jego karcie.
