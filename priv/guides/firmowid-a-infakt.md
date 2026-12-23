@@ -52,7 +52,7 @@ Test płatnych funkcji trwa w inFakcie 30 dni, w Firmowidzie 60. Plany za 0 zł 
 
 Wysyłkę do KSeF i pobieranie faktur kosztowych inFakt ma od planu Mini za 9,90 zł netto. Fakturę wysyła się jednym kliknięciem, a faktury kosztowe pobierają się same.
 
-Firmowid wystawia faktury VAT, zaliczkowe i korekty w kreatorze krok po kroku. Numer podpowiada w formacie miesięcznym albo rocznym i ostrzega komunikatem „Numer tworzy lukę w numeracji.”, zanim faktura trafi do KSeF. Od planu Mini zespół dostaje e-mailem zestawienie nowych faktur kosztowych z KSeF. Wystawianie faktur można oddać osobie z rolą, która nie widzi kosztów ani przelewów.
+Firmowid wystawia faktury VAT, zaliczkowe i korekty w kreatorze krok po kroku. Numer podpowiada w formacie ostatniej faktury albo tym z ustawień firmy i ostrzega komunikatem „Numer tworzy lukę w numeracji.”, zanim faktura trafi do KSeF. Od planu Mini zespół dostaje e-mailem zestawienie nowych faktur kosztowych z KSeF. Wystawianie faktur można oddać osobie z rolą, która nie widzi kosztów ani przelewów.
 
 ## Jak przelewy trafiają do faktur?
 
