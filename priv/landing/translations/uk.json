@@ -260,6 +260,10 @@
     ["data-consent=\"accepted\">Akceptuję</button>", "data-consent=\"accepted\">Прийняти</button>"]
   ],
   "bonobo.html": [
+    ["aria-label=\"Zgoda na cookies\"", "aria-label=\"Згода на cookies\""],
+    ["<span class=\"consent__always\">Zawsze monitorujemy błędy aplikacji, aby utrzymywać niezawodność usługi. </span>Po akceptacji możemy dodatkowo zapisywać cookies analityczne, uruchomić nagrywanie sesji diagnostycznych i powiązać dane z zalogowanym użytkownikiem. Szczegóły w naszej <a href=\"/polityka-prywatnosci\">Polityce Prywatności</a>.", "<span class=\"consent__always\">Ми завжди відстежуємо помилки застосунку, щоб сервіс працював надійно. </span>Після згоди ми можемо додатково зберігати аналітичні cookies, вмикати діагностичний запис сесій і пов’язувати дані з користувачем, який увійшов. Подробиці в нашій <a href=\"/polityka-prywatnosci\">Політиці конфіденційності</a>."],
+    ["data-consent=\"rejected\">Odrzuć</button>", "data-consent=\"rejected\">Відхилити</button>"],
+    ["data-consent=\"accepted\">Akceptuję</button>", "data-consent=\"accepted\">Прийняти</button>"],
     ["Konto w kilka minut. Bez karty. Plan darmowy na zawsze.", "Акаунт за кілька хвилин. Без картки. Безкоштовний план назавжди."],
     ["<html lang=\"pl\">", "<html lang=\"uk\">"],
     ["aria-label=\"Nawigacja główna\"", "aria-label=\"Головна навігація\""],

@@ -15,7 +15,6 @@ defmodule FirmowidWeb.Onboarding.Views.Flow do
   alias Firmowid.Analytics
   alias Firmowid.Core
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
-  alias FirmowidWeb.Infrastructure.Utilities.TelemetryPath
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DraftChanges
@@ -46,23 +45,7 @@ defmodule FirmowidWeb.Onboarding.Views.Flow do
         visitor: PosthogVisitor.from_connect_params(get_connect_params(socket))
       )
 
-    capture_page_view(socket)
     {:ok, socket}
-  end
-
-  # The entrance is captured here, not in the start step's mount: connect params exist
-  # only in this mount, while a step module mounts from handle_params/3. As on the old
-  # sign-up page the view counts once, on the first connected mount; the steps after the
-  # start are separate pages with their own browser pageviews.
-  defp capture_page_view(socket) do
-    params = get_connect_params(socket)
-
-    if connected?(socket) and socket.assigns.live_action == :start and params["_mounts"] == 0 do
-      Analytics.capture_registration_page_viewed(
-        %{returned_after_error: false, referrer_path: TelemetryPath.referrer_path(params)},
-        socket.assigns.visitor
-      )
-    end
   end
 
   @impl true

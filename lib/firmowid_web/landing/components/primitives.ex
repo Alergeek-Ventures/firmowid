@@ -25,11 +25,13 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
   def landing_navbar(assigns) do
     assigns = assign(assigns, :repository, @repository)
 
+    # PostHog opens the page at #landing-navbar for heatmap screenshots: it scrolls while capturing,
+    # and a sticky bar would be left mid-page.
     ~H"""
     <header
       id="landing-navbar"
       phx-hook="LandingNavbarTheme"
-      class="group/navbar sticky top-0 z-50 h-(--landing-nav-height) px-2 py-1.5 transition-none lg:px-8 lg:pt-5 lg:pb-2.5"
+      class="group/navbar sticky top-0 z-50 h-(--landing-nav-height) px-2 py-1.5 transition-none target:static lg:px-8 lg:pt-5 lg:pb-2.5"
     >
       <nav
         class="mx-auto flex h-13 max-w-324 items-center justify-between rounded-lg border border-white/50 bg-[rgb(203_203_203/0.6)] px-4 py-1.5 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-180 group-data-[theme=dark]/navbar:border-[rgb(245_241_234/0.28)] group-data-[theme=dark]/navbar:bg-[rgb(245_241_234/0.1)] group-data-[theme=dark]/navbar:shadow-[0_0.625rem_1.875rem_rgb(0_0_0/0.18)] max-sm:pr-2 max-sm:pl-3 lg:h-16.5 lg:px-6"
@@ -64,6 +66,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
               {gettext("Features")}
             </a>
             <a
+              data-landing-cta="github"
               href={@repository}
               target="_blank"
               rel="noopener noreferrer"
@@ -78,6 +81,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
               navigate={~p"/zaloguj"}
               variant={:navbar_outline}
               class="max-[360px]:hidden max-sm:w-auto max-sm:px-1 max-sm:text-sm max-sm:whitespace-nowrap max-sm:before:hidden"
+              data-landing-cta="navbar_login"
             >
               {gettext("Log in")}
             </.landing_button>
@@ -126,7 +130,12 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
         aria-label={pgettext("main navigation", "Navigation menu")}
       >
         <div class="mt-4.25 flex w-51.5 flex-col gap-0.5 rounded-lg border border-black/8 bg-white p-1.5 font-landing text-base/6 font-medium text-black shadow-[0_0.5rem_0.75rem_rgb(0_0_0/0.1)] *:rounded-md *:p-3 *:hover:bg-[#f0f0f0]">
-          <.link kind="unstyled" navigate={~p"/zaloguj"} class="min-[360px]:hidden">
+          <.link
+            kind="unstyled"
+            navigate={~p"/zaloguj"}
+            class="min-[360px]:hidden"
+            data-landing-cta="navbar_login"
+          >
             {gettext("Log in")}
           </.link>
           <a href={~p"/ksef"}>KSeF</a>

@@ -310,7 +310,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
         "pricing_firma" => 1,
         "final_trial" => 1,
         "steps_register" => 1,
-        "demo_booking" => 2,
+        "demo_booking" => 3,
         "github" => 2
       }
 
@@ -342,8 +342,32 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
       refute page.(put_req_cookie(conn, "cookie_consent", "rejected")) =~ "landing_preview"
     end
 
-    test "the case study page has no placeholder either", %{conn: conn} do
-      refute conn |> get(~p"/historie/bonobo") |> html_response(200) =~ "__TELEMETRY_SCRIPT__"
+    test "the case study page is measured like the other pages, in every language" do
+      put_posthog(true)
+
+      for locale <- ["pl", "en", "uk"] do
+        page = fn conn ->
+          conn
+          |> init_test_session(%{"locale" => locale})
+          |> get(~p"/historie/bonobo")
+          |> html_response(200)
+        end
+
+        html = page.(build_conn())
+        refute html =~ "__TELEMETRY_SCRIPT__"
+        assert html =~ Endpoint.static_path("/assets/landing_preview.js")
+
+        document = LazyHTML.from_document(html)
+        assert [_banner] = document |> LazyHTML.query("#consent[hidden]") |> Enum.to_list()
+
+        assert ["navbar_login", "navbar_trial", "final_trial", "demo_booking"] ==
+                 document
+                 |> LazyHTML.query(~s([data-landing-page="true"] a[data-landing-cta]))
+                 |> LazyHTML.attribute("data-landing-cta")
+
+        refute page.(put_req_cookie(build_conn(), "cookie_consent", "rejected")) =~
+                 "landing_preview"
+      end
     end
   end
 

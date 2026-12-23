@@ -28,4 +28,24 @@ defmodule FirmowidWeb.Landing.Views.IndexTest do
     assert ["pl", "en", "uk"] ==
              page |> LazyHTML.query("#landing-menu button") |> LazyHTML.attribute("value")
   end
+
+  test "the bar and the feature pages name their sign-up, login, demo and GitHub links", %{
+    conn: conn
+  } do
+    names = fn path, selector ->
+      conn
+      |> get(path)
+      |> html_response(200)
+      |> LazyHTML.from_document()
+      |> LazyHTML.query(~s([data-landing-page="true"] #{selector}))
+      |> LazyHTML.attribute("data-landing-cta")
+    end
+
+    assert ["navbar_login", "navbar_login"] == names.(~p"/cennik", ~s(a[href="/zaloguj"]))
+    assert "github" in names.(~p"/cennik", "#landing-navbar a")
+
+    assert "feature_register" in names.("/funkcje/bank", "main a")
+    assert "feature_demo_booking" in names.("/funkcje/bank", "main a")
+    assert "feature_plugin" in names.("/funkcje/chatgpt", "main a")
+  end
 end

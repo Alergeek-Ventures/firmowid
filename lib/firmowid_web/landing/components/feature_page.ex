@@ -79,6 +79,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
               <div class="mt-8 flex flex-wrap gap-3">
                 <a
                   :if={@landing.cta}
+                  data-landing-cta="feature_plugin"
                   href={@landing.cta.href}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -87,6 +88,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
                   {@landing.cta.label}
                 </a>
                 <a
+                  data-landing-cta="feature_register"
                   href="/zarejestruj"
                   class={[
                     "inline-flex min-h-14 items-center rounded-[4px] px-7 font-medium transition hover:-translate-y-0.5",
@@ -100,6 +102,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
                 </a>
                 <a
                   :if={!@landing.cta}
+                  data-landing-cta="feature_demo_booking"
                   href="https://cal.com/franek-madej/firmowid"
                   target="_blank"
                   rel="noopener noreferrer"

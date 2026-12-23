@@ -1,5 +1,5 @@
-import { consentAccepted } from "./consent";
-import { telemetryConfig } from "./config";
+import { consentAccepted } from "./consent.js";
+import { telemetryConfig, telemetryContextProperties } from "./config.js";
 import { sanitizeTelemetryUrl } from "./privacy.js";
 
 // Click identifiers posthog-js stores as campaign params. UTM parameters stay.
@@ -158,6 +158,9 @@ function sanitizeExceptionList(list) {
 function sanitizeProperties(properties) {
   if (!plainObject(properties)) return null;
   const result = sanitizeNested(properties);
+  // The registered super properties live in storage shared by every open tab, so another tab may
+  // have overwritten them. The page itself says which surface it is.
+  Object.assign(result, telemetryContextProperties());
   if (!consentAccepted()) {
     for (const key of AD_CLICK_KEYS) {
       delete result[key];

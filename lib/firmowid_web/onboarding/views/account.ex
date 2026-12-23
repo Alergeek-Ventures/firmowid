@@ -39,6 +39,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   alias FirmowidWeb.Auth.Plugs.PendingPassword
   alias FirmowidWeb.Auth.Views.SignInCode
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
+  alias FirmowidWeb.Infrastructure.Utilities.TelemetryPath
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Plugs.ClientAddress
   alias FirmowidWeb.Onboarding.Utilities.AccountCheck
@@ -54,6 +55,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   @impl true
   def mount(_params, session, socket) do
     socket = assign_page(socket, session)
+    capture_page_view(socket)
 
     email =
       if socket.assigns.live_action == :code,
@@ -61,6 +63,22 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
         else: Phoenix.Flash.get(socket.assigns.flash, :email)
 
     {:ok, socket |> assign(email: to_string(email)) |> assign_sent_code()}
+  end
+
+  # The entrance to the sign-up, where every link to it leads. It counts once, on the first connected
+  # mount: a reconnect mounts the view again and must not count the visitor twice.
+  defp capture_page_view(socket) do
+    params = get_connect_params(socket)
+
+    if connected?(socket) and socket.assigns.live_action == :account and params["_mounts"] == 0 do
+      Analytics.capture_registration_page_viewed(
+        %{
+          returned_after_error: socket.assigns.notice != nil,
+          referrer_path: TelemetryPath.referrer_path(params)
+        },
+        socket.assigns.visitor
+      )
+    end
   end
 
   # What the controller says of the code it was asked for, on the way of a new password.

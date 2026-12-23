@@ -13,7 +13,7 @@ defmodule FirmowidWeb.Landing.Components.Pricing do
 
   @plans [
     %{
-      key: "no_plan",
+      key: "free",
       plan: :free,
       name: gettext_noop("Free"),
       monthly_detail: gettext_noop("No card"),

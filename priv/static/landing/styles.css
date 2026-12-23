@@ -74,6 +74,8 @@ h2{font-size:var(--fs-48);line-height:var(--lh-tight);font-weight:700;letter-spa
 
 /* ---------- nav ---------- */
 .nav{position:sticky;top:0;z-index:50;padding:12px 16px 8px}
+/* PostHog opens the page at #nav for heatmap screenshots: it scrolls while capturing, and a sticky bar would be left mid-page */
+.nav:target{position:static}
 .nav__bar{max-width:1296px;margin:auto;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:rgba(203,203,203,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .logo{font-weight:800;font-size:var(--fs-24);letter-spacing:-.01em}
 .logo--light{color:var(--cream)}
