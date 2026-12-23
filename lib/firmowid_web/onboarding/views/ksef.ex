@@ -525,6 +525,12 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
   defp failure_message(:authentication_failed), do: gettext("KSeF authentication failed.")
 
+  defp failure_message(:request_expired) do
+    gettext(
+      "KSeF accepts an access request for 10 minutes after the download. Download a new one, sign it and upload it."
+    )
+  end
+
   defp failure_message(_failure), do: gettext("An error occurred while generating the KSeF certificate.")
 
   defp file_size(bytes) when is_integer(bytes), do: "#{max(1, div(bytes + 1023, 1024))} KB"
@@ -800,6 +806,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
             <p class="text-sm/6 font-medium text-grey-900">{gettext("Sign the file")}</p>
             <p class="text-sm/5 text-grey-600">
               <.sign_hint />
+              {gettext("You have 10 minutes from the download to sign and upload it.")}
             </p>
           </div>
         </div>

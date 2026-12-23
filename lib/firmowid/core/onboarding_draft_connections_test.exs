@@ -277,9 +277,8 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     unsigned = Core.request_onboarding_ksef_document!(draft)
     draft = Core.get_onboarding_draft!(@token)
     assert draft.ksef_challenge == "challenge"
-    signed = String.replace(unsigned, "</AuthTokenRequest>", "<Signature/></AuthTokenRequest>")
 
-    Core.connect_onboarding_ksef_with_signed_document!(draft, signed)
+    Core.connect_onboarding_ksef_with_signed_document!(draft, sign(unsigned))
 
     assert %{ksef_state: :connected, ksef_auth_type: :generated_certificate, ksef_failure: nil} =
              Core.get_onboarding_draft!(@token)
@@ -303,6 +302,41 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
     assert {:ok, _certificate} = X509.Certificate.from_pem(certificate)
     assert {:ok, _key} = X509.PrivateKey.from_pem(private_key)
     assert draft_gone?(draft)
+  end
+
+  test "a request signed too late is refused once, and a newly downloaded one connects" do
+    stub_ksef()
+    draft = complete_draft()
+    late = sign(Core.request_onboarding_ksef_document!(draft))
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      conn
+      |> Plug.Conn.put_status(400)
+      |> Req.Test.json(%{
+        "exception" => %{
+          "exceptionDetailList" => [
+            %{
+              "exceptionCode" => 21_111,
+              "exceptionDescription" => "Nieprawidłowe wyzwanie autoryzacyjne."
+            }
+          ]
+        }
+      })
+    end)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      Core.connect_onboarding_ksef_with_signed_document!(Core.get_onboarding_draft!(@token), late)
+      assert %{cancelled: 1, failure: 0} = Oban.drain_queue(queue: :ksef_sessions)
+    end)
+
+    assert %{ksef_state: :failed, ksef_failure: :request_expired, ksef_challenge: nil} =
+             draft = Core.get_onboarding_draft!(@token)
+
+    stub_ksef()
+    signed = sign(Core.request_onboarding_ksef_document!(draft))
+    Core.connect_onboarding_ksef_with_signed_document!(Core.get_onboarding_draft!(@token), signed)
+
+    assert %{ksef_state: :connected, ksef_failure: nil} = Core.get_onboarding_draft!(@token)
   end
 
   test "a connection that fails after the company was founded leaves the company without a credential and no draft behind" do
@@ -518,6 +552,8 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
 
   defp bank_scope(organization),
     do: %Scope{actor: %SystemActor{org_id: organization.id, role: :bank_sync}, tenant: organization.id}
+
+  defp sign(unsigned), do: String.replace(unsigned, "</AuthTokenRequest>", "<Signature/></AuthTokenRequest>")
 
   defp stub_ksef(on_challenge \\ fn -> :ok end) do
     Req.Test.stub(:ksef_api, fn conn ->

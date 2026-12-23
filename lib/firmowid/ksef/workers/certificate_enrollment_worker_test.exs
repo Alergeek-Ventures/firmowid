@@ -10,6 +10,7 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorkerTest do
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.CredentialMetadata
+  alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Ksef.Workers.CertificateEnrollmentWorker
   alias Firmowid.Repo
   alias Firmowid.Scope
@@ -78,6 +79,35 @@ defmodule Firmowid.Ksef.Workers.CertificateEnrollmentWorkerTest do
       assert refreshed_private_key != private_key
       assert refreshed.expires_on == certificate_expiration_date(successor)
     end
+  end
+
+  test "ends an enrollment whose request was signed too late without retrying it", %{
+    organization_id: organization_id,
+    scope: scope,
+    admin: admin
+  } do
+    admin_scope = %Scope{actor: admin, tenant: organization_id}
+    nip = Firmowid.Core.get_organization!(organization_id, scope: admin_scope).nip
+
+    signed =
+      nip
+      |> ApiClient.prepare_auth_token_request("challenge")
+      |> String.replace("</AuthTokenRequest>", "<Signature/></AuthTokenRequest>")
+
+    Req.Test.stub(:ksef_certificate_refresh_api, fn conn ->
+      conn
+      |> Plug.Conn.put_status(400)
+      |> Req.Test.json(%{
+        "exception" => %{"exceptionDetailList" => [%{"exceptionCode" => 21_111}]}
+      })
+    end)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      Credential.enroll_ksef_certificate!(signed, "challenge", scope: admin_scope)
+      assert %{cancelled: 1, failure: 0} = Oban.drain_queue(queue: :ksef_sessions)
+    end)
+
+    assert Credential.get_internal!(scope: scope) == nil
   end
 
   test "cancels stale refresh jobs after credentials are removed", %{

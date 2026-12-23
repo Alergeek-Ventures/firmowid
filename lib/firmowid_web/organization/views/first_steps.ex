@@ -729,6 +729,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
                 href="https://podpis.gov.pl/podpisz-dokument-elektronicznie/"
                 link_label={pgettext("KSeF signing link", "Trusted Profile")}
               />
+              {gettext("You have 10 minutes from the download to sign and upload it.")}
             </p>
           </div>
         </div>
@@ -1371,6 +1372,12 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   defp failure_message(%{reason: :authentication_failed}), do: gettext("KSeF authentication failed.")
+
+  defp failure_message(%{reason: :request_expired}) do
+    gettext(
+      "KSeF accepts an access request for 10 minutes after the download. Download a new one, sign it and upload it."
+    )
+  end
 
   defp failure_message(_failure), do: gettext("An error occurred while generating the KSeF certificate.")
 

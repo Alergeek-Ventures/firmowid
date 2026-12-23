@@ -11235,6 +11235,13 @@ msgstr ""
 msgid "KSeF accepted the invoice."
 msgstr ""
 
+#: lib/firmowid_ui/components/ksef_connection.ex
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF accepts an access request for 10 minutes after the download. Download a new one, sign it and upload it."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/ready.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -23679,6 +23686,13 @@ msgid "You have %{count} new invoice from KSeF"
 msgid_plural "You have %{count} new invoices from KSeF"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#: lib/firmowid_web/onboarding/views/ksef.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
+#, elixir-autogen, elixir-format
+msgid "You have 10 minutes from the download to sign and upload it."
+msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format

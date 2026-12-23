@@ -36,7 +36,7 @@ defmodule Firmowid.Ksef.Credential do
   alias Firmowid.Ksef.Workers.CertificateEnrollmentWorker
   alias Firmowid.Ksef.Workers.SessionWorker
 
-  @failure_reasons ~w(authentication_failed certificate_limit_exhausted enrollment_failed invalid_credentials)a
+  @failure_reasons ~w(authentication_failed certificate_limit_exhausted enrollment_failed invalid_credentials request_expired)a
 
   postgres do
     table "ksef_credentials"

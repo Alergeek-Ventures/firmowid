@@ -78,6 +78,7 @@ defmodule Firmowid.Core.OnboardingDraft do
     :invalid_credentials,
     :authentication_failed,
     :certificate_limit_exhausted,
+    :request_expired,
     :connection_failed
   ]
 
