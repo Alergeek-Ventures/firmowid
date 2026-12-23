@@ -29,9 +29,9 @@ defmodule FirmowidWeb.Timetracker.Utilities.LeavePresentation do
   def status_label(:declined), do: pgettext("leave request status", "rejected")
 
   @spec status_badge_styles(status()) :: String.t()
-  def status_badge_styles(:pending), do: "bg-teal-100 text-teal-700"
-  def status_badge_styles(:accepted), do: "bg-moss-100 text-moss-700"
-  def status_badge_styles(:declined), do: "bg-brick-100 text-brick-700"
+  def status_badge_styles(:pending), do: "bg-teal-100! text-teal-700!"
+  def status_badge_styles(:accepted), do: "bg-moss-100! text-moss-700!"
+  def status_badge_styles(:declined), do: "bg-brick-100! text-brick-700!"
 
   @spec format_range(Date.t(), Date.t()) :: String.t()
   def format_range(%Date{} = from, %Date{} = to) when from == to do

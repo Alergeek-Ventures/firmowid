@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
 
   import FirmowidUI.Components.Button
   import FirmowidWeb.Auth.Components.ClientLogo, only: [client_logo: 1]
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.Settings.Components.Helpers, only: [local_date: 1, settings_section: 1]
 
   alias Firmowid.TimeFormatter
@@ -54,9 +55,9 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
               <span class="flex min-w-0 items-baseline gap-1.5 text-sm role-secondary">
                 <span :if={app.organization_name} class="truncate">{app.organization_name}</span>
                 <span :if={app.organization_name} aria-hidden="true" class="shrink-0">·</span>
-                <span class="shrink-0 rounded-sm bg-grey-100 px-1.5 font-mono text-xs text-grey-700">
+                <.badge class="bg-grey-100! font-mono text-grey-700!">
                   {scope_label(app.consent.scope)}
-                </span>
+                </.badge>
               </span>
             </div>
             <span class="hidden shrink-0 flex-col items-end text-xs role-secondary @xl:flex">

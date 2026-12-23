@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import Phoenix.Component, except: [link: 1]
 
@@ -44,13 +45,9 @@ defmodule FirmowidWeb.Management.Components.Roles do
 
   def role_badge(assigns) do
     ~H"""
-    <span class={[
-      "inline-flex min-w-28 items-center justify-center gap-1 rounded-sm px-3 py-1 text-sm",
-      role_badge_styles(@role),
-      @class
-    ]}>
+    <.badge class={["min-w-28 justify-center", role_badge_styles(@role), @class]}>
       {UserRole.label(@role)}{render_slot(@inner_block)}
-    </span>
+    </.badge>
     """
   end
 
@@ -275,10 +272,10 @@ defmodule FirmowidWeb.Management.Components.Roles do
   defp neutral_badge_styles(:invoicing), do: "bg-grey-200 text-grey-900"
   defp neutral_badge_styles(_role), do: "bg-grey-100 text-grey-700"
 
-  defp role_badge_styles(:admin), do: "bg-teal-200 text-teal-700"
-  defp role_badge_styles(:accountant), do: "bg-moss-200 text-moss-700"
-  defp role_badge_styles(:invoicing), do: "bg-rust-200 text-rust-700"
-  defp role_badge_styles(_role), do: "bg-grey-200 text-grey-700"
+  defp role_badge_styles(:admin), do: "bg-teal-200! text-teal-700!"
+  defp role_badge_styles(:accountant), do: "bg-moss-200! text-moss-700!"
+  defp role_badge_styles(:invoicing), do: "bg-rust-200! text-rust-700!"
+  defp role_badge_styles(_role), do: "bg-grey-200! text-grey-700!"
 
   defp present(nil), do: "—"
   defp present(""), do: "—"

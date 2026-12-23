@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.Tabs, only: [segmented_control: 1]
 
   alias Firmowid.Billing.PlanCatalog
@@ -51,9 +52,9 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
               <div class="flex flex-wrap items-center gap-2">
                 <span>{@worksheet.selected_plan_label}</span>
 
-                <span class={plan_badge_styles(@worksheet.selected_plan)}>
+                <.badge class={plan_badge_styles(@worksheet.selected_plan)}>
                   {plan_badge_label(@worksheet.selected_plan)}
-                </span>
+                </.badge>
               </div>
             </Helpers.settings_display_field>
 
@@ -144,9 +145,9 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                   <h3 class="role-card-title">
                     {Worksheet.plan_label(plan)}
                   </h3>
-                  <span :if={plan == @worksheet.selected_plan} class={plan_badge_styles(plan)}>
+                  <.badge :if={plan == @worksheet.selected_plan} class={plan_badge_styles(plan)}>
                     {plan_badge_label(plan)}
-                  </span>
+                  </.badge>
                 </div>
 
                 <p class="mt-3 role-figure-main tracking-tight">
@@ -367,10 +368,10 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
   defp plan_badge_label(:no_plan), do: gettext("no plan")
   defp plan_badge_label(_plan), do: gettext("active")
 
-  defp plan_badge_styles(:no_plan), do: "rounded-full bg-grey-200 px-3 py-1 text-sm text-grey-700"
+  defp plan_badge_styles(:no_plan), do: "text-grey-700!"
 
   defp plan_badge_styles(_plan) do
-    "rounded-full bg-rust-100 px-3 py-1 text-sm text-rust-700"
+    "bg-rust-100! text-rust-700!"
   end
 
   defp counter_bar_fill_styles(%{over_limit: over_limit}) when over_limit > 0, do: "h-full rounded-full bg-rust-500"

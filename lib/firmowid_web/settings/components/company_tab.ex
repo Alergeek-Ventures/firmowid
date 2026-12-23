@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   import FirmowidUI.Components.KsefConnection
   import FirmowidUI.Components.Link
   import FirmowidWeb.Billing.Components.PlanNotice, only: [plan_note: 1]
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
   import FirmowidWeb.Settings.Components.Helpers, only: [present: 1]
@@ -478,21 +479,15 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         <.bank_badge institution={@account} />
         <div class="flex items-start gap-4 self-start">
           <div class="flex flex-wrap gap-2.5">
-            <span
-              :if={@account.is_default}
-              class="rounded-full bg-moss-100 px-4 py-1 text-sm text-moss-700"
-            >
+            <.badge :if={@account.is_default} class="bg-moss-100! text-moss-700!">
               {elem(@default_parts, 0)}<span class="font-semibold">{present(@account.currency)}</span>{elem(
                 @default_parts,
                 1
               )}
-            </span>
-            <span
-              :if={!@account.is_default}
-              class="rounded-full bg-grey-100 px-4 py-1 font-semibold text-grey-700"
-            >
+            </.badge>
+            <.badge :if={!@account.is_default} class="bg-grey-100! font-semibold! text-grey-700!">
               {present(@account.currency)}
-            </span>
+            </.badge>
           </div>
         </div>
 

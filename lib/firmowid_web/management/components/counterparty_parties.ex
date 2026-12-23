@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Badge
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
@@ -209,12 +210,9 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
                 >
                   {relation.party.display_label}
                 </.link>
-                <span
-                  :if={relation.is_default}
-                  class="rounded-full bg-grey-200 px-2 py-0.5 text-xs whitespace-nowrap text-grey-700"
-                >
+                <.badge :if={relation.is_default} class="text-grey-700!">
                   {gettext("suggested first")}
-                </span>
+                </.badge>
               </div>
               <p class="role-body text-grey-700">
                 {ThirdPartyRoles.party_label(relation)}

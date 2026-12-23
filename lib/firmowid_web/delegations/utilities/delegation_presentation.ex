@@ -17,12 +17,12 @@ defmodule FirmowidWeb.Delegations.Utilities.DelegationPresentation do
   def status_label(:cancelled), do: pgettext("business trip status", "cancelled")
 
   @spec status_badge_styles(atom()) :: list(String.t())
-  def status_badge_styles(:pending), do: ["bg-teal-100 text-teal-700"]
-  def status_badge_styles(:in_progress), do: ["bg-moss-200/80 text-moss-700"]
-  def status_badge_styles(:awaiting_signature), do: ["bg-rust-100 text-rust-700"]
-  def status_badge_styles(:submitted), do: ["bg-teal-100 text-teal-700"]
-  def status_badge_styles(:complete), do: ["bg-grey-100 text-grey-700"]
-  def status_badge_styles(:cancelled), do: ["bg-grey-100 text-grey-600"]
+  def status_badge_styles(:pending), do: ["bg-teal-100! text-teal-700!"]
+  def status_badge_styles(:in_progress), do: ["bg-moss-200/80! text-moss-700!"]
+  def status_badge_styles(:awaiting_signature), do: ["bg-rust-100! text-rust-700!"]
+  def status_badge_styles(:submitted), do: ["bg-teal-100! text-teal-700!"]
+  def status_badge_styles(:complete), do: ["bg-grey-100! text-grey-700!"]
+  def status_badge_styles(:cancelled), do: ["bg-grey-100! text-grey-600!"]
 
   @spec format_range(Date.t(), Date.t()) :: String.t()
   def format_range(start_date, end_date), do: TimeFormatter.format_date_range(start_date, end_date)

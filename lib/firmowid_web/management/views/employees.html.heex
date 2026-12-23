@@ -231,12 +231,12 @@
                 >
                   {gettext("Account closed")}
                 </span>
-                <span
+                <FirmowidWeb.DesignSystem.Components.Badge.badge
                   :if={@view != :standard and MonthlyPayout.amount(employee.monthly_payout)}
-                  class="shrink-0 rounded-sm bg-grey-100 px-1.5 py-0.5 text-xs role-secondary"
+                  class="bg-grey-100! text-grey-600!"
                 >
                   {PayoutEstimates.contract_label(employee.monthly_payout.result.variant)}
-                </span>
+                </FirmowidWeb.DesignSystem.Components.Badge.badge>
               </div>
 
               <%!-- Room between the role and the hours, which align to the right. --%>

@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
   import FirmowidUI.Components.Link
   import FirmowidUI.Components.UploadErrors
   import FirmowidWeb.Billing.Components.PlanNotice
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
 
   import FirmowidWeb.Settings.Components.Helpers,
@@ -829,9 +830,9 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
             {LeavePresentation.format_range(request.starts_on, request.ends_on)}
           </td>
           <td class="py-3 max-md:ms-auto max-md:p-0">
-            <span class={leave_status_badge_styles(request.status)}>
+            <.badge class={leave_status_badge_styles(request.status)}>
               {LeavePresentation.status_label(request.status)}
-            </span>
+            </.badge>
           </td>
         </tr>
       </tbody>
@@ -845,7 +846,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
 
   defp leave_status_badge_styles(status) do
     [
-      "w-31 shrink-0 rounded-full px-3 py-1 text-center text-sm",
+      "w-31 justify-center",
       LeavePresentation.status_badge_styles(status)
     ]
   end

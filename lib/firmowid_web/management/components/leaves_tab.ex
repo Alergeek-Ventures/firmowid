@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.YearPicker
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
@@ -369,16 +370,16 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         {LeavePresentation.format_range(@request.starts_on, @request.ends_on)}
       </span>
 
-      <span class={leave_status_badge_styles(@request.status)}>
+      <.badge class={leave_status_badge_styles(@request.status)}>
         {LeavePresentation.status_label(@request.status)}
-      </span>
+      </.badge>
     </li>
     """
   end
 
   defp leave_status_badge_styles(status) do
     [
-      "w-31 shrink-0 rounded-2xl px-4 py-1 text-center text-sm",
+      "w-31 justify-center",
       LeavePresentation.status_badge_styles(status)
     ]
   end

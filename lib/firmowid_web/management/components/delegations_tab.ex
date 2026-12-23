@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Management.Components.DelegationsTab do
 
   import FirmowidUI.Components.Link
   import FirmowidWeb.Delegations.Components.Delegation, only: [actions_menu: 1, date_range: 1]
+  import FirmowidWeb.DesignSystem.Components.Badge
   import Phoenix.Component, except: [link: 1]
 
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
@@ -147,7 +148,7 @@ defmodule FirmowidWeb.Management.Components.DelegationsTab do
     assigns = assign(assigns, :styles, DelegationPresentation.status_badge_styles(assigns.status))
 
     ~H"""
-    <span class={["shrink-0 rounded-full px-3 py-1 text-center text-sm", @styles]}>{@label}</span>
+    <.badge class={@styles}>{@label}</.badge>
     """
   end
 end

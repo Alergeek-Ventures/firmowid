@@ -12,6 +12,8 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
   """
   use FirmowidWeb, :html
 
+  import FirmowidWeb.DesignSystem.Components.Badge
+
   alias Firmowid.Cldr.Number
 
   attr :summary, :map,
@@ -137,12 +139,9 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
     >
       <span class="flex items-center justify-between gap-2">
         <span class="role-label">{@bar.name}</span>
-        <span
-          :if={@bar.open?}
-          class="rounded-full bg-grey-100 px-2 py-0.5 text-xs font-medium text-grey-800"
-        >
+        <.badge :if={@bar.open?} class="bg-grey-100!">
           {pgettext("month", "Not closed")}
-        </span>
+        </.badge>
       </span>
       <span :if={@bar.open?} class="text-sm role-secondary">
         {gettext(
