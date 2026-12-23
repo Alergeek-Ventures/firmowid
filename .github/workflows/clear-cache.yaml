@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   clear-cache:
-    runs-on: selenge
+    runs-on: linux-secure-big-x64
     permissions:
       actions: write
       packages: read

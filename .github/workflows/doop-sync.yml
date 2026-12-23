@@ -68,7 +68,7 @@ jobs:
   sync:
     name: Sync the library canvas
     needs: translations
-    runs-on: selenge
+    runs-on: linux-secure-big-x64
     # Without the Mix caches it compiles all of dev from scratch: 30 minutes on 4 busy cores.
     timeout-minutes: 45
     env:

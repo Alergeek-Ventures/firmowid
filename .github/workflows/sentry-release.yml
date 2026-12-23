@@ -31,7 +31,7 @@ jobs:
   assets:
     name: Build production assets with sourcemaps
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.catalog-version != '' || needs.translations.result == 'success') }}
-    runs-on: selenge
+    runs-on: linux-secure-big-x64
     needs:
       - translations
     env:

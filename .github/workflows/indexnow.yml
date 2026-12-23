@@ -20,7 +20,7 @@ permissions:
 jobs:
   submit:
     name: Submit sitemap URLs
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     continue-on-error: true
     env:
       SITE: https://firmowid.pl

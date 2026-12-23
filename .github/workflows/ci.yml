@@ -29,7 +29,7 @@ jobs:
   # 300 files, so a longer list counts as more than content.
   changes:
     name: Detect content-only changes
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     outputs:
       content-only: ${{ steps.changes.outputs.content-only }}
     steps:
@@ -62,7 +62,7 @@ jobs:
     name: Publish translation snapshot
     if: github.ref == 'refs/heads/main'
     needs: translations
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     permissions:
       contents: write
       # Sigstore signs the snapshot's build provenance with the job's OIDC identity.
@@ -154,7 +154,7 @@ jobs:
   main-images:
     name: Check main SeaweedFS and Gotenberg images
     if: github.ref == 'refs/heads/main'
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     permissions:
       contents: read
       packages: read
@@ -210,7 +210,7 @@ jobs:
     name: Publish main Gotenberg image
     needs: main-images
     if: needs.main-images.outputs.gotenberg-publish-required == 'true'
-    runs-on: selenge
+    runs-on: linux-secure-big-x64
     permissions:
       contents: read
       packages: write
@@ -265,7 +265,7 @@ jobs:
   lint:
     name: Lint commits, versions and secrets
     if: github.event_name != 'push' || github.actor != 'github-merge-queue[bot]'
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -597,8 +597,8 @@ jobs:
     if: ${{ !cancelled() && (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
     needs: changes
     # The heaviest light job: pull requests and the merge queue take the first free runner of
-    # selenge's small pool or of the office Macs (linux-any-small: amd64 or arm64).
-    runs-on: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-any-small' || 'selenge-small' }}
+    # selenge's small pool or of the office Macs (linux-secure-small-any: amd64 or arm64).
+    runs-on: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-secure-small-any' || 'linux-secure-small-x64' }}
     env:
       MIX_ENV: test
     steps:
@@ -683,9 +683,9 @@ jobs:
           (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
     needs: [changes, translations]
     # Pull requests and the merge queue take the first free runner on selenge or on the
-    # office Macs (linux-any: x86_64 or arm64), so a busy selenge no longer holds them up.
+    # office Macs (linux-secure-big-any: x86_64 or arm64), so a busy selenge no longer holds them up.
     # A push to main stays on selenge, like Dialyzer's.
-    runs-on: ${{ github.event_name == 'push' && 'selenge' || 'linux-any' }}
+    runs-on: ${{ github.event_name == 'push' && 'linux-secure-big-x64' || 'linux-secure-big-any' }}
     env:
       MIX_ENV: test
     steps:
@@ -755,7 +755,7 @@ jobs:
     name: ${{ needs.changes.outputs.content-only == 'true' && github.event_name != 'push' && 'Dialyzer' || 'Dialyzer (content-only stand-in)' }}
     if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only == 'true' && github.event_name != 'push' }}
     needs: [changes, translations]
-    runs-on: linux-any-small
+    runs-on: linux-secure-small-any
     permissions: {}
     steps:
       - name: Report that Dialyzer has nothing to check
@@ -770,19 +770,20 @@ jobs:
     if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
     needs: [changes, translations]
     # Pull requests and the merge queue take the first free runner on selenge or on the
-    # office Macs (linux-any: x86_64 or arm64). A push to main runs once per runner host
-    # that keeps a build cache (selenge, and each Mac's Linux VM by its linux-arm64-<mac>
+    # office Macs (linux-secure-big-any: x86_64 or arm64). A push to main runs once per runner host
+    # that keeps a build cache (selenge, and each Mac's Linux VM by its <mac>
     # label) and commits main's build, PLTs included, to that host's cache below. The
     # cache identity names runner.arch, so the two architectures never share a PLT or a
     # build. A Mac that is down leaves its push job queued until GitHub drops it after a
     # day; nothing waits for it, and its failure does not fail main's run (so
     # needs.dialyzer.result says nothing about the Macs' legs).
-    continue-on-error: ${{ matrix.runner != 'selenge' && matrix.runner != 'linux-any' }}
+    continue-on-error: ${{ matrix.runner != 'linux-secure-big-x64' && matrix.runner != 'linux-secure-big-any' }}
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(github.event_name == 'push' && '["selenge", "linux-arm64-vistula", "linux-arm64-elbe"]' || '["linux-any"]') }}
-    runs-on: ${{ matrix.runner }}
+        runner: ${{ fromJSON(github.event_name == 'push' && '["linux-secure-big-x64", "vistula", "elbe"]' || '["linux-secure-big-any"]') }}
+    # An office Mac is asked for by its name, an extra label next to the main one.
+    runs-on: ${{ startsWith(matrix.runner, 'linux-') && matrix.runner || fromJSON(format('["linux-secure-big-arm64", "{0}"]', matrix.runner)) }}
     permissions:
       contents: read
       # Proves to the runner host that a build cache comes from a push to main.
@@ -882,7 +883,7 @@ jobs:
 
       # On a push the Macs' legs only build PLTs and the cache; selenge's leg checks main.
       - name: Run dialyzer
-        if: github.event_name != 'push' || (github.actor != 'github-merge-queue[bot]' && matrix.runner == 'selenge')
+        if: github.event_name != 'push' || (github.actor != 'github-merge-queue[bot]' && matrix.runner == 'linux-secure-big-x64')
         # Two formats are included for ease of debugging and it is lightly recommended to use both, see https://github.com/jeremyjh/dialyxir/issues/530 for reasoning
         # --format github is helpful to print the warnings in a way that GitHub understands and can place on the /files page of a PR
         # --format dialyxir allows the raw GitHub actions logs to be useful because they have the full warning printed
@@ -954,7 +955,7 @@ jobs:
       ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' &&
           github.event_name != 'pull_request' }}
     needs: [changes, translations]
-    runs-on: selenge
+    runs-on: linux-secure-big-x64
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

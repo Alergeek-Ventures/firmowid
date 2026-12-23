@@ -17,7 +17,7 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.run_attempt == 1
-    runs-on: linux-any-small
+    runs-on: linux-secure-small-any
     timeout-minutes: 5
     permissions:
       actions: write

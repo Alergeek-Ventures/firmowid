@@ -1,8 +1,15 @@
 self-hosted-runner:
   # Ephemeral runners on selenge (Alergeek-Ventures/infrastructure, av.ci_runners):
-  # selenge has 8 CPUs for builds and tests, selenge-small 2 CPUs for light jobs.
-  # linux-any: the selenge pool and the Linux arm64 VMs on the office Macs together;
-  # linux-any-small: selenge-small and those VMs.
-  # linux-lend-big-any: linux-any's runners and other people's Macs that lend free capacity. Only for
+  # <system>-<trust>-<size>-<architecture>. big has 8 CPUs for builds and tests, small 2 for light
+  # jobs. any: selenge or the Linux arm64 VMs on the office Macs, whose names are extra labels.
+  # linux-lend-big-any: linux-secure-big-any's runners and other people's Macs that lend free capacity. Only for
   # jobs with a read-only token and no secrets, on pull requests from this repository.
-  labels: [selenge, selenge-small, linux-any, linux-any-small, linux-lend-big-any]
+  labels:
+    - linux-lend-big-any
+    - linux-secure-big-any
+    - linux-secure-big-arm64
+    - linux-secure-big-x64
+    - linux-secure-small-any
+    - linux-secure-small-x64
+    - vistula
+    - elbe
