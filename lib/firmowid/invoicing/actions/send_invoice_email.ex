@@ -53,8 +53,9 @@ defmodule Firmowid.Invoicing.Actions.SendInvoiceEmail do
   """
   @spec recipient(SalesInvoice.t(), String.t(), Scope.t()) ::
           {:ok, String.t()} | {:refused, String.t()}
-  def recipient(%{ksef_number: nil, ksef_offline_xml: nil}, _requested, _scope),
-    do: {:refused, gettext_noop("Only an invoice accepted by KSeF or issued offline can be e-mailed.")}
+  def recipient(%{ksef_number: nil, ksef_offline_xml: nil, ksef_exemption: nil}, _requested, _scope),
+    do:
+      {:refused, gettext_noop("Only an invoice accepted by KSeF, issued offline or issued outside KSeF can be e-mailed.")}
 
   def recipient(invoice, requested, scope) do
     case EmailRecipientEligibility.fetch_valid_recipient_email(invoice, scope) do

@@ -65,13 +65,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.EmailRequestLimits do
 
       cond do
         new? and is_nil(invoice.ksef_number) ->
-          limited(
-            gettext(
-              "For its first %{days} days in Firmowid a company can e-mail on request only invoices accepted by KSeF. This one can be sent once KSeF accepts it, or from %{time}.",
-              days: @new_company_days,
-              time: time(established_at)
-            )
-          )
+          limited(only_accepted_by_ksef(invoice, time(established_at)))
 
         length(of_invoice) >= @invoice_total ->
           limited(
@@ -112,6 +106,23 @@ defmodule Firmowid.Invoicing.SalesInvoice.EmailRequestLimits do
           :ok
       end
     end
+  end
+
+  # KSeF never gets an invoice issued outside it, so that one can only wait.
+  defp only_accepted_by_ksef(%{ksef_exemption: nil}, time) do
+    gettext(
+      "For its first %{days} days in Firmowid a company can e-mail on request only invoices accepted by KSeF. This one can be sent once KSeF accepts it, or from %{time}.",
+      days: @new_company_days,
+      time: time
+    )
+  end
+
+  defp only_accepted_by_ksef(_issued_outside_ksef, time) do
+    gettext(
+      "For its first %{days} days in Firmowid a company can e-mail on request only invoices accepted by KSeF. This one was issued outside KSeF, so it can be sent from %{time}.",
+      days: @new_company_days,
+      time: time
+    )
   end
 
   defp limited(reason) do

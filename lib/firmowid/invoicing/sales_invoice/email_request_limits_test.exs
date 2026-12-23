@@ -78,6 +78,18 @@ defmodule Firmowid.Invoicing.SalesInvoice.EmailRequestLimitsTest do
       assert Exception.message(error) =~ local_time(1, :day)
       assert requests(offline, scope) == []
 
+      outside_ksef =
+        seed_invoice(scope, %{
+          ksef_number: nil,
+          ksef_exemption: :consumer,
+          locked_at: DateTime.utc_now(),
+          buyer_type: :individual
+        })
+
+      assert {:error, error} = send_email(outside_ksef, scope)
+      assert Exception.message(error) =~ local_time(1, :day)
+      refute Exception.message(error) =~ "once KSeF accepts it"
+
       for _accepted <- 1..3,
           do: assert({:ok, _result} = scope |> seed_invoice() |> send_email(scope))
 
@@ -85,6 +97,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.EmailRequestLimitsTest do
 
       founded(scope, 31)
       assert {:ok, _result} = send_email(offline, scope)
+      assert {:ok, _result} = send_email(outside_ksef, scope)
     end
 
     test "a failed delivery still counts, and a refused request does not", %{scope: scope} do
