@@ -37,7 +37,7 @@ defmodule FirmowidWeb.Auth.Views.ExpiredSubscription do
     <%!-- The benefits of a new account do not fit an expired subscription, so the black
     panel keeps the drawing alone. --%>
     <.auth_page title={gettext("Subscription expired")} panel={:plain}>
-      <div class="flex items-start gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[19px] text-grey-900 shadow-small">
+      <div class="flex items-start gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[19px] text-grey-900">
         <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <p :if={@organization_name} class="font-medium">{@organization_name}</p>

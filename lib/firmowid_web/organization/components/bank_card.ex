@@ -59,7 +59,7 @@ defmodule FirmowidWeb.Organization.Components.BankCard do
     ~H"""
     <span
       class={[
-        "flex h-6 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[2px]",
+        "flex h-6 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xs",
         @card_class
       ]}
       aria-hidden="true"

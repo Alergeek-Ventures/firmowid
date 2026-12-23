@@ -376,7 +376,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
           <fieldset class="flex flex-col">
             <legend class="mb-2 text-sm text-grey-900">{gettext("VAT")}</legend>
             <div class="grid h-9 grid-cols-2 gap-0.5 rounded border border-grey-200 bg-white">
-              <label class="flex cursor-pointer items-center justify-center rounded-l-[2px] px-3 text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
+              <label class="flex cursor-pointer items-center justify-center rounded-l-xs px-3 text-sm font-medium text-grey-700 transition-colors hover:text-grey-900 has-checked:bg-grey-200 has-checked:text-grey-900 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-grey-900">
                 <input
                   type="radio"
                   name="vat_payer"
@@ -852,7 +852,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
       id={@id}
       role={if @tone == :danger, do: "alert", else: "status"}
       class={[
-        "flex items-start gap-3 rounded border border-grey-700/10 px-4 text-sm/[19px] shadow-small motion-safe:animate-banner-in motion-reduce:animate-fade-in",
+        "flex items-start gap-3 rounded border border-grey-700/10 px-4 text-sm/[19px] motion-safe:animate-banner-in motion-reduce:animate-fade-in",
         if(@title, do: "py-4", else: "min-h-13 py-3"),
         if(@tone == :success, do: "bg-moss-200 text-moss-700"),
         if(@tone == :danger, do: "bg-brick-200 text-brick-700"),

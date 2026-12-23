@@ -78,6 +78,7 @@
   --text-2xl--line-height: calc(32 / 27);
   --text-3xl: 40px;
   --text-3xl--line-height: calc(48 / 40);
+  --radius-xs: 0.125rem;
   --radius-sm: 0.25rem;
   --radius-md: 0.25rem;
   --radius-lg: 0.25rem;

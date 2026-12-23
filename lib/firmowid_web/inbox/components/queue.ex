@@ -669,7 +669,7 @@ defmodule FirmowidWeb.Inbox.Components.Queue do
         class="absolute inset-x-0 bottom-0 flex flex-col rounded-t-sm bg-white pt-2 pb-[calc(2rem+env(safe-area-inset-bottom))] after:absolute after:inset-x-0 after:top-full after:h-[50vh] after:bg-white"
       >
         <div class="flex justify-center pb-2" aria-hidden="true">
-          <div class="h-1 w-8 rounded-[2px] bg-grey-300"></div>
+          <div class="h-1 w-8 rounded-xs bg-grey-300"></div>
         </div>
         <div class="flex flex-col gap-0.5 px-4 pt-2 pb-4">
           <h2 id={"item-#{@item.id}-sheet-title"} class="role-tile-title">
