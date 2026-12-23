@@ -209,7 +209,7 @@ components:
   navbar:
     backgroundColor: "{colors.black}"
     textColor: "{colors.white}"
-    height: "66px"
+    height: "56px"
 ---
 
 # Design System: Firmowid
@@ -331,7 +331,7 @@ user may compare character by character: IBANs, NIPs, OAuth scopes and URIs.
 The frontmatter `typography` keys are the Tailwind text sizes; only `fontSize`
 becomes a CSS token. Weight and line height describe how each role is set.
 
-- **Page title** (`page-title`, `grey-900`, 600): the H1 of every page opened from the side menu, and of the full-screen steps without it (onboarding, the plan limit). Subpages inside those pages (an employee, a project, a counterparty, a delegation, an integration, a transaction, a form) keep a smaller title, 27/32 600 (`role-subpage-title`). From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart. Invoice pages are the exception: they keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in and registration form's title (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) is not this role: it is `text-2xl` (27/32, 600) in `black`.
+- **Page title** (`page-title`, `grey-900`, 600): the H1 of every page opened from the side menu, and of the full-screen steps without it (onboarding, the plan limit). Subpages inside those pages (an employee, a project, a counterparty, a delegation, an integration, a transaction, a form) keep a smaller title, 27/32 600 (`role-subpage-title`). From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart. Invoice pages are the exception: they keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
 - **Everything below the page title** takes its size, line height and weight from one role in the "Text roles" table; that table is the only place that states them.
 - **Sizes without a role:** `text-base` (16/24) for form controls and big buttons, `text-sm` (14/20) for small buttons, `text-xs` (12/16) for meta and tooltip text, and modal titles (see Modals).
 - **Caps** (`text-caps-sm`, 11px, 500): uppercase only for small section labels (Skrzynka section headings, day headings in Czasośledź, the sidebar's layer heading). Column headers and new elements use sentence case (`role-table-header`). Invoice screens keep their own headers.
@@ -386,18 +386,36 @@ Invoices have their own typography: the list, sales and cost details, creator, e
 
 ## Layout
 
-The app is a black sidebar on the left and a single centred column on the grey
-canvas. The sidebar is 256px wide and collapses to a 56px column of icons;
-`main` keeps its left margin in step with it and pads 16px on mobile, 24px
-from `sm`, and 32px from `lg`. Onboarding pages (`focused`) have no sidebar.
-Wide data views cap around 1140px (`max-w-284`) or 1280px (`max-w-7xl`).
-Forms and dialogs use narrow columns (`max-w-md` to `max-w-3xl`).
+The app is a black sidebar on the left and the content on the grey canvas. The
+sidebar is 256px wide and collapses to a 56px column of icons; `main` keeps its
+left margin in step with it. Onboarding pages (`focused`) have no sidebar. Wide
+data views cap around 1140px (`max-w-284`) or 1280px (`max-w-7xl`). Forms and
+dialogs use narrow columns (`max-w-md` to `max-w-3xl`).
 
-Spacing follows a 4px rhythm. 8px and 16px gaps dominate, with 12px and 24px
-as secondary steps, and 32px or more only between major sections. Card
-interiors use 24px padding (16px on compact cards).
+Spacing is in multiples of 4px.
 
-Below 768px the sidebar is hidden and a sticky black top bar, 66px tall, shows
+- **Page:** 32px above the content from 768px; 16px from the screen edges below
+  768px (24px on the log-in and sign-up forms). Full-width lists may run edge
+  to edge on phones.
+- **Page title to content:** 24px (16px under an invoice's header band).
+- **Cards:** 24px inside; 24px between cards from 768px. A card title sits 12px
+  above its text or field.
+- **Small boxes** (a box inside a card, a clickable suggestion): 12px top and
+  bottom, 16px on the sides.
+- **List rows as separate tiles:** 56px high, 8px apart, 16px side padding.
+  Label and value rows inside a card have 8px above and below.
+- **Forms:** 16px from one field to the next.
+
+These are still open and are decided when the next screen is designed: the side
+padding from 768px, the space above the content on phones, the space between
+sections, the space under a heading that sits above a list or section, the space
+between cards on phones, and the space from a field's label to its field. So is
+any other value not listed here.
+
+Older pages (the single counterparty, project and employee pages, settings, the
+member's own area) get these rules when they are redesigned.
+
+Below 768px the sidebar is hidden and a sticky black top bar, 56px tall, shows
 the wordmark and a menu (hamburger) button, which slides the sidebar in over
 the page at full width. Page content must fit 390px without horizontal
 scrolling, because any overflow widens the layout viewport and pushes the menu
@@ -752,7 +770,7 @@ expression of the Two Sides of the Ledger Rule.
 - **When:** only for a self-contained record or settings group; everything else stays flat (see Elevation & Depth).
 - **Component:** `FirmowidWeb.DesignSystem.Components.Card` (`rounded-md bg-white p-6 shadow-card`) with `card_header`.
 - **Background:** white surface on the canvas.
-- **Internal Padding:** 24px standard, 16px compact.
+- **Internal Padding:** 24px; a small box inside a card has 12px by 16px (see Layout).
 
 ### Toasts
 - **Component:** `FirmowidWeb.Core.Toast` styles LiveToast; Figma's "Toast" (General components, Toasty [DESIGN.md]).
