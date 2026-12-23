@@ -425,7 +425,9 @@ defmodule Firmowid.Invoicing do
                     "asks to send it. Works for an invoice accepted by KSeF or issued offline, also when it was sent " <>
                     "before; list_sales_invoice_email_deliveries tells whether it was. It sends no reminder and no " <>
                     "own text. The result means the e-mail is queued: whether it was delivered to the mail provider " <>
-                    "is on the invoice page. Call it once per invoice."
+                    "is on the invoice page. Call it once per invoice. Limits keep it from being used for spam; the " <>
+                    "refusal says which one applies, why, and when the invoice can be sent again if it can, so tell " <>
+                    "the user that and offer the PDF or the client link instead."
     end
 
     tool :delete_cost_invoice, CostInvoice, :destroy do
@@ -1506,6 +1508,8 @@ defmodule Firmowid.Invoicing do
         action: :enqueue_for_sales_invoice,
         args: [:sales_invoice_id, :delivery_type]
     end
+
+    resource Firmowid.Invoicing.SalesInvoiceEmailRequest
 
     resource Firmowid.Invoicing.SalesInvoiceKsefSubmission
   end

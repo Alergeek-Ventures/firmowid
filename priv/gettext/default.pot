@@ -9070,6 +9070,16 @@ msgstr ""
 msgid "For flights, use take-off from Poland and landing back in Poland. Otherwise, use the border crossing times."
 msgstr ""
 
+#: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
+#, elixir-autogen, elixir-format
+msgid "For its first %{days} days in Firmowid a company can e-mail on request only invoices accepted by KSeF. This one can be sent once KSeF accepts it, or from %{time}."
+msgstr ""
+
+#: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
+#, elixir-autogen, elixir-format
+msgid "For its first %{days} days in Firmowid a company has a lower limit of invoices e-mailed on request: %{limit} in 24 hours. The next one can be sent from %{time}."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "For payments before you provide the service, such as a subscription paid in advance. Refunds of advance invoices are corrected by hand"
@@ -19258,6 +19268,11 @@ msgctxt "registration"
 msgid "The company is ready."
 msgstr ""
 
+#: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
+#, elixir-autogen, elixir-format
+msgid "The company reached its limit of invoices e-mailed on request: %{limit} in 24 hours. The next one can be sent from %{time}."
+msgstr ""
+
 #: lib/firmowid/billing/subscription/customer.ex
 #, elixir-autogen, elixir-format
 msgid "The company that sells Firmowid cannot buy a plan."
@@ -19916,6 +19931,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "The latest closed month, %{month}, ended with %{amount}; months before averaged %{usual}. What changed?"
+msgstr ""
+
+#: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
+#, elixir-autogen, elixir-format
+msgid "The limit keeps Firmowid from being used for spam. You can still download the PDF or give the client the invoice link."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -20862,6 +20882,16 @@ msgstr ""
 #: lib/firmowid_ui/invoicing/components/invoice_number.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice number already exists."
+msgstr ""
+
+#: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice reached its limit of e-mails sent on request: %{limit} in total. It cannot be sent again."
+msgstr ""
+
+#: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice was already e-mailed on request in the last 24 hours. It can be sent again from %{time}."
 msgstr ""
 
 #: lib/firmowid/core/welcome_email.ex
