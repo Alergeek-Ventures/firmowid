@@ -399,12 +399,21 @@ defmodule Firmowid.Mailer.Components do
   installed. Apple Mail, iOS Mail and Thunderbird load these files; Gmail strips the
   rules and keeps Arial. The `@media screen` wrapper hides them from desktop Outlook,
   which otherwise renders text in Times New Roman. The unicode ranges match
-  assets/css/app.css, so Polish letters come from the latin-ext files.
+  assets/css/shared.css, so Polish letters come from the latin-ext files and Ukrainian
+  ones from geist-cyrillic. Lexend has no Cyrillic.
   """
   @spec font_face_css() :: String.t()
   def font_face_css do
     """
     @media screen {
+      @font-face {
+        font-family: "Geist";
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("#{static_url("fonts/geist-cyrillic.woff2")}") format("woff2");
+        unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+      }
       @font-face {
         font-family: "Geist";
         font-style: normal;

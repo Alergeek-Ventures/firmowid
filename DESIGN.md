@@ -344,7 +344,7 @@ the landing's 1.35 from the original Figma was folded into it.
 ### Named Rules
 **The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for figures that must jump out, such as totals and big numbers; page titles are 600, except on invoice pages.
 
-**The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, the landing navigation and footer, and the email header. Headings, empty states and modals stay in Geist.
+**The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, the landing navigation and footer, and the email header. The header title of a Ukrainian email is Geist, because Lexend has no Cyrillic. Headings, empty states and modals stay in Geist.
 
 ## Layout
 
