@@ -35,7 +35,10 @@ defmodule FirmowidWeb.Settings.Components.SettingsPage do
         <div class="flex items-start gap-4">
           {render_slot(@icon)}
           <div class="flex flex-col gap-1">
-            <h1 class="text-2xl font-semibold text-grey-900">{@title}</h1>
+            <%!-- A subpage with a back link is named after what it shows and keeps the smaller title. --%>
+            <h1 class={if @back, do: "text-2xl font-semibold text-grey-900", else: "page-title"}>
+              {@title}
+            </h1>
             <p :if={@description} class="text-sm role-secondary">{@description}</p>
           </div>
         </div>

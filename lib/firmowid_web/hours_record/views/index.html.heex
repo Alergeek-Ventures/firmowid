@@ -1,7 +1,7 @@
 <% {worked_projects, idle_projects} = Enum.split_with(@projects, &(&1.duration > 0)) %>
 <div class="flex w-full flex-col gap-8 md:px-4 md:pt-6 md:pb-12">
   <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-    <h1 class="text-2xl font-semibold text-grey-900">
+    <h1 class="page-title">
       {pgettext("hours record page", "Timesheet")}
     </h1>
     <%!-- As wide as the side panel below on wide screens. A running session fills what
