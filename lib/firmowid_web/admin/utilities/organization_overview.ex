@@ -1,18 +1,28 @@
 defmodule FirmowidWeb.Admin.Utilities.OrganizationOverview do
   @moduledoc """
   Facts about one organization for the superuser organizations list and its detail
-  page: who owns it, who signed in last, how far it got with Firmowid (invoices, KSeF
-  imports, the AI assistant) and where its billing comes from. Counts and dates only,
+  page: who owns it, who signed in last, how far it got with Firmowid (bank, invoices,
+  KSeF imports, the AI assistant) and where its billing comes from. Counts and dates only,
   never the content of the organization's documents.
   """
 
   alias Firmowid.Core
   alias Firmowid.Core.OauthConsent
   alias Firmowid.Core.Organization
+  alias Firmowid.Finances
   alias Firmowid.Invoicing
 
-  @typedoc "How far an organization got with Firmowid, in the order a new customer goes."
-  @type stage :: :first_steps | :not_connected | :connected | :invoicing | :active
+  @typedoc """
+  What we want every customer to have: a synchronizing bank, KSeF, and a sign-in or a sales
+  invoice in the last 30 days.
+  """
+  @type step :: :bank | :ksef | :activity
+
+  @typedoc """
+  `:missing` was never connected. `:expired` and `:disconnected` are connections the customer
+  made that no longer work: the consent or certificate ran out, or the connection broke.
+  """
+  @type step_status :: :done | :missing | :expired | :disconnected
 
   @typedoc "Where the organization's plan comes from."
   @type billing_source :: :stripe | :granted | :free | :blocked
@@ -28,6 +38,7 @@ defmodule FirmowidWeb.Admin.Utilities.OrganizationOverview do
       owner: Enum.find(users, &(&1.id == organization.owner_id)),
       active_users_count: length(users),
       last_sign_in: last_sign_in(users),
+      bank: bank(scope),
       sales_invoices_count: count!(Invoicing.query_to_list_sales_invoices(%{}, scope: scope), scope),
       last_sales_invoice_at: last_sales_invoice_at(scope),
       ksef_cost_invoices_count:
@@ -40,28 +51,29 @@ defmodule FirmowidWeb.Admin.Utilities.OrganizationOverview do
   end
 
   @doc """
-  Returns the stage the organization reached, from its overview (`load!/2`), its KSeF
-  connection status and its count of synced bank accounts.
+  Returns the steps of an organization with their statuses, from its overview
+  (`load!/2`) and its KSeF connection status. The steps are independent: a company that
+  signs in every day but never connected a bank misses the bank step.
   """
-  @spec stage(Organization.t(), atom(), non_neg_integer(), map(), DateTime.t()) :: stage()
-
-  # How far the organization got, in the order a new customer goes: finishing the first
-  # steps, connecting KSeF or a bank, issuing invoices, and still using Firmowid: someone
-  # signed in or issued an invoice in the last 30 days. Companies from before the first
-  # steps existed have not finished them, so invoices and connections are checked first.
-  def stage(_org, _ksef_status, _bank_accounts_count, %{sales_invoices_count: count} = overview, now) when count > 0 do
-    if recent?(overview.last_sales_invoice_at, now) or recent?(last_sign_in_at(overview), now),
-      do: :active,
-      else: :invoicing
+  @spec steps(atom(), map(), DateTime.t()) :: [{step(), step_status()}]
+  def steps(ksef_status, overview, now) do
+    [
+      bank: connection_step(overview.bank.status),
+      ksef: connection_step(ksef_status),
+      activity: done_or_missing(active?(overview, now))
+    ]
   end
 
-  def stage(_org, :connected, _bank_accounts_count, _overview, _now), do: :connected
+  defp active?(overview, now) do
+    recent?(last_sign_in_at(overview), now) or recent?(overview.last_sales_invoice_at, now)
+  end
 
-  def stage(_org, _ksef_status, bank_accounts_count, _overview, _now) when bank_accounts_count > 0, do: :connected
+  defp connection_step(:connected), do: :done
+  defp connection_step(status) when status in [:expired, :disconnected], do: status
+  defp connection_step(status) when status in [:connecting, :not_connected], do: :missing
 
-  def stage(%{onboarding_completed_at: nil}, _ksef_status, _bank_accounts_count, _overview, _now), do: :first_steps
-
-  def stage(_org, _ksef_status, _bank_accounts_count, _overview, _now), do: :not_connected
+  defp done_or_missing(true), do: :done
+  defp done_or_missing(false), do: :missing
 
   @doc "Whether the moment falls in the 30 days before `now`; `nil` never does."
   @spec recent?(DateTime.t() | nil, DateTime.t()) :: boolean()
@@ -88,6 +100,38 @@ defmodule FirmowidWeb.Admin.Utilities.OrganizationOverview do
     |> Enum.reject(&is_nil(&1.last_signed_in_at))
     |> Enum.max_by(& &1.last_signed_in_at, DateTime, fn -> nil end)
   end
+
+  # Whether transactions still come in, unlike the billing count of synced accounts, which
+  # keeps the ones whose consent expired. Accounts typed in by hand are no connection.
+  defp bank(scope) do
+    accounts =
+      Finances.list_bank_accounts!(
+        scope: scope,
+        query: [filter: [gocardless_id: [is_nil: false]]],
+        load: [:syncable?, :sync_stopped?, :requisition]
+      )
+
+    {expired, valid} = Enum.split_with(accounts, &consent_expired?(&1.requisition))
+    synced_count = Enum.count(valid, &(&1.syncable? and not &1.sync_stopped?))
+
+    status =
+      cond do
+        synced_count > 0 -> :connected
+        accounts == [] -> :not_connected
+        # Among several broken banks the expired one is what the customer can renew.
+        expired != [] -> :expired
+        true -> :disconnected
+      end
+
+    %{status: status, synced_accounts_count: synced_count}
+  end
+
+  # The requisition turns :expired only when a sync, run every two days, finds the consent ended.
+  defp consent_expired?(%{status: :expired}), do: true
+
+  defp consent_expired?(%{access_expires_at: %DateTime{} = at}), do: DateTime.before?(at, DateTime.utc_now())
+
+  defp consent_expired?(_requisition), do: false
 
   defp last_sales_invoice_at(scope) do
     query = [sort: [inserted_at: :desc], limit: 1, select: [:inserted_at]]

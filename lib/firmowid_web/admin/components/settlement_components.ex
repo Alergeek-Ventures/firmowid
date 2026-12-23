@@ -1,6 +1,6 @@
 defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   @moduledoc """
-  Presentational components for the admin settlement LiveView, and the stage badge the
+  Presentational components for the admin settlement LiveView, and the step icons the
   organizations list shares with it.
   """
 
@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   alias FirmowidWeb.Admin.Utilities.Navigation
   alias FirmowidWeb.Admin.Utilities.OrganizationOverview
   alias FirmowidWeb.Billing.Utilities.Worksheet
+  alias FirmowidWeb.Invoicing.Components.InvoicePage
 
   @timezone "Europe/Warsaw"
 
@@ -59,10 +60,10 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
 
   @doc """
   Renders the page header like other record pages: the way back, the organization's short
-  name, its NIP and stage, and signing in as the owner.
+  name, its NIP and steps, and signing in as the owner.
   """
   attr :selected_org, :map, required: true
-  attr :stage, :atom, required: true
+  attr :steps, :list, required: true
   attr :logo, :any, required: true
 
   def page_header(assigns) do
@@ -84,7 +85,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
             </h1>
             <div class="mbs-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-grey-700">
               <span class="tabular-nums">NIP {@selected_org.nip}</span>
-              <.stage_badge stage={@stage} />
+              <.steps_icons id="organization-steps" steps={@steps} />
             </div>
           </div>
         </div>
@@ -153,9 +154,9 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
               </.fact>
               <.fact
                 label={gettext("Synced bank accounts")}
-                tone={fact_tone(@progress.bank_accounts_count > 0)}
+                tone={bank_tone(@progress.overview.bank.status)}
               >
-                {@progress.bank_accounts_count}
+                {bank_value(@progress.overview.bank)}
               </.fact>
             </dl>
           </div>
@@ -293,35 +294,70 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   def billing_source_label(:free), do: gettext("Free plan")
   def billing_source_label(:blocked), do: gettext("Blocked, no plan")
 
-  @doc "Name of the stage an organization reached (see `OrganizationOverview.stage/5`)."
-  @spec stage_label(OrganizationOverview.stage()) :: String.t()
-  def stage_label(:first_steps), do: gettext("Going through first steps")
-  def stage_label(:not_connected), do: gettext("Nothing connected")
-  def stage_label(:connected), do: gettext("KSeF or bank connected")
-  def stage_label(:invoicing), do: gettext("Issues invoices")
-  def stage_label(:active), do: gettext("Active in the last 30 days")
+  @doc "Name of a step every customer should have (see `OrganizationOverview.steps/3`)."
+  @spec step_label(OrganizationOverview.step()) :: String.t()
+  def step_label(:bank), do: gettext("Bank")
+  def step_label(:ksef), do: gettext("KSeF")
+  def step_label(:activity), do: gettext("Activity")
 
   @doc """
-  Renders a meter of five steps, filled up to the stage reached, followed by the stage
-  badge. The meter comes first so a column of them lines up and reads as progress.
+  Renders the organization's steps as one icon each, filled on its own, so a missing bank
+  shows also for a company that signs in every day. The tiles have one width, so the same
+  step lines up across a list; the tooltip says what the icon means.
   """
-  attr :stage, :atom, required: true
+  attr :id, :string, required: true
+  attr :steps, :list, required: true, doc: "from `OrganizationOverview.steps/3`"
 
-  def stage_badge(assigns) do
-    assigns = assign(assigns, :reached, stage_position(assigns.stage))
-
+  def steps_icons(assigns) do
     ~H"""
-    <span class="inline-flex items-center gap-3">
-      <span class="flex shrink-0 gap-0.5" aria-hidden="true">
-        <span
-          :for={step <- 1..5}
-          class={["h-1.5 w-3 rounded-[2px]", stage_meter_step_styles(step <= @reached)]}
-        />
-      </span>
-      <.badge tone={stage_tone(@stage)} class="min-w-0">{stage_label(@stage)}</.badge>
+    <ul class="flex gap-1.5">
+      <li :for={{step, status} <- @steps} class="flex">
+        <.tooltip id={"#{@id}-#{step}"} text={step_status_text(step, status)}>
+          <span class={[
+            "flex h-7 w-11 items-center justify-center rounded-sm",
+            step_tile_styles(status)
+          ]}>
+            <.step_icon step={step} status={status} />
+            <span class="sr-only">{step_status_text(step, status)}</span>
+          </span>
+        </.tooltip>
+      </li>
+    </ul>
+    """
+  end
+
+  attr :step, :atom, required: true
+  attr :status, :atom, required: true
+
+  defp step_icon(%{step: :bank} = assigns), do: ~H|<.figma_icon name="konta_bankowe" class="size-4 shrink-0" />|
+
+  # The brand colours would make a missing KSeF look connected, so only a working one has them.
+  defp step_icon(%{step: :ksef} = assigns) do
+    ~H"""
+    <span aria-hidden="true" class="text-xs">
+      <InvoicePage.ksef_wordmark :if={@status == :done} />
+      <span :if={@status != :done} class="font-bold">KSeF</span>
     </span>
     """
   end
+
+  defp step_icon(%{step: :activity} = assigns), do: ~H|<Lucideicons.activity class="size-4 shrink-0" />|
+
+  defp step_status_text(:bank, :done), do: gettext("Bank connected")
+  defp step_status_text(:bank, :missing), do: gettext("No bank connected")
+  defp step_status_text(:bank, :expired), do: gettext("The bank consent has expired")
+  defp step_status_text(:bank, :disconnected), do: gettext("The bank is disconnected")
+  defp step_status_text(:ksef, :done), do: ksef_status_label(:connected)
+  defp step_status_text(:ksef, :missing), do: ksef_status_label(:not_connected)
+  defp step_status_text(:ksef, :expired), do: ksef_status_label(:expired)
+  defp step_status_text(:activity, :done), do: gettext("Active in the last 30 days")
+  defp step_status_text(:activity, :missing), do: gettext("No activity in the last 30 days")
+
+  # The rust and brick tints look alike, so the disconnected tile takes the solid brick.
+  defp step_tile_styles(:done), do: "bg-moss-200 text-moss-700"
+  defp step_tile_styles(:missing), do: "border border-dashed border-grey-300 text-grey-600"
+  defp step_tile_styles(:expired), do: "bg-rust-200 text-rust-700"
+  defp step_tile_styles(:disconnected), do: "bg-brick-600 text-white"
 
   attr :label, :string, required: true
   slot :inner_block, required: true
@@ -337,7 +373,7 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
   end
 
   attr :label, :string, required: true
-  attr :tone, :atom, values: [:done, :pending, :problem], required: true
+  attr :tone, :atom, values: [:done, :pending, :expired, :disconnected], required: true
   slot :inner_block, required: true
 
   # One line of the progress: the label on the left, its value right-aligned. Steps not
@@ -353,38 +389,33 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
     """
   end
 
-  # Success marks a customer still using Firmowid; danger marks one who finished the first
-  # steps and stopped before connecting anything, the one to reach out to.
-  defp stage_tone(:active), do: "success"
-  defp stage_tone(:not_connected), do: "danger"
-  defp stage_tone(_stage), do: "neutral"
-
-  defp stage_position(:first_steps), do: 1
-  defp stage_position(:not_connected), do: 2
-  defp stage_position(:connected), do: 3
-  defp stage_position(:invoicing), do: 4
-  defp stage_position(:active), do: 5
-
-  defp stage_meter_step_styles(true), do: "bg-grey-700"
-  defp stage_meter_step_styles(false), do: "bg-grey-200"
-
   defp fact_tone(true), do: :done
   defp fact_tone(false), do: :pending
 
+  defp bank_tone(:connected), do: :done
+  defp bank_tone(:not_connected), do: :pending
+  defp bank_tone(status), do: status
+
   defp ksef_tone(:connected), do: :done
-  defp ksef_tone(:expired), do: :problem
+  defp ksef_tone(:expired), do: :expired
   defp ksef_tone(_status), do: :pending
 
   defp fact_label_styles(:done), do: "text-grey-700"
   defp fact_label_styles(:pending), do: "text-grey-600"
-  defp fact_label_styles(:problem), do: "text-brick-700"
+  defp fact_label_styles(:expired), do: "text-rust-700"
+  defp fact_label_styles(:disconnected), do: "text-brick-700"
 
   defp fact_value_styles(:done), do: "font-medium text-grey-900"
   defp fact_value_styles(:pending), do: "text-grey-600"
-  defp fact_value_styles(:problem), do: "font-medium text-brick-700"
+  defp fact_value_styles(:expired), do: "font-medium text-rust-700"
+  defp fact_value_styles(:disconnected), do: "font-medium text-brick-700"
 
   defp first_steps_value(nil), do: gettext("Not yet")
   defp first_steps_value(completed_at), do: format_local_datetime(completed_at)
+
+  defp bank_value(%{status: status}) when status in [:expired, :disconnected], do: step_status_text(:bank, status)
+
+  defp bank_value(bank), do: bank.synced_accounts_count
 
   # The exact msgids are the connections feature's own labels: one concept, one term.
   defp ksef_status_label(:connected), do: gettext("Connected to KSeF")
