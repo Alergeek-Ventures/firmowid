@@ -4,7 +4,10 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
   """
   use FirmowidWeb, :html
 
+  import FirmowidWeb.Analysis.Utilities.Amounts, only: [percent_label: 1]
+
   alias Firmowid.Analysis
+  alias Firmowid.Analysis.CategoryTotals
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
@@ -26,13 +29,20 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
     read-only line
     """
 
+  attr :wrap, :boolean,
+    default: false,
+    doc: "puts a category that does not fit beside the others under them, where the row may grow"
+
   attr :lazy, :boolean,
     default: false,
     doc: "renders the selector only once opened, asking the target with `open-categories`"
 
   attr :opened, :boolean, default: false, doc: "whether a lazy selector was opened"
 
-  @doc "Renders historical tags and a selector for built-in, custom and project categories."
+  @doc """
+  Renders historical tags and a selector for built-in, custom and project categories. Projects
+  sharing the entry show their part of it as a pie; the selector itself only divides equally.
+  """
   @spec cell(map()) :: Rendered.t()
   def cell(assigns) do
     tags = displayed_tags(assigns.entry)
@@ -40,6 +50,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
     assigns =
       assigns
       |> assign(:tags, tags)
+      |> assign(:percentages, percentages(assigns.entry, tags))
       |> assign(:type, Analysis.entity_type(assigns.entry))
       |> assign(:editable, editable?(assigns.entry))
       |> assign(:selected_kind, if(tags == [], do: :unassigned, else: hd(tags).kind))
@@ -53,7 +64,7 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
       )
 
     ~H"""
-    <div class={["relative flex", @appearance == "table" && "justify-end"]}>
+    <div class={["relative flex min-w-0", @appearance == "table" && "justify-end"]}>
       <%= if @can_write and @editable do %>
         <FirmowidUI.Components.Button.button
           id={"#{@popover_id}-trigger"}
@@ -75,12 +86,19 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
           class={[
             "group/categories flex cursor-pointer items-center text-left text-grey-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-600",
             if(@appearance == "table",
-              do: "min-h-9 w-full justify-end gap-2 rounded-md px-2 py-1",
+              do: "min-h-9 w-full min-w-0 justify-end gap-2 rounded-md px-2 py-1",
               else: "min-w-0 gap-2 rounded-sm"
             )
           ]}
         >
-          <.badges tags={@tags} colors={@colors} limit={@limit} appearance={@appearance} />
+          <.badges
+            tags={@tags}
+            percentages={@percentages}
+            colors={@colors}
+            limit={@limit}
+            appearance={@appearance}
+            wrap={@wrap}
+          />
           <.icon
             name="hero-chevron-up-down-mini"
             class="size-4 shrink-0 text-grey-500 transition-colors group-hover/categories:text-grey-700"
@@ -137,8 +155,14 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
                 phx-value-tag_definition_id={category.id}
                 class={option_styles()}
               >
-                <.color_dot color={Map.fetch!(@colors, {:project, category.id})} />
+                <.color_dot
+                  color={Map.fetch!(@colors, {:project, category.id})}
+                  percentage={@percentages[category.id]}
+                />
                 <span class="flex-1 truncate">{category.name}</span>
+                <span :if={@percentages[category.id]} class="shrink-0 text-grey-600 tabular-nums">
+                  {percent_label(@percentages[category.id])}
+                </span>
                 <.icon
                   name="hero-check-mini"
                   class="invisible size-4 shrink-0 group-aria-selected:visible"
@@ -258,7 +282,14 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
             else: "min-w-0 gap-2"
           )
         ]}>
-          <.badges tags={@tags} colors={@colors} limit={@limit} appearance={@appearance} />
+          <.badges
+            tags={@tags}
+            percentages={@percentages}
+            colors={@colors}
+            limit={@limit}
+            appearance={@appearance}
+            wrap={@wrap}
+          />
           <span :if={@appearance == "table"} class="size-4 shrink-0" aria-hidden="true"></span>
         </div>
       <% end %>
@@ -313,14 +344,24 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
   end
 
   attr :tags, :list, required: true
+
+  attr :percentages, :map,
+    default: %{},
+    doc: "each project's percent of the entry by tag definition ID, as `CategoryTotals.percentages/1` gives"
+
   attr :colors, :map, required: true
   attr :limit, :integer, default: 3
   attr :appearance, :string, values: ~w(table row text), default: "table"
 
+  attr :wrap, :boolean,
+    default: false,
+    doc: "lets `table` badges take several lines"
+
   @doc """
-  Renders categories on one line: the first `limit` and a count of the rest, with
-  all names in the title. An empty list shows an explicit unassigned badge. Inside an
-  editable trigger, hovering it darkens the badges themselves.
+  Renders the first `limit` categories and a count of the rest. A project sharing the
+  entry has a pie of its part, and the title gives all names with the exact percents. An empty list
+  shows an explicit unassigned badge. Inside an editable trigger, hovering it darkens the badges
+  themselves.
   """
   @spec badges(map()) :: Rendered.t()
   def badges(assigns) do
@@ -330,20 +371,26 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
     <span
       :if={@appearance == "text" or (@appearance == "row" and length(@tags) <= 1)}
       class="text-sm font-medium text-grey-900 in-data-invoice-screen:leading-normal"
-      title={Enum.map_join(@tags, ", ", &tag_label/1)}
+      title={tags_title(@tags, @percentages)}
     >
       {if @tags == [], do: gettext("Unassigned"), else: Enum.map_join(@tags, ", ", &tag_label/1)}
     </span>
     <span
       :if={@appearance == "row" and length(@tags) > 1}
-      class="flex min-w-0 items-center gap-1 overflow-hidden"
-      title={Enum.map_join(@tags, ", ", &tag_label/1)}
+      class="flex min-w-0 flex-wrap items-center gap-1 overflow-hidden"
+      title={tags_title(@tags, @percentages)}
     >
       <span
         :for={tag <- Enum.take(@tags, @limit)}
-        class="inline-flex h-6 min-w-0 items-center rounded-sm bg-grey-200 px-2 text-xs/[1.4] font-medium text-grey-700"
+        class="inline-flex h-6 min-w-0 items-center gap-1.5 rounded-sm bg-grey-200 px-2 text-xs/[1.4] font-medium text-grey-700"
       >
+        <.color_dot
+          :if={@percentages[tag.tag_definition_id]}
+          color={tag_color(tag, @colors)}
+          percentage={@percentages[tag.tag_definition_id]}
+        />
         <span class="truncate">{tag_label(tag)}</span>
+        <.spoken_percent value={@percentages[tag.tag_definition_id]} />
       </span>
       <span
         :if={length(@tags) > @limit}
@@ -354,8 +401,8 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
     </span>
     <span
       :if={@appearance == "table"}
-      class="flex min-w-0 items-center gap-1 overflow-hidden"
-      title={Enum.map_join(@tags, ", ", &tag_label/1)}
+      class={["flex min-w-0 items-center gap-1 overflow-hidden", @wrap && "flex-wrap"]}
+      title={tags_title(@tags, @percentages)}
     >
       <span
         :if={@tags == []}
@@ -368,8 +415,13 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
         class="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-grey-100 px-2 py-0.5 text-xs text-grey-700 transition-colors group-hover/categories:bg-grey-200/50"
       >
         <.omitted_dot :if={tag.kind == :internal} />
-        <.color_dot :if={tag.kind != :internal} color={tag_color(tag, @colors)} />
+        <.color_dot
+          :if={tag.kind != :internal}
+          color={tag_color(tag, @colors)}
+          percentage={@percentages[tag.tag_definition_id]}
+        />
         <span class="truncate">{tag_label(tag)}</span>
+        <.spoken_percent value={@percentages[tag.tag_definition_id]} />
       </span>
       <span
         :if={length(@tags) > @limit}
@@ -381,7 +433,31 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
     """
   end
 
+  attr :value, :any, required: true, doc: "nil renders nothing"
+
+  # The percent a pie shows, for a screen reader.
+  defp spoken_percent(assigns) do
+    ~H"""
+    <span :if={@value} class="sr-only">{percent_label(@value)}</span>
+    """
+  end
+
   attr :color, :string, required: true
+
+  attr :percentage, :any,
+    default: nil,
+    doc: "the project's part of the entry, which turns the dot into a pie"
+
+  defp color_dot(%{percentage: %Decimal{}} = assigns) do
+    ~H"""
+    <%!-- Larger than the dot to be readable, in the same space, so names stay in line. --%>
+    <span
+      class="-mx-0.5 size-3.5 shrink-0 rounded-full bg-[conic-gradient(var(--pie)_var(--part),color-mix(in_oklch,var(--pie)_35%,white)_0)]"
+      style={"--pie: #{@color}; --part: #{@percentage}%"}
+      aria-hidden="true"
+    />
+    """
+  end
 
   defp color_dot(assigns) do
     ~H"""
@@ -424,6 +500,27 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
   defp tag_label(%{kind: :internal}), do: gettext("Omitted")
   defp tag_label(%{kind: :project, tag_definition: %{name: name}}), do: name
   defp tag_label(_), do: gettext("Project")
+
+  defp tags_title(tags, percentages) do
+    Enum.map_join(tags, ", ", fn tag ->
+      case percentages[tag.tag_definition_id] do
+        nil -> tag_label(tag)
+        percentage -> "#{tag_label(tag)} #{percent_label(percentage)}"
+      end
+    end)
+  end
+
+  # Each of several invoices paid together divides its own amount, so their merged projects have no
+  # common percent.
+  defp percentages(%Transaction{cost_invoices: costs, sales_invoices: sales}, tags)
+       when is_list(costs) and is_list(sales) do
+    case costs ++ sales do
+      [_, _ | _] -> %{}
+      _one_or_none -> CategoryTotals.percentages(tags)
+    end
+  end
+
+  defp percentages(_entry, tags), do: CategoryTotals.percentages(tags)
 
   defp displayed_tags(%Transaction{cost_invoices: costs, sales_invoices: sales})
        when is_list(costs) and is_list(sales) and (costs != [] or sales != []) do

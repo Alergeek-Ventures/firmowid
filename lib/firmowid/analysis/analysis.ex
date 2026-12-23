@@ -62,7 +62,8 @@ defmodule Firmowid.Analysis do
                     "payment) or classifier, with category_probability for the classifier's choice. " <>
                     "counterparty_nip and registered_activity (PKD from public registers) describe the counterparty. " <>
                     "allocation splits amount_pln exactly as the dashboard does between projects, shared_cost " <>
-                    "(company functions), company, taxes or unassigned (salaries by tracked time, else equally). " <>
+                    "(company functions), company, taxes or unassigned (salaries by tracked time, several projects by the " <>
+                    "weights set with set_analysis_entry_project_tags, else equally). " <>
                     "Sum amount_pln yourself for any breakdown. Results belong to the authenticated organization."
     end
 
@@ -168,7 +169,8 @@ defmodule Firmowid.Analysis do
       description "List the tags set on invoices or transactions, with who set each: a person or Firmowid. " <>
                     "kind is project (tag_definition_id joins to list_analysis_tags), company, taxes or internal, " <>
                     "which leaves the entry out of the analysis. assignment_source is manual for a tag a person " <>
-                    "chose and jev for one Firmowid assigned by itself. resource_id is the id of the invoice or " <>
+                    "chose and jev for one Firmowid assigned by itself. weight is the tag's part of the entry's amount " <>
+                    "relative to the entry's other tags, nil when they share it equally. resource_id is the id of the invoice or " <>
                     "transaction. Pass entity_type, and resource_ids to read only some of them; an entry missing " <>
                     "here has no tag."
 
@@ -177,6 +179,7 @@ defmodule Firmowid.Analysis do
         :resource_id,
         :kind,
         :tag_definition_id,
+        :weight,
         :assignment_source,
         :inserted_at,
         :updated_at
@@ -225,7 +228,11 @@ defmodule Firmowid.Analysis do
                   open_world_hint: false
 
       description "Replace all categories of an analysis entry with the selected project tags, sharing its amount " <>
-                    "equally between them. Use entity_type and the entry's id as resource_id from list_analysis_entries, " <>
+                    "equally between them or, with weights, in their proportion. weights gives one positive number per " <>
+                    "tag_definition_id, in the same order: percentages, or amounts such as the gross sum of the invoice " <>
+                    "items belonging to each project. The whole amount is always divided, so percentages should add up " <>
+                    "to 100: ask the user who takes a missing part. A call without weights returns the entry to equal " <>
+                    "parts. Use entity_type and the entry's id as resource_id from list_analysis_entries, " <>
                     "and tag_definition_ids from list_analysis_tags. An empty tag_definition_ids list removes all " <>
                     "categories, leaving the entry unassigned. Requires at least the accountant role. " <>
                     "Salary-pinned transfers have automatic categories derived from tracked time; do not tag them manually."
@@ -1039,15 +1046,12 @@ defmodule Firmowid.Analysis do
         for {project_id, seconds} <- Map.get(seconds_by_salary, salary, %{}),
             definition = Map.get(tag_definitions_by_project, project_id),
             definition != nil do
-          Ash.Resource.put_metadata(
-            %EntityTag{
-              kind: :project,
-              tag_definition_id: definition.id,
-              tag_definition: definition
-            },
-            :weight,
-            seconds
-          )
+          %EntityTag{
+            kind: :project,
+            tag_definition_id: definition.id,
+            tag_definition: definition,
+            weight: Decimal.new(seconds)
+          }
         end
 
       {transaction.id, if(tags == [], do: [%EntityTag{kind: :company}], else: tags)}

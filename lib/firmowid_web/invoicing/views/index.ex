@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   alias Ash.Notifier.Notification
   alias Firmowid.Analysis
+  alias Firmowid.Analysis.EntityTag
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Blobs.Blob
   alias Firmowid.Finances
@@ -127,6 +128,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       Endpoint.subscribe("pro_forma_invoice:created:#{organization_id}")
       Endpoint.subscribe("pro_forma_invoice:updated:#{organization_id}")
       Endpoint.subscribe("pro_forma_invoice:destroyed:#{organization_id}")
+      if socket.assigns.matching_visible?, do: EntityTag.subscribe(organization_id)
       # Ash PubSub — finances
       Endpoint.subscribe("transaction:updated:#{organization_id}")
       Endpoint.subscribe("expected_transaction:updated:#{organization_id}")
@@ -505,11 +507,11 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     {:noreply, socket |> assign(:active_months, active_months) |> refetch_invoicing_entries()}
   end
 
-  # A project assigned in one row also shows on the transaction paying that invoice, and a
+  # A project assigned in one row or by the assistant also shows on the transaction paying that invoice, and a
   # new project needs its colour. The rows read their projects themselves, so the list is
   # not read again.
   @impl true
-  def handle_info(:projects_changed, socket) do
+  def handle_info(:entity_tags_changed, socket) do
     %{params: %{month: month}, ash_scope: scope} = socket.assigns
 
     {:noreply,

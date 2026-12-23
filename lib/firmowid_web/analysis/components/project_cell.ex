@@ -3,7 +3,7 @@ defmodule FirmowidWeb.Analysis.Components.ProjectCell do
   Project selector in an invoicing table row. The tags of every row on screen
   load together, so rows of months not shown cost nothing. They load again when
   the list hands the rows a new `loaded_at`, which it does on every reload and
-  when a row sends it `:projects_changed`: a paying transaction shows its
+  on `:entity_tags_changed` (`EntityTag.subscribe/1`): a paying transaction shows its
   invoice's projects, and a new project gets its colour before any row shows it.
   """
   use FirmowidWeb, :live_component
@@ -61,7 +61,6 @@ defmodule FirmowidWeb.Analysis.Components.ProjectCell do
     if socket.assigns.can_write and CategorySelector.editable?(entry) do
       case EntryCategoryChanges.change(event, params, entry, projects, scope) do
         {:ok, _} ->
-          send(self(), :projects_changed)
           {:noreply, socket}
 
         {:error, _} ->

@@ -9634,6 +9634,16 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/entry_categories.ex
+#, elixir-autogen, elixir-format
+msgid "Help me divide this invoice between projects by percentages."
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/entry_categories.ex
+#, elixir-autogen, elixir-format
+msgid "Help me divide this transaction between projects by percentages."
+msgstr ""
+
 #: lib/firmowid/mailer/letter.ex
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},"
@@ -17085,6 +17095,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Set a password"
+msgstr ""
+
+#: lib/firmowid_web/analysis/components/entry_categories.ex
+#, elixir-autogen, elixir-format
+msgid "Set percentages with the assistant"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex

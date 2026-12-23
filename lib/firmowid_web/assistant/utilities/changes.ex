@@ -16,7 +16,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Ash.Error.Invalid
   alias Ash.Resource.Info
   alias Firmowid.Analysis.CategoryReview
+  alias Firmowid.Analysis.CategoryTotals
   alias Firmowid.Analysis.CounterpartyCategory
+  alias Firmowid.Analysis.EntityTag
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Analysis.Services.CounterpartyCategories
   alias Firmowid.Analysis.TagDefinition
@@ -46,6 +48,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Timetracker.Session
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Analysis.Components.PeriodDetails
+  alias FirmowidWeb.Analysis.Utilities.Amounts
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Settings.Utilities.TaxSettings
@@ -615,15 +618,23 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
            input,
          {:ok, entity} <- Map.fetch(@entity_kinds, type),
          {:ok, entry} <- read(entity, id, scope, entity_tags: :tag_definition),
-         {:ok, tags} <- all(tag_ids, &result(TagDefinition.get_tag_definition(&1, scope: scope))) do
-      {:ok, [{entity, id}],
-       [
-         change(
-           gettext("Category"),
-           tags(entry.entity_tags),
-           Enum.map_join(tags, ", ", & &1.name)
-         )
-       ]}
+         {:ok, definitions} <-
+           all(tag_ids, &result(TagDefinition.get_tag_definition(&1, scope: scope))),
+         %{valid?: true, arguments: arguments} <-
+           EntityTag.input_to_set_entity_project_tags(input, scope: scope) do
+      weights = arguments[:weights] || Enum.map(definitions, fn _definition -> nil end)
+
+      planned =
+        Enum.zip_with(definitions, weights, fn definition, weight ->
+          %EntityTag{
+            kind: :project,
+            tag_definition_id: definition.id,
+            tag_definition: definition,
+            weight: weight
+          }
+        end)
+
+      {:ok, [{entity, id}], [change(gettext("Category"), tags(entry.entity_tags), tags(planned))]}
     else
       _invalid -> :error
     end
@@ -1687,9 +1698,17 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp tags([]), do: nil
 
   defp tags(tags) do
+    percentages = CategoryTotals.percentages(tags)
+
     Enum.map_join(tags, ", ", fn
-      %{kind: :project, tag_definition: %{name: name}} -> name
-      %{kind: kind} -> category_label(kind)
+      %{kind: :project, tag_definition: %{id: id, name: name}} when is_map_key(percentages, id) ->
+        "#{name} #{Amounts.percent_label(percentages[id])}"
+
+      %{kind: :project, tag_definition: %{name: name}} ->
+        name
+
+      %{kind: kind} ->
+        category_label(kind)
     end)
   end
 

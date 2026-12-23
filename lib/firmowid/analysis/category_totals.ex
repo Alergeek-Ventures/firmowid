@@ -25,7 +25,7 @@ defmodule Firmowid.Analysis.CategoryTotals do
   Aggregates `{single_currency_amount, loaded_entity_tags}` pairs.
 
   Rounds each signed amount to cents and allocates project shares in
-  proportion to each tag's `:weight` metadata (1 when absent), giving leftover
+  proportion to each tag's `weight` (equally without weights), giving leftover
   cents to the largest remainders, then to sorted IDs. Shares of overhead tag
   definitions are keyed `{:function, id}`: they are shared costs, selected by
   the company filter. Built-in categories have nil names for caller-owned
@@ -88,6 +88,25 @@ defmodule Firmowid.Analysis.CategoryTotals do
     |> sum()
   end
 
+  @doc """
+  The percent of an entity's amount each of its project tags takes, by tag definition ID, with at
+  most two decimal places and adding up to 100. Empty unless several projects share the entity.
+  """
+  @spec percentages([map()]) :: %{String.t() => Decimal.t()}
+  def percentages(tags) do
+    case project_tags(tags) do
+      [_, _ | _] = projects ->
+        projects
+        |> Enum.map(&%{key: &1.tag_definition_id, weight: weight(&1)})
+        # 100% to two decimal places, as cents of an amount.
+        |> allocate(10_000)
+        |> Map.new(&{&1.key, &1.amount})
+
+      _one_or_none ->
+        %{}
+    end
+  end
+
   @doc "Combines already allocated totals in one currency without reallocating or rerounding shares."
   @spec combine([totals()]) :: totals()
   def combine(totals) do
@@ -132,17 +151,17 @@ defmodule Firmowid.Analysis.CategoryTotals do
   end
 
   defp project_categories(tags) do
-    projects =
-      tags
-      |> Enum.filter(&(&1.kind == :project))
-      |> Enum.uniq_by(& &1.tag_definition_id)
-      |> Enum.sort_by(& &1.tag_definition_id)
-      |> Enum.map(&project_category/1)
-
-    case projects do
+    case project_tags(tags) do
       [] -> [%{key: :unassigned, name: nil, color: "#94A3B8"}]
-      projects -> projects
+      projects -> Enum.map(projects, &project_category/1)
     end
+  end
+
+  defp project_tags(tags) do
+    tags
+    |> Enum.filter(&(&1.kind == :project))
+    |> Enum.uniq_by(& &1.tag_definition_id)
+    |> Enum.sort_by(& &1.tag_definition_id)
   end
 
   defp project_category(tag) do
@@ -150,19 +169,24 @@ defmodule Firmowid.Analysis.CategoryTotals do
       key: {if(tag.tag_definition.overhead, do: :function, else: :project), tag.tag_definition_id},
       name: tag.tag_definition.name,
       color: tag.tag_definition.color,
-      weight: Map.get(tag.__metadata__, :weight, 1)
+      weight: weight(tag)
     }
   end
+
+  # An entity's tags have either all a weight or none.
+  defp weight(tag), do: tag.weight || Decimal.new(1)
 
   defp allocate([], _cents), do: []
 
   defp allocate(categories, cents) do
-    total_weight = categories |> Enum.map(&Map.get(&1, :weight, 1)) |> Enum.sum()
+    weights = Enum.map(categories, &Map.get(&1, :weight, Decimal.new(1)))
+    total_weight = Enum.reduce(weights, &Decimal.add/2)
 
     shares =
-      Enum.map(categories, fn category ->
-        product = cents * Map.get(category, :weight, 1)
-        {category, div(product, total_weight), rem(product, total_weight)}
+      Enum.zip_with(categories, weights, fn category, weight ->
+        product = Decimal.mult(cents, weight)
+
+        {category, product |> Decimal.div_int(total_weight) |> Decimal.to_integer(), Decimal.rem(product, total_weight)}
       end)
 
     leftover = cents - (shares |> Enum.map(&elem(&1, 1)) |> Enum.sum())
@@ -170,7 +194,10 @@ defmodule Firmowid.Analysis.CategoryTotals do
     extra =
       shares
       |> Enum.with_index()
-      |> Enum.sort_by(fn {{_category, _share, remainder}, index} -> {-remainder, index} end)
+      |> Enum.sort_by(
+        fn {{_category, _share, remainder}, _index} -> remainder end,
+        {:desc, Decimal}
+      )
       |> Enum.take(leftover)
       |> MapSet.new(&elem(&1, 1))
 

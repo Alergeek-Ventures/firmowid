@@ -45,6 +45,10 @@ defmodule Firmowid.Analysis.EntityTag.Persistence do
 
     attribute :resource_id, :uuid, public?: true, allow_nil?: false
 
+    # The project's part of the entity's amount relative to its other projects: a percentage, an
+    # amount or tracked seconds. Nil on all of an entity's tags means equal parts.
+    attribute :weight, :decimal, public?: true, constraints: [greater_than: 0]
+
     attribute :assignment_source, :atom,
       allow_nil?: false,
       default: :manual,

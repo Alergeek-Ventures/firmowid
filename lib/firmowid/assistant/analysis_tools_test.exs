@@ -10,6 +10,7 @@ defmodule Firmowid.Assistant.AnalysisToolsTest do
   alias Firmowid.AiTools
   alias Firmowid.Analysis
   alias Firmowid.Analysis.CounterpartyCategory
+  alias Firmowid.Analysis.Entry
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Finances.Transaction
@@ -112,6 +113,60 @@ defmodule Firmowid.Assistant.AnalysisToolsTest do
              TagDefinition.get_tag_definition!(project.tag_definition_id, scope: scope)
   end
 
+  test "projects share an entry by the weights agreed, to the grosz, and equally without them", %{
+    owner: owner,
+    scope: scope
+  } do
+    %{id: id} = expense(owner, "Acme Software", "-100.00")
+
+    [first, second, third] =
+      for name <- ["Aplikacja", "Portal", "Sklep"],
+          do: TagDefinition.create_category!(%{name: name, overhead: false}, scope: scope).id
+
+    # Sums of an invoice's items, not percentages: only their proportion matters.
+    assert {:ok, _result} =
+             divide(scope, id, [first, second, third], ["615.00", "307.50", "307.50"])
+
+    assert allocation(scope, id) == %{
+             "Aplikacja" => "-50.00",
+             "Portal" => "-25.00",
+             "Sklep" => "-25.00"
+           }
+
+    # A share that does not come out in whole grosze still adds up to the entry's amount.
+    assert {:ok, _result} = divide(scope, id, [first, second], ["33.336", "66.664"])
+    assert allocation(scope, id) == %{"Aplikacja" => "-33.34", "Portal" => "-66.66"}
+
+    for invalid <- [["100"], ["100", "0"], ["150", "-50"]],
+        do: assert({:error, _reason} = divide(scope, id, [first, second], invalid))
+
+    assert allocation(scope, id) == %{"Aplikacja" => "-33.34", "Portal" => "-66.66"}
+
+    assert {:ok, _result} = divide(scope, id, [first, second], nil)
+    assert allocation(scope, id) == %{"Aplikacja" => "-50.00", "Portal" => "-50.00"}
+  end
+
+  defp divide(scope, id, tag_definition_ids, weights) do
+    input = %{
+      "entity_type" => "transaction",
+      "resource_id" => id,
+      "tag_definition_ids" => tag_definition_ids
+    }
+
+    input = if weights, do: Map.put(input, "weights", weights), else: input
+    run(scope, :set_analysis_entry_project_tags, %{"input" => input})
+  end
+
+  defp allocation(scope, id) do
+    today = LocalDate.today()
+    %{entries: entries} = Entry.list!(today, today, scope: scope)
+
+    entries
+    |> Enum.find(&(&1.id == id))
+    |> Map.fetch!(:allocation)
+    |> Map.new(&{&1.name, &1.amount_pln |> Decimal.round(2) |> Decimal.to_string()})
+  end
+
   defp confirm(scope, name, category) do
     item = %{"side" => "expenses", "counterparty_name" => name, "category" => category}
     run(scope, :confirm_counterparty_categories, %{"input" => %{"categories" => [item]}})
@@ -138,12 +193,12 @@ defmodule Firmowid.Assistant.AnalysisToolsTest do
     |> Map.new(&{&1.key, &1.category})
   end
 
-  defp expense(user, counterparty) do
+  defp expense(user, counterparty, amount \\ "-500.00") do
     Ash.Seed.seed!(
       Transaction,
       %{
         bank_account_id: bank_account_fixture!(user).id,
-        amount: Money.new!(:PLN, "-500.00"),
+        amount: Money.new!(:PLN, amount),
         booking_date: LocalDate.today(),
         value_date: LocalDate.today(),
         creditor_name: counterparty,
