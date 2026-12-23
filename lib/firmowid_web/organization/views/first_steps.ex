@@ -289,7 +289,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         </div>
         <p
           :if={not @bank_connection_failed?}
-          class="flex min-h-16 items-center gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[1.35] text-black shadow-small"
+          class="flex min-h-16 items-center gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[1.35] text-black"
         >
           <Lucideicons.info class="size-4 shrink-0" aria-hidden="true" />
           {gettext("Read-only access. We see transfers, but we cannot make any payment.")}
@@ -674,7 +674,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
         class={[
           "flex h-full flex-1 items-center justify-center px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black",
           if(@method == method,
-            do: "rounded-l-[2px] bg-grey-200 text-grey-900",
+            do: "rounded-l-xs bg-grey-200 text-grey-900",
             else: "rounded-full text-grey-700 hover:bg-grey-50"
           )
         ]}
@@ -1160,7 +1160,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     ~H"""
     <div
       role="alert"
-      class="flex min-h-19 items-start gap-3 rounded border border-grey-700/10 bg-brick-200 p-4 shadow-small"
+      class="flex min-h-19 items-start gap-3 rounded border border-grey-700/10 bg-brick-200 p-4"
     >
       <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0 text-brick-700" aria-hidden="true" />
       <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm text-brick-700">

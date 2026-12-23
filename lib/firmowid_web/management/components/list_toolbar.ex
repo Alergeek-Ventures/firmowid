@@ -128,7 +128,7 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
         navigate={option[:navigate]}
         aria-current={option.active && "page"}
         class={[
-          "flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[2px] px-3 text-sm/none font-medium whitespace-nowrap transition-colors max-md:flex-1",
+          "flex h-full shrink-0 items-center justify-center gap-1.5 rounded-xs px-3 text-sm/none font-medium whitespace-nowrap transition-colors max-md:flex-1",
           if(option.active,
             do: "bg-grey-200 text-grey-900",
             else: "text-grey-700 hover:text-grey-900"

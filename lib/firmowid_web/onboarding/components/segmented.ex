@@ -47,7 +47,7 @@ defmodule FirmowidWeb.Onboarding.Components.Segmented do
           phx-click={@event}
           phx-value-choice={segment.value}
           class={[
-            "flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[2px] px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 ease-out",
+            "flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-xs px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 ease-out",
             if(@selected == segment.value,
               do: "bg-grey-200 text-grey-900",
               else: "text-grey-700 hover:bg-grey-100"

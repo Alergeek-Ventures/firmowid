@@ -255,7 +255,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
       variant="unstyled"
       type="button"
       class={[
-        "-my-0.5 -mr-1.25 flex size-8 shrink-0 items-center justify-center rounded-[2px] text-white transition-colors duration-100 hover:bg-white/10 active:bg-white/15 motion-reduce:transition-none md:in-data-[sidebar=collapsed]:mt-0 md:in-data-[sidebar=collapsed]:mr-0 md:in-data-[sidebar=collapsed]:-mb-1",
+        "-my-0.5 -mr-1.25 flex size-8 shrink-0 items-center justify-center rounded-xs text-white transition-colors duration-100 hover:bg-white/10 active:bg-white/15 motion-reduce:transition-none md:in-data-[sidebar=collapsed]:mt-0 md:in-data-[sidebar=collapsed]:mr-0 md:in-data-[sidebar=collapsed]:-mb-1",
         @class
       ]}
       aria-label={@label}
@@ -334,9 +334,8 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
       "relative flex w-full items-center gap-3 px-2 py-1.5 text-left transition-colors duration-100 motion-reduce:transition-none md:in-data-[sidebar=collapsed]:px-1.75",
       if(active?,
         do:
-          "rounded-[2px] bg-grey-900 text-white md:in-data-[sidebar=collapsed]:rounded-sm md:in-data-[sidebar=collapsed]:bg-grey-800",
-        else:
-          "rounded-[2px] text-grey-300 hover:bg-grey-900/60 hover:text-white md:in-data-[sidebar=collapsed]:rounded-sm"
+          "rounded-xs bg-grey-900 text-white md:in-data-[sidebar=collapsed]:rounded-sm md:in-data-[sidebar=collapsed]:bg-grey-800",
+        else: "rounded-xs text-grey-300 hover:bg-grey-900/60 hover:text-white md:in-data-[sidebar=collapsed]:rounded-sm"
       )
     ]
   end

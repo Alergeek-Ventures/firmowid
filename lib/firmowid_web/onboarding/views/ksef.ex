@@ -694,7 +694,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         phx-keydown="metoda-klawisz"
         phx-value-method={method}
         class={[
-          "flex h-full flex-1 cursor-pointer items-center justify-center rounded-[2px] px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black",
+          "flex h-full flex-1 cursor-pointer items-center justify-center rounded-xs px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black",
           if(@method == method,
             do: "bg-grey-200 text-grey-900",
             else: "text-grey-700 hover:bg-grey-50"

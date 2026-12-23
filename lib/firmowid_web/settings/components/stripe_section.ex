@@ -660,7 +660,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
       <details class="group/entry" phx-mounted={JS.ignore_attributes("open")}>
         <summary class="grid cursor-pointer list-none grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-x-3.5 rounded-md ps-5 md:h-14 md:grid-cols-[2.25rem_minmax(0,1fr)_5.5rem_11rem] md:gap-x-4 md:pointer-fine:not-group-open/entry:hover:bg-grey-50 [&::-webkit-details-marker]:hidden">
           <span class={[
-            "flex h-6 w-9 items-center justify-center self-center rounded-[2.286px] max-md:mbs-4 max-md:self-start",
+            "flex h-6 w-9 items-center justify-center self-center rounded-sm max-md:mbs-4 max-md:self-start",
             badge_tone_styles(@tone)
           ]}>
             <.tone_icon tone={@tone} class="size-4" />

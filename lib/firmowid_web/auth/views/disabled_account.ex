@@ -27,7 +27,7 @@ defmodule FirmowidWeb.Auth.Views.DisabledAccount do
     <%!-- The benefits of a new account do not fit a blocked account, so the black panel
     keeps the drawing alone. --%>
     <.auth_page title={gettext("Account disabled")} panel={:plain}>
-      <div class="flex items-start gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[19px] text-grey-900 shadow-small">
+      <div class="flex items-start gap-3 rounded border border-grey-700/10 bg-white px-4 py-3 text-sm/[19px] text-grey-900">
         <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         {gettext(
           "This account is currently unavailable. Contact your organization administrator to confirm whether the account has been disabled or access has been blocked."

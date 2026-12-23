@@ -107,6 +107,7 @@ typography:
     lineHeight: "48px"
     letterSpacing: "-0.5px"
 rounded:
+  xs: "0.125rem"
   sm: "0.25rem"
   md: "0.25rem"
   lg: "0.25rem"
@@ -407,7 +408,7 @@ surfaces, and selects recede slightly with `grey-50` field paper. Regions are
 separated by tone, spacing or a 1px `grey-200` line, not by shadow. Cards are
 used only in some places: where a self-contained record or settings group
 must read as one object, such as the panels on management detail pages
-(`FirmowidWeb.Management.Components.Card`) and admin settlement panels.
+(`FirmowidWeb.DesignSystem.Components.Card`) and admin settlement panels.
 Shadows belong to those cards and to what floats above the page: overlays, floating windows and
 bottom panels.
 
@@ -436,6 +437,13 @@ their own review, so they stay as they are everywhere: the searchable select's l
 (`shadow-lg`), the floating "+" on phones (`shadow-lg`), the field error bubble
 (`0 2px 8px` black at 15%), tooltips (`0 2px 8px` black at 8%), and the invoice source and bank
 badges (2.286px and 2px corners). Invoice screens keep their own shadows.
+
+**Waiting for the components stage.** Status and tag pills outside invoices are still mixed, some
+with 4px corners and some full; which it is gets decided there.
+
+**Exceptions.** The cookie banner keeps `shadow-2xl`, because it also shows on the landing page. The
+black strip under the cookie banner on the sign-in pages is painted with a shadow
+(`FirmowidWeb.Auth.Components.AuthPage`); it is a fill, not elevation.
 
 ### Named Rules
 **The Flat by Default Rule.** A surface at rest has no shadow: lists, tables, forms, toolbars, page
@@ -733,7 +741,7 @@ expression of the Two Sides of the Ledger Rule.
 
 ### Cards / Containers
 - **When:** only for a self-contained record or settings group; everything else stays flat (see Elevation & Depth).
-- **Component:** `FirmowidWeb.Management.Components.Card` (`rounded-md bg-white p-6 shadow-card`) with `card_header`.
+- **Component:** `FirmowidWeb.DesignSystem.Components.Card` (`rounded-md bg-white p-6 shadow-card`) with `card_header`.
 - **Background:** white surface on the canvas.
 - **Internal Padding:** 24px standard, 16px compact.
 

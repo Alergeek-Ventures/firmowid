@@ -243,13 +243,13 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
 
   defp account_menu_org_styles,
     do:
-      "flex h-9 items-center gap-2.5 rounded-[2px] px-2 text-sm/[18px] transition-colors duration-100 motion-reduce:transition-none"
+      "flex h-9 items-center gap-2.5 rounded-xs px-2 text-sm/[18px] transition-colors duration-100 motion-reduce:transition-none"
 
   defp account_menu_hover_styles, do: "text-grey-300 hover:bg-grey-900 hover:text-white active:bg-grey-800"
 
   defp account_menu_item_styles,
     do: [
-      "flex h-8 items-center gap-3 rounded-[2px] px-2 text-left text-sm/[18px] transition-colors duration-100 motion-reduce:transition-none",
+      "flex h-8 items-center gap-3 rounded-xs px-2 text-left text-sm/[18px] transition-colors duration-100 motion-reduce:transition-none",
       account_menu_hover_styles()
     ]
 
