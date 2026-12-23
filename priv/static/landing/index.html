@@ -73,27 +73,20 @@
       </p>
       <h1 id="headline">Od wystawienia faktury do analizy <span class="ul">rentowności.</span></h1>
       <p class="hero__sub">Podłączasz KSeF i&nbsp;bank. Firmowid łączy faktury, przelewy i&nbsp;godziny zespołu i&nbsp;pokazuje, ile zostaje w&nbsp;firmie.</p>
-      <div class="hero__cta"><a class="btn btn--dark btn--big" href="/zarejestruj" data-landing-cta="hero_trial">Zacznij za darmo</a><p class="hero__note"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M60 8 C 46 30, 28 34, 6 24"/><path d="M16 15 L6 24 L18 32"/></svg><span>na zawsze,<br> bez karty!</span></p></div>
-      <p class="hero__link"><a href="/ksef">Faktury KSeF bez limitu</a></p>
+      <div class="hero__cta"><a class="btn btn--dark" href="/zarejestruj" data-landing-cta="hero_trial">Zacznij za darmo</a><p class="hero__note"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M60 8 C 46 30, 28 34, 6 24"/><path d="M16 15 L6 24 L18 32"/></svg><span>na zawsze,<br> bez karty!</span></p><a class="btn btn--out" href="/ksef">Faktury KSeF bez limitu<svg viewBox="0 0 30 18" aria-hidden="true"><path d="M2 10.5C9 7.6 17 7.4 27 9"/><path d="M20 2.5C22 5.6 24.3 7.8 27.5 9C24.2 10.3 21.6 12.6 20 15.8"/></svg></a></div>
     </div>
     <div class="tabs reveal" id="tabs">
-      <div class="tabs__nav" role="tablist">
-        <button role="tab" class="tab on" data-i="0" id="tab-0" aria-controls="panel-0" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg><span><b>Faktury i&nbsp;KSeF</b><small>Bez limitu, za 0&nbsp;zł</small></span><i></i></button>
-        <button role="tab" class="tab" data-i="1" id="tab-1" aria-controls="panel-1" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-9M9.7 20v-9M14.3 20v-9M19 20v-9M2.5 10 12 4l9.5 6z"/></svg><span><b>Bank</b><small>Przelewy same trafiają do faktur</small></span><i></i></button>
-        <button role="tab" class="tab" data-i="2" id="tab-2" aria-controls="panel-2" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span><b>Projekty</b><small>Który zarabia, a&nbsp;który traci</small></span><i></i></button>
-        <button role="tab" class="tab" data-i="3" id="tab-3" aria-controls="panel-3" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Analiza</b><small>Ile zostaje z&nbsp;każdych 100&nbsp;zł</small></span><i></i></button>
-      </div>
-
       <div class="app" aria-label="Poglądowy widok aplikacji">
         <svg class="cursor" id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6.5 1.5L10 19z"/></svg>
-        <aside class="app__side">
+        <div class="app__side">
+          <div class="tabs__nav" role="tablist">
+            <button role="tab" class="tab on" data-i="0" id="tab-0" aria-controls="panel-0" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg><span><b>Faktury i&nbsp;KSeF</b><small>Bez limitu, za 0&nbsp;zł</small></span><i></i></button>
+            <button role="tab" class="tab" data-i="1" id="tab-1" aria-controls="panel-1" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-9M9.7 20v-9M14.3 20v-9M19 20v-9M2.5 10 12 4l9.5 6z"/></svg><span><b>Bank</b><small>Przelewy same trafiają do faktur</small></span><i></i></button>
+            <button role="tab" class="tab" data-i="2" id="tab-2" aria-controls="panel-2" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span><b>Projekty</b><small>Który zarabia, a&nbsp;który traci</small></span><i></i></button>
+            <button role="tab" class="tab" data-i="3" id="tab-3" aria-controls="panel-3" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Analiza</b><small>Ile zostaje z&nbsp;każdych 100&nbsp;zł</small></span><i></i></button>
+          </div>
           <span class="app__logo">Firmowid</span>
-          <span class="app__switch"><b>Firma</b><span>Ty</span></span>
-          <ul>
-            <li data-m="1">Skrzynka</li><li data-m="0">Faktury</li><li>Transakcje</li><li>Asystent</li>
-            <li>Zespół</li><li>Kontrahenci</li><li>Projekty</li><li data-m="23">Analiza</li>
-          </ul>
-        </aside>
+        </div>
 
         <div class="app__main">
           <!-- P0: Faktury -->
@@ -177,7 +170,6 @@
           </div>
         </div>
       </div>
-      <img class="hero__fig" src="/images/landing/figurine.webp" width="566" height="800" alt="" loading="lazy" decoding="async">
     </div>
   </div>
 </section>
