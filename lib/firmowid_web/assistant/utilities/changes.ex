@@ -297,20 +297,26 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp preview("send_sales_invoice_email", %{"input" => %{"invoice_id" => id, "recipient_email" => requested}}, scope)
        when is_binary(requested) do
     with {:ok, invoice} <- read(:sales, id, scope, [:email_deliveries]) do
-      case SendInvoiceEmail.recipient(invoice, requested, scope) do
-        {:ok, email} ->
-          {:ok, [{:sales, id}],
-           Enum.reject(
-             [
-               change(gettext("Recipient"), nil, email),
-               change(gettext("Message"), nil, gettext("The invoice in PDF and the client link")),
-               sent_before(invoice.email_deliveries)
-             ],
-             &is_nil/1
-           )}
-
+      with {:ok, email} <- SendInvoiceEmail.recipient(invoice, requested, scope),
+           :ok <- SendInvoiceEmail.limit(invoice, scope) do
+        {:ok, [{:sales, id}],
+         Enum.reject(
+           [
+             change(gettext("Recipient"), nil, email),
+             change(gettext("Message"), nil, gettext("The invoice in PDF and the client link")),
+             sent_before(invoice.email_deliveries)
+           ],
+           &is_nil/1
+         )}
+      else
         {:refused, reason} ->
           {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
+
+        {:limited, reason} ->
+          {:refused, [{:sales, id}], reason}
+
+        {:error, _error} ->
+          :error
       end
     end
   end

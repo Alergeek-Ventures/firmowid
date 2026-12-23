@@ -29,6 +29,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceEmailRequest
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.LocalDate
@@ -1692,6 +1693,20 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
     assert has_element?(other.view, "#{other.id} [data-refusal]")
     refute has_element?(other.view, "#{other.id} button[phx-click='approve']:not([disabled])")
+
+    # Sent on request a moment ago: the card refuses before the user approves.
+    Ash.Seed.seed!(SalesInvoiceEmailRequest, %{
+      organization_id: invoice.organization_id,
+      sales_invoice_id: invoice.id
+    })
+
+    limited =
+      open_plan(conn, owner, "send_sales_invoice_email", %{
+        input: %{invoice_id: invoice.id, recipient_email: "client@example.com"}
+      })
+
+    assert has_element?(limited.view, "#{limited.id} [data-refusal]", "24")
+    refute has_element?(limited.view, "#{limited.id} button[phx-click='approve']:not([disabled])")
   end
 
   # Opens the assistant on a conversation that waits for approval of one tool call.

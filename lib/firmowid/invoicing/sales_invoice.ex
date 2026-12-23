@@ -1262,6 +1262,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     action :send_email, :map do
       description "Queue the e-mail with an issued invoice to its buyer, as Firmowid sends it after issuing."
 
+      # The counted request is saved only together with the queued e-mail.
+      transaction? true
+
       constraints fields: [
                     invoice_id: [type: :uuid, allow_nil?: false],
                     recipient_email: [type: :string, allow_nil?: false]

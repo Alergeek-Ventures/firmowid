@@ -26,10 +26,8 @@ sources:
 - Przycisk „Wystaw fakturę” otwiera kreator pod adresem /sprzedazowe.
 - Kreator ma kroki: „Wybierz kontrahenta”, „Sprzedawane towary/usługi”, „Termin i forma płatności” i „Podgląd faktury”.
 - Strona faktury jest pod adresem /sprzedazowe/<id>; identyfikator bierzesz z narzędzia listy, a do strony prowadzi link z komórki kontrahenta w wierszu listy.
-- Przycisk „Pobierz” stoi osobno przy nagłówku strony faktury, przed menu „Więcej akcji”.
 - Menu „Więcej akcji” może zawierać „Pokaż w” z oznaczeniem KSeF, „Wystaw podobną” i „Link dla klienta…”.
 - Menu może też zawierać „Edytuj fakturę”, „Wystaw korektę”, „Anuluj fakturę…” i „Usuń”, zależnie od stanu faktury i roli.
-- Strona pokazuje kwotę, „Termin płatności” albo „Datę zapłaty”, „Status” i panel „Opis wewnętrzny”.
 - „Kategoria” i „Projekt” są w podsumowaniu strony faktury.
 
 ## Statusy i co znaczą
@@ -77,23 +75,21 @@ sources:
 
 ## Czego aplikacja nie robi
 
-- Aplikacja nie wystawia faktury pro forma, bo takiego rodzaju dokumentu nie ma.
-- Aplikacja nie wystawia faktury rozliczeniowej z kreatora ani z czatu, bo ten rodzaj przychodzi wyłącznie importem z KSeF.
 - Aplikacja nie wystawia w Firmowidzie korekty faktury zaliczkowej, bo korygowalna jest wyłącznie numerowana faktura VAT bez udziałów korekty zbiorczej.
 - Faktura z udziałem korekty zbiorczej wymaga korekty z KSeF, bo tu podałaby złą kwotę przed korektą.
-- Aplikacja nie usuwa faktury z numerem KSeF, faktury zablokowanej ani faktury wystawionej offline.
 - Korekta w Firmowidzie zachowuje podatkową tożsamość nabywcy, ale importowana z KSeF może zmienić numer VAT.
 - Błędny numer VAT UE naprawia się najpierw poprawą kontrahenta; potwierdzenie przy korekcie powtarzającej numer zaznaczasz ręcznie.
 - Faktury offline bez numeru KSeF nie da się anulować ani skorygować. Zrobisz to dopiero, gdy KSeF ją przyjmie; do tego czasu nie wystawiaj drugiej za tę samą sprzedaż.
 - Asystent nie czyta treści PDF i nie podaje adresu pliku, a tylko pokazuje kartę z podglądem i pobraniem.
 - PDF z karty w rozmowie nie zawiera komentarza wewnętrznego; wersję z komentarzem pobiera się na stronie faktury.
 - Asystent wysyła e-mailem tylko fakturę przyjętą przez KSeF albo wystawioną offline i tylko do nabywcy. Nie wyśle przypomnienia, własnej treści ani wiadomości pod inny adres.
+- Wysyłka na prośbę ma limity, żeby nikt nie użył Firmowida do spamu: jedna faktura raz na 24 godziny i 3 razy łącznie, a cała firma 20 na 24 godziny.
+- Firma przez pierwsze 30 dni w Firmowidzie wysyła na prośbę najwyżej 3 faktury na 24 godziny i tylko przyjęte przez KSeF. E-maili automatycznych limity nie dotyczą.
 - Asystent podaje link dla klienta tylko z wyniku `create_sales_invoice_client_link`. Operacje czytające go nie zwracają.
 
 ## Jak odpowiadać
 
 - Pytanie o status w aplikacji: odtwórz kolejność ze sekcji „Statusy i co znaczą”.
-- Dwa stany „Zapłacono” rozróżniaj opisem, bo jeden to zapłata przy wystawieniu, a drugi połączona transakcja bankowa.
 - Pytanie o status w skrypcie: czytaj `list_sales_invoice_records` i policz stan z `is_draft`, `is_cancelled`, `is_paid_on_issue`, `is_paid_advance_correction`, `skip_invoicing`, `reconciliation_status`, `ksef_submission_status` oraz `effective_due_date`.
 - Rola „wystawianie faktur” nie widzi `reconciliation_status` ani `skip_invoicing`, więc skrypt dla tej roli nie opiera się na tych polach.
 - Pytanie o opłacenie: `reconciliation_status` to `matched` przy korekcie zaliczkowej zapłaconej przy wystawieniu albo przy połączeniu z transakcją lub oczekiwaną płatnością.
@@ -119,21 +115,20 @@ sources:
 - Pytanie o wynik KSeF po wystawieniu w czacie: wywołaj raz bezpośrednie `wait_for_ksef_submissions` ze wszystkimi fakturami rozmowy dopiero po ostatniej.
 - Pytanie o wysłane e-maile: `list_sales_invoice_email_deliveries` podaje typ `basic`, `reminder`/`invoice_correction`, status `sent`/`failed` oraz adres i błąd, gdy występują.
 - Pytanie o brak przypomnienia: sprawdź warunki automatu, kadencję siedmiu dni, ostatnią dostawę do odbiorcy oraz włączone przypomnienia w planie.
-- Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`.
-- Karta ma „Podgląd” i „Pobierz”, a przy kilku fakturach wywołaj narzędzie osobno dla każdej.
-- Pytanie o automatyczną wysyłkę: nabywca wymaga `should_send_emails`, a osoba trzecia własnego oznaczenia wysyłki.
-- Prośba o wysłanie faktury e-mailem: użyj narzędzia bezpośredniego `send_sales_invoice_email`. Adres to e-mail kontrahenta faktury, a gdy go nie ma, `buyer_email` z faktury; na inny adres najpierw trzeba zmienić dane kontrahenta. Wynik znaczy, że wiadomość czeka na wysłanie; dostawę pokazuje `list_sales_invoice_email_deliveries`.
+- Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`, osobno dla każdej.
+- Pytanie o automatyczną wysyłkę: oznaczenie wysyłki do nabywcy to `should_send_emails`.
+- Prośba o wysłanie faktury e-mailem: użyj narzędzia bezpośredniego `send_sales_invoice_email`. Adres to e-mail kontrahenta, a gdy go nie ma, `buyer_email` z faktury; inny wymaga zmiany danych kontrahenta. Wynik znaczy, że wiadomość czeka na wysłanie; dostawę pokazuje `list_sales_invoice_email_deliveries`.
+- Odmowa wysyłki przez limit: wyjaśnij, że limit chroni przed spamem, podaj z odmowy, od kiedy można wysłać znowu i czy w ogóle, i zaproponuj pobranie PDF albo link dla klienta.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
 - Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
-- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij od tej płatności i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę.
+- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij od tej płatności i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę.
 - Prośba o podobną fakturę do wystawienia później: użyj narzędzia bezpośredniego `copy_sales_invoice_to_draft`, a wcześniej dopytaj o datę sprzedaży i termin płatności (kopia zaliczkowej bez korekt terminu nie ma). Kopia bierze stan po korektach, bez zbiorczych, a z anulowanej stan sprzed anulowania, oraz aktualny adres kontrahenta. Numeru ani zapłaty nie przenosi. Korekta nie ma opłat, potrąceń ani rodzaju „zaliczkowa”, więc szkic po niej to faktura VAT bez nich. Inne pola zmień potem przez `update_sales_invoice_draft`. Gdy podobna faktura ma być wystawiona od razu, odczytaj ją `get_sales_invoice` i użyj `preview_sales_invoice`.
-- Prośba o usunięcie szkicu: użyj narzędzia bezpośredniego `delete_sales_invoice_draft`, raz dla każdego szkicu. Nie da się tego cofnąć. Wystawionej faktury asystent nie usuwa: zaproponuj korektę albo anulowanie, a fakturę bez numeru KSeF, bez blokady i bez wersji offline użytkownik z rolą „księgowość” albo „admin” może usunąć na stronie faktury.
+- Prośba o usunięcie szkicu: użyj narzędzia bezpośredniego `delete_sales_invoice_draft`, raz dla każdego szkicu. Nie da się tego cofnąć. Wystawionej faktury asystent nie usuwa: zaproponuj korektę albo anulowanie.
 - Pytanie o notatki: `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy.
 - `invoice_note` jest częścią dokumentu u nabywcy.
 - Pytanie o notatkę w czacie: `update_sales_invoice_internal_note` jest narzędziem bezpośrednim, zastępuje notatkę po zatwierdzeniu na karcie i przyjmuje `null`, żeby ją wyczyścić.
-- Zwraca `id` z `internal_note`; wymaga roli „wystawianie faktur”, „księgowość” albo „admin”.
 - Pytanie o kontrahenta faktury: `link_sales_invoice_counterparty` jest narzędziem bezpośrednim łączącym wystawioną fakturę bez kontrahenta z istniejącym kontrahentem po zatwierdzeniu pary na karcie.
-- Zwraca `id`, `invoice_number`, `counterparty_id`; nie zmienia nabywcy na fakturze ani faktury z kontrahentem.
+- Nie zmienia nabywcy na fakturze ani faktury z kontrahentem.
 - Pytanie o VAT: krajowy nabywca ma wybór „23”, „8”, „5” i „zw” z domyślną stawką „23”, a cena pozycji przy „zw” jest ceną brutto.
 - Pytanie o zwolnienie VAT: podstawa to art. 113, art. 43, art. 82 ust. 3 albo dyrektywa 2006/112/WE, a „inna podstawa” wymaga własnego tekstu do 256 znaków.
 - Pytanie o walutę: pozycja trzyma przeliczenie w `currency_rate` (puste w PLN), a faktura nazywa źródło i tabelę NBP w `currency_rate_source`, `nbp_table` i `nbp_table_date`.
@@ -160,6 +155,6 @@ sources:
 - Link tworzą role „wystawianie faktur”, „księgowość”, „admin”; istniejący może skopiować każdy widzący menu.
 - PDF w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.
 - E-mail z fakturą do nabywcy: poproś asystenta; w samej aplikacji nie ma przycisku ponownego wysłania.
-- Odwołanie linku: poproś asystenta albo „Link dla klienta…” → „Wyłącz go” → „Wyłącz link” wyłącza link także w korektach i w już wysłanych wiadomościach.
+- Odwołanie linku: poproś asystenta albo „Link dla klienta…” → „Wyłącz go” → „Wyłącz link”.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
 - Notatka wewnętrzna: panel „Opis wewnętrzny” zapisuje tekst do 10000 znaków (role: „wystawianie faktur”, „księgowość”, „admin”).

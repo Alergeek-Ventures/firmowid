@@ -55,7 +55,9 @@ defmodule Firmowid.Core do
   with them. Its memberships in other companies are detached without holding those
   companies: the detachment writes only the membership, which references no company
   anew. A plan change locks the company's members, then updates its row
-  (`FOR NO KEY UPDATE`), and switches members off one by one in id order.
+  (`FOR NO KEY UPDATE`), and switches members off one by one in id order. E-mailing an
+  invoice on request locks only the company's row, the same way, so that requests at
+  once count each other.
 
   The order holds per person, not across people: deleting an owner's account takes
   other people's grants after the owner's row and after the row of a company it
