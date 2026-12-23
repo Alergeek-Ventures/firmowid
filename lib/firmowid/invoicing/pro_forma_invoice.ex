@@ -22,7 +22,8 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    notifiers: [Ash.Notifier.PubSub]
+    notifiers: [Ash.Notifier.PubSub],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   use Gettext, backend: Firmowid.Gettext
 

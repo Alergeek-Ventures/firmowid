@@ -1,0 +1,263 @@
+defmodule FirmowidWeb.Inbox.Components.Header do
+  @moduledoc "The top of the inbox: its title with the count of items put aside, the search and the filter."
+
+  use FirmowidWeb, :html
+
+  import FirmowidUI.Components.Button
+
+  alias FirmowidWeb.Inbox.Utilities.Queue
+
+  @doc """
+  The page title: how many items wait and, after a slash, how many the company
+  put aside until a day. Both are buttons that switch the page between the
+  queue and the list of items put aside (`PutAsideList`): the one shown is
+  dark, the other grey, and "put aside" unfolds after its count while the clock
+  turns back.
+  """
+  attr :greeting, :string, required: true
+  attr :put_aside, :integer, required: true, doc: "items put aside until a day"
+  attr :showing_put_aside, :boolean, required: true
+
+  def title(assigns) do
+    ~H"""
+    <%!-- On phones the title stays on one line beside its buttons: a long one ("Wszystko
+         załatwione") shrinks from 32px until it fits (`.FitTitle`),
+         set on the 38px line of the phone page title. --%>
+    <h1
+      id="inbox-title"
+      phx-hook=".FitTitle"
+      class="flex flex-wrap items-baseline gap-x-1 page-title max-md:min-w-0 max-md:flex-nowrap max-md:items-center max-md:whitespace-nowrap"
+    >
+      <.button
+        id="inbox-title-queue"
+        type="button"
+        variant="unstyled"
+        phx-click="show_queue"
+        disabled={!@showing_put_aside}
+        class={
+          [
+            "transition-colors duration-300 ease-out disabled:cursor-default motion-reduce:transition-none",
+            # On phones the put-aside button shows which list is open, so the title stays grey-900.
+            if(@showing_put_aside,
+              do: "cursor-pointer text-grey-400 hover:text-grey-500 max-md:text-grey-900",
+              else: "text-grey-900"
+            )
+          ]
+        }
+      >
+        {@greeting}
+      </.button>
+      <.button
+        :if={@put_aside > 0}
+        id="inbox-put-aside-toggle"
+        type="button"
+        variant="unstyled"
+        phx-click={if @showing_put_aside, do: "show_queue", else: "show_put_aside"}
+        aria-pressed={to_string(@showing_put_aside)}
+        aria-label={
+          ngettext("Show %{count} item put aside", "Show %{count} items put aside", @put_aside)
+        }
+        class={[
+          "flex cursor-pointer items-center transition-colors duration-300 ease-out motion-reduce:transition-none max-md:hidden",
+          if(@showing_put_aside, do: "text-grey-900", else: "text-grey-400 hover:text-grey-500")
+        ]}
+      >
+        <span class="pr-2.5 text-grey-400" aria-hidden="true">/</span>
+        <span class="tabular-nums">{@put_aside}</span>
+        <%!-- Unfolds from no width; the grid track eases between 0fr and 1fr. --%>
+        <span class={[
+          "grid transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none",
+          if(@showing_put_aside, do: "grid-cols-[1fr] opacity-100", else: "grid-cols-[0fr] opacity-0")
+        ]}>
+          <span class="overflow-hidden">
+            <span class="block pr-0.5 pl-2.5 whitespace-nowrap">
+              {ngettext("put aside", "put aside", @put_aside)}
+            </span>
+          </span>
+        </span>
+        <Lucideicons.history
+          class={[
+            "ml-1 size-11 shrink-0 self-center transition-transform duration-300 ease-out motion-reduce:transition-none",
+            @showing_put_aside && "-rotate-360"
+          ]}
+          aria-hidden="true"
+        />
+      </.button>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".FitTitle">
+        // Below the md breakpoint, scales the title's font down so its text
+        // fits the width left beside the buttons; on wider screens it wraps.
+        const PHONE = "(max-width: 47.99rem)"
+
+        export default {
+          mounted() {
+            this.onResize = () => this.fit()
+            window.addEventListener("resize", this.onResize)
+            this.fit()
+            // Text set in a font that is still loading measures narrower.
+            document.fonts.ready.then(() => this.fit())
+          },
+          updated() { this.fit() },
+          destroyed() { window.removeEventListener("resize", this.onResize) },
+          fit() {
+            this.el.style.removeProperty("font-size")
+            if (!window.matchMedia(PHONE).matches) return
+            const overflow = this.el.scrollWidth / this.el.clientWidth
+            if (overflow <= 1) return
+            const size = parseFloat(getComputedStyle(this.el).fontSize)
+            this.el.style.fontSize = `${Math.floor((size / overflow) * 10) / 10}px`
+          }
+        }
+      </script>
+    </h1>
+    """
+  end
+
+  @doc """
+  On phones, in place of the title's "/ 2": the clock of the items put aside
+  with their count on it, a 48px button that switches between the queue and their list.
+  """
+  attr :count, :integer, required: true
+  attr :showing_put_aside, :boolean, required: true
+
+  def put_aside_button(assigns) do
+    ~H"""
+    <.button
+      id="inbox-put-aside-phone"
+      type="button"
+      variant="unstyled"
+      phx-click={if @showing_put_aside, do: "show_queue", else: "show_put_aside"}
+      aria-pressed={to_string(@showing_put_aside)}
+      aria-label={ngettext("Show %{count} item put aside", "Show %{count} items put aside", @count)}
+      class="relative flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-sm text-black aria-pressed:bg-grey-200 md:hidden"
+    >
+      <.figma_icon name="history" class="size-6" />
+      <span
+        class="absolute top-1.5 left-6.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-grey-200 px-1 text-caps-sm/none font-medium text-grey-700 tabular-nums"
+        aria-hidden="true"
+      >
+        {@count}
+      </span>
+    </.button>
+    """
+  end
+
+  @doc """
+  The inbox search folded into a 32px magnifier button. Focused or holding a
+  query it unfolds to 240px; emptied and left, it folds back.
+  """
+  attr :id, :string, required: true
+  attr :query, :string, required: true
+  attr :placeholder, :string, required: true
+
+  def folding_search(assigns) do
+    ~H"""
+    <form
+      id={"#{@id}-form"}
+      phx-change="search"
+      phx-submit="search"
+      phx-hook=".FoldingSearch"
+      class={
+        [
+          # On phones a 48px magnifier that, open, covers the whole header band in the page's grey,
+          # edge to edge, with a way out on the right.
+          "group/search relative w-8 min-w-8 shrink transition-[width] duration-200 ease-out focus-within:w-60 has-[input:not(:placeholder-shown)]:w-60 motion-reduce:transition-none max-md:size-12 max-md:min-w-12 max-md:focus-within:absolute max-md:focus-within:inset-y-0 max-md:focus-within:-right-1 max-md:focus-within:-left-4 max-md:focus-within:z-10 max-md:focus-within:flex max-md:focus-within:size-auto max-md:focus-within:items-end max-md:focus-within:gap-1 max-md:focus-within:bg-grey-100 max-md:focus-within:pr-1 max-md:focus-within:pl-4 max-md:has-[input:not(:placeholder-shown)]:absolute max-md:has-[input:not(:placeholder-shown)]:inset-y-0 max-md:has-[input:not(:placeholder-shown)]:-right-1 max-md:has-[input:not(:placeholder-shown)]:-left-4 max-md:has-[input:not(:placeholder-shown)]:z-10 max-md:has-[input:not(:placeholder-shown)]:flex max-md:has-[input:not(:placeholder-shown)]:size-auto max-md:has-[input:not(:placeholder-shown)]:items-end max-md:has-[input:not(:placeholder-shown)]:gap-1 max-md:has-[input:not(:placeholder-shown)]:bg-grey-100 max-md:has-[input:not(:placeholder-shown)]:pr-1 max-md:has-[input:not(:placeholder-shown)]:pl-4"
+        ]
+      }
+    >
+      <div class="relative w-full max-md:min-w-0 max-md:flex-1">
+        <FirmowidWeb.DesignSystem.Components.Fields.search_icon class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-grey-900 transition-[left,width,height,color] duration-200 ease-out group-focus-within/search:left-1.5 group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:left-1.5 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none max-md:hidden" />
+        <%!-- On phones the Figma set's magnifier, 24px, a step smaller and lighter once open. --%>
+        <.figma_icon
+          name="search"
+          class="pointer-events-none absolute top-1/2 left-3 size-6 -translate-y-1/2 text-grey-900 transition-[left,width,height,color] duration-200 ease-out group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none md:hidden"
+        />
+        <input
+          id={@id}
+          type="search"
+          name="q"
+          value={@query}
+          placeholder={@placeholder}
+          aria-label={@placeholder}
+          autocomplete="off"
+          phx-debounce="200"
+          class="h-8 w-full cursor-pointer rounded-sm border border-transparent bg-grey-200 px-0 text-sm text-grey-700 transition-colors duration-200 not-placeholder-shown:cursor-text not-placeholder-shown:bg-grey-100 not-placeholder-shown:pr-1 not-placeholder-shown:pl-8.5 placeholder:text-transparent focus:cursor-text focus:border-teal-300 focus:bg-grey-100 focus:pr-1 focus:pl-8.5 focus:shadow-[inset_0_0_0_1px_var(--color-teal-300)] focus:ring-0 focus:outline-none focus:placeholder:text-grey-400 max-md:h-12 max-md:text-base max-md:not-placeholder-shown:bg-white max-md:not-placeholder-shown:pl-10 max-md:focus:bg-white max-md:focus:pl-10 [&::-webkit-search-cancel-button]:hidden [&:not(:focus):not(:placeholder-shown)]:border-grey-200 max-md:[&:placeholder-shown:not(:focus)]:bg-transparent [&:placeholder-shown:not(:focus):hover]:bg-grey-300"
+        />
+      </div>
+      <%!-- Phones only: clears the search and folds it back to the magnifier. --%>
+      <.button
+        type="button"
+        variant="unstyled"
+        data-search-close
+        aria-label={gettext("Close")}
+        class="hidden size-12 shrink-0 cursor-pointer items-center justify-center rounded-sm text-black max-md:group-focus-within/search:flex max-md:group-has-[input:not(:placeholder-shown)]/search:flex"
+      >
+        <.figma_icon name="close" class="size-6" />
+      </.button>
+    </form>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".FoldingSearch">
+      // The close button clears the query, telling the server, and gives up the focus, which folds the
+      // field. Pressing it must not take the focus first: the field would fold before the click lands.
+      export default {
+        mounted() {
+          const input = this.el.querySelector("input")
+          const close = () => {
+            if (input.value !== "") {
+              input.value = ""
+              input.dispatchEvent(new Event("input", {bubbles: true}))
+            }
+            input.blur()
+          }
+          this.el.addEventListener("pointerdown", (e) => {
+            if (e.target.closest("[data-search-close]")) e.preventDefault()
+          })
+          this.el.addEventListener("click", (e) => {
+            if (e.target.closest("[data-search-close]")) close()
+          })
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") close()
+          })
+        }
+      }
+    </script>
+    """
+  end
+
+  @doc """
+  The filter by category above the queue, looking like the `segment_bar` of the lists. Any number
+  of categories can be chosen at once and a second click lets one go, which that bar, with its one
+  sliding highlight, does not do.
+  """
+  attr :categories, :list, required: true, doc: "from `Queue.categories/1`"
+  attr :chosen, :any, required: true
+
+  def category_filter(assigns) do
+    ~H"""
+    <div
+      id="inbox-categories"
+      role="group"
+      aria-label={gettext("Show only")}
+      class="flex h-9 scrollbar-none items-stretch gap-0.5 overflow-x-auto rounded-md border border-grey-200 max-md:h-12"
+    >
+      <.button
+        :for={{category, count} <- @categories}
+        type="button"
+        variant="unstyled"
+        aria-pressed={to_string(category in @chosen)}
+        phx-click="toggle_category"
+        phx-value-category={category}
+        class={[
+          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[2px] px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2",
+          if(category in @chosen,
+            do: "bg-grey-200 text-grey-900 hover:bg-grey-300",
+            else: "text-grey-700 hover:bg-grey-200"
+          )
+        ]}
+      >
+        {Queue.category_label(category)}
+        <span class={["tabular-nums", category not in @chosen && "text-grey-600"]}>{count}</span>
+        <Lucideicons.x :if={category in @chosen} class="size-4" aria-hidden="true" />
+      </.button>
+    </div>
+    """
+  end
+end

@@ -35,9 +35,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
   def parse_layer("ty"), do: :me
   def parse_layer(_value), do: :company
 
-  @doc "Where an admin reviews the leave requests of the employee with `user_id`."
+  @doc "Where an admin reviews the leave requests of the employee with `member_id`."
   @spec employee_leaves_path(String.t()) :: String.t()
-  def employee_leaves_path(user_id), do: ~p"/zarzadzanie/pracownicy/#{user_id}/urlopy"
+  def employee_leaves_path(member_id), do: ~p"/zarzadzanie/pracownicy/#{member_id}/urlopy"
 
   @doc """
   The destinations a member with `role` may open. `delegations?` reflects

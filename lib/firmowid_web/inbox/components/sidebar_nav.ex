@@ -6,7 +6,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
 
   It lives in the layout of every page, so the numbers load after the page
   connects instead of delaying it. Until they arrive it shows the last numbers
-  this member saw (kept in the `:sidebar_status` cache), so the company badge
+  this member saw (kept in the `:inbox` cache), so the company badge
   stays put across pages of the company layer and only fades out once its
   items are resolved; the personal layer shows none. The
   inbox asks for a refresh after starting or stopping the session.
@@ -21,11 +21,12 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
 
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.LocalDate
   alias Firmowid.Timetracker.Session
+  alias FirmowidWeb.Inbox.Utilities.CompanyQueue
   alias FirmowidWeb.Inbox.Utilities.Navigation
-  alias FirmowidWeb.Inbox.Utilities.Queue
 
-  @cache :sidebar_status
+  @cache :inbox
   @empty_status %{company: 0, running?: false}
 
   @doc "The DOM and component id, for `send_update/3`."
@@ -60,13 +61,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
       {:ok, session} = Session.get_current(scope: scope)
 
       status = %{
-        # Items the company put aside wait without being counted.
-        company:
-          scope
-          |> Queue.attention_items(organization)
-          |> Queue.split_put_aside(scope)
-          |> elem(0)
-          |> length(),
+        company: CompanyQueue.count(scope, organization, LocalDate.today()),
         running?: session != nil
       }
 
@@ -80,7 +75,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
     status || @empty_status
   end
 
-  defp cache_key(scope), do: {scope.tenant, scope.actor.id}
+  defp cache_key(scope), do: {:status, scope.tenant, scope.actor.id}
 
   @impl true
   def render(assigns) do

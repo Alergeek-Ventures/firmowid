@@ -12,9 +12,9 @@ msgid ""
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #, elixir-autogen, elixir-format
-msgid "%{account}: synchronization stopped"
+msgid "%{account} is not fetching transactions"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/organizations.ex
@@ -172,12 +172,12 @@ msgstr ""
 msgid "%{counterparty} is on the list more than once."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "%{counterparty}: EU VAT number to check"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "%{counterparty}: NIP to check"
 msgstr ""
@@ -218,7 +218,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} calendar day"
 msgid_plural "%{count} calendar days"
@@ -309,17 +309,17 @@ msgid_plural "%{count} days have passed since the due date. Check whether the pa
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
-#, elixir-autogen, elixir-format
-msgid "%{count} day late"
-msgid_plural "%{count} days late"
-msgstr[0] ""
-msgstr[1] ""
-
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} day left"
 msgid_plural "%{count} days left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} day over"
+msgid_plural "%{count} days over"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -364,6 +364,13 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "%{count} leave request"
 msgid_plural "%{count} leave requests"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} month over"
+msgid_plural "%{count} months over"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -427,7 +434,7 @@ msgid_plural "%{count} people"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} person is not working"
 msgid_plural "%{count} people are not working"
@@ -491,10 +498,31 @@ msgid_plural "%{count} transactions"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/inbox/components/item_row.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} transfer matches an invoice"
+msgid_plural "%{count} transfers match invoices"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/inbox/components/item_row.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} transfer without an invoice"
+msgid_plural "%{count} transfers without invoices"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} work session"
 msgid_plural "%{count} work sessions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} year over"
+msgid_plural "%{count} years over"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -542,7 +570,7 @@ msgstr ""
 
 #: lib/firmowid/time_formatter.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/month_figures.ex
 #: lib/firmowid_web/management/views/projects.ex
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
@@ -550,7 +578,7 @@ msgctxt "duration"
 msgid "%{hours} h"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/month_figures.ex
 #, elixir-autogen, elixir-format
 msgid "%{hours} h %{minutes} min"
 msgstr ""
@@ -583,7 +611,7 @@ msgstr[1] ""
 msgid "%{label}: %{amount} at the NBP rate %{rate} of %{date}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "%{label}: %{count}, the plan includes %{limit}"
 msgstr ""
@@ -645,7 +673,7 @@ msgstr ""
 msgid "%{name}, the largest payee"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "%{number} does not match the VAT number format of its country."
 msgstr ""
@@ -802,14 +830,14 @@ msgstr ""
 msgid "%{weekday}, %{month} %{day}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "%{working} of %{count} person working"
 msgid_plural "%{working} of %{count} people working"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "%{working} of %{count} working"
 msgstr ""
@@ -1319,7 +1347,7 @@ msgstr ""
 msgid "About us"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Above the %{plan} plan"
 msgstr ""
@@ -1351,7 +1379,7 @@ msgid "Accept"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgctxt "inbox decision"
 msgid "Accept"
@@ -1441,6 +1469,9 @@ msgctxt "sidebar"
 msgid "Account"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue/format.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
@@ -1613,6 +1644,12 @@ msgstr ""
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Activity"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Add"
 msgstr ""
 
 #: lib/firmowid/core/chatgpt_plugin_email.ex
@@ -2140,9 +2177,15 @@ msgstr ""
 msgid "Already sent"
 msgstr ""
 
-#: lib/firmowid_web/inbox/views/index.ex
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #, elixir-autogen, elixir-format
 msgid "Already settled."
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Also away then"
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
@@ -2150,6 +2193,7 @@ msgstr ""
 msgid "Also works with Claude, Cursor, Grok and other AI assistants."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Always verify the copied details against the invoice!"
@@ -2170,6 +2214,10 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -3032,12 +3080,6 @@ msgstr ""
 msgid "Awaiting KSeF"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgctxt "inbox tier"
-msgid "Awaiting approval"
-msgstr ""
-
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Awaiting incoming payment"
@@ -3067,6 +3109,7 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/first_review.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/design_system/components/core_components.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/outside_ksef_confirmation.ex
 #: lib/firmowid_web/organization/components/onboarding_header.ex
@@ -3418,12 +3461,6 @@ msgctxt "entries table column"
 msgid "Booked"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgctxt "inbox tier"
-msgid "Books"
-msgstr ""
-
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Branch or unit"
@@ -3439,7 +3476,7 @@ msgstr ""
 msgid "Breakfasts"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgid "Bring back"
 msgstr ""
@@ -3530,8 +3567,6 @@ msgid "Business trip order"
 msgstr ""
 
 #: lib/firmowid/delegations/delegation_emails.ex
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Business trip order awaiting approval"
 msgstr ""
@@ -3555,8 +3590,6 @@ msgid "Business trip settlement approved"
 msgstr ""
 
 #: lib/firmowid/delegations/delegation_emails.ex
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Business trip settlement awaiting review"
 msgstr ""
@@ -3567,9 +3600,15 @@ msgid "Business trip settlement needs corrections"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "Business trip settlement: %{title}"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Business trip: %{title}"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
@@ -3603,6 +3642,7 @@ msgstr ""
 
 #: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/landing/components/sections.ex
@@ -3678,7 +3718,7 @@ msgstr ""
 msgid "By purchasing a Plan, the Customer agrees to recurring charges in accordance with paragraph 4."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "CEIDG showed the business with NIP %{number} as deregistered on %{date}."
 msgstr ""
@@ -4176,7 +4216,13 @@ msgstr ""
 msgid "ChatGPT, Claude, Cursor and other programs that support MCP work on your company's data"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Check"
@@ -4218,11 +4264,6 @@ msgstr ""
 msgid "Check the KSeF connection"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Check the company details"
-msgstr ""
-
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Check the company details."
@@ -4231,11 +4272,6 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Check the company in the registers"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Check the counterparty"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
@@ -4340,6 +4376,7 @@ msgstr ""
 msgid "Cheque"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Choose"
@@ -4502,7 +4539,6 @@ msgid "Choose how to convert the currency."
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Choose now"
 msgstr ""
@@ -4698,7 +4734,7 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex
 #: lib/firmowid_web/core/toast.ex
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/header.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/components/roles.ex
@@ -4731,6 +4767,12 @@ msgstr ""
 msgid "Close the suggestion"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox section"
+msgid "Closing %{month}"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Closing the account"
@@ -4758,8 +4800,8 @@ msgstr ""
 msgid "Code valid until"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
-#: lib/firmowid_web/inbox/views/index.ex
+#: lib/firmowid_web/inbox/components/queue_section.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #: lib/firmowid_web/organization/components/mobile_card_sheet.ex
 #, elixir-autogen, elixir-format
@@ -4800,6 +4842,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Come back later"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox section"
+msgid "Coming days"
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/components/invoice_notes.ex
@@ -4878,7 +4926,7 @@ msgstr ""
 msgid "Company details"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Company details differ from the registers"
 msgstr ""
@@ -4950,6 +4998,13 @@ msgstr ""
 msgid "Complete"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox action"
+msgid "Complete"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Complete imported details"
@@ -4970,6 +5025,12 @@ msgstr ""
 msgid "Complete the company name in the organization settings."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Complete the payout details"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Complete the trip times to calculate the per diem."
@@ -4985,7 +5046,9 @@ msgstr ""
 msgid "Completed task"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Confirm"
@@ -5052,7 +5115,7 @@ msgstr ""
 msgid "Confirm plan"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Confirm taxes and ZUS for %{year}"
 msgstr ""
@@ -5119,7 +5182,7 @@ msgid "Confirming…"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #, elixir-autogen, elixir-format
 msgid "Connect"
 msgstr ""
@@ -5439,7 +5502,7 @@ msgstr ""
 msgid "Continue with Google"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/session_panel.ex
 #, elixir-autogen, elixir-format
 msgid "Continue: %{session}"
 msgstr ""
@@ -5508,6 +5571,12 @@ msgstr ""
 msgid "Contract with own employer"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Contract without the employee's signature"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/transcript.ex
 #: lib/firmowid_web/assistant/views/floating.ex
 #, elixir-autogen, elixir-format
@@ -5567,6 +5636,7 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Copy %{field}"
@@ -5657,7 +5727,7 @@ msgstr ""
 msgid "Correction %{number}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #, elixir-autogen, elixir-format
 msgid "Correction %{number} after a Stripe refund"
 msgstr ""
@@ -5827,6 +5897,7 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Costs"
@@ -6646,6 +6717,8 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/format.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #: lib/firmowid_web/timetracker/controllers/csv.ex
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -6784,6 +6857,8 @@ msgid "Default for %{currency}"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegation.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
@@ -6823,6 +6898,8 @@ msgstr ""
 msgid "Delete organization permanently"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Delete pro forma %{number}?"
@@ -6971,6 +7048,8 @@ msgstr ""
 msgid "Destination country"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -7358,7 +7437,7 @@ msgid "Download the contract from your profile, sign it and upload the signed ve
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "Download the contract, sign it and upload the signed document."
 msgstr ""
@@ -7720,6 +7799,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Editing invoice %{number}"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "Effect"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
@@ -8393,15 +8478,16 @@ msgstr ""
 msgid "Existing counterparty"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Expected"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
 msgid "Expected income · %{description}"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Expected payment has not arrived: %{description}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -8546,11 +8632,6 @@ msgstr ""
 msgid "Fetch the data from KRS, CEIDG and GUS by NIP."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Fetched from KSeF. These are complex documents, so it takes a moment."
-msgstr ""
-
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Fetching continues in the background"
@@ -8586,7 +8667,7 @@ msgstr ""
 msgid "File %{filename} does not contain the required data. Make sure you are uploading a contract."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Fill in"
 msgstr ""
@@ -8596,7 +8677,7 @@ msgstr ""
 msgid "Fill in every route correctly."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Fill in taxes and ZUS for %{year}"
 msgstr ""
@@ -8678,6 +8759,12 @@ msgstr ""
 msgid "Find the next invoice number"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Find the transfer"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Finding a counterparty's website"
@@ -8711,6 +8798,12 @@ msgstr ""
 msgid "Firmowid assistant"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid calculated the amount. Once the transfer arrives from the bank, you confirm it here."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid cannot edit or correct a correction of a settlement invoice."
@@ -8729,11 +8822,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid cannot edit or correct an advance invoice."
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Firmowid cannot read payments from Stripe"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/primitives.ex
@@ -8875,6 +8963,11 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid left these invoices and corrections for you to handle."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid no longer expects this payment."
 msgstr ""
 
 #: lib/firmowid_web/landing/views/index.ex
@@ -9287,6 +9380,12 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgctxt "time range column"
+msgid "From"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/format.ex
+#, elixir-autogen, elixir-format
 msgid "From"
 msgstr ""
 
@@ -9796,7 +9895,7 @@ msgid "Hours record change request"
 msgstr ""
 
 #: lib/firmowid_web/hours_record/views/index.html.heex
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/month_figures.ex
 #: lib/firmowid_web/management/views/employees.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
@@ -9929,6 +10028,12 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
 #, elixir-autogen, elixir-format
 msgid "I have the amount from the statement"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "I no longer expect it"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
@@ -10081,6 +10186,12 @@ msgstr ""
 msgid "If the button does not work, write to:"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
+#, elixir-autogen, elixir-format
+msgid "If the client gave up, delete it. It counts neither towards sales nor taxes."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "If the company's e-mail address is on its own domain, we take that domain and send nothing. Otherwise the company's name, short name, country and tax identifier go to OpenAI, and the model searches the web. A sole trader saved as a company is searched for by its name, which can be a person's name. Counterparties saved as private persons are never looked up."
@@ -10141,17 +10252,17 @@ msgstr ""
 msgid "If your data was entered into Firmowid by a company you work with, contact that company first about this data. We will pass on to that company any request sent to us."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "In 3 months"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "In a month"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "In a week"
 msgstr ""
@@ -10198,7 +10309,7 @@ msgid "In the last 7 days"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgctxt "workplace"
@@ -10534,13 +10645,20 @@ msgstr ""
 msgid "Invoice"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice %{number}"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice %{number} after correction %{correction}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
@@ -10901,6 +11019,12 @@ msgstr ""
 msgid "Is the right transfer not here? Firmowid will search older transactions."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
+#, elixir-autogen, elixir-format
+msgid "Issue"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Issue a similar invoice"
@@ -10921,6 +11045,12 @@ msgstr ""
 msgid "Issue an invoice for Studio Pixel for December, just like in November."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
+#, elixir-autogen, elixir-format
+msgid "Issue an invoice for the payment"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "Issue an invoice to Acme Sp. z o.o. for the rollout, 1,230 PLN net"
@@ -10934,6 +11064,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "Issue another"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
+#, elixir-autogen, elixir-format
+msgid "Issue by"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -11055,6 +11191,12 @@ msgctxt "pro forma"
 msgid "Issued"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
+#, elixir-autogen, elixir-format
+msgid "Issued"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Issued and sent to KSeF"
@@ -11158,6 +11300,12 @@ msgstr ""
 msgid "It helps the Customer respond to requests from data subjects. A request that reaches the Service Provider is passed on to the Customer and not answered by the Service Provider itself."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "It is not connected"
+msgstr ""
+
 #: lib/firmowid/ksef/obligation.ex
 #, elixir-autogen, elixir-format
 msgid "It is unclear whether the buyer is a private person or a business. Correct the buyer's details, or issue the invoice in KSeF."
@@ -11183,22 +11331,27 @@ msgstr ""
 msgid "It notifies the Customer of a breach of the entrusted data without undue delay and no later than 48 hours after discovering it, at the Owner's e-mail address. The notification contains the information under Article 33(3) GDPR known at that time."
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_actions.ex
+#, elixir-autogen, elixir-format
+msgid "It will come back only if it is not paid on time."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "It will not be added to the counterparties."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "It will not come back to the inbox, even if the invoice is still overdue."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "It will not come back to the inbox, even if the payment still has not arrived."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "It will not come back to the inbox."
 msgstr ""
@@ -11368,7 +11521,7 @@ msgstr ""
 msgid "KRS number"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "KRS showed the company with NIP %{number} as struck off on %{date}."
 msgstr ""
@@ -11551,9 +11704,9 @@ msgid "KSeF is issuing the certificate."
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #, elixir-autogen, elixir-format
-msgid "KSeF is not connected"
+msgid "KSeF is not fetching invoices"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/ready.ex
@@ -11672,6 +11825,12 @@ msgctxt "sales invoice settlement"
 msgid "Kind"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Kind"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
@@ -11787,7 +11946,7 @@ msgid "Leave empty for a recipient without a NIP, such as a school."
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "Leave request"
 msgstr ""
@@ -12394,6 +12553,18 @@ msgstr ""
 msgid "Minimum 8 characters"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Missing"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Missing invoice"
+msgstr ""
+
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #, elixir-autogen, elixir-format
 msgid "Missing salary data"
@@ -12778,7 +12949,7 @@ msgstr ""
 msgid "New invoice in Firmowid"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/queue_section.ex
 #, elixir-autogen, elixir-format
 msgid "New items will show up here on their own."
 msgstr ""
@@ -12845,18 +13016,18 @@ msgstr ""
 msgid "New terms apply since %{date}. You will be back to work once the company's owner accepts them."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "New terms from %{date}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "New transactions suggest different settings than the saved ones."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "New transactions suggest settings that are not saved yet."
 msgstr ""
@@ -13427,12 +13598,6 @@ msgstr ""
 msgid "No timesheet for this month"
 msgstr ""
 
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "No transactions have been fetched from this account yet."
-msgstr ""
-
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "No transactions or documents for the selected date"
@@ -13441,6 +13606,12 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "No transfer"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "No transfer: %{description}"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -13463,6 +13634,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "None"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "None fetched yet"
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
@@ -13611,6 +13788,17 @@ msgctxt "registration"
 msgid "Not this address?"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Not this invoice"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Not this payment"
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Not yet"
@@ -13654,7 +13842,7 @@ msgstr ""
 msgid "Nothing is deleted. Whatever is switched off comes back once you buy a higher plan."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/queue_section.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing is waiting for your decision."
 msgstr ""
@@ -13824,6 +14012,12 @@ msgstr ""
 msgid "On our team, only people who have been granted permission have access to customer data, and we record every access to a customer account. The rules are described in the Terms of Service, §21(8) and (9)."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "On the accounts"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "On the consent screen. The assistant works only in that company and can do what your role allows."
@@ -13867,6 +14061,12 @@ msgstr ""
 #: lib/firmowid_web/terms/utilities/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Once you accept, the assistant moves to Claude models by Anthropic, through OpenRouter, and will remember your earlier conversations. Your data is not used to train models."
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Once you pay, Firmowid matches the transfer on its own."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -14075,7 +14275,7 @@ msgstr ""
 msgid "Open KSeF settings in Firmowid"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/session_panel.ex
 #, elixir-autogen, elixir-format
 msgid "Open Time tracking"
 msgstr ""
@@ -14182,6 +14382,12 @@ msgstr ""
 msgid "Open the inbox"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Open the invoice"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoice preview"
@@ -14192,6 +14398,12 @@ msgstr ""
 msgid "Open the invoices in Firmowid"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
+#, elixir-autogen, elixir-format
+msgid "Open the pro forma"
+msgstr ""
+
 #: lib/firmowid/timetracker/leave_request_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Open the request in Firmowid"
@@ -14200,6 +14412,11 @@ msgstr ""
 #: lib/firmowid/delegations/delegation_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Open the settlement in Firmowid"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#, elixir-autogen, elixir-format
+msgid "Open the transaction"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/analysis_context.ex
@@ -14453,26 +14670,9 @@ msgstr ""
 msgid "Overdue"
 msgstr ""
 
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Overdue cost invoice %{number}"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Overdue cost invoice %{number} after correction %{correction}"
-msgstr ""
-
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Overdue invoices without a matched payment"
-msgstr ""
-
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Overdue sales invoice %{number}"
 msgstr ""
 
 #: lib/firmowid_web/development/views/modals.ex
@@ -14760,6 +14960,13 @@ msgstr ""
 msgid "Paused by the plan"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Pay"
+msgstr ""
+
 #: lib/firmowid/billing/payment_failed_email.ex
 #, elixir-autogen, elixir-format
 msgid "Pay %{amount} with the same card or another one."
@@ -14796,6 +15003,9 @@ msgid "Payment"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Payment date"
@@ -14841,9 +15051,20 @@ msgstr ""
 msgid "Payment due date:"
 msgstr ""
 
-#: lib/firmowid_web/inbox/views/index.ex
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#, elixir-autogen, elixir-format
+msgid "Payment due: %{date}"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #, elixir-autogen, elixir-format
 msgid "Payment matched."
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Payment matches %{number}"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -14918,11 +15139,6 @@ msgstr ""
 #: lib/firmowid_web/settings/components/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Payments in Stripe become invoices on their own and go to KSeF"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Payments to check."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -15019,6 +15235,7 @@ msgstr ""
 msgid "Permissions"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Person"
@@ -15318,12 +15535,20 @@ msgstr ""
 msgid "Private key password"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
 #, elixir-autogen, elixir-format
 msgid "Pro forma"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
+#, elixir-autogen, elixir-format
+msgid "Pro forma %{number} without a payment"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
@@ -15560,23 +15785,23 @@ msgstr ""
 msgid "Purpose:"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "Put aside"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgctxt "inbox section"
 msgid "Put aside"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "Put aside until"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
 #, elixir-autogen, elixir-format
 msgid "Put the item aside"
 msgstr ""
@@ -15731,6 +15956,8 @@ msgstr ""
 #: lib/firmowid/invoicing/pro_forma_email.ex
 #: lib/firmowid/invoicing/third_party_role.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -15849,7 +16076,7 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/invoice.ex
 #: lib/firmowid_web/assistant/components/records.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #: lib/firmowid_web/landing/components/cookie_consent.ex
 #: lib/firmowid_web/management/components/leaves_tab.ex
 #: lib/firmowid_web/management/views/delegation.ex
@@ -15930,7 +16157,7 @@ msgid "Remote work"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgctxt "workplace"
@@ -15995,7 +16222,8 @@ msgstr ""
 msgid "Remove means of transport"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/item_actions.ex
+#: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgid "Remove notification"
 msgstr ""
@@ -16053,9 +16281,9 @@ msgid "Rename the analysis category"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #, elixir-autogen, elixir-format
-msgid "Renew consent"
+msgid "Renew"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -16299,12 +16527,6 @@ msgstr ""
 msgid "Reverse charge for EU customers (automatic)"
 msgstr ""
 
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Review"
-msgstr ""
-
 #: lib/firmowid_web/assistant/components/controls.ex
 #, elixir-autogen, elixir-format
 msgid "Review changes"
@@ -16375,7 +16597,7 @@ msgstr ""
 msgid "Run your business"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/session_panel.ex
 #, elixir-autogen, elixir-format
 msgctxt "session state"
 msgid "Running"
@@ -16448,6 +16670,8 @@ msgid "Sale date: %{date}"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Sales"
@@ -16457,6 +16681,12 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice side filter"
+msgid "Sales"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox category"
 msgid "Sales"
 msgstr ""
 
@@ -16932,6 +17162,7 @@ msgid "Self-host, open source (AGPL-3.0)"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/landing/components/sections.ex
@@ -17113,6 +17344,12 @@ msgctxt "hours record badge"
 msgid "Sent"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Sent"
+msgstr ""
+
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "Sent on %{date} at %{time}."
@@ -17273,10 +17510,21 @@ msgctxt "hours record settings link"
 msgid "Settings"
 msgstr ""
 
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
+msgctxt "inbox category"
+msgid "Settings"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
 msgid "Settle"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Settle by"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -17351,7 +17599,7 @@ msgstr ""
 msgid "Sharing your date of birth"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/shortcut_buttons.ex
 #, elixir-autogen, elixir-format
 msgid "Shortcuts"
 msgstr ""
@@ -17385,20 +17633,20 @@ msgid_plural "Show all %{count} features"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/header.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{count} item put aside"
 msgid_plural "Show %{count} items put aside"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
-#: lib/firmowid_web/inbox/views/index.ex
+#: lib/firmowid_web/inbox/components/queue_section.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{count} more"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{count} more person"
 msgid_plural "Show %{count} more people"
@@ -17475,6 +17723,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/history.ex
 #, elixir-autogen, elixir-format
 msgid "Show older notes"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/header.ex
+#, elixir-autogen, elixir-format
+msgid "Show only"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/account.ex
@@ -17560,7 +17813,7 @@ msgid "Sickness insurance"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "Sign"
 msgstr ""
@@ -17831,11 +18084,6 @@ msgstr ""
 msgid "Someone has already joined with this invitation. To take away their access, archive the person."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Someone on the team is waiting for your decision."
-msgstr ""
-
 #: lib/firmowid/core/emails.ex
 #, elixir-autogen, elixir-format
 msgid "Someone requested a new password for the Firmowid account with the email address %{email}. If it was you, set it using the button below."
@@ -17850,11 +18098,6 @@ msgstr ""
 #: lib/firmowid_web/organization/components/mobile_card_sheet.ex
 #, elixir-autogen, elixir-format
 msgid "Something is wrong?"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Something needs your urgent attention."
 msgstr ""
 
 #: lib/firmowid_web/core/toast.ex
@@ -17942,7 +18185,7 @@ msgctxt "contract signing"
 msgid "Start"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/session_panel.ex
 #, elixir-autogen, elixir-format
 msgctxt "session"
 msgid "Start"
@@ -18073,7 +18316,7 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/session_panel.ex
 #, elixir-autogen, elixir-format
 msgctxt "session"
 msgid "Stop"
@@ -18135,12 +18378,17 @@ msgstr ""
 msgid "Stripe is disconnected."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "Stripe is not fetching payments"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Stripe payment"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #, elixir-autogen, elixir-format
 msgid "Stripe payment of %{amount} without an invoice"
 msgstr ""
@@ -18150,7 +18398,7 @@ msgstr ""
 msgid "Stripe receives the company's name, address and NIP, the e-mail address of the company's owner and the company's identifier in Firmowid. You enter the card and billing details at Stripe."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #, elixir-autogen, elixir-format
 msgid "Stripe refund of %{amount} without a correction"
 msgstr ""
@@ -18432,6 +18680,12 @@ msgstr ""
 msgid "Tax identifier"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Tax office"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
@@ -18502,6 +18756,12 @@ msgstr ""
 #: lib/firmowid_web/management/views/employees.html.heex
 #, elixir-autogen, elixir-format
 msgctxt "sidebar"
+msgid "Team"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox category"
 msgid "Team"
 msgstr ""
 
@@ -18712,7 +18972,7 @@ msgstr ""
 msgid "The GUS REGON register lists this NIP as %{name}. Check the data before you add the counterparty."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "The GUS REGON register showed the business with NIP %{number} as closed on %{date}."
 msgstr ""
@@ -18747,6 +19007,12 @@ msgstr ""
 msgid "The Integration provider is the Customer's provider. The Customer uses its service under its own agreement with that provider and complies with its terms."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "The KSeF certificate expires on %{date}"
+msgstr ""
+
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -18755,8 +19021,6 @@ msgid "The KSeF certificate limit has been reached."
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "The KSeF connection has expired"
 msgstr ""
@@ -19091,6 +19355,12 @@ msgstr ""
 msgid "The VAT white list shows the company as an active VAT payer, but here it is not set as one."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "The access has expired"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
@@ -19168,7 +19438,7 @@ msgstr ""
 msgid "The assistant is available in the %{plan} plan."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant moves to Claude and will remember your conversations. Accept them by then to keep using Firmowid."
 msgstr ""
@@ -19379,6 +19649,12 @@ msgstr ""
 msgid "The chosen category does not fit the side of %{counterparty}: %{side}."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "The client has not paid %{number}"
+msgstr ""
+
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
 #, elixir-autogen, elixir-format
 msgid "The code is incorrect or has expired."
@@ -19456,6 +19732,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "The connection with the bank did not work."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "The consent for %{bank} expires on %{date}"
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
@@ -20087,6 +20368,12 @@ msgstr ""
 msgid "The key lacks the permission %{permission}: Read. Add it in Stripe and try again."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "The last ones are from %{date}"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
 msgid "The last payment did not go through. Stripe will try again, and if that fails, the company returns to the Free plan. Change the card in “Manage subscription”."
@@ -20335,6 +20622,7 @@ msgstr ""
 msgid "The pro forma invoice is attached as a PDF."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "The pro forma was deleted."
@@ -20411,13 +20699,13 @@ msgstr ""
 msgid "The request decision has been saved."
 msgstr ""
 
-#: lib/firmowid_web/inbox/views/index.ex
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/management/components/leaves_tab.ex
 #, elixir-autogen, elixir-format
 msgid "The request has been approved."
 msgstr ""
 
-#: lib/firmowid_web/inbox/views/index.ex
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/management/components/leaves_tab.ex
 #, elixir-autogen, elixir-format
 msgid "The request has been rejected."
@@ -20734,6 +21022,12 @@ msgstr ""
 msgid "There is no income with the category %{filter} in this period."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "There will be no invoice"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "These bank transfers may be the payment for this invoice. Choose the right one and Firmowid will mark the invoice as paid."
@@ -20784,14 +21078,9 @@ msgstr ""
 msgid "They will change on the next invoices."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgid "They will come back to the inbox on their own, on the chosen day."
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Things waiting for you."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -21140,7 +21429,7 @@ msgstr ""
 msgid "This makes transactions synchronize automatically and invoices get matched automatically."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/month_figures.ex
 #, elixir-autogen, elixir-format
 msgid "This month"
 msgstr ""
@@ -21229,6 +21518,7 @@ msgstr ""
 msgid "This request has already been decided."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "This request is no longer waiting for a decision."
@@ -21394,7 +21684,7 @@ msgid "Timesheet as a PDF and a payout report"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "Timesheet change request, %{month}"
 msgstr ""
@@ -21417,6 +21707,9 @@ msgid "Tips on what else Firmowid can do for you. Applies only to you."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue/format.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/timetracker/controllers/csv.ex
 #, elixir-autogen, elixir-format
@@ -21427,6 +21720,12 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgctxt "time range column"
+msgid "To"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/format.ex
+#, elixir-autogen, elixir-format
 msgid "To"
 msgstr ""
 
@@ -21473,12 +21772,6 @@ msgstr ""
 msgid "To confirm your account, click the button below."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgctxt "inbox tier"
-msgid "To do"
-msgstr ""
-
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "To fill in the timesheet you must add at least one hour of work"
@@ -21494,6 +21787,12 @@ msgstr ""
 msgid "To find out about a new invoice, you have to log in to KSeF. Firmowid downloads documents continuously, and paid plans email you as soon as a new invoice arrives."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox section"
+msgid "To fix"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "To me"
@@ -21502,6 +21801,12 @@ msgstr ""
 #: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
+msgid "To pay"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox category"
 msgid "To pay"
 msgstr ""
 
@@ -21552,7 +21857,13 @@ msgstr ""
 msgid "To:"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox section"
+msgid "Today and overdue"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "Today at the company"
 msgstr ""
@@ -21619,6 +21930,11 @@ msgstr ""
 msgid "Total costs"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#, elixir-autogen, elixir-format
+msgid "Total due"
+msgstr ""
+
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/management/views/projects.html.heex
 #, elixir-autogen, elixir-format
@@ -21666,6 +21982,7 @@ msgstr ""
 msgid "Transaction amount"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Transaction skipped"
@@ -21676,18 +21993,20 @@ msgstr ""
 msgid "Transactions"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox category"
+msgid "Transactions"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Transactions matched to invoices"
 msgstr ""
 
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Transactions were last fetched on %{date}."
-msgstr ""
-
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/format.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
@@ -21717,9 +22036,20 @@ msgstr ""
 msgid "Transfer matched"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Transfer matches %{number}"
+msgstr ""
+
 #: lib/firmowid/invoicing/pro_forma_email.ex
 #, elixir-autogen, elixir-format
 msgid "Transfer title"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Transfer to confirm: %{description}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
@@ -21797,6 +22127,8 @@ msgid "Trials, extensions and cancellations are made in Stripe; the plan follows
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_pdf.ex
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "Trip"
 msgstr ""
@@ -22098,7 +22430,7 @@ msgstr ""
 msgid "Unnamed item"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgctxt "presence"
 msgid "Unnamed member"
@@ -22148,16 +22480,16 @@ msgstr ""
 msgid "Unpaid, oldest first"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Unsettled business trip"
+msgstr ""
+
 #: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Unspecified"
-msgstr ""
-
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "Until it is connected, you cannot issue invoices to companies, and cost invoices do not arrive on their own."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -22301,12 +22633,6 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/upload_form.ex
 #, elixir-autogen, elixir-format
 msgid "Uploading… %{progress}%"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgctxt "inbox tier"
-msgid "Urgent"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -22499,7 +22825,7 @@ msgctxt "NIP status"
 msgid "VAT-exempt"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "VIES did not confirm %{number} on %{date}."
 msgstr ""
@@ -22645,6 +22971,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Waiting for the invoice to reach KSeF, then Firmowid corrects it"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Waits for"
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
@@ -23200,6 +23532,12 @@ msgstr ""
 msgid "What this role can do"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "What to do"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/history.ex
 #, elixir-autogen, elixir-format
 msgid "What to show"
@@ -23215,7 +23553,7 @@ msgstr ""
 msgid "What would you like to know about these numbers?"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/shortcut_buttons.ex
 #, elixir-autogen, elixir-format
 msgid "What your company does most often."
 msgstr ""
@@ -23223,6 +23561,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
 msgid "What your organization uses right now."
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "When"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -23369,6 +23713,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Whenever an error happens on our server or in your browser and whenever the application writes a log entry, whatever you choose in the cookie banner. A recording is made only after you accept analytics."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Where"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
@@ -23604,7 +23953,18 @@ msgstr ""
 msgid "Without an identifier"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "Without it new transactions do not arrive"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "Without it you cannot issue invoices"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Without the legal form and how the company is taxed we cannot calculate the payments to the tax office and ZUS."
 msgstr ""
@@ -23622,6 +23982,12 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Work session"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Work starts"
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
@@ -23661,7 +24027,7 @@ msgid "Working time session started"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Workplace"
@@ -23833,7 +24199,7 @@ msgstr ""
 msgid "You are creating a Firmowid account with the email address %{email}. Confirm that it is your address and we will finish your registration."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/session_panel.ex
 #, elixir-autogen, elixir-format
 msgid "You are not tracking time now."
 msgstr ""
@@ -23977,7 +24343,7 @@ msgstr ""
 msgid "You did not accept them. From %{date}, working in Firmowid will require accepting them."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "You did not accept them. From that day, working in Firmowid will require accepting them."
 msgstr ""
@@ -24212,7 +24578,7 @@ msgstr ""
 msgid "You start for free."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "You today"
 msgstr ""
@@ -24358,7 +24724,7 @@ msgstr ""
 
 #: lib/firmowid/payroll/employment_contract_emails.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "Your employment contract is waiting for your signature"
 msgstr ""
@@ -24424,7 +24790,7 @@ msgstr ""
 msgid "Your request will be saved and emailed to your organization administrators. It does not cancel the signature or unlock hours automatically."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/session_panel.ex
 #, elixir-autogen, elixir-format
 msgid "Your session"
 msgstr ""
@@ -24448,6 +24814,11 @@ msgstr ""
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "ZIP package for your accountant"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "ZUS"
 msgstr ""
 
 #: lib/firmowid/taxes/forecast/zus.ex
@@ -24586,6 +24957,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "after withdrawal the Service Provider refunds the payments received within 14 days, using the same payment method and without any fees, subject to the next point,"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#, elixir-autogen, elixir-format
+msgid "agrees with the transfer"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -24760,6 +25136,12 @@ msgctxt "bank account fallback"
 msgid "bank"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "bank account number"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "bank accounts"
@@ -24846,7 +25228,7 @@ msgstr ""
 msgid "close"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgid "comes back %{date}"
 msgstr ""
@@ -24889,25 +25271,25 @@ msgctxt "document filter"
 msgid "contract"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: Firmowid did not issue it"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: Firmowid does not correct advance invoices"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: Stripe does not say which lines went back without a credit note"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "correct the invoice by hand: the credit note has lines the invoice does not have"
@@ -24991,8 +25373,6 @@ msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
 #: lib/firmowid_web/assistant/components/invoice.ex
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
@@ -25108,11 +25488,6 @@ msgstr ""
 msgid "everyday work"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "expected %{date}"
-msgstr ""
-
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
@@ -25176,7 +25551,7 @@ msgctxt "date range start"
 msgid "from"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
 #, elixir-autogen, elixir-format
 msgid "from %{date} · processing, appears soon"
 msgstr ""
@@ -25239,6 +25614,7 @@ msgstr ""
 msgid "if, at their express request, a paid Plan started before that period expired, on withdrawal they pay for the time the Plan was used up to the day of withdrawal."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "in %{count} day"
@@ -25252,7 +25628,7 @@ msgctxt "business trip status"
 msgid "in progress"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgctxt "presence"
 msgid "in the office"
@@ -25446,6 +25822,12 @@ msgstr ""
 msgid "linked if the invoice matches it"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "log in to the bank and confirm the access"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/monthly_results.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
@@ -25605,6 +25987,18 @@ msgstr ""
 msgid "net %{net} · VAT %{vat}"
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "new invoices do not arrive on their own"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "new transfers from this account do not show"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #, elixir-autogen, elixir-format
 msgctxt "settlement attachments"
@@ -25616,7 +26010,7 @@ msgstr ""
 msgid "no e-mail address"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #, elixir-autogen, elixir-format
 msgid "no invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand"
 msgstr ""
@@ -25630,6 +26024,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
 msgid "no plan"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "no transfer matched to this payment"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
@@ -25653,7 +26053,7 @@ msgstr ""
 msgid "not synchronized yet"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgctxt "presence"
 msgid "not working"
@@ -25828,7 +26228,7 @@ msgstr ""
 msgid "proxy through which all traffic to the application passes"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/header.ex
 #, elixir-autogen, elixir-format
 msgid "put aside"
 msgid_plural "put aside"
@@ -25871,7 +26271,7 @@ msgstr ""
 msgid "refund %{amount}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #, elixir-autogen, elixir-format
 msgid "refunded %{amount} on %{date}"
 msgstr ""
@@ -25887,7 +26287,7 @@ msgstr ""
 msgid "remembered for the buyer"
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/queue.ex
+#: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgctxt "presence"
 msgid "remotely"
@@ -25975,7 +26375,7 @@ msgid "set the category and tags of an entry in Analysis."
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "settle by %{date}"
 msgstr ""
@@ -26031,7 +26431,7 @@ msgctxt "contract status"
 msgid "signed"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #, elixir-autogen, elixir-format
 msgid "since %{time}; new payments wait for their invoices"
 msgstr ""
@@ -26175,7 +26575,7 @@ msgstr ""
 msgid "the conversation with the assistant in the application and the data that the assistant reads."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #, elixir-autogen, elixir-format
 msgid "the correction could not be issued, correct the invoice by hand"
 msgstr ""
@@ -26183,6 +26583,12 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "the document available at firmowid.pl/polityka-prywatnosci."
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "the employee's signature in Firmowid"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -26205,7 +26611,7 @@ msgstr ""
 msgid "the invoice being corrected is not saved in Firmowid"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/stripe.ex
 #, elixir-autogen, elixir-format
 msgid "the invoice could not be issued: fix the cause in Stripe and issue it again, or issue it by hand"
 msgstr ""
@@ -26305,6 +26711,7 @@ msgstr ""
 
 #: lib/firmowid_web/admin/views/accounts_without_organization.ex
 #: lib/firmowid_web/admin/views/organizations.ex
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #: lib/firmowid_web/invoicing/sales_invoices/utilities/payment_date_suggestions.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -26317,15 +26724,15 @@ msgstr ""
 msgid "today, %{time}"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "tomorrow"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/hero.ex
 #, elixir-autogen, elixir-format
 msgctxt "landing compass"
 msgid "transaction matching"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgid "transfer of %{amount} from %{date}"
 msgstr ""
 
 #: lib/firmowid_web/delegations/utilities/delegation_presentation.ex
@@ -26433,7 +26840,7 @@ msgid "waiting for a stamp"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
 msgid "waiting for your signature"
 msgstr ""
@@ -26539,6 +26946,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "yesterday"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "you cannot issue invoices to companies"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex

@@ -4,6 +4,7 @@ defmodule Firmowid.Finances.Transaction do
     domain: Firmowid.Finances,
     data_layer: AshPostgres.DataLayer,
     notifiers: [Ash.Notifier.PubSub],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     fragments: [
       Firmowid.Finances.Transaction.Policies,
       Firmowid.Finances.Transaction.Calculations

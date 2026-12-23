@@ -1,18 +1,20 @@
 defmodule FirmowidWeb.Inbox.Views.Index do
   @moduledoc """
-  The inbox: things that need attention, most important first, next to the
-  member's session, who works today and this month's
-  numbers. The session is started and stopped right here.
+  The inbox: what has to be settled to close the month, in sections by deadline, next to the
+  member's session, who works today and this month's numbers. The session is started and
+  stopped right here.
 
   `?warstwa=ty` shows the member's own layer instead of the company's; members
   without the company layer always see their own.
 
-  Each group shows five items and unfolds the rest in place; what is unfolded
-  holds while the page stays open, live updates included, and resets when the
-  layer changes. The search narrows the groups to matching items.
+  A row opens in place on what stands behind the item, one at a time, and most items are settled
+  right from it. Above the queue the items are filtered by category, several at once if needed;
+  the search narrows them further. A long section unfolds its rest in place. What is open,
+  unfolded and filtered holds while the page stays open, live updates included, and resets when
+  the layer changes.
 
-  Any item but an urgent one can be put aside for the whole company, for some
-  days or for good (`Firmowid.Core.InboxSnooze`), from its tile. Those put
+  An item that can wait is put aside for the whole company from its open row, for some days or
+  for good (`Firmowid.Core.InboxSnooze`). Those put
   aside until a day are counted next to the title; clicking the count swaps the
   queue for their list, and the title brings the queue back. There each can be
   brought back at once or removed for good. Every such step can be undone from
@@ -24,9 +26,21 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   """
   use FirmowidWeb, :live_view
 
-  import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
-  import FirmowidWeb.Inbox.Components.Queue
+  import FirmowidWeb.Inbox.Components.Header
+
+  import FirmowidWeb.Inbox.Components.ItemActions,
+    only: [decision_confirmation: 1, snooze_sheet: 1]
+
+  import FirmowidWeb.Inbox.Components.MonthFigures
+  import FirmowidWeb.Inbox.Components.PutAsideList
+  import FirmowidWeb.Inbox.Components.QueueSection
+  import FirmowidWeb.Inbox.Components.SessionPanel
+  import FirmowidWeb.Inbox.Components.ShortcutButtons
+
+  import FirmowidWeb.Inbox.Components.TeamPresence,
+    only: [office_panel: 1, office_summary: 1, team_today: 1]
+
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
   import Phoenix.Component, except: [link: 1]
 
@@ -34,27 +48,25 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias Ash.Notifier.Notification
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
-  alias Firmowid.Finances
-  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
-  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.TimeFormatter
-  alias Firmowid.Timetracker
   alias Firmowid.Timetracker.DayWorkplace
-  alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Core.Toast
   alias FirmowidWeb.Inbox.Components.SidebarNav
+  alias FirmowidWeb.Inbox.Hooks.LiveQueue
+  alias FirmowidWeb.Inbox.Utilities.CompanyQueue
+  alias FirmowidWeb.Inbox.Utilities.Decisions
   alias FirmowidWeb.Inbox.Utilities.Navigation
   alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Inbox.Utilities.Shortcuts
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias Phoenix.Socket.Broadcast
 
-  # Items a group shows before "Show N more".
-  @folded 5
+  # Rows a section shows before "Show N more".
+  @folded 10
 
   @impl true
   def mount(_params, _session, socket) do
@@ -69,6 +81,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
        shortcuts: [],
        fresh: MapSet.new(),
        query: "",
+       open: nil,
+       chosen: MapSet.new(),
        expanded: MapSet.new(),
        showing_put_aside: false,
        swapped: false
@@ -89,6 +103,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         else:
           assign(socket,
             query: "",
+            open: nil,
+            chosen: MapSet.new(),
             expanded: MapSet.new(),
             showing_put_aside: false,
             swapped: false,
@@ -157,6 +173,12 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # `FirmowidWeb.Inbox.Hooks.LiveQueue`).
   def handle_info(:inbox_tick, socket), do: {:noreply, reload(socket)}
 
+  defp toggle(set, value), do: if(value in set, do: MapSet.delete(set, value), else: MapSet.put(set, value))
+
+  # A group shows while it or any item in it is open.
+  defp shows?(nil, _id), do: false
+  defp shows?(open, id), do: id in [open, Queue.group_id(open)]
+
   defp undo(id, nil, scope) do
     with %{} = snooze <- Core.get_inbox_snooze!(id, scope: scope, not_found_error?: false),
          do: Core.restore_inbox_item!(snooze, scope: scope)
@@ -215,10 +237,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   end
 
   defp assign_items(socket) do
-    %{layer: layer, ash_scope: scope, current_org: organization, today: today} = socket.assigns
+    # What is read now has every change announced so far.
+    LiveQueue.forget_company_changes()
 
-    all_items = Queue.items(layer, scope, organization, today)
-    {items, put_aside} = Queue.split_put_aside(all_items, scope)
+    %{items: items, put_aside: put_aside} = build(socket)
+    all_items = items ++ Enum.map(put_aside, fn {item, _snooze} -> item end)
 
     # Items hidden for good are not listed anywhere. The ids are kept across reloads, so a toast
     # still undoes its step after a layer switch, or after the item left the queue.
@@ -229,21 +252,53 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           MapSet.new(all_items, & &1.id)
         ),
       items: items,
+      open: still_open(socket.assigns.open, items),
       put_aside: Enum.filter(put_aside, fn {_item, snooze} -> snooze.until end)
     )
   end
 
+  # The page is rendered twice when it opens, and its connection takes over what the first render
+  # built.
+  defp build(%{assigns: %{layer: :company} = assigns} = socket) do
+    %{ash_scope: scope, current_org: organization, today: today} = assigns
+
+    cond do
+      !connected?(socket) -> CompanyQueue.build_for_handover(scope, organization, today)
+      !Map.has_key?(assigns, :item_ids) -> CompanyQueue.take_over(scope, organization, today)
+      true -> CompanyQueue.build(scope, organization, today)
+    end
+  end
+
+  defp build(%{assigns: %{layer: :me, ash_scope: scope, current_org: organization, today: today}}) do
+    {items, put_aside} =
+      :me |> Queue.items(scope, organization, today) |> Queue.split_put_aside(scope)
+
+    %{items: items, put_aside: put_aside}
+  end
+
+  # A settled item closes; one from a group leaves the group open.
+  defp still_open(nil, _items), do: nil
+
+  defp still_open(open, items) do
+    if Enum.any?(items, &(open in [&1.id, Queue.group_id(&1.id)])),
+      do: open,
+      else: Queue.group_id(open)
+  end
+
   @impl true
-  def handle_event("toggle_group", %{"tier" => tier}, socket) do
-    tier =
-      Enum.find([:urgent, :people, :personal, :books, :info], &(Atom.to_string(&1) == tier))
+  def handle_event("toggle_section", %{"section" => section}, socket) do
+    section = Enum.find(Queue.sections(), &(Atom.to_string(&1) == section))
+    {:noreply, update(socket, :expanded, &toggle(&1, section))}
+  end
 
-    expanded =
-      if tier in socket.assigns.expanded,
-        do: MapSet.delete(socket.assigns.expanded, tier),
-        else: MapSet.put(socket.assigns.expanded, tier)
+  def handle_event("toggle_category", %{"category" => category}, socket) do
+    category = Enum.find(Queue.categories(), &(Atom.to_string(&1) == category))
+    {:noreply, update(socket, :chosen, &toggle(&1, category))}
+  end
 
-    {:noreply, assign(socket, :expanded, expanded)}
+  # One item is open at a time.
+  def handle_event("toggle_item", %{"id" => id}, socket) do
+    {:noreply, update(socket, :open, &if(shows?(&1, id), do: Queue.group_id(id), else: id))}
   end
 
   def handle_event("search", %{"q" => query}, socket), do: {:noreply, assign(socket, :query, String.trim(query))}
@@ -333,18 +388,27 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         {:noreply, socket}
 
       %{} ->
-        decision
-        |> decide(socket.assigns.ash_scope)
-        |> decision_changed(socket)
-    end
+        case Decisions.take(decision, socket.assigns.ash_scope) do
+          {:settled, message} ->
+            LiveToast.send_toast(:info, message)
+            refresh_queue(socket)
 
-    # Another tab started one meanwhile: show it instead of starting a second.
+          {:error, _error} ->
+            LiveToast.send_toast(
+              :error,
+              gettext("Could not save the decision. Open the request and try again.")
+            )
+
+            {:noreply, socket}
+        end
+    end
   end
 
   def handle_event("start_session", _params, %{assigns: %{session: nil, last_session: %{} = last}} = socket) do
     scope = socket.assigns.ash_scope
 
     case Session.get_current(scope: scope, load: [:project]) do
+      # Another tab started one meanwhile: show it instead of starting a second.
       {:ok, %Session{} = running} ->
         session_changed({:ok, running}, socket)
 
@@ -407,98 +471,6 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # A second click that arrives before the page shows the first one's result.
   def handle_event(event, _params, socket) when event in ["start_session", "stop_session", "set_workplace"],
     do: {:noreply, socket}
-
-  defp decide(%{action: action, record_id: id}, scope) when action in [:accept_leave_request, :decline_leave_request] do
-    case Timetracker.get_leave_request(id, scope: scope, not_found_error?: false) do
-      {:ok, %LeaveRequest{status: :pending}} ->
-        case action do
-          :accept_leave_request -> Timetracker.accept_leave_request(id, scope: scope)
-          :decline_leave_request -> Timetracker.decline_leave_request(id, scope: scope)
-        end
-
-      {:ok, _decided_or_deleted} ->
-        :stale
-
-      {:error, error} ->
-        {:error, error}
-    end
-  end
-
-  # The item names the invoice and the recommended transaction. An invoice matched meanwhile
-  # keeps its payment, and a transaction matched or skipped meanwhile stays as it is: the
-  # connection would accept both, as one payment may settle several invoices.
-  defp decide(%{action: :confirm_match, record_id: record_id}, scope) do
-    [side, invoice_id, transaction_id] = String.split(record_id, ":")
-
-    {get, connect} =
-      case side do
-        "cost" ->
-          {&Invoicing.get_cost_invoice/2, &Invoicing.connect_cost_invoice_transactions/3}
-
-        "sales" ->
-          {&Invoicing.get_sales_invoice/2, &Invoicing.connect_sales_invoice_transactions/3}
-      end
-
-    pending_transaction? =
-      Finances.list_transactions!(%{ids: [transaction_id], reconciliation: :pending},
-        scope: scope
-      ) != []
-
-    case get.(invoice_id, scope: scope, load: [:reconciliation_status], not_found_error?: false) do
-      {:ok, %{reconciliation_status: :pending} = invoice} when pending_transaction? ->
-        case connect.(invoice, [transaction_id], scope: scope) do
-          # A salary or an expected payment took the transaction since the check above. Another
-          # invoice taking it in that instant is not caught, as on the invoice page.
-          {:error, %Invalid{}} -> :stale_match
-          connected -> connected
-        end
-
-      {:ok, _matched_or_deleted} ->
-        :stale_match
-
-      {:error, error} ->
-        {:error, error}
-    end
-  end
-
-  defp decision_changed({:ok, %invoice{}}, socket) when invoice in [CostInvoice, SalesInvoice] do
-    LiveToast.send_toast(:info, gettext("Payment matched."))
-    refresh_queue(socket)
-  end
-
-  defp decision_changed(:stale_match, socket) do
-    LiveToast.send_toast(:info, gettext("Already settled."))
-    refresh_queue(socket)
-  end
-
-  defp decision_changed({:ok, %LeaveRequest{status: status}}, socket) do
-    message =
-      case status do
-        :accepted -> gettext("The request has been approved.")
-        :declined -> gettext("The request has been rejected.")
-      end
-
-    LiveToast.send_toast(:info, message)
-    refresh_queue(socket)
-  end
-
-  defp decision_changed(:stale, socket) do
-    LiveToast.send_toast(
-      :info,
-      gettext("This request is no longer waiting for a decision.")
-    )
-
-    refresh_queue(socket)
-  end
-
-  defp decision_changed({:error, _error}, socket) do
-    LiveToast.send_toast(
-      :error,
-      gettext("Could not save the decision. Open the request and try again.")
-    )
-
-    {:noreply, socket}
-  end
 
   # Days until a snooze ends, counted in the organization's days, so putting
   # the item aside again brings it back on the same day; as text, like the
@@ -588,13 +560,41 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   @impl true
   def render(assigns) do
+    categories = Queue.categories(assigns.items)
+    # A category whose last item was settled no longer filters.
+    chosen =
+      for {category, _count} <- categories,
+          category in assigns.chosen,
+          into: MapSet.new(),
+          do: category
+
     assigns =
       assign(assigns,
-        shown: matching(assigns.items, assigns.query),
+        categories: categories,
+        chosen: chosen,
+        shown: assigns.items |> matching(assigns.query) |> in_categories(chosen),
         # The last item brought back or removed closes the list.
         showing_put_aside?: assigns.showing_put_aside and assigns.put_aside != [],
         folded: @folded,
         session?: assigns.layer == :me
+      )
+
+    assigns =
+      assign(
+        assigns,
+        :sections,
+        for {section, items} <- Queue.by_section(assigns.shown) do
+          rows = rows(items, assigns)
+          expanded? = section in assigns.expanded
+
+          %{
+            id: section,
+            count: length(items),
+            rows: if(expanded?, do: rows, else: Enum.take(rows, @folded)),
+            more: max(length(rows) - @folded, 0),
+            expanded?: expanded?
+          }
+        end
       )
 
     ~H"""
@@ -607,38 +607,49 @@ defmodule FirmowidWeb.Inbox.Views.Index do
            (Figma "Podgląd 390") the date and the title sit beside 48px buttons for the items
            put aside and the search, level with the title's foot and 4px from the edge; the assistant waits in
            the bar at the bottom. --%>
-      <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2">
-        <div class="flex min-w-0 flex-col max-md:flex-1 max-md:gap-0.5 md:shrink-0">
-          <p class="truncate text-sm role-secondary">
-            {short_company_name(@current_org.name)} ·
-            <span class="max-md:hidden">{TimeFormatter.format_date(@today, "EEEE, d MMMM y")}</span>
-            <%!-- On phones the short weekday, without its dot, and no year: "śr, 11 listopada". --%>
-            <span class="md:hidden">{phone_date(@today)}</span>
-          </p>
-          <.title
-            greeting={greeting(@items)}
-            put_aside={length(@put_aside)}
-            showing_put_aside={@showing_put_aside?}
-          />
-        </div>
-        <div class="flex min-w-0 items-center gap-3 max-md:-mb-1.25 max-md:gap-0">
-          <.put_aside_button
-            :if={length(@put_aside) > 0}
-            count={length(@put_aside)}
-            showing_put_aside={@showing_put_aside?}
-          />
-          <.folding_search id="inbox-search" query={@query} placeholder={gettext("Search the inbox")} />
-          <.link
-            kind="button"
-            navigate={AssistantNavigation.page_path()}
-            size="small"
-            variant="tertiary"
-            class="shrink-0 max-md:hidden"
-          >
-            <Lucideicons.message_square aria-hidden="true" />{gettext("Ask Firmowid")}
-          </.link>
-        </div>
-      </header>
+      <div class="flex flex-col gap-3">
+        <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2">
+          <div class="flex min-w-0 flex-col max-md:flex-1 max-md:gap-0.5 md:shrink-0">
+            <p class="truncate text-sm role-secondary">
+              {short_company_name(@current_org.name)} ·
+              <span class="max-md:hidden">{TimeFormatter.format_date(@today, "EEEE, d MMMM y")}</span>
+              <%!-- On phones the short weekday, without its dot, and no year: "śr, 11 listopada". --%>
+              <span class="md:hidden">{phone_date(@today)}</span>
+            </p>
+            <.title
+              greeting={greeting(@items)}
+              put_aside={length(@put_aside)}
+              showing_put_aside={@showing_put_aside?}
+            />
+          </div>
+          <div class="flex min-w-0 items-center gap-3 max-md:-mb-1.25 max-md:gap-0">
+            <.put_aside_button
+              :if={length(@put_aside) > 0}
+              count={length(@put_aside)}
+              showing_put_aside={@showing_put_aside?}
+            />
+            <.folding_search
+              id="inbox-search"
+              query={@query}
+              placeholder={gettext("Search the inbox")}
+            />
+            <.link
+              kind="button"
+              navigate={AssistantNavigation.page_path()}
+              size="small"
+              variant="tertiary"
+              class="shrink-0 max-md:hidden"
+            >
+              <Lucideicons.message_square aria-hidden="true" />{gettext("Ask Firmowid")}
+            </.link>
+          </div>
+        </header>
+        <.category_filter
+          :if={@layer == :company and length(@categories) > 1 and !@showing_put_aside?}
+          categories={@categories}
+          chosen={@chosen}
+        />
+      </div>
       <%!-- With nothing waiting, the empty state stretches to end where the side panel ends.
            Beside the office panel it ends where the panel ends folded, so unfolding the people
            does not stretch it; the columns show once the panel has folded them (`.PresenceFit`). --%>
@@ -646,7 +657,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         id="inbox-columns"
         phx-hook=".SessionPlacement"
         class={[
-          "group/columns grid grid-cols-1 gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:gap-x-12",
+          "group/columns grid grid-cols-1 gap-6 @3xl:grid-cols-[minmax(0,1fr)_17.5rem] @3xl:gap-x-8",
           if(@items == [] and not office_fold?(assigns), do: "items-stretch", else: "items-start"),
           office_fold?(assigns) &&
             "opacity-0 transition-opacity duration-200 data-presence-fitted:opacity-100 motion-reduce:transition-none"
@@ -657,7 +668,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           id="inbox-queue"
           class={[
             "flex min-w-0 flex-col",
-            @items == [] && @session? && !@showing_put_aside? && "@3xl:mt-7.75",
+            @items == [] && @session? && !@showing_put_aside? && "@3xl:mt-7",
             office_fold?(assigns) && "@3xl:min-h-(--presence-folded-height)"
           ]}
         >
@@ -672,10 +683,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           <div
             :if={!@showing_put_aside?}
             id="inbox-queue-view"
-            phx-hook=".SwipeRows"
             class={[
-              "flex flex-1 flex-col max-md:gap-6",
-              if(@layer == :me, do: "gap-4", else: "gap-8"),
+              "flex flex-1 flex-col gap-7 max-md:gap-6",
               @swapped && "motion-safe:animate-dissolve"
             ]}
           >
@@ -686,55 +695,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             >
               {gettext("No items match your search.")}
             </p>
-            <section
-              :for={{tier, items} <- Queue.by_tier(@shown)}
-              id={"inbox-group-#{tier}"}
-              class="flex flex-col gap-3 max-md:gap-2"
-            >
-              <.tier_header tier={tier} count={length(items)} />
-              <div
-                id={"inbox-group-#{tier}-list"}
-                phx-hook=".SmoothHeight"
-                data-folded={@folded}
-                class="overflow-hidden rounded-sm bg-white max-md:-mx-4 max-md:rounded-none max-md:border-y max-md:border-grey-200"
-              >
-                <.item_row
-                  :for={item <- if(tier in @expanded, do: items, else: Enum.take(items, @folded))}
-                  item={item}
-                  fresh={item.id in @fresh}
-                  today={@today}
-                />
-                <.button
-                  :if={length(items) > @folded}
-                  type="button"
-                  variant="unstyled"
-                  id={"inbox-group-#{tier}-toggle"}
-                  aria-expanded={to_string(tier in @expanded)}
-                  aria-controls={"inbox-group-#{tier}"}
-                  phx-click={
-                    if tier in @expanded,
-                      do:
-                        JS.dispatch("inbox:fold",
-                          to: "#inbox-group-#{tier}-list",
-                          detail: %{tier: tier}
-                        ),
-                      else: "toggle_group"
-                  }
-                  phx-value-tier={tier}
-                  class="flex w-full cursor-pointer items-center justify-end gap-1 px-5 py-3 text-sm font-medium text-grey-700 transition-colors hover:bg-grey-50 hover:text-grey-900 max-md:px-4"
-                >
-                  <%= if tier in @expanded do %>
-                    {gettext("Collapse")}<Lucideicons.chevron_up class="size-4" aria-hidden="true" />
-                  <% else %>
-                    {gettext("Show %{count} more", count: length(items) - @folded)}<Lucideicons.chevron_down
-                      class="size-4"
-                      aria-hidden="true"
-                    />
-                  <% end %>
-                </.button>
-              </div>
-            </section>
-            <.shortcuts
+            <.queue_section
+              :for={section <- @sections}
+              :key={section.id}
+              section={section}
+              folded={@folded}
+              today={@today}
+            />
+            <.shortcut_buttons
               :if={@shortcuts != []}
               shortcuts={@shortcuts}
               upload={assigns[:uploads][:file]}
@@ -744,241 +712,6 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             <.session_panel :if={@session?} session={@session} last_session={@last_session} />
           </div>
         </div>
-        <script :type={Phoenix.LiveView.ColocatedHook} name=".SmoothHeight">
-          // Animates a card from its old height to its new one when rows are
-          // unfolded, folded, resolved or arrive live; rows that arrive fade in.
-          //
-          // A row put aside or decided here (`inbox:leave`, see the queue's
-          // `leave/3`) first dissolves in place; only then is its event sent.
-          // When the answer takes it off, the rows under it glide up from where
-          // they were, and a folded row that takes the free place slides in
-          // from the card's bottom edge.
-          const FADE_MS = 200
-          const MOVE = { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
-          const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
-          export default {
-            mounted() {
-              this.remember()
-              this.onResize = () => this.remember()
-              window.addEventListener("resize", this.onResize)
-              this.observer = new MutationObserver((mutations) => this.changed(mutations))
-              this.observer.observe(this.el, { childList: true })
-              this.el.addEventListener("inbox:leave", (event) => this.leave(event.target, event.detail))
-              this.el.addEventListener("inbox:fold", (event) => this.fold(event.detail))
-            },
-            destroyed() {
-              window.removeEventListener("resize", this.onResize)
-              this.observer.disconnect()
-            },
-            remember() {
-              this.height = this.el.getBoundingClientRect().height
-            },
-            leave(row, { event, value }) {
-              if (this.leaving) return
-              if (reducedMotion()) return this.pushEvent(event, value)
-              const fade = row.animate(
-                [{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(4px)" }],
-                { duration: FADE_MS, easing: "ease-out", fill: "forwards" }
-              )
-              this.leaving = { row, sent: false }
-              // A timer rather than the animation's end: a background tab pauses
-              // animations, which would hold the event back.
-              setTimeout(() => {
-                this.leaving.sent = true
-                this.pushEvent(event, value, () => {
-                  // The answer did not take the row off (it failed): it comes back.
-                  if (row.isConnected) fade.cancel()
-                  this.leaving = null
-                })
-              }, FADE_MS)
-            },
-            // Where every row stands before the answer changes the card.
-            beforeUpdate() {
-              if (this.leaving?.sent)
-                this.tops = new Map([...this.el.children].map((el) => [el, el.getBoundingClientRect().top]))
-            },
-            // Folding: the rows past the folded ones fade while the card
-            // shrinks to them and "Show more" rises with its edge; only then is
-            // the fold sent, and the answer takes the faded rows off in place.
-            fold({ tier }) {
-              if (this.folding) return
-              const rows = [...this.el.querySelectorAll(":scope > article")]
-              const extra = rows.slice(Number(this.el.dataset.folded))
-              const toggle = this.el.querySelector(":scope > button")
-              if (reducedMotion() || extra.length === 0 || !toggle)
-                return this.pushEvent("toggle_group", { tier })
-              const from = this.el.getBoundingClientRect().height
-              const removed = extra.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0)
-              const timing = { ...MOVE, fill: "forwards" }
-              this.folding = [
-                this.el.animate([{ height: `${from}px` }, { height: `${from - removed}px` }], timing),
-                toggle.animate([{ transform: "translateY(0)" }, { transform: `translateY(-${removed}px)` }], timing),
-                ...extra.map((row) => row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: "ease-out", fill: "forwards" }))
-              ]
-              // A timer rather than the animation's end, as in `leave`.
-              setTimeout(() => {
-                this.pushEvent("toggle_group", { tier }, () => this.unfold())
-              }, MOVE.duration)
-            },
-            // Lets go of the fold's held frames once the rows are gone.
-            unfold() {
-              this.folding?.forEach((animation) => animation.cancel())
-              this.folding = null
-              this.remember()
-            },
-            changed(mutations) {
-              const from = this.height
-              this.remember()
-              if (this.folding) return this.unfold()
-              if (reducedMotion()) return
-              if (this.tops) return this.glide(from)
-              if (Math.abs(this.height - from) < 1) return
-              const timing = { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
-              this.el.animate([{ height: `${from}px` }, { height: `${this.height}px` }], timing)
-              mutations
-                .flatMap((mutation) => [...mutation.addedNodes])
-                .filter((node) => node.nodeType === Node.ELEMENT_NODE)
-                .forEach((node) => node.animate([{ opacity: 0 }, { opacity: 1 }], timing))
-            },
-            // FLIP: rows that stayed start where they stood and glide to their
-            // new place; rows that arrived start below the card's bottom edge.
-            glide(from) {
-              const tops = this.tops
-              this.tops = null
-              if (Math.abs(this.height - from) >= 1)
-                this.el.animate([{ height: `${from}px` }, { height: `${this.height}px` }], MOVE)
-              for (const el of this.el.children) {
-                const top = el.getBoundingClientRect().top
-                const delta = tops.has(el) ? tops.get(el) - top : el.getBoundingClientRect().height
-                if (Math.abs(delta) < 1) continue
-                el.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], MOVE)
-              }
-            }
-          }
-        </script>
-        <script :type={Phoenix.LiveView.ColocatedHook} name=".SwipeRows">
-          // On phones, a row that can be put aside follows a sideways swipe to
-          // the left and stays open on its "Put aside" action (the queue's
-          // `item_row/1`) past halfway. One row is open at a time; a tap on it,
-          // another swipe, scrolling or a closed sheet (`inbox:close-swipe`)
-          // slides it back. Vertical swipes scroll the page as usual. A flick
-          // decides by its direction, however short; the row follows one
-          // finger only, resists past its ends, and a new touch catches it
-          // where it is, mid-slide.
-          const OPEN = 88
-          const SLOP = 8
-          // px/ms: a release faster than this is a flick.
-          const FLICK = 0.11
-          const PHONE = "(max-width: 47.99rem)"
-          const SNAP = "transform 250ms cubic-bezier(0.23, 1, 0.32, 1)"
-          const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          // Past the open or closed end the row follows a fifth of the finger.
-          const resist = (x) => (x > 0 ? x / 5 : x < -OPEN ? -OPEN + (x + OPEN) / 5 : x)
-          const offsetOf = (row) => new DOMMatrixReadOnly(getComputedStyle(row).transform).m41
-
-          export default {
-            mounted() {
-              this.listeners = [
-                [this.el, "touchstart", (e) => this.start(e), { passive: true }],
-                [this.el, "touchmove", (e) => this.move(e), { passive: false }],
-                [this.el, "touchend", (e) => this.end(e)],
-                [this.el, "touchcancel", (e) => this.end(e)],
-                [this.el, "click", (e) => this.click(e), true],
-                [this.el, "inbox:close-swipe", () => this.close()],
-                // An open sheet locks the page; the row stays open behind it.
-                [window, "scroll", () => { if (!this.drag && !document.body.classList.contains("overflow-hidden")) this.close() }, { passive: true }]
-              ]
-              this.listeners.forEach(([target, ...args]) => target.addEventListener(...args))
-            },
-            destroyed() {
-              this.listeners.forEach(([target, ...args]) => target.removeEventListener(...args))
-            },
-            // A patch that redraws the open row drops its offset.
-            updated() {
-              if (this.open && (!this.open.isConnected || !this.open.style.transform)) this.open = null
-            },
-            start(e) {
-              if (this.drag || !window.matchMedia(PHONE).matches || e.touches.length !== 1) return
-              const row = e.target.closest("article[data-swipe]")
-              if (this.open && this.open !== row) this.close()
-              if (!row || e.target.closest("[data-swipe-action]")) return
-              const touch = e.touches[0]
-              const base = offsetOf(row)
-              // Caught mid-slide: hold it where the finger found it.
-              if (base !== 0 && base !== -OPEN) {
-                row.style.transition = "none"
-                row.style.transform = `translateX(${base}px)`
-              }
-              this.drag = {
-                row,
-                id: touch.identifier,
-                x: touch.clientX,
-                y: touch.clientY,
-                dx: 0,
-                axis: null,
-                base,
-                last: { x: touch.clientX, t: e.timeStamp },
-                velocity: 0
-              }
-            },
-            move(e) {
-              const drag = this.drag
-              if (!drag) return
-              const touch = Array.from(e.touches).find((t) => t.identifier === drag.id)
-              if (!touch) return
-              const dx = touch.clientX - drag.x
-              const dy = touch.clientY - drag.y
-              if (!drag.axis) {
-                if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return
-                drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"
-              }
-              if (drag.axis !== "x") return
-              e.preventDefault()
-              const dt = e.timeStamp - drag.last.t
-              if (dt > 0) drag.velocity = (touch.clientX - drag.last.x) / dt
-              drag.last = { x: touch.clientX, t: e.timeStamp }
-              drag.dx = dx
-              drag.row.style.transition = "none"
-              drag.row.style.transform = `translateX(${resist(drag.base + dx)}px)`
-            },
-            end(e) {
-              const drag = this.drag
-              if (!drag) return
-              // Another finger lifting leaves the drag to the one that started it.
-              if (Array.from(e.touches).some((t) => t.identifier === drag.id)) return
-              this.drag = null
-              if (drag.axis !== "x") {
-                // A touch that caught the row mid-slide and did not swipe lets it settle.
-                if (drag.base !== 0 && drag.base !== -OPEN) this.set(drag.row, drag.base < -OPEN / 2)
-                return
-              }
-              // The tap that ends a swipe opens nothing.
-              this.swiped = true
-              setTimeout(() => { this.swiped = false }, 300)
-              // A finger resting before the lift is no flick.
-              const fresh = e.timeStamp - drag.last.t < 100
-              const flick = fresh && Math.abs(drag.velocity) > FLICK
-              this.set(drag.row, flick ? drag.velocity < 0 : drag.base + drag.dx < -OPEN / 2)
-            },
-            click(e) {
-              if (this.swiped || (this.open && !e.target.closest("[data-swipe-action]"))) {
-                e.preventDefault()
-                e.stopPropagation()
-                if (!this.swiped) this.close()
-              }
-            },
-            set(row, open) {
-              row.style.transition = reducedMotion() ? "none" : SNAP
-              row.style.transform = open ? `translateX(-${OPEN}px)` : ""
-              if (open) this.open = row
-              else if (this.open === row) this.open = null
-            },
-            close() {
-              if (this.open) this.set(this.open, false)
-            }
-          }
-        </script>
         <script :type={Phoenix.LiveView.ColocatedHook} name=".SessionPlacement">
           // Moves the member's session to the side column, in its compact form,
           // when the large card under the queue would end below the first
@@ -1021,10 +754,10 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             }
           }
         </script>
-        <%!-- Starts level with the first card, below its group header (19px + 12px gap). --%>
+        <%!-- Starts level with the first card, below its section header (20px + 8px gap). --%>
         <aside class={[
           "flex flex-col gap-2.5 max-md:gap-6",
-          (@items != [] or @session? or @showing_put_aside?) && "@3xl:mt-7.75"
+          (@items != [] or @session? or @showing_put_aside?) && "@3xl:mt-7"
         ]}>
           <.session_panel
             :if={@session? and @items != []}
@@ -1048,7 +781,6 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           <.office_summary :if={@layer == :company and @presence != []} presence={@presence} />
         </aside>
       </div>
-      <%!-- Outside the rows: a row slid aside is transformed, which would hold a fixed sheet in it. --%>
       <%!-- On phones the way to the assistant floats in the bottom right corner. --%>
       <.link
         id="inbox-ask"
@@ -1059,9 +791,16 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       >
         <.figma_icon name="chat_bubble_left_ellipsis" class="size-6" />
       </.link>
+      <%!-- Outside the rows: the lists clip what is in them. --%>
+      <.decision_confirmation
+        :for={item <- @shown}
+        :if={!@showing_put_aside? and Queue.primary_decision(item)[:confirm]}
+        :key={item.id}
+        item={item}
+      />
       <.snooze_sheet
         :for={item <- @shown}
-        :if={item.tier != :urgent and !@showing_put_aside?}
+        :if={item.id == @open and !item[:permanent?] and !@showing_put_aside?}
         item={item}
         today={@today}
       />
@@ -1082,21 +821,46 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # its people on the client (see `.PresenceFit`).
   defp office_fold?(assigns), do: assigns.items == [] and assigns.layer == :company and assigns.presence != []
 
+  # The rows of `queue_section/1`. Items of one group share a row, unless there is only one.
+  defp rows(items, assigns) do
+    items
+    |> Enum.chunk_by(&Queue.group_id(&1.id))
+    |> Enum.flat_map(fn chunk ->
+      rows =
+        Enum.map(
+          chunk,
+          &%{id: &1.id, item: &1, open?: &1.id == assigns.open, fresh?: &1.id in assigns.fresh}
+        )
+
+      group_id = Queue.group_id(hd(chunk).id)
+
+      if group_id && length(chunk) > 1,
+        do: [%{id: group_id, rows: rows, open?: shows?(assigns.open, group_id)}],
+        else: rows
+    end)
+  end
+
+  defp in_categories(items, chosen) do
+    if MapSet.size(chosen) == 0, do: items, else: Enum.filter(items, &(&1.category in chosen))
+  end
+
   defp matching(items, ""), do: items
 
   defp matching(items, query) do
-    query = String.downcase(query)
+    query = searched(query)
 
     Enum.filter(items, fn item ->
       [item.title, item.person, item.context, Map.get(item, :date_range), Map.get(item, :amount)]
       |> Enum.reject(&is_nil/1)
-      |> Enum.any?(&(&1 |> String.downcase() |> String.contains?(query)))
+      |> Enum.any?(&(&1 |> searched() |> String.contains?(query)))
     end)
   end
 
-  # Every item waiting, urgent or not; items for information only wait for nothing.
+  # Amounts are written with spaces that no keyboard has.
+  defp searched(text), do: text |> String.downcase() |> String.replace(~r/\s/u, "")
+
   defp greeting(items) do
-    case Enum.count(items, &(&1.tier != :info)) do
+    case Queue.count(items) do
       0 -> gettext("All done")
       count -> ngettext("%{count} item", "%{count} items", count)
     end

@@ -1,0 +1,294 @@
+defmodule FirmowidWeb.Inbox.Components.ItemRow do
+  @moduledoc "The rows of the inbox: one item in each, or a group of items of one kind."
+
+  use FirmowidWeb, :html
+
+  import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Link
+  import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
+  import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
+  import FirmowidWeb.Inbox.Components.ItemActions, only: [decide: 2]
+  import FirmowidWeb.Inbox.Components.ItemPanel, only: [item_panel: 1, panel_styles: 0]
+  import Phoenix.Component, except: [link: 1]
+
+  alias FirmowidWeb.Inbox.Utilities.Queue
+  alias FirmowidWeb.Inbox.Utilities.Queue.Item
+
+  @doc """
+  A queue item, a white card one line tall: a small tile coloured by its kind (or the bank's
+  logo), the title with who it concerns, the deadline, the amount and the main button. The rest
+  of the row opens what stands behind the item (`ItemPanel`); one item is open at a time, so the
+  page keeps which.
+
+  As the row narrows it drops the deadline, then the amount, and on phones the button goes under
+  the text. A text cut by the columns takes their place while the row is hovered (the inbox's
+  `.SmoothHeight` hook marks such a row with `data-truncated`).
+  """
+  attr :item, :map, required: true
+  attr :open?, :boolean, default: false
+  attr :fresh, :boolean, default: false, doc: "arrived while the page was open; it lights up once"
+
+  attr :today, Date,
+    required: true,
+    doc: "the organization's today, for the deadline and the days the menu puts it aside until"
+
+  def item_row(assigns) do
+    assigns =
+      assign(assigns,
+        decision: Queue.primary_decision(assigns.item),
+        subtitle: assigns.item.person || assigns.item.context
+      )
+
+    ~H"""
+    <article
+      id={"item-#{@item.id}"}
+      class={["@container rounded-sm bg-white", @fresh && "motion-safe:animate-arrive"]}
+    >
+      <.row
+        id={@item.id}
+        open?={@open?}
+        subtitle={@subtitle}
+        due?={@item[:due_on] != nil}
+        amount?={Map.has_key?(@item, :amount)}
+        button?={@decision != nil or Map.has_key?(@item, :action)}
+      >
+        <:lead><.tile item={@item} /></:lead>
+        {@item.title}{if @item[:date_range], do: " " <> @item.date_range}
+        <:due>
+          <span
+            :if={@item[:due_on]}
+            class={[
+              if(Date.before?(@item.due_on, @today), do: "text-brick-700", else: "text-grey-600")
+            ]}
+          >
+            {Queue.due_label(@item.due_on, @today)}
+          </span>
+        </:due>
+        <:amount>
+          <span
+            :if={@item[:amount]}
+            class={[if(@item[:income?], do: "text-teal-700", else: "text-grey-900")]}
+          >
+            {if @item[:income?], do: "+"}{@item.amount}
+          </span>
+        </:amount>
+        <:action>
+          <.button
+            :if={@decision}
+            id={"item-#{@item.id}-#{@decision.action}"}
+            type="button"
+            size="small"
+            variant={if @item.section in [:fix, :today], do: "special", else: "outline"}
+            class={phone_size_styles()}
+            aria-describedby={"item-#{@item.id}-toggle"}
+            phx-click={decide(@item.id, @decision)}
+          >
+            {@decision.label}
+          </.button>
+          <.link
+            :if={!@decision and Map.has_key?(@item, :href)}
+            kind="button"
+            navigate={@item.href}
+            aria-describedby={"item-#{@item.id}-toggle"}
+            size="small"
+            variant={button_variant(@item)}
+            class={[phone_size_styles(), grey_styles(@item)]}
+          >
+            {@item.action}
+          </.link>
+          <.button
+            :if={!@decision and Map.has_key?(@item, :action) and not Map.has_key?(@item, :href)}
+            id={"item-#{@item.id}-open"}
+            type="button"
+            size="small"
+            variant={button_variant(@item)}
+            class={[phone_size_styles(), grey_styles(@item)]}
+            aria-describedby={"item-#{@item.id}-toggle"}
+            aria-expanded={to_string(@open?)}
+            aria-controls={"item-#{@item.id}-panel"}
+            phx-click="toggle_item"
+            phx-value-id={@item.id}
+          >
+            {@item.action}
+          </.button>
+        </:action>
+      </.row>
+      <.item_panel :if={@open?} item={@item} today={@today} />
+    </article>
+    """
+  end
+
+  @doc """
+  Items of one group (`Queue.group_id/1`) in one row, which opens the list of them, each a row of
+  its own (`item_row/1`).
+  """
+  attr :id, :string, required: true, doc: "from `Queue.group_id/1`"
+  attr :items, :list, required: true
+  attr :open?, :boolean, required: true
+  slot :inner_block, required: true, doc: "the list, shown while the row is open"
+
+  def group_row(assigns) do
+    assigns =
+      assign(assigns,
+        title: group_title(assigns.id, length(assigns.items)),
+        names: assigns.items |> Enum.map(& &1.person) |> Enum.uniq() |> Enum.join(", ")
+      )
+
+    ~H"""
+    <article id={"item-#{@id}"} class="@container rounded-sm bg-white">
+      <.row id={@id} open?={@open?} subtitle={@names} button?={false}>
+        <:lead><.tile item={%{icon: "arrow-left-right"}} /></:lead>
+        {@title}
+      </.row>
+      <div :if={@open?} id={"item-#{@id}-panel"} class={panel_styles()}>
+        <div class="overflow-hidden">
+          <div class="rounded-b-sm border-t border-grey-100 bg-grey-50 p-2">
+            {render_slot(@inner_block)}
+          </div>
+        </div>
+      </div>
+    </article>
+    """
+  end
+
+  defp group_title("matches", count),
+    do: ngettext("%{count} transfer matches an invoice", "%{count} transfers match invoices", count)
+
+  defp group_title("missing-invoices", count),
+    do: ngettext("%{count} transfer without an invoice", "%{count} transfers without invoices", count)
+
+  attr :id, :string, required: true
+  attr :open?, :boolean, required: true
+  attr :subtitle, :string, required: true
+
+  # Without a deadline or an amount the text takes their columns.
+  attr :due?, :boolean, default: false
+  attr :amount?, :boolean, default: false
+  attr :button?, :boolean, required: true
+  slot :lead, required: true
+  slot :inner_block, required: true
+  slot :due
+  slot :amount
+  slot :action
+
+  # The columns are the same in every row, so the deadlines, amounts and buttons line up down
+  # the page. The title's button covers the row; the main button lies above it.
+  defp row(assigns) do
+    ~H"""
+    <div
+      data-row
+      class="group/row relative grid min-h-11 grid-cols-[1.875rem_minmax(0,1fr)_4rem_minmax(5.75rem,max-content)_minmax(5.75rem,max-content)_1rem] items-center gap-x-3 rounded-sm px-4 transition-colors hover:bg-grey-50 @max-[42.5rem]:grid-cols-[1.875rem_minmax(0,1fr)_minmax(5.75rem,max-content)_minmax(5.75rem,max-content)_1rem] @max-[40rem]:grid-cols-[1.875rem_minmax(0,1fr)_minmax(5.75rem,max-content)_1rem] @max-[27.5rem]:grid-cols-[1.875rem_minmax(0,1fr)_1rem] @max-[27.5rem]:gap-y-3 @max-[27.5rem]:py-3.5"
+    >
+      {render_slot(@lead)}
+      <div class={[
+        "flex min-w-0 items-baseline gap-3 text-sm @max-[40rem]:flex-col @max-[40rem]:items-stretch @max-[40rem]:gap-0 @max-[40rem]:py-2 @max-[27.5rem]:py-0",
+        !@due? && @amount? && "@min-[42.5rem]:col-span-2",
+        case {@due? or @amount?, @button?} do
+          {true, true} ->
+            "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:col-span-2 @min-[42.5rem]:group-data-truncated/row:col-span-3"
+
+          {true, false} ->
+            "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:col-span-3 @min-[42.5rem]:group-data-truncated/row:col-span-4"
+
+          {false, true} ->
+            "@min-[40rem]:@max-[42.5rem]:col-span-2 @min-[42.5rem]:col-span-3"
+
+          {false, false} ->
+            "@min-[27.5rem]:@max-[40rem]:col-span-2 @min-[40rem]:@max-[42.5rem]:col-span-3 @min-[42.5rem]:col-span-4"
+        end
+      ]}>
+        <%!-- However long the title, who the item concerns keeps a place beside it. --%>
+        <h3 class="min-w-0 font-medium text-grey-900">
+          <.button
+            id={"item-#{@id}-toggle"}
+            type="button"
+            variant="unstyled"
+            aria-expanded={to_string(@open?)}
+            aria-controls={"item-#{@id}-panel"}
+            phx-click="toggle_item"
+            phx-value-id={@id}
+            data-cut
+            class="block w-full cursor-pointer truncate text-left wrap-anywhere after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-(--focus-ring) @max-[40rem]:whitespace-normal"
+          >
+            {render_slot(@inner_block)}
+          </.button>
+        </h3>
+        <p
+          :if={@subtitle}
+          data-cut
+          class="min-w-24 flex-1 truncate role-secondary @max-[40rem]:min-w-0"
+        >
+          {@subtitle}
+        </p>
+      </div>
+      <p
+        :if={@due?}
+        class="text-right text-sm whitespace-nowrap group-data-truncated/row:hidden @max-[42.5rem]:hidden"
+      >
+        {render_slot(@due)}
+      </p>
+      <p
+        :if={@due? or @amount?}
+        class="text-right text-sm font-medium whitespace-nowrap tabular-nums group-data-truncated/row:hidden @max-[40rem]:hidden"
+      >
+        {render_slot(@amount)}
+      </p>
+      <div
+        :if={@due? or @amount? or @button?}
+        class={[
+          "relative z-10 grid @max-[27.5rem]:order-last @max-[27.5rem]:col-span-full",
+          !@button? &&
+            "pointer-events-none @max-[27.5rem]:hidden @min-[40rem]:group-data-truncated/row:hidden"
+        ]}
+      >
+        {render_slot(@action)}
+      </div>
+      <Lucideicons.chevron_down
+        class={[
+          "size-4 text-grey-600 transition-transform duration-200 ease-out motion-reduce:transition-none",
+          @open? && "rotate-180"
+        ]}
+        aria-hidden="true"
+      />
+    </div>
+    """
+  end
+
+  attr :item, :map, required: true
+
+  defp tile(%{item: %{bank: %{}}} = assigns) do
+    ~H"""
+    <span class="relative h-5 w-7.5" aria-hidden="true">
+      <.bank_badge institution={@item.bank} size="mini" class="origin-top-left scale-[0.8333]" />
+    </span>
+    """
+  end
+
+  defp tile(assigns) do
+    ~H"""
+    <span
+      class={["flex h-5 w-7.5 items-center justify-center rounded-xs", icon_styles(@item)]}
+      aria-hidden="true"
+    >
+      <Lucideicons.render! name={@item.icon} class="size-3.5" />
+    </span>
+    """
+  end
+
+  @doc "The colours of an item's tile."
+  @spec icon_styles(Item.t()) :: String.t()
+  def icon_styles(%{section: :fix}), do: "bg-brick-200 text-brick-700"
+  def icon_styles(%{side: :cost}), do: "bg-rust-200 text-rust-700"
+  def icon_styles(%{side: :sales}), do: "bg-teal-200 text-teal-700"
+  def icon_styles(_item), do: "bg-grey-100 text-grey-700"
+
+  # Black where a click settles the item or what broke keeps Firmowid from working; grey for
+  # today's other items and an outline for those that can wait.
+  defp button_variant(%{section: :fix}), do: "special"
+  defp button_variant(%{section: :today}), do: "tertiary"
+  defp button_variant(_item), do: "outline"
+
+  # DESIGN.md, Buttons: a shade lighter than elsewhere, as a column of them outweighs the rows.
+  defp grey_styles(%{section: :today}), do: "bg-grey-100 hover:bg-grey-200 active:bg-grey-300"
+  defp grey_styles(_item), do: nil
+end

@@ -1,0 +1,217 @@
+defmodule FirmowidWeb.Inbox.Components.ItemPanel do
+  @moduledoc "What an item's row opens on (`ItemRow`)."
+
+  use FirmowidWeb, :html
+
+  import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Link
+  import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
+  import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
+  import FirmowidWeb.Inbox.Components.ItemActions, only: [leave: 2, leave: 3, snooze_menu: 1]
+  import Phoenix.Component, except: [link: 1]
+
+  alias Firmowid.TimeFormatter
+  alias FirmowidWeb.Settings.Components.TaxDifferences
+  alias FirmowidWeb.Settings.Utilities.TaxSettings
+  alias FirmowidWeb.Terms.Components.Amendment
+
+  @doc """
+  What stands behind the item: its facts, the invoice beside them and the other things to do
+  with it, putting it aside last.
+  """
+  attr :item, :map, required: true
+  attr :today, Date, required: true
+
+  def item_panel(assigns) do
+    assigns =
+      assign(assigns,
+        facts: concerned(assigns.item) ++ Map.get(assigns.item, :facts, []),
+        others: assigns.item |> Map.get(:decisions, []) |> Enum.reject(& &1.primary?)
+      )
+
+    # What cannot be put aside may leave nothing else to do here.
+    assigns =
+      assign(
+        assigns,
+        :actions?,
+        assigns.others != [] or !assigns.item[:permanent?] or
+          Enum.any?([:page, :not_this, :terms_amendment], &Map.has_key?(assigns.item, &1))
+      )
+
+    ~H"""
+    <div id={"item-#{@item.id}-panel"} class={panel_styles()}>
+      <div class="overflow-hidden">
+        <div class={[
+          "grid items-start gap-6 rounded-b-sm border-t border-grey-100 bg-grey-50 py-4 pr-4 pl-14.5 @max-[27.5rem]:pl-4",
+          Map.has_key?(@item, :invoice) && "@min-[42.5rem]:grid-cols-[minmax(0,1fr)_21rem]"
+        ]}>
+          <div class="flex min-w-0 flex-col gap-4">
+            <dl :if={@facts != []} class="flex flex-col gap-2">
+              <.fact
+                :for={{fact, index} <- Enum.with_index(@facts)}
+                id={"item-#{@item.id}-fact-#{index}"}
+                fact={fact}
+              />
+            </dl>
+            <p
+              :if={@item.context && (@facts == [] or @item.person)}
+              class="max-w-prose text-sm text-grey-900"
+            >
+              <%= if Map.get(@item, :differences, []) == [] do %>
+                {@item.context}
+              <% else %>
+                <TaxDifferences.list
+                  differences={@item.differences}
+                  lead={TaxSettings.inbox_lead()}
+                />
+              <% end %>
+            </p>
+            <Amendment.document_links :if={Map.has_key?(@item, :terms_amendment)} class="text-sm" />
+            <p :if={@item[:note]} class="max-w-prose text-sm role-secondary">{@item.note}</p>
+            <div :if={@actions?} class="flex flex-wrap items-center gap-2">
+              <%!-- The owner's decision on new legal texts is posted, so its record gets the address. --%>
+              <Amendment.decision_form
+                :if={Map.has_key?(@item, :terms_amendment)}
+                id={"item-#{@item.id}-decision"}
+                choices={@item.terms_amendment}
+                button_class={phone_size_styles()}
+              />
+              <.button
+                :if={@item[:not_this]}
+                id={"item-#{@item.id}-not-this"}
+                type="button"
+                size="small"
+                variant="outline"
+                class={phone_size_styles()}
+                phx-click={leave(@item.id, "snooze_item")}
+              >
+                {@item.not_this}
+              </.button>
+              <.link
+                :if={@item[:page]}
+                kind="button"
+                navigate={@item.page.href}
+                size="small"
+                variant="outline"
+                class={phone_size_styles()}
+              >
+                {@item.page.label}
+              </.link>
+              <.button
+                :for={decision <- @others}
+                id={"item-#{@item.id}-#{decision.action}"}
+                type="button"
+                size="small"
+                variant="outline"
+                class={phone_size_styles()}
+                phx-click={leave(@item.id, "decide_item", %{decision: decision.action})}
+              >
+                {decision.label}
+              </.button>
+              <.snooze_menu :if={!@item[:permanent?]} item={@item} today={@today} />
+            </div>
+          </div>
+          <.invoice_sheet :if={@item[:invoice]} invoice={@item.invoice} />
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  # The row may cut the name short.
+  defp concerned(%{category: :team, person: person, facts: _facts}) when is_binary(person),
+    do: [%{label: gettext("Person"), value: person}]
+
+  defp concerned(_item), do: []
+
+  attr :id, :string, required: true
+  attr :fact, :map, required: true
+
+  defp fact(assigns) do
+    ~H"""
+    <div class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 text-sm">
+      <dt class="role-secondary">{@fact.label}</dt>
+      <dd class="flex min-w-0 items-start gap-2 text-grey-900">
+        <span :if={@fact[:bank]} class="relative h-5 w-7.5 shrink-0" aria-hidden="true">
+          <.bank_badge institution={@fact.bank} size="mini" class="origin-top-left scale-[0.8333]" />
+        </span>
+        <span class="min-w-0 wrap-anywhere">{@fact.value}</span>
+        <.button
+          :if={@fact[:copy]}
+          id={@id}
+          phx-hook="CopyToClipboard"
+          data-copy-text={@fact.copy}
+          type="button"
+          variant="unstyled"
+          aria-label={gettext("Copy %{field}", field: @fact.label)}
+          class="relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-grey-600 before:absolute before:-inset-1 hover:text-grey-900 max-md:before:-inset-3"
+        >
+          <span data-copy-label><.figma_icon name="copy" class="size-4" /></span>
+          <span data-copy-done class="hidden"><.figma_icon name="check" class="size-4" /></span>
+        </.button>
+      </dd>
+    </div>
+    """
+  end
+
+  attr :invoice, :map, required: true
+
+  # The invoice in short, as on paper; a check marks what agrees with the transfer beside it.
+  defp invoice_sheet(assigns) do
+    ~H"""
+    <div class="flex min-w-0 flex-col gap-4 rounded-sm border border-grey-200 bg-white p-4 text-xs text-grey-900">
+      <div class="flex items-baseline justify-between gap-3">
+        <p class="flex min-w-0 items-center gap-1 text-sm font-semibold wrap-anywhere">
+          {gettext("Invoice %{number}", number: @invoice.number)}
+          <.agrees :if={:number in @invoice.matching} />
+        </p>
+        <p :if={@invoice.issued_on} class="shrink-0 text-grey-600">
+          {TimeFormatter.format_date(@invoice.issued_on)}
+        </p>
+      </div>
+      <div :if={@invoice.party} class="flex flex-col gap-0.5">
+        <p class="text-grey-600">
+          {if @invoice.side == :sales, do: gettext("Buyer"), else: gettext("Seller")}
+        </p>
+        <p class="flex items-center gap-1 wrap-anywhere">
+          {@invoice.party}<.agrees :if={:party in @invoice.matching} />
+        </p>
+      </div>
+      <ul :if={@invoice.lines != []} class="flex flex-col gap-1 border-t border-grey-200 pt-3">
+        <li :for={line <- @invoice.lines} class="truncate">{line}</li>
+      </ul>
+      <div class="flex items-center justify-between gap-3 border-t border-grey-200 pt-3 text-sm font-semibold">
+        <p>{gettext("Total due")}</p>
+        <p class="flex items-center gap-1 tabular-nums">
+          {@invoice.total}<.agrees :if={:total in @invoice.matching} />
+        </p>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-grey-600">
+          <%= if @invoice.due_on do %>
+            {gettext("Payment due: %{date}", date: TimeFormatter.format_date(@invoice.due_on))}
+          <% end %>
+        </p>
+        <.link kind="text" size="small" navigate={@invoice.href} class="shrink-0">{gettext(
+          "Open the invoice"
+        )}</.link>
+      </div>
+    </div>
+    """
+  end
+
+  defp agrees(assigns) do
+    ~H"""
+    <span class="shrink-0 text-moss-700">
+      <Lucideicons.check class="size-4" aria-hidden="true" />
+      <span class="sr-only">{gettext("agrees with the transfer")}</span>
+    </span>
+    """
+  end
+
+  @doc "Unfolds a panel from no height where its row opened."
+  @spec panel_styles() :: String.t()
+  def panel_styles,
+    do:
+      "grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none starting:grid-rows-[0fr] starting:opacity-0"
+end

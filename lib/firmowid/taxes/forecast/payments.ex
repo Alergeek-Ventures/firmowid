@@ -83,6 +83,19 @@ defmodule Firmowid.Taxes.Forecast.Payments do
     taxes ++ zus
   end
 
+  @doc """
+  The kind and period a transfer to the tax office or ZUS pays, `"vat:2026-11"`, as an expectation's
+  forecast key starts (`Firmowid.Taxes.Forecast.Expectations`); `nil` when it does not tell.
+  """
+  @spec period_key(Transaction.t()) :: String.t() | nil
+  def period_key(%Transaction{} = transfer) do
+    case {Analysis.public_levy(transfer), parse(transfer)} do
+      {:taxes, [payment]} -> "#{payment.tax}:#{key(payment)}"
+      {:payroll, _parsed} -> "zus:#{previous_month(transfer.booking_date)}"
+      _unknown -> nil
+    end
+  end
+
   # A transfer to the ZUS account is a payment of its booking month, for the month before.
   @doc "Returns the date, the amount and the sync time of a transfer to the ZUS account."
   @spec zus_payment(Transaction.t()) :: %{

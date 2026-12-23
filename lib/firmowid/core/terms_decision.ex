@@ -14,7 +14,8 @@ defmodule Firmowid.Core.TermsDecision do
   use Ash.Resource,
     domain: Firmowid.Core,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer]
+    authorizers: [Ash.Policy.Authorizer],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Core.Terms

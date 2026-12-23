@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
   alias AshAuthentication.Plug.Helpers
   alias Firmowid.Core
   alias Firmowid.Core.Terms
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias FirmowidWeb.Inbox.Utilities.Queue
 
@@ -28,7 +29,11 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
     organization = Core.get_organization!(organization_id, scope: scope)
     item_id = "terms-#{Terms.version()}"
 
-    assert Enum.any?(Queue.attention_items(scope, organization), &(&1.id == item_id))
+    assert Enum.any?(
+             Queue.items(:company, scope, organization, LocalDate.today()),
+             &(&1.id == item_id)
+           )
+
     assert decisions(owner, organization_id) == []
 
     # A member of the company is refused and records nothing.
@@ -78,7 +83,10 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
     assert user_id == owner.id
     assert recorded.organization_id == organization_id
 
-    refute Enum.any?(Queue.attention_items(scope, organization), &(&1.id == item_id))
+    refute Enum.any?(
+             Queue.items(:company, scope, organization, LocalDate.today()),
+             &(&1.id == item_id)
+           )
 
     # A value nobody offered records nothing instead of crashing.
     conn =

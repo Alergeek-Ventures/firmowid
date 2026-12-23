@@ -18,6 +18,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   require Ash.Query
   require Logger
 
+  @type recommendation :: {invoice :: struct(), Transaction.t(), score :: float()}
+
   # Whoever uploads an invoice on a transaction's page says which payment it
   # belongs to, so that pair needs far less certainty than automatic matching.
   @uploaded_invoice_link_threshold 0.9
@@ -108,16 +110,24 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @doc """
   Pending invoices of both sides with the pending transaction that fits each best, when it
   scores at least `min_score`, best first. A transaction is recommended for the one invoice it
-  fits best.
+  fits best, leaving out the pairs `refused?` tells do not belong together.
   """
-  @spec recommendations(Scope.t(), float()) :: [{struct(), Transaction.t(), float()}]
-  def recommendations(scope, min_score) do
-    transactions = list_pending_transactions(scope)
-    transaction_index = Matching.Windowing.index(transactions)
-
+  @spec recommendations(
+          [Transaction.t()],
+          (struct(), Transaction.t() -> boolean()),
+          Scope.t(),
+          float()
+        ) ::
+          [recommendation()]
+  def recommendations(pending_transactions, refused?, scope, min_score) do
     cost_invoices =
       Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
-        load: [:effective_amount, :effective_seller_display_name, :effective_seller],
+        load: [
+          :effective_amount,
+          :effective_seller_display_name,
+          :effective_seller,
+          :effective_due_date
+        ],
         scope: scope
       )
 
@@ -125,18 +135,48 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       Invoicing.list_sales_invoices!(
         %{reconciliation: :pending, submission: :confirmed},
         query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
-        load: [:effective_buyer_display_name_label, :effective_amount_due],
+        load: [:effective_buyer_display_name_label, :effective_amount_due, :effective_due_date],
         scope: scope
       )
 
-    (cost_invoices ++ sales_invoices)
+    recommendations_for(
+      cost_invoices ++ sales_invoices,
+      pending_transactions,
+      refused?,
+      min_score
+    )
+  end
+
+  @doc """
+  The same as `recommendations/4` for the given invoices or documents of pro formas, with the
+  amounts matching compares loaded.
+  """
+  @spec recommendations_for(
+          [struct()],
+          [Transaction.t()],
+          (struct(), Transaction.t() -> boolean()),
+          float()
+        ) ::
+          [recommendation()]
+  def recommendations_for(invoices, pending_transactions, refused?, min_score) do
+    transaction_index = Matching.Windowing.index(pending_transactions)
+
+    invoices
     |> Enum.flat_map(fn invoice ->
-      case best_transaction(invoice, transaction_index) do
-        {transaction, score} when score >= min_score -> [{invoice, transaction, score}]
-        _none_or_unsure -> []
+      best =
+        invoice
+        |> scored_transactions(transaction_index)
+        |> Enum.reject(fn {transaction, score} ->
+          score < min_score or refused?.(invoice, transaction)
+        end)
+        |> Enum.max_by(fn {_transaction, score} -> score end, fn -> nil end)
+
+      case best do
+        {transaction, score} -> [{invoice, transaction, score}]
+        nil -> []
       end
     end)
-    |> Enum.sort_by(fn {_invoice, _transaction, score} -> score end, :desc)
+    |> Enum.sort_by(fn {invoice, _transaction, score} -> {-score, invoice.id} end)
     |> Enum.uniq_by(fn {_invoice, transaction, _score} -> transaction.id end)
   end
 
@@ -248,10 +288,13 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
-  defp list_pending_transactions(scope) do
+  @doc "Every transaction that waits for its invoice."
+  @spec list_pending_transactions(Scope.t(), [atom()]) :: [Transaction.t()]
+  def list_pending_transactions(scope, load \\ []) do
     Finances.list_transactions!(
       %{date_from: ~D[2000-01-01], date_to: ~D[2100-12-30], reconciliation: :pending},
-      scope: scope
+      scope: scope,
+      load: load
     )
   end
 

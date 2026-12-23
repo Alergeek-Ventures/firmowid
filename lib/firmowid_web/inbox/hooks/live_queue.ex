@@ -17,6 +17,9 @@ defmodule FirmowidWeb.Inbox.Hooks.LiveQueue do
   # Long enough to gather a burst of changes, short enough to feel immediate.
   @gather_ms 500
 
+  # Changes that keep coming, as when a bank or KSeF syncs, refresh the page this often.
+  @between_ms to_timeout(second: 5)
+
   # Overdue invoices and expiring connections change with time alone, without
   # any write to tell about it.
   @tick_ms to_timeout(minute: 5)
@@ -39,22 +42,25 @@ defmodule FirmowidWeb.Inbox.Hooks.LiveQueue do
     end
   end
 
-  defp handle_info({:inbox_changed, kind}, socket) do
-    pending = socket.private[:inbox_changes] || MapSet.new()
-    if pending == MapSet.new(), do: Process.send_after(self(), :inbox_refresh, @gather_ms)
-    {:halt, LiveView.put_private(socket, :inbox_changes, MapSet.put(pending, kind))}
+  defp handle_info({:inbox_changed, kind, node}, socket) do
+    if kind == :company and node != node(),
+      do: InboxChanged.remember(socket.assigns.current_user.member.organization_id)
+
+    if !socket.private[:inbox_refresh?],
+      do: Process.send_after(self(), :inbox_refresh, wait_ms(socket))
+
+    {:halt, LiveView.put_private(socket, :inbox_refresh?, true)}
   end
 
+  # The page reloads first and leaves its count to the badge, which gets its message after.
   defp handle_info(:inbox_refresh, socket) do
-    kinds = socket.private[:inbox_changes] || MapSet.new()
+    LiveView.send_update(SidebarNav, id: SidebarNav.id(), refresh: true)
 
-    # The badge counts what needs attention and shows whether the member's own
-    # session runs; invoices and contracts do not change it.
-    if MapSet.member?(kinds, :attention) or MapSet.member?(kinds, :presence) do
-      LiveView.send_update(SidebarNav, id: SidebarNav.id(), refresh: true)
-    end
+    socket =
+      socket
+      |> LiveView.put_private(:inbox_refresh?, false)
+      |> LiveView.put_private(:inbox_refreshed_at, System.monotonic_time(:millisecond))
 
-    socket = LiveView.put_private(socket, :inbox_changes, MapSet.new())
     if socket.view == Index, do: {:cont, socket}, else: {:halt, socket}
   end
 
@@ -65,4 +71,28 @@ defmodule FirmowidWeb.Inbox.Hooks.LiveQueue do
   end
 
   defp handle_info(_message, socket), do: {:cont, socket}
+
+  defp wait_ms(socket) do
+    case socket.private[:inbox_refreshed_at] do
+      nil ->
+        @gather_ms
+
+      refreshed_at ->
+        max(@gather_ms, refreshed_at + @between_ms - System.monotonic_time(:millisecond))
+    end
+  end
+
+  @doc """
+  Drops the announced changes of the company's records that this page has not handled yet, among
+  them those it just made itself. Called right before the page reloads its queue, which then
+  shows them all.
+  """
+  @spec forget_company_changes() :: :ok
+  def forget_company_changes do
+    receive do
+      {:inbox_changed, :company, node} when node == node() -> forget_company_changes()
+    after
+      0 -> :ok
+    end
+  end
 end

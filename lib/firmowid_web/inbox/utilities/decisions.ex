@@ -1,0 +1,145 @@
+defmodule FirmowidWeb.Inbox.Utilities.Decisions do
+  @moduledoc """
+  The decisions taken right from the inbox (`t:FirmowidWeb.Inbox.Utilities.Queue.Item.decision/0`).
+  """
+
+  use Gettext, backend: Firmowid.Gettext
+
+  alias Ash.Error.Invalid
+  alias Firmowid.Finances
+  alias Firmowid.Invoicing
+  alias Firmowid.Timetracker
+  alias Firmowid.Timetracker.LeaveRequest
+  alias FirmowidWeb.Inbox.Utilities.Queue.Item
+
+  @doc """
+  Takes the decision and tells what came of it, also when someone else settled the matter since the
+  page showed it.
+  """
+  @spec take(Item.decision(), Ash.Scope.t()) :: {:settled, String.t()} | {:error, term()}
+  def take(%{action: action, record_id: id}, scope) when action in [:accept_leave_request, :decline_leave_request] do
+    case Timetracker.get_leave_request(id, scope: scope, not_found_error?: false) do
+      {:ok, %LeaveRequest{status: :pending}} ->
+        decide_leave_request(action, id, scope)
+
+      {:ok, _decided_or_deleted} ->
+        {:settled, gettext("This request is no longer waiting for a decision.")}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  # The item names the invoice and the recommended transaction. An invoice matched meanwhile
+  # keeps its payment, and a transaction matched or skipped meanwhile stays as it is: the
+  # connection would accept both, as one payment may settle several invoices.
+  def take(%{action: :confirm_match, record_id: record_id}, scope) do
+    [side, invoice_id, transaction_id] = String.split(record_id, ":")
+
+    {get, connect} =
+      case side do
+        "cost" ->
+          {&Invoicing.get_cost_invoice/2, &Invoicing.connect_cost_invoice_transactions/3}
+
+        "sales" ->
+          {&Invoicing.get_sales_invoice/2, &Invoicing.connect_sales_invoice_transactions/3}
+      end
+
+    pending_transaction? =
+      Finances.list_transactions!(%{ids: [transaction_id], reconciliation: :pending},
+        scope: scope
+      ) != []
+
+    case get.(invoice_id, scope: scope, load: [:reconciliation_status], not_found_error?: false) do
+      {:ok, %{reconciliation_status: :pending} = invoice} when pending_transaction? ->
+        case connect.(invoice, [transaction_id], scope: scope) do
+          # A salary or an expected payment took the transaction since the check above. Another
+          # invoice taking it in that instant is not caught, as on the invoice page.
+          {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+          {:error, error} -> {:error, error}
+          {:ok, _connected} -> {:settled, gettext("Payment matched.")}
+        end
+
+      {:ok, _matched_or_deleted} ->
+        {:settled, gettext("Already settled.")}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  # As above: a payment fulfilled or a transfer matched meanwhile stays as it is.
+  def take(%{action: :confirm_expected_payment, record_id: record_id}, scope) do
+    [expected_id, transaction_id] = String.split(record_id, ":")
+
+    transactions =
+      Finances.list_transactions!(%{ids: [transaction_id]},
+        load: [:reconciliation_status],
+        scope: scope
+      )
+
+    with {:ok, %{is_fulfilled: false} = expected} <-
+           Finances.get_expected_transaction(expected_id,
+             scope: scope,
+             load: [:is_fulfilled],
+             not_found_error?: false
+           ),
+         [%{reconciliation_status: status}] when status != :matched <- transactions,
+         {:ok, _fulfilled} <-
+           Finances.connect_expected_transaction_transactions(expected, [transaction_id], scope: scope) do
+      {:settled, gettext("Payment matched.")}
+    else
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+      _fulfilled_or_matched -> {:settled, gettext("Already settled.")}
+    end
+  end
+
+  # Skipping leaves a transaction matched meanwhile as it is.
+  def take(%{action: :skip_transaction, record_id: id}, scope) do
+    with {:ok, %{} = transaction} <-
+           Finances.get_transaction(id, scope: scope, not_found_error?: false),
+         {:ok, _skipped} <- Finances.skip_transaction_for_matching(transaction, scope: scope) do
+      {:settled, gettext("Transaction skipped")}
+    else
+      {:ok, nil} -> {:settled, gettext("Already settled.")}
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  # A pro forma an invoice was made from meanwhile is kept, as its page keeps it.
+  def take(%{action: :delete_pro_forma, record_id: id}, scope) do
+    with {:ok, %{sales_invoice_id: nil} = pro_forma} <-
+           Invoicing.get_pro_forma(id, scope: scope, not_found_error?: false),
+         :ok <- Invoicing.destroy_pro_forma(pro_forma, scope: scope) do
+      {:settled, gettext("The pro forma was deleted.")}
+    else
+      {:ok, _deleted_or_invoiced} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  # Fulfilled or dropped since the page showed it, the expectation is no longer waiting.
+  def take(%{action: :drop_expected_payment, record_id: id}, scope) do
+    with {:ok, %{} = expected} <-
+           Finances.get_expected_transaction(id, scope: scope, not_found_error?: false),
+         :ok <- Finances.destroy_manual_expected_transaction(expected, scope: scope) do
+      {:settled, gettext("Firmowid no longer expects this payment.")}
+    else
+      {:ok, nil} -> {:settled, gettext("Already settled.")}
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp decide_leave_request(:accept_leave_request, id, scope) do
+    with {:ok, _accepted} <- Timetracker.accept_leave_request(id, scope: scope),
+         do: {:settled, gettext("The request has been approved.")}
+  end
+
+  defp decide_leave_request(:decline_leave_request, id, scope) do
+    with {:ok, _declined} <- Timetracker.decline_leave_request(id, scope: scope),
+         do: {:settled, gettext("The request has been rejected.")}
+  end
+end

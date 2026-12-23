@@ -19,7 +19,10 @@ defmodule Firmowid.Invoicing.Counterparty do
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    simple_notifiers: [Firmowid.Invoicing.Notifiers.CounterpartyCreated],
+    simple_notifiers: [
+      Firmowid.Core.Notifiers.InboxChanged,
+      Firmowid.Invoicing.Notifiers.CounterpartyCreated
+    ],
     fragments: [
       Firmowid.Invoicing.Counterparty.AssistantActions,
       Firmowid.Invoicing.Counterparty.VatIdCheck,

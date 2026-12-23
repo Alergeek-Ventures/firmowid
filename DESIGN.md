@@ -548,13 +548,9 @@ what the app animates today.
   in the changed number.
 
 ### Interruption
-- Anything the user can reverse midway (open and close, toggles, a swipe)
+- Anything the user can reverse midway (open and close, toggles)
   uses CSS transitions, which retarget from where they are. Keyframes restart
   from zero, so keep them for one-shot entrances.
-- **The inbox swipe** (`.SwipeRows` in `FirmowidWeb.Inbox.Views.Index`) follows
-  one finger and ignores the others, resists past the open and closed ends,
-  settles by a flick faster than 0.11px/ms or by passing halfway, and a new
-  touch catches the row where it is, mid-slide.
 - During a drag, set `transform` on the dragged element only; never update a
   CSS variable on a parent, which recalculates every child's styles.
 
@@ -745,7 +741,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
-| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. Open: independent on/off filters ("Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list) have no primitive yet. |
+| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. The categories above Skrzynka look like it, but several can be on at once, each a `grey-200` cell with an X that a second click turns off, so nothing slides. Open: independent on/off filters ("Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list) have no primitive yet. |
 | Settings of the older screens | `segmented_control` | Dark pills, one active. Only where it already is; new views take `segment_bar`. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
@@ -759,6 +755,7 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Primary (directional):** a solid rust fill for cost-side actions and a solid teal fill for sales-side actions, with white text. Hover and active step to the deeper shades.
 - **Secondary (directional):** a pastel tint with deepest-shade text (rust or teal), or a grey tint for neutral.
 - **Special / Tertiary (neutral):** a black fill (hover graphite) or a graphite fill (hover charcoal) with white text. Use these for actions that belong to neither ledger side.
+- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page. A black button there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. In "Dziś i po terminie" the items one click settles come first, then the rest from the longest overdue; the other sections go by deadline and category alone. Do not use the lighter grey on other screens: there a `grey-100` fill means a disabled button.
 - **Outline / Ghost:** grey-200 border or no border, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
 - **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: `rust-700` on cost invoices and `teal-600` on sales ones (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
 - **Destructive / Success:** a brick-tint or moss-tint fill with deep text, not solid red or green.

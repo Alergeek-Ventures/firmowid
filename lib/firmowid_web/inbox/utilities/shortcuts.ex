@@ -4,7 +4,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Shortcuts do
   does most often comes first.
 
   "Most often" is how many records each action created in the last
-  `window_days/0` days, counted through policy-scoped reads. An action the
+  90 days, counted through policy-scoped reads. An action the
   organization did not use in that time is left out, unless fewer than four
   were used: then the unused ones fill the row in the order of the list below,
   which is also what a new company sees. A member sees only the actions their
@@ -36,10 +36,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Shortcuts do
           icon: String.t(),
           target: {:navigate, String.t()} | :upload
         }
-
-  @doc "How many days of the organization's activity decide the order."
-  @spec window_days() :: pos_integer()
-  def window_days, do: @window_days
 
   @doc """
   Four to six actions the member may perform, the organization's most
