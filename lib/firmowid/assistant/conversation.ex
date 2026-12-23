@@ -238,6 +238,11 @@ defmodule Firmowid.Assistant.Conversation do
       require_atomic? false
       argument :decision, :atom, allow_nil?: false, constraints: [one_of: [:approve, :deny]]
       argument :expected_version, :integer, allow_nil?: false
+
+      argument :refusals, :map,
+        default: %{},
+        description: "Why the card did not let the user approve a call, by the call's id."
+
       validate compare(:expected_version, is_equal: :version), message: "stale_conversation"
       change transition_state(:running)
       change RecordApproval, only_when_valid?: true

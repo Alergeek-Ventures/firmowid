@@ -1709,25 +1709,85 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     refute has_element?(limited.view, "#{limited.id} button[phx-click='approve']:not([disabled])")
   end
 
-  # Opens the assistant on a conversation that waits for approval of one tool call.
-  defp open_plan(conn, owner, name, arguments) do
+  test "invoices e-mailed from one card count towards each other's limits, and the assistant learns why",
+       %{
+         conn: conn
+       } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
     scope = Scope.new!(owner, owner.member.organization_id)
+
+    # The company is new, so it sends three invoices in 24 hours.
+    calls =
+      for number <- 1..4 do
+        invoice =
+          seed_draft(scope, %{
+            invoice_number: "FV/#{number}/2026",
+            ksef_number: "KSEF-#{number}",
+            buyer_email: "client@example.com"
+          })
+
+        {"send_sales_invoice_email", %{input: %{invoice_id: invoice.id, recipient_email: "client@example.com"}}}
+      end
+
+    allowed = open_plan(conn, owner, Enum.take(calls, 3))
+    assert has_element?(allowed.view, "#{allowed.id} button[phx-click='approve']:not([disabled])")
+
+    refused = open_plan(conn, owner, calls)
+    refute has_element?(refused.view, "#{refused.id} button[phx-click='approve']:not([disabled])")
+
+    # Left in the queue, the turn does not clear the decisions; the view queues it in its own process.
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      :sys.replace_state(refused.view.pid, fn state ->
+        Process.put(:oban_testing, :manual)
+        state
+      end)
+
+      refused.view |> element("#{refused.id} button[phx-click='deny']") |> render_click()
+    end)
+
+    assert %{
+             "call-1" => "deny",
+             "call-2" => "deny",
+             "call-3" => "deny",
+             "call-4" => %{"refusal" => reason}
+           } =
+             approvals =
+             Assistant.get_conversation!(refused.conversation_id, scope: scope).approvals
+
+    assert %{"call-1" => {:deny, offer_again}, "call-4" => {:deny, explanation}} =
+             ToolPolicy.approvals(approvals)
+
+    assert explanation =~ reason
+    assert offer_again =~ "was not refused"
+  end
+
+  # Opens the assistant on a conversation that waits for approval of one tool call, or of several.
+  defp open_plan(conn, owner, name, arguments), do: open_plan(conn, owner, [{name, arguments}])
+
+  defp open_plan(conn, owner, calls) do
+    scope = Scope.new!(owner, owner.member.organization_id)
+
+    calls =
+      for {{name, arguments}, number} <- Enum.with_index(calls, 1) do
+        %{
+          "type" => "tool_call",
+          "id" => "call-#{number}",
+          "name" => name,
+          "arguments" => Jason.encode!(arguments)
+        }
+      end
 
     conversation =
       seed_conversation(scope, owner, :awaiting_approval, [
         {:user, [%{"type" => "text", "text" => "Zmień dane."}]},
-        {:assistant,
-         [
-           %{
-             "type" => "tool_call",
-             "id" => "call",
-             "name" => name,
-             "arguments" => Jason.encode!(arguments)
-           }
-         ]}
+        {:assistant, calls}
       ])
 
-    %{view: open_assistant(conn, owner), id: "#assistant-plan-#{conversation.version}"}
+    %{
+      view: open_assistant(conn, owner),
+      id: "#assistant-plan-#{conversation.version}",
+      conversation_id: conversation.id
+    }
   end
 
   # Opens the assistant on the person's latest conversation.

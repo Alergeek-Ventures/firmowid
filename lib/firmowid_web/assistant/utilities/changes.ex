@@ -187,12 +187,33 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   def warning(_call, _scope), do: nil
 
+  @doc """
+  Tells each call that e-mails an invoice which invoices the same card e-mails before it: approved
+  together, they count towards each other's limits.
+  """
+  @spec with_earlier_emails([map()]) :: [map()]
+  def with_earlier_emails(calls) do
+    {calls, _emailed} =
+      Enum.map_reduce(calls, [], fn
+        %{name: "send_sales_invoice_email", arguments: %{"input" => %{"invoice_id" => id}}} = call, emailed ->
+          {Map.put(call, :earlier_emails, emailed), [id | emailed]}
+
+        call, emailed ->
+          {call, emailed}
+      end)
+
+    calls
+  end
+
   @doc "Returns the records a covered write touches and its field changes."
   @spec preview(map(), Scope.t()) ::
           {:ok, [record_ref()], [change()]}
           | {:refused, [record_ref()], String.t()}
           | :error
           | :unchanged
+  def preview(%{name: "send_sales_invoice_email", arguments: arguments} = call, scope),
+    do: preview_email(arguments, Map.get(call, :earlier_emails, []), scope)
+
   def preview(%{name: name, arguments: arguments}, scope) do
     case preview(name, arguments, scope) do
       {:ok, references, changes} -> {:ok, references, Enum.filter(changes, & &1)}
@@ -291,33 +312,6 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       if linked?,
         do: {:ok, references, [change(gettext("Client link"), gettext("Turned on"), gettext("Turned off"))]},
         else: unchanged(references)
-    end
-  end
-
-  defp preview("send_sales_invoice_email", %{"input" => %{"invoice_id" => id, "recipient_email" => requested}}, scope)
-       when is_binary(requested) do
-    with {:ok, invoice} <- read(:sales, id, scope, [:email_deliveries]) do
-      with {:ok, email} <- SendInvoiceEmail.recipient(invoice, requested, scope),
-           :ok <- SendInvoiceEmail.limit(invoice, scope) do
-        {:ok, [{:sales, id}],
-         Enum.reject(
-           [
-             change(gettext("Recipient"), nil, email),
-             change(gettext("Message"), nil, gettext("The invoice in PDF and the client link")),
-             sent_before(invoice.email_deliveries)
-           ],
-           &is_nil/1
-         )}
-      else
-        {:refused, reason} ->
-          {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
-
-        {:limited, reason} ->
-          {:refused, [{:sales, id}], reason}
-
-        {:error, _error} ->
-          :error
-      end
     end
   end
 
@@ -1128,6 +1122,35 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp missing_invoice(%{status: :failed, error: error}),
     do: [gettext("The invoice could not be issued"), blank(error)] |> Enum.filter(& &1) |> Enum.join(": ")
+
+  defp preview_email(%{"input" => %{"invoice_id" => id, "recipient_email" => requested}}, earlier, scope)
+       when is_binary(requested) do
+    with {:ok, invoice} <- read(:sales, id, scope, [:email_deliveries]) do
+      with {:ok, email} <- SendInvoiceEmail.recipient(invoice, requested, scope),
+           :ok <- SendInvoiceEmail.limit(invoice, earlier, scope) do
+        {:ok, [{:sales, id}],
+         Enum.reject(
+           [
+             change(gettext("Recipient"), nil, email),
+             change(gettext("Message"), nil, gettext("The invoice in PDF and the client link")),
+             sent_before(invoice.email_deliveries)
+           ],
+           &is_nil/1
+         )}
+      else
+        {:refused, reason} ->
+          {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
+
+        {:limited, reason} ->
+          {:refused, [{:sales, id}], reason}
+
+        {:error, _error} ->
+          :error
+      end
+    end
+  end
+
+  defp preview_email(_arguments, _earlier, _scope), do: :error
 
   # Sending an invoice again is allowed, so the card tells that the buyer has it already.
   defp sent_before(deliveries) do
