@@ -123,8 +123,19 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
 
   defp result(%{issuance: %{phase: :review}} = assigns) do
     ~H"""
-    <%!-- One row at every width: a narrow card makes the labels smaller instead of wrapping. --%>
-    <div :if={@issuance.invoice} class="mbs-0.5 flex items-center justify-end gap-2">
+    <p :if={@issuance.invoice && @issuance.outside_ksef_allowed?} class="text-sm text-grey-600">
+      {Issuance.private_purpose(@issuance.invoice.buyer_display_name_label)}
+      {Issuance.outside_ksef_notice(@issuance.kind)}
+    </p>
+    <%!-- One row at every width: a narrow card makes the labels smaller instead of wrapping. Only the
+    choice of KSeF adds a third button, which wraps. --%>
+    <div
+      :if={@issuance.invoice}
+      class={[
+        "mbs-0.5 flex items-center justify-end gap-2",
+        @issuance.outside_ksef_allowed? && "flex-wrap"
+      ]}
+    >
       <Button.button
         type="button"
         variant="ghost"
@@ -134,7 +145,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
       >{gettext("Reject")}</Button.button>
       <Button.button
         type="button"
-        variant="primary"
+        variant={if @issuance.outside_ksef_allowed?, do: "tertiary", else: "primary"}
         accent="teal"
         class="@max-[27.5rem]:px-2.5 @max-[27.5rem]:text-sm pointer-coarse:min-block-11"
         phx-click="confirm_issuance"
@@ -142,8 +153,23 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
         phx-disable-with={gettext("Issuing…")}
         disabled={not Issuance.confirmable?(@issuance)}
       >
-        <Lucideicons.send class="size-4" aria-hidden="true" />{gettext("Confirm and send to KSeF")}
+        <%= if @issuance.outside_ksef_allowed? do %>
+          {gettext("Issue in KSeF")}
+        <% else %>
+          <Lucideicons.send class="size-4" aria-hidden="true" />{gettext("Confirm and send to KSeF")}
+        <% end %>
       </Button.button>
+      <Button.button
+        :if={@issuance.outside_ksef_allowed?}
+        type="button"
+        variant="primary"
+        accent="teal"
+        class="@max-[27.5rem]:px-2.5 @max-[27.5rem]:text-sm pointer-coarse:min-block-11"
+        phx-click="confirm_issuance_outside_ksef"
+        phx-value-call={@id}
+        phx-disable-with={gettext("Issuing…")}
+        disabled={not Issuance.confirmable_outside_ksef?(@issuance)}
+      >{gettext("Issue outside KSeF")}</Button.button>
     </div>
     """
   end
@@ -165,6 +191,15 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
         {Issuance.status_message(:submitted)}
         <span class="block text-xs wrap-anywhere text-grey-600 tabular-nums">{@issuance.invoice.ksef_number}</span>
       </span>
+    </p>
+    """
+  end
+
+  defp result(%{issuance: %{phase: :outside_ksef}} = assigns) do
+    ~H"""
+    <p class="mbs-0.5 flex items-start gap-2 text-sm text-grey-700" role="status">
+      <Lucideicons.check class="mbs-0.5 size-4 flex-none text-moss-700" aria-hidden="true" />
+      {Issuance.status_message(:outside_ksef)}
     </p>
     """
   end

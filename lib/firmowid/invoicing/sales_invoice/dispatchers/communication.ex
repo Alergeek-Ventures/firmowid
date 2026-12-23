@@ -12,12 +12,12 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication do
   """
   @spec dispatch(
           SalesInvoice.t(),
-          :issued_offline | :ksef_confirmed | :overdue_reminder,
+          :issued_offline | :issued_outside_ksef | :ksef_confirmed | :overdue_reminder,
           Scope.t()
         ) ::
           {:ok, :dispatched | :skipped} | {:error, term()}
   def dispatch(%SalesInvoice{} = invoice, event, scope)
-      when event in [:issued_offline, :ksef_confirmed, :overdue_reminder] do
+      when event in [:issued_offline, :issued_outside_ksef, :ksef_confirmed, :overdue_reminder] do
     Email.dispatch(invoice, event, scope)
     # later add other channels like Slack
   end

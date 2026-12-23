@@ -6,7 +6,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
 
   alias Firmowid.Invoicing.SalesInvoice.EmailRecipientEligibility
   alias Firmowid.Invoicing.Types.ThirdPartyInput
+  alias Firmowid.Ksef.Obligation
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
+  alias FirmowidWeb.Invoicing.SalesInvoices.Components.OutsideKsefConfirmation
 
   @doc """
   Tells whether the invoice can be emailed to the counterparty, for the `counterparty_check`
@@ -65,6 +67,18 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   @doc "Renders the final review shared by the creator and saved invoice drafts."
   @spec invoice_review(map()) :: Phoenix.LiveView.Rendered.t()
   def invoice_review(assigns) do
+    obligation =
+      assigns.preview_invoice
+      |> Map.put(:third_parties, assigns.third_parties)
+      |> Obligation.of_invoice()
+
+    assigns =
+      assign(assigns,
+        obligation: obligation,
+        outside_ksef?: Obligation.outside_ksef_allowed?(obligation),
+        numbered?: String.trim(assigns.invoice_number) != ""
+      )
+
     ~H"""
     <div id="invoice-review" class="relative mx-auto my-4 flex w-full max-w-6xl flex-1 flex-col">
       {render_slot(@back)}
@@ -90,7 +104,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
               next_numbers_by_series={@series_suggestions}
               warnings={@invoice_warnings}
               errors={@invoice_number_errors}
-              submit_event={if @ksef_connected?, do: "send_to_ksef", else: "update_invoice_number"}
+              submit_event={
+                if @ksef_connected? and not @outside_ksef?,
+                  do: "send_to_ksef",
+                  else: "update_invoice_number"
+              }
             />
 
             <.live_component
@@ -108,10 +126,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
             <FirmowidUI.Invoicing.Components.InvoiceNotes.invoice_notes
               invoice_note={@invoice.invoice_note}
               internal_note={@invoice.internal_note}
+              ksef?={not @outside_ksef?}
             />
 
             <InvoiceParties.recipients
-              :if={@third_parties != []}
+              :if={@third_parties != [] and not @outside_ksef?}
               buyer={@invoice.buyer_display_name_label}
               parties={@third_parties}
               class="rounded-lg bg-grey-200/60 p-4"
@@ -130,9 +149,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
                   disabled={!@counterparty_check.valid}
                   class="size-4 rounded border-grey-300 text-teal-600 focus:ring-teal-500 disabled:cursor-not-allowed disabled:opacity-60"
                 />
-                <span>{gettext(
-                  "Email the invoice to the counterparty after receiving the KSeF number"
-                )}</span>
+                <span>
+                  {if @outside_ksef?,
+                    do: gettext("Email the invoice to the counterparty once it is issued"),
+                    else:
+                      gettext("Email the invoice to the counterparty after receiving the KSeF number")}
+                </span>
               </label>
             </form>
 
@@ -166,31 +188,55 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
               </label>
             </form>
 
-            <div class="flex flex-row gap-4 pbs-4">
+            <div class="space-y-3 pbs-4">
+              <p :if={@outside_ksef?} id="outside-ksef-hint" class="text-sm text-grey-600">
+                {gettext("Invoices issued to consumers do not have to be sent to KSeF.")}
+              </p>
               <.button
+                :if={@outside_ksef?}
+                id="issue-outside-ksef-button"
                 type="button"
-                phx-click="save_as_draft"
-                phx-disable-with={pgettext("sales invoice button", "Saving...")}
+                phx-click={show_modal("outside-ksef-confirmation")}
                 class="h-11 w-full"
-                variant="tertiary"
-              >
-                {gettext("Save draft")}
-              </.button>
-              <.button
-                id="confirm-invoice-button"
-                type="button"
-                phx-click="send_to_ksef"
-                phx-disable-with={gettext("Sending...")}
-                class="h-11 w-full"
-                disabled={not @ksef_connected? or String.trim(@invoice_number) == ""}
+                disabled={not @numbered?}
                 variant="primary"
                 accent="teal"
               >
-                {gettext("Save and send to KSeF")}
+                {gettext("Issue outside KSeF")}
               </.button>
+              <div class="flex flex-row gap-4">
+                <.button
+                  type="button"
+                  phx-click="save_as_draft"
+                  phx-disable-with={pgettext("sales invoice button", "Saving...")}
+                  class="h-11 w-full"
+                  variant="tertiary"
+                >
+                  {gettext("Save draft")}
+                </.button>
+                <.button
+                  id="confirm-invoice-button"
+                  type="button"
+                  phx-click="send_to_ksef"
+                  phx-disable-with={gettext("Sending...")}
+                  class="h-11 w-full"
+                  disabled={not @ksef_connected? or not @numbered?}
+                  title={
+                    if @outside_ksef? and not @ksef_connected?,
+                      do: gettext("Connect KSeF before issuing the invoice.")
+                  }
+                  variant={if @outside_ksef?, do: "tertiary", else: "primary"}
+                  accent="teal"
+                >
+                  {gettext("Issue in KSeF")}
+                </.button>
+              </div>
             </div>
+            <p :if={@obligation == :unknown} id="unclear-buyer-notice" class="text-sm text-grey-600">
+              {Gettext.gettext(Firmowid.Gettext, Obligation.refusal(:unknown))}
+            </p>
             <p
-              :if={not @ksef_connected?}
+              :if={not @ksef_connected? and not @outside_ksef?}
               id="ksef-required-notice"
               role="status"
               class="text-sm text-grey-600"
@@ -200,6 +246,26 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
           </div>
         </div>
       </div>
+      <OutsideKsefConfirmation.confirmation
+        :if={@outside_ksef?}
+        number={@invoice_number}
+        buyer={@preview_invoice.buyer_display_name_label}
+      >
+        <:confirm>
+          <.button
+            id="confirm-outside-ksef-button"
+            type="button"
+            phx-click={
+              JS.exec("data-cancel", to: "#outside-ksef-confirmation")
+              |> JS.push("issue_outside_ksef")
+            }
+            variant="special"
+            size="small"
+          >
+            {gettext("Issue outside KSeF")}
+          </.button>
+        </:confirm>
+      </OutsideKsefConfirmation.confirmation>
     </div>
     """
   end

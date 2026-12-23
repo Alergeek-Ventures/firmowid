@@ -23,7 +23,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
   """
   @spec dispatch(
           SalesInvoice.t(),
-          :issued_offline | :ksef_confirmed | :overdue_reminder,
+          :issued_offline | :issued_outside_ksef | :ksef_confirmed | :overdue_reminder,
           Scope.t()
         ) ::
           {:ok, :dispatched | :skipped} | {:error, term()}
@@ -53,14 +53,9 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
     buyer ++ for(%{send_email: true, id: id} <- invoice.third_parties, do: id)
   end
 
-  defp dispatch_to(invoice, event, recipients, scope) when event in [:issued_offline, :ksef_confirmed] do
-    enqueue(
-      invoice,
-      document_delivery_type(invoice),
-      recipients,
-      scope,
-      "KSeF confirmation"
-    )
+  defp dispatch_to(invoice, event, recipients, scope)
+       when event in [:issued_offline, :issued_outside_ksef, :ksef_confirmed] do
+    enqueue(invoice, document_delivery_type(invoice), recipients, scope, "issued invoice")
   end
 
   defp dispatch_to(invoice, :overdue_reminder, recipients, scope) do

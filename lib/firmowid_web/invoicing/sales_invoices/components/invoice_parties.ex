@@ -40,6 +40,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Invoicing.Validations.ValidateThirdParties
   alias Firmowid.Invoicing.WizardState
+  alias Firmowid.Ksef.Obligation
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Management.Utilities.Navigation, as: ManagementNavigation
 
@@ -1313,9 +1314,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         </div>
 
         <aside id="parties-summary" class="flex flex-col">
-          <%!-- A pro forma does not go to KSeF, so nobody sees it there. --%>
+          <%!-- Neither a pro forma nor, by default, a private person's invoice goes to KSeF, so nobody
+          sees it there. --%>
           <section
-            :if={@invoice.ksef_invoice_kind != :pro_forma}
+            :if={@invoice.ksef_invoice_kind != :pro_forma and not outside_ksef?(@invoice, @draft)}
             aria-labelledby="summary-heading"
             class="flex flex-col gap-3"
           >
@@ -1425,6 +1427,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
 
   defp default_text(%{name: name, label: label}),
     do: gettext("Usually on this buyer's invoices: %{name} (%{role}).", name: name, role: label)
+
+  defp outside_ksef?(invoice, draft) do
+    invoice
+    |> Map.put(:third_parties, draft.third_parties)
+    |> Obligation.of_invoice()
+    |> Obligation.outside_ksef_allowed?()
+  end
 
   @doc """
   Who gets the invoice in KSeF and who is only named on it: the buyer, and the third parties

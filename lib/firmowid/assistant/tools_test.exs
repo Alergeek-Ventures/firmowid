@@ -323,6 +323,7 @@ defmodule Firmowid.Assistant.ToolsTest do
         corrected_invoice_id: invoice.id,
         issue_date: ~D[2026-01-06],
         locked_at: ~U[2026-01-06 10:00:00Z],
+        ksef_number: "1111111111-20260106-AAAAAAAAAAAA-AA",
         # A correction keeps an item it removes with a zero quantity.
         sales_invoice_items: [
           %{item | unit_price: Decimal.new(80)},
@@ -369,6 +370,7 @@ defmodule Firmowid.Assistant.ToolsTest do
         corrected_invoice_id: invoice.id,
         issue_date: ~D[2026-01-07],
         locked_at: ~U[2026-01-07 10:00:00Z],
+        ksef_number: "1111111111-20260107-AAAAAAAAAAAA-AA",
         sales_invoice_items: [%{item | unit_price: Decimal.new(80), quantity: Decimal.new(0)}]
       })
     )

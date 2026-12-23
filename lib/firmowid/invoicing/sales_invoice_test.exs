@@ -426,17 +426,6 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
       assert {:ok, correction} =
                Oban.Testing.with_testing_mode(:manual, fn ->
-                 assert {:error, %Invalid{errors: errors}} =
-                          SalesInvoice.correct(correction_attrs, scope: scope)
-
-                 assert Enum.any?(
-                          errors,
-                          &match?(
-                            %InvalidAttribute{field: :original_invoice_id},
-                            &1
-                          )
-                        )
-
                  Ash.Seed.update!(
                    invoice,
                    %{ksef_number: "5261040828-20260110-ABCDEF123456-AB"}

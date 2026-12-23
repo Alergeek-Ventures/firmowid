@@ -105,10 +105,10 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
   end
 
   defp overdue_candidate_base_query(query, today) do
-    Ash.Query.filter(
-      query,
+    query
+    |> Ash.Query.filter(not is_nil(ksef_number) or not is_nil(ksef_exemption))
+    |> Ash.Query.filter(
       not is_nil(invoice_number) and
-        not is_nil(ksef_number) and
         not is_nil(due_date) and
         due_date < ^today and
         skip_invoicing == false and

@@ -156,13 +156,18 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
             </details>
           </div>
         <% true -> %>
-          <h1 class="text-2xl/tight font-medium">{gettext("Invoice issued")}</h1>
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl/tight font-medium">{gettext("Invoice issued")}</h1>
+            <.badge :if={@invoice.ksef_exemption} id="outside-ksef-badge" tone="sales">
+              {gettext("Issued outside KSeF")}
+            </.badge>
+          </div>
       <% end %>
 
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-4">
           <%= cond do %>
-            <% SubmissionInfo.failed?(@submission_info) -> %>
+            <% SubmissionInfo.failed?(@submission_info) or not is_nil(@invoice.ksef_exemption) -> %>
             <% not can_edit?(@invoice, @can_correct?) -> %>
             <% SubmissionInfo.edit_unavailable?(@invoice, @submission_info) -> %>
               <span

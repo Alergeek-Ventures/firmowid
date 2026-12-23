@@ -635,7 +635,9 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
           else: gettext("KSeF is not connected")
         ),
       context:
-        gettext("Until it is connected, you cannot issue sales invoices, and cost invoices do not arrive on their own."),
+        gettext(
+          "Until it is connected, you cannot issue invoices to companies, and cost invoices do not arrive on their own."
+        ),
       person: nil,
       action: gettext("Connect"),
       href: "#"

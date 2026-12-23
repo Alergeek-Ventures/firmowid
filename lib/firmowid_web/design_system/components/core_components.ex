@@ -129,6 +129,34 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
     """
   end
 
+  attr :id, :string, required: true, doc: "the modal's id"
+  attr :title, :string, required: true
+  slot :inner_block, doc: "the description under the title"
+
+  @doc "The title and description of a `large` modal, for its `header`."
+  def modal_heading(assigns) do
+    ~H"""
+    <div class="flex flex-col gap-2">
+      <h3 id={"#{@id}-title"} class="text-xl/[1.3] font-medium text-black">{@title}</h3>
+      <p :if={@inner_block != []} id={"#{@id}-description"} class="text-base/[1.35] text-black">
+        {render_slot(@inner_block)}
+      </p>
+    </div>
+    """
+  end
+
+  attr :class, :any, default: "mt-6"
+  slot :inner_block, required: true
+
+  @doc "A modal's buttons, to the right and 8px apart. On a narrow screen they wrap, the main one on top."
+  def modal_footer(assigns) do
+    ~H"""
+    <div class={["flex flex-wrap-reverse justify-end gap-2", @class]}>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
   @doc """
   Renders a simple form.
 

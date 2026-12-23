@@ -13,7 +13,7 @@ defmodule Firmowid.Invoicing.Calculations.KsefSubmissionStatus do
   @spec load(Ash.Query.t(), keyword(), Context.t()) :: [atom()]
   @impl true
   def load(_query, _opts, _context) do
-    [:id, :ksef_number, :ksef_session_reference_number, :locked_at]
+    [:id, :ksef_number, :ksef_exemption, :ksef_session_reference_number, :locked_at]
   end
 
   @doc "Returns a submission status for each invoice in the supplied order."

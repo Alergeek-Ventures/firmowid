@@ -87,13 +87,14 @@ defmodule Firmowid.Invoicing.WizardState do
     end
 
     action :issue, :struct do
-      description "Save as a draft or issue to KSeF the invoice collected in a browser wizard, then discard its state."
+      description "Save as a draft or issue the invoice collected in a browser wizard, then discard its state."
       constraints instance_of: SalesInvoice
 
       argument :state_id, :uuid_v7, allow_nil?: false
       argument :invoice_number, :string
       argument :draft, :boolean, default: false
       argument :should_send_emails, :boolean, default: false
+      argument :outside_ksef, :boolean, allow_nil?: false, default: false
 
       run IssueWizardState
     end

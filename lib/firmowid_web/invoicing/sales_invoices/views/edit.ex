@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   alias Firmowid.Invoicing.Services.CorrectionReason
   alias Firmowid.Invoicing.Types.SettlementEntryInput
   alias Firmowid.Ksef
+  alias Firmowid.Ksef.Obligation
   alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
@@ -36,6 +37,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview
+  alias FirmowidWeb.Invoicing.SalesInvoices.Components.OutsideKsefConfirmation
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions
   alias FirmowidWeb.Invoicing.SalesInvoices.Views.Creator
   alias FirmowidWeb.Invoicing.Utilities.Navigation
@@ -112,6 +114,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
                corrections: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
                corrected_invoice: [
                  :sales_invoice_items,
+                 :third_parties,
                  corrections: :sales_invoice_items
                ],
                latest_correction: [
@@ -668,13 +671,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     end
   end
 
+  # The correction form's button that issues outside KSeF adds `outside_ksef` to the submitted form.
   def handle_event("send_to_ksef", params, socket) do
     if is_nil(socket.assigns.invoice.invoice_number) and socket.assigns.step == :edit do
       prepare_draft_review(params, socket)
     else
-      submit_and_send(params, socket)
+      submit_and_send(params, socket, params["outside_ksef"] == "true")
     end
   end
+
+  def handle_event("issue_outside_ksef", params, socket), do: submit_and_send(params, socket, true)
 
   def handle_event("back_to_edit", _params, socket) do
     {:noreply, assign(socket, :step, :edit)}
@@ -797,7 +803,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     Map.merge(socket.assigns.form.source.params, Map.take(params, ["invoice_number"]))
   end
 
-  defp submit_and_send(params, socket) do
+  defp submit_and_send(params, socket, outside_ksef?) do
     form_params =
       if socket.assigns.step == :review,
         do: review_params(params, socket),
@@ -813,23 +819,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
     socket = assign(socket, :gross_item_price_inputs, gross_item_price_inputs)
 
-    result = submit_invoice(form_params, socket)
+    result = submit_invoice(form_params, socket, outside_ksef?)
 
     handle_submit_result(result, socket)
   end
 
-  defp submit_invoice(form_params, socket) do
+  defp submit_invoice(form_params, socket, outside_ksef?) do
     invoice = socket.assigns.invoice
     ash_form = socket.assigns.form.source
     form_params = normalize_price_input_params(form_params)
 
     if is_nil(invoice.invoice_number) do
-      issue_draft(invoice, form_params, ash_form, socket.assigns.ash_scope)
+      issue_draft(invoice, form_params, ash_form, outside_ksef?, socket.assigns.ash_scope)
     else
-      original =
-        if invoice.ksef_invoice_kind == :kor, do: invoice.corrected_invoice, else: invoice
+      form_params =
+        Map.merge(form_params, %{
+          "original_invoice_id" => original_invoice(invoice).id,
+          "outside_ksef" => outside_ksef?
+        })
 
-      form_params = Map.put(form_params, "original_invoice_id", original.id)
       AshPhoenix.Form.submit(ash_form, params: form_params)
     end
   end
@@ -856,7 +864,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     {:noreply,
      socket
      |> assign_form_with_preview(form)
-     |> put_flash(:error, gettext("Correct the errors in the form."))}
+     |> put_flash(:error, form_error_message(form))}
   end
 
   defp handle_submit_result({:error, error}, socket) do
@@ -870,13 +878,21 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     {:noreply, put_flash(socket, :error, get_error_message(error))}
   end
 
+  # The form has no field to show this one next to.
+  defp form_error_message(form) do
+    case Enum.find(form.source.errors, &match?(%{field: :outside_ksef}, &1)) do
+      nil -> gettext("Correct the errors in the form.")
+      error -> translate_error({error.message, Map.get(error, :vars, [])})
+    end
+  end
+
   # The view sets original_invoice_id, so its errors come from the state of the corrected
   # invoice, not from what the user typed. Errors other than validation are unexpected.
   defp state_error?(%{class: :invalid, field: :original_invoice_id}), do: true
   defp state_error?(%{class: :invalid}), do: false
   defp state_error?(_error), do: true
 
-  defp issue_draft(invoice, form_params, ash_form, scope) do
+  defp issue_draft(invoice, form_params, ash_form, outside_ksef?, scope) do
     if String.trim(form_params["invoice_number"] || "") == "" do
       form =
         ash_form
@@ -898,7 +914,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
             String.trim(form_params["invoice_number"])
           )
 
-        Invoicing.finalize_sales_invoice_draft(invoice, %{input: input},
+        Invoicing.finalize_sales_invoice_draft(
+          invoice,
+          %{input: input, outside_ksef: outside_ksef?},
           scope: scope,
           context: %{analytics_source: :draft}
         )
@@ -923,6 +941,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     |> assign(:form, phoenix_form)
     |> assign(:preview_invoice, preview_invoice)
     |> assign(:stale_preview_invoice?, stale?)
+    |> assign(:outside_ksef?, correction_outside_ksef?(socket.assigns.invoice, preview_invoice))
     |> maybe_auto_fill_correction_reason()
   end
 
@@ -935,7 +954,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       if is_nil(invoice.invoice_number) do
         Invoicing.preview_sales_invoice(%{invoice: input, invoice_id: invoice.id}, scope: scope)
       else
-        original = invoice.corrected_invoice || invoice
+        original = original_invoice(invoice)
 
         # The correction sets its own kind, which the input of a new invoice does not take.
         Invoicing.preview_sales_invoice_correction(
@@ -1074,6 +1093,19 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
 
   # --- Helpers ---
 
+  # A correction is edited too: the next one corrects the same original.
+  defp original_invoice(invoice), do: invoice.corrected_invoice || invoice
+
+  # The review of a draft decides it by itself.
+  defp correction_outside_ksef?(%{invoice_number: nil}, _preview), do: false
+
+  defp correction_outside_ksef?(invoice, preview) do
+    invoice
+    |> original_invoice()
+    |> Obligation.of_correction(preview)
+    |> Obligation.outside_ksef_allowed?()
+  end
+
   defp parse_date(nil), do: nil
   defp parse_date(""), do: nil
   defp parse_date(%Date{} = d), do: d
@@ -1112,7 +1144,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   defp not_editable_message(%SalesInvoice{ksef_number: nil, ksef_offline_xml: xml}) when is_binary(xml),
     do: SubmissionInfo.awaiting_ksef_message()
 
-  defp not_editable_message(%SalesInvoice{ksef_number: nil}), do: SubmissionInfo.outside_ksef_message()
+  defp not_editable_message(%SalesInvoice{ksef_number: nil, ksef_exemption: nil, ksef_invoice_kind: :kor}),
+    do: SubmissionInfo.correction_before_ksef_message()
 
   defp not_editable_message(%SalesInvoice{ksef_invoice_kind: :vat}) do
     gettext("This invoice cannot be edited — it has corrections. Edit the latest correction.")

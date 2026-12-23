@@ -90,6 +90,11 @@ msgstr ""
 msgid "%{app} will lose access to your companies' data at once. To restore access, connect the app again and give consent."
 msgstr ""
 
+#: lib/firmowid_ui/invoicing/issuance.ex
+#, elixir-autogen, elixir-format
+msgid "%{buyer} buys for their own use, not for a business."
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "%{buyer} · NIP %{tax_id}"
@@ -1077,6 +1082,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "A plan is ready for your decision."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
+#, elixir-autogen, elixir-format
+msgid "A private individual buys for their own use. If they buy for their business, choose a company."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -3043,6 +3053,7 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/design_system/components/core_components.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/sales_invoices/components/outside_ksef_confirmation.ex
 #: lib/firmowid_web/organization/components/onboarding_header.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/organization/views/index.ex
@@ -5115,6 +5126,7 @@ msgstr ""
 
 #: lib/firmowid_ui/invoicing/components/issuance.ex
 #: lib/firmowid_ui/invoicing/issuance.ex
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #, elixir-autogen, elixir-format
 msgid "Connect KSeF before issuing the invoice."
 msgstr ""
@@ -7745,11 +7757,17 @@ msgstr ""
 msgid "Email sending error"
 msgstr ""
 
-#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Email the invoice to the counterparty after receiving the KSeF number"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Email the invoice to the counterparty once it is issued"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
@@ -9473,6 +9491,11 @@ msgstr ""
 msgid "Go to the invoice"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Go to the preview"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "GoCardless SAS, Paris (Open Banking provider, supervised by ACPR)"
@@ -10532,6 +10555,7 @@ msgstr ""
 msgid "Invoice is being sent"
 msgstr ""
 
+#: lib/firmowid_ui/invoicing/issuance.ex
 #: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_status.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
@@ -10736,6 +10760,12 @@ msgstr ""
 msgid "Invoices in 33 currencies"
 msgstr ""
 
+#: lib/firmowid_ui/invoicing/components/issuance.ex
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "Invoices issued to consumers do not have to be sent to KSeF."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/nip.ex
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
@@ -10869,10 +10899,25 @@ msgstr ""
 msgid "Issue by hand"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/outside_ksef_confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Issue correction %{number} outside KSeF?"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Issue correction in KSeF"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Issue correction invoice"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Issue correction outside KSeF"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -10890,15 +10935,35 @@ msgstr ""
 msgid "Issue date:"
 msgstr ""
 
+#: lib/firmowid_ui/invoicing/components/issuance.ex
+#: lib/firmowid_web/assistant/components/invoice.ex
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "Issue in KSeF"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/shortcuts.ex
 #: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Issue invoice"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/outside_ksef_confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Issue invoice %{number} outside KSeF?"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Issue like last time"
+msgstr ""
+
+#: lib/firmowid_ui/invoicing/components/issuance.ex
+#: lib/firmowid_web/assistant/components/invoice.ex
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Issue outside KSeF"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/pro_formas/components/pro_forma_review.ex
@@ -10961,6 +11026,13 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Issued offline, to send by %{date}"
+msgstr ""
+
+#: lib/firmowid_ui/invoicing/issuance.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
+#, elixir-autogen, elixir-format
+msgid "Issued outside KSeF"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -11042,6 +11114,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "It helps the Customer respond to requests from data subjects. A request that reaches the Service Provider is passed on to the Customer and not answered by the Service Provider itself."
+msgstr ""
+
+#: lib/firmowid/ksef/obligation.ex
+#, elixir-autogen, elixir-format
+msgid "It is unclear whether the buyer is a private person or a business. Correct the buyer's details, or issue the invoice in KSeF."
 msgstr ""
 
 #: lib/firmowid_web/auth/components/auth_page.ex
@@ -16417,12 +16494,6 @@ msgstr ""
 msgid "Save and adjust sessions"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
-#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
-#, elixir-autogen, elixir-format
-msgid "Save and send to KSeF"
-msgstr ""
-
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Save and stop"
@@ -19380,6 +19451,11 @@ msgstr ""
 msgid "The correction reason can be at most 256 characters"
 msgstr ""
 
+#: lib/firmowid_ui/invoicing/issuance.ex
+#, elixir-autogen, elixir-format
+msgid "The correction will be issued without being sent to KSeF. Its data cannot be edited afterwards. Changes will require another correction."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "The correspondence address is the same as the company address"
@@ -19911,11 +19987,6 @@ msgstr ""
 
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
-msgid "The invoice was issued outside KSeF — it cannot be edited or corrected."
-msgstr ""
-
-#: lib/firmowid/ksef/submission_info.ex
-#, elixir-autogen, elixir-format
 msgid "The invoice was not found"
 msgstr ""
 
@@ -19932,6 +20003,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice was sent to KSeF."
+msgstr ""
+
+#: lib/firmowid_ui/invoicing/issuance.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice will be issued without being sent to KSeF. Its data cannot be edited afterwards. Changes will require a correction invoice."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -20905,6 +20981,11 @@ msgstr ""
 msgid "This invoice is still a draft. Once you issue it, Firmowid will start looking for payments that may settle it."
 msgstr ""
 
+#: lib/firmowid/ksef/obligation.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice must be issued in KSeF."
+msgstr ""
+
 #: lib/firmowid_ui/invoicing/components/invoice_number.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice number already exists."
@@ -20913,6 +20994,11 @@ msgstr ""
 #: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice reached its limit of e-mails sent on request: %{limit} in total. It cannot be sent again."
+msgstr ""
+
+#: lib/firmowid/ksef/submission_info.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice was already corrected before KSeF was mandatory. Issue its next correction in the taxpayer's application (Aplikacja Podatnika KSeF)."
 msgstr ""
 
 #: lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
@@ -21999,7 +22085,7 @@ msgstr ""
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
-msgid "Until it is connected, you cannot issue sales invoices, and cost invoices do not arrive on their own."
+msgid "Until it is connected, you cannot issue invoices to companies, and cost invoices do not arrive on their own."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -22412,6 +22498,12 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
 msgid "View timesheet"
+msgstr ""
+
+#: lib/firmowid_ui/invoicing/components/invoice_notes.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#, elixir-autogen, elixir-format
+msgid "Visible on the invoice (invoice footer)"
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/components/invoice_notes.ex

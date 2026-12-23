@@ -179,7 +179,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
     end
   end
 
-  defp own_pending?(%SalesInvoice{ksef_number: nil, locked_at: locked_at}), do: not is_nil(locked_at)
+  # One issued outside KSeF is locked too, but KSeF never gets it.
+  defp own_pending?(%SalesInvoice{ksef_number: nil, ksef_exemption: nil, locked_at: locked_at}), do: not is_nil(locked_at)
 
   defp own_pending?(_invoice), do: false
 

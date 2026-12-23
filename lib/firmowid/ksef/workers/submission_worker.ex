@@ -261,6 +261,10 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     "pending_ref:" <> invoice_reference
   end
 
+  # A retried job of an attempt before the invoice was issued outside KSeF, where it stays.
+  defp load_invoice_state(%SalesInvoice{ksef_exemption: exemption}, _job) when not is_nil(exemption),
+    do: {:error, :invoice_already_submitted}
+
   defp load_invoice_state(invoice, job) do
     case pending_verification_context(invoice) do
       {:ok, session_reference, invoice_reference} ->

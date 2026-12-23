@@ -767,6 +767,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   piece_id="ksef-id"
                   mono
                 />
+                <InvoicePage.detail_row :if={@invoice.ksef_exemption} label={gettext("KSeF")}>
+                  <.badge id="outside-ksef-badge" tone="sales" class="self-start">
+                    {gettext("Issued outside KSeF")}
+                  </.badge>
+                </InvoicePage.detail_row>
                 <InvoicePage.detail_row
                   :if={SubmissionInfo.awaiting_ksef?(@invoice)}
                   label={gettext("KSeF")}
@@ -1071,34 +1076,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     """
   end
 
-  attr :id, :string, required: true
-  attr :title, :string, required: true
-  slot :inner_block
-
-  # The header of Figma's "Duży Modal Container", as in the payment details modal.
-  defp modal_heading(assigns) do
-    ~H"""
-    <div class="flex flex-col gap-2">
-      <h3 id={"#{@id}-title"} class="text-xl/[1.3] font-medium text-black">{@title}</h3>
-      <p :if={@inner_block != []} id={"#{@id}-description"} class="text-base/[1.35] text-black">
-        {render_slot(@inner_block)}
-      </p>
-    </div>
-    """
-  end
-
-  attr :class, :any, default: "mt-6"
-  slot :inner_block, required: true
-
-  # Buttons to the right, 8px apart. On a narrow screen they wrap, the main one on top.
-  defp modal_footer(assigns) do
-    ~H"""
-    <div class={["flex flex-wrap-reverse justify-end gap-2", @class]}>
-      {render_slot(@inner_block)}
-    </div>
-    """
-  end
-
   # The client link item is for an issued invoice. Only a writer can create the link;
   # anyone can see an existing one.
   defp share_link_visible?(invoice, can_write_invoicing?),
@@ -1238,7 +1215,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp amount_label(_invoice, :refund), do: gettext("Total to refund")
   defp amount_label(_invoice, _state), do: gettext("To receive")
 
-  defp edit_label(%{ksef_number: nil}), do: gettext("Edit invoice")
+  defp edit_label(%{is_draft: true}), do: gettext("Edit invoice")
   defp edit_label(_invoice), do: gettext("Issue correction invoice")
 
   defp buyer_vat_problem(snapshot, scope) do
