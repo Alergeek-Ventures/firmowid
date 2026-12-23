@@ -50,8 +50,8 @@
 :where(.fw-badge[data-tone="cost"]) { @apply bg-rust-200 text-rust-900; }
 :where(.fw-badge[data-tone="sales"]) { @apply bg-teal-200 text-teal-900; }
 /* FirmowidWeb.DesignSystem.Components.CoreComponents.radio_group/1 */
-:where(.fw-radio-group[data-size="medium"] .fw-radio-group-option) { @apply text-lg; }
-:where(.fw-radio-group[data-size="big"] .fw-radio-group-option) { @apply text-2xl; }
+:where(.fw-radio-group[data-size="medium"] .fw-radio-group-option) { @apply text-lg in-data-invoice-screen:leading-tight; }
+:where(.fw-radio-group[data-size="big"] .fw-radio-group-option) { @apply text-2xl in-data-invoice-screen:leading-tight; }
 :where(.fw-radio-group[data-size="medium"] .fw-radio-group-icon) { @apply size-5; }
 :where(.fw-radio-group[data-size="big"] .fw-radio-group-icon) { @apply size-6; }
 /* FirmowidWeb.DesignSystem.Components.CoreComponents.switch/1 */
