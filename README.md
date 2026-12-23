@@ -675,7 +675,11 @@ Sekrety CI utrzymujemy w Infisicalu.
 
 Job `Docker image build` w `ci.yml` używa Buildx `gha` cache o zakresie
 `firmowid-app`, w trybie `max`, obejmującym również pośrednie warstwy zależności.
-Cache eksportuje tylko `main`, a merge queue go tylko odczytuje. PR-y pomijają ten job,
+Cache eksportuje tylko `main`, a merge queue go tylko odczytuje. Na `main` job działa
+tylko, gdy push zmienił wejścia warstw zależności (Containerfile.app, `.dockerignore`,
+`mix.exs`/`mix.lock`, `config/config.exs`/`config/prod.exs`, `native/script/**` oraz
+manifesty npm z `assets/`); pozostałe pushe zostawiają te warstwy w cache bez przebudowy.
+PR-y pomijają ten job,
 więc obraz sprawdza dopiero merge queue: odciąża to współdzielone runnery `selenge`. Kosztowne `mix deps.compile` jest wykonywane przed
 kopiowaniem źródeł npm i assetów; `npm ci` zależy tylko od manifestów. Pełne
 źródła assetów są kopiowane po `mix compile`, przed budowaniem assetów.

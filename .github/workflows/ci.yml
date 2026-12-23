@@ -27,11 +27,22 @@ jobs:
   # without Credo, Gettext extraction, Dialyzer, the Docker check, the full test suite and the
   # Sentry release. A renamed file counts with both paths. The compare API lists at most
   # 300 files, so a longer list counts as more than content.
+  #
+  # The same file list also decides whether a push to main rebuilds the Docker image to
+  # export fresh dependency layers (the docker-cache output). Only those layers are worth
+  # refreshing on main: the ones copied before mix deps.compile (the Containerfile and
+  # .dockerignore, mix.exs and mix.lock, config/config.exs and config/prod.exs), the Rust
+  # program in the script stage (native/script) and the npm manifests copied before
+  # npm ci (assets/package.json, assets/package-lock.json, assets/.npmrc and
+  # assets/patches). Source layers below them change with almost every commit and the
+  # merge queue rebuilds them anyway. When the compare cannot tell (API trouble, a first
+  # push, more than 300 files) the push takes the full path and rebuilds, as before.
   changes:
     name: Detect content-only changes
     runs-on: linux-secure-small-x64
     outputs:
       content-only: ${{ steps.changes.outputs.content-only }}
+      docker-cache: ${{ steps.changes.outputs.docker-cache }}
     steps:
       - name: Compare changed files with the content paths
         id: changes
@@ -41,12 +52,23 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" \
-            --jq 'if (.files | length) >= 300 then "too-many" else .files[] | .filename, (.previous_filename // empty) end')
-          if grep -Evq '^priv/(guides/|landing/|static/(landing/|images/(guides|landing)/|llms\.txt$))' <<< "$files"; then
+          if files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" \
+            --jq 'if (.files | length) >= 300 then "too-many" else .files[] | .filename, (.previous_filename // empty) end'); then
+            known=true
+          else
+            known=false
+            files=""
+          fi
+          if [ "$known" = false ] || grep -Evq '^priv/(guides/|landing/|static/(landing/|images/(guides|landing)/|llms\.txt$))' <<< "$files"; then
             echo "content-only=false" >> "$GITHUB_OUTPUT"
           else
             echo "content-only=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$known" = false ] || [ "$files" = "too-many" ] || \
+            grep -Eq '^(deployment/Containerfile\.app|\.dockerignore|mix\.(exs|lock)|config/(config|prod)\.exs|native/script/|assets/(package\.(json|lock\.json)|\.npmrc|patches/))' <<< "$files"; then
+            echo "docker-cache=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docker-cache=false" >> "$GITHUB_OUTPUT"
           fi
 
   translations:
@@ -243,7 +265,8 @@ jobs:
             ghcr.io/alergeek-ventures/firmowid/gotenberg:containerfile-${{ needs.main-images.outputs.gotenberg-containerfile-hash }}
 
   # The merge queue pushes the exact commit its merge_group run already tested, so its
-  # pushes skip verification; the Dialyzer and Docker jobs still run to refresh main's caches.
+  # pushes skip verification; the Dialyzer job still runs to refresh main's caches, and the
+  # Docker job runs when a dependency layer changed (see the changes job).
   # A direct push, such as an admin bypassing the queue, is verified in full.
   build:
     name: Build and Test
@@ -944,8 +967,11 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=selenge-ci-cache" | jq -er .value > "$dir/.commit-request"
           echo "Committed main $GITHUB_SHA ($(du -sh "$dir" | cut -f1))."
 
-  # On main this build also exports the layer cache. Content-only changes skip it: content
-  # cannot break the image build, and Coolify builds the deployed image itself.
+  # On main this build also exports the layer cache, so a push runs it only when the push
+  # changed an input of the dependency layers the merge queue reads from that cache (the
+  # changes job's docker-cache output); a source-only push leaves those layers untouched
+  # and cached. Content-only changes skip it: content cannot break the image build, and
+  # Coolify builds the deployed image itself.
   # Pull requests skip it too, and the merge queue checks the image before merging: on
   # 2026-12-14 the pull request builds took 6.4 of the 50 busy-hours (13-18 UTC) on the
   # selenge runners, whose CPU is the bottleneck then. The skipped required check passes.
@@ -953,7 +979,8 @@ jobs:
     name: Docker image build
     if: >-
       ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' &&
-          github.event_name != 'pull_request' }}
+          github.event_name != 'pull_request' &&
+          (github.event_name != 'push' || needs.changes.outputs.docker-cache == 'true') }}
     needs: [changes, translations]
     runs-on: linux-secure-big-x64
     steps:
