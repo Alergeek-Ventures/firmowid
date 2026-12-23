@@ -9,6 +9,7 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
   alias Firmowid.Blobs.Blob
   alias Firmowid.Payroll
   alias Firmowid.Payroll.UserEmploymentContract
+  alias Firmowid.Payroll.Workers.EmployeeReminderWorker
   alias Firmowid.Payroll.Workers.EmploymentContractEmailWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -70,6 +71,58 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
       assert {:ok, [listed_contract]} = Payroll.list_employment_contracts(scope: cleanup_scope)
       assert listed_contract.id == contract.id
       assert {:ok, []} = UserEmploymentContract.read(scope: cleanup_scope)
+    end
+  end
+
+  describe "remind_employee/3" do
+    test "an admin's reminder of a contract goes out once in a few days, while it waits for the signature",
+         %{
+           employee: employee,
+           org_id: org_id,
+           admin_scope: admin_scope,
+           employee_scope: employee_scope,
+           processor_scope: processor_scope
+         } do
+      contract = contract_fixture!(employee, processor_scope, %{})
+
+      assert {:error, %Forbidden{}} =
+               Payroll.remind_employee(:contract, contract.id, scope: employee_scope)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert {:ok, :sent} = Payroll.remind_employee(:contract, contract.id, scope: admin_scope)
+
+        assert {:ok, :sent_recently} =
+                 Payroll.remind_employee(:contract, contract.id, scope: admin_scope)
+
+        assert [_job] = all_enqueued(worker: EmployeeReminderWorker)
+      end)
+
+      args = %{about: "contract", record_id: contract.id, organization_id: org_id}
+      assert {:ok, [email]} = perform_job(EmployeeReminderWorker, args)
+      assert email.to == [{"", to_string(employee.email)}]
+
+      Payroll.submit_signed!(contract, signed_upload_path!(), "signed.pdf", scope: employee_scope)
+      assert :ok = perform_job(EmployeeReminderWorker, args)
+    end
+
+    test "a reminder of the account number goes out only while it is missing", %{
+      employee: employee,
+      org_id: org_id
+    } do
+      args = %{about: "payout_details", record_id: employee.member.id, organization_id: org_id}
+
+      assert {:ok, [email]} = perform_job(EmployeeReminderWorker, args)
+      assert email.to == [{"", to_string(employee.email)}]
+
+      employee.member
+      |> Ash.Changeset.for_update(:update_profile, %{}, scope: scope(employee))
+      |> Ash.Changeset.force_change_attribute(
+        :bank_account_number,
+        "PL61109010140000071219812874"
+      )
+      |> Ash.update!()
+
+      assert :ok = perform_job(EmployeeReminderWorker, args)
     end
   end
 
