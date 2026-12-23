@@ -41,7 +41,7 @@ jobs:
   benchmark-translations:
     name: Export existing main HEAD catalog (read only)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark }}
-    runs-on: selenge
+    runs-on: linux-secure-big-x64
     permissions:
       contents: read
     outputs:
@@ -101,15 +101,15 @@ jobs:
           (inputs.catalog-version != '' || needs.translations.result == 'success' || needs.benchmark-translations.result == 'success') }}
 
     # Pull requests and the merge queue take the first free runner on selenge or on the office
-    # Macs' Linux VMs (linux-any: amd64 or arm64; both have Docker and an arm64-capable
+    # Macs' Linux VMs (linux-secure-big-any: amd64 or arm64; both have Docker and an arm64-capable
     # SeaweedFS image). A direct push to main and the coverage benchmark stay on selenge.
     # A pull request from this repository may also run on a lent Mac (linux-lend-big-any); the merge
     # queue may not, so what lands on main was always tested on our own machines.
     # Neither may a second attempt: the first may have lost its Mac (rerun-interrupted.yml).
     runs-on: >-
       ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1 && 'linux-lend-big-any'
-          || (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-any'
-          || 'selenge' }}
+          || (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-secure-big-any'
+          || 'linux-secure-big-x64' }}
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 120 || 360 }}
 
     needs:
@@ -267,7 +267,7 @@ jobs:
     # The unused translations branch is skipped; do not propagate that to reporting.
     # Only pull requests get the coverage comment; other runs would occupy a runner for nothing.
     if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name == 'pull_request' && !inputs.content-only }}
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     needs: build
     permissions:
       actions: read

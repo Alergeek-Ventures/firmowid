@@ -39,7 +39,7 @@ jobs:
     # Coolify's API is reachable only over the tailnet, and only from selenge's runners, so
     # the production deploy credentials run on a runner that shares a kernel with pull
     # request jobs. The job only calls Infisical and Coolify: a small runner is enough.
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     environment: production
 
     steps:
@@ -77,7 +77,7 @@ jobs:
     name: Deploy Gotenberg
     if: github.ref == 'refs/heads/main' && vars.COOLIFY_GOTENBERG_UUID != ''
     # Like the deploy above: only selenge's runners reach Coolify's API.
-    runs-on: selenge-small
+    runs-on: linux-secure-small-x64
     environment: production
     # A stuck deployment would hold the deploy-production concurrency group, and later deploys.
     timeout-minutes: 15

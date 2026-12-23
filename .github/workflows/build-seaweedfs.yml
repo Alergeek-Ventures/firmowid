@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build-and-push:
     name: Build and push SeaweedFS S3 image
-    runs-on: selenge
+    runs-on: linux-secure-big-x64
 
     permissions:
       contents: read
