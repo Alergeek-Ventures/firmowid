@@ -198,13 +198,13 @@ defmodule FirmowidWeb.Invoicing.ProFormas.ProFormasTest do
     {:ok, _pro_forma} = issue(admin, "PF/AC/1/2026")
     {:ok, _pro_forma} = issue(admin, "04/12/2026/B")
 
-    assert Invoicing.get_next_pro_forma_numbers_for_series(~D[2026-12-22], scope: scope) == %{
-             {:yearly, "PF"} => "PF/1/2026",
-             {:yearly, "PF/AC"} => "PF/AC/2/2026",
-             {:yearly, "PROFORMA"} => "PROFORMA/1/2026",
-             {:monthly, "PF"} => "01/12/2026/PF",
-             {:monthly, "B"} => "05/12/2026/B"
-           }
+    assert Invoicing.get_next_pro_forma_numbers_for_series(~D[2026-12-22], scope: scope) == [
+             "05/12/2026/B",
+             "PF/AC/2/2026",
+             "PF/1/2026",
+             "PROFORMA/1/2026",
+             "01/12/2026/PF"
+           ]
   end
 
   test "other companies and employees do not see a pro forma, and the invoicing role only reads it",

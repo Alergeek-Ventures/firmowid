@@ -6,7 +6,7 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
 
   attr :invoice_number, :string, required: true
   attr :label, :string, default: nil, doc: "names the number of a document that is not an invoice"
-  attr :next_numbers_by_series, :map, default: %{}
+  attr :next_numbers, :list, default: [], doc: "the next number of each format on offer, in order"
   attr :warnings, :list, default: [], doc: "Results of `SalesInvoice.validate_number/4`."
   attr :errors, :list, default: []
   attr :submit_event, :string, default: "update_invoice_number"
@@ -37,11 +37,11 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNumber do
       <p :for={error <- @errors} class="text-sm text-brick-600" role="alert">
         {error_message(error)}
       </p>
-      <div :if={@warnings == [] and @next_numbers_by_series != %{}} class="flex flex-wrap gap-2">
+      <div :if={@warnings == [] and @next_numbers != []} class="flex flex-wrap gap-2">
         <%!-- TODO(design-review): provisional (DSL migration): chosen series now teal-500 border and teal-700
           text, others grey-600 text (before: plain tertiary and outline). Alternative: drop the classes. --%>
         <.button
-          :for={{_sequence, next_number} <- Enum.sort(@next_numbers_by_series)}
+          :for={next_number <- @next_numbers}
           type="button"
           phx-click="select_invoice_series"
           phx-value-number={next_number}

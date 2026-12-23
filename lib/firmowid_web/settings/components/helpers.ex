@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Settings.Components.Helpers do
 
   import FirmowidWeb.Settings.Components.EditButton
 
+  alias Firmowid.TimeFormatter
   alias Phoenix.LiveView.Rendered
 
   @timezone "Europe/Warsaw"
@@ -82,6 +83,45 @@ defmodule FirmowidWeb.Settings.Components.Helpers do
     </.settings_field>
     """
   end
+
+  @doc """
+  Renders the simulated numbers of the next invoices, as
+  `Firmowid.Invoicing.upcoming_sales_invoice_numbers/4` gives them, a month in a line. In a wide
+  `numbers` container it takes three columns of its parent's grid instead, whose header names the
+  months. The first number stands out: it is the one the next invoice gets.
+  """
+  @spec upcoming_numbers(map()) :: Rendered.t()
+  attr :id, :string, required: true
+  attr :months, :list, required: true
+
+  def upcoming_numbers(assigns) do
+    ~H"""
+    <dl
+      id={@id}
+      class="grid grid-cols-[auto_auto_auto] justify-start gap-x-4 gap-y-1 text-sm @3xl/numbers:col-span-3 @3xl/numbers:grid-cols-subgrid @3xl/numbers:justify-stretch @3xl/numbers:gap-x-6"
+    >
+      <div
+        :for={{{date, numbers}, row} <- Enum.with_index(@months)}
+        class="col-span-3 grid grid-cols-subgrid @3xl/numbers:col-span-1 @3xl/numbers:grid-cols-1 @3xl/numbers:gap-y-1"
+      >
+        <dt class="role-secondary @3xl/numbers:sr-only">{month_label(date, "LLL y")}</dt>
+        <dd
+          :for={{number, index} <- Enum.with_index(numbers)}
+          class={[
+            "break-all",
+            if(row == 0 and index == 0, do: "font-medium text-grey-900", else: "text-grey-700")
+          ]}
+        >
+          {number}
+        </dd>
+      </div>
+    </dl>
+    """
+  end
+
+  @doc "Names a month in the user's language: Styczeń 2027 for `LLLL y`, Sty 2027 for `LLL y`."
+  @spec month_label(Date.t(), String.t()) :: String.t()
+  def month_label(date, format), do: date |> TimeFormatter.format_date(format) |> String.capitalize()
 
   @doc "Shows a missing value as a dash."
   @spec present(term()) :: String.t()

@@ -542,22 +542,16 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     issue_date = LocalDate.today()
     scope = socket.assigns.ash_scope
     actor = socket.assigns.current_user
+    buyer_type = socket.assigns.invoice.buyer_type
 
-    invoice_number =
-      SalesInvoice.get_next_number!(issue_date, nil, nil,
-        actor: actor,
-        scope: scope
-      )
-
-    # Get suggestions for every numbering sequence (monthly, monthly /A, yearly, initials yearly, plus any existing)
-    series_suggestions =
-      Invoicing.get_next_numbers_for_series(issue_date,
-        actor: actor,
-        scope: scope
-      )
+    # The first one continues the organization's numbering for this kind of buyer.
+    [invoice_number | _] =
+      series_suggestions =
+      Invoicing.get_next_numbers_for_series(issue_date, [scope: scope], buyer_type: buyer_type)
 
     # Validate initial invoice number
-    invoice_warnings = number_warnings(String.trim(invoice_number), issue_date, actor, scope)
+    invoice_warnings =
+      number_warnings(String.trim(invoice_number), issue_date, buyer_type, actor, scope)
 
     setup_preview(socket, invoice_number,
       series_suggestions: series_suggestions,
@@ -1322,7 +1316,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
             preview_invoice.issue_date,
             scope
           ),
-        else: number_warnings(String.trim(invoice_number), preview_invoice.issue_date, actor, scope)
+        else:
+          number_warnings(
+            String.trim(invoice_number),
+            preview_invoice.issue_date,
+            preview_invoice.buyer_type,
+            actor,
+            scope
+          )
       )
     )
   end
@@ -1418,10 +1419,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   defp maybe_clear_should_send_emails(socket, _check), do: assign(socket, :should_send_emails, false)
 
-  defp number_warnings("", _issue_date, _actor, _scope), do: []
+  defp number_warnings("", _issue_date, _buyer_type, _actor, _scope), do: []
 
-  defp number_warnings(number, issue_date, actor, scope),
-    do: SalesInvoice.validate_number!(number, issue_date, nil, actor: actor, scope: scope)
+  defp number_warnings(number, issue_date, buyer_type, actor, scope),
+    do: SalesInvoice.validate_number!(number, issue_date, nil, %{buyer_type: buyer_type}, actor: actor, scope: scope)
 
   defp pro_forma_number_warnings(number, issue_date, scope) do
     case Invoicing.list_pro_formas!(%{number: number}, scope: scope) do
@@ -1433,7 +1434,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
       _taken ->
         suggestions = Invoicing.get_next_pro_forma_numbers_for_series(issue_date, scope: scope)
-        [{:duplicate, suggestions |> Enum.sort() |> Enum.map(fn {_sequence, next} -> next end)}]
+        [{:duplicate, suggestions}]
     end
   end
 

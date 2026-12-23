@@ -57,7 +57,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
     connection: nil,
     invoice_number: "",
     invoice_warnings: [],
-    next_numbers_by_series: %{},
+    next_numbers: [],
     errors: [],
     submission_info: nil,
     # Whether the user may choose to issue the document outside KSeF.
@@ -307,6 +307,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
              invoice.issue_date,
              series(issuance),
              action_arguments(issuance)["invoice_id"],
+             %{buyer_type: invoice.buyer_type},
              scope: scope
            ),
          {:ok, obligation} <- obligation(issuance, invoice, scope) do
@@ -318,9 +319,10 @@ defmodule FirmowidUI.Invoicing.Issuance do
           | invoice: Map.merge(invoice, issuance.edited_notes || %{}),
             outside_ksef_allowed?: Obligation.outside_ksef_allowed?(obligation),
             invoice_number: number,
-            next_numbers_by_series:
+            next_numbers:
               Invoicing.get_next_numbers_for_series(invoice.issue_date, [scope: scope],
-                omit_invoice_id: action_arguments(issuance)["invoice_id"]
+                omit_invoice_id: action_arguments(issuance)["invoice_id"],
+                buyer_type: invoice.buyer_type
               ),
             phase: :review,
             errors: []
@@ -381,6 +383,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
       number,
       issuance.invoice.issue_date,
       action_arguments(issuance)["invoice_id"],
+      %{buyer_type: issuance.invoice.buyer_type},
       scope: scope
     )
   end

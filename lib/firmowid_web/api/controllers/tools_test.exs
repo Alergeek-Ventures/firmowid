@@ -7,7 +7,7 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Invoicing.SalesInvoice.Numbering
+  alias Firmowid.Invoicing.SalesInvoice.NumberFormat
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Workers.SubmissionWorker
@@ -87,7 +87,10 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
       assert paid_on == Date.to_iso8601(today)
 
       invoice = invoice(response, admin)
-      assert invoice.invoice_number == Numbering.next_number([], :monthly, today, nil)
+
+      assert invoice.invoice_number ==
+               NumberFormat.number(NumberFormat.standard(:monthly), 1, today)
+
       assert invoice.buyer_type == :individual
       assert invoice.paid_on == today
       assert invoice.sale_date == today
@@ -176,7 +179,9 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
       invoice = invoice(response, admin)
       assert invoice.buyer_country == "PL"
       assert invoice.invoice_type == :poland
-      assert invoice.invoice_number == Numbering.next_number([], :monthly, LocalDate.today(), nil)
+
+      assert invoice.invoice_number ==
+               NumberFormat.number(NumberFormat.standard(:monthly), 1, LocalDate.today())
     end
 
     test "rejects an incomplete invoice with the field at fault", %{conn: conn} do

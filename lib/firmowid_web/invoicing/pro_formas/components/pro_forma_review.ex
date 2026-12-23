@@ -13,7 +13,7 @@ defmodule FirmowidWeb.Invoicing.ProFormas.Components.ProFormaReview do
   attr :invoice_number, :string, required: true
   attr :invoice_warnings, :list, required: true
 
-  attr :series_suggestions, :map,
+  attr :series_suggestions, :list,
     required: true,
     doc: "the next number of each sequence, offered as buttons"
 
@@ -44,7 +44,7 @@ defmodule FirmowidWeb.Invoicing.ProFormas.Components.ProFormaReview do
           label={gettext("Pro forma number")}
           invoice_number={@invoice_number}
           warnings={@invoice_warnings}
-          next_numbers_by_series={@series_suggestions}
+          next_numbers={@series_suggestions}
           submit_event="issue_pro_forma"
         />
 

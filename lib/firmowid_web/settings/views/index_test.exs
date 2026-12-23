@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
   alias Firmowid.Finances
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.Requisition
+  alias Firmowid.Invoicing.StripeConnection
   alias Firmowid.Ksef.Credential
   alias Firmowid.LocalDate
   alias Firmowid.Oauth2Server
@@ -385,6 +386,55 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
     rendered = render(view)
     refute rendered =~ "Wybierz certyfikat i klucz prywatny"
     assert rendered =~ "Nie udało się zalogować do KSeF"
+  end
+
+  test "an admin shows the number format of new invoices, and another one for Stripe", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    conn = log_in_user(conn, admin)
+
+    {:ok, company, _html} = live(conn, ~p"/ustawienia/firma")
+
+    company
+    |> form("#invoice-numbering-form", numbering: %{individual_invoice_number_example: "FIZ"})
+    |> render_change()
+
+    assert has_element?(company, "#invoice-numbering-form", "musi zawierać numer i rok")
+
+    company
+    |> form("#invoice-numbering-form",
+      numbering: %{
+        invoice_number_example: "FV/7/2025",
+        individual_invoice_number_example: "1/2025/FIZ"
+      }
+    )
+    |> render_submit()
+
+    year = LocalDate.today().year
+    assert has_element?(company, "#numery-faktur", "FV/1/#{year}")
+    assert has_element?(company, "#numery-faktur", "1/#{year}/FIZ")
+
+    Ash.Seed.seed!(
+      StripeConnection,
+      %{organization_id: scope.tenant, api_key: "key", events_since: DateTime.utc_now()},
+      tenant: scope.tenant
+    )
+
+    {:ok, stripe, _html} = live(conn, ~p"/ustawienia/integracje/stripe")
+
+    stripe
+    |> form("#stripe-numbering", numbering: %{stripe_invoice_number_example: "ST/1/2025"})
+    |> render_submit()
+
+    assert has_element?(stripe, "#stripe-numbering", "ST/1/#{year}")
+
+    assert %{
+             invoice_number_example: "FV/7/2025",
+             individual_invoice_number_example: "1/2025/FIZ",
+             stripe_invoice_number_example: "ST/1/2025"
+           } = Core.get_organization!(scope.tenant, scope: scope)
   end
 
   describe "connected apps" do
