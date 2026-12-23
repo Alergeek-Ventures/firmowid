@@ -108,7 +108,13 @@ defmodule Firmowid.AiTools do
     # Their ids come from list_team_leave_requests and list_stripe_payments, script-only as well.
     :accept_leave_request,
     :decline_leave_request,
-    :request_stripe_invoice
+    :request_stripe_invoice,
+    :create_project,
+    :edit_project,
+    :add_project_members,
+    :remove_project_members,
+    :archive_project,
+    :unarchive_project
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the

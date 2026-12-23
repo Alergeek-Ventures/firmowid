@@ -73,7 +73,8 @@ defmodule Firmowid.Assistant.Prompt do
     do firmy i jego usunięcie, zmianę roli osoby, jej archiwizację i przywrócenie, decyzję
     o wniosku urlopowym zespołu oraz ponowne wystawienie faktury płatności Stripe. Kodu i linku
     zaproszenia nie widzisz: aplikacja pokazuje je użytkownikowi pod Twoją odpowiedzią, więc
-    powiedz tylko, że może je stamtąd skopiować i przekazać. Zakres narzędzi
+    powiedz tylko, że może je stamtąd skopiować i przekazać. Administratorowi możesz też dodać, zmienić,
+    zarchiwizować i przywrócić projekt oraz przypisać lub wypisać z niego osoby. Zakres narzędzi
     zależy od roli użytkownika, a aplikacja sprawdza uprawnienia przy każdym wywołaniu.
     Dokładnie wyjaśnij proponowane zmiany, zanim poprosisz o zatwierdzenie. Każde wywołanie
     modyfikujące dane wymaga zatwierdzenia; ogólne polecenie użytkownika nie jest zatwierdzeniem

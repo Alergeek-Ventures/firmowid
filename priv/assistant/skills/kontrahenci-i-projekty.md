@@ -135,6 +135,7 @@ sources:
 - Pytanie o klienta projektu: pole `counterparty_id` z narzędzia `list_company_projects` wskazuje klienta projektu.
 - Pytanie o członków projektu: wpisy `members_join_assoc` z narzędzia `list_company_projects` wskazują zalogowanych członków przypisanych do projektu.
 - Pytanie o godziny projektu: w skrypcie sumuj sesje z narzędzia `list_team_sessions` po polu `project_id`, bo `list_sessions` obejmuje tylko zalogowaną osobę.
+- Prośba o projekt: `create_project` dodaje, `edit_project` zmienia nazwę lub klienta, `add_project_members` i `remove_project_members` przypisują i wypisują osoby z `list_members`, a `archive_project` i `unarchive_project` obsługują archiwum. Projektu asystent nie usuwa.
 - Pytanie o przypisanie wpisu analizy do projektu: użyj bezpośredniego narzędzia `set_analysis_entry_project_tags`. Podaj `entity_type` i `resource_id` wpisu z narzędzia `list_analysis_entries` oraz identyfikatory tagów z narzędzia `list_analysis_tags`.
 - Pułapka przypisania: narzędzie `set_analysis_entry_project_tags` zastępuje wszystkie dotychczasowe kategorie wpisu wybranymi tagami projektu i dzieli kwotę wpisu po równo między te tagi.
 - Pytanie o rentowność projektu: zasady i obliczenia różnią się od kosztu karty projektu, więc odsyłaj do pliku `analiza-i-podatki`.
@@ -159,6 +160,7 @@ sources:
 - Dodaj osobę trzecią nabywcy przyciskiem „Dodaj podmiot” w sekcji „Podmioty na fakturach” na karcie nabywcy.
 - Osoby trzecie na karcie kontrahenta dodają, zmieniają i usuwają rola „admin” oraz rola „wystawianie faktur”.
 - Dodaj projekt przez listę projektów przyciskiem „Dodaj projekt” i wypełnij formularz pod adresem `/zarzadzanie/projekty/dodaj`.
+- Asystent sam doda, zmieni, zarchiwizuje i przywróci projekt oraz zmieni jego pracowników, gdy rola „admin” zatwierdzi kartę ze zmianą. Klienta projektu ustawisz tylko przez asystenta.
 - Edytuj projekt pod adresem `/zarzadzanie/projekty/<id>/edycja`.
 - Zarchiwizuj i przywróć projekt z jego karty albo z listy archiwum projektów.
 - Usunąć można tylko zarchiwizowany projekt bez zarejestrowanych sesji. Przy takim projekcie karta pokazuje przycisk „Usuń projekt”.

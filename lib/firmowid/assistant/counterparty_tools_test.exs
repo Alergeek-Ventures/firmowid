@@ -178,7 +178,7 @@ defmodule Firmowid.Assistant.CounterpartyToolsTest do
 
   defp edit(scope, name, id, changes) do
     changes = for {field, value} <- changes, do: %{"field" => to_string(field), "value" => value}
-    run(scope, name, %{"input" => %{"id" => id, "changes" => changes}})
+    run(scope, name, %{"id" => id, "input" => %{"changes" => changes}})
   end
 
   defp counterparty(scope, attributes \\ %{}) do

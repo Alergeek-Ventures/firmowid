@@ -81,7 +81,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
               create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
               create_organization_invite delete_organization_invite change_member_role archive_member
-              restore_member accept_leave_request decline_leave_request request_stripe_invoice)
+              restore_member accept_leave_request decline_leave_request request_stripe_invoice
+              create_project edit_project add_project_members remove_project_members archive_project unarchive_project)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -277,8 +278,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  defp preview("edit_counterparty", %{"input" => %{"id" => id} = input}, scope) do
-    with {:ok, params} <- listed_fields(input["changes"]),
+  defp preview("edit_counterparty", %{"id" => id, "input" => %{"changes" => changes}}, scope) do
+    with {:ok, params} <- listed_fields(changes),
          {:ok, counterparty} <- result(get_counterparty(id, scope)) do
       changeset = Invoicing.changeset_to_update_counterparty(counterparty, params, scope: scope)
       changes = counterparty_changes(counterparty, changeset)
@@ -291,31 +292,23 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview("archive_counterparty", %{"id" => id}, scope) do
-    with {:ok, counterparty} <- result(get_counterparty(id, scope)) do
-      if counterparty.archived_at do
-        unchanged([{:counterparty, id}])
-      else
-        counterparty
-        |> Invoicing.changeset_to_archive_counterparty(scope: scope)
-        |> planned([{:counterparty, id}], [
-          change(gettext("Status"), gettext("active"), gettext("archived"))
-        ])
-      end
-    end
+    with {:ok, counterparty} <- result(get_counterparty(id, scope)),
+         do:
+           archived(
+             counterparty,
+             {:counterparty, id},
+             &Invoicing.changeset_to_archive_counterparty(&1, scope: scope)
+           )
   end
 
   defp preview("unarchive_counterparty", %{"id" => id}, scope) do
-    with {:ok, counterparty} <- result(get_counterparty(id, scope)) do
-      if counterparty.archived_at do
-        counterparty
-        |> Invoicing.changeset_to_unarchive_counterparty(scope: scope)
-        |> planned([{:counterparty, id}], [
-          change(gettext("Status"), gettext("archived"), gettext("active"))
-        ])
-      else
-        unchanged([{:counterparty, id}])
-      end
-    end
+    with {:ok, counterparty} <- result(get_counterparty(id, scope)),
+         do:
+           restored(
+             counterparty,
+             {:counterparty, id},
+             &Invoicing.changeset_to_unarchive_counterparty(&1, scope: scope)
+           )
   end
 
   defp preview("create_counterparty_third_party", %{"input" => %{"buyer_id" => _, "party_id" => _} = input}, scope) do
@@ -336,8 +329,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  defp preview("edit_counterparty_third_party", %{"input" => %{"id" => id} = input}, scope) do
-    with {:ok, params} <- listed_fields(input["changes"]),
+  defp preview("edit_counterparty_third_party", %{"id" => id, "input" => %{"changes" => changes}}, scope) do
+    with {:ok, params} <- listed_fields(changes),
          {:ok, relation} <- third_party(id, scope) do
       changeset =
         Invoicing.changeset_to_update_counterparty_third_party(relation, params, scope: scope)
@@ -357,6 +350,95 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       |> Invoicing.changeset_to_destroy_counterparty_third_party(scope: scope)
       |> planned([{:third_party, id}], [])
     end
+  end
+
+  defp preview("create_project", %{"input" => input}, scope) when is_map(input) do
+    with {:ok, client} <- optional(input["counterparty_id"], &result(get_counterparty(&1, scope))),
+         {:ok, members} <- members(input["member_ids"] || [], scope) do
+      changeset = Project.changeset_to_create(given(input), scope: scope)
+
+      changes = [
+        change(gettext("Name"), nil, Ash.Changeset.get_attribute(changeset, :name)),
+        change(pgettext("project", "Client"), nil, client && client.display_label),
+        change(gettext("Employees"), nil, member_names(members))
+      ]
+
+      changeset
+      |> planned([], Enum.filter(changes, & &1.to), project_labels())
+      |> refuse_former_members(members)
+      |> refuse_taken_name(changeset, nil, scope)
+    end
+  end
+
+  defp preview("edit_project", %{"id" => id, "input" => %{"changes" => changes}}, scope) do
+    with {:ok, params} <- listed_fields(changes),
+         {:ok, project} <- result(Project.get(id, scope: scope)),
+         {:ok, client} <-
+           optional(params["counterparty_id"], &result(get_counterparty(&1, scope))) do
+      changeset = Project.changeset_to_update(project, params, scope: scope)
+      name = change(gettext("Name"), project.name, Ash.Changeset.get_attribute(changeset, :name))
+
+      client =
+        if is_map_key(params, "counterparty_id"),
+          do:
+            change(
+              pgettext("project", "Client"),
+              client_name(project.counterparty),
+              client_name(client)
+            ),
+          else: change(nil, nil, nil)
+
+      case planned(
+             changeset,
+             [{:project, id}],
+             Enum.reject([name, client], &(&1.from == &1.to)),
+             project_labels()
+           ) do
+        {:ok, references, []} -> unchanged(references)
+        plan -> refuse_taken_name(plan, changeset, project, scope)
+      end
+    end
+  end
+
+  defp preview("add_project_members", %{"id" => id, "input" => %{"member_ids" => [_ | _] = ids}}, scope) do
+    with {:ok, project} <- result(Project.get(id, scope: scope)),
+         {:ok, members} <- members(ids, scope) do
+      case Enum.reject(members, &assigned?(project, &1)) do
+        [] ->
+          unchanged([{:project, id}])
+
+        added ->
+          project
+          |> Project.changeset_to_add_members(ids, scope: scope)
+          |> planned([{:project, id}], [change(gettext("Employees"), nil, member_names(added))])
+          |> refuse_former_members(added)
+      end
+    end
+  end
+
+  defp preview("remove_project_members", %{"id" => id, "input" => %{"member_ids" => [_ | _] = ids}}, scope) do
+    with {:ok, project} <- result(Project.get(id, scope: scope)),
+         {:ok, members} <- members(ids, scope) do
+      case Enum.filter(members, &assigned?(project, &1)) do
+        [] ->
+          unchanged([{:project, id}])
+
+        removed ->
+          project
+          |> Project.changeset_to_remove_members(ids, scope: scope)
+          |> planned([{:project, id}], [change(gettext("Employees"), member_names(removed), nil)])
+      end
+    end
+  end
+
+  defp preview("archive_project", %{"id" => id}, scope) do
+    with {:ok, project} <- result(Project.get(id, scope: scope)),
+         do: archived(project, {:project, id}, &Project.changeset_to_archive(&1, scope: scope))
+  end
+
+  defp preview("unarchive_project", %{"id" => id}, scope) do
+    with {:ok, project} <- result(Project.get(id, scope: scope)),
+         do: restored(project, {:project, id}, &Project.changeset_to_unarchive(&1, scope: scope))
   end
 
   defp preview("connect_transaction_salary", %{"id" => id, "input" => input}, scope) do
@@ -860,10 +942,77 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp refusal(%{message: message}, _labels), do: Gettext.gettext(Firmowid.Gettext, message)
 
+  defp archived(%{archived_at: nil} = record, reference, changeset),
+    do: planned(changeset.(record), [reference], [change(gettext("Status"), gettext("active"), gettext("archived"))])
+
+  defp archived(_record, reference, _changeset), do: unchanged([reference])
+
+  defp restored(%{archived_at: nil}, reference, _changeset), do: unchanged([reference])
+
+  defp restored(record, reference, changeset),
+    do: planned(changeset.(record), [reference], [change(gettext("Status"), gettext("archived"), gettext("active"))])
+
+  defp project_labels, do: %{name: gettext("Name"), counterparty_id: pgettext("project", "Client")}
+
+  defp client_name(nil), do: nil
+  defp client_name(counterparty), do: counterparty.display_label
+
+  defp members(ids, scope) when is_list(ids) do
+    ids |> Enum.uniq() |> all(&result(Core.get_member(&1, scope: scope, load: [:display_name])))
+  end
+
+  defp members(_ids, _scope), do: :error
+
+  defp member_names(members), do: Enum.map_join(members, ", ", & &1.display_name)
+
+  defp assigned?(project, member), do: Enum.any?(project.members, &(&1.id == member.id))
+
+  # The project's form offers only the people who still work in the company.
+  defp refuse_former_members({:ok, references, _changes} = plan, members) do
+    # A membership without a user is left after a deleted account.
+    case Enum.filter(members, &(&1.archived_at || is_nil(&1.user_id))) do
+      [] ->
+        plan
+
+      former ->
+        {:refused, references, gettext("No longer works in the company: %{people}.", people: member_names(former))}
+    end
+  end
+
+  defp refuse_former_members(failure, _members), do: failure
+
+  defp refuse_taken_name(plan, %{attributes: attributes}, _project, _scope) when not is_map_key(attributes, :name),
+    do: plan
+
+  # Only saving checks that the names are free, and a project's tag carries its name.
+  defp refuse_taken_name({:ok, references, _changes} = plan, changeset, project, scope) do
+    name = Ash.Changeset.get_attribute(changeset, :name)
+    taken = Ash.Query.filter(Project, name == ^name)
+
+    with {:ok, projects} <- result(Project.read(scope: scope, query: taken)),
+         {:ok, tags} <- result(TagDefinition.list_tag_definitions(scope: scope)) do
+      cond do
+        Enum.any?(projects, &(is_nil(project) or &1.id != project.id)) ->
+          {:refused, references, gettext("A project with this name already exists, perhaps in the archive.")}
+
+        Enum.any?(
+          tags,
+          &(&1.name == name and (is_nil(project) or project.tag_definition_id not in [nil, &1.id]))
+        ) ->
+          {:refused, references, gettext("An analysis category already has this name. Choose another one.")}
+
+        true ->
+          plan
+      end
+    end
+  end
+
+  defp refuse_taken_name(failure, _changeset, _project, _scope), do: failure
+
   # A strict tool schema makes the model send null for a field it leaves out.
   defp given(input), do: Map.reject(input, fn {_field, value} -> is_nil(value) end)
 
-  # The changes of `Firmowid.Invoicing.Actions.EditListedFields` as the update's input.
+  # The changes of `Firmowid.Core.Actions.EditListedFields` as the update's input.
   defp listed_fields([_ | _] = changes) do
     with {:ok, pairs} <-
            all(changes, fn

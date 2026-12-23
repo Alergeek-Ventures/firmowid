@@ -2,7 +2,7 @@ defmodule Firmowid.Invoicing.Counterparty.AssistantActions do
   @moduledoc "What the assistant does with a counterparty beyond the actions the forms use."
   use Spark.Dsl.Fragment, of: Ash.Resource
 
-  alias Firmowid.Invoicing.Actions.EditListedFields
+  alias Firmowid.Core.Actions.EditListedFields
   alias Firmowid.Invoicing.Counterparty.Actions.LookUpCompany
 
   @editable_fields ~w(type tax_id internal_id full_name given_name surname pesel display_name address country
@@ -14,7 +14,7 @@ defmodule Firmowid.Invoicing.Counterparty.AssistantActions do
 
   code_interface do
     define :look_up_company, args: [:nip]
-    define :edit, args: [:id, :changes]
+    define :edit, args: [:changes]
   end
 
   actions do
@@ -53,9 +53,10 @@ defmodule Firmowid.Invoicing.Counterparty.AssistantActions do
       run LookUpCompany
     end
 
-    action :edit do
+    update :edit do
       description "Change the listed fields of a counterparty and leave the others."
-      argument :id, :uuid_v7, allow_nil?: false
+      accept []
+      require_atomic? false
 
       argument :changes, {:array, :map} do
         allow_nil? false
@@ -75,7 +76,7 @@ defmodule Firmowid.Invoicing.Counterparty.AssistantActions do
                     ]
       end
 
-      run EditListedFields
+      manual EditListedFields
     end
   end
 end

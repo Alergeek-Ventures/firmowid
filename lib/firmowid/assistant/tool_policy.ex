@@ -58,14 +58,35 @@ defmodule Firmowid.Assistant.ToolPolicy do
   @doc """
   Rejects unavailable tools, runs tools annotated read-only, and asks for approval of every other
   call. Invoices are issued from the confirmation widget the preview tools open, not by a call.
+
+  A write without its required arguments goes back to the model to correct: an approval card of it
+  could only be rejected.
   """
   @spec approve(map(), [%AshAi.Tool{}]) :: :ok | :ask | {:deny, String.t()}
-  def approve(%{name: name}, tools) do
+  def approve(%{name: name} = call, tools) do
     case Enum.find(tools, &(Atom.to_string(&1.name) == name)) do
-      nil -> {:deny, "This operation is not available."}
-      tool -> if Keyword.get(tool.annotations, :read_only_hint) == true, do: :ok, else: :ask
+      nil ->
+        {:deny, "This operation is not available."}
+
+      tool ->
+        if Keyword.get(tool.annotations, :read_only_hint) == true,
+          do: :ok,
+          else: ask(tool, call[:arguments])
     end
   end
+
+  defp ask(tool, %{} = arguments) do
+    case AshAi.Tools.parameter_schema(tool)["required"] -- Map.keys(arguments) do
+      [] ->
+        :ask
+
+      missing ->
+        {:deny,
+         "Nothing was saved: the call lacks #{Enum.join(missing, ", ")}. Call the tool again with arguments nested as its schema says."}
+    end
+  end
+
+  defp ask(_tool, _arguments), do: :ask
 
   @doc "Decodes only the explicit decisions bound to the persisted plan."
   @spec approvals(map()) :: map()
