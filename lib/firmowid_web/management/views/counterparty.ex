@@ -530,7 +530,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     do: registry_status(counterparty, "neutral", pgettext("NIP status", "Not confirmed in registers"))
 
   # Not checked yet: the check queued on save is running, or a register did not
-  # answer and the next daily run tries again.
+  # answer and the next morning run tries again.
   defp nip_status(_counterparty),
     do: %{
       result: :pending,
@@ -624,7 +624,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     }
 
   # Not checked yet: the check queued on save is running, or VIES did not answer
-  # and the next daily run tries again.
+  # and the next morning run tries again.
   defp vies_status(_counterparty),
     do: %{
       result: :pending,

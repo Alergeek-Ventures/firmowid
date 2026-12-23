@@ -13,7 +13,11 @@ defmodule Firmowid.Invoicing.Services.VatEuApiClient do
   """
   @spec check_vat_number(String.t(), String.t()) ::
           {:ok, VatEuResponse.t()}
-          | {:error, :invalid_request | :invalid_response | {:vies_http_error, pos_integer()}}
+          | {:error,
+             :invalid_request
+             | :invalid_response
+             | {:vies_http_error, pos_integer()}
+             | {:vies_user_error, String.t()}}
           | {:error, Exception.t()}
   def check_vat_number(country_code, vat_number) when is_binary(country_code) and is_binary(vat_number) do
     payload = %{
@@ -41,6 +45,11 @@ defmodule Firmowid.Invoicing.Services.VatEuApiClient do
         {:error, reason}
     end
   end
+
+  # VIES answers 200 with only this when it could not check the number, for example
+  # `MS_UNAVAILABLE` (the member state's register is down) or `MS_MAX_CONCURRENT_REQ`.
+  defp normalize_response(%{"errorWrappers" => [%{"error" => code} | _rest]}) when is_binary(code),
+    do: {:error, {:vies_user_error, code}}
 
   # Keys stay strings, so a response never creates atoms; the changeset casts the known ones.
   defp normalize_response(body) when is_map(body) do
