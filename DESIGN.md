@@ -352,7 +352,7 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Subheading inside a card | `role-subsection` | 14/20 600 grey-900 |
 | Card or list-item title | `role-card-title` | 16/24 500 grey-900 |
 | Title or list heading in a dense card | `role-card-title-dense` | 14/20 500 grey-900 |
-| Lead: the intro paragraph directly under a page title or greeting | `role-lead` | 16/24 400, in the paragraph's own colour |
+| Lead: the intro paragraph directly under a page title or greeting, and the full sentences of the Analiza first review | `role-lead` | 16/24 400, in the paragraph's own colour |
 | Conversation: a question and the reply to it | `role-conversation` | 16/24 400; tables, tiles and meta lines inside a reply keep their own roles |
 | Body | `role-body` | 14/20 400 grey-700; text that is grey-900 stays grey-900 (the utility sets no colour) |
 | Secondary | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |

@@ -279,7 +279,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
           {gettext("Other entries: %{count}", count: length(@entries) - @shown_entries)}
         </p>
         <%= if @confirmed do %>
-          <p class="mt-6 role-body text-grey-900">
+          <p class="mt-6 role-lead text-grey-900">
             {gettext("Saved: %{category}. Future entries of this counterparty go there too.",
               category: PeriodDetails.category_label(@group.category)
             )}
@@ -392,7 +392,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
         <p class="mt-4 role-body text-grey-900">
           {gettext("Confirmed: %{checked} of %{count}", checked: @checked, count: length(@steps))}
         </p>
-        <p class="mt-2 role-body text-grey-700">
+        <p class="mt-2 role-lead text-grey-700">
           {gettext(
             "Skipped counterparties stay as they are; %{button} brings you back to them. You can change any category later in the analysis.",
             button: gettext("Check categories")
