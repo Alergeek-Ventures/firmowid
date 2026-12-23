@@ -1,8 +1,8 @@
 ---
 title: "Firmowid a Fakturownia: ceny, bank, zespół i AI"
 description: "Fakturownia czy Firmowid? Ceny ze stanu na 9.12.2026, KSeF, bank, czas pracy, urlopy, KPiR i AI. Kiedy lepsza jest Fakturownia, a kiedy Firmowid."
-published: 2026-12-27
-updated: 2026-12-27
+published: 2026-12-23
+updated: 2026-12-23
 category: wybor-programu
 ---
 
@@ -47,6 +47,8 @@ Stan na 9.12.2026, ceny netto. Fakturownia podaje kwoty przy planie na 12 miesi�
 Źródła: [cennik Fakturowni](https://fakturownia.pl/cennik) i [cennik Firmowida](/cennik).
 
 Pięć osób zapłaci rocznie 599,88 zł netto za Fakturownię Pro i 276 zł za Firmowid Przedsiębiorca. W cenie planu Pro jest też samodzielna księgowość dla jednej firmy. Fakturownia daje 30 dni testu, Firmowid pierwsze 60 dni płatnego planu bez opłat.
+
+Darmowy plan Micro Fakturowni obejmuje trzy faktury sprzedaży miesięcznie. Inne plany za 0 zł z wysyłką do KSeF porównujemy w poradniku [darmowe programy do KSeF](/poradnik/darmowe-programy-ksef).
 
 ## Jak oba programy obsługują faktury i KSeF?
 
