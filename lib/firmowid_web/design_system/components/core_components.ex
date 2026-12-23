@@ -57,7 +57,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
       phx-remove={hide_modal(@id)}
       phx-show={show_modal(@id)}
       data-cancel={JS.exec(@on_cancel, "phx-remove")}
-      class="relative z-50 hidden"
+      class="relative z-60 hidden"
     >
       <div id={"#{@id}-bg"} class="fixed inset-0 bg-black/60 transition-opacity" aria-hidden="true" />
       <div
