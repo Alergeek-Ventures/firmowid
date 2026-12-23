@@ -21,6 +21,7 @@ defmodule Firmowid.Invoicing.Counterparty do
     authorizers: [Ash.Policy.Authorizer],
     simple_notifiers: [Firmowid.Invoicing.Notifiers.CounterpartyCreated],
     fragments: [
+      Firmowid.Invoicing.Counterparty.AssistantActions,
       Firmowid.Invoicing.Counterparty.VatIdCheck,
       Firmowid.Invoicing.Counterparty.RegisterNumbers,
       Firmowid.Invoicing.Counterparty.ThirdParties,
@@ -42,6 +43,7 @@ defmodule Firmowid.Invoicing.Counterparty do
   alias Firmowid.Invoicing.Changes.NormalizeBlankCounterpartyFields
   alias Firmowid.Invoicing.Changes.NormalizeCounterpartyTaxId
   alias Firmowid.Invoicing.Changes.ValidateCountryCode
+  alias Firmowid.Invoicing.Counterparty.AssistantActions
   alias Firmowid.Invoicing.Counterparty.VatIdCheck
   alias Firmowid.Invoicing.Validations.KeepInvoicedTaxId
   alias Firmowid.Invoicing.Validations.ValidateEuVatNumber
@@ -51,9 +53,6 @@ defmodule Firmowid.Invoicing.Counterparty do
   alias Firmowid.Resource
 
   require Resource
-
-  @editable_fields ~w(type tax_id internal_id full_name given_name surname pesel display_name address country
-                      is_different_mail_address mail_address mail_country email phone description krs regon)a
 
   postgres do
     table "counterparties"
@@ -153,12 +152,15 @@ defmodule Firmowid.Invoicing.Counterparty do
     create :create do
       description "Create a reusable counterparty for invoicing."
 
-      accept @editable_fields
+      accept AssistantActions.editable_fields()
 
       argument :unit_of_id, :uuid_v7,
         description:
           "The counterparty this one is a unit of, such as a school's municipality. A Polish unit may have " <>
             "neither a NIP nor an internal ID."
+
+      # A tool call sends null for what it leaves out, which the attribute's default does not replace.
+      change set_attribute(:type, :company), where: absent(:type)
 
       change NormalizeBlankCounterpartyFields
       change {ValidateCountryCode, field: :country}
@@ -199,7 +201,7 @@ defmodule Firmowid.Invoicing.Counterparty do
       # ValidateEuVatNumber checks the submitted number in Elixir.
       require_atomic? false
 
-      accept @editable_fields
+      accept AssistantActions.editable_fields()
 
       change NormalizeBlankCounterpartyFields
       change {ValidateCountryCode, field: :country}
@@ -303,7 +305,7 @@ defmodule Firmowid.Invoicing.Counterparty do
     # removing it, which stays with the roles above.
     policy {ActorRole, role: :sales_invoicing} do
       authorize_if action_type(:read)
-      authorize_if action([:create, :update])
+      authorize_if action([:create, :update, :edit, :look_up_company])
     end
 
     # :accountant: write
@@ -311,6 +313,10 @@ defmodule Firmowid.Invoicing.Counterparty do
       action_type([:create, :update, :destroy]),
       {AtLeastRole, role: :accountant}
     ] do
+      authorize_if always()
+    end
+
+    policy [action([:edit, :look_up_company]), {AtLeastRole, role: :accountant}] do
       authorize_if always()
     end
   end

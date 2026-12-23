@@ -21,8 +21,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Core.Validations.ValidateIban
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CounterpartyThirdParty
+  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
+  alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Ksef.VatRate
@@ -30,8 +33,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
+  alias FirmowidUI.Components.Inputs
+  alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
+
+  require Ash.Query
 
   # Session times are shown in the app's default time zone; the assistant has no browser zone.
   @timezone "Europe/Warsaw"
@@ -66,7 +73,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_expected_transaction update_expected_transaction
               delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
               create_sales_invoice_client_link revoke_sales_invoice_client_link sync_bank_account_now
-              add_cost_invoice_from_attachment)
+              add_cost_invoice_from_attachment
+              create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
+              create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -75,23 +84,44 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @spec covers?(String.t()) :: boolean()
   def covers?(name), do: name in @tools
 
-  @doc "What cannot be undone after the write, for the tools that delete a record."
-  @spec warning(String.t()) :: String.t() | nil
-  def warning("delete_expected_transaction"),
+  @doc """
+  What to consider before approving a write that can be approved: what a deletion cannot undo, and
+  the saved counterparties a new one may duplicate.
+  """
+  @spec warning(map(), Scope.t()) :: String.t() | nil
+  def warning(%{name: "delete_expected_transaction"}, _scope),
     do: gettext("The expected transaction will be deleted for good. This cannot be undone.")
 
-  def warning("delete_cost_invoice"),
+  def warning(%{name: "delete_cost_invoice"}, _scope),
     do: gettext("The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone.")
 
-  def warning("delete_sales_invoice_draft"), do: gettext("The draft will be deleted for good. This cannot be undone.")
+  def warning(%{name: "delete_sales_invoice_draft"}, _scope),
+    do: gettext("The draft will be deleted for good. This cannot be undone.")
 
-  def warning("revoke_sales_invoice_client_link") do
+  def warning(%{name: "revoke_sales_invoice_client_link"}, _scope) do
     gettext(
       "The link will stop working for everyone who has it, also in emails already sent and for the invoice's corrections. A link created later will have another address."
     )
   end
 
-  def warning(_name), do: nil
+  def warning(%{name: "delete_counterparty_third_party"}, _scope) do
+    gettext(
+      "The relation will be deleted for good: to get it back, add it again. Issued invoices and both counterparties stay as they are."
+    )
+  end
+
+  def warning(%{name: "create_counterparty", arguments: %{"input" => input}}, scope) do
+    %{similar: similar} = input |> new_counterparty(scope) |> duplicates(scope)
+
+    if similar != [] do
+      gettext(
+        "Possible duplicate, already saved: %{counterparties}. Approve only if this is a different one.",
+        counterparties: similar |> Enum.take(3) |> Enum.map_join("; ", &saved_counterparty/1)
+      )
+    end
+  end
+
+  def warning(_call, _scope), do: nil
 
   @doc "Returns the records a covered write touches and its field changes."
   @spec preview(map(), Scope.t()) ::
@@ -197,6 +227,102 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       if linked?,
         do: {:ok, references, [change(gettext("Client link"), gettext("Turned on"), gettext("Turned off"))]},
         else: unchanged(references)
+    end
+  end
+
+  defp preview("create_counterparty", %{"input" => input}, scope) when is_map(input) do
+    changeset = new_counterparty(input, scope)
+
+    with {:ok, owner} <- optional(input["unit_of_id"], &result(get_counterparty(&1, scope))) do
+      changes =
+        counterparty_changes(nil, changeset) ++
+          if(owner, do: [change(gettext("Belongs to"), nil, owner.display_label)], else: [])
+
+      changeset
+      |> planned([], changes, counterparty_labels())
+      |> refuse_saved(changeset, scope)
+    end
+  end
+
+  defp preview("edit_counterparty", %{"input" => %{"id" => id} = input}, scope) do
+    with {:ok, params} <- listed_fields(input["changes"]),
+         {:ok, counterparty} <- result(get_counterparty(id, scope)) do
+      changeset = Invoicing.changeset_to_update_counterparty(counterparty, params, scope: scope)
+      changes = counterparty_changes(counterparty, changeset)
+
+      case planned(changeset, [{:counterparty, id}], changes, counterparty_labels()) do
+        {:ok, references, []} -> unchanged(references)
+        plan -> refuse_saved(plan, changeset, scope)
+      end
+    end
+  end
+
+  defp preview("archive_counterparty", %{"id" => id}, scope) do
+    with {:ok, counterparty} <- result(get_counterparty(id, scope)) do
+      if counterparty.archived_at do
+        unchanged([{:counterparty, id}])
+      else
+        counterparty
+        |> Invoicing.changeset_to_archive_counterparty(scope: scope)
+        |> planned([{:counterparty, id}], [
+          change(gettext("Status"), gettext("active"), gettext("archived"))
+        ])
+      end
+    end
+  end
+
+  defp preview("unarchive_counterparty", %{"id" => id}, scope) do
+    with {:ok, counterparty} <- result(get_counterparty(id, scope)) do
+      if counterparty.archived_at do
+        counterparty
+        |> Invoicing.changeset_to_unarchive_counterparty(scope: scope)
+        |> planned([{:counterparty, id}], [
+          change(gettext("Status"), gettext("archived"), gettext("active"))
+        ])
+      else
+        unchanged([{:counterparty, id}])
+      end
+    end
+  end
+
+  defp preview("create_counterparty_third_party", %{"input" => %{"buyer_id" => _, "party_id" => _} = input}, scope) do
+    with {:ok, buyer} <- result(get_counterparty(input["buyer_id"], scope)),
+         {:ok, party} <- result(get_counterparty(input["party_id"], scope)) do
+      changeset =
+        Invoicing.changeset_to_create_counterparty_third_party(given(input), scope: scope)
+
+      changes = [
+        change(gettext("Buyer"), nil, buyer.display_label),
+        change(gettext("Third party"), nil, party.display_label)
+        | third_party_changes(nil, changeset)
+      ]
+
+      changeset
+      |> planned([], changes, third_party_labels())
+      |> refuse_saved_role(changeset, scope)
+    end
+  end
+
+  defp preview("edit_counterparty_third_party", %{"input" => %{"id" => id} = input}, scope) do
+    with {:ok, params} <- listed_fields(input["changes"]),
+         {:ok, relation} <- third_party(id, scope) do
+      changeset =
+        Invoicing.changeset_to_update_counterparty_third_party(relation, params, scope: scope)
+
+      changes = third_party_changes(relation, changeset)
+
+      case planned(changeset, [{:third_party, id}], changes, third_party_labels()) do
+        {:ok, references, []} -> unchanged(references)
+        plan -> refuse_saved_role(plan, changeset, scope)
+      end
+    end
+  end
+
+  defp preview("delete_counterparty_third_party", %{"id" => id}, scope) do
+    with {:ok, relation} <- third_party(id, scope) do
+      relation
+      |> Invoicing.changeset_to_destroy_counterparty_third_party(scope: scope)
+      |> planned([{:third_party, id}], [])
     end
   end
 
@@ -473,23 +599,203 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   # Keeps the record on the card, so that a plan of several calls shows which one is needless.
   defp unchanged(references), do: {:refused, references, gettext("This changes nothing. Reject the plan.")}
 
-  defp planned(%{valid?: true}, references, changes), do: {:ok, references, changes}
+  defp planned(changeset, references, changes, labels \\ %{})
 
-  # Only the action's own validations explain themselves to the user; an error about a value the
-  # call sent means a malformed call.
-  defp planned(%{errors: errors, params: params}, references, _changes) do
-    case Enum.find(errors, &refusal?(&1, params)) do
+  defp planned(%{valid?: true}, references, changes, _labels), do: {:ok, references, changes}
+
+  # Only the action's own validations explain themselves to the user; a value that does not cast
+  # is a malformed call.
+  defp planned(%{errors: errors}, references, _changes, labels) do
+    case Enum.find(errors, &refusal?/1) do
       nil -> :error
-      %{message: message} -> {:refused, references, Gettext.gettext(Firmowid.Gettext, message)}
+      error -> {:refused, references, refusal(error, labels)}
     end
   end
 
-  defp refusal?(%InvalidChanges{}, _params), do: true
+  defp refusal?(%InvalidChanges{}), do: true
 
-  defp refusal?(%InvalidAttribute{field: field}, params),
-    do: not (is_map_key(params, field) or is_map_key(params, to_string(field)))
+  defp refusal?(%InvalidAttribute{message: message}), do: is_binary(message) and message != "is invalid"
 
-  defp refusal?(_error, _params), do: false
+  defp refusal?(_error), do: false
+
+  # A field's message may continue its label, as it does in a form.
+  defp refusal(%InvalidAttribute{field: field, message: message, vars: vars}, labels) do
+    message = Inputs.translate_error({message, vars})
+    if label = labels[field], do: "#{label}: #{message}", else: message
+  end
+
+  defp refusal(%{message: message}, _labels), do: Gettext.gettext(Firmowid.Gettext, message)
+
+  # A strict tool schema makes the model send null for a field it leaves out.
+  defp given(input), do: Map.reject(input, fn {_field, value} -> is_nil(value) end)
+
+  # The changes of `Firmowid.Invoicing.Actions.EditListedFields` as the update's input.
+  defp listed_fields([_ | _] = changes) do
+    with {:ok, pairs} <-
+           all(changes, fn
+             %{"field" => field} = change when is_binary(field) ->
+               with {:ok, value} <- text(change["value"]), do: {:ok, {field, value}}
+
+             _malformed ->
+               :error
+           end),
+         do: {:ok, Map.new(pairs)}
+  end
+
+  defp listed_fields(_changes), do: :error
+
+  defp get_counterparty(id, scope), do: Invoicing.get_counterparty(id, scope: scope, load: [:display_label])
+
+  defp new_counterparty(input, scope), do: Invoicing.changeset_to_create_counterparty(given(input), scope: scope)
+
+  defp duplicates(changeset, scope) do
+    {:ok, given} = Ash.Changeset.apply_attributes(changeset, force?: true)
+    CounterpartyDetection.duplicates(given, scope)
+  end
+
+  # The database keeps identifiers unique, so the card tells before the approved call would fail.
+  defp refuse_saved({:ok, references, _changes} = plan, changeset, scope) do
+    case duplicates(changeset, scope) do
+      %{same: nil} ->
+        plan
+
+      %{same: saved} ->
+        {:refused, references,
+         gettext("A counterparty with this number is already saved: %{counterparty}.",
+           counterparty: saved_counterparty(saved)
+         )}
+    end
+  end
+
+  defp refuse_saved(failure, _changeset, _scope), do: failure
+
+  defp saved_counterparty(counterparty) do
+    details =
+      Enum.reject(
+        [counterparty.tax_id, counterparty.archived_at && gettext("archived")],
+        &(&1 in [nil, ""])
+      )
+
+    if details == [],
+      do: counterparty.display_label,
+      else: "#{counterparty.display_label} (#{Enum.join(details, ", ")})"
+  end
+
+  defp counterparty_labels do
+    %{
+      type: gettext("Type"),
+      full_name: pgettext("counterparty", "Full name"),
+      given_name: gettext("First name"),
+      surname: gettext("Last name"),
+      display_name: gettext("Display name"),
+      tax_id: gettext("Tax identifier"),
+      internal_id: gettext("Internal ID (IDWew)"),
+      pesel: gettext("PESEL"),
+      krs: gettext("KRS number"),
+      regon: "REGON",
+      address: gettext("Address"),
+      country: gettext("Country"),
+      is_different_mail_address: gettext("Different correspondence address"),
+      mail_address: gettext("Correspondence address"),
+      mail_country: gettext("Correspondence country"),
+      email: gettext("Email"),
+      phone: gettext("Phone"),
+      description: gettext("Notes")
+    }
+  end
+
+  @counterparty_fields ~w(type full_name given_name surname display_name tax_id internal_id pesel krs regon address
+                          country is_different_mail_address mail_address mail_country email phone description)a
+
+  defp counterparty_changes(saved, changeset),
+    do: field_changes(@counterparty_fields, counterparty_labels(), saved, changeset, &counterparty_value/2)
+
+  defp counterparty_value(_field, value) when value in [nil, ""], do: nil
+  defp counterparty_value(:type, type), do: buyer_type(type)
+  defp counterparty_value(:is_different_mail_address, value), do: flag(value)
+
+  defp counterparty_value(field, code) when field in [:country, :mail_country], do: CountryCodes.country_name(code)
+
+  defp counterparty_value(_field, value), do: value
+
+  defp field_changes(fields, labels, saved, changeset, show) do
+    # A new record leaves out what is off; a saved one shows a flag that goes off.
+    value = fn field, value ->
+      if saved && value == false, do: gettext("No"), else: show.(field, value)
+    end
+
+    fields
+    |> Enum.map(fn field ->
+      later = Ash.Changeset.get_attribute(changeset, field)
+
+      change(
+        labels[field],
+        saved && value.(field, Map.fetch!(saved, field)),
+        value.(field, later)
+      )
+    end)
+    |> Enum.reject(&(&1.from == &1.to))
+  end
+
+  defp third_party(id, scope) do
+    query = Ash.Query.filter(CounterpartyThirdParty, id == ^id)
+
+    case result(Invoicing.list_counterparty_third_parties(%{}, scope: scope, query: query)) do
+      {:ok, [relation]} -> {:ok, relation}
+      _missing -> :error
+    end
+  end
+
+  defp refuse_saved_role({:ok, references, _changes} = plan, changeset, scope) do
+    {:ok, given} = Ash.Changeset.apply_attributes(changeset, force?: true)
+    filter = %{buyer_id: given.buyer_id, party_id: given.party_id}
+
+    with {:ok, relations} <-
+           result(Invoicing.list_counterparty_third_parties(filter, scope: scope)) do
+      if Enum.any?(relations, &(&1.id != given.id and &1.role == given.role)),
+        do: {:refused, references, gettext("The counterparty already has this role on the buyer's invoices.")},
+        else: plan
+    end
+  end
+
+  defp refuse_saved_role(failure, _changeset, _scope), do: failure
+
+  defp third_party_labels do
+    %{
+      role: gettext("Role on the invoice"),
+      role_description: gettext("The role in your own words"),
+      share: pgettext("third party on an invoice", "Share"),
+      is_default: gettext("Suggest right under the buyer on every new invoice")
+    }
+  end
+
+  # The role reads as the choice of the invoice form: only a branch of the buyer has the recipient role.
+  defp third_party_changes(saved, changeset) do
+    {:ok, later} = Ash.Changeset.apply_attributes(changeset, force?: true)
+    labels = third_party_labels()
+    role = change(labels.role, saved && third_party_role(saved), third_party_role(later))
+
+    fields =
+      field_changes(
+        [:role_description, :share, :is_default],
+        labels,
+        saved,
+        changeset,
+        &third_party_value/2
+      )
+
+    if role.from == role.to, do: fields, else: [role | fields]
+  end
+
+  defp third_party_role(%{role: nil}), do: nil
+  defp third_party_role(relation), do: relation |> ThirdPartyRoles.of() |> ThirdPartyRoles.label()
+
+  defp third_party_value(_field, nil), do: nil
+
+  defp third_party_value(:share, share), do: "#{share |> Decimal.normalize() |> Decimal.to_string(:normal)} %"
+
+  defp third_party_value(:is_default, default?), do: flag(default?)
+  defp third_party_value(_field, value), do: value
 
   defp expected_changes(saved, changeset) do
     [

@@ -124,7 +124,11 @@ sources:
 - Pytanie o faktury kosztowe kontrahenta: w skrypcie filtruj narzędzie `list_cost_invoice_records` po polu `counterparty_id`.
 - Pytanie o osoby trzecie nabywcy: w skrypcie użyj narzędzia `list_counterparty_third_parties` z argumentem `buyer_id`.
 - Pułapka osób trzecich: relacja z narzędzia `list_counterparty_third_parties` jest tylko propozycją dla nowych faktur i nie opisuje osób na fakturach już wystawionych.
-- Pytanie o tworzenie kontrahenta: asystent nie ma bezpośredniego narzędzia zapisu kontrahenta, więc skieruj użytkownika do formularza.
+- Prośba o dodanie kontrahenta: najpierw w skrypcie poszukaj podobnych w `list_counterparty_records` ze `status` ustawionym na `all`, po numerze i po nazwie, i powiedz o możliwym duplikacie. Zarchiwizowanego zaproponuj przywrócić zamiast dodawać drugi raz.
+- Dane polskiej firmy pobierz po NIP narzędziem `look_up_company`, a potem użyj `create_counterparty`. Pole `entries` pokazuje, co podaje każdy rejestr.
+- Ostrzeż użytkownika, gdy rejestry podają różne dane, gdy różnią się od jego słów albo od zapisanego kontrahenta, gdy rejestr nie odpowiedział (`unavailable`) i gdy `vat_id_checked_at` jest puste albo starsze niż osiem dni.
+- Prośba o zmianę danych kontrahenta: użyj `edit_counterparty` i podaj tylko zmieniane pola; pusta wartość czyści pole. Archiwum obsługują `archive_counterparty` i `unarchive_counterparty`.
+- Prośba o osobę trzecią nabywcy: dodaje ją `create_counterparty_third_party`, zmienia `edit_counterparty_third_party`, a usuwa `delete_counterparty_third_party`. Pole `id` relacji zwraca `list_counterparty_third_parties`.
 - Pytanie o projekty firmy: bezpośrednie narzędzie `list_projects` pokazuje tylko projekty zalogowanej osoby.
 - Pytanie o projekty firmy: w skrypcie użyj narzędzia `list_company_projects` z argumentami `member_id`, `status` i `tag_definition_id`.
 - Pułapka projektów: pola `archived_at` i `suspended_by_plan_at` z narzędzia `list_company_projects` rozróżniają ręczne archiwum od zawieszenia planem.
@@ -145,8 +149,9 @@ sources:
 - Edytuj kontrahenta przyciskiem „Edytuj” na jego karcie albo pod adresem `/zarzadzanie/kontrahenci/<id>/edycja`.
 - Zarchiwizuj kontrahenta przyciskiem „Archiwizuj” na jego karcie.
 - Przywróć kontrahenta przyciskiem „Przywróć kontrahenta” na jego karcie albo przyciskiem „Przywróć” na liście archiwum.
-- Kontrahenta nie usuniesz przyciskiem. Zarchiwizuj go przyciskiem „Archiwizuj” na jego karcie.
-- Rola „wystawianie faktur” dodaje i edytuje kontrahentów, ale nie archiwizuje ich.
+- Asystent sam doda, zmieni, zarchiwizuje i przywróci kontrahenta oraz ustawi osoby trzecie nabywcy, gdy użytkownik zatwierdzi kartę ze zmianą.
+- NIP-u i kraju kontrahenta z fakturami nie można zmienić. Zarchiwizuj go i dodaj nowego z poprawnymi danymi.
+- Rola „wystawianie faktur” dodaje i edytuje kontrahentów, ale nie archiwizuje ich. Przez asystenta archiwizuje i przywraca rola „admin” albo „księgowość”.
 - Listę, kartę i formularz kontrahenta w sekcji zarządzania otworzą tylko rola „admin” i rola „wystawianie faktur”.
 - Przejrzyj grupy bez kontrahenta pod adresem `/zarzadzanie/kontrahenci/do-przejrzenia` i połącz grupę z istniejącym kontrahentem albo utwórz nowego.
 - Stronę „Kontrahenci do przejrzenia” widzi tylko rola „admin”.

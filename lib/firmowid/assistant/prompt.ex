@@ -65,7 +65,11 @@ defmodule Firmowid.Assistant.Prompt do
     przypisania, także zbiorczo i w relacji wiele do wielu. Za zatwierdzeniem możesz też zmieniać
     czas pracy i urlopy zalogowanego użytkownika, jego profil, szkice faktur, notatki wewnętrzne,
     przypisania przelewów do wynagrodzeń oraz kategorie i projekty wpisów analizy, a także
-    uruchomić synchronizację konta bankowego. Zakres narzędzi
+    uruchomić synchronizację konta bankowego. Możesz też dodawać, zmieniać, archiwizować
+    i przywracać kontrahentów oraz ustawiać osoby trzecie na fakturach nabywcy. Zanim zaproponujesz
+    nowego kontrahenta, poszukaj podobnych, także w archiwum, i powiedz o możliwym duplikacie. Dane
+    polskiej firmy pobierz look_up_company i ostrzeż raz, gdy są niepełne lub sprzeczne; jeśli
+    użytkownik mimo to chce zapisu, wywołaj narzędzie. Zakres narzędzi
     zależy od roli użytkownika, a aplikacja sprawdza uprawnienia przy każdym wywołaniu.
     Dokładnie wyjaśnij proponowane zmiany, zanim poprosisz o zatwierdzenie. Każde wywołanie
     modyfikujące dane wymaga zatwierdzenia; ogólne polecenie użytkownika nie jest zatwierdzeniem

@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Scope
   alias Firmowid.Timetracker.Project
+  alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
 
   @moduletag capture_log: true
 
@@ -969,6 +970,134 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     deleted = open_plan(conn, owner, "delete_sales_invoice_draft", %{id: invoice.id})
     assert has_element?(deleted.view, "#{deleted.id} [data-refusal]")
     refute has_element?(deleted.view, "#{deleted.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "a new counterparty's card names the saved ones it may duplicate and refuses the same tax ID",
+       %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+
+    saved =
+      Invoicing.create_counterparty!(
+        %{country: "PL", full_name: "Acme Sp. z o.o.", tax_id: "1234563218"},
+        scope: scope
+      )
+
+    Invoicing.archive_counterparty!(saved, scope: scope)
+
+    similar =
+      open_plan(conn, owner, "create_counterparty", %{
+        input: %{
+          country: "PL",
+          type: nil,
+          full_name: "ACME spółka z ograniczoną odpowiedzialnością",
+          tax_id: "1111111111"
+        }
+      })
+
+    assert has_element?(similar.view, "#{similar.id} ins", "1111111111")
+
+    assert has_element?(
+             similar.view,
+             "#{similar.id} [data-warning]",
+             "Acme Sp. z o.o. (1234563218"
+           )
+
+    assert has_element?(similar.view, "#{similar.id} button[phx-click='approve']:not([disabled])")
+
+    same =
+      open_plan(conn, owner, "create_counterparty", %{
+        input: %{country: "PL", full_name: "Zupełnie inna nazwa", tax_id: "PL 123-456-32-18"}
+      })
+
+    assert has_element?(same.view, "#{same.id} [data-refusal]", "Acme Sp. z o.o.")
+    refute has_element?(same.view, "#{same.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "a counterparty's card shows only what changes and why a change is refused", %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+
+    counterparty =
+      Invoicing.create_counterparty!(
+        %{
+          country: "PL",
+          full_name: "Acme Sp. z o.o.",
+          tax_id: "1234563218",
+          email: "biuro@example.com"
+        },
+        scope: scope
+      )
+
+    edit = fn field, value ->
+      open_plan(conn, owner, "edit_counterparty", %{
+        input: %{id: counterparty.id, changes: [%{field: field, value: value}]}
+      })
+    end
+
+    cleared = edit.("email", nil)
+    assert has_element?(cleared.view, "#{cleared.id} del", "biuro@example.com")
+    refute has_element?(cleared.view, "#{cleared.id} del", "1234563218")
+    assert has_element?(cleared.view, "#{cleared.id} button[phx-click='approve']:not([disabled])")
+
+    for {field, value, reason} <- [
+          {"tax_id", "1234567890", "NIP"},
+          {"country", "DE", "999999999"},
+          {"email", "biuro@example.com", ""}
+        ] do
+      refused = edit.(field, value)
+      assert has_element?(refused.view, "#{refused.id} [data-refusal]", reason)
+
+      refute has_element?(
+               refused.view,
+               "#{refused.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
+  end
+
+  test "a third party's card names the role as the invoice form does and what a removal leaves",
+       %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+
+    buyer =
+      Invoicing.create_counterparty!(%{country: "DE", full_name: "Nabywca GmbH"}, scope: scope)
+
+    party =
+      Invoicing.create_counterparty!(%{country: "DE", full_name: "Magazyn GmbH"}, scope: scope)
+
+    relation =
+      Invoicing.create_counterparty_third_party!(
+        %{buyer_id: buyer.id, party_id: party.id, role: :recipient, is_default: true},
+        scope: scope
+      )
+
+    edited =
+      open_plan(conn, owner, "edit_counterparty_third_party", %{
+        input: %{
+          id: relation.id,
+          changes: [
+            %{field: "role", value: "other"},
+            %{field: "role_description", value: "Odbiorca"},
+            %{field: "is_default", value: "false"}
+          ]
+        }
+      })
+
+    assert has_element?(edited.view, "#{edited.id} del", ThirdPartyRoles.label(:branch))
+    assert has_element?(edited.view, "#{edited.id} ins", ThirdPartyRoles.label(:other_recipient))
+    assert has_element?(edited.view, "#{edited.id} ins", "Nie")
+
+    removed = open_plan(conn, owner, "delete_counterparty_third_party", %{id: relation.id})
+    assert has_element?(removed.view, removed.id, "Nabywca GmbH")
+    assert has_element?(removed.view, "#{removed.id} [data-warning]")
+
+    repeated =
+      open_plan(conn, owner, "create_counterparty_third_party", %{
+        input: %{buyer_id: buyer.id, party_id: party.id, role: "recipient"}
+      })
+
+    assert has_element?(repeated.view, "#{repeated.id} [data-refusal]")
   end
 
   # Opens the assistant on a conversation that waits for approval of one tool call.
