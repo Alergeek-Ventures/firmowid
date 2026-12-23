@@ -114,6 +114,8 @@ rounded:
   xl: "0.25rem"
   2xl: "0.25rem"
 components:
+  account-menu:
+    rounded: "0.5rem"
   button-primary-cost:
     backgroundColor: "{colors.rust-700}"
     textColor: "{colors.white}"
@@ -227,7 +229,7 @@ see colour, it tells you which side of the book you are looking at.
 
 Components are warm and tactile. Secondary actions and status pills use
 pastel tonal fills instead of hard outlines. Corners are gently rounded
-(4px almost everywhere). The page is flat by default: white surfaces sit on the
+(multiples of 4, 4px almost everywhere). The page is flat by default: white surfaces sit on the
 grey canvas through tonal contrast, and a shadowed card is used only in the
 few places that group a self-contained record. A heavy black sidebar
 frames the workspace like the spine of a ledger. The typeface is Geist
@@ -258,7 +260,7 @@ Firmowid's own.
 - Warm, tactile components with pastel tonal fills (secondary buttons, pills, badges).
 - Flat by default: white surfaces on the `grey-100` canvas separated by tone or a 1px `grey-200` line. Cards with a shadow are the exception.
 - Geist everywhere, Lexend only in the wordmark. Dense, 14px-led body text with medium weight for emphasis.
-- 4px corners, 2px for very small elements, 16px for Assistant bubbles, full pills (see Shapes).
+- Radii are multiples of 4: 4px corners, 8px for the account menu panel, 16px for Assistant bubbles, full pills; 2px only for very small elements (see Shapes).
 
 ## Colors
 
@@ -623,11 +625,17 @@ Text fields signal focus with their border (`grey-700`) instead of an outline.
 
 ## Shapes
 
+Radii are multiples of 4: 4px by default, 8px for the account menu panel, 16px for Assistant
+bubbles, and full pills. 2px is the one exception, for very small elements and rows inside a 4px
+container.
+
 - **4px** everywhere: buttons, inputs, checkboxes, selects, cards, tiles, menus, modals, tooltips,
-  status badges and the account menu. Every `rounded` token (`sm` to `2xl`) is 4px, so write
+  status badges. Every `rounded` token (`sm` to `2xl`) is 4px, so write
   `rounded-sm`.
 - **2px** (`rounded-xs`) only for very small elements (chart bars, legend marks, small badges) and
-  for rows and segments inside a 4px container (sidebar and account menu rows, switches).
+  for rows and segments inside a 4px container (switches). The rows of the sidebar and of the
+  account menu are 2px too.
+- **8px** (`rounded-[8px]`) for the panel of the account menu only.
 - **16px** (`rounded-[1rem]`) for the Assistant's message bubbles.
 - **Full pills** (`rounded-full`) for toggle switches, avatars, round counters, filter chips and
   floating buttons and bars (the floating "+", the recording bar, "back to top").
@@ -782,7 +790,7 @@ through its `--adp-*` variables plus a few overrides. Figma: "Kalendarz okresu"
 - **Sidebar:** a black column with the "Firmowid" wordmark and the collapse button on top, then the layer switch (company or the member's own), the inbox and the places of the current layer. Rows are 32px tall with an 18px icon and the label in `grey-300`; the current page sits on a `grey-900` fill. Collapsed, only the icons stay and a label shows as a tooltip.
 - **Labels:** the member's own layer names its places in the first person ("Moja ewidencja", "Moje konto"); the footer row is "Feedback".
 - **Layer switch:** two 116px halves with no gap under one white pill with 4px corners; collapsed, two 28px buttons on a `grey-900` tray.
-- **Account:** feedback and the account button sit at the bottom; the account button opens a `grey-950` menu (4px radius, 1px `grey-800` ring, `shadow-small`) with the organization switcher, settings and logging out, whose items highlight with a `grey-900` fill.
+- **Account:** feedback and the account button sit at the bottom; the account button opens a `grey-950` menu (8px radius, 1px `grey-800` ring, `shadow-small`) with the organization switcher, settings and logging out, whose items highlight with a `grey-900` fill.
 - **Mobile:** below 768px the sticky top bar's menu button slides the sidebar in over the page at full width (see Layout).
 
 ### Modals
@@ -816,7 +824,7 @@ and changed modals use `size="large"`.
 - **Do** keep surfaces flat: white on the `grey-100` canvas, separated by tone or a `grey-200` line.
 - **Do** keep body text at 14px Geist in graphite, and lift emphasis with weight, not colour.
 - **Do** set meta and secondary text in `grey-600`; keep `grey-500` for placeholders, disabled states and decorative icons.
-- **Do** use the 4px radius, and 2px, 16px and full pills only as listed under Shapes.
+- **Do** use the 4px radius, and 2px, 8px, 16px and full pills only as listed under Shapes.
 - **Do** take icons from the Figma set (`figma_icon`) and fall back to Lucide only when it has none.
 - **Do** change colours and text sizes in the DESIGN.md frontmatter and run `mix design.tokens`.
 - **Do** build a new view from the components of the inbox, the invoices and the transactions: those screens carry the current design. Before copying from another screen, check that these do not have the component already.
