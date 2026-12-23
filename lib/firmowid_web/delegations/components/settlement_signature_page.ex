@@ -36,7 +36,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementSignaturePage do
           <div>
             <small class="text-grey-600">{gettext("Purpose:")}
             <span class="text-grey-700">{@delegation.purpose}</span></small>
-            <h1 class="mt-1 text-2xl font-medium">{gettext("Business trip settlement")}</h1>
+            <h1 class="mt-1 role-subpage-title">{gettext("Business trip settlement")}</h1>
           </div>
           <dl class="flex flex-wrap gap-4 text-sm text-grey-600">
             <div>

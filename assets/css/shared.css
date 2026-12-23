@@ -149,6 +149,15 @@
 }
 
 /* Heading of a white tile or panel. Headings straight on the page use role-section. */
+@utility role-subpage-title {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+  :where(&) {
+    color: var(--color-grey-900);
+  }
+}
+
 @utility role-tile-title {
   font-size: var(--text-h5);
   line-height: var(--text-h5--line-height);

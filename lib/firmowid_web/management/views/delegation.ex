@@ -302,7 +302,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       <div class="mt-10 flex max-w-[1120px] flex-wrap items-end justify-between gap-4">
         <div>
           <small class="block text-grey-600">{@delegation.title}</small>
-          <h1 class="mt-1 text-2xl font-medium">{gettext("Business trip settlement")}</h1>
+          <h1 class="mt-1 role-subpage-title">{gettext("Business trip settlement")}</h1>
         </div>
         <.link
           kind="button"
@@ -441,7 +441,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         {gettext("Employee profile")}
       </.back>
 
-      <h1 class="mt-10 text-2xl font-medium">{gettext("Business trip order")}</h1>
+      <h1 class="mt-10 role-subpage-title">{gettext("Business trip order")}</h1>
 
       <div class="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
         <section>

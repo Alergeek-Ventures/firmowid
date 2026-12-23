@@ -56,7 +56,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
             </small>
           </dl>
           <.saved_notice :if={@editable?} status={@save_status} />
-          <h1 id="delegation-settlement-title" class="mt-1 text-2xl font-medium">
+          <h1 id="delegation-settlement-title" class="mt-1 role-subpage-title">
             {gettext("Business trip settlement")}
           </h1>
           <p :if={@editable?} class="mt-3 max-w-2xl role-lead text-balance text-grey-700">

@@ -19,7 +19,7 @@
             {CounterpartyHelpers.party_label(@project.counterparty, @current_org)}
           <% end %>
         </p>
-        <p class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-2xl font-medium wrap-break-word">
+        <h1 class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 role-subpage-title wrap-anywhere">
           {@project.name}
           <span
             :if={@project.archived_at}
@@ -27,7 +27,7 @@
           >
             <Lucideicons.archive class="size-4" /> {gettext("archived")}
           </span>
-        </p>
+        </h1>
       </div>
 
       <div

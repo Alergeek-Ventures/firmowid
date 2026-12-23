@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <div class="flex min-w-0 items-center gap-3">
         <.account_badge account={Map.get(@transaction, :bank_account)} />
         <div class="flex min-w-0 flex-col">
-          <h1 class="truncate text-2xl font-semibold text-grey-900">
+          <h1 class="truncate role-subpage-title">
             {@transaction.counterparty_display_name}
           </h1>
           <p id="transaction-account-line" class="text-sm role-secondary">

@@ -21,6 +21,7 @@ defmodule Storybook.Tokens do
   @radii ~w(rounded-xs rounded-sm rounded-[8px] rounded-[1rem] rounded-full)
   @roles [
     {"role-section", "20/28 600"},
+    {"role-subpage-title", "27/32 600"},
     {"role-tile-title", "18/26 500"},
     {"role-subsection", "14/20 600"},
     {"role-card-title", "16/24 500"},
