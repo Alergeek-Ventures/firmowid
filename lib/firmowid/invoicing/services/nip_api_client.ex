@@ -25,7 +25,15 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
           address: String.t() | nil,
           krs: String.t() | nil,
           regon: String.t() | nil,
-          registers: %{krs: answer(), ceidg: answer(), gus: answer()}
+          registers: %{krs: answer(), ceidg: answer(), gus: answer()},
+          entries: [
+            %{
+              register: atom(),
+              name: String.t() | nil,
+              address: String.t() | nil,
+              regon: String.t() | nil
+            }
+          ]
         }
 
   @doc """
@@ -80,7 +88,17 @@ defmodule Firmowid.Invoicing.Services.NipApiClient do
       krs: first([krs, white_list], :krs),
       # KRS writes the 14-digit REGON, the others the usual one of 9 digits.
       regon: first([gus, white_list, ceidg, krs], :regon),
-      registers: %{krs: answer(krs), ceidg: answer(ceidg), gus: answer(gus)}
+      registers: %{krs: answer(krs), ceidg: answer(ceidg), gus: answer(gus)},
+      # What each register states itself, so that a caller can tell when they disagree.
+      entries:
+        for {register, {:ok, %{} = entry}} <- [
+              krs: krs,
+              ceidg: ceidg,
+              gus: gus,
+              white_list: white_list
+            ] do
+          entry |> Map.take([:name, :address, :regon]) |> Map.put(:register, register)
+        end
     }
   end
 

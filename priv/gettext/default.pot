@@ -951,6 +951,11 @@ msgstr ""
 msgid "A correction is settled with the invoice it corrects. Choose that invoice instead."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "A counterparty with this number is already saved: %{counterparty}."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "A document is missing dates. Complete them to use its details."
@@ -1571,6 +1576,11 @@ msgstr ""
 msgid "Add a cost invoice from the file"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Add a counterparty"
+msgstr ""
+
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Add a file"
@@ -1599,6 +1609,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Add a session manually"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Add a third party to the buyer's invoices"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -2534,6 +2549,11 @@ msgctxt "counterparties archive"
 msgid "Archive"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Archive the counterparty"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparties.html.heex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #: lib/firmowid_web/management/views/employees.html.heex
@@ -3121,6 +3141,7 @@ msgstr ""
 msgid "Before you make a choice in the banner, the browser sends anonymous events, without cookies, with a random identifier that is not stored. On the registration and sign-in pages, our server also sends anonymous events, unless analytics has been rejected. After you click “Accept”, we store analytics cookies and link browser events to the account. After you click “Reject”, the browser sends nothing. Basis: before the choice, our legitimate interest (point f); after acceptance, consent (point a). You may withdraw consent at any time."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Belongs to"
@@ -3427,6 +3448,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/utilities/third_party_roles.ex
 #, elixir-autogen, elixir-format
 msgid "Buyer's branch"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Buyer: %{buyer}"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -3810,6 +3836,11 @@ msgstr ""
 msgid "Change the cost invoice note"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Change the counterparty's details"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/eu_vat_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Change the country"
@@ -3828,6 +3859,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Change the sales invoice note"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Change the third party on the buyer's invoices"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -3991,6 +4027,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Check the company details."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check the company in the registers"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
@@ -6133,6 +6174,7 @@ msgctxt "sales invoice creator"
 msgid "Country"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
@@ -8997,6 +9039,7 @@ msgstr ""
 msgid "Full name"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
@@ -10009,6 +10052,7 @@ msgstr ""
 msgid "Integrations you connect"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
@@ -10854,6 +10898,7 @@ msgstr ""
 msgid "Just cancel"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
@@ -13076,6 +13121,7 @@ msgstr ""
 msgid "Note:"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
@@ -14555,6 +14601,11 @@ msgstr ""
 msgid "Position"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Possible duplicate, already saved: %{counterparties}. Approve only if this is a different one."
+msgstr ""
+
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "Possible transfer"
@@ -15384,6 +15435,11 @@ msgstr ""
 msgid "Remove the signed order"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Remove the third party from the buyer's invoices"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/controllers/csv.ex
 #, elixir-autogen, elixir-format
 msgid "Remuneration"
@@ -15521,6 +15577,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
 msgid "Restore project"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Restore the counterparty from the archive"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -15664,6 +15725,7 @@ msgstr ""
 msgid "Role"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
@@ -16573,6 +16635,12 @@ msgctxt "profit share"
 msgid "Share"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgctxt "third party on an invoice"
+msgid "Share"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
@@ -17223,6 +17291,7 @@ msgid "Statistics"
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -17459,6 +17528,7 @@ msgctxt "toast title"
 msgid "Success"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Suggest right under the buyer on every new invoice"
@@ -17629,6 +17699,7 @@ msgctxt "transaction page"
 msgid "Tax forecast"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #, elixir-autogen, elixir-format
@@ -18701,6 +18772,7 @@ msgid "The correspondence address is the same as the residential address"
 msgstr ""
 
 #: lib/firmowid/invoicing/counterparty_third_party.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "The counterparty already has this role on the buyer's invoices."
 msgstr ""
@@ -19486,6 +19558,11 @@ msgstr ""
 msgid "The register is not responding right now."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The relation will be deleted for good: to get it back, add it again. Issued invoices and both counterparties stay as they are."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The reply is sent to the e-mail address from which the complaint was sent or to the Account's address."
@@ -19556,6 +19633,7 @@ msgstr ""
 msgid "The rights to the name, logo, appearance and content of the firmowid.pl website belong to the Service Provider."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
@@ -19881,6 +19959,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Third parties on invoices"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Third party"
 msgstr ""
 
 #: lib/firmowid/blobs/changes/process_document_blob.ex
@@ -20923,6 +21006,7 @@ msgstr ""
 msgid "Two steps to start"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
@@ -23446,6 +23530,7 @@ msgstr ""
 msgid "actions performed by AI Apps, API keys and persons to whom the Customer has given access,"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
 msgid "active"
@@ -23575,6 +23660,7 @@ msgctxt "business trip status"
 msgid "approved"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format

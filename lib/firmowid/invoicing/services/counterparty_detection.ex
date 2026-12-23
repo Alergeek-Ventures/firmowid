@@ -115,6 +115,54 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     end
   end
 
+  # Names at least this alike (Jaro distance) may be one company typed twice.
+  @similar_name 0.92
+
+  @doc """
+  Finds the saved counterparties, archived ones too, that the given one may duplicate: the one with
+  the same identifier, which the database would reject, and those with a similar name.
+  """
+  @spec duplicates(Counterparty.t(), Scope.t()) :: %{
+          same: Counterparty.t() | nil,
+          similar: [Counterparty.t()]
+        }
+  def duplicates(%Counterparty{} = given, %Scope{} = scope) do
+    saved =
+      %{status: :all}
+      |> Invoicing.list_counterparties!(load: [:display_label], scope: scope)
+      |> Enum.reject(&(&1.id == given.id))
+
+    names = saved_names(given)
+
+    %{
+      same: Enum.find(saved, &same_identifier?(&1, given)),
+      similar:
+        Enum.filter(saved, fn counterparty ->
+          Enum.any?(saved_names(counterparty), &similar_to_any?(&1, names))
+        end)
+    }
+  end
+
+  defp same_identifier?(saved, given) do
+    (given.normalized_tax_id != nil and saved.normalized_tax_id == given.normalized_tax_id and
+       saved.country == given.country) or
+      (given.pesel != nil and saved.pesel == given.pesel) or
+      (given.internal_id != nil and saved.internal_id == given.internal_id)
+  end
+
+  defp similar_to_any?(name, names), do: Enum.any?(names, &(String.jaro_distance(name, &1) >= @similar_name))
+
+  defp saved_names(counterparty) do
+    [
+      counterparty.full_name,
+      counterparty.display_name,
+      Enum.join(Enum.reject([counterparty.given_name, counterparty.surname], &is_nil/1), " ")
+    ]
+    |> Enum.map(&normalize_name/1)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
+
   # Identifiers and names are normalized once per counterparty, and the index
   # keeps the query position so the earliest match still wins.
   defp index_counterparties(counterparties) do

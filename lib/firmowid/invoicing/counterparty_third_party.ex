@@ -18,6 +18,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Invoicing.Actions.EditListedFields
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Validations.ValidateOwnCounterparties
@@ -45,6 +46,7 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
   code_interface do
     define :read, action: :read
     define :list, action: :list
+    define :edit, args: [:id, :changes]
   end
 
   actions do
@@ -70,6 +72,9 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
       description "Make a counterparty a third party of a buyer's invoices."
       primary? true
       accept [:buyer_id, :party_id | @fields]
+
+      # A tool call sends null for what it leaves out, which the attribute's default does not replace.
+      change set_attribute(:is_default, false), where: absent(:is_default)
       validate {ValidateOwnCounterparties, fields: [:buyer_id, :party_id]}
     end
 
@@ -77,6 +82,27 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
       description "Change the role of a buyer's third party or whether new invoices get it."
       primary? true
       accept @fields
+    end
+
+    action :edit do
+      description "Change the listed fields of a buyer's third party and leave the others."
+      argument :id, :uuid_v7, allow_nil?: false
+
+      argument :changes, {:array, :map} do
+        allow_nil? false
+
+        description "One entry per field that changes: its new value as text, or null to clear it."
+
+        constraints min_length: 1,
+                    items: [
+                      fields: [
+                        field: [type: :atom, constraints: [one_of: @fields], allow_nil?: false],
+                        value: [type: :string]
+                      ]
+                    ]
+      end
+
+      run EditListedFields
     end
   end
 
@@ -104,6 +130,10 @@ defmodule Firmowid.Invoicing.CounterpartyThirdParty do
     end
 
     policy [action_type([:create, :update, :destroy]), {AtLeastRole, role: :accountant}] do
+      authorize_if always()
+    end
+
+    policy [action(:edit), {AtLeastRole, role: :accountant}] do
       authorize_if always()
     end
   end

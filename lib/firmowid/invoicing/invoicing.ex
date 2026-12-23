@@ -438,6 +438,118 @@ defmodule Firmowid.Invoicing do
       load [:display_label]
     end
 
+    tool :look_up_company, Counterparty, :look_up_company do
+      annotations title: "Look up a company in the registers",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: true
+
+      description "Read a Polish business's name, address, KRS and REGON numbers from KRS, CEIDG and GUS by NIP, before " <>
+                    "adding it as a counterparty or to check a saved one. entries holds what each register states itself: " <>
+                    "tell the user when they differ from each other, from the user's words or from the saved counterparty. " <>
+                    "registers says found, absent or unavailable for each; unavailable means that register was not checked. " <>
+                    "It takes up to half a minute. Changes nothing."
+    end
+
+    tool :create_counterparty, Counterparty, :create do
+      annotations title: "Add a counterparty",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Add a client or seller to the organization's counterparties when the user asks for it. First search the " <>
+                    "existing ones, archived too, by tax ID and by name, and tell the user about a possible duplicate; for a " <>
+                    "Polish company take its details from look_up_company. country is a two-letter code. A Polish company needs " <>
+                    "its NIP in tax_id, an internal_id or unit_of_id; an EU VAT number goes without its country prefix. A " <>
+                    "private individual needs type individual, given_name and surname. A correspondence address is saved only with is_different_mail_address true. Invoices that " <>
+                    "carry its number are linked to it automatically. Never guess details: leave out what is not known."
+
+      select [:id, :type, :display_name, :full_name, :given_name, :surname, :tax_id, :country]
+    end
+
+    tool :edit_counterparty, Counterparty, :edit do
+      annotations title: "Change a counterparty",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Change a saved counterparty's details when the user asks for it. List only the fields that change; a null " <>
+                    "value clears its field. A correspondence address is saved only with is_different_mail_address \"true\". The " <>
+                    "tax ID and country of a counterparty with invoices cannot change: it is archived and a new one added. " <>
+                    "Issued invoices keep the details they were issued with."
+    end
+
+    tool :archive_counterparty, Counterparty, :archive do
+      annotations title: "Archive a counterparty",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Move a counterparty to the archive when the user asks for it; unarchive_counterparty brings it back. Its " <>
+                    "invoices stay linked. Counterparties are never deleted. Requires an accountant or administrator."
+
+      select [:id, :display_name, :full_name, :archived_at]
+    end
+
+    tool :unarchive_counterparty, Counterparty, :unarchive do
+      annotations title: "Restore a counterparty",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Bring a counterparty back from the archive when the user asks for it. " <>
+                    "Requires an accountant or administrator."
+
+      select [:id, :display_name, :full_name, :archived_at]
+    end
+
+    tool :create_counterparty_third_party, CounterpartyThirdParty, :create do
+      annotations title: "Add a third party to a buyer",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Make a saved counterparty (party_id) a third party of a buyer's (buyer_id) invoices in a role, when the " <>
+                    "user asks for it. The invoice creator then suggests it for that buyer, with is_default true right under " <>
+                    "the buyer; no invoice gets it on its own. Role recipient is only a branch or unit of the buyer; another " <>
+                    "company that receives the goods or services is role other with role_description Odbiorca. Role other " <>
+                    "needs role_description, and share in percent is only for co_buyer. Check " <>
+                    "list_counterparty_third_parties first."
+
+      select [:id, :buyer_id, :party_id, :role, :role_description, :share, :is_default]
+    end
+
+    tool :edit_counterparty_third_party, CounterpartyThirdParty, :edit do
+      annotations title: "Change a buyer's third party",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Change the role, its description, the share or is_default of a buyer's third party when the user asks for " <>
+                    "it; the roles mean what they do in create_counterparty_third_party. id is the relation's id from " <>
+                    "list_counterparty_third_parties. List only the fields that change; a null value clears its field."
+    end
+
+    tool :delete_counterparty_third_party, CounterpartyThirdParty, :destroy do
+      annotations title: "Remove a buyer's third party",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Stop suggesting a counterparty as a third party of a buyer's invoices, when the user asks for it. id is " <>
+                    "the relation's id from list_counterparty_third_parties. Both counterparties and the invoices already " <>
+                    "issued stay as they are."
+
+      select [:id, :buyer_id, :party_id, :role]
+    end
+
     tool :link_sales_invoice_counterparty, SalesInvoice, :link_counterparty do
       annotations title: "Link a sales invoice to a counterparty",
                   read_only_hint: false,

@@ -88,7 +88,16 @@ defmodule Firmowid.AiTools do
     :restore_sales_invoice,
     :delete_sales_invoice_draft,
     :create_sales_invoice_client_link,
-    :revoke_sales_invoice_client_link
+    :revoke_sales_invoice_client_link,
+    # Reads the public registers, whose daily limits all organizations share.
+    :look_up_company,
+    :create_counterparty,
+    :edit_counterparty,
+    :archive_counterparty,
+    :unarchive_counterparty,
+    :create_counterparty_third_party,
+    :edit_counterparty_third_party,
+    :delete_counterparty_third_party
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the

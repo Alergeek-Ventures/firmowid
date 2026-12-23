@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Assistant.Utilities.Changes
   alias FirmowidWeb.Invoicing.Utilities.Navigation
+  alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Management.Utilities.Navigation, as: ManagementNavigation
 
   require Ash.Query
@@ -589,7 +590,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           label: tool_label(call.name),
           records: preview_records(references, records),
           changes: changes,
-          warning: if(match?({:ok, _references}, references), do: Changes.warning(call.name)),
+          warning: if(match?({:ok, _references}, references), do: Changes.warning(call, scope)),
           refusal: refusal(references)
         }
       end)
@@ -669,6 +670,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
         scope: scope,
         query: query,
         load: [:display_label]
+      )
+    )
+  end
+
+  defp read_records(:third_party, ids, scope) do
+    query = Ash.Query.filter(Firmowid.Invoicing.CounterpartyThirdParty, id in ^ids)
+
+    found(
+      Invoicing.list_counterparty_third_parties(%{},
+        scope: scope,
+        query: query,
+        load: [buyer: :display_label, party: :display_label]
       )
     )
   end
@@ -786,6 +799,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     }
   end
 
+  defp record(:third_party, relation) do
+    %{
+      label: relation.party.display_label,
+      description: gettext("Buyer: %{buyer}", buyer: relation.buyer.display_label),
+      amount: nil,
+      amount_tone: nil,
+      date: nil,
+      path: ManagementNavigation.counterparty_path(relation.buyer_id),
+      kind: ThirdPartyRoles.party_label(relation)
+    }
+  end
+
   defp record(:transaction, transaction) do
     %{
       label: transaction.counterparty_display_name || gettext("Bank transaction"),
@@ -897,6 +922,19 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("create_expected_transaction"), do: gettext("Add an expected transaction")
   defp tool_label("update_expected_transaction"), do: gettext("Change the expected transaction")
   defp tool_label("delete_expected_transaction"), do: gettext("Delete the expected transaction")
+
+  defp tool_label("look_up_company"), do: gettext("Check the company in the registers")
+  defp tool_label("create_counterparty"), do: gettext("Add a counterparty")
+  defp tool_label("edit_counterparty"), do: gettext("Change the counterparty's details")
+  defp tool_label("archive_counterparty"), do: gettext("Archive the counterparty")
+
+  defp tool_label("unarchive_counterparty"), do: gettext("Restore the counterparty from the archive")
+
+  defp tool_label("create_counterparty_third_party"), do: gettext("Add a third party to the buyer's invoices")
+
+  defp tool_label("edit_counterparty_third_party"), do: gettext("Change the third party on the buyer's invoices")
+
+  defp tool_label("delete_counterparty_third_party"), do: gettext("Remove the third party from the buyer's invoices")
 
   defp tool_label("list_expected_transactions"), do: gettext("Search expected transactions")
 
